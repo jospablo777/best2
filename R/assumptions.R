@@ -609,7 +609,7 @@ assumption_plan_prior <- function(plan, first_rows) {
   } else {
     diff(prior_quantile(effect, c(0.025, 0.975))) / (2 * stats::qnorm(0.975))
   }
-  se <- plan$sd * sqrt(2 / max(first_rows, 2))
+  se <- plan_sd(plan) * sqrt(2 / max(first_rows, 2))
   ratio <- se / prior_sd
   centre <- if (is.null(effect)) 0 else prior_centre(effect)
   if (centre != 0) {

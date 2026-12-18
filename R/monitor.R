@@ -60,7 +60,7 @@ best_monitor <- function(plan, data, previous = NULL, at = Sys.time(),
   check_data_frame(data)
   check_previous(previous, plan)
   columns <- c(
-    plan$outcome, plan$group,
+    plan$outcome, plan$group, plan$covariates,
     vapply(plan$guardrails, `[[`, character(1), "outcome")
   )
   missing <- setdiff(columns, names(data))
@@ -97,6 +97,11 @@ best_monitor <- function(plan, data, previous = NULL, at = Sys.time(),
     data, !!rlang::sym(plan$outcome), !!rlang::sym(plan$group),
     reference = plan$reference, rope = plan$rope, better = plan$better,
     family = plan$family %||% "student",
+    covariates = if (is.null(plan$covariates)) {
+      NULL
+    } else {
+      tidyselect::all_of(plan$covariates)
+    },
     priors = plan$priors, sampler = sampler %||% plan$sampler,
     seed = plan$seed, scaling = scaling
   )

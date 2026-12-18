@@ -16,6 +16,8 @@ best_plan(
   threshold = defaults$decision_threshold,
   baseline = NULL,
   sd = NULL,
+  covariates = NULL,
+  correlation = NULL,
   allocation = NULL,
   guardrails = NULL,
   priors = best_priors(),
@@ -50,6 +52,18 @@ SD fix the scale of the priors for every look, and the SD sets the
 operating characteristics.}
 
 \item{sd}{Outcome SD, when \code{baseline} is not available.}
+
+\item{covariates}{Names of columns measured before assignment, such as the
+outcome in the weeks before the test, to adjust every look for, as in
+\code{\link[=best_fit]{best_fit()}} (CUPED). They are fixed in the plan, since covariates chosen
+after seeing the data can bias the result.}
+
+\item{correlation}{Expected correlation between the outcome and the
+covariates, from 0 up to 1, for example the correlation between two
+past weeks of the outcome for the same users. Adjustment shrinks the SD
+of the outcome by \code{sqrt(1 - correlation^2)} (Deng et al., 2013), and
+the operating characteristics use that SD. \code{NULL} (default) counts no
+gain.}
 
 \item{allocation}{Planned share of each arm, for the sample ratio check.}
 
@@ -95,6 +109,12 @@ plan <- best_plan(
   looks = best_looks(4), baseline = checkout$minutes_before
 )
 plan
+}
+\references{
+Deng, A., Xu, Y., Kohavi, R., & Walker, T. (2013). Improving the
+sensitivity of online controlled experiments by utilizing pre-experiment
+data. In \emph{Proceedings of the Sixth ACM International Conference on Web
+Search and Data Mining} (pp. 123-132). \doi{10.1145/2433396.2433413}
 }
 \seealso{
 Other planning:

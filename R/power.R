@@ -28,6 +28,10 @@
 #'   plan, the plan's family.
 #' @param rate For conversion rates, the rate of the reference arm; the
 #'   treatment converts at `rate + difference`.
+#' @param correlation Correlation between the outcome and a covariate
+#'   measured before the test, from 0 up to 1. Each simulated experiment gets
+#'   such a covariate and is analysed adjusted for it, as with CUPED (Deng et
+#'   al., 2013). With `plan`, the plan's covariates and correlation are used.
 #' @param fit A [best_fit()] of a pilot study to simulate from, in place of
 #'   `difference`, `sd` and `nu`.
 #' @param plan A [best_plan()] to run each simulated experiment with.
@@ -39,6 +43,11 @@
 #'   `decision`, `probability` and its interval `lower` and `upper`. With a
 #'   plan, the attribute `rows` holds the expected and largest rows per arm.
 #' @references
+#' Deng, A., Xu, Y., Kohavi, R., & Walker, T. (2013). Improving the
+#' sensitivity of online controlled experiments by utilizing pre-experiment
+#' data. In *Proceedings of the Sixth ACM International Conference on Web
+#' Search and Data Mining* (pp. 123-132). \doi{10.1145/2433396.2433413}
+#'
 #' Kruschke, J. K., & Liddell, T. M. (2018). The Bayesian New Statistics:
 #' Hypothesis testing, estimation, meta-analysis, and power analysis from a
 #' Bayesian perspective. *Psychonomic Bulletin & Review, 25*(1), 178-206.
@@ -57,6 +66,7 @@ best_power <- function(n = NULL,
                        better = c("higher", "lower"),
                        family = c("student", "binomial"),
                        rate = NULL,
+                       correlation = NULL,
                        fit = NULL,
                        plan = NULL,
                        n_sims = 200,
@@ -74,7 +84,13 @@ best_power <- function(n = NULL,
     rope <- plan$rope
     better <- plan$better
     family <- plan$family %||% "student"
+    covariates <- plan$covariates
+    correlation <- plan$correlation %||% 0
   } else {
+    check_plan_covariates(
+      if (is.null(correlation)) NULL else "z", correlation, family
+    )
+    covariates <- if (is.null(correlation)) NULL else "z"
     check_count(n, "n")
     rope <- check_rope(rope)
     if (is.null(rope)) {
@@ -124,9 +140,12 @@ best_power <- function(n = NULL,
   }
   one <- function(i, sampler) {
     data <- simulate(i, n)
+    if (!is.null(covariates)) {
+      data <- add_covariates(data, covariates, correlation, seed + i)
+    }
     run_simulated(
       data, i, plan, rope, better, threshold, priors, sampler,
-      seed, family
+      seed, family, covariates
     )
   }
   inform_power_time(n_sims, plan)
@@ -184,10 +203,16 @@ simulator <- function(fit, difference, sd, nu, seed) {
 }
 
 run_simulated <- function(data, i, plan, rope, better, threshold, priors,
-                          sampler, seed, family = "student") {
+                          sampler, seed, family = "student",
+                          covariates = NULL) {
   quiet <- function(expr) suppressMessages(suppressWarnings(expr))
   if (is.null(plan)) {
     fit <- quiet(best_fit(data, !!rlang::sym("y"), !!rlang::sym("g"),
+      covariates = if (is.null(covariates)) {
+        NULL
+      } else {
+        tidyselect::all_of(covariates)
+      },
       reference = "reference", rope = rope, family = family,
       better = better, priors = priors,
       sampler = sampler, seed = seed + i
@@ -345,4 +370,28 @@ print.best2_power <- function(x, ...) {
     )
   }
   invisible(x)
+}
+
+#' Covariates measured before a simulated test
+#'
+#' The first covariate has correlation `correlation` with the outcome in each
+#' arm: rho times the standardized outcome plus sqrt(1 - rho^2) times
+#' independent noise, like the outcome of the same units in the weeks before
+#' the test. Adjusting for it removes rho^2 of the outcome's variance (Deng
+#' et al., 2013). Further covariates are independent noise.
+#' @noRd
+add_covariates <- function(data, names, correlation, seed) {
+  with_package_seed(seed, {
+    for (j in seq_along(names)) {
+      noise <- stats::rnorm(nrow(data))
+      if (j == 1 && correlation > 0) {
+        standard <- stats::ave(data$y, data$g, FUN = function(v) {
+          (v - mean(v)) / stats::sd(v)
+        })
+        noise <- correlation * standard + sqrt(1 - correlation^2) * noise
+      }
+      data[[names[j]]] <- noise
+    }
+  })
+  data
 }

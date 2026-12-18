@@ -60,3 +60,26 @@ test_that("the package seed does not depend on the generator in use", {
   ))
   expect_equal(RNGkind()[1], "L'Ecuyer-CMRG")
 })
+
+test_that("simulated covariates have the requested correlation", {
+  data <- data.frame(
+    g = rep(c("reference", "treatment"), each = 5000),
+    y = stats::rnorm(10000)
+  )
+  data <- add_covariates(data, c("z", "w"), 0.7, seed = 1)
+  expect_equal(stats::cor(data$y, data$z), 0.7, tolerance = 0.03)
+  expect_lt(abs(stats::cor(data$y, data$w)), 0.05)
+})
+
+test_that("power with a correlated covariate fits adjusted experiments", {
+  skip_on_cran()
+  power <- suppressMessages(best_power(
+    n = 60, difference = 0.5, sd = 1, rope = 0.1, correlation = 0.8,
+    n_sims = 4
+  ))
+  expect_s3_class(power, "best2_power")
+  expect_error(
+    best_power(n = 60, difference = 0.5, rope = 0.1, correlation = 1.2),
+    class = "best2_error_bad_argument"
+  )
+})

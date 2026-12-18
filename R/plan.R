@@ -204,12 +204,27 @@ print.best2_rope_candidates <- function(x, ...) {
 #'   SD fix the scale of the priors for every look, and the SD sets the
 #'   operating characteristics.
 #' @param sd Outcome SD, when `baseline` is not available.
+#' @param covariates Names of columns measured before assignment, such as the
+#'   outcome in the weeks before the test, to adjust every look for, as in
+#'   [best_fit()] (CUPED). They are fixed in the plan, since covariates chosen
+#'   after seeing the data can bias the result.
+#' @param correlation Expected correlation between the outcome and the
+#'   covariates, from 0 up to 1, for example the correlation between two
+#'   past weeks of the outcome for the same users. Adjustment shrinks the SD
+#'   of the outcome by `sqrt(1 - correlation^2)` (Deng et al., 2013), and
+#'   the operating characteristics use that SD. `NULL` (default) counts no
+#'   gain.
 #' @param allocation Planned share of each arm, for the sample ratio check.
 #' @param guardrails Metrics that must not get worse, from
 #'   [best_guardrail()].
 #' @param priors,sampler As in [best_fit()].
 #' @param seed Seed for every fit of the plan.
 #' @returns An object of class `best2_plan`.
+#' @references
+#' Deng, A., Xu, Y., Kohavi, R., & Walker, T. (2013). Improving the
+#' sensitivity of online controlled experiments by utilizing pre-experiment
+#' data. In *Proceedings of the Sixth ACM International Conference on Web
+#' Search and Data Mining* (pp. 123-132). \doi{10.1145/2433396.2433413}
 #' @family planning
 #' @export
 #' @examples
@@ -230,6 +245,8 @@ best_plan <- function(outcome,
                       threshold = defaults$decision_threshold,
                       baseline = NULL,
                       sd = NULL,
+                      covariates = NULL,
+                      correlation = NULL,
                       allocation = NULL,
                       guardrails = NULL,
                       priors = best_priors(),
@@ -286,6 +303,7 @@ best_plan <- function(outcome,
   }
   sd <- sd %||% scaling$scale
   if (!is.null(sd)) check_number(sd, "sd", min = 0)
+  check_plan_covariates(covariates, correlation, family)
   for (g in guardrails %||% list()) {
     if (!inherits(g, "best2_guardrail")) {
       best2_abort(
@@ -302,7 +320,8 @@ best_plan <- function(outcome,
     family = family,
     rope = rope, origin = origin, better = better, n = n,
     looks = looks, rule = rule, threshold = threshold,
-    scaling = scaling, sd = sd, allocation = allocation,
+    scaling = scaling, sd = sd, covariates = covariates,
+    correlation = correlation, allocation = allocation,
     guardrails = guardrails, priors = priors, sampler = sampler,
     seed = seed,
     version = as.character(utils::packageVersion("best2")),
@@ -377,6 +396,20 @@ print.best2_plan <- function(x, ...) {
   cat("  Rows per arm at the last look: ", format(x$n, big.mark = ","), "\n",
     sep = ""
   )
+  if (!is.null(x$covariates)) {
+    cat("  Adjusted for ", paste(x$covariates, collapse = ", "),
+      if (!is.null(x$correlation)) {
+        paste0(
+          "; a correlation of ", format(x$correlation), " cuts the SD to ",
+          format_percent(sqrt(1 - x$correlation^2)), " (Deng et al., 2013)"
+        )
+      } else {
+        "; no correlation given, so the operating characteristics count no gain"
+      },
+      "\n",
+      sep = ""
+    )
+  }
   rule <- x$rule
   if (nrow(rule) == 1) {
     cat("  One look at the end, rule P > ", format(rule$threshold), "\n",
@@ -459,7 +492,7 @@ operating_characteristics <- function(plan, n_paths = 20000) {
   rule <- plan$rule
   fractions <- rule$fraction
   n_look <- pmax(2, round(plan$n * fractions))
-  se <- plan$sd * sqrt(2 / n_look)
+  se <- plan_sd(plan) * sqrt(2 / n_look)
   equivalence <- diff(rope) > 0
   rows <- with_package_seed(plan$seed, lapply(effects, function(delta) {
     # Cumulative estimates at each look: running means of independent
@@ -470,7 +503,8 @@ operating_characteristics <- function(plan, n_paths = 20000) {
     for (k in seq_along(n_look)[-1]) {
       sums[, k] <- sums[, k - 1] + sums[, k]
     }
-    estimate <- delta + plan$sd * sqrt(2) * sweep(sums, 2, n_look, "/")
+    estimate <- delta + plan_sd(plan) * sqrt(2) *
+      sweep(sums, 2, n_look, "/")
     action <- rep("continue", n_paths)
     stopped_at <- rep(NA_integer_, n_paths)
     for (k in seq_along(n_look)) {
@@ -494,4 +528,64 @@ operating_characteristics <- function(plan, n_paths = 20000) {
     )
   }))
   dplyr::bind_rows(rows)
+}
+
+#' SD the plan expects at the looks: the outcome SD, reduced by
+#' sqrt(1 - correlation^2) when the looks adjust for covariates (Deng et
+#' al., 2013).
+#' @noRd
+plan_sd <- function(plan) {
+  if (is.null(plan$sd)) {
+    return(NULL)
+  }
+  plan$sd * sqrt(1 - (plan$correlation %||% 0)^2)
+}
+
+check_plan_covariates <- function(covariates, correlation,
+                                  family, call = rlang::caller_env()) {
+  if (!is.null(covariates)) {
+    ok <- is.character(covariates) && length(covariates) > 0 &&
+      !anyNA(covariates)
+    if (!ok) {
+      best2_abort(
+        c(
+          "{.arg covariates} must be column names.",
+          "i" = "For example {.code covariates = \"minutes_before\"}."
+        ),
+        class = "best2_error_bad_argument",
+        call = call
+      )
+    }
+    if (family != "student") {
+      best2_abort(
+        "Covariates are not available yet for the {family} family.",
+        class = "best2_error_bad_argument",
+        call = call
+      )
+    }
+  }
+  if (!is.null(correlation)) {
+    ok <- is.numeric(correlation) && length(correlation) == 1 &&
+      !is.na(correlation) && correlation >= 0 && correlation < 1
+    if (!ok) {
+      best2_abort(
+        "{.arg correlation} must be a number from 0 up to, but not
+         including, 1.",
+        class = "best2_error_bad_argument",
+        call = call
+      )
+    }
+    if (is.null(covariates)) {
+      best2_abort(
+        c(
+          "{.arg correlation} needs {.arg covariates}.",
+          "i" = "The gain from the correlation comes from adjusting each
+                 look for the covariates."
+        ),
+        class = "best2_error_bad_argument",
+        call = call
+      )
+    }
+  }
+  invisible()
 }

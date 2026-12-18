@@ -101,6 +101,12 @@
 
 ## A/B tests
 
+* CUPED in planning: `best_plan(covariates = , correlation = )` fixes the
+  covariates every look adjusts for and counts the gain in the operating
+  characteristics, an SD reduced by sqrt(1 - correlation^2) (Deng et al.,
+  2013). `best_monitor()` adjusts each look for the planned covariates.
+  `best_power(correlation = )` simulates a covariate with that correlation
+  and analyses each experiment adjusted for it.
 * Shrinkage: `best_shrink(effects = "nonparametric")` fits the distribution
   of true effects without assuming its shape (Kiefer & Wolfowitz, 1956;
   Koenker & Gu, 2026), `fdr =` launches the longest list within a target

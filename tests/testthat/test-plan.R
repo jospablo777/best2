@@ -53,3 +53,56 @@ test_that("the plan follows better = lower", {
   expect_gt(o$ship[o$difference == -0.4], 0.5)
   expect_lt(o$ship[o$difference == 0.4], 0.001)
 })
+
+test_that("a plan with covariates counts the CUPED gain in its SD", {
+  # Adjusting for a covariate with correlation rho leaves
+  # sqrt(1 - rho^2) of the SD (Deng et al., 2013).
+  plan <- best_plan(minutes, arm,
+    reference = "old", rope = 0.25, n = 800, sd = 2,
+    covariates = "minutes_before", correlation = 0.6
+  )
+  expect_equal(plan_sd(plan), 2 * 0.8)
+  plain <- best_plan(minutes, arm,
+    reference = "old", rope = 0.25, n = 800, sd = 2
+  )
+  ship <- function(p) {
+    o <- p$operating
+    o$ship[which.max(o$difference)]
+  }
+  expect_gt(ship(plan), ship(plain))
+  expect_output(print(plan), "cuts the SD to 80%")
+})
+
+test_that("plan covariates are checked", {
+  expect_error(
+    best_plan(minutes, arm,
+      reference = "old", rope = 0.25, n = 800, sd = 2,
+      correlation = 0.5
+    ),
+    class = "best2_error_bad_argument"
+  )
+  expect_error(
+    best_plan(minutes, arm,
+      reference = "old", rope = 0.25, n = 800, sd = 2,
+      covariates = "minutes_before", correlation = 1
+    ),
+    class = "best2_error_bad_argument"
+  )
+  expect_error(
+    best_plan(converted, arm,
+      reference = "old", rope = 0.01, n = 800, family = "binomial",
+      sd = 0.3, covariates = "before"
+    ),
+    class = "best2_error_bad_argument"
+  )
+})
+
+test_that("monitoring adjusts each look for the planned covariates", {
+  skip_on_cran()
+  plan <- best_plan(minutes, arm,
+    reference = "old", rope = 0.25, n = 800, better = "lower",
+    baseline = checkout$minutes_before, covariates = "minutes_before"
+  )
+  status <- suppressMessages(best_monitor(plan, checkout))
+  expect_equal(status$fit$names$covariates, "minutes_before")
+})

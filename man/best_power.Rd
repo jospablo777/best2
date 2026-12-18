@@ -13,6 +13,7 @@ best_power(
   better = c("higher", "lower"),
   family = c("student", "binomial"),
   rate = NULL,
+  correlation = NULL,
   fit = NULL,
   plan = NULL,
   n_sims = 200,
@@ -40,6 +41,11 @@ plan, the plan's family.}
 
 \item{rate}{For conversion rates, the rate of the reference arm; the
 treatment converts at \code{rate + difference}.}
+
+\item{correlation}{Correlation between the outcome and a covariate
+measured before the test, from 0 up to 1. Each simulated experiment gets
+such a covariate and is analysed adjusted for it, as with CUPED (Deng et
+al., 2013). With \code{plan}, the plan's covariates and correlation are used.}
 
 \item{fit}{A \code{\link[=best_fit]{best_fit()}} of a pilot study to simulate from, in place of
 \code{difference}, \code{sd} and \code{nu}.}
@@ -85,6 +91,11 @@ best_power(n = 200, difference = 0.5, sd = 1, rope = 0.2, n_sims = 20)
 }
 }
 \references{
+Deng, A., Xu, Y., Kohavi, R., & Walker, T. (2013). Improving the
+sensitivity of online controlled experiments by utilizing pre-experiment
+data. In \emph{Proceedings of the Sixth ACM International Conference on Web
+Search and Data Mining} (pp. 123-132). \doi{10.1145/2433396.2433413}
+
 Kruschke, J. K., & Liddell, T. M. (2018). The Bayesian New Statistics:
 Hypothesis testing, estimation, meta-analysis, and power analysis from a
 Bayesian perspective. \emph{Psychonomic Bulletin & Review, 25}(1), 178-206.
