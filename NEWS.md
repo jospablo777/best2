@@ -84,6 +84,14 @@
 
 ## Checks and reporting
 
+* `best_metric()` tries the usual fixes of a heavy-tailed metric on
+  historical data (caps at the 99.9th, 99th and 95th percentiles of all
+  rows, and a log scale), checks each with simulated A/A tests, reports the
+  rows each needs for the same relative lift and how far it moves the
+  mean, and recommends the least aggressive version that passes, with the
+  cap to fix in the plan. On revenue with 90% zeros, the cap at the 99.9th
+  percentile passed where the raw metric failed and needed a third of the
+  rows.
 * `best_aa()` runs simulated A/A tests on historical data: random splits
   of the same rows, checked for a false positive rate at `alpha` and
   uniform p-values, and names the cause of a failure it finds in the data
