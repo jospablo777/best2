@@ -58,7 +58,15 @@ The model uses a t distribution for each group, so a few extreme values do not d
 pak::pak("jospablo777/best2")
 ```
 
-The compiled model ships with the package, so no compiler or extra system library is needed on Windows or macOS.
+best2 runs on Linux, macOS and Windows. On every change, R CMD check runs on Linux (Ubuntu on x86-64 with R 4.2 to R-devel, and on ARM64), macOS and Windows.
+
+Installing from GitHub compiles the package's Stan models once, so you need a C++ toolchain:
+
+* **Linux:** a C++ compiler and GNU make, for example `sudo apt install build-essential` on Debian and Ubuntu, or `sudo dnf install gcc-c++ make` on Fedora. pak installs the dependencies as binaries where it can, and `pak::pkg_sysreqs("jospablo777/best2")` lists the system libraries they need on your distribution.
+* **macOS:** the Xcode command line tools (`xcode-select --install`).
+* **Windows:** Rtools for your version of R.
+
+The compilation takes a few minutes and up to about 5 GB of memory (2 to 3 minutes and 5.1 GB on Ubuntu 26.04 for ARM64), so a machine with less memory needs swap.
 
 ## Example
 

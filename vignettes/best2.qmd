@@ -13,7 +13,7 @@ knitr:
     dpi: 96
 ---
 
-In this vignette I follow one analysis from start to end, the way I run them myself: a team changed its checkout page and wants to know whether people finish faster.
+In this vignette I follow one analysis from start to end, the way I run them myself: a team changed its checkout page and wants to know whether people finish faster. best2 runs on Linux, macOS and Windows; the README lists what each needs to install it.
 
 ```{r}
 library(best2)
