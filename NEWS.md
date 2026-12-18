@@ -134,6 +134,10 @@
 * At an interim look, `best_monitor()` says how the test is likely to end
   at the planned size, and points out when a decision is unlikely, where
   stopping for futility adds no false positives.
+* `best_threshold_sweep()` shows, for a set of past tests fitted by
+  `best_shrink()`, how the launch bar trades the number of launches and
+  their expected total gain against the share expected to be false
+  (Koenker & Gu, 2026, pp. 119-121), with a chart in two panels.
 * `best_power(difference = prior_normal(...))` takes a design prior for the
   true difference: each simulated test draws its own, and the shares are
   the assurance, the chance of each decision averaged over what is believed

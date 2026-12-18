@@ -176,6 +176,7 @@ Other planning:
 \code{\link[=best_plan]{best_plan()}},
 \code{\link[=best_predictive_success]{best_predictive_success()}},
 \code{\link[=best_rope]{best_rope()}},
-\code{\link[=best_shrink]{best_shrink()}}
+\code{\link[=best_shrink]{best_shrink()}},
+\code{\link[=best_threshold_sweep]{best_threshold_sweep()}}
 }
 \concept{planning}

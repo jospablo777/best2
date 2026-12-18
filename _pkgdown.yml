@@ -54,6 +54,7 @@ reference:
     desc: Learn what effects to expect from past experiments.
     contents:
       - best_shrink
+      - best_threshold_sweep
       - as_prior
   - title: Priors
     contents:
