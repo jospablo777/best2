@@ -9,25 +9,44 @@
 #' below the diagonal on the right are winners whose raw estimate was partly
 #' luck. The dashed line marks the cost of a launch.
 #'
+#' `"curve"` draws the rule itself: the shrunken estimate that a new
+#' experiment would get for each raw estimate, at the median standard error
+#' of the experiments. A normal distribution of effects gives a straight
+#' line that pulls large estimates hard; a t gives a curve that lets large
+#' estimates through; the nonparametric fit gives steps toward its points
+#' (Koenker & Gu, 2026, Figs. 1.3 and 3.2).
+#'
+#' `"population"` draws the raw estimates as a histogram with the fitted
+#' distribution of true effects on top. The raw estimates are more spread
+#' out than the true effects, because each one adds its own noise
+#' (Koenker & Gu, 2026, Figs. 4.1 and 9.2).
+#'
 #' @param object A result of [best_shrink()].
-#' @param type `"forest"` or `"shrinkage"`.
+#' @param type `"forest"`, `"shrinkage"`, `"curve"` or `"population"`.
 #' @param style A preset name or an object from [best_style()].
 #' @param ... Not used.
 #' @returns A `ggplot` object.
+#' @references
+#' Koenker, R., & Gu, J. (2026). *Empirical Bayes: Some tools, rules and
+#' duals*. Cambridge University Press.
 #' @family charts
 #' @export
 autoplot.best2_shrink <- function(object,
-                                  type = c("forest", "shrinkage"),
+                                  type = c(
+                                    "forest", "shrinkage", "curve",
+                                    "population"
+                                  ),
                                   style = getOption("best2.style", "modern"),
                                   ...) {
   rlang::check_dots_empty()
   type <- rlang::arg_match(type)
   style <- resolve_style(style)
-  if (type == "forest") {
-    draw_forest(object, style)
-  } else {
-    draw_shrinkage(object, style)
-  }
+  switch(type,
+    forest = draw_forest(object, style),
+    shrinkage = draw_shrinkage(object, style),
+    curve = draw_shrink_curve(object, style),
+    population = draw_population(object, style)
+  )
 }
 
 draw_forest <- function(shrink, style) {
@@ -138,6 +157,137 @@ draw_shrinkage <- function(shrink, style) {
       y = "Shrunken estimate",
       alt = paste0(
         "Shrunken against raw estimates of ", nrow(e), " experiments."
+      )
+    ) +
+    theme_best(style)
+}
+
+#' Shrunken estimate of a new experiment for each raw estimate
+#'
+#' For the t and normal fits the rule uses the posterior medians of the
+#' location, scale and nu; for the nonparametric fit, its points of mass.
+#' @noRd
+shrink_curve <- function(shrink, x, se) {
+  if (identical(shrink$effects, "nonparametric")) {
+    p <- shrink$population
+    fit <- list(grid = p$effect, mass = p$mass)
+    return(drop(npmle_posterior(fit, x, rep(se, length(x))) %*% p$effect))
+  }
+  d <- shrink$distribution
+  nu <- if (identical(shrink$effects, "normal")) Inf else d$median[3]
+  if (is.infinite(nu)) {
+    w <- d$median[2]^2 / (d$median[2]^2 + se^2)
+    return(d$median[1] + w * (x - d$median[1]))
+  }
+  shrink_mean(x, se, d$median[1], d$median[2], nu)
+}
+
+draw_shrink_curve <- function(shrink, style) {
+  e <- shrink$experiments
+  se <- stats::median(e$std.error)
+  limits <- range(e$estimate)
+  x <- seq(limits[1], limits[2], length.out = 101)
+  curve <- tibble::tibble(estimate = x, mean = shrink_curve(shrink, x, se))
+  shape <- switch(shrink$effects,
+    normal = "a normal",
+    t = "a t",
+    nonparametric = "a nonparametric"
+  )
+  ggplot2::ggplot(curve, ggplot2::aes(.data$estimate, .data$mean)) +
+    ggplot2::geom_abline(
+      slope = 1, intercept = 0, color = style$muted,
+      linetype = "22"
+    ) +
+    ggplot2::geom_hline(
+      yintercept = shrink$cost, color = style$muted,
+      linewidth = 0.4
+    ) +
+    ggplot2::geom_rug(
+      data = e, ggplot2::aes(x = .data$estimate), inherit.aes = FALSE,
+      color = style$muted, alpha = 0.6, length = ggplot2::unit(0.02, "npc")
+    ) +
+    ggplot2::geom_line(color = style$treatment, linewidth = 1) +
+    ggplot2::coord_cartesian(xlim = limits, ylim = limits) +
+    ggplot2::labs(
+      title = "How the fitted distribution shrinks a new estimate",
+      subtitle = wrap_text(paste0(
+        "Shrunken estimate for each raw estimate, at a standard error of ",
+        signif(se, 2), " (the median of the experiments), under ", shape,
+        " distribution of true effects. Dashed: no shrinkage. Thin line: ",
+        "the launch cost. Ticks: the experiments' raw estimates."
+      )),
+      caption = "After Koenker & Gu (2026), Figs. 1.3 and 3.2.",
+      x = "Raw estimate",
+      y = "Shrunken estimate",
+      alt = paste0(
+        "Curve of the shrunken estimate against the raw estimate under ",
+        shape, " distribution of true effects."
+      )
+    ) +
+    theme_best(style)
+}
+
+draw_population <- function(shrink, style) {
+  e <- shrink$experiments
+  bins <- max(10, min(40, round(sqrt(nrow(e)) * 2)))
+  plot <- ggplot2::ggplot(e, ggplot2::aes(.data$estimate)) +
+    ggplot2::geom_histogram(
+      ggplot2::aes(y = ggplot2::after_stat(density)),
+      bins = bins, fill = style$band, color = style$paper
+    )
+  if (identical(shrink$effects, "nonparametric")) {
+    p <- shrink$population
+    # Spikes are scaled so the largest reaches the top of the histogram;
+    # their heights are proportional to the masses of the points.
+    breaks <- seq(min(e$estimate), max(e$estimate), length.out = bins + 1)
+    counts <- tabulate(
+      findInterval(e$estimate, breaks, rightmost.closed = TRUE),
+      nbins = bins
+    )
+    top <- max(counts) / (nrow(e) * diff(breaks[1:2]))
+    p$height <- top * p$mass / max(p$mass)
+    plot <- plot +
+      ggplot2::geom_segment(
+        data = p,
+        ggplot2::aes(
+          x = .data$effect, xend = .data$effect, y = 0,
+          yend = .data$height
+        ),
+        inherit.aes = FALSE, color = style$treatment, linewidth = 1
+      )
+    fitted <- paste0(nrow(p), " points of mass (heights proportional to mass)")
+  } else {
+    d <- shrink$distribution
+    nu <- if (identical(shrink$effects, "normal")) Inf else d$median[3]
+    x <- seq(min(e$estimate), max(e$estimate), length.out = 400)
+    z <- (x - d$median[1]) / d$median[2]
+    density <- if (is.infinite(nu)) {
+      stats::dnorm(z)
+    } else {
+      stats::dt(z, nu)
+    }
+    curve <- tibble::tibble(x = x, y = density / d$median[2])
+    plot <- plot +
+      ggplot2::geom_line(
+        data = curve, ggplot2::aes(.data$x, .data$y),
+        inherit.aes = FALSE, color = style$treatment, linewidth = 1
+      )
+    fitted <- paste0("the fitted ", shrink$effects, " density")
+  }
+  plot +
+    ggplot2::labs(
+      title = "Raw estimates are more spread out than the true effects",
+      subtitle = wrap_text(paste0(
+        "Histogram: raw estimates of ", nrow(e), " experiments. Line: ",
+        "the distribution of true effects behind them, ", fitted, ". Each ",
+        "raw estimate adds its own noise to a true effect."
+      )),
+      caption = "After Koenker & Gu (2026), Figs. 4.1 and 9.2.",
+      x = "Effect",
+      y = "Density",
+      alt = paste0(
+        "Histogram of ", nrow(e), " raw estimates with the fitted ",
+        "distribution of true effects."
       )
     ) +
     theme_best(style)

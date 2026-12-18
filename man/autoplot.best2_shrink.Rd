@@ -6,7 +6,7 @@
 \usage{
 \method{autoplot}{best2_shrink}(
   object,
-  type = c("forest", "shrinkage"),
+  type = c("forest", "shrinkage", "curve", "population"),
   style = getOption("best2.style", "modern"),
   ...
 )
@@ -14,7 +14,7 @@
 \arguments{
 \item{object}{A result of \code{\link[=best_shrink]{best_shrink()}}.}
 
-\item{type}{\code{"forest"} or \code{"shrinkage"}.}
+\item{type}{\code{"forest"}, \code{"shrinkage"}, \code{"curve"} or \code{"population"}.}
 
 \item{style}{A preset name or an object from \code{\link[=best_style]{best_style()}}.}
 
@@ -30,6 +30,23 @@ estimates far from the typical effect move most when they are noisy.
 \code{"shrinkage"} plots the shrunken estimate against the raw one: points
 below the diagonal on the right are winners whose raw estimate was partly
 luck. The dashed line marks the cost of a launch.
+}
+\details{
+\code{"curve"} draws the rule itself: the shrunken estimate that a new
+experiment would get for each raw estimate, at the median standard error
+of the experiments. A normal distribution of effects gives a straight
+line that pulls large estimates hard; a t gives a curve that lets large
+estimates through; the nonparametric fit gives steps toward its points
+(Koenker & Gu, 2026, Figs. 1.3 and 3.2).
+
+\code{"population"} draws the raw estimates as a histogram with the fitted
+distribution of true effects on top. The raw estimates are more spread
+out than the true effects, because each one adds its own noise
+(Koenker & Gu, 2026, Figs. 4.1 and 9.2).
+}
+\references{
+Koenker, R., & Gu, J. (2026). \emph{Empirical Bayes: Some tools, rules and
+duals}. Cambridge University Press.
 }
 \seealso{
 Other charts:

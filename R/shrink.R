@@ -11,7 +11,30 @@
 #' large ones (Azevedo et al., 2019, p. 44).
 #'
 #' With `cost`, each experiment gets a launch rule: launch when the shrunken
-#' estimate exceeds the cost of the change.
+#' estimate exceeds the cost of the change. That rule minimizes the expected
+#' loss when gains and losses count by their size (Johns, 1957; Koenker &
+#' Gu, 2026, sec. 7.1). With `fdr`, the launch list is instead the longest
+#' list, taken in order of the posterior probability that the effect beats
+#' the cost, whose estimated share of false launches stays at or below
+#' `fdr` (Koenker & Gu, 2026, prop. 7.4). Either way the print reports the
+#' estimated share of launches whose true effect does not beat the cost:
+#' the mean of 1 - P(effect > cost) over the launched experiments (Koenker
+#' & Gu, 2026, p. 121).
+#'
+#' `effects = "nonparametric"` makes no assumption about the shape of the
+#' distribution of true effects. It is fitted by nonparametric maximum
+#' likelihood (Kiefer & Wolfowitz, 1956), which finds a discrete
+#' distribution with a few points; each estimate is pulled toward the points
+#' near it. It adapts to effects that cluster or are skewed, where the t and
+#' normal shapes pull estimates toward the wrong value (Koenker & Gu, 2026,
+#' ch. 4). The points are a device for the estimates, not groups of
+#' experiments: read the shrunken estimates, not the points (Koenker & Gu,
+#' 2026, sec. 5.3). Shrunken estimates and probabilities come from the
+#' points; intervals come from the points smoothed with a biweight kernel,
+#' since intervals from a few points can miss the estimate they surround
+#' (Koenker & Gu, 2026, sec. 11.5). The fit is a plug-in estimate, so its
+#' intervals leave out the uncertainty about the distribution itself. It
+#' needs many experiments; use it with 50 or more.
 #'
 #' The estimates must not be shrunk already: take them from tests analysed
 #' one at a time with flat or weak priors, on a common scale such as percent
@@ -23,17 +46,42 @@
 #'   errors.
 #' @param label Optional column naming each experiment.
 #' @param cost Cost of a launch in the units of the estimates.
-#' @param effects `"t"` (default) or `"normal"` distribution of true effects.
+#' @param effects Distribution of true effects: `"t"` (default), `"normal"`
+#'   or `"nonparametric"`.
+#' @param fdr `NULL` (default) launches when the shrunken estimate beats
+#'   `cost`. A number between 0 and 1 launches the longest list whose
+#'   estimated share of false launches is at most `fdr`.
 #' @param sampler As in [best_fit()]. The default takes `adapt_delta = 0.95`,
 #'   since hierarchical models need small steps where the scale is small.
-#' @param seed Seed of the fit.
+#' @param seed Seed of the fit. Not used by `"nonparametric"`, which has no
+#'   random step.
 #' @returns An object of class `best2_shrink`: a tibble `experiments` with
 #'   `label`, `estimate`, `std.error`, the shrunken `mean`, its 95% interval
 #'   `lower` and `upper`, `p_above_cost` and `launch`; a tibble
-#'   `distribution` with the location, scale and `nu` of the fitted
-#'   distribution of effects; and the draws. `autoplot()` draws the
-#'   `"forest"` and `"shrinkage"` charts.
+#'   `distribution` with the location and scale of the fitted distribution
+#'   of effects (and `nu` for the t); `false_launch_rate`, the estimated
+#'   share of launches that do not beat the cost; and the draws of the
+#'   distribution's parameters, or for `"nonparametric"` its points and
+#'   their masses in `population`. `autoplot()` draws the `"forest"` and
+#'   `"shrinkage"` charts.
 #' @references
+#' Johns, M. V., Jr. (1957). Non-parametric empirical Bayes procedures.
+#' *The Annals of Mathematical Statistics, 28*(3), 649-669.
+#' \doi{10.1214/aoms/1177706879}
+#'
+#' Kiefer, J., & Wolfowitz, J. (1956). Consistency of the maximum
+#' likelihood estimator in the presence of infinitely many incidental
+#' parameters. *The Annals of Mathematical Statistics, 27*(4), 887-906.
+#' \doi{10.1214/aoms/1177728066}
+#'
+#' Koenker, R., & Gu, J. (2026). *Empirical Bayes: Some tools, rules and
+#' duals*. Cambridge University Press.
+#'
+#' Koenker, R., & Mizera, I. (2014). Convex optimization, shape constraints,
+#' compound decisions, and empirical Bayes rules. *Journal of the American
+#' Statistical Association, 109*(506), 674-685.
+#' \doi{10.1080/01621459.2013.869224}
+#'
 #' Azevedo, E. M., Deng, A., Montiel Olea, J. L., & Weyl, E. G. (2019).
 #' Empirical Bayes estimation of treatment effects with many A/B tests: An
 #' overview. *AEA Papers and Proceedings, 109*, 43-47.
@@ -60,12 +108,14 @@ best_shrink <- function(data,
                         std_error,
                         label = NULL,
                         cost = 0,
-                        effects = c("t", "normal"),
+                        effects = c("t", "normal", "nonparametric"),
+                        fdr = NULL,
                         sampler = best_sampler(adapt_delta = 0.95),
                         seed = 1) {
   check_data_frame(data)
   effects <- rlang::arg_match(effects)
   check_number(cost, "cost")
+  check_fdr(fdr)
   seed <- check_seed(seed)
   estimate_name <- select_column(data, rlang::enquo(estimate), "estimate")
   se_name <- select_column(data, rlang::enquo(std_error), "std_error")
@@ -94,6 +144,42 @@ best_shrink <- function(data,
       class = "best2_error_too_few_rows"
     )
   }
+  fitted <- if (effects == "nonparametric") {
+    shrink_nonparametric(x, se, cost)
+  } else {
+    shrink_parametric(x, se, cost, effects, sampler, seed)
+  }
+  experiments <- tibble::tibble(
+    label = labels,
+    estimate = x,
+    std.error = se,
+    mean = fitted$mean,
+    lower = fitted$lower,
+    upper = fitted$upper,
+    p_above_cost = fitted$p_above_cost,
+    launch = launch_rule(fitted$mean, fitted$p_above_cost, cost, fdr)
+  )
+  structure(
+    list(
+      experiments = experiments,
+      distribution = fitted$distribution,
+      hyper = fitted$hyper,
+      population = fitted$population,
+      certificate = fitted$certificate,
+      cost = cost,
+      fdr = fdr,
+      false_launch_rate = false_launch_rate(experiments),
+      effects = effects,
+      converged = fitted$converged,
+      seed = seed
+    ),
+    class = "best2_shrink"
+  )
+}
+
+#' Fit a t or normal distribution of effects with Stan
+#' @noRd
+shrink_parametric <- function(x, se, cost, effects, sampler, seed) {
   unit <- stats::sd(x)
   if (!is.finite(unit) || unit == 0) {
     unit <- stats::median(se)
@@ -139,30 +225,109 @@ best_shrink <- function(data,
       class = "best2_warning_not_converged"
     )
   }
-  experiments <- tibble::tibble(
-    label = labels,
-    estimate = x,
-    std.error = se,
+  list(
     mean = colMeans(effect),
     lower = apply(effect, 2, stats::quantile, 0.025, names = FALSE),
     upper = apply(effect, 2, stats::quantile, 0.975, names = FALSE),
     p_above_cost = colMeans(effect > cost),
-    launch = colMeans(effect) > cost
-  )
-  distribution <- tibble::tibble(
-    parameter = c("location", "scale", "nu"),
-    median = vapply(hyper, stats::median, numeric(1)),
-    lower = vapply(hyper, stats::quantile, numeric(1), 0.025),
-    upper = vapply(hyper, stats::quantile, numeric(1), 0.975)
-  )
-  structure(
-    list(
-      experiments = experiments, distribution = distribution,
-      hyper = hyper, cost = cost, effects = effects,
-      converged = converged, seed = seed
+    distribution = tibble::tibble(
+      parameter = c("location", "scale", "nu"),
+      median = vapply(hyper, stats::median, numeric(1)),
+      lower = vapply(hyper, stats::quantile, numeric(1), 0.025),
+      upper = vapply(hyper, stats::quantile, numeric(1), 0.975)
     ),
-    class = "best2_shrink"
+    hyper = hyper,
+    population = NULL,
+    certificate = NULL,
+    converged = converged
   )
+}
+
+#' Fit the distribution of effects by nonparametric maximum likelihood
+#' @noRd
+shrink_nonparametric <- function(x, se, cost) {
+  fit <- npmle_fit(x, se)
+  if (!fit$converged) {
+    best2_warn(
+      c(
+        "The nonparametric fit stopped before reaching its maximum.",
+        "i" = "The largest Gateaux derivative is {signif(fit$certificate, 2)};
+               at the maximum it is 0 (Koenker & Gu, 2026, p. 230)."
+      ),
+      class = "best2_warning_not_converged"
+    )
+  }
+  posterior <- npmle_posterior(fit, x, se)
+  # Means and tail probabilities come from the fitted points; intervals
+  # from a smoothed version of them (Koenker & Gu, 2026, sec. 11.5).
+  smooth <- npmle_smooth(fit, se)
+  smooth_posterior <- npmle_posterior(smooth, x, se)
+  population <- npmle_atoms(fit)
+  location <- sum(population$effect * population$mass)
+  spread <- sqrt(sum(population$mass * (population$effect - location)^2))
+  list(
+    mean = drop(posterior %*% fit$grid),
+    lower = discrete_quantile(smooth_posterior, fit$grid, 0.025),
+    upper = discrete_quantile(smooth_posterior, fit$grid, 0.975),
+    p_above_cost = rowSums(posterior[, fit$grid > cost, drop = FALSE]),
+    distribution = tibble::tibble(
+      parameter = c("location", "scale"),
+      median = c(location, spread),
+      lower = NA_real_,
+      upper = NA_real_
+    ),
+    hyper = NULL,
+    population = population,
+    certificate = fit$certificate,
+    converged = fit$converged
+  )
+}
+
+#' Launch decisions: the shrunken mean against the cost, or the longest list
+#' in order of P(effect > cost) whose estimated false launch share is at
+#' most `fdr` (Koenker & Gu, 2026, prop. 7.4).
+#' @noRd
+launch_rule <- function(mean, p_above_cost, cost, fdr) {
+  if (is.null(fdr)) {
+    return(mean > cost)
+  }
+  order_p <- order(p_above_cost, decreasing = TRUE)
+  running <- cumsum(1 - p_above_cost[order_p]) / seq_along(order_p)
+  size <- sum(running <= fdr)
+  launch <- rep(FALSE, length(mean))
+  launch[order_p[seq_len(size)]] <- TRUE
+  launch
+}
+
+#' Estimated share of launches whose true effect does not beat the cost
+#' (Koenker & Gu, 2026, p. 121).
+#' @noRd
+false_launch_rate <- function(experiments) {
+  launched <- experiments$launch
+  if (!any(launched)) {
+    return(NA_real_)
+  }
+  mean(1 - experiments$p_above_cost[launched])
+}
+
+check_fdr <- function(fdr, call = rlang::caller_env()) {
+  if (is.null(fdr)) {
+    return(invisible())
+  }
+  ok <- is.numeric(fdr) && length(fdr) == 1 && !is.na(fdr) &&
+    fdr > 0 && fdr < 1
+  if (!ok) {
+    best2_abort(
+      c(
+        "{.arg fdr} must be a number between 0 and 1.",
+        "i" = "{.code fdr = 0.1} keeps the estimated share of false
+               launches at or below 10%."
+      ),
+      class = "best2_error_bad_argument",
+      call = call
+    )
+  }
+  invisible()
 }
 
 #' @export
@@ -173,12 +338,20 @@ print.best2_shrink <- function(x, ...) {
     nrow(e), " experiments, ", x$effects, " distribution of true effects"
   )), "\n", sep = "")
   digits <- function(v) signif(v, 3)
-  cat("  typical effect ", digits(d$median[1]), ", scale ",
-    digits(d$median[2]),
-    if (x$effects == "t") paste0(", nu ", digits(d$median[3])) else "",
-    "\n",
-    sep = ""
-  )
+  if (x$effects == "nonparametric") {
+    cat("  mean effect ", digits(d$median[1]), ", spread (SD) ",
+      digits(d$median[2]), ", fitted as ", nrow(x$population),
+      " points of mass\n",
+      sep = ""
+    )
+  } else {
+    cat("  typical effect ", digits(d$median[1]), ", scale ",
+      digits(d$median[2]),
+      if (x$effects == "t") paste0(", nu ", digits(d$median[3])) else "",
+      "\n",
+      sep = ""
+    )
+  }
   moved <- abs(e$mean - e$estimate)
   distance <- pmax(abs(e$estimate - d$median[1]), 1e-12)
   pulled <- stats::median(moved / distance)
@@ -187,30 +360,60 @@ print.best2_shrink <- function(x, ...) {
     sep = ""
   )
   launch <- e$label[e$launch]
+  rule <- if (is.null(x$fdr)) {
+    paste0("shrunken estimate above ", format_limit(x$cost))
+  } else {
+    paste0(
+      "longest list with at most ", format_percent(x$fdr),
+      " false launches"
+    )
+  }
   cat(ui_good(paste0(
-    "  launch rule (shrunken estimate above ", format_limit(x$cost), "): ",
+    "  launch rule (", rule, "): ",
     length(launch), " of ", nrow(e),
     if (length(launch) > 0 && length(launch) <= 10) {
       paste0(" (", paste(launch, collapse = ", "), ")")
     } else {
       ""
     }
-  )), "\n\n", sep = "")
+  )), "\n", sep = "")
+  if (!is.na(x$false_launch_rate)) {
+    cat("  about ", format_percent(x$false_launch_rate),
+      " of these launches would not beat ", format_limit(x$cost), "\n",
+      sep = ""
+    )
+  }
+  cat("\n")
   print(e, ...)
   invisible(x)
+}
+
+#' Draws of the true effect of a new experiment
+#'
+#' The posterior predictive of the fitted distribution of effects: over the
+#' draws of its location, scale and nu for the t and normal fits, so their
+#' uncertainty is carried along, and from the points of mass for the
+#' nonparametric fit, which is a plug-in estimate.
+#' @noRd
+new_effects <- function(shrink, n = 4000L) {
+  with_package_seed(shrink$seed, {
+    if (identical(shrink$effects, "nonparametric")) {
+      p <- shrink$population
+      p$effect[sample.int(nrow(p), n, replace = TRUE, prob = p$mass)]
+    } else {
+      h <- shrink$hyper
+      t <- ifelse(is.infinite(h$nu), stats::rnorm(nrow(h)),
+        stats::rt(nrow(h), pmax(h$nu, 1))
+      )
+      h$location + h$scale * t
+    }
+  })
 }
 
 # Quantile of the absolute true effect under the fitted distribution, from
 # the posterior predictive of a new experiment.
 effect_quantile <- function(shrink, p) {
-  h <- shrink$hyper
-  new <- with_package_seed(shrink$seed, {
-    t <- ifelse(is.infinite(h$nu), stats::rnorm(nrow(h)),
-      stats::rt(nrow(h), pmax(h$nu, 1))
-    )
-    h$location + h$scale * t
-  })
-  stats::quantile(abs(new), p, names = FALSE)
+  stats::quantile(abs(new_effects(shrink)), p, names = FALSE)
 }
 
 # Posterior mean of a true effect given an estimate x with standard error se,

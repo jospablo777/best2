@@ -656,30 +656,65 @@ best_assumptions.best2_shrink <- function(x, ...) {
       "Mixing absolute and relative effects breaks the distribution.",
       "Azevedo et al. (2019)"
     ),
-    assumption_row(
-      "There are enough experiments to fit the tails.",
-      if (j < 20 && x$effects == "t") "warning" else "ok",
+    shrink_size_row(x, j),
+    shrink_convergence_row(x)
+  ))
+}
+
+shrink_size_row <- function(x, j) {
+  if (identical(x$effects, "nonparametric")) {
+    few <- j < 50
+    return(assumption_row(
+      "There are enough experiments to fit a distribution of any shape.",
+      if (few) "warning" else "ok",
       paste0(
         j, " experiments.",
-        if (j < 20 && x$effects == "t") {
-          " With fewer than 20, nu is mostly set by its prior."
+        if (few) {
+          paste(
+            " The nonparametric fit learns the shape from the experiments",
+            "alone; with fewer than 50 use effects = \"t\"."
+          )
         } else {
           ""
         }
       ),
-      "Azevedo et al. (2019)"
+      "Koenker & Gu (2026, ch. 4)"
+    ))
+  }
+  few <- j < 20 && x$effects == "t"
+  assumption_row(
+    "There are enough experiments to fit the tails.",
+    if (few) "warning" else "ok",
+    paste0(
+      j, " experiments.",
+      if (few) " With fewer than 20, nu is mostly set by its prior." else ""
     ),
-    assumption_row(
-      "The sampler converged.",
+    "Azevedo et al. (2019)"
+  )
+}
+
+shrink_convergence_row <- function(x) {
+  if (identical(x$effects, "nonparametric")) {
+    return(assumption_row(
+      "The nonparametric fit reached its maximum.",
       if (isTRUE(x$converged)) "ok" else "warning",
-      if (isTRUE(x$converged)) {
-        "R-hat below 1.01 and bulk ESS of at least 400 for the distribution."
-      } else {
-        "Refit with a larger adapt_delta and more draws."
-      },
-      "Vehtari et al. (2021)"
-    )
-  ))
+      paste0(
+        "Largest Gateaux derivative ", signif(x$certificate, 2),
+        "; at the maximum it is at most 0."
+      ),
+      "Koenker & Gu (2026, p. 230)"
+    ))
+  }
+  assumption_row(
+    "The sampler converged.",
+    if (isTRUE(x$converged)) "ok" else "warning",
+    if (isTRUE(x$converged)) {
+      "R-hat below 1.01 and bulk ESS of at least 400 for the distribution."
+    } else {
+      "Refit with a larger adapt_delta and more draws."
+    },
+    "Vehtari et al. (2021)"
+  )
 }
 
 capitalize <- function(x) {

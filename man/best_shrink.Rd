@@ -10,7 +10,8 @@ best_shrink(
   std_error,
   label = NULL,
   cost = 0,
-  effects = c("t", "normal"),
+  effects = c("t", "normal", "nonparametric"),
+  fdr = NULL,
   sampler = best_sampler(adapt_delta = 0.95),
   seed = 1
 )
@@ -25,20 +26,29 @@ errors.}
 
 \item{cost}{Cost of a launch in the units of the estimates.}
 
-\item{effects}{\code{"t"} (default) or \code{"normal"} distribution of true effects.}
+\item{effects}{Distribution of true effects: \code{"t"} (default), \code{"normal"}
+or \code{"nonparametric"}.}
+
+\item{fdr}{\code{NULL} (default) launches when the shrunken estimate beats
+\code{cost}. A number between 0 and 1 launches the longest list whose
+estimated share of false launches is at most \code{fdr}.}
 
 \item{sampler}{As in \code{\link[=best_fit]{best_fit()}}. The default takes \code{adapt_delta = 0.95},
 since hierarchical models need small steps where the scale is small.}
 
-\item{seed}{Seed of the fit.}
+\item{seed}{Seed of the fit. Not used by \code{"nonparametric"}, which has no
+random step.}
 }
 \value{
 An object of class \code{best2_shrink}: a tibble \code{experiments} with
 \code{label}, \code{estimate}, \code{std.error}, the shrunken \code{mean}, its 95\% interval
 \code{lower} and \code{upper}, \code{p_above_cost} and \code{launch}; a tibble
-\code{distribution} with the location, scale and \code{nu} of the fitted
-distribution of effects; and the draws. \code{autoplot()} draws the
-\code{"forest"} and \code{"shrinkage"} charts.
+\code{distribution} with the location and scale of the fitted distribution
+of effects (and \code{nu} for the t); \code{false_launch_rate}, the estimated
+share of launches that do not beat the cost; and the draws of the
+distribution's parameters, or for \code{"nonparametric"} its points and
+their masses in \code{population}. \code{autoplot()} draws the \code{"forest"} and
+\code{"shrinkage"} charts.
 }
 \description{
 The experiment that looks best among many is partly lucky, so its estimate
@@ -53,7 +63,30 @@ large ones (Azevedo et al., 2019, p. 44).
 }
 \details{
 With \code{cost}, each experiment gets a launch rule: launch when the shrunken
-estimate exceeds the cost of the change.
+estimate exceeds the cost of the change. That rule minimizes the expected
+loss when gains and losses count by their size (Johns, 1957; Koenker &
+Gu, 2026, sec. 7.1). With \code{fdr}, the launch list is instead the longest
+list, taken in order of the posterior probability that the effect beats
+the cost, whose estimated share of false launches stays at or below
+\code{fdr} (Koenker & Gu, 2026, prop. 7.4). Either way the print reports the
+estimated share of launches whose true effect does not beat the cost:
+the mean of 1 - P(effect > cost) over the launched experiments (Koenker
+& Gu, 2026, p. 121).
+
+\code{effects = "nonparametric"} makes no assumption about the shape of the
+distribution of true effects. It is fitted by nonparametric maximum
+likelihood (Kiefer & Wolfowitz, 1956), which finds a discrete
+distribution with a few points; each estimate is pulled toward the points
+near it. It adapts to effects that cluster or are skewed, where the t and
+normal shapes pull estimates toward the wrong value (Koenker & Gu, 2026,
+ch. 4). The points are a device for the estimates, not groups of
+experiments: read the shrunken estimates, not the points (Koenker & Gu,
+2026, sec. 5.3). Shrunken estimates and probabilities come from the
+points; intervals come from the points smoothed with a biweight kernel,
+since intervals from a few points can miss the estimate they surround
+(Koenker & Gu, 2026, sec. 11.5). The fit is a plug-in estimate, so its
+intervals leave out the uncertainty about the distribution itself. It
+needs many experiments; use it with 50 or more.
 
 The estimates must not be shrunk already: take them from tests analysed
 one at a time with flat or weak priors, on a common scale such as percent
@@ -71,6 +104,23 @@ autoplot(shrunk)
 }
 }
 \references{
+Johns, M. V., Jr. (1957). Non-parametric empirical Bayes procedures.
+\emph{The Annals of Mathematical Statistics, 28}(3), 649-669.
+\doi{10.1214/aoms/1177706879}
+
+Kiefer, J., & Wolfowitz, J. (1956). Consistency of the maximum
+likelihood estimator in the presence of infinitely many incidental
+parameters. \emph{The Annals of Mathematical Statistics, 27}(4), 887-906.
+\doi{10.1214/aoms/1177728066}
+
+Koenker, R., & Gu, J. (2026). \emph{Empirical Bayes: Some tools, rules and
+duals}. Cambridge University Press.
+
+Koenker, R., & Mizera, I. (2014). Convex optimization, shape constraints,
+compound decisions, and empirical Bayes rules. \emph{Journal of the American
+Statistical Association, 109}(506), 674-685.
+\doi{10.1080/01621459.2013.869224}
+
 Azevedo, E. M., Deng, A., Montiel Olea, J. L., & Weyl, E. G. (2019).
 Empirical Bayes estimation of treatment effects with many A/B tests: An
 overview. \emph{AEA Papers and Proceedings, 109}, 43-47.

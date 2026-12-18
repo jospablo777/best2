@@ -471,14 +471,12 @@ as_prior.best2_shrink <- function(x, robust = 0.2, ...) {
   # The predictive distribution of the effect of a new experiment, drawn
   # over the posterior of the distribution of effects, so the uncertainty of
   # its location, scale and nu is carried into the prior.
-  h <- x$hyper
-  new <- with_package_seed(x$seed, {
-    t <- ifelse(is.infinite(h$nu), stats::rnorm(nrow(h)),
-      stats::rt(nrow(h), pmax(h$nu, 1))
-    )
-    h$location + h$scale * t
-  })
-  informative <- if (x$effects == "normal") {
+  new <- new_effects(x)
+  # The nonparametric fit is a handful of points, which a t can't describe.
+  # Among priors with a given mean and variance the normal is the least
+  # favourable, so its Bayes rule is the safest one when only the mean and
+  # spread of past effects are trusted (Koenker & Gu, 2026, sec. 3.2).
+  informative <- if (x$effects %in% c("normal", "nonparametric")) {
     prior_normal(mean(new), stats::sd(new))
   } else {
     fit_student_t(new)
