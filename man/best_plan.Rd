@@ -162,6 +162,7 @@ Other planning:
 \code{\link[=best_monitor]{best_monitor()}},
 \code{\link[=best_power]{best_power()}},
 \code{\link[=best_predictive_success]{best_predictive_success()}},
+\code{\link[=best_registry_add]{best_registry_add()}},
 \code{\link[=best_rope]{best_rope()}},
 \code{\link[=best_shrink]{best_shrink()}},
 \code{\link[=best_threshold_sweep]{best_threshold_sweep()}}

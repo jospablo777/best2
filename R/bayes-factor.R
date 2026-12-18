@@ -16,9 +16,10 @@
 #' of Kruschke (2013), almost any data favour no effect, the paradox of
 #' Lindley (1957), so they are refused.
 #'
-#' The fit's posterior gives the likelihood of the effect: the draws are
-#' weighted by one over the prior the fit used, and the weighted mean and
-#' variance are the estimate and its variance under a normal approximation.
+#' The fit's posterior gives the likelihood of the effect under a normal
+#' approximation: a normal prior, the default, is divided out exactly by
+#' subtracting precisions, and other priors by weighting the draws by one
+#' over the prior density.
 #' A warning says when the fit's prior is so narrow next to the data that
 #' the weights are unstable.
 #'
@@ -220,11 +221,28 @@ format_ratio <- function(x) {
 
 #' Normal approximation of the likelihood from posterior draws
 #'
-#' Weights each draw by one over the density of the prior the fit used, so
-#' the weighted draws follow the likelihood. With no fitted prior (the
-#' classic, nearly flat priors) the draws are used as they are.
+#' A normal prior is divided out in closed form from the posterior mean and
+#' variance. Other priors are divided out by weighting each draw by one
+#' over the prior density, so the weighted draws follow the likelihood.
+#' With no fitted prior (the classic, nearly flat priors) the draws are
+#' used as they are.
 #' @noRd
 likelihood_from_draws <- function(draws, fitted_prior) {
+  # A normal prior is divided out exactly: precisions subtract. This stays
+  # accurate when the prior is as narrow as the posterior, where importance
+  # weights would rest on a few draws.
+  if (!is.null(fitted_prior) && identical(fitted_prior$dist, "normal")) {
+    m <- mean(draws)
+    v <- stats::var(draws)
+    precision <- 1 / v - 1 / fitted_prior$sd^2
+    if (precision > 0) {
+      variance <- 1 / precision
+      return(list(
+        estimate = variance * (m / v - fitted_prior$mean / fitted_prior$sd^2),
+        variance = variance
+      ))
+    }
+  }
   weights <- if (is.null(fitted_prior)) {
     rep(1, length(draws))
   } else {

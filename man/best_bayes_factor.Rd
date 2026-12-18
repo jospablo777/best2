@@ -50,9 +50,10 @@ needs a proper prior: with a very wide one, such as the classic priors
 of Kruschke (2013), almost any data favour no effect, the paradox of
 Lindley (1957), so they are refused.
 
-The fit's posterior gives the likelihood of the effect: the draws are
-weighted by one over the prior the fit used, and the weighted mean and
-variance are the estimate and its variance under a normal approximation.
+The fit's posterior gives the likelihood of the effect under a normal
+approximation: a normal prior, the default, is divided out exactly by
+subtracting precisions, and other priors by weighting the draws by one
+over the prior density.
 A warning says when the fit's prior is so narrow next to the data that
 the weights are unstable.
 }

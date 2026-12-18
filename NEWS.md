@@ -141,6 +141,10 @@
 * At an interim look, `best_monitor()` says how the test is likely to end
   at the planned size, and points out when a decision is unlikely, where
   stopping for futility adds no false positives.
+* `best_registry_add()` and `best_registry_read()` keep every test's result
+  in a CSV file, one row per contrast, with the estimate and standard error
+  freed of the fit's prior, ready for `best_shrink()`. Keeping the nulls and
+  the losers too is what makes a prior from past tests honest.
 * `best_threshold_sweep()` shows, for a set of past tests fitted by
   `best_shrink()`, how the launch bar trades the number of launches and
   their expected total gain against the share expected to be false
