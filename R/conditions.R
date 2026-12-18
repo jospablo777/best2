@@ -20,6 +20,7 @@ condition_classes <- c(
   best2_error_constant_group = "best2_error_input",
   best2_error_point_mass = "best2_error_input",
   best2_error_binary_outcome = "best2_error_input",
+  best2_error_exact_covariate = "best2_error_input",
   best2_error_rope_shape = "best2_error_input",
   best2_error_mass = "best2_error_input",
   best2_error_nu_limit = "best2_error_input",

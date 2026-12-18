@@ -520,6 +520,29 @@ check_srm <- function(arms, allocation) {
   invisible(p)
 }
 
+# A covariate that predicts the outcome exactly within an arm leaves no
+# residual spread, and the model has nothing to estimate the scale from.
+check_exact_covariates <- function(residual, z, index, arms, names,
+                                   call = rlang::caller_env()) {
+  for (k in arms$arm) {
+    rows <- index == k
+    raw <- stats::sd(z[rows])
+    if (is.finite(raw) && raw > 0 && stats::sd(residual[rows]) < 1e-8 * raw) {
+      best2_abort(
+        c(
+          "The covariates predict {.var {arms$name[k]}} exactly.",
+          "i" = "In that arm the outcome is a linear function of
+                 {.var {names}}, so no variation is left to compare.",
+          "i" = "Is a covariate the outcome itself, or computed from it?"
+        ),
+        class = "best2_error_exact_covariate",
+        call = call
+      )
+    }
+  }
+  invisible()
+}
+
 check_rows_per_covariate <- function(arms, p) {
   if (p == 0) {
     return(invisible())

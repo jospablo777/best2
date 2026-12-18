@@ -240,3 +240,24 @@ test_that("one-group mode rejects arguments that need arms", {
     class = "best2_error_bad_argument"
   )
 })
+
+test_that("a covariate that predicts the outcome exactly is refused", {
+  d <- data.frame(g = rep(c("a", "b"), each = 30), x = stats::rnorm(60))
+  d$y <- 2 * d$x + (d$g == "b")
+  expect_error(
+    best_fit(d, y, g, reference = "a", covariates = x),
+    class = "best2_error_exact_covariate"
+  )
+})
+
+test_that("chains that never move fail the convergence check", {
+  draws <- posterior::draws_df(
+    mu_reference = rep(1, 400), mu_treatment = rep(2, 400),
+    sigma_reference = rep(1, 400), sigma_treatment = rep(1, 400),
+    difference = rep(1, 400), nu = rep(30, 400)
+  )
+  diagnostics <- diagnose_fit(draws, NULL, 2)
+  expect_false(diagnostics$converged)
+  failed <- diagnostics$failed$variable
+  expect_true(all(c("mu_reference", "difference") %in% failed))
+})

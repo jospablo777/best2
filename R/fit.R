@@ -418,7 +418,19 @@ prepare_data <- function(data, outcome, group, reference, covariates,
     )
     points <- profile_points(profiles, scaling, max_points)
   } else {
-    robust <- robust_estimates(z, index, arms)
+    # The sampler's parameters are scaled by each arm's robust center and
+    # scale. With covariates in the model the posterior is about the
+    # residual scale, which a predictive covariate makes much smaller than
+    # the raw one; scaling by the raw spread left the sampler stuck at its
+    # first step size. The residuals of per-arm least squares give the
+    # scales the posterior has.
+    residual <- if (covariate_info$method == "model") {
+      adjust_two_stage(z, covariate_info$x_scaled, index, arms)$z
+    } else {
+      z
+    }
+    check_exact_covariates(residual, z, index, arms, covariate_info$names)
+    robust <- robust_estimates(residual, index, arms)
     points <- build_points(z, index, arms, covariate_info, max_points)
   }
   covariate_info$x <- if (covariate_info$method == "model") {
@@ -654,11 +666,19 @@ diagnose_fit <- function(draws, stanfit, k_arms) {
   table <- draws |>
     posterior::subset_draws(variable = checked[varies]) |>
     posterior::summarise_draws("rhat", "ess_bulk", "ess_tail")
-  failed <- table[
-    table$rhat >= defaults$rhat_max |
-      table$ess_bulk < defaults$ess_min |
-      table$ess_tail < defaults$ess_min,
-  ]
+  # Only a fixed nu may stay constant. Any other parameter that never moves
+  # means chains that did not move, and its R-hat can't be computed, so it
+  # counts as a failure instead of being left out.
+  frozen <- setdiff(checked[!varies], "nu")
+  if (length(frozen) > 0) {
+    table <- dplyr::bind_rows(table, tibble::tibble(
+      variable = frozen, rhat = NA_real_, ess_bulk = 0, ess_tail = 0
+    ))
+  }
+  bad <- is.na(table$rhat) | table$rhat >= defaults$rhat_max |
+    is.na(table$ess_bulk) | table$ess_bulk < defaults$ess_min |
+    is.na(table$ess_tail) | table$ess_tail < defaults$ess_min
+  failed <- table[bad, ]
   list(
     table = table,
     failed = failed,
