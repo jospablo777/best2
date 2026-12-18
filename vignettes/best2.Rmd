@@ -119,7 +119,7 @@ One thing I recommend against: picking the Bayesian or the classical answer afte
 
 ## References
 
-Campbell, H., & Gustafson, P. (2024). The Bayes factor, HDI-ROPE, and frequentist equivalence tests can all be reverse engineered, almost exactly, from one another. *Psychological Methods*. <https://doi.org/10.1037/met0000507>
+Campbell, H., & Gustafson, P. (2024). The Bayes factor, HDI-ROPE, and frequentist equivalence tests can all be reverse engineered, almost exactly, from one another. *Psychological Methods, 29*(3), 613-623. <https://doi.org/10.1037/met0000507>
 
 Freedman, D. A. (2008). On regression adjustments in experiments with several treatments. *The Annals of Applied Statistics, 2*(1), 176-196. <https://doi.org/10.1214/07-AOAS143>
 
