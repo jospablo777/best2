@@ -55,6 +55,7 @@ reference:
       - best_assumptions
       - best_sensitivity
       - best_report
+      - best_quality
   - title: Many tests
     desc: Learn what effects to expect from past experiments.
     contents:

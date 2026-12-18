@@ -64,3 +64,32 @@ test_that("the registry checks its arguments", {
     class = "best2_error_bad_argument"
   )
 })
+
+test_that("the registry stores the quality score", {
+  path <- withr::local_tempfile(fileext = ".csv")
+  plan <- suppressMessages(best_plan(y, g,
+    reference = "a", rope = 0.1, n = 50, sd = 1
+  ))
+  quality <- best_quality(plan)
+  best_registry_add(path, registry_fit(0.2), "a", "revenue",
+    quality = quality
+  )
+  best_registry_add(path, registry_fit(0.1), "b", "revenue")
+  past <- best_registry_read(path)
+  expect_equal(past$quality, c(attr(quality, "score"), NA))
+  expect_error(
+    best_registry_add(path, registry_fit(0.1), "c", "revenue", quality = 1),
+    class = "best2_error_bad_argument"
+  )
+})
+
+test_that("only the Student-t prior is divided out of the difference", {
+  path <- withr::local_tempfile(fileext = ".csv")
+  fit <- registry_fit(0.2)
+  fit$priors <- best_priors()
+  fit$family <- "lognormal"
+  fit$scaling <- list(center = 0, scale = 0.01)
+  best_registry_add(path, fit, "a", "spend")
+  # A Normal(0, 0.01) prior divided out would move the estimate far away.
+  expect_equal(best_registry_read(path)$estimate, 0.2, tolerance = 0.02)
+})

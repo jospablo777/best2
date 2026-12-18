@@ -101,6 +101,7 @@ Other checks:
 \code{\link[=best_check_stability]{best_check_stability()}},
 \code{\link[=best_frequentist]{best_frequentist()}},
 \code{\link[=best_metric]{best_metric()}},
+\code{\link[=best_quality]{best_quality()}},
 \code{\link[=best_report]{best_report()}}
 }
 \concept{checks}
