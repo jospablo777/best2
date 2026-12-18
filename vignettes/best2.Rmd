@@ -1,0 +1,114 @@
+---
+title: "From question to chart"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{From question to chart}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 7,
+  fig.height = 4,
+  dpi = 96
+)
+```
+
+This vignette follows one analysis: a team changed its checkout page and wants to know whether people finish faster.
+
+```{r}
+library(best2)
+head(checkout)
+```
+
+## 1. Decide what matters before looking
+
+A difference of a few seconds does not justify the cost of the change. The team decides, before seeing the results, that differences within a quarter of a minute are too small to matter. That range is the *region of practical equivalence*, or ROPE. Shorter times are better.
+
+The ROPE is set in the units of the outcome. It must come from what the difference means for the product, not from the spread of the data you are about to analyse; a ROPE derived from the observed standard deviation changes the error rates of the decision (Campbell & Gustafson, 2024).
+
+## 2. Fit
+
+```{r}
+fit <- best_fit(checkout, minutes, arm, rope = 0.25, better = "lower", seed = 1)
+```
+
+`arm` is a factor whose first level, `old`, is the reference, so the effect is `new` minus `old`. With a character column you name the reference with `reference = "old"`.
+
+The model gives each arm its own center and spread and uses t distributions, so the few very slow sessions in the data do not pull the estimate.
+
+## 3. Read the result
+
+```{r}
+fit
+```
+
+The first number is the estimate of the difference in minutes, with its 95% interval: the range that holds the difference with 95% probability given the data and the model. The lines below say how likely it is that the difference is too small to matter, and how likely it is that it goes either way by more than that.
+
+## 4. Decide
+
+```{r}
+best_decide(fit)
+```
+
+The default rule decides when more than 95% of the posterior lies in one zone. That threshold corresponds to treating the two possible errors as costing within a factor of 19 of each other (Schwaferts & Augustin, 2020). When no zone reaches 95% the answer is "undecided", and `best_decide()` says whether more data could change that.
+
+## 5. Show it
+
+```{r, fig.alt = "Posterior of the difference in checkout time"}
+autoplot(fit)
+```
+
+For readers who do not read densities, the same result as 20 equally likely outcomes:
+
+```{r, fig.alt = "Twenty dots, one per equally likely outcome"}
+autoplot(fit, type = "dots")
+```
+
+## 6. Use what was measured before the test
+
+Each user's checkout time in the week before the test predicts their time during it. Adjusting for it narrows the interval without changing what is estimated, because the covariate was measured before assignment.
+
+```{r}
+adjusted <- best_fit(
+  checkout, minutes, arm,
+  covariates = minutes_before,
+  rope = 0.25, better = "lower", seed = 1
+)
+adjusted
+```
+
+The print shows the unadjusted estimate next to the adjusted one, so the effect of the adjustment is visible (Freedman, 2008).
+
+## 7. Other measures of the effect
+
+```{r}
+best_effects(adjusted)
+```
+
+`lift_pct` is the difference as a percentage of the reference center. `superiority` is the probability that a random user of the new page takes longer than a random user of the old one; one minus it is the chance they are faster.
+
+## 8. Check the fit
+
+```{r}
+glance(adjusted)
+```
+
+`converged` reports whether every parameter passed the convergence rules (R-hat below 1.01, effective sample sizes of at least 400). When a check fails, `best_fit()` warns, names the parameter and suggests the fix.
+
+```{r, fig.alt = "Data of each arm and the model's predictions"}
+autoplot(adjusted, type = "predictive")
+```
+
+## References
+
+Campbell, H., & Gustafson, P. (2024). The Bayes factor, HDI-ROPE, and frequentist equivalence tests can all be reverse engineered, almost exactly, from one another. *Psychological Methods*. <https://doi.org/10.1037/met0000507>
+
+Freedman, D. A. (2008). On regression adjustments in experiments with several treatments. *The Annals of Applied Statistics, 2*(1), 176-196. <https://doi.org/10.1214/07-AOAS143>
+
+Kruschke, J. K. (2013). Bayesian estimation supersedes the *t* test. *Journal of Experimental Psychology: General, 142*(2), 573-603. <https://doi.org/10.1037/a0029146>
+
+Schwaferts, P., & Augustin, T. (2020). *Bayesian decisions using regions of practical equivalence (ROPE): Foundations*. Technical Report 235, Department of Statistics, LMU Munich.

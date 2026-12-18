@@ -1,0 +1,140 @@
+---
+title: "Skewed outcomes, point masses and bounds"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Skewed outcomes, point masses and bounds}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 7,
+  fig.height = 4,
+  dpi = 96
+)
+```
+
+`best_fit()` describes each arm with a symmetric t distribution and compares their centers. Many outcomes in experiments are not symmetric: spend, time on a task, counts of events. This vignette shows how to tell when the center answers your question, what to do when it doesn't, and how to handle outcomes with many zeros or a hard limit.
+
+```{r}
+library(best2)
+```
+
+## An example: spend per visit
+
+A shop tests a new product page. Each visit either ends in a purchase or doesn't, and a purchase has a basket value. The data below are simulated so that the new page lowers the typical basket but makes very large baskets more frequent.
+
+```{r}
+set.seed(42)
+n <- 5000
+visits <- tibble::tibble(
+  page = factor(rep(c("old", "new"), each = n), levels = c("old", "new")),
+  bought = c(runif(n) < 0.30, runif(n) < 0.33),
+  spend = 0
+)
+old <- visits$bought & visits$page == "old"
+new <- visits$bought & visits$page == "new"
+visits$spend[old] <- round(rlnorm(sum(old), 3.6, 0.9), 2)
+visits$spend[new] <- round(rlnorm(sum(new), 3.55, 1.05), 2)
+```
+
+## Many zeros
+
+Most visits end without a purchase, so most values of `spend` are 0. `best_fit()` refuses these data:
+
+```{r, error = TRUE}
+best_fit(visits, spend, page)
+```
+
+When most rows share one value, the t distribution that best fits them has a scale of zero at that value, and the sampler collapses onto it. Below that limit, `best_fit()` still fits but reports the point mass, because the model puts no probability on any single value.
+
+Two questions hide in these data, and each has its own answer. Did more visits end in a purchase? Did buyers spend more?
+
+```{r}
+dplyr::summarise(visits, buyers = sum(bought), visits = dplyr::n(),
+                 .by = page)
+```
+
+The share of buyers is a proportion. With a uniform prior its posterior in each arm is a beta distribution, and the difference can be drawn directly:
+
+```{r}
+counts <- dplyr::summarise(visits, k = sum(bought), n = dplyr::n(),
+                           .by = page)
+share_old <- rbeta(4000, 1 + counts$k[1], 1 + counts$n[1] - counts$k[1])
+share_new <- rbeta(4000, 1 + counts$k[2], 1 + counts$n[2] - counts$k[2])
+quantile(share_new - share_old, c(0.025, 0.5, 0.975))
+mean(share_new > share_old)
+```
+
+The new page converts about 3.5 more visits in 100. The spend of buyers is the second question.
+
+## Centers and means
+
+```{r}
+buyers <- visits[visits$bought, ]
+fit <- best_fit(buyers, spend, page, rope = 2, seed = 1)
+fit
+```
+
+The typical basket is about 5 lower on the new page. The raw means tell another story:
+
+```{r}
+dplyr::summarise(buyers, median = median(spend), mean = mean(spend),
+                 .by = page)
+```
+
+The sample mean is higher on the new page, pulled up by a longer right tail. `best_check()` compares the two differences and warns when they disagree by more than the uncertainty of both:
+
+```{r}
+checks <- best_check(fit, data = buyers)
+checks
+```
+
+The checks also show what the model misses. Both observed quantiles, 5% and 95%, are higher than in almost every data set simulated from the fit. A symmetric distribution fitted to these data predicts values below the floor near zero and too short a right tail.
+
+The shift chart shows where the arms differ. It compares the arms at each decile and draws, as a band, the difference the t model implies (Rousselet et al., 2017):
+
+```{r}
+autoplot(fit, type = "shift", data = buyers)
+```
+
+A model that only moves and stretches a symmetric shape implies a band that changes slowly across deciles. Points that depart from it reveal a difference in shape.
+
+## Which question are you asking?
+
+The center answers "how much does a typical buyer spend?". It follows the bulk of the data and ignores rare large baskets. That is often the right question for times and scores, where a few extreme values come from errors or from a different process.
+
+The mean answers "how much revenue does a buyer bring?". Revenue adds up, so totals depend on the tail that the center ignores. When the decision rests on totals, the difference in centers does not answer it, and a model of the whole distribution is needed.
+
+Positive skewed outcomes are often analysed on the log scale, where a difference is a ratio of typical values:
+
+```{r}
+buyers$log_spend <- log(buyers$spend)
+log_fit <- best_fit(buyers, log_spend, page, seed = 1)
+ratio <- exp(as_draws_df(log_fit)$difference)
+quantile(ratio, c(0.025, 0.5, 0.975))
+```
+
+The typical basket on the new page is about 89% of the old one. On the log scale every predictive check of `best_check(log_fit, data = buyers)` passes. The ratio still describes typical baskets, not the mean.
+
+## Bounds
+
+Scores on a 0 to 100 scale, response times above a physical minimum and similar outcomes have hard limits. Far from the limits the t model works well. Near a limit, its predictions spill past it. Two checks show this:
+
+- the predictive 5% or 95% quantile in `best_check()` falls outside the simulated range;
+- the PIT chart, `autoplot(fit, type = "pit", data = ...)`, leaves its band, because no observed value lies beyond the limit where the model puts part of its predictions.
+
+When these checks fail at a bound, report the difference in centers with that caveat, or transform the outcome (the logarithm for positive values, the logit for proportions) before fitting.
+
+## Ordinal outcomes
+
+Ratings on a scale of a few points are ordered categories, not measurements. `best_fit()` warns when the outcome has 11 or fewer distinct values: metric models can misstate effects on such data, even their sign (Liddell & Kruschke, 2018). Use an ordinal model for them.
+
+## References
+
+Liddell, T. M., & Kruschke, J. K. (2018). Analyzing ordinal data with metric models: What could possibly go wrong? *Journal of Experimental Social Psychology, 79*, 328-348. https://doi.org/10.1016/j.jesp.2018.08.009
+
+Rousselet, G. A., Pernet, C. R., & Wilcox, R. R. (2017). Beyond differences in means: Robust graphical methods to compare two groups in neuroscience. *European Journal of Neuroscience, 46*(2), 1738-1748. https://doi.org/10.1111/ejn.13610

@@ -1,0 +1,121 @@
+---
+title: "Migrating from BEST"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Migrating from BEST}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 7,
+  fig.height = 4,
+  dpi = 96
+)
+```
+
+`best2` fits the model of Kruschke (2013) that the `BEST` package made popular, and with `best_priors("classic")` it reproduces `BEST`'s posterior. This vignette maps `BEST` code to `best2` code and explains the places where the two differ on purpose.
+
+```{r}
+library(best2)
+```
+
+## Installation
+
+`BEST` needs JAGS, a separate program installed outside R. `best2` ships its model compiled, through `rstan`, and installs like any other package.
+
+## From two vectors to a data frame
+
+`BESTmcmc(y1, y2)` takes two vectors. `best2` takes a data frame with one column for the outcome and one for the group, as other modelling functions in R do:
+
+```{r}
+drug <- smart_drug$iq[smart_drug$group == "drug"]
+placebo <- smart_drug$iq[smart_drug$group == "placebo"]
+
+data <- data.frame(
+  iq = c(drug, placebo),
+  group = rep(c("drug", "placebo"), c(length(drug), length(placebo)))
+)
+```
+
+`smart_drug` already has this form, so in practice you pass it directly.
+
+## The sign of the effect
+
+`BESTmcmc(y1, y2)` reports `mu1 - mu2`, so the sign depends on the order of the arguments. `best2` reports treatment minus reference, and you name the reference. A character column needs `reference`; with a factor, the first level is the reference.
+
+```{r}
+fit <- best_fit(data, iq, group, reference = "placebo", rope = 2, seed = 1)
+fit
+```
+
+`BESTmcmc(drug, placebo)` and this fit estimate the same difference, drug minus placebo.
+
+## Translation table
+
+| `BEST` | `best2` |
+|---|---|
+| `BESTmcmc(y1, y2)` | `best_fit(data, y, group, reference = ...)` |
+| `BESTmcmc(y1, y2, priors = NULL)` (the published priors) | `best_fit(..., priors = best_priors("classic"))` |
+| `BESTmcmc(y1)`, one group against 0 | `best_fit(data, y, reference = 0)` |
+| `BESTmcmc(..., doPriorsOnly = TRUE)` | `best_fit(..., prior_only = TRUE)` |
+| `BESTmcmc(..., numSavedSteps = 1e5)` | `best_fit(..., sampler = best_sampler("precise"))` |
+| `summary(fit)` | `best_effects(fit, interval = "hdi")` and `best_decide(fit)` |
+| `plot(fit, ROPE = c(-1, 1))` | `best_fit(..., rope = 1)` then `autoplot(fit, style = "kruschke")` |
+| `plotAll(fit)` | `autoplot(fit, type = "overview", style = "kruschke")` |
+| `plotPostPred(fit)` | `autoplot(fit, type = "predictive", style = "kruschke")` |
+| `pairs(fit)` | `bayesplot::mcmc_pairs(as_draws_df(fit))` |
+| `fit$mu1`, `fit$sigma2`, ... | `as_draws_df(fit)$mu_reference`, `$sigma_treatment`, ... |
+
+In `best2` the ROPE belongs to the fit, not to the plot, because it is part of the question. It is set once, before looking at the results, and every chart, table and decision uses it.
+
+## Charts in the style of the paper
+
+```{r, fig.height = 6}
+autoplot(fit, type = "overview", style = "kruschke")
+```
+
+The Kruschke style follows the figures of the 2013 paper, with two changes: the scale parameters are labelled as scales, not standard deviations, and labels sit outside the bars so they don't cover the interval. The default style, `"modern"`, draws the charts chosen from studies of how readers judge uncertainty; `vignette("best2")` shows them.
+
+## Priors
+
+`best_priors("classic")` gives the priors of the paper. They are broad enough that the data decide the posterior, and `best2` with these priors reproduces `BEST`. The table compares `best2` with posterior summaries from `BEST` 0.5.4 on four data sets: the gap, in combined Monte Carlo standard errors, for the mean and the 2.5% and 97.5% quantiles of each quantity.
+
+```{r}
+agreement <- utils::read.csv(system.file(
+  "validation", "compare-best-agreement.csv", package = "best2"
+))
+agreement[, c("data", "variable", "best", "best2", "max_abs_z")]
+```
+
+Gaps below 3 or 4 are what two runs of a correct sampler show.
+
+The default priors of `best2` are weakly informative and scaled to the data. The classic priors imply data sets hundreds of standard deviations away from anything observed, which `autoplot(fit, type = "prior_predictive")` shows. With moderate data the two give the same answer, and `best_sensitivity()` checks whether that holds for yours. `vignette("model")` writes out both sets.
+
+## Other differences
+
+- **Effect size.** `BEST` divides the difference by a pooled scale of the t distributions and calls it the effect size. `best2` gives two metrics with different names: `d_scale` divides by the pooled scale, as `BEST` does, and `d_sd` divides by the pooled standard deviation implied by the t distributions, which exists only for nu above 2. `best_effects()` reports both.
+- **Intervals.** `BEST` reports highest density intervals. `best2` prints equal-tailed intervals, which need fewer draws to be stable, and gives HDI with `best_effects(fit, interval = "hdi")`.
+- **Draws.** `BEST` saves 100,000 draws from 3 chains. `best2` keeps 4,000 from 4 chains and checks that they suffice: R-hat below 1.01 and bulk and tail effective sample sizes of at least 400 (Vehtari et al., 2021). Printed numbers never carry more digits than the Monte Carlo error supports.
+- **Decisions.** `BEST` shows the posterior mass in the ROPE. `best_decide()` turns it into a decision with a stated rule, and `best_report()` writes up the analysis for a paper.
+- **More.** Covariates (`covariates = `), more than two arms, checks of the model (`best_check()`), and large data, which `best2` summarizes into a few hundred weighted points per arm.
+
+## Speed
+
+The table gives the time and memory of `best_fit()` with its defaults, and the time of `BEST` where it was measured.
+
+```{r}
+speed <- utils::read.csv(system.file(
+  "validation", "compare-best-speed.csv", package = "best2"
+))
+speed
+```
+
+## References
+
+Kruschke, J. K. (2013). Bayesian estimation supersedes the *t* test. *Journal of Experimental Psychology: General, 142*(2), 573-603. https://doi.org/10.1037/a0029146
+
+Vehtari, A., Gelman, A., Simpson, D., Carpenter, B., & Bürkner, P.-C. (2021). Rank-normalization, folding, and localization: An improved R-hat for assessing convergence of MCMC. *Bayesian Analysis, 16*(2), 667-718. https://doi.org/10.1214/20-BA1221
