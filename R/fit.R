@@ -49,6 +49,11 @@
 #'   the scale of the default priors.
 #' @param seed Integer seed. `NULL` draws one from the session and stores it in
 #'   the result, so the fit can be repeated.
+#' @param scaling Centre and scale used to standardize the outcome, as
+#'   `list(center = , scale = )` in outcome units. The default priors are
+#'   set on that scale. `NULL` takes the mean and SD of the data. Fix it when
+#'   the same experiment is fitted again as data arrive, so the prior does not
+#'   move between looks; [best_monitor()] passes the values of its plan.
 #' @returns An object of class `best2_fit`. Use [best_effects()],
 #'   [best_decide()], [tidy()][best2_fit-methods], [as_draws_df()] and
 #'   [autoplot()][autoplot.best2_fit] to read it.
@@ -85,7 +90,8 @@ best_fit <- function(data,
                      priors = best_priors(),
                      sampler = best_sampler(),
                      prior_only = FALSE,
-                     seed = NULL) {
+                     seed = NULL,
+                     scaling = NULL) {
   rlang::check_dots_empty()
   check_data_frame(data)
   better <- rlang::arg_match(better)
@@ -104,6 +110,7 @@ best_fit <- function(data,
   }
   rope <- check_rope(rope)
   seed <- check_seed(seed)
+  scaling <- check_scaling(scaling)
 
   outcome_name <- select_column(data, rlang::enquo(outcome), "outcome")
   group_quo <- rlang::enquo(group)
@@ -141,6 +148,7 @@ best_fit <- function(data,
     missing_covariate = missing_covariate,
     allocation = allocation,
     max_points = sampler$max_points,
+    scaling = scaling,
     nu_lower = nu_lower_limit(priors)
   )
   stan_data <- as_stan_data(prepared, priors, prior_only)
@@ -150,7 +158,8 @@ best_fit <- function(data,
   unadjusted <- if (length(covariate_names) > 0) {
     fit_unadjusted(
       data, outcome_name, group_name, reference,
-      sampler, priors, prior_only, seed
+      sampler, priors, prior_only, seed,
+      scaling = prepared$scaling
     )
   }
 
@@ -182,10 +191,11 @@ best_fit <- function(data,
 # differences can be shown together (Freedman, 2008). Returns the draws of the
 # difference of each contrast.
 fit_unadjusted <- function(data, outcome, group, reference, sampler, priors,
-                           prior_only, seed) {
+                           prior_only, seed, scaling = NULL) {
   prepared <- suppressMessages(suppressWarnings(prepare_data(
     data, outcome, group, reference, character(), "error", NULL,
-    sampler$max_points
+    sampler$max_points,
+    scaling = scaling
   )))
   stan_data <- as_stan_data(prepared, priors, prior_only)
   stanfit <- run_sampler(stan_data, sampler, seed)
@@ -193,6 +203,29 @@ fit_unadjusted <- function(data, outcome, group, reference, sampler, priors,
   lapply(variable_names(nrow(prepared$arms))$difference, function(v) {
     draws[[v]]
   })
+}
+
+check_scaling <- function(scaling, call = rlang::caller_env()) {
+  if (is.null(scaling)) {
+    return(NULL)
+  }
+  ok <- is.list(scaling) && is.numeric(scaling$center) &&
+    is.numeric(scaling$scale) && length(scaling$center) == 1 &&
+    length(scaling$scale) == 1 && is.finite(scaling$center) &&
+    is.finite(scaling$scale) && scaling$scale > 0
+  if (!ok) {
+    best2_abort(
+      c(
+        "{.arg scaling} must be {.code list(center = , scale = )} with a
+         finite center and a positive scale.",
+        "i" = "Take them from data collected before the experiment, such as
+               the mean and SD of the outcome in the previous month."
+      ),
+      class = "best2_error_bad_argument",
+      call = call
+    )
+  }
+  list(center = scaling$center, scale = scaling$scale)
 }
 
 check_seed <- function(seed, call = rlang::caller_env()) {

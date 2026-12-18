@@ -1,0 +1,449 @@
+#' Candidate regions of practical equivalence
+#'
+#' The ROPE is the range of differences too small to matter. It must come
+#' from the consequences of the decision and be fixed before the data are
+#' seen (Kruschke, 2018). `best_rope()` turns what you know into candidates,
+#' each with the sentence that explains it, so the choice and its origin can
+#' go into the plan and the report.
+#'
+#' * `cost`: a change that costs `cost` per unit, in outcome units, is worth
+#'   shipping only when it gains more than that (Azevedo et al., 2019).
+#' * `margin`: a relative margin, such as 0.01 for 1% of the baseline mean.
+#' * `past`: earlier experiments on the same metric. The candidate is the
+#'   middle half of the distribution of true effects fitted by
+#'   [best_shrink()], so half of past ideas moved the metric by less.
+#' * The fallback, 0.1 baseline SD, is a convention for when nothing else is
+#'   known (Kruschke, 2018, p. 7).
+#'
+#' With `n`, each candidate gets the rows per arm needed for a 95% interval to
+#' fit inside it, n = 2 (1.96 s / m)^2 for a half-width m (Linde et al.,
+#' 2023). A ROPE the experiment can't decide is flagged; the ROPE is never
+#' derived from n.
+#'
+#' @param baseline Outcome values from before the experiment, for the mean
+#'   and SD.
+#' @param cost Cost of the change per unit, in outcome units.
+#' @param margin Relative margin, a proportion of the baseline mean.
+#' @param past A data frame of earlier experiments with columns `estimate`
+#'   and `std.error`, in outcome units.
+#' @param n Planned rows per arm.
+#' @returns A tibble of class `best2_rope_candidates` with `source`, `lower`,
+#'   `upper`, `n_needed` and `meaning`.
+#' @references
+#' Azevedo, E. M., Deng, A., Montiel Olea, J. L., & Weyl, E. G. (2019).
+#' Empirical Bayes estimation of treatment effects with many A/B tests: An
+#' overview. *AEA Papers and Proceedings, 109*, 43-47.
+#' \doi{10.1257/pandp.20191003}
+#'
+#' Kruschke, J. K. (2018). Rejecting or accepting parameter values in Bayesian
+#' estimation. *Advances in Methods and Practices in Psychological Science,
+#' 1*(2), 270-280. \doi{10.1177/2515245918771304}
+#' @family planning
+#' @export
+#' @examples
+#' baseline <- checkout$minutes_before
+#' best_rope(baseline, cost = 0.2, margin = 0.05, n = 800)
+best_rope <- function(baseline = NULL,
+                      cost = NULL,
+                      margin = NULL,
+                      past = NULL,
+                      n = NULL) {
+  if (!is.null(baseline)) {
+    check_outcome(baseline, "baseline")
+    baseline <- as.numeric(baseline)
+  }
+  if (!is.null(cost)) check_number(cost, "cost", min = 0)
+  if (!is.null(margin)) check_number(margin, "margin", min = 0)
+  if (!is.null(n)) check_count(n, "n")
+  if (is.null(baseline) && is.null(cost) && is.null(past)) {
+    best2_abort(
+      c(
+        "{.fn best_rope} needs {.arg baseline}, {.arg cost} or {.arg past}.",
+        "i" = "Give the outcome before the experiment as {.arg baseline}, the
+               cost of the change per user as {.arg cost}, or earlier
+               experiments as {.arg past}?"
+      ),
+      class = "best2_error_bad_argument"
+    )
+  }
+  rows <- list()
+  if (!is.null(cost)) {
+    rows$cost <- c(cost, paste0(
+      "A gain below ", format_limit(cost), " doesn't pay for the change."
+    ))
+  }
+  if (!is.null(margin)) {
+    if (is.null(baseline)) {
+      best2_abort(
+        "{.arg margin} needs {.arg baseline} for the mean.",
+        class = "best2_error_bad_argument"
+      )
+    }
+    width <- signif(abs(margin * mean(baseline)), 2)
+    rows$margin <- c(width, paste0(
+      "Changes within ", format(100 * margin), "% of the baseline mean (",
+      signif(mean(baseline), 3), ") are too small to matter."
+    ))
+  }
+  if (!is.null(past)) {
+    shrink <- best_shrink(
+      past, !!rlang::sym("estimate"), !!rlang::sym("std.error")
+    )
+    width <- signif(effect_quantile(shrink, 0.5), 2)
+    rows$past <- c(width, paste0(
+      "Half of the true effects of the ", nrow(past), " earlier experiments ",
+      "were smaller than ", format_limit(width), "."
+    ))
+  }
+  if (!is.null(baseline)) {
+    width <- signif(0.1 * stats::sd(baseline), 2)
+    rows$fallback <- c(width, paste0(
+      "A tenth of the baseline SD: a convention, for when nothing else is ",
+      "known."
+    ))
+  }
+  width <- as.numeric(vapply(rows, `[[`, character(1), 1))
+  spread <- if (is.null(baseline)) NA_real_ else stats::sd(baseline)
+  out <- tibble::tibble(
+    source = names(rows),
+    lower = -width,
+    upper = width,
+    n_needed = ceiling(2 * (stats::qnorm(0.975) * spread / width)^2),
+    meaning = vapply(rows, `[[`, character(1), 2)
+  )
+  attr(out, "planned_rows") <- n
+  class(out) <- c("best2_rope_candidates", class(out))
+  out
+}
+
+#' @export
+print.best2_rope_candidates <- function(x, ...) {
+  n <- attr(x, "planned_rows", exact = TRUE)
+  cat("Candidate ROPEs\n\n")
+  for (i in seq_len(nrow(x))) {
+    cat(sprintf(
+      "%-9s +/-%s  %s\n", x$source[i], format_limit(x$upper[i]),
+      x$meaning[i]
+    ))
+    if (!is.na(x$n_needed[i])) {
+      enough <- !is.null(n) && n >= x$n_needed[i]
+      cat(sprintf(
+        "%-9s %s\n", "",
+        paste0(
+          "Deciding equivalence needs about ",
+          format(x$n_needed[i], big.mark = ","), " rows per arm",
+          if (is.null(n)) {
+            "."
+          } else if (enough) {
+            paste0("; the plan has ", format(n, big.mark = ","), ".")
+          } else {
+            paste0(
+              "; the plan has ", format(n, big.mark = ","),
+              ", so only a difference beyond the ROPE can be decided."
+            )
+          }
+        )
+      ))
+    }
+  }
+  cat("\nChoose one before the data arrive and give it to best_plan().\n")
+  invisible(x)
+}
+
+# Plans ------------------------------------------------------------------------
+
+#' Plan an experiment before it starts
+#'
+#' Fixes in advance everything that decides the result: the outcome and the
+#' arms, the ROPE and where it came from, the planned size, the looks and
+#' their rules, the guardrails, the priors and the scale they are set on, and
+#' the seed. Decisions fixed before the data keep their error rates
+#' (Kruschke, 2018), and [best_monitor()] applies the plan at each look.
+#'
+#' The plan reports its operating characteristics: for differences of 0, at
+#' each ROPE limit and at twice the upper limit, the probability that the
+#' experiment ships, stops for harm, stops as equivalent or ends undecided,
+#' and the expected rows per arm. They come from 20,000 simulated experiments
+#' under the normal approximation, so they need the outcome SD, from
+#' `baseline` or `sd`.
+#'
+#' At each look the actions are:
+#'
+#' * ship: the treatment is better by more than the ROPE, with posterior
+#'   probability above the rule of the look;
+#' * stop for harm (two-sided plans): worse by more than the ROPE;
+#' * stop as equivalent: above the lower limit and below the upper one, each
+#'   with probability above the rule (two one-sided rules);
+#' * undecided: the last look decided nothing.
+#'
+#' @param outcome,group Names of the outcome and group columns.
+#' @param reference The reference arm.
+#' @param rope Region of practical equivalence: one positive number or two
+#'   limits, in outcome units. A [best_rope()] row also records its origin.
+#' @param n Planned rows per arm at the last look.
+#' @param better `"higher"` or `"lower"`: which direction is an improvement.
+#' @param looks Interim looks from [best_looks()]. `NULL` plans one look at
+#'   the end, with rule `threshold`.
+#' @param threshold Posterior probability a decision needs in a plan without
+#'   interim looks.
+#' @param baseline Outcome values from before the experiment. Their mean and
+#'   SD fix the scale of the priors for every look, and the SD sets the
+#'   operating characteristics.
+#' @param sd Outcome SD, when `baseline` is not available.
+#' @param allocation Planned share of each arm, for the sample ratio check.
+#' @param guardrails Metrics that must not get worse, from
+#'   [best_guardrail()].
+#' @param priors,sampler As in [best_fit()].
+#' @param seed Seed for every fit of the plan.
+#' @returns An object of class `best2_plan`.
+#' @family planning
+#' @export
+#' @examples
+#' plan <- best_plan(
+#'   minutes, arm,
+#'   reference = "old", rope = 0.25, n = 800, better = "lower",
+#'   looks = best_looks(4), baseline = checkout$minutes_before
+#' )
+#' plan
+best_plan <- function(outcome,
+                      group,
+                      reference,
+                      rope,
+                      n,
+                      better = c("higher", "lower"),
+                      looks = NULL,
+                      threshold = defaults$decision_threshold,
+                      baseline = NULL,
+                      sd = NULL,
+                      allocation = NULL,
+                      guardrails = NULL,
+                      priors = best_priors(),
+                      sampler = best_sampler(),
+                      seed = 1) {
+  outcome <- rlang::as_name(rlang::ensym(outcome))
+  group <- rlang::as_name(rlang::ensym(group))
+  better <- rlang::arg_match(better)
+  origin <- NULL
+  if (inherits(rope, "best2_rope_candidates")) {
+    if (nrow(rope) != 1) {
+      best2_abort(
+        c(
+          "{.arg rope} must be one candidate, not {nrow(rope)}.",
+          "i" = "Pick a row, such as {.code candidates[1, ]}?"
+        ),
+        class = "best2_error_bad_argument"
+      )
+    }
+    origin <- rope$meaning
+    rope <- c(rope$lower, rope$upper)
+  }
+  rope <- check_rope(rope)
+  if (is.null(rope)) {
+    best2_abort(
+      c(
+        "A plan needs a {.arg rope}.",
+        "i" = "The ROPE decides when to ship and when to stop as
+               equivalent. {.fn best_rope} suggests candidates."
+      ),
+      class = "best2_error_bad_argument"
+    )
+  }
+  check_count(n, "n")
+  check_mass(threshold, "threshold")
+  if (!is.null(looks) && !inherits(looks, "best2_looks")) {
+    best2_abort(
+      "{.arg looks} must come from {.fn best_looks}.",
+      class = "best2_error_bad_argument"
+    )
+  }
+  if (!is.null(baseline)) {
+    check_outcome(baseline, "baseline")
+    baseline <- as.numeric(baseline)
+  }
+  scaling <- if (!is.null(baseline)) {
+    list(center = mean(baseline), scale = stats::sd(baseline))
+  }
+  sd <- sd %||% scaling$scale
+  if (!is.null(sd)) check_number(sd, "sd", min = 0)
+  for (g in guardrails %||% list()) {
+    if (!inherits(g, "best2_guardrail")) {
+      best2_abort(
+        "{.arg guardrails} must be a list of {.fn best_guardrail} objects.",
+        class = "best2_error_bad_argument"
+      )
+    }
+  }
+  seed <- check_seed(seed)
+  rule <- plan_rule(looks, threshold)
+  plan <- list(
+    schema = 1L,
+    outcome = outcome, group = group, reference = reference,
+    rope = rope, origin = origin, better = better, n = n,
+    looks = looks, rule = rule, threshold = threshold,
+    scaling = scaling, sd = sd, allocation = allocation,
+    guardrails = guardrails, priors = priors, sampler = sampler,
+    seed = seed,
+    version = as.character(utils::packageVersion("best2")),
+    created = format(Sys.time(), "%Y-%m-%d %H:%M:%S %Z")
+  )
+  plan$hash <- rlang::hash(plan[setdiff(names(plan), "created")])
+  plan$operating <- if (!is.null(sd)) operating_characteristics(plan)
+  if (is.null(scaling) && nrow(rule) > 1) {
+    best2_inform(
+      c(
+        "No {.arg baseline}: the scale of the priors is taken at the first
+         look and kept for the others.",
+        "i" = "Give the outcome from before the experiment as
+               {.arg baseline} to fix it now."
+      ),
+      class = "best2_message_scaling_first_look"
+    )
+  }
+  structure(plan, class = "best2_plan")
+}
+
+#' Guardrail metrics
+#'
+#' A guardrail is a metric that must not get worse while the experiment runs,
+#' such as errors or page load time. [best_monitor()] fits it at each look and
+#' stops the experiment when it is worse by more than `harm` with posterior
+#' probability above the rule of the look.
+#'
+#' @param outcome Name of the guardrail column.
+#' @param harm Smallest worsening that matters, in the guardrail's units.
+#' @param better `"higher"` or `"lower"`: which direction is an improvement.
+#' @returns An object of class `best2_guardrail`.
+#' @family planning
+#' @export
+#' @examples
+#' best_guardrail(errors, harm = 0.5, better = "lower")
+best_guardrail <- function(outcome, harm, better = c("higher", "lower")) {
+  outcome <- rlang::as_name(rlang::ensym(outcome))
+  check_number(harm, "harm", min = 0)
+  better <- rlang::arg_match(better)
+  structure(list(outcome = outcome, harm = harm, better = better),
+            class = "best2_guardrail")
+}
+
+# The rule of each planned look: fraction, threshold and sides.
+plan_rule <- function(looks, threshold) {
+  if (is.null(looks)) {
+    return(tibble::tibble(look = 1L, fraction = 1, threshold = threshold,
+                          sided = "two"))
+  }
+  tibble::tibble(
+    look = looks$look, fraction = looks$fraction,
+    threshold = looks$threshold, sided = attr(looks, "sided")
+  )
+}
+
+#' @export
+print.best2_plan <- function(x, ...) {
+  unit <- x$outcome
+  cat("Plan for ", unit, ": ", x$group, " against ", x$reference, "\n",
+      sep = "")
+  cat("  ROPE: ", format_limit(x$rope[1]), " to ", format_limit(x$rope[2]),
+      " (", x$better, " is better)", if (!is.null(x$origin)) {
+        paste0("; ", x$origin)
+      }, "\n", sep = "")
+  cat("  Rows per arm at the last look: ", format(x$n, big.mark = ","), "\n",
+      sep = "")
+  rule <- x$rule
+  if (nrow(rule) == 1) {
+    cat("  One look at the end, rule P > ", format(rule$threshold), "\n",
+        sep = "")
+  } else {
+    cat("  ", nrow(rule), " looks (", attr(x$looks, "type"), ", ",
+        rule$sided[1], "-sided, alpha ", attr(x$looks, "alpha"), "): rules ",
+        paste(format_threshold(rule$threshold), collapse = ", "), "\n",
+        sep = "")
+  }
+  if (length(x$guardrails) > 0) {
+    cat("  Guardrails: ", paste(vapply(x$guardrails, function(g) {
+      paste0(g$outcome, " (harm ", format_limit(g$harm), ")")
+    }, character(1)), collapse = ", "), "\n", sep = "")
+  }
+  cat("  Seed ", x$seed, ", plan ", substr(x$hash, 1, 8), "\n", sep = "")
+  if (!is.null(x$operating)) {
+    cat("\nWhat the plan does, from 20,000 simulated experiments:\n")
+    o <- x$operating
+    percent <- function(p) sprintf("%.1f%%", 100 * p)
+    shown <- data.frame(
+      difference = format_limit(o$difference),
+      ship = percent(o$ship),
+      harm = percent(o$harm),
+      equivalent = percent(o$equivalent),
+      undecided = percent(o$undecided),
+      `rows per arm` = format(round(o$expected_n), big.mark = ","),
+      check.names = FALSE
+    )
+    print(shown, row.names = FALSE)
+  }
+  invisible(x)
+}
+
+# Operating characteristics ----------------------------------------------------
+
+# Decision at one look from the posterior probabilities beyond each ROPE
+# limit. `above` = P(difference > upper limit), `below` = P(difference <
+# lower limit). Ship and harm follow `better`.
+look_action <- function(above, below, threshold, sided, better, final,
+                        equivalence) {
+  favour <- if (better == "higher") above else below
+  against <- if (better == "higher") below else above
+  ifelse(
+    favour > threshold, "ship",
+    ifelse(
+      sided == "two" & against > threshold, "stop_harm",
+      ifelse(
+        equivalence & (1 - below) > threshold & (1 - above) > threshold,
+        "stop_equivalent",
+        ifelse(final, "stop_undecided", "continue")
+      )
+    )
+  )
+}
+
+operating_characteristics <- function(plan, n_paths = 20000) {
+  rope <- plan$rope
+  effects <- unique(c(0, rope, 2 * rope[2], 2 * rope[1]))
+  effects <- sort(effects)
+  rule <- plan$rule
+  fractions <- rule$fraction
+  n_look <- pmax(2, round(plan$n * fractions))
+  se <- plan$sd * sqrt(2 / n_look)
+  equivalence <- diff(rope) > 0
+  rows <- withr::with_seed(plan$seed, lapply(effects, function(delta) {
+    # Cumulative estimates at each look: running means of independent
+    # increments, so the estimates are correlated as in one experiment.
+    added <- diff(c(0, n_look))
+    sums <- matrix(stats::rnorm(n_paths * length(n_look)), n_paths)
+    sums <- sweep(sums, 2, sqrt(added), "*")
+    for (k in seq_along(n_look)[-1]) {
+      sums[, k] <- sums[, k - 1] + sums[, k]
+    }
+    estimate <- delta + plan$sd * sqrt(2) * sweep(sums, 2, n_look, "/")
+    action <- rep("continue", n_paths)
+    stopped_at <- rep(NA_integer_, n_paths)
+    for (k in seq_along(n_look)) {
+      open <- action == "continue"
+      if (!any(open)) break
+      above <- stats::pnorm((estimate[open, k] - rope[2]) / se[k])
+      below <- stats::pnorm((rope[1] - estimate[open, k]) / se[k])
+      action[open] <- look_action(
+        above, below, rule$threshold[k], rule$sided[k], plan$better,
+        final = k == length(n_look), equivalence = equivalence
+      )
+      stopped_at[open & action != "continue"] <- k
+    }
+    tibble::tibble(
+      difference = delta,
+      ship = mean(action == "ship"),
+      harm = mean(action == "stop_harm"),
+      equivalent = mean(action == "stop_equivalent"),
+      undecided = mean(action == "stop_undecided"),
+      expected_n = mean(n_look[stopped_at])
+    )
+  }))
+  dplyr::bind_rows(rows)
+}

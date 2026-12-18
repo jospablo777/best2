@@ -56,6 +56,8 @@ best_style(color_treatment = "#6a3fb5", base_size = 14)
 }
 \seealso{
 Other charts:
-\code{\link[=autoplot.best2_fit]{autoplot.best2_fit()}}
+\code{\link[=autoplot.best2_fit]{autoplot.best2_fit()}},
+\code{\link[=autoplot.best2_shrink]{autoplot.best2_shrink()}},
+\code{\link{planning-charts}}
 }
 \concept{charts}

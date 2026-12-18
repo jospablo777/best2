@@ -18,7 +18,8 @@ best_fit(
   priors = best_priors(),
   sampler = best_sampler(),
   prior_only = FALSE,
-  seed = NULL
+  seed = NULL,
+  scaling = NULL
 )
 }
 \arguments{
@@ -62,6 +63,12 @@ the scale of the default priors.}
 
 \item{seed}{Integer seed. \code{NULL} draws one from the session and stores it in
 the result, so the fit can be repeated.}
+
+\item{scaling}{Centre and scale used to standardize the outcome, as
+\code{list(center = , scale = )} in outcome units. The default priors are
+set on that scale. \code{NULL} takes the mean and SD of the data. Fix it when
+the same experiment is fitted again as data arrive, so the prior does not
+move between looks; \code{\link[=best_monitor]{best_monitor()}} passes the values of its plan.}
 }
 \value{
 An object of class \code{best2_fit}. Use \code{\link[=best_effects]{best_effects()}},

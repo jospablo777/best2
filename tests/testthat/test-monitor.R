@@ -1,0 +1,81 @@
+checkout_plan <- function(...) {
+  best_plan(minutes, arm,
+    reference = "old", rope = 0.25, n = 800, better = "lower",
+    looks = best_looks(4), baseline = checkout$minutes_before, ...
+  )
+}
+
+first_rows <- function(k) checkout[c(seq_len(k), 800 + seq_len(k)), ]
+
+test_that("looks follow the plan and keep a history", {
+  skip_on_cran()
+  plan <- checkout_plan()
+  s1 <- best_monitor(plan, first_rows(200))
+  expect_s3_class(s1, "best2_status")
+  expect_equal(s1$action, "continue")
+  expect_equal(s1$fraction, 0.25)
+  expect_equal(s1$threshold, plan$rule$threshold[1], tolerance = 1e-6)
+  expect_equal(s1$scaling, plan$scaling)
+  s2 <- best_monitor(plan, first_rows(400), s1)
+  expect_equal(nrow(s2$history), 2)
+  expect_equal(s2$fit$scaling, plan$scaling)
+  again <- best_monitor(plan, first_rows(400), s1)
+  expect_equal(again$probabilities, s2$probabilities)
+  expect_s3_class(autoplot(s2), "ggplot")
+})
+
+test_that("an unplanned or empty look is refused", {
+  plan <- checkout_plan()
+  fixed <- best_plan(minutes, arm, reference = "old", rope = 0.25, n = 800)
+  expect_error(best_monitor(fixed, first_rows(400)),
+               class = "best2_error_unplanned_look")
+  constant <- best_plan(minutes, arm, reference = "old", rope = 0.25,
+                        n = 800, looks = best_looks(4, type = "constant"),
+                        baseline = checkout$minutes_before)
+  expect_error(best_monitor(constant, first_rows(300)),
+               class = "best2_error_unplanned_look")
+  expect_error(best_monitor(plan, first_rows(100)[, "minutes", drop = FALSE]),
+               class = "best2_error_missing_column")
+})
+
+test_that("a sample ratio mismatch stops before the effect is read", {
+  plan <- checkout_plan(allocation = c(0.5, 0.5))
+  status <- best_monitor(plan, checkout[c(1:300, 801:1000), ])
+  expect_equal(status$action, "stop_srm")
+  expect_null(status$fit)
+})
+
+test_that("the decision follows the rule of the look", {
+  expect_equal(
+    look_action(above = 0, below = 0.999, threshold = 0.99, sided = "two",
+                better = "lower", final = FALSE, equivalence = TRUE),
+    "ship"
+  )
+  expect_equal(
+    look_action(above = 0.999, below = 0, threshold = 0.99, sided = "two",
+                better = "lower", final = FALSE, equivalence = TRUE),
+    "stop_harm"
+  )
+  expect_equal(
+    look_action(above = 0.999, below = 0, threshold = 0.99, sided = "one",
+                better = "lower", final = FALSE, equivalence = TRUE),
+    "continue"
+  )
+  expect_equal(
+    look_action(above = 0.001, below = 0.001, threshold = 0.99,
+                sided = "two", better = "higher", final = FALSE,
+                equivalence = TRUE),
+    "stop_equivalent"
+  )
+  expect_equal(
+    look_action(above = 0.5, below = 0.1, threshold = 0.99, sided = "two",
+                better = "higher", final = TRUE, equivalence = TRUE),
+    "stop_undecided"
+  )
+})
+
+test_that("the looks chart draws", {
+  expect_s3_class(autoplot(best_looks(5)), "ggplot")
+  plan <- checkout_plan()
+  expect_s3_class(autoplot(plan), "ggplot")
+})

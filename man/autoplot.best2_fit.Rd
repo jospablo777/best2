@@ -122,6 +122,8 @@ Recommendations for visual predictive checks in Bayesian workflow.
 }
 \seealso{
 Other charts:
-\code{\link[=best_style]{best_style()}}
+\code{\link[=autoplot.best2_shrink]{autoplot.best2_shrink()}},
+\code{\link[=best_style]{best_style()}},
+\code{\link{planning-charts}}
 }
 \concept{charts}

@@ -1,0 +1,469 @@
+#' Look at a running experiment
+#'
+#' Applies a plan from [best_plan()] to the data collected so far and returns
+#' what to do: continue, ship, stop as equivalent, stop for harm, stop
+#' because the arm sizes don't match the planned allocation, or retry because
+#' the fit can't be trusted. Run it on a schedule with all rows so far; the
+#' same plan, data and previous status always give the same answer.
+#'
+#' The rule at each look comes from the plan's spending function and the
+#' fraction of the planned rows that has arrived, so looks may be early, late
+#' or skipped without raising the error rate (Lan & DeMets, 1983). A plan with
+#' one look refuses earlier looks, and Pocock's constant boundary refuses
+#' looks it did not plan. The scale of the priors stays the one fixed by the
+#' plan, or by the first look, so the prior does not move with the data.
+#'
+#' The sample ratio is checked before any effect is read: a broken assignment
+#' biases every estimate (Larsen et al., 2024). The status records the plan it
+#' followed by its hash.
+#'
+#' @param plan A plan from [best_plan()].
+#' @param data All rows collected so far, with the plan's outcome, group and
+#'   guardrail columns.
+#' @param previous The status of the previous look, or `NULL` at the first.
+#' @param at Time of the look, recorded in the status.
+#' @returns An object of class `best2_status`, a list with `action`, `look`,
+#'   `fraction`, `threshold`, the probabilities, the estimate, the guardrails,
+#'   the `history` of all looks, the fit and an `explanation` in words.
+#'   `autoplot()` draws the timeline of the looks.
+#' @references
+#' Lan, K. K. G., & DeMets, D. L. (1983). Discrete sequential boundaries for
+#' clinical trials. *Biometrika, 70*(3), 659-663.
+#' \doi{10.1093/biomet/70.3.659}
+#'
+#' Larsen, N., Stallrich, J., Sengupta, S., Deng, A., Kohavi, R., & Stevens,
+#' N. T. (2024). Statistical challenges in online controlled experiments: A
+#' review of A/B testing methodology. *The American Statistician, 78*(2),
+#' 135-149. \doi{10.1080/00031305.2023.2257237}
+#' @family planning
+#' @export
+#' @examples
+#' \donttest{
+#' plan <- best_plan(
+#'   minutes, arm,
+#'   reference = "old", rope = 0.25, n = 800, better = "lower",
+#'   looks = best_looks(4), baseline = checkout$minutes_before
+#' )
+#' first <- checkout[c(1:200, 801:1000), ]
+#' status <- best_monitor(plan, first)
+#' status
+#' status <- best_monitor(plan, checkout[c(1:400, 801:1200), ], status)
+#' autoplot(status)
+#' }
+best_monitor <- function(plan, data, previous = NULL, at = Sys.time()) {
+  check_plan(plan)
+  check_data_frame(data)
+  check_previous(previous, plan)
+  columns <- c(plan$outcome, plan$group,
+               vapply(plan$guardrails, `[[`, character(1), "outcome"))
+  missing <- setdiff(columns, names(data))
+  if (length(missing) > 0) {
+    best2_abort(
+      c(
+        "{.arg data} lacks the plan's column{?s} {.var {missing}}.",
+        "i" = "The plan expects {.var {columns}}."
+      ),
+      class = "best2_error_missing_column"
+    )
+  }
+  counts <- table(as.character(data[[plan$group]]))
+  look <- look_rule(plan, counts, previous)
+  scaling <- plan$scaling %||% previous$scaling
+  status <- list(
+    plan_hash = plan$hash, look = look$look, fraction = look$fraction,
+    final = look$final, threshold = look$threshold, sided = look$sided,
+    n = c(counts), at = at, scaling = scaling,
+    version = as.character(utils::packageVersion("best2"))
+  )
+
+  srm_p <- if (!is.null(plan$allocation)) {
+    srm_test(as.numeric(counts), plan$allocation)
+  } else {
+    NA_real_
+  }
+  status$srm_p <- srm_p
+  if (!is.na(srm_p) && srm_p < defaults$srm_p) {
+    return(finish_status(status, "stop_srm", previous, plan))
+  }
+
+  fit <- best_fit(
+    data, !!rlang::sym(plan$outcome), !!rlang::sym(plan$group),
+    reference = plan$reference, rope = plan$rope, better = plan$better,
+    priors = plan$priors, sampler = plan$sampler, seed = plan$seed,
+    scaling = scaling
+  )
+  status$scaling <- fit$scaling
+  status$fit <- fit
+  difference <- fit$draws$difference
+  rope <- plan$rope
+  above <- mean(difference > rope[2])
+  below <- mean(difference < rope[1])
+  status$probabilities <- c(above = above, below = below,
+                            inside = 1 - above - below)
+  limits <- stats::quantile(difference, c(0.025, 0.975), names = FALSE)
+  status$estimate <- c(median = stats::median(difference),
+                       lower = limits[1], upper = limits[2])
+  action <- look_action(
+    above, below, look$threshold, look$sided, plan$better,
+    final = look$final, equivalence = diff(rope) > 0
+  )
+  unreliable <- !isTRUE(fit$diagnostics$converged) ||
+    near_threshold(fit, difference, rope, look$threshold)
+  if (unreliable) {
+    action <- "retry"
+  }
+  status$guardrails <- check_guardrails(plan, data, look$threshold)
+  overridden <- c("continue", "ship", "stop_equivalent", "stop_undecided")
+  if (action %in% overridden && any(status$guardrails$harmed)) {
+    action <- "stop_harm"
+  }
+  finish_status(status, action, previous, plan)
+}
+
+check_plan <- function(plan, call = rlang::caller_env()) {
+  if (!inherits(plan, "best2_plan")) {
+    best2_abort(
+      "{.arg plan} must come from {.fn best_plan}.",
+      class = "best2_error_bad_argument",
+      call = call
+    )
+  }
+}
+
+check_previous <- function(previous, plan, call = rlang::caller_env()) {
+  if (is.null(previous)) {
+    return(invisible())
+  }
+  if (!inherits(previous, "best2_status")) {
+    best2_abort(
+      "{.arg previous} must be the status of the previous look.",
+      class = "best2_error_bad_argument",
+      call = call
+    )
+  }
+  if (!identical(previous$plan_hash, plan$hash)) {
+    best2_abort(
+      c(
+        "{.arg previous} followed another plan.",
+        "i" = "A status can only continue the plan it was made with."
+      ),
+      class = "best2_error_plan_mismatch",
+      call = call
+    )
+  }
+  if (!previous$action %in% c("continue", "retry")) {
+    best2_abort(
+      c(
+        "The experiment already stopped at look {previous$look}
+         ({action_label(previous$action)}).",
+        "i" = "Start a new plan to test again."
+      ),
+      class = "best2_error_plan_mismatch",
+      call = call
+    )
+  }
+}
+
+# Look number, fraction of the planned rows, rule and whether it is the last
+# look.
+look_rule <- function(plan, counts, previous, call = rlang::caller_env()) {
+  history <- previous$history
+  if (!is.null(previous) && previous$action == "retry") {
+    history <- history[-nrow(history), ]
+  }
+  past <- history$fraction %||% numeric()
+  fraction <- information_fraction(counts, plan, call = call)
+  if (length(past) > 0 && fraction <= past[length(past)] + 1e-9) {
+    best2_abort(
+      c(
+        "No new rows since look {length(past)}.",
+        "i" = "The data hold {round(100 * fraction)}% of the planned
+               information, as at the last look."
+      ),
+      class = "best2_error_no_new_data",
+      call = call
+    )
+  }
+  final <- fraction >= 1 - 1e-9
+  rule <- plan$rule
+  looks <- plan$looks
+  if (is.null(looks)) {
+    if (!final) {
+      best2_abort(
+        c(
+          "This plan has one look, at {format(plan$n, big.mark = ',')} rows
+           per arm; the smallest arm has {min(counts)}.",
+          "i" = "Looking early and stopping on a good result raises false
+                 positives. Plan interim looks with {.fn best_looks} to look
+                 before the end."
+        ),
+        class = "best2_error_unplanned_look",
+        call = call
+      )
+    }
+    return(list(look = 1L, fraction = 1, final = TRUE,
+                threshold = rule$threshold, sided = rule$sided))
+  }
+  sided <- attr(looks, "sided")
+  alpha <- attr(looks, "alpha")
+  type <- attr(looks, "type")
+  fractions <- c(past, fraction)
+  if (type == "constant") {
+    planned <- rule$fraction[length(fractions)]
+    off <- is.na(planned) || abs(fraction - planned) > 0.05
+    if (off) {
+      best2_abort(
+        c(
+          "Look {length(fractions)} comes at {round(100 * fraction)}% of
+           the rows; Pocock's constant boundary planned it at
+           {round(100 * planned)}%.",
+          "i" = "Plan with a spending function, such as
+                 {.code best_looks(type = \"pocock\")}, to look at other
+                 times."
+        ),
+        class = "best2_error_unplanned_look",
+        call = call
+      )
+    }
+    z <- looks$z[length(fractions)]
+  } else {
+    side_alpha <- if (sided == "two") alpha / 2 else alpha
+    spent <- spending(type, fractions, side_alpha)
+    z <- spending_boundaries(fractions, diff(c(0, spent)), sided)
+    z <- z[length(z)]
+  }
+  list(look = length(fractions), fraction = fraction, final = final,
+       threshold = stats::pnorm(z), sided = sided)
+}
+
+# Share of the planned information. For a difference of means the
+# information is proportional to 1 / (1 / n_reference + 1 / n_treatment),
+# which is n / 2 for n rows in each arm; the boundaries are set on this time
+# scale (Lan & DeMets, 1983). With more than two arms the least informed
+# contrast sets the pace.
+information_fraction <- function(counts, plan, call = rlang::caller_env()) {
+  reference <- plan$reference
+  if (!reference %in% names(counts) || length(counts) < 2) {
+    best2_abort(
+      c(
+        "{.arg data} must have rows in the reference arm {.val {reference}}
+         and in at least one other arm.",
+        "i" = "Arms found: {.val {names(counts)}}."
+      ),
+      class = "best2_error_group_levels",
+      call = call
+    )
+  }
+  n_ref <- counts[[reference]]
+  others <- counts[names(counts) != reference]
+  information <- 1 / (1 / n_ref + 1 / as.numeric(others))
+  min(1, min(information) / (plan$n / 2))
+}
+
+# A decision probability within 2 Monte Carlo standard errors of the rule
+# could flip with another seed (Vehtari et al., 2021).
+near_threshold <- function(fit, difference, rope, threshold) {
+  chains <- posterior::nchains(fit$draws)
+  probability <- function(x) {
+    matrix(as.numeric(x), ncol = chains)
+  }
+  for (indicator in list(difference > rope[2], difference < rope[1],
+                         difference >= rope[1], difference <= rope[2])) {
+    p <- mean(indicator)
+    mcse <- posterior::mcse_mean(probability(indicator))
+    if (is.finite(mcse) && abs(p - threshold) < 2 * mcse) {
+      return(TRUE)
+    }
+  }
+  FALSE
+}
+
+check_guardrails <- function(plan, data, threshold) {
+  if (length(plan$guardrails) == 0) {
+    return(tibble::tibble(outcome = character(), harm = numeric(),
+                          probability = numeric(), harmed = logical()))
+  }
+  rows <- lapply(plan$guardrails, function(g) {
+    fit <- suppressMessages(best_fit(
+      data, !!rlang::sym(g$outcome), !!rlang::sym(plan$group),
+      reference = plan$reference, better = g$better,
+      priors = plan$priors, sampler = plan$sampler, seed = plan$seed
+    ))
+    d <- fit$draws$difference
+    p <- if (g$better == "higher") mean(d < -g$harm) else mean(d > g$harm)
+    tibble::tibble(outcome = g$outcome, harm = g$harm, probability = p,
+                   harmed = p > threshold)
+  })
+  dplyr::bind_rows(rows)
+}
+
+finish_status <- function(status, action, previous, plan) {
+  status$action <- action
+  history <- previous$history
+  if (!is.null(previous) && previous$action == "retry") {
+    history <- history[-nrow(history), ]
+  }
+  row <- tibble::tibble(
+    look = status$look, fraction = status$fraction,
+    threshold = status$threshold,
+    median = status$estimate[["median"]] %||% NA_real_,
+    lower = status$estimate[["lower"]] %||% NA_real_,
+    upper = status$estimate[["upper"]] %||% NA_real_,
+    action = action, at = status$at
+  )
+  status$history <- dplyr::bind_rows(history, row)
+  status$rope <- plan$rope
+  status$better <- plan$better
+  status$names <- list(outcome = plan$outcome, group = plan$group,
+                       reference = plan$reference)
+  status$explanation <- explain_status(status, plan)
+  warn_trend(status$history, plan)
+  structure(status, class = "best2_status")
+}
+
+action_label <- function(action) {
+  c(
+    continue = "continue",
+    ship = "ship",
+    stop_equivalent = "stop: practically equivalent",
+    stop_harm = "stop: harm",
+    stop_srm = "stop: sample ratio mismatch",
+    stop_undecided = "stop: undecided",
+    retry = "retry"
+  )[[action]]
+}
+
+explain_status <- function(status, plan) {
+  treatment <- setdiff(names(status$n), plan$reference)
+  treatment <- if (length(treatment) == 1) treatment else "the treatment"
+  where <- paste0(
+    "Look ", status$look, " at ", round(100 * status$fraction),
+    "% of the planned rows (", format(min(status$n), big.mark = ","),
+    " in the smallest arm)."
+  )
+  rule <- paste0("A decision at this look needs a probability above ",
+                 format_probability(status$threshold), ".")
+  p <- status$probabilities
+  rope <- plan$rope
+  better_side <- if (plan$better == "higher") "above" else "below"
+  favour <- if (plan$better == "higher") p[["above"]] else p[["below"]]
+  limit <- if (plan$better == "higher") rope[2] else rope[1]
+  sentence <- switch(status$action,
+    stop_srm = paste0(
+      "The arm sizes don't match the planned allocation (p = ",
+      signif(status$srm_p, 2), "). The assignment is suspect, so no effect ",
+      "was read. Find the cause before trusting this experiment."
+    ),
+    retry = paste0(
+      "The fit is not reliable enough to act on: it did not converge, or a ",
+      "decision probability is within Monte Carlo error of the rule. Run the ",
+      "look again with best_sampler(\"precise\")."
+    ),
+    ship = paste0(
+      "Ship ", treatment, ": the difference is ", better_side, " ",
+      format_limit(limit), " with probability ", format_probability(favour), "."
+    ),
+    stop_harm = if (any(status$guardrails$harmed)) {
+      paste0(
+        "Stop: guardrail ",
+        paste(status$guardrails$outcome[status$guardrails$harmed],
+              collapse = ", "),
+        " got worse by more than its harm limit."
+      )
+    } else {
+      paste0(
+        "Stop: ", treatment, " is worse than ", plan$reference,
+        " by more than the ROPE."
+      )
+    },
+    stop_equivalent = paste0(
+      "Stop: the difference is within ", format_limit(rope[1]), " and ",
+      format_limit(rope[2]), ", too small to matter, with probability ",
+      format_probability(p[["inside"]]), "."
+    ),
+    stop_undecided = paste0(
+      "Stop at the last look without a decision: the probability that ",
+      treatment, " is better by more than the ROPE is ",
+      format_probability(favour), "."
+    ),
+    continue = paste0(
+      "Continue: the probability that ", treatment, " is better by more ",
+      "than the ROPE is ", format_probability(favour), ".",
+      next_look(plan, status$fraction)
+    )
+  )
+  paste(where, rule, sentence)
+}
+
+# Probabilities next to rules need more digits than format_percent() gives.
+format_probability <- function(p) {
+  ifelse(p >= 0.99995, "99.99%+",
+         ifelse(p < 0.00005, "<0.01%", sprintf("%.2f%%", 100 * p)))
+}
+
+next_look <- function(plan, fraction) {
+  upcoming <- plan$rule$fraction[plan$rule$fraction > fraction + 1e-9]
+  if (length(upcoming) == 0) {
+    return("")
+  }
+  paste0(" Next planned look at ", round(100 * upcoming[1]), "% (",
+         format(ceiling(upcoming[1] * plan$n), big.mark = ","),
+         " rows per arm).")
+}
+
+# Novelty and primacy effects make the estimate drift with time (Larsen et
+# al., 2024, p. 141).
+warn_trend <- function(history, plan) {
+  h <- history[!is.na(history$median), ]
+  if (nrow(h) < 3) {
+    return(invisible())
+  }
+  last <- utils::tail(h$median, 3)
+  steps <- diff(last)
+  half_width <- (utils::tail(h$upper, 1) - utils::tail(h$lower, 1)) / 2
+  if (all(steps > 0) || all(steps < 0)) {
+    if (abs(last[3] - last[1]) > half_width) {
+      best2_warn(
+        c(
+          "The estimate has moved in one direction over the last three looks,
+           from {format_limit(last[1])} to {format_limit(last[3])}.",
+          "i" = "Novelty or learning effects change with time; check the
+                 timeline with {.code autoplot(status)} before acting."
+        ),
+        class = "best2_warning_trend"
+      )
+    }
+  }
+  invisible()
+}
+
+#' @export
+print.best2_status <- function(x, ...) {
+  cat("Action: ", action_label(x$action), "\n\n", sep = "")
+  cat(paste(strwrap(x$explanation, width = getOption("width")),
+            collapse = "\n"), "\n", sep = "")
+  if (nrow(x$guardrails %||% tibble::tibble()) > 0) {
+    cat("\nGuardrails:\n")
+    g <- x$guardrails
+    for (i in seq_len(nrow(g))) {
+      cat("  ", g$outcome[i], ": P(worse by more than ",
+          format_limit(g$harm[i]), ") = ", format_percent(g$probability[i]),
+          if (g$harmed[i]) "  HARM" else "", "\n", sep = "")
+    }
+  }
+  if (nrow(x$history) > 1) {
+    cat("\nLooks so far:\n")
+    h <- x$history
+    shown <- data.frame(
+      look = h$look,
+      rows = paste0(round(100 * h$fraction), "%"),
+      rule = format_threshold(h$threshold),
+      estimate = ifelse(is.na(h$median), "",
+                        paste0(signif(h$median, 3), " [", signif(h$lower, 3),
+                               ", ", signif(h$upper, 3), "]")),
+      action = vapply(h$action, action_label, character(1))
+    )
+    print(shown, row.names = FALSE)
+  }
+  invisible(x)
+}

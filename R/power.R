@@ -1,0 +1,288 @@
+#' Chance of each decision at a planned size
+#'
+#' Simulates the experiment many times, fits each simulated data set, and
+#' counts how often each decision comes out: better, worse, practically
+#' equivalent or undecided (Kruschke & Liddell, 2018). Power is the share of
+#' the decision you hope for; the other shares say how often a repeat of the
+#' experiment would disagree with it. Each share comes with a 95% interval,
+#' because it is itself estimated from `n_sims` simulations.
+#'
+#' Data are simulated from a difference, an SD and a normality `nu`, or, with
+#' `fit`, from the posterior of a pilot study: each simulation draws the
+#' centers, scales and `nu` from it, so the uncertainty of the pilot is
+#' carried into the power. With `plan`, each simulated experiment is run look
+#' by look with [best_monitor()], and the result includes the expected and
+#' the largest number of rows per arm.
+#'
+#' Fits run in parallel with `future.apply` when it is installed, following
+#' the user's `future::plan()`.
+#'
+#' @param n Rows per arm. Ignored with `plan`, which sets it.
+#' @param difference True difference, treatment minus reference.
+#' @param sd Scale of the outcome in each arm.
+#' @param nu Normality of the outcome; `Inf` simulates normal data.
+#' @param rope Region of practical equivalence. With `plan`, the plan's.
+#' @param better `"higher"` or `"lower"`.
+#' @param fit A [best_fit()] of a pilot study to simulate from, in place of
+#'   `difference`, `sd` and `nu`.
+#' @param plan A [best_plan()] to run each simulated experiment with.
+#' @param n_sims Number of simulated experiments.
+#' @param threshold Posterior probability a decision needs, without `plan`.
+#' @param priors,sampler As in [best_fit()].
+#' @param seed Seed of the simulations.
+#' @returns A tibble of class `best2_power` with one row per decision:
+#'   `decision`, `probability` and its interval `lower` and `upper`. With a
+#'   plan, the attribute `rows` holds the expected and largest rows per arm.
+#' @references
+#' Kruschke, J. K., & Liddell, T. M. (2018). The Bayesian New Statistics:
+#' Hypothesis testing, estimation, meta-analysis, and power analysis from a
+#' Bayesian perspective. *Psychonomic Bulletin & Review, 25*(1), 178-206.
+#' \doi{10.3758/s13423-016-1221-4}
+#' @family planning
+#' @export
+#' @examples
+#' \donttest{
+#' best_power(n = 200, difference = 0.5, sd = 1, rope = 0.2, n_sims = 20)
+#' }
+best_power <- function(n = NULL,
+                       difference = NULL,
+                       sd = 1,
+                       nu = Inf,
+                       rope = NULL,
+                       better = c("higher", "lower"),
+                       fit = NULL,
+                       plan = NULL,
+                       n_sims = 200,
+                       threshold = defaults$decision_threshold,
+                       priors = best_priors(),
+                       sampler = best_sampler(),
+                       seed = 1) {
+  better <- rlang::arg_match(better)
+  check_count(n_sims, "n_sims")
+  seed <- check_seed(seed)
+  if (!is.null(plan)) {
+    check_plan(plan)
+    n <- plan$n
+    rope <- plan$rope
+    better <- plan$better
+  } else {
+    check_count(n, "n")
+    rope <- check_rope(rope)
+    if (is.null(rope)) {
+      best2_abort(
+        c(
+          "{.fn best_power} needs a {.arg rope}.",
+          "i" = "Power is the chance of a decision, and the decisions are
+                 set by the ROPE. {.fn best_rope} suggests candidates."
+        ),
+        class = "best2_error_bad_argument"
+      )
+    }
+  }
+  if (!is.null(fit)) {
+    check_fit(fit)
+    if (nrow(fit$arms) != 2) {
+      check_two_arms(fit)
+    }
+  } else {
+    if (is.null(difference)) {
+      best2_abort(
+        "{.fn best_power} needs {.arg difference}, or a pilot {.arg fit}.",
+        class = "best2_error_bad_argument"
+      )
+    }
+    check_number(difference, "difference")
+    check_number(sd, "sd", min = 0)
+    check_number(nu, "nu", min = 1, allow_infinite = TRUE)
+  }
+  simulate <- simulator(fit, difference, sd, nu, seed)
+  one <- function(i) {
+    data <- simulate(i, n)
+    run_simulated(data, i, plan, rope, better, threshold, priors, sampler,
+                  seed)
+  }
+  inform_power_time(n_sims, plan)
+  results <- if (requireNamespace("future.apply", quietly = TRUE)) {
+    future.apply::future_lapply(seq_len(n_sims), one, future.seed = TRUE)
+  } else {
+    lapply(seq_len(n_sims), one)
+  }
+  decisions <- vapply(results, `[[`, character(1), "decision")
+  summarise_power(decisions, results, plan, n)
+}
+
+# A function of the simulation index and n that returns a data frame with
+# columns g ("reference", "treatment") and y.
+simulator <- function(fit, difference, sd, nu, seed) {
+  if (is.null(fit)) {
+    return(function(i, n) {
+      withr::with_seed(seed + i, {
+        noise <- function() {
+          if (is.infinite(nu)) stats::rnorm(n) else stats::rt(n, nu)
+        }
+        data.frame(
+          g = rep(c("reference", "treatment"), each = n),
+          y = c(sd * noise(), difference + sd * noise())
+        )
+      })
+    })
+  }
+  draws <- fit$draws
+  function(i, n) {
+    withr::with_seed(seed + i, {
+      d <- sample.int(posterior::ndraws(draws), 1)
+      nu_d <- draws$nu[d]
+      noise <- function() {
+        if (is.infinite(nu_d)) stats::rnorm(n) else stats::rt(n, nu_d)
+      }
+      data.frame(
+        g = rep(c("reference", "treatment"), each = n),
+        y = c(
+          draws$mu_reference[d] + draws$sigma_reference[d] * noise(),
+          draws$mu_treatment[d] + draws$sigma_treatment[d] * noise()
+        )
+      )
+    })
+  }
+}
+
+run_simulated <- function(data, i, plan, rope, better, threshold, priors,
+                          sampler, seed) {
+  quiet <- function(expr) suppressMessages(suppressWarnings(expr))
+  if (is.null(plan)) {
+    fit <- quiet(best_fit(data, !!rlang::sym("y"), !!rlang::sym("g"),
+                          reference = "reference", rope = rope,
+                          better = better, priors = priors,
+                          sampler = sampler, seed = seed + i))
+    decision <- quiet(best_decide(fit, threshold = threshold))$decision
+    return(list(decision = decision, rows = plan_rows(data)))
+  }
+  sim_plan <- plan
+  sim_plan$outcome <- "y"
+  sim_plan$group <- "g"
+  sim_plan$reference <- "reference"
+  sim_plan$guardrails <- NULL
+  sim_plan$allocation <- NULL
+  sim_plan$hash <- "simulation"
+  per_arm <- nrow(data) / 2
+  status <- NULL
+  for (fraction in plan$rule$fraction) {
+    k <- ceiling(fraction * per_arm)
+    rows <- c(seq_len(k), per_arm + seq_len(k))
+    status <- quiet(best_monitor(sim_plan, data[rows, ], status))
+    if (!status$action %in% c("continue", "retry")) {
+      break
+    }
+  }
+  decision <- switch(status$action,
+    ship = "better",
+    stop_harm = "worse",
+    stop_equivalent = "equivalent",
+    "undecided"
+  )
+  list(decision = decision, rows = min(status$n))
+}
+
+plan_rows <- function(data) {
+  nrow(data) / 2
+}
+
+inform_power_time <- function(n_sims, plan) {
+  fits <- n_sims * (if (is.null(plan)) 1 else nrow(plan$rule))
+  seconds <- fits * 0.4
+  if (seconds <= defaults$time_message) {
+    return(invisible())
+  }
+  duration <- if (seconds < 90) {
+    paste(round(seconds), "seconds")
+  } else {
+    paste(ceiling(seconds / 60), "minutes")
+  }
+  workers <- if (requireNamespace("future", quietly = TRUE)) {
+    future::nbrOfWorkers()
+  } else {
+    1
+  }
+  hint <- if (!requireNamespace("future.apply", quietly = TRUE)) {
+    "Install {.pkg future.apply} and set {.code future::plan()} to run the
+     fits in parallel."
+  } else if (workers == 1) {
+    "Set {.code future::plan(future::multisession)} to run the fits in
+     parallel."
+  } else {
+    "Running on {workers} parallel workers."
+  }
+  best2_inform(
+    c(
+      "Running up to {format(fits, big.mark = ',')} fits; about {duration}
+       on one core.",
+      "i" = hint
+    ),
+    class = "best2_message_time"
+  )
+}
+
+summarise_power <- function(decisions, results, plan, n) {
+  levels <- c("better", "equivalent", "undecided", "worse")
+  k <- vapply(levels, function(l) sum(decisions == l), numeric(1))
+  total <- length(decisions)
+  out <- tibble::tibble(
+    decision = levels,
+    probability = k / total,
+    lower = NA_real_,
+    upper = NA_real_
+  )
+  for (i in seq_along(k)) {
+    interval <- beta_hdi(1 + k[[i]], 1 + total - k[[i]])
+    out$lower[i] <- interval[1]
+    out$upper[i] <- interval[2]
+  }
+  if (!is.null(plan)) {
+    rows <- vapply(results, `[[`, numeric(1), "rows")
+    attr(out, "rows") <- c(expected = mean(rows), largest = max(rows),
+                           planned = n)
+  }
+  attr(out, "n_sims") <- total
+  class(out) <- c("best2_power", class(out))
+  out
+}
+
+# 95% highest density interval of a Beta distribution, as Kruschke and
+# Liddell (2018) report for estimated power. With no or all successes it
+# starts at 0 or ends at 1.
+beta_hdi <- function(a, b, mass = 0.95) {
+  if (a <= 1) {
+    return(c(0, stats::qbeta(mass, a, b)))
+  }
+  if (b <= 1) {
+    return(c(stats::qbeta(1 - mass, a, b), 1))
+  }
+  width <- function(p) {
+    stats::qbeta(p + mass, a, b) - stats::qbeta(p, a, b)
+  }
+  p <- stats::optimize(width, c(0, 1 - mass), tol = 1e-10)$minimum
+  c(stats::qbeta(p, a, b), stats::qbeta(p + mass, a, b))
+}
+
+#' @export
+print.best2_power <- function(x, ...) {
+  cat("Chance of each decision, from ", attr(x, "n_sims", exact = TRUE),
+      " simulated experiments\n\n", sep = "")
+  shown <- data.frame(
+    decision = x$decision,
+    probability = format_percent(x$probability),
+    `95% interval` = paste0(format_percent(x$lower), " to ",
+                            format_percent(x$upper)),
+    check.names = FALSE
+  )
+  print(shown, row.names = FALSE)
+  rows <- attr(x, "rows", exact = TRUE)
+  if (!is.null(rows)) {
+    cat("\nRows per arm: ", format(round(rows[["expected"]]),
+                                   big.mark = ","),
+        " expected, ", format(rows[["largest"]], big.mark = ","),
+        " at most, of ", format(rows[["planned"]], big.mark = ","),
+        " planned.\n", sep = "")
+  }
+  invisible(x)
+}

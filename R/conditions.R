@@ -57,7 +57,13 @@ condition_classes <- c(
   best2_message_hdi_scale = "best2_message_info",
   best2_message_equivalence_unreachable = "best2_message_info",
   best2_message_decision_unstable = "best2_message_info",
-  best2_message_no_decision = "best2_message_info"
+  best2_message_no_decision = "best2_message_info",
+  best2_message_scaling_first_look = "best2_message_info",
+  best2_message_monitor_time = "best2_message_info",
+  best2_error_unplanned_look = "best2_error_input",
+  best2_error_no_new_data = "best2_error_input",
+  best2_error_plan_mismatch = "best2_error_input",
+  best2_warning_trend = "best2_warning_data"
 )
 
 condition_class <- function(class) {

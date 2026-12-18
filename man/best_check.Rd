@@ -76,6 +76,7 @@ Educational and Behavioral Statistics, 25}(2), 101-132.
 }
 \seealso{
 Other checks:
+\code{\link[=best_assumptions]{best_assumptions()}},
 \code{\link[=best_report]{best_report()}},
 \code{\link[=best_sensitivity]{best_sensitivity()}}
 }
