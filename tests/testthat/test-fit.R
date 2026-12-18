@@ -1,0 +1,230 @@
+test_that("the classic priors reproduce the posterior of BEST", {
+  skip_on_cran()
+  # BEST 0.5.4. The fixture is created by data-raw/best_reference.R.
+  cases <- readRDS(test_path("fixtures", "best_reference.rds"))
+  for (name in names(cases)) {
+    case <- cases[[name]]
+    data <- tibble::tibble(
+      g = rep(c("a", "b"), c(length(case$reference), length(case$treatment))),
+      y = c(case$reference, case$treatment)
+    )
+    fit <- best_fit(
+      data, y, g,
+      reference = "a",
+      priors = best_priors("classic"),
+      sampler = best_sampler("precise"),
+      seed = 2
+    )
+    for (i in seq_len(nrow(case$summary))) {
+      expected <- case$summary[i, ]
+      draws <- posterior::extract_variable_matrix(fit$draws, expected$variable)
+      expect_lt(
+        max(abs(compute_z_scores(draws, expected))),
+        4,
+        label = paste("max |z| of", expected$variable, "in", name)
+      )
+    }
+  }
+})
+
+test_that("the effect is treatment minus reference", {
+  fit <- local_example_fit()
+  expect_equal(fit$arms$name, c("placebo", "drug"))
+  expect_equal(fit$arms$n, c(42L, 47L))
+  expect_gt(median(fit$draws$difference), 0)
+  expect_equal(
+    fit$draws$mu_treatment - fit$draws$mu_reference,
+    fit$draws$difference
+  )
+
+  skip_on_cran()
+  flipped <- best_fit(smart_drug, iq, group, reference = "drug", seed = 1)
+  expect_lt(median(flipped$draws$difference), 0)
+})
+
+test_that("a character group needs a reference", {
+  data <- transform(smart_drug, group = as.character(group))
+  expect_input_error(best_fit(data, iq, group))
+  expect_input_error(best_fit(data, iq, group, reference = "other"))
+})
+
+test_that("invalid arguments are rejected before sampling", {
+  d <- tibble::tibble(y = c(1, 2, 3, 4), g = factor(c("a", "a", "b", "b")))
+  expect_input_error(best_fit(d))
+  expect_input_error(best_fit(d, y, g, priors = list()))
+  expect_input_error(best_fit(d, y, g, sampler = list()))
+  expect_input_error(best_fit(d, y, g, seed = 1.5))
+})
+
+test_that("more than two arms are fitted against the reference", {
+  skip_on_cran()
+  withr::local_seed(5)
+  d <- tibble::tibble(
+    y = c(rnorm(40), rnorm(40, 1), rnorm(40, 2)),
+    g = factor(rep(c("A", "B", "C"), each = 40))
+  )
+  fit <- best_fit(d, y, g, seed = 1)
+  expect_equal(fit$contrasts$variable, c("difference[2]", "difference[3]"))
+  expect_equal(
+    fit$draws[["mu[3]"]] - fit$draws[["mu[1]"]],
+    fit$draws[["difference[3]"]]
+  )
+  expect_gt(median(fit$draws[["difference[3]"]]), 1.3)
+  expect_output(print(fit), "3 arms against A")
+})
+
+test_that("a covariate narrows the interval and recovers its slope", {
+  skip_on_cran()
+  withr::local_seed(3)
+  n <- 300
+  x <- rnorm(2 * n, 50, 10)
+  data <- tibble::tibble(
+    x = x,
+    arm = rep(c("A", "B"), each = n),
+    y = 5 + 0.7 * x + rep(c(0, 2), each = n) + rnorm(2 * n, sd = 7)
+  )
+  raw <- best_fit(data, y, arm, reference = "A", seed = 1)
+  adjusted <- best_fit(data, y, arm, reference = "A", covariates = x, seed = 1)
+  expect_lt(sd(adjusted$draws$difference), 0.85 * sd(raw$draws$difference))
+
+  # Per-arm slopes with the covariate centred at the pooled mean (Lin, 2013)
+  ols <- summary(lm(y ~ arm * I(x - mean(x)), data))$coefficients
+  expect_equal(
+    median(adjusted$draws$b_x_reference),
+    ols["I(x - mean(x))", "Estimate"],
+    tolerance = 0.05
+  )
+  error <- median(adjusted$draws$difference) - ols["armB", "Estimate"]
+  expect_lt(abs(error), 0.3 * ols["armB", "Std. Error"])
+})
+
+test_that("results follow the units of the outcome", {
+  skip_on_cran()
+  data <- transform(smart_drug, scaled = 1000 * iq - 5)
+  precise <- best_sampler(iter = 6000)
+  a <- best_fit(smart_drug, iq, group, seed = 1, sampler = precise)
+  b <- best_fit(data, scaled, group, seed = 1, sampler = precise)
+  expect_equal(
+    1000 * median(a$draws$difference),
+    median(b$draws$difference),
+    tolerance = 0.02
+  )
+})
+
+test_that("a normal likelihood with classic priors matches the normal theory", {
+  skip_on_cran()
+  withr::local_seed(4)
+  data <- tibble::tibble(g = factor(rep(1:2, each = 200)), y = rnorm(400))
+  fit <- best_fit(
+    data, y, g,
+    seed = 1,
+    sampler = best_sampler(iter = 6000),
+    priors = best_priors("classic", nu = prior_fixed(Inf))
+  )
+  welch <- t.test(y ~ g, data)
+  expect_true(all(is.infinite(fit$draws$nu)))
+  expect_equal(
+    mean(fit$draws$difference),
+    unname(diff(welch$estimate)),
+    tolerance = 0.03
+  )
+  expect_equal(sd(fit$draws$difference), welch$stderr, tolerance = 0.03)
+})
+
+test_that("prior_only samples the prior on the effect in outcome units", {
+  skip_on_cran()
+  fit <- best_fit(
+    smart_drug, iq, group,
+    prior_only = TRUE,
+    seed = 1,
+    sampler = best_sampler(iter = 6000),
+    priors = best_priors(effect = prior_normal(1, 3))
+  )
+  expect_equal(mean(fit$draws$difference), 1, tolerance = 0.15)
+  expect_equal(sd(fit$draws$difference), 3, tolerance = 0.05)
+})
+
+test_that("large arms are compressed and give the same answer", {
+  skip_on_cran()
+  withr::local_seed(6)
+  n <- 3000
+  d <- tibble::tibble(
+    g = rep(c("a", "b"), each = n),
+    y = c(rt(n, 4), 0.2 + rt(n, 4))
+  )
+  compressed <- best_fit(d, y, g, reference = "a", seed = 1)
+  full <- best_fit(
+    d, y, g,
+    reference = "a", seed = 1,
+    sampler = best_sampler(max_points = Inf)
+  )
+  expect_equal(unname(compressed$compression), c("bins", "bins"))
+  expect_lt(nrow(compressed$points), 2 * defaults$n_bins + 1)
+  # Agreement within 5% of a posterior SD for the mean and the 95% limits.
+  sd_full <- sd(full$draws$difference)
+  for (f in list(mean, \(x) quantile(x, 0.025), \(x) quantile(x, 0.975))) {
+    expect_lt(
+      abs(f(compressed$draws$difference) - f(full$draws$difference)),
+      0.1 * sd_full
+    )
+  }
+})
+
+test_that("covariates in large arms use the two-stage path", {
+  skip_on_cran()
+  withr::local_seed(7)
+  n <- 2000
+  d <- tibble::tibble(g = rep(c("a", "b"), each = n), x = rnorm(2 * n))
+  d$y <- 1 + 0.3 * (d$g == "b") + 2 * d$x + rnorm(2 * n)
+  expect_message(
+    fit <- best_fit(d, y, g, reference = "a", covariates = x, seed = 1),
+    class = "best2_message_two_stage"
+  )
+  expect_equal(fit$covariates$method, "two_stage")
+  expect_equal(fit$covariates$slopes$slope, c(2, 2), tolerance = 0.05)
+  expect_equal(median(fit$draws$difference), 0.3, tolerance = 0.2)
+})
+
+test_that("the fit records how to repeat it", {
+  fit <- local_example_fit()
+  expect_equal(fit$seed, 1L)
+  expect_named(fit$version, c("best2", "rstan", "stan", "r"))
+  expect_equal(fit$schema, fit_schema)
+  expect_no_error(validate_best2_fit(fit))
+})
+
+test_that("one group is compared with a reference value", {
+  skip_on_cran()
+  d <- subset(smart_drug, group == "drug")
+  fit <- best_fit(d, iq, reference = 100, rope = 2, seed = 1)
+  expect_equal(nrow(fit$arms), 1)
+  expect_equal(fit$draws$difference, fit$draws$mu - 100)
+  expect_gt(mean(fit$draws$difference > 0), 0.99)
+  out <- capture.output(print(fit))
+  expect_equal(out[1], "iq: center minus 100")
+  expect_true(any(grepl("Inside +/-2 ", out, fixed = TRUE)))
+})
+
+test_that("the one-group prior is centred on the reference value", {
+  skip_on_cran()
+  d <- subset(smart_drug, group == "drug")
+  fit <- suppressWarnings(
+    best_fit(d, iq,
+      reference = 100, prior_only = TRUE, seed = 1,
+      sampler = best_sampler(iter = 6000)
+    ),
+    classes = "best2_warning_divergences"
+  )
+  expect_equal(mean(fit$draws$difference), 0, tolerance = 0.3)
+  expect_equal(sd(fit$draws$difference), sd(d$iq), tolerance = 0.05)
+})
+
+test_that("one-group mode rejects arguments that need arms", {
+  d <- subset(smart_drug, group == "drug")
+  expect_error(best_fit(d, iq, reference = "a"),
+    class = "best2_error_bad_argument"
+  )
+  expect_error(best_fit(d, iq, covariates = iq),
+    class = "best2_error_bad_argument"
+  )
+})

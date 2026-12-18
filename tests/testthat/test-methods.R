@@ -1,0 +1,55 @@
+test_that("methods return the documented shapes", {
+  fit <- local_example_fit()
+  expect_named(
+    tidy(fit),
+    c(
+      "term", "estimate", "std.error", "conf.low", "conf.high", "rhat",
+      "ess_bulk", "ess_tail"
+    )
+  )
+  expect_equal(nrow(glance(fit)), 1)
+  expect_true(glance(fit)$converged)
+  expect_s3_class(as_draws_df(fit), "draws_df")
+  expect_equal(nrow(suppressMessages(summary(fit))), 7)
+})
+
+test_that("print shows the direction, the ROPE and the sizes", {
+  fit <- local_example_fit()
+  out <- capture.output(print(fit))
+  expect_equal(out[1], "iq: drug minus placebo")
+  expect_true(any(grepl("drug higher with probability", out)))
+  expect_true(any(grepl("too small to matter", out)))
+  expect_true(any(grepl("placebo: 42 rows, drug: 47 rows", out)))
+})
+
+test_that("printed digits follow the interval width", {
+  withr::local_seed(1)
+  draws <- rnorm(4000, 0.42, 0.42)
+  limits <- quantile(draws, c(0.025, 0.975))
+  expect_equal(choose_digits(draws, limits), 2)
+  draws <- rnorm(4000, 1000, 400)
+  expect_equal(choose_digits(draws, quantile(draws, c(0.025, 0.975))), 0)
+})
+
+test_that("percentages are rounded and bounded", {
+  expect_equal(format_percent(c(0.001, 0.5, 0.999)), c("<1%", "50%", ">99%"))
+})
+
+test_that("predictions have one column per row", {
+  fit <- local_example_fit()
+  yrep <- posterior_predict(fit, ndraws = 20)
+  expect_equal(dim(yrep), c(20, 89))
+  ll <- log_lik(fit, newdata = smart_drug, ndraws = 10)
+  expect_equal(dim(ll), c(10, 89))
+  draws <- fit$draws
+  i <- round(seq(1, posterior::ndraws(draws), length.out = 10))[3]
+  row <- which(smart_drug$group == "drug")[1]
+  expected <- dt(
+    (smart_drug$iq[row] - draws$mu_treatment[i]) / draws$sigma_treatment[i],
+    draws$nu[i],
+    log = TRUE
+  ) - log(draws$sigma_treatment[i])
+  expect_equal(ll[3, row], expected)
+  expect_error(log_lik(fit), class = "best2_error_bad_argument")
+  expect_s3_class(prior_summary(fit), "best2_priors")
+})

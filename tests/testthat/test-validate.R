@@ -1,0 +1,213 @@
+# Input checks run before sampling, so these tests are fast. Each error has a
+# class test and a snapshot of its message.
+
+two_arms <- function(n = 10) {
+  withr::with_seed(1, tibble::tibble(
+    y = rnorm(2 * n),
+    g = rep(c("a", "b"), each = n),
+    x = rnorm(2 * n)
+  ))
+}
+
+test_that("data must be an ungrouped data frame in memory", {
+  expect_error(best_fit(1:3, y, g), class = "best2_error_not_data_frame")
+  grouped <- dplyr::group_by(two_arms(), g)
+  expect_error(best_fit(grouped, y, g), class = "best2_error_grouped_data")
+  expect_snapshot(best_fit(grouped, y, g), error = TRUE)
+})
+
+test_that("columns must exist", {
+  expect_error(best_fit(two_arms(), z, g), class = "best2_error_missing_column")
+  expect_snapshot(best_fit(two_arms(), z, g), error = TRUE)
+})
+
+test_that("misspelt arguments are caught", {
+  expect_error(best_fit(two_arms(), y, g, referense = "a"))
+})
+
+test_that("the outcome must be numeric and complete", {
+  d <- two_arms()
+  d$t <- letters[seq_len(nrow(d))]
+  expect_error(best_fit(d, t, g, reference = "a"),
+    class = "best2_error_outcome_type"
+  )
+  d$l <- d$y > 0
+  expect_error(best_fit(d, l, g, reference = "a"),
+    class = "best2_error_outcome_type"
+  )
+  d$y[3] <- NA
+  expect_error(best_fit(d, y, g, reference = "a"),
+    class = "best2_error_missing_values"
+  )
+  expect_snapshot(best_fit(d, y, g, reference = "a"), error = TRUE)
+  d$y[3] <- Inf
+  expect_error(best_fit(d, y, g, reference = "a"),
+    class = "best2_error_infinite_values"
+  )
+})
+
+test_that("arms are checked", {
+  d <- two_arms()
+  expect_error(best_fit(d, y, g), class = "best2_error_reference_required")
+  expect_snapshot(best_fit(d, y, g), error = TRUE)
+  expect_error(best_fit(d, y, g, reference = "c"),
+    class = "best2_error_reference_unknown"
+  )
+  d$g <- "a"
+  expect_error(best_fit(d, y, g, reference = "a"),
+    class = "best2_error_group_levels"
+  )
+  d <- two_arms()
+  d$g[2:10] <- "b"
+  expect_error(best_fit(d, y, g, reference = "a"),
+    class = "best2_error_too_few_rows"
+  )
+  d <- two_arms()
+  d$y[d$g == "b"] <- 4
+  expect_error(best_fit(d, y, g, reference = "a"),
+    class = "best2_error_constant_group"
+  )
+})
+
+test_that("factor and logical groups have a default reference", {
+  expect_equal(
+    code_arms(
+      factor(c("x", "y", "x", "y"), levels = c("y", "x")), "g", NULL
+    )$arms$name,
+    c("y", "x")
+  )
+  expect_equal(
+    code_arms(c(TRUE, FALSE, TRUE, FALSE), "g", NULL)$arms$name,
+    c("FALSE", "TRUE")
+  )
+})
+
+test_that("the ROPE is one positive number or two increasing numbers", {
+  expect_equal(check_rope(0.5), c(-0.5, 0.5))
+  expect_equal(check_rope(c(-1, 2)), c(-1, 2))
+  expect_null(check_rope(NULL))
+  expect_error(check_rope(-1), class = "best2_error_rope_shape")
+  expect_error(check_rope(c(2, 1)), class = "best2_error_rope_shape")
+  expect_snapshot(check_rope(c(2, 1)), error = TRUE)
+})
+
+test_that("allocation must sum to one", {
+  arms <- tibble::tibble(arm = 1:2, name = c("a", "b"), n = c(10, 10))
+  expect_equal(check_allocation(0.3, arms), c(0.7, 0.3))
+  expect_error(check_allocation(c(0.5, 0.6), arms),
+    class = "best2_error_bad_argument"
+  )
+})
+
+test_that("covariates are checked", {
+  d <- two_arms()
+  d$x[2] <- NA
+  expect_error(best_fit(d, y, g, reference = "a", covariates = x),
+    class = "best2_error_missing_values"
+  )
+  d$x <- 1
+  expect_error(best_fit(d, y, g, reference = "a", covariates = x),
+    class = "best2_error_covariate"
+  )
+})
+
+test_that("missing covariates can use an indicator", {
+  d <- tibble::tibble(x = c(1, NA, 3, 4))
+  expect_message(m <- build_covariates(d, "x"),
+    class = "best2_message_missing_covariate"
+  )
+  expect_equal(colnames(m), c("x", "x_missing"))
+  expect_equal(m[, "x"], c(1, 8 / 3, 3, 4))
+  expect_equal(m[, "x_missing"], c(0, 1, 0, 0))
+})
+
+test_that("ordinal outcomes are flagged", {
+  expect_warning(check_ordinal(c(1, 2, 3, 2, 5), "y"),
+    class = "best2_warning_ordinal"
+  )
+  expect_no_warning(check_ordinal(c(1.5, 2, 3), "y"))
+  expect_no_warning(check_ordinal(1:50, "y"))
+})
+
+test_that("point masses are reported", {
+  arms <- tibble::tibble(arm = 1, name = "a")
+  y <- c(rep(0, 40), seq(1, 100, length.out = 60))
+  expect_message(
+    check_point_mass(profiles_of(y), arms, "y"),
+    class = "best2_message_point_mass"
+  )
+  expect_silent(check_point_mass(
+    profiles_of(seq(0, 1, length.out = 100)), arms, "y"
+  ))
+})
+
+test_that("a mass the t model can't describe stops the fit", {
+  arms <- tibble::tibble(arm = 1, name = "a")
+  y <- c(rep(0, 50), seq(1, 100, length.out = 50))
+  expect_error(check_point_mass(profiles_of(y), arms, "y"),
+    class = "best2_error_point_mass"
+  )
+  # A higher lower limit for nu moves the limit up.
+  expect_message(check_point_mass(profiles_of(y), arms, "y", nu_lower = 2.5),
+    class = "best2_message_point_mass"
+  )
+  expect_equal(degenerate_share(1), 0.45)
+  expect_equal(degenerate_share(Inf), 0.9)
+})
+
+test_that("tie share is computed from frequencies", {
+  a <- c(1, 1, 2, 3)
+  b <- c(1, 2, 2, 4)
+  expect_equal(tie_share_sorted(sort(a), sort(b)), mean(outer(a, b, "==")))
+})
+
+test_that("a sample ratio mismatch is detected (Larsen et al., 2024)", {
+  expect_equal(signif(srm_test(c(5000, 5300), c(0.5, 0.5)), 2), 0.0031)
+  expect_equal(signif(srm_test(c(5000, 5050), c(0.5, 0.5)), 3), 0.618)
+  arms <- tibble::tibble(arm = 1:2, name = c("a", "b"), n = c(5000, 5600))
+  expect_warning(check_srm(arms, c(0.5, 0.5)), class = "best2_warning_srm")
+})
+
+test_that("sampler settings are checked", {
+  expect_error(best_sampler(chains = 0), class = "best2_error_bad_argument")
+  expect_error(best_sampler(iter = 100, warmup = 200),
+    class = "best2_error_bad_argument"
+  )
+  expect_equal(best_sampler("precise")$iter, 11000L)
+  expect_snapshot(best_sampler())
+})
+
+test_that("priors are checked", {
+  expect_error(best_priors(nu = prior_exponential(lower = 0.5)),
+    class = "best2_error_nu_limit"
+  )
+  expect_error(best_priors("classic", effect = prior_normal(0, 1)),
+    class = "best2_error_bad_argument"
+  )
+})
+
+test_that("profiles hold what the checks need", {
+  y <- c(5, 1, 3, 3, 3, 9)
+  p <- profiles_of(y)[[1]]
+  expect_equal(p$sorted, sort(y))
+  expect_equal(p$n_distinct, 4)
+  expect_equal(p$top_value, 3)
+  expect_equal(p$top_count, 3)
+  expect_equal(p$median, stats::median(y))
+  expect_equal(p$mad, stats::mad(y))
+  arms <- tibble::tibble(arm = 1, name = "a")
+  quantiles <- arm_quantiles(profiles_of(y), arms)
+  expect_equal(quantiles$value, stats::quantile(y, seq(0, 1, 0.01),
+    names = FALSE
+  ))
+})
+
+test_that("ties are counted only when both arms can reach the threshold", {
+  arms <- tibble::tibble(arm = 1:2, name = c("a", "b"))
+  few <- c(rep(1:3, 40))
+  profiles <- arm_profiles(c(few, few), rep(1:2, each = 120), arms)
+  expect_message(check_ties(profiles), class = "best2_message_ties")
+  smooth <- arm_profiles(c(few, seq(0.5, 99, length.out = 120)),
+                         rep(1:2, each = 120), arms)
+  expect_silent(check_ties(smooth))
+})

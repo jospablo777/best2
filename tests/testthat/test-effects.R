@@ -1,0 +1,87 @@
+test_that("metrics match closed forms for normal groups", {
+  fit <- new_test_fit(difference = 1, sigma = c(1, 2))
+  expect_equal(extract_median(fit, "lift_pct"), 10)
+  expect_equal(extract_median(fit, "d_scale"), 1 / sqrt(2.5))
+  expect_equal(extract_median(fit, "d_sd"), 1 / sqrt(2.5))
+  expect_equal(extract_median(fit, "scale_ratio"), 2)
+  expect_equal(
+    extract_median(fit, "superiority"),
+    pnorm(1 / sqrt(5)),
+    tolerance = 1e-3
+  )
+  equal_sigmas <- new_test_fit(difference = 1, sigma = c(1, 1))
+  expect_equal(
+    extract_median(equal_sigmas, "overlap"),
+    2 * pnorm(-0.5),
+    tolerance = 5e-3
+  )
+})
+
+test_that("superiority reproduces McGraw and Wong (1992, Table 1)", {
+  # CL x 100 for Cohen's d of 0.67, 1.33, 2.00, 2.67 and 3.33 with equal SDs.
+  for (case in list(
+    c(0.67, 68), c(1.33, 83), c(2, 92), c(2.67, 97),
+    c(3.33, 99)
+  )) {
+    fit <- new_test_fit(difference = case[1], sigma = c(1, 1))
+    expect_equal(round(100 * extract_median(fit, "superiority")), case[2])
+  }
+  # Height example (p. 361): men 69.7 (SD 2.8), women 64.3 (SD 2.6).
+  fit <- new_test_fit(difference = 5.4, sigma = c(2.6, 2.8))
+  expect_equal(round(extract_median(fit, "superiority"), 2), 0.92)
+})
+
+test_that("superiority and overlap match numerical integration", {
+  fit <- new_test_fit(difference = 1.5, sigma = c(1, 2), nu = 3)
+  density_reference <- \(y) dt(y, 3)
+  density_treatment <- \(y) dt((y - 1.5) / 2, 3) / 2
+  superiority <- integrate(\(y) pt(y, 3) * density_treatment(y), -Inf, Inf)
+  overlap <- integrate(
+    \(y) pmin(density_reference(y), density_treatment(y)), -Inf, Inf,
+    subdivisions = 1000
+  )
+  expect_equal(extract_median(fit, "superiority"), superiority$value,
+    tolerance = 2e-3
+  )
+  expect_equal(extract_median(fit, "overlap"), overlap$value,
+    tolerance = 5e-3
+  )
+})
+
+test_that("d_sd is missing when the SD is infinite", {
+  fit <- new_test_fit(nu = 1.5)
+  expect_message(effects <- best_effects(fit),
+    class = "best2_message_infinite_sd"
+  )
+  expect_true(is.na(effects$median[effects$metric == "d_sd"]))
+})
+
+test_that("effects have one row per metric with stable columns", {
+  fit <- new_test_fit(difference = rnorm(400), n_draws = 400)
+  effects <- best_effects(fit)
+  expect_named(effects, c("contrast", "metric", "median", "lower", "upper"))
+  expect_equal(effects$metric, names(metric_table))
+  expect_equal(unique(effects$contrast), "b - a")
+  expect_error(best_effects(fit, metrics = "other"),
+    class = "best2_error_bad_argument"
+  )
+})
+
+test_that("intervals are equal-tailed or highest density", {
+  withr::local_seed(1)
+  draws <- rexp(4000)
+  expect_equal(
+    compute_interval(draws, 0.9, "eti"),
+    unname(quantile(draws, c(0.05, 0.95)))
+  )
+  hdi <- compute_interval(draws, 0.9, "hdi")
+  expect_lt(hdi[1], 0.01)
+  expect_lt(diff(hdi), diff(compute_interval(draws, 0.9, "eti")))
+})
+
+test_that("an HDI of a transformed metric comes with a message", {
+  fit <- new_test_fit(difference = rnorm(400, 1), n_draws = 400)
+  expect_message(best_effects(fit, interval = "hdi"),
+    class = "best2_message_hdi_scale"
+  )
+})

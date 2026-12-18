@@ -1,0 +1,173 @@
+chart_types <- c(
+  "effect", "dots", "exceedance", "estimation", "groups", "predictive",
+  "rope", "overview", "prior_predictive", "shift"
+)
+
+test_that("every chart builds and carries alternative text", {
+  fit <- local_example_fit()
+  for (type in chart_types) {
+    plot <- suppressMessages(autoplot(fit, type = type))
+    expect_true(inherits(plot, c("ggplot", "patchwork")), label = type)
+    if (inherits(plot, "patchwork")) {
+      expect_no_error(patchwork::patchworkGrob(plot))
+    } else {
+      expect_no_error(ggplot2::ggplot_build(plot))
+    }
+    alt <- ggplot2::get_alt_text(
+      if (inherits(plot, "patchwork")) plot[[1]] else plot
+    )
+    expect_true(nzchar(alt), label = paste("alt text of", type))
+  }
+})
+
+test_that("the Kruschke style covers its charts and refuses the others", {
+  fit <- local_example_fit()
+  for (type in c("effect", "exceedance", "predictive", "overview")) {
+    expect_no_error(autoplot(fit, type = type, style = "kruschke"))
+  }
+  expect_error(autoplot(fit, type = "dots", style = "kruschke"),
+    class = "best2_error_unsupported"
+  )
+})
+
+test_that("chart arguments are checked", {
+  fit <- local_example_fit()
+  expect_error(autoplot(fit, type = "other"))
+  expect_error(autoplot(fit, dots = 37), class = "best2_error_bad_dots")
+  expect_error(autoplot(fit, type = "groups", metric = "lift_pct"),
+    class = "best2_error_unsupported"
+  )
+  expect_error(autoplot(fit, contrast = 2), class = "best2_error_bad_argument")
+  expect_error(autoplot(fit, style = "other"),
+    class = "best2_error_bad_argument"
+  )
+})
+
+test_that("the title states the estimate and its interval", {
+  fit <- local_example_fit()
+  plot <- autoplot(fit)
+  expect_match(plot$labels$title, "^drug minus placebo: .*, 95% interval")
+})
+
+test_that("the dots never mix zones within a column", {
+  fit <- new_test_fit(
+    difference = rnorm(4000, 0.4, 0.4), n_draws = 4000,
+    rope = c(-0.5, 0.5)
+  )
+  for (rope in list(c(-0.5, 0.5), c(-0.13, 0.27), c(-1, 0.05))) {
+    fit$rope <- rope
+    ctx <- chart_context(fit, "difference", NULL, 1, best_style())
+    ctx$dots <- 20
+    dots <- compute_dots(ctx)$dots
+    mixed <- tapply(dots$zone, dots$bin, function(z) length(unique(z)) > 1)
+    expect_false(any(mixed))
+    expect_equal(nrow(dots), 20)
+  }
+})
+
+test_that("dot positions are quantiles of the draws", {
+  withr::local_seed(1)
+  draws <- rnorm(4000)
+  fit <- new_test_fit(difference = draws, n_draws = 4000, rope = c(-1, 1))
+  ctx <- chart_context(fit, "difference", NULL, 1, best_style())
+  ctx$dots <- 20
+  dots <- compute_dots(ctx)$dots
+  expect_equal(sort(dots$value), quantile(draws, (1:20 - 0.5) / 20,
+    names = FALSE
+  ))
+})
+
+test_that("the axis drops zero when the effect is far from it", {
+  fit <- new_test_fit(difference = rnorm(4000, 100, 1), n_draws = 4000)
+  ctx <- chart_context(fit, "difference", NULL, 1, best_style())
+  view <- effect_view(ctx, c(96, 104))
+  expect_equal(view$limits, c(96, 104))
+  expect_match(view$arrow, "0 is to the left")
+})
+
+test_that("zones swap colours when lower is better", {
+  fit <- new_test_fit(better = "lower")
+  ctx <- chart_context(fit, "difference", NULL, 1, best_style())
+  expect_equal(zone_colors(ctx)[["lower"]], best_style()$treatment)
+})
+
+test_that("failed convergence adds a caption", {
+  fit <- local_example_fit()
+  fit$diagnostics$converged <- FALSE
+  expect_match(autoplot(fit)$labels$caption, "Convergence checks failed")
+})
+
+test_that("charts keep their approved appearance", {
+  skip_on_cran()
+  skip_if_not_installed("vdiffr")
+  fit <- local_snapshot_fit()
+  for (type in c("effect", "dots", "exceedance", "groups", "rope")) {
+    vdiffr::expect_doppelganger(
+      paste("chart", type),
+      autoplot(fit, type = type)
+    )
+  }
+  vdiffr::expect_doppelganger(
+    "chart kruschke effect",
+    autoplot(fit, style = "kruschke")
+  )
+})
+
+test_that("the PIT chart needs data and draws a band per arm", {
+  skip_if_not_installed("loo")
+  fit <- local_example_fit()
+  expect_error(autoplot(fit, type = "pit"), class = "best2_error_bad_argument")
+  plot <- autoplot(fit, type = "pit", data = smart_drug)
+  expect_s3_class(plot, "ggplot")
+  expect_no_error(ggplot2::ggplot_build(plot))
+  expect_true(nzchar(ggplot2::get_alt_text(plot)))
+})
+
+test_that("the shift chart refuses fits it can't describe", {
+  skip_on_cran()
+  fit <- local_example_fit()
+  one <- suppressMessages(suppressWarnings(best_fit(
+    smart_drug[smart_drug$group == "drug", ], iq,
+    reference = 100, seed = 1,
+    sampler = best_sampler(chains = 2, iter = 500, warmup = 250)
+  )))
+  expect_error(autoplot(one, type = "shift"), class = "best2_error_unsupported")
+  adjusted <- fit
+  adjusted$names$covariates <- "age"
+  expect_error(autoplot(adjusted, type = "shift"),
+    class = "best2_error_unsupported"
+  )
+})
+
+test_that("Harrell-Davis weights and order-statistic intervals are sound", {
+  w <- harrell_davis_weights(50, c(0.1, 0.5, 0.9))
+  expect_equal(rowSums(w), rep(1, 3))
+  x <- withr::with_seed(1, stats::runif(4000))
+  estimate <- as.vector(harrell_davis_weights(4000, 0.5) %*% sort(x))
+  expect_equal(estimate, stats::median(x), tolerance = 0.01)
+  # For uniform data the 95% interval of the median has half-width near
+  # 1.96 * sqrt(0.25 / n).
+  quantile_at <- function(p) p
+  os <- order_statistic(quantile_at, 4000, 0.5)
+  expect_equal(os$se, sqrt(0.25 / 4000), tolerance = 0.05)
+})
+
+test_that("the PIT band holds 95% of uniform samples", {
+  at <- seq(0.05, 0.95, by = 0.05)
+  band <- pit_band(200, at)
+  inside <- withr::with_seed(2, vapply(1:1000, function(i) {
+    d <- findInterval(at, sort(stats::runif(200))) / 200 - at
+    all(d >= band$lower & d <= band$upper)
+  }, logical(1)))
+  expect_gt(mean(inside), 0.93)
+  expect_lt(mean(inside), 0.98)
+})
+
+test_that("prior draws respect the classic bounds", {
+  fit <- local_example_fit()
+  fit$priors <- best_priors("classic")
+  draws <- withr::with_seed(1, prior_draws(fit, 500))
+  scale <- fit$scaling$scale
+  expect_true(all(draws$sigma >= scale / 1000 & draws$sigma <= 1000 * scale))
+  expect_true(all(draws$nu >= 1))
+})

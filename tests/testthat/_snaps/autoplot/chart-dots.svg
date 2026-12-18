@@ -1,0 +1,69 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<svg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' class='svglite' data-engine-version='2.0' width='720.00pt' height='576.00pt' viewBox='0 0 720.00 576.00'>
+<defs>
+  <style type='text/css'><![CDATA[
+    .svglite line, .svglite polyline, .svglite polygon, .svglite path, .svglite rect, .svglite circle {
+      fill: none;
+      stroke: #000000;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-miterlimit: 10.00;
+    }
+  ]]></style>
+</defs>
+<rect width='100%' height='100%' style='stroke: none; fill: #FFFFFF;'/>
+<defs>
+  <clipPath id='cpMC4wMHw3MjAuMDB8MC4wMHw1NzYuMDA='>
+    <rect x='0.00' y='0.00' width='720.00' height='576.00' />
+  </clipPath>
+</defs>
+<g clip-path='url(#cpMC4wMHw3MjAuMDB8MC4wMHw1NzYuMDA=)'>
+<rect x='0.00' y='0.00' width='720.00' height='576.00' style='stroke-width: 1.16; stroke: none; fill: #FFFFFF;' />
+</g>
+<defs>
+  <clipPath id='cpMTEuOTZ8NzA2LjA1fDQ1Ljk1fDU0MS4zOQ=='>
+    <rect x='11.96' y='45.95' width='694.10' height='495.44' />
+  </clipPath>
+</defs>
+<g clip-path='url(#cpMTEuOTZ8NzA2LjA1fDQ1Ljk1fDU0MS4zOQ==)'>
+<rect x='11.96' y='45.95' width='694.10' height='495.44' style='stroke-width: 1.16; stroke: none; fill: #FFFFFF;' />
+<polyline points='43.51,541.39 43.51,45.95 ' style='stroke-width: 0.85; stroke: #EFEEEA; stroke-linecap: butt;' />
+<polyline points='197.41,541.39 197.41,45.95 ' style='stroke-width: 0.85; stroke: #EFEEEA; stroke-linecap: butt;' />
+<polyline points='351.31,541.39 351.31,45.95 ' style='stroke-width: 0.85; stroke: #EFEEEA; stroke-linecap: butt;' />
+<polyline points='505.21,541.39 505.21,45.95 ' style='stroke-width: 0.85; stroke: #EFEEEA; stroke-linecap: butt;' />
+<polyline points='659.11,541.39 659.11,45.95 ' style='stroke-width: 0.85; stroke: #EFEEEA; stroke-linecap: butt;' />
+<rect x='43.51' y='45.95' width='615.61' height='495.44' style='stroke-width: 1.16; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #E9E8E4;' />
+<line x1='351.31' y1='541.39' x2='351.31' y2='45.95' style='stroke-width: 0.85; stroke: #1F1F1F; stroke-linecap: butt;' />
+<text x='56.12' y='67.27' style='font-size: 9.39px; fill: #6B6B68; font-family: sans;' textLength='77.24px' lengthAdjust='spacingAndGlyphs'>too small to matter</text>
+<circle cx='366.70' cy='479.46' r='10.03' style='stroke-width: 0.85; stroke: #FFFFFF; fill: #8F8E88;' />
+<circle cx='397.48' cy='479.46' r='10.03' style='stroke-width: 0.85; stroke: #FFFFFF; fill: #8F8E88;' />
+<circle cx='428.26' cy='479.46' r='10.03' style='stroke-width: 0.85; stroke: #FFFFFF; fill: #8F8E88;' />
+<circle cx='428.26' cy='355.60' r='10.03' style='stroke-width: 0.85; stroke: #FFFFFF; fill: #8F8E88;' />
+<circle cx='459.04' cy='479.46' r='10.03' style='stroke-width: 0.85; stroke: #FFFFFF; fill: #8F8E88;' />
+<circle cx='459.04' cy='355.60' r='10.03' style='stroke-width: 0.85; stroke: #FFFFFF; fill: #8F8E88;' />
+<circle cx='459.04' cy='231.74' r='10.03' style='stroke-width: 0.85; stroke: #FFFFFF; fill: #8F8E88;' />
+<circle cx='489.82' cy='479.46' r='10.03' style='stroke-width: 0.85; stroke: #FFFFFF; fill: #8F8E88;' />
+<circle cx='489.82' cy='355.60' r='10.03' style='stroke-width: 0.85; stroke: #FFFFFF; fill: #8F8E88;' />
+<circle cx='489.82' cy='231.74' r='10.03' style='stroke-width: 0.85; stroke: #FFFFFF; fill: #8F8E88;' />
+<circle cx='520.60' cy='479.46' r='10.03' style='stroke-width: 0.85; stroke: #FFFFFF; fill: #8F8E88;' />
+<circle cx='520.60' cy='355.60' r='10.03' style='stroke-width: 0.85; stroke: #FFFFFF; fill: #8F8E88;' />
+<circle cx='520.60' cy='231.74' r='10.03' style='stroke-width: 0.85; stroke: #FFFFFF; fill: #8F8E88;' />
+<circle cx='551.38' cy='479.46' r='10.03' style='stroke-width: 0.85; stroke: #FFFFFF; fill: #8F8E88;' />
+<circle cx='551.38' cy='355.60' r='10.03' style='stroke-width: 0.85; stroke: #FFFFFF; fill: #8F8E88;' />
+<circle cx='551.38' cy='231.74' r='10.03' style='stroke-width: 0.85; stroke: #FFFFFF; fill: #8F8E88;' />
+<circle cx='582.16' cy='479.46' r='10.03' style='stroke-width: 0.85; stroke: #FFFFFF; fill: #8F8E88;' />
+<circle cx='582.16' cy='355.60' r='10.03' style='stroke-width: 0.85; stroke: #FFFFFF; fill: #8F8E88;' />
+<circle cx='612.94' cy='479.46' r='10.03' style='stroke-width: 0.85; stroke: #FFFFFF; fill: #8F8E88;' />
+<circle cx='643.72' cy='479.46' r='10.03' style='stroke-width: 0.85; stroke: #FFFFFF; fill: #8F8E88;' />
+</g>
+<g clip-path='url(#cpMC4wMHw3MjAuMDB8MC4wMHw1NzYuMDA=)'>
+<text x='43.51' y='553.37' text-anchor='middle' style='font-size: 9.60px; fill: #6B6B68; font-family: sans;' textLength='8.54px' lengthAdjust='spacingAndGlyphs'>-2</text>
+<text x='197.41' y='553.37' text-anchor='middle' style='font-size: 9.60px; fill: #6B6B68; font-family: sans;' textLength='8.54px' lengthAdjust='spacingAndGlyphs'>-1</text>
+<text x='351.31' y='553.37' text-anchor='middle' style='font-size: 9.60px; fill: #6B6B68; font-family: sans;' textLength='5.34px' lengthAdjust='spacingAndGlyphs'>0</text>
+<text x='505.21' y='553.37' text-anchor='middle' style='font-size: 9.60px; fill: #6B6B68; font-family: sans;' textLength='5.34px' lengthAdjust='spacingAndGlyphs'>1</text>
+<text x='659.11' y='553.37' text-anchor='middle' style='font-size: 9.60px; fill: #6B6B68; font-family: sans;' textLength='5.34px' lengthAdjust='spacingAndGlyphs'>2</text>
+<text x='359.00' y='565.79' text-anchor='middle' style='font-size: 10.80px; fill: #6B6B68; font-family: sans;' textLength='176.50px' lengthAdjust='spacingAndGlyphs'>Difference in iq (drug minus placebo)</text>
+<text x='11.96' y='37.60' style='font-size: 11.40px; fill: #6B6B68; font-family: sans;' textLength='395.49px' lengthAdjust='spacingAndGlyphs'>Each dot is a 5% chance. drug minus placebo: 1.00, 95% interval 0.12 to 1.88.</text>
+<text x='11.96' y='21.04' style='font-size: 13.20px; font-weight: bold; fill: #1F1F1F; font-family: sans;' textLength='234.84px' lengthAdjust='spacingAndGlyphs'>0 of 20 dots: drug higher by more than 2</text>
+</g>
+</svg>

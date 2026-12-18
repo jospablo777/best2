@@ -1,0 +1,54 @@
+test_that("best_check() returns one row per check with a status", {
+  skip_if_not_installed("priorsense")
+  checks <- best_check(local_example_fit())
+  expect_s3_class(checks, "best2_check")
+  expect_named(checks, c("check", "arm", "status", "value", "detail"))
+  expect_true(all(checks$status %in% c("ok", "warning", "skipped")))
+  expect_true("convergence" %in% checks$check)
+  expect_equal(checks$status[checks$check == "convergence"], "ok")
+})
+
+test_that("checks that need the data are added when data are given", {
+  skip_if_not_installed("loo")
+  skip_if_not_installed("priorsense")
+  checks <- best_check(local_example_fit(), data = smart_drug)
+  expect_true(all(c("influence", "superiority", "balance") %in% checks$check))
+  expect_equal(checks$status[checks$check == "balance"], "skipped")
+})
+
+test_that("whole-number data are replicated on their grid", {
+  expect_equal(data_grid(c(1, 2, 10)), 1)
+  expect_equal(data_grid(c(1.5, 2.25)), 0.01)
+  expect_true(is.na(data_grid(c(pi, exp(1)))))
+})
+
+test_that("the most common value of integer data is reproduced", {
+  skip_if_not_installed("priorsense")
+  checks <- best_check(local_example_fit())
+  top <- checks[checks$check == "predictive_top_share", ]
+  expect_equal(nrow(top), 2)
+  expect_true(all(top$status == "ok"))
+})
+
+test_that("skewed data trigger the centers and means warning", {
+  fit <- new_test_fit(difference = 0, n_draws = 200)
+  fit$points <- tibble::tibble(
+    arm = rep(c("a", "b"), each = 3),
+    value = c(1, 2, 3, 1, 2, 30),
+    weight = 100,
+    ss = 0
+  )
+  expect_warning(check_centers(fit, NULL), class = "best2_warning_skew")
+})
+
+test_that("the print method counts the checks that need attention", {
+  checks <- structure(
+    tibble::tibble(
+      check = c("a", "b"), arm = NA_character_,
+      status = c("ok", "warning"), value = NA_real_,
+      detail = c("First.", "Second.")
+    ),
+    class = c("best2_check", "tbl_df", "tbl", "data.frame")
+  )
+  expect_snapshot(print(checks))
+})
