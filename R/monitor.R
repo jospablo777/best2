@@ -435,7 +435,7 @@ explain_status <- function(status, plan) {
   )
   rule <- paste0(
     "A decision at this look needs a probability above ",
-    format_probability(status$threshold), "."
+    sprintf("%.2f%%", 100 * min(status$threshold, 0.9999)), "."
   )
   if (!is.null(status$bayes_factor)) {
     rule <- paste0(
@@ -522,7 +522,7 @@ explain_status <- function(status, plan) {
 
 # Probabilities next to rules need more digits than format_percent() gives.
 format_probability <- function(p) {
-  ifelse(p >= 0.99995, "99.99%+",
+  ifelse(p >= 0.99995, ">99.99%",
     ifelse(p < 0.00005, "<0.01%", sprintf("%.2f%%", 100 * p))
   )
 }
