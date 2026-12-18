@@ -9,7 +9,7 @@ compute_estimation <- function(ctx) {
     value = numeric()
   )
   observed$position <- match(observed$arm, fit$arms$name)
-  observed$position <- observed$position + withr::with_seed(2, {
+  observed$position <- observed$position + with_package_seed(2, {
     stats::runif(nrow(observed), -0.28, 0.28)
   })
   centers <- tibble::tibble(

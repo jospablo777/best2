@@ -4,7 +4,7 @@
 \alias{best_monitor}
 \title{Look at a running experiment}
 \usage{
-best_monitor(plan, data, previous = NULL, at = Sys.time())
+best_monitor(plan, data, previous = NULL, at = Sys.time(), sampler = NULL)
 }
 \arguments{
 \item{plan}{A plan from \code{\link[=best_plan]{best_plan()}}.}
@@ -15,6 +15,11 @@ guardrail columns.}
 \item{previous}{The status of the previous look, or \code{NULL} at the first.}
 
 \item{at}{Time of the look, recorded in the status.}
+
+\item{sampler}{Sampler settings for this look, to rerun a look that
+returned \code{"retry"} with more draws, such as
+\code{best_sampler("precise")}. \code{NULL} uses the plan's. The sampler changes
+only the precision of the fit, not the plan.}
 }
 \value{
 An object of class \code{best2_status}, a list with \code{action}, \code{look},

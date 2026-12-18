@@ -26,3 +26,17 @@ check_mass <- function(mass, name = "mass", call = rlang::caller_env()) {
     )
   }
 }
+
+# Runs code with a fixed seed and a fixed generator, restoring the user's
+# random state afterwards. The generator is set too, because parallel
+# workers of future run L'Ecuyer-CMRG, under which the same seed gives other
+# numbers.
+with_package_seed <- function(seed, code) {
+  withr::with_seed(
+    seed,
+    code,
+    .rng_kind = "Mersenne-Twister",
+    .rng_normal_kind = "Inversion",
+    .rng_sample_kind = "Rejection"
+  )
+}

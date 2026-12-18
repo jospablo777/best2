@@ -156,3 +156,19 @@ loo_cores <- function() {
   limit <- if (nzchar(Sys.getenv("_R_CHECK_LIMIT_CORES_"))) 2L else 4L
   as.integer(max(1L, min(available, limit)))
 }
+
+# Runs f(x_i, sampler) over x, in parallel with future.apply when the user's
+# future::plan() has more than one worker. Each fit then samples its chains
+# on one core: parallel chains inside forked workers can deadlock, and the
+# workers already use the cores. Results don't depend on the mode, because
+# callers set the seed of every fit.
+map_fits <- function(x, f, sampler) {
+  parallel <- requireNamespace("future.apply", quietly = TRUE) &&
+    requireNamespace("future", quietly = TRUE) &&
+    future::nbrOfWorkers() > 1
+  if (!parallel) {
+    return(lapply(x, f, sampler))
+  }
+  sampler$cores <- 1
+  future.apply::future_lapply(x, f, sampler, future.seed = TRUE)
+}

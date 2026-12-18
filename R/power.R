@@ -4,8 +4,9 @@
 #' counts how often each decision comes out: better, worse, practically
 #' equivalent or undecided (Kruschke & Liddell, 2018). Power is the share of
 #' the decision you hope for; the other shares say how often a repeat of the
-#' experiment would disagree with it. Each share comes with a 95% interval,
-#' because it is itself estimated from `n_sims` simulations.
+#' experiment would disagree with it. Each share comes with a 95% highest
+#' density interval, because it is itself estimated from `n_sims`
+#' simulations.
 #'
 #' Data are simulated from a difference, an SD and a normality `nu`, or, with
 #' `fit`, from the posterior of a pilot study: each simulation draws the
@@ -96,7 +97,7 @@ best_power <- function(n = NULL,
     check_number(nu, "nu", min = 1, allow_infinite = TRUE)
   }
   simulate <- simulator(fit, difference, sd, nu, seed)
-  one <- function(i) {
+  one <- function(i, sampler) {
     data <- simulate(i, n)
     run_simulated(
       data, i, plan, rope, better, threshold, priors, sampler,
@@ -104,11 +105,8 @@ best_power <- function(n = NULL,
     )
   }
   inform_power_time(n_sims, plan)
-  results <- if (requireNamespace("future.apply", quietly = TRUE)) {
-    future.apply::future_lapply(seq_len(n_sims), one, future.seed = TRUE)
-  } else {
-    lapply(seq_len(n_sims), one)
-  }
+  base <- if (is.null(plan)) sampler else plan$sampler
+  results <- map_fits(seq_len(n_sims), one, base)
   decisions <- vapply(results, `[[`, character(1), "decision")
   summarise_power(decisions, results, plan, n)
 }
@@ -118,7 +116,7 @@ best_power <- function(n = NULL,
 simulator <- function(fit, difference, sd, nu, seed) {
   if (is.null(fit)) {
     return(function(i, n) {
-      withr::with_seed(seed + i, {
+      with_package_seed(seed + i, {
         noise <- function() {
           if (is.infinite(nu)) stats::rnorm(n) else stats::rt(n, nu)
         }
@@ -131,7 +129,7 @@ simulator <- function(fit, difference, sd, nu, seed) {
   }
   draws <- fit$draws
   function(i, n) {
-    withr::with_seed(seed + i, {
+    with_package_seed(seed + i, {
       d <- sample.int(posterior::ndraws(draws), 1)
       nu_d <- draws$nu[d]
       noise <- function() {
@@ -167,12 +165,19 @@ run_simulated <- function(data, i, plan, rope, better, threshold, priors,
   sim_plan$guardrails <- NULL
   sim_plan$allocation <- NULL
   sim_plan$hash <- "simulation"
+  sim_plan$sampler <- sampler
   per_arm <- nrow(data) / 2
   status <- NULL
   for (fraction in plan$rule$fraction) {
     k <- ceiling(fraction * per_arm)
     rows <- c(seq_len(k), per_arm + seq_len(k))
     status <- quiet(best_monitor(sim_plan, data[rows, ], status))
+    if (status$action == "retry") {
+      precise <- best_sampler("precise", cores = sampler$cores)
+      status <- quiet(best_monitor(sim_plan, data[rows, ], status,
+        sampler = precise
+      ))
+    }
     if (!status$action %in% c("continue", "retry")) {
       break
     }
@@ -271,20 +276,27 @@ beta_hdi <- function(a, b, mass = 0.95) {
 
 #' @export
 print.best2_power <- function(x, ...) {
-  cat("Chance of each decision, from ", attr(x, "n_sims", exact = TRUE),
-    " simulated experiments\n\n",
-    sep = ""
-  )
-  shown <- data.frame(
-    decision = x$decision,
-    probability = format_percent(x$probability),
-    `95% interval` = paste0(
-      format_percent(x$lower), " to ",
-      format_percent(x$upper)
-    ),
-    check.names = FALSE
-  )
-  print(shown, row.names = FALSE)
+  cat(ui_strong(paste0(
+    "Chance of each decision, from ", attr(x, "n_sims", exact = TRUE),
+    " simulated experiments"
+  )), "\n\n", sep = "")
+  for (i in seq_len(nrow(x))) {
+    line <- sprintf(
+      "  %-11s %5s  %s",
+      x$decision[i], format_percent(x$probability[i]),
+      ui_muted(paste0(
+        "(95% interval ", format_percent(x$lower[i]), " to ",
+        format_percent(x$upper[i]), ")"
+      ))
+    )
+    colour <- switch(x$decision[i],
+      better = ui_good,
+      worse = ui_bad,
+      undecided = ui_warn,
+      identity
+    )
+    cat(colour(line), "\n", sep = "")
+  }
   rows <- attr(x, "rows", exact = TRUE)
   if (!is.null(rows)) {
     expected <- format(round(rows[["expected"]]), big.mark = ",")

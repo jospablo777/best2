@@ -38,7 +38,7 @@ compute_groups <- function(ctx) {
   observed <- observed[observed$value >= view[1] & observed$value <= view[2], ]
   # Vertical jitter with a fixed seed, so tied values stay visible without
   # changing the user's random stream.
-  observed$y <- withr::with_seed(1, {
+  observed$y <- with_package_seed(1, {
     -0.07 * top * match(observed$arm, arms$name) +
       stats::runif(nrow(observed), -0.025, 0.025) * top
   })

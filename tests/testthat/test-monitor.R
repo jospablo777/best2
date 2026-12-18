@@ -94,3 +94,12 @@ test_that("the looks chart draws", {
   plan <- checkout_plan()
   expect_s3_class(autoplot(plan), "ggplot")
 })
+
+test_that("a retried look is replaced on the same data and kept after", {
+  history <- tibble::tibble(look = 1:2, fraction = c(0.25, 0.5))
+  retry <- list(action = "retry", history = history)
+  expect_equal(nrow(past_looks(retry, 0.5)), 1)
+  expect_equal(nrow(past_looks(retry, 0.75)), 2)
+  done <- list(action = "continue", history = history)
+  expect_equal(nrow(past_looks(done, 0.75)), 2)
+})

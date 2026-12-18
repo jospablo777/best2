@@ -56,8 +56,9 @@ Simulates the experiment many times, fits each simulated data set, and
 counts how often each decision comes out: better, worse, practically
 equivalent or undecided (Kruschke & Liddell, 2018). Power is the share of
 the decision you hope for; the other shares say how often a repeat of the
-experiment would disagree with it. Each share comes with a 95\% interval,
-because it is itself estimated from \code{n_sims} simulations.
+experiment would disagree with it. Each share comes with a 95\% highest
+density interval, because it is itself estimated from \code{n_sims}
+simulations.
 }
 \details{
 Data are simulated from a difference, an SD and a normality \code{nu}, or, with

@@ -28,7 +28,7 @@ loo_pit <- function(fit, data, ndraws = 1000) {
     half <- grid / 2 / parts$sigma
     lower <- colSums(weights * cdf(offset - half))
     upper <- colSums(weights * cdf(offset + half))
-    pit <- lower + withr::with_seed(9, stats::runif(length(y))) *
+    pit <- lower + with_package_seed(9, stats::runif(length(y))) *
       (upper - lower)
   }
   list(pit = pmin(pmax(pit, 0), 1), k_hat = loo::pareto_k_values(psis))
@@ -39,7 +39,7 @@ loo_pit <- function(fit, data, ndraws = 1000) {
 # inside at every point: the graphical ECDF test of Saeilynoja et al. (2022),
 # which Saeilynoja et al. (2025) use.
 pit_band <- function(n, at, n_sims = 1000, level = 0.95) {
-  smallest <- withr::with_seed(10, vapply(seq_len(n_sims), function(s) {
+  smallest <- with_package_seed(10, vapply(seq_len(n_sims), function(s) {
     counts <- findInterval(at, sort(stats::runif(n)))
     p <- pmin(
       stats::pbinom(counts, n, at),

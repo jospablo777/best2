@@ -160,10 +160,10 @@ refit_priors <- function(fit, data, priors) {
       class = "best2_error_bad_argument"
     )
   }
-  one <- function(label) {
+  one <- function(label, sampler) {
     refit <- suppressMessages(suppressWarnings(refit_with(
       fit, data,
-      priors[[label]]
+      priors[[label]], sampler
     )))
     difference <- refit$draws$difference
     if (is.null(difference)) {
@@ -187,16 +187,12 @@ refit_priors <- function(fit, data, priors) {
     )
   }
   labels <- names(priors)
-  rows <- if (requireNamespace("future.apply", quietly = TRUE)) {
-    future.apply::future_lapply(labels, one, future.seed = TRUE)
-  } else {
-    lapply(labels, one)
-  }
+  rows <- map_fits(labels, one, fit$sampler)
   dplyr::bind_rows(rows)
 }
 
 # Fits the same question with other priors.
-refit_with <- function(fit, data, priors) {
+refit_with <- function(fit, data, priors, sampler = fit$sampler) {
   settings <- fit$settings
   group <- fit$names$group
   covariates <- fit$names$covariates
@@ -205,7 +201,7 @@ refit_with <- function(fit, data, priors) {
       data, !!rlang::sym(fit$names$outcome),
       reference = fit$arms$reference_value,
       rope = fit$rope, better = fit$better,
-      priors = priors, sampler = fit$sampler, seed = fit$seed
+      priors = priors, sampler = sampler, seed = fit$seed
     )
   } else {
     best_fit(
@@ -214,7 +210,7 @@ refit_with <- function(fit, data, priors) {
       covariates = tidyselect::all_of(covariates),
       rope = fit$rope, better = fit$better,
       missing_covariate = settings$missing_covariate %||% "error",
-      priors = priors, sampler = fit$sampler, seed = fit$seed
+      priors = priors, sampler = sampler, seed = fit$seed
     )
   }
 }
@@ -222,12 +218,34 @@ refit_with <- function(fit, data, priors) {
 #' @export
 print.best2_sensitivity <- function(x, ...) {
   if (identical(attr(x, "method"), "powerscale")) {
-    cat(
+    cat(ui_strong(paste(
       "Power-scaling sensitivity (Kallioinen et al., 2024).",
-      "Values of 0.05 or more matter.\n\n"
-    )
+      "Values of 0.05 or more matter."
+    )), "\n", sep = "")
+    sensitive <- x$variable[x$prior >= 0.05]
+    cat(if (length(sensitive) == 0) {
+      ui_good(paste(cli::symbol$tick, "The data dominate the prior."))
+    } else {
+      ui_warn(paste0(
+        "! The prior matters for ", paste(sensitive, collapse = ", "),
+        ". Compare priors with method = \"refit\"."
+      ))
+    }, "\n\n", sep = "")
   } else {
-    cat("The difference under other priors.\n\n")
+    cat(ui_strong("The difference under other priors."), "\n", sep = "")
+    width <- stats::median(x$upper - x$lower)
+    moved <- diff(range(x$median))
+    cat(if (moved < 0.25 * width) {
+      ui_good(paste(
+        cli::symbol$tick, "The estimate barely moves across priors."
+      ))
+    } else {
+      ui_warn(paste0(
+        "! The estimate moves by ", signif(moved, 2), " across priors, ",
+        "more than a quarter of its interval. Report the prior you chose ",
+        "and why."
+      ))
+    }, "\n\n", sep = "")
   }
   print(tibble::as_tibble(unclass(x)), ...)
   invisible(x)

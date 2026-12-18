@@ -31,3 +31,32 @@ test_that("power needs a ROPE and a difference", {
     class = "best2_error_bad_argument"
   )
 })
+
+test_that("parallel workers fit on one core and give the sequential result", {
+  skip_on_cran()
+  skip_on_os("windows")
+  skip_if_not_installed("future.apply")
+  cores_seen <- function(x, sampler) sampler$cores
+  withr::with_options(list(future.plan = NULL), {
+    future::plan(future::multicore, workers = 2)
+    on.exit(future::plan(future::sequential), add = TRUE)
+    expect_equal(unlist(map_fits(1:2, cores_seen, best_sampler())), c(1, 1))
+    parallel <- suppressMessages(best_power(
+      n = 50, difference = 0.5, rope = 0.2, n_sims = 4, seed = 3
+    ))
+  })
+  sequential <- suppressMessages(best_power(
+    n = 50, difference = 0.5, rope = 0.2, n_sims = 4, seed = 3
+  ))
+  expect_equal(parallel$probability, sequential$probability)
+})
+
+test_that("the package seed does not depend on the generator in use", {
+  withr::local_seed(1, .rng_kind = "L'Ecuyer-CMRG")
+  inside <- with_package_seed(5, stats::runif(3))
+  expect_equal(inside, withr::with_seed(5, stats::runif(3),
+    .rng_kind = "Mersenne-Twister", .rng_normal_kind = "Inversion",
+    .rng_sample_kind = "Rejection"
+  ))
+  expect_equal(RNGkind()[1], "L'Ecuyer-CMRG")
+})

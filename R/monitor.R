@@ -22,6 +22,10 @@
 #'   guardrail columns.
 #' @param previous The status of the previous look, or `NULL` at the first.
 #' @param at Time of the look, recorded in the status.
+#' @param sampler Sampler settings for this look, to rerun a look that
+#'   returned `"retry"` with more draws, such as
+#'   `best_sampler("precise")`. `NULL` uses the plan's. The sampler changes
+#'   only the precision of the fit, not the plan.
 #' @returns An object of class `best2_status`, a list with `action`, `look`,
 #'   `fraction`, `threshold`, the probabilities, the estimate, the guardrails,
 #'   the `history` of all looks, the fit and an `explanation` in words.
@@ -50,7 +54,8 @@
 #' status <- best_monitor(plan, checkout[c(1:400, 801:1200), ], status)
 #' autoplot(status)
 #' }
-best_monitor <- function(plan, data, previous = NULL, at = Sys.time()) {
+best_monitor <- function(plan, data, previous = NULL, at = Sys.time(),
+                         sampler = NULL) {
   check_plan(plan)
   check_data_frame(data)
   check_previous(previous, plan)
@@ -91,8 +96,8 @@ best_monitor <- function(plan, data, previous = NULL, at = Sys.time()) {
   fit <- best_fit(
     data, !!rlang::sym(plan$outcome), !!rlang::sym(plan$group),
     reference = plan$reference, rope = plan$rope, better = plan$better,
-    priors = plan$priors, sampler = plan$sampler, seed = plan$seed,
-    scaling = scaling
+    priors = plan$priors, sampler = sampler %||% plan$sampler,
+    seed = plan$seed, scaling = scaling
   )
   status$scaling <- fit$scaling
   status$fit <- fit
@@ -173,12 +178,9 @@ check_previous <- function(previous, plan, call = rlang::caller_env()) {
 # Look number, fraction of the planned rows, rule and whether it is the last
 # look.
 look_rule <- function(plan, counts, previous, call = rlang::caller_env()) {
-  history <- previous$history
-  if (!is.null(previous) && previous$action == "retry") {
-    history <- history[-nrow(history), ]
-  }
-  past <- history$fraction %||% numeric()
   fraction <- information_fraction(counts, plan, call = call)
+  history <- past_looks(previous, fraction)
+  past <- history$fraction %||% numeric()
   if (length(past) > 0 && fraction <= past[length(past)] + 1e-9) {
     best2_abort(
       c(
@@ -313,12 +315,24 @@ check_guardrails <- function(plan, data, threshold) {
   dplyr::bind_rows(rows)
 }
 
-finish_status <- function(status, action, previous, plan) {
-  status$action <- action
+# Looks before this one. A look that ended in "retry" is replaced when it is
+# run again on the same data, and stays as a past look once new rows arrive:
+# its data were seen, so the spending function counts it.
+past_looks <- function(previous, fraction) {
   history <- previous$history
-  if (!is.null(previous) && previous$action == "retry") {
+  if (is.null(history) || nrow(history) == 0) {
+    return(history)
+  }
+  same_data <- abs(fraction - history$fraction[nrow(history)]) < 1e-9
+  if (previous$action == "retry" && same_data) {
     history <- history[-nrow(history), ]
   }
+  history
+}
+
+finish_status <- function(status, action, previous, plan) {
+  status$action <- action
+  history <- past_looks(previous, status$fraction)
   row <- tibble::tibble(
     look = status$look, fraction = status$fraction,
     threshold = status$threshold,
@@ -377,7 +391,8 @@ explain_status <- function(status, plan) {
     retry = paste0(
       "The fit is not reliable enough to act on: it did not converge, or a ",
       "decision probability is within Monte Carlo error of the rule. Run the ",
-      "look again with best_sampler(\"precise\")."
+      "look again on the same data with best_monitor(plan, data, status, ",
+      "sampler = best_sampler(\"precise\"))."
     ),
     ship = paste0(
       "Ship ", treatment, ": the difference is ", better_side, " ",
@@ -463,16 +478,17 @@ warn_trend <- function(history, plan) {
 
 #' @export
 print.best2_status <- function(x, ...) {
-  cat("Action: ", action_label(x$action), "\n\n", sep = "")
+  cat("Action: ", ui_action(x$action), "\n\n", sep = "")
   lines <- strwrap(x$explanation, width = getOption("width"))
   cat(lines, sep = "\n")
   if (nrow(x$guardrails %||% tibble::tibble()) > 0) {
     cat("\nGuardrails:\n")
     g <- x$guardrails
+    harm_mark <- ui_bad(paste0("  ", cli::symbol$cross, " harm"))
     for (i in seq_len(nrow(g))) {
       cat("  ", g$outcome[i], ": P(worse by more than ",
         format_limit(g$harm[i]), ") = ", format_percent(g$probability[i]),
-        if (g$harmed[i]) "  HARM" else "", "\n",
+        if (g$harmed[i]) harm_mark else "", "\n",
         sep = ""
       )
     }

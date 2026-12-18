@@ -24,7 +24,7 @@ shift_harrell_davis <- function(treatment, reference, probs, n_boot = 200) {
   estimate <- function(t, r) {
     as.vector(w_t %*% sort(t)) - as.vector(w_r %*% sort(r))
   }
-  boot <- withr::with_seed(8, vapply(seq_len(n_boot), function(b) {
+  boot <- with_package_seed(8, vapply(seq_len(n_boot), function(b) {
     estimate(
       sample(treatment, replace = TRUE),
       sample(reference, replace = TRUE)
