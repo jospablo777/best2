@@ -69,7 +69,8 @@ best_check <- function(fit, data = NULL) {
     check_centers(fit, data),
     check_sample_ratio(fit),
     check_predictive(fit, data),
-    check_prior_sensitivity(fit)
+    check_prior_sensitivity(fit),
+    check_prior_conflict(fit)
   )
   if (!is.null(data)) {
     rows <- c(rows, list(
@@ -93,18 +94,15 @@ check_row <- function(check, status, detail, value = NA_real_,
 
 #' @export
 print.best2_check <- function(x, ...) {
-  marks <- c(ok = "ok  ", warning = "WARN", skipped = "--  ")
-  lines <- paste0(marks[x$status], "  ", x$detail)
+  lines <- paste0(ui_status(x$status), " ", x$detail)
   cat(lines, sep = "\n")
   n_warn <- sum(x$status == "warning")
   cat("\n", if (n_warn == 0) {
-    "No problems found."
+    ui_good(paste(cli::symbol$tick, "No problems found."))
+  } else if (n_warn == 1) {
+    ui_warn("! 1 check needs attention.")
   } else {
-    if (n_warn == 1) {
-      "1 check needs attention."
-    } else {
-      paste0(n_warn, " checks need attention.")
-    }
+    ui_warn(paste0("! ", n_warn, " checks need attention."))
   }, "\n", sep = "")
   invisible(x)
 }
@@ -310,7 +308,7 @@ check_predictive <- function(fit, data, n_replications = 200,
   for (k in seq_len(nrow(arms))) {
     y <- observed$value[observed$arm == arms$name[k]]
     if (length(y) > max_rows) {
-      y <- withr::with_seed(3, sample(y, max_rows))
+      y <- with_package_seed(3, sample(y, max_rows))
     }
     n <- length(y)
     grid <- data_grid(y)
@@ -324,7 +322,7 @@ check_predictive <- function(fit, data, n_replications = 200,
     mu <- draws[[names$mu[k]]][rows_draws]
     sigma <- draws[[names$sigma[k]]][rows_draws]
     nu <- draws$nu[rows_draws]
-    replicated <- withr::with_seed(4, {
+    replicated <- with_package_seed(4, {
       lapply(seq_along(rows_draws), function(i) {
         draw <- if (is.infinite(nu[i])) {
           mu[i] + sigma[i] * stats::rnorm(n)
@@ -412,6 +410,48 @@ check_prior_sensitivity <- function(fit) {
   check_row(
     "prior_sensitivity", if (length(flagged) > 0) "warning" else "ok",
     detail, max(difference$prior, na.rm = TRUE)
+  )
+}
+
+# Weight that a mixture prior keeps on its informative part. The posterior
+# probability of the informative component is the posterior mean of
+# w f1(d) / (w f1(d) + (1 - w) f2(d)) over the draws of the difference d. A
+# large drop from the prior weight means the data disagree with the source
+# of the prior (Schmidli et al., 2014).
+mixture_weights <- function(fit) {
+  effect <- fit$priors$effect
+  if (is.null(effect) || effect$dist != "mixture") {
+    return(NULL)
+  }
+  prior <- resolve_prior(effect, fit$scaling$scale)
+  d <- contrast_draws(fit, 1)$difference
+  first <- prior$weight * prior_density(prior$components[[1]], d)
+  second <- (1 - prior$weight) * prior_density(prior$components[[2]], d)
+  c(prior = prior$weight, posterior = mean(first / (first + second)))
+}
+
+check_prior_conflict <- function(fit) {
+  weights <- mixture_weights(fit)
+  if (is.null(weights)) {
+    return(NULL)
+  }
+  conflict <- weights[["posterior"]] < weights[["prior"]] / 2
+  check_row(
+    "prior_conflict", if (conflict) "warning" else "ok",
+    paste0(
+      "Prior and data: the informative part of the prior had weight ",
+      format_percent(weights[["prior"]]), " and keeps ",
+      format_percent(weights[["posterior"]]), " after the data.",
+      if (conflict) {
+        paste(
+          " The data disagree with the source of the prior; the default",
+          "part now carries the estimate. Report both."
+        )
+      } else {
+        " The data agree with the source of the prior."
+      }
+    ),
+    weights[["posterior"]]
   )
 }
 

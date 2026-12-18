@@ -15,19 +15,35 @@ prior_draws <- function(fit, n) {
     mu <- matrix(center + 1000 * scale * stats::rnorm(n * k), n, k)
     sigma <- matrix(scale * stats::runif(n * k, 0.001, 1000), n, k)
   } else {
-    effect <- priors$effect %||% prior_normal(0, scale)
+    effect <- resolve_prior(priors$effect %||% prior_normal(0, scale), scale)
     if (k == 1) {
       mu <- matrix(
-        stats::rnorm(n, arms$reference_value + effect$mean, effect$sd), n, 1
+        arms$reference_value + draw_prior(effect, n), n, 1
       )
     } else {
       reference <- center + scale * stats::rnorm(n)
-      delta <- matrix(stats::rnorm(n * (k - 1), effect$mean, effect$sd), n)
+      delta <- matrix(draw_prior(effect, n * (k - 1)), n)
       mu <- cbind(reference, reference + delta)
     }
     sigma <- matrix(scale * abs(stats::rnorm(n * k)), n, k)
   }
   list(mu = mu, sigma = sigma, nu = prior_nu_draws(priors$nu, n))
+}
+
+# Draws from a normal or Student-t prior.
+draw_prior <- function(prior, n) {
+  if (prior$dist == "mixture") {
+    first <- stats::runif(n) < prior$weight
+    out <- numeric(n)
+    out[first] <- draw_prior(prior$components[[1]], sum(first))
+    out[!first] <- draw_prior(prior$components[[2]], sum(!first))
+    return(out)
+  }
+  if (prior$dist == "student_t") {
+    prior$mean + prior$sd * stats::rt(n, prior$df)
+  } else {
+    stats::rnorm(n, prior$mean, prior$sd)
+  }
 }
 
 prior_nu_draws <- function(nu, n) {
@@ -48,12 +64,12 @@ compute_prior_predictive <- function(ctx, n_sets = 10, per_arm = 100) {
   observed <- dplyr::bind_rows(lapply(arms, function(a) {
     values <- observed$value[observed$arm == a]
     if (length(values) > per_arm) {
-      values <- withr::with_seed(5, sample(values, per_arm))
+      values <- with_package_seed(5, sample(values, per_arm))
     }
     tibble::tibble(arm = a, value = values)
   }))
-  draws <- withr::with_seed(6, prior_draws(fit, n_sets))
-  simulated <- withr::with_seed(7, {
+  draws <- with_package_seed(6, prior_draws(fit, n_sets))
+  simulated <- with_package_seed(7, {
     dplyr::bind_rows(lapply(seq_len(n_sets), function(s) {
       dplyr::bind_rows(lapply(seq_along(arms), function(k) {
         noise <- if (is.infinite(draws$nu[s])) {

@@ -72,18 +72,19 @@ new_assumptions <- function(rows) {
 
 #' @export
 print.best2_assumptions <- function(x, ...) {
-  marks <- c(ok = "ok     ", warning = "WARN   ", confirm = "CONFIRM")
+  marks <- ui_status(x$status)
   for (i in seq_len(nrow(x))) {
-    cat(marks[[x$status[i]]], " ", x$assumption[i], "\n", sep = "")
-    detail <- strwrap(x$detail[i], width = getOption("width") - 10)
-    cat(paste0("        ", detail), sep = "\n")
+    cat(marks[i], " ", ui_strong(x$assumption[i]), "\n", sep = "")
+    detail <- strwrap(x$detail[i], width = getOption("width") - 12)
+    cat(ui_muted(paste0("          ", detail)), sep = "\n")
   }
   n_warn <- sum(x$status == "warning")
   n_confirm <- sum(x$status == "confirm")
-  cat("\n", n_warn, " warning", if (n_warn == 1) "" else "s", ", ",
-    n_confirm, " to confirm.\n",
-    sep = ""
+  summary <- paste0(
+    n_warn, " warning", if (n_warn == 1) "" else "s", ", ",
+    n_confirm, " to confirm."
   )
+  cat("\n", if (n_warn > 0) ui_warn(summary) else summary, "\n", sep = "")
   invisible(x)
 }
 
@@ -164,7 +165,45 @@ fit_assumptions <- function(fit) {
       "Larsen et al. (2024)"
     )))
   }
-  c(rows, list(assumption_convergence(fit), assumption_prior(fit)))
+  c(rows, list(
+    assumption_convergence(fit), assumption_prior_weight(fit),
+    assumption_prior(fit)
+  ))
+}
+
+# A prior's worth in rows per arm against the smallest arm. In the package's
+# small-sample study (validation/small-samples.R) the default, worth 2 rows
+# per arm, estimated a 2-SD difference 25%, 16% and 12% too small at 5, 8 and
+# 10 rows per arm, with 95% intervals covering it 85-90% of the time.
+assumption_prior_weight <- function(fit) {
+  if (fit$priors$preset == "classic" || nrow(fit$arms) == 1) {
+    return(NULL)
+  }
+  scale <- fit$scaling$scale
+  prior <- resolve_prior(fit$priors$effect %||% prior_normal(0, scale), scale)
+  worth <- prior_rows(prior, scale)
+  n <- min(fit$arms$n)
+  heavy <- worth > 0.1 * n
+  assumption_row(
+    "The prior on the difference is light next to the data.",
+    if (heavy) "warning" else "ok",
+    paste0(
+      "The prior counts as ", format_rows(worth), " against ",
+      format(n, big.mark = ","), " in the smallest arm.",
+      if (heavy) {
+        paste(
+          " It can pull a large difference toward zero: in the package's",
+          "study, a difference of 2 SD with 5 to 10 rows per arm was",
+          "estimated 12-25% too small. If differences that large are",
+          "possible, compare best_priors(\"classic\") or a wider prior",
+          "with best_sensitivity(method = \"refit\")."
+        )
+      } else {
+        ""
+      }
+    ),
+    "validation/small-samples.R"
+  )
 }
 
 assumption_allocation <- function(fit) {
@@ -496,14 +535,34 @@ assumption_plan_prior <- function(plan, first_rows) {
       "Lan & DeMets (1983)"
     ))
   }
-  effect <- plan$priors$effect
-  prior_sd <- if (plan$priors$preset == "classic") {
+  sd <- plan$scaling$scale %||% plan$sd
+  effect <- if (plan$priors$preset == "classic") {
+    NULL
+  } else {
+    resolve_prior(plan$priors$effect %||% prior_normal(0, sd), sd)
+  }
+  prior_sd <- if (is.null(effect)) {
     Inf
   } else {
-    effect$sd %||% (plan$scaling$scale %||% plan$sd)
+    diff(prior_quantile(effect, c(0.025, 0.975))) / (2 * stats::qnorm(0.975))
   }
   se <- plan$sd * sqrt(2 / max(first_rows, 2))
   ratio <- se / prior_sd
+  centre <- if (is.null(effect)) 0 else prior_centre(effect)
+  if (centre != 0) {
+    return(assumption_row(
+      "The prior on the difference is centred at no difference.",
+      "warning",
+      paste0(
+        "This prior is centred at ", signif(centre, 2), ". The rules assume ",
+        "the data decide; in the package's study a prior centred at twice ",
+        "the ROPE raised false positives from 2.5% to 17% (5% to 30% with ",
+        "one look). Centre it at 0, or measure the error rates with ",
+        "best_power()."
+      ),
+      "validation/plans.R"
+    ))
+  }
   assumption_row(
     "The prior is weak next to the data at the first look.",
     if (ratio > 0.3) "warning" else "ok",

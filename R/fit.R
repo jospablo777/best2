@@ -320,8 +320,9 @@ prepare_data <- function(data, outcome, group, reference, covariates,
         c(
           "Covariates: slopes estimated first by least squares in each arm,
            then the adjusted outcome is fitted.",
-          "i" = "With more than {defaults$max_rows_exact} rows in an arm, the
-                 uncertainty in the slopes is negligible (Deng et al., 2013)."
+          "i" = "The slopes' own uncertainty is left out. With more than
+                 {defaults$max_rows_exact} rows in an arm it changed the SD of
+                 the difference by about 2% in the package's checks."
         ),
         class = "best2_message_two_stage"
       )
@@ -470,7 +471,7 @@ slopes_to_outcome_units <- function(slopes, scale, covariate_sd, arms) {
 # Up to 500 raw values per arm, for the charts that draw observations. Drawn
 # with a fixed seed so the user's random stream is not touched.
 sample_values <- function(profiles, arms, size = 500) {
-  withr::with_seed(1, {
+  with_package_seed(1, {
     pieces <- lapply(seq_along(profiles), function(k) {
       values <- profiles[[k]]$sorted
       if (length(values) > size) {

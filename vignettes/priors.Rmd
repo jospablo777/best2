@@ -1,0 +1,165 @@
+---
+title: "Choosing priors"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Choosing priors}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 7,
+  fig.height = 4,
+  dpi = 96
+)
+```
+
+A Bayesian analysis combines the data with a prior: a statement of which results were plausible before the data arrived. If you have not used priors before, this vignette tells you what best2 assumes, when to keep it, when to change it, and how to check that the choice didn't decide the result.
+
+The short answer: keep the default. It lets the data decide, and the package's checks tell you when that is not the case.
+
+```{r}
+library(best2)
+```
+
+## What the default believes
+
+The prior that matters most is the one on the difference between the arms. The default is a normal distribution centred at no difference, with the standard deviation of the outcome as its spread. Print the priors with the outcome's scale to see what that means in your units:
+
+```{r}
+baseline <- checkout$minutes_before
+print(best_priors(), scale = sd(baseline))
+```
+
+For checkout times, with an SD of about 2.5 minutes, the default gives most of its weight to differences within about 5 minutes either way and makes differences of 10 minutes or more very unlikely. Near zero it is almost flat: a difference of half a minute is 98% as plausible as none. Real effects of a checkout page are that small, so the prior barely moves the estimate:
+
+```{r}
+autoplot(best_priors(), baseline = baseline, rope = 0.25)
+```
+
+The other priors are on the spread of each arm (a half-normal on the scale of the outcome) and on `nu`, which says how heavy the tails are. The prior on `nu` lets the data choose between heavy tails with outliers and nearly normal data, so a few extreme values don't drag the estimate.
+
+## How strong is a prior?
+
+The easiest way to judge a prior is to ask how much data it is worth. best2 reports it as rows per arm: the amount of data that would carry as much information about the difference as the prior does (Morita et al., 2008). The default counts as about 2 rows per arm, so a study with a few hundred rows is decided by its data. A prior worth as many rows as the study itself is a strong claim and needs a source.
+
+## When to choose something else
+
+`best_prior_guide()` lists the sensible options for your situation, says what each one believes in your units, and marks the one to use:
+
+```{r}
+guide <- best_prior_guide(
+  baseline = baseline, plausible = 1, rope = 0.25, n = 800
+)
+guide
+```
+
+```{r}
+autoplot(guide)
+```
+
+The column `worth` holds each option's rows per arm, and the line after the options says why the recommended one was chosen.
+
+Take an option from the guide by its position, and pass it to `best_fit()` or `best_plan()`:
+
+```{r, eval = FALSE}
+fit <- best_fit(checkout, minutes, arm, priors = guide$priors[[2]])
+```
+
+The cases where another prior helps:
+
+- **Very small studies.** With a handful of rows per arm, the data alone allow wild estimates. If you can say how large a difference could plausibly be, `plausible = ` gives a prior that keeps the estimate in that range. The study at the end of this vignette shows how the default and the classic priors behave in samples that small.
+- **What you expect from earlier work.** State a best guess and how far from it a difference would surprise you, in outcome units or as a percent of the baseline mean, and `prior_from_beliefs()` finds the prior. `prior_from_quantiles()` takes statements such as "below -1 with probability 10%, below 2 with probability 90%" and matches them, as Gronau et al. (2021) do for A/B tests. Give the result to the guide as `beliefs = ` to see how strong it is.
+
+```{r}
+prior_from_beliefs(guess = 0, surprise = 1)
+prior_from_beliefs(
+  guess = 2, surprise = 5, unit = "percent",
+  baseline_mean = mean(baseline), tails = "heavy"
+)
+```
+
+- **A track record of past experiments.** Twenty or more earlier tests of the same metric say what effects to expect (Deng, 2015). `best_shrink()` fits their distribution and `as_prior()` turns it into a prior for the next test: the distribution of the effect of a new test, with the uncertainty about the past included. Its heavy tails pull small, noisy estimates toward the typical effect and let a real large effect through (Azevedo et al., 2019). It is also robust: 20% of it is the default, so if the new test behaves unlike the past ones, the default part takes over and the data decide (Schmidli et al., 2014). `best_check()` reports how much weight the past kept.
+- **Skeptical readers.** A narrow prior centred at no difference demands more evidence before a difference shows. It lowers false positives and power together.
+- **Reproducing `BEST`.** `best_priors("classic")` gives the priors of Kruschke (2013).
+
+## What not to do
+
+- **Don't centre a prior on the difference you hope for.** Plans with interim looks assume the data decide. In the package's study, a prior centred at twice the ROPE made a plan ship far more often than planned when the true difference sat on the ROPE limit:
+
+```{r}
+rates <- utils::read.csv(system.file(
+  "validation", "plans.csv",
+  package = "best2"
+))
+rates[rates$prior != "skeptical", c("plan", "prior", "target", "ship")]
+```
+
+- **Don't choose the prior after seeing the result.** Fix it with the ROPE, before the data. `best_plan()` records it, and `best_report()` writes it into the methods.
+- **Don't take a narrow prior from intuition alone.** A narrow prior is a strong claim. If you can't point to data behind it, such as past experiments or a pilot study, keep the default.
+
+## Check that the prior didn't decide
+
+Three checks, each one line:
+
+```{r}
+fit <- best_fit(checkout, minutes, arm,
+  rope = 0.25, better = "lower",
+  seed = 1
+)
+best_sensitivity(fit)
+```
+
+`best_sensitivity()` weakens and strengthens the prior and measures how much the result moves (Kallioinen et al., 2024). "The data dominate the prior" is what you want to read. With `method = "refit"` it refits under the other priors of the guide, so you can report how the estimate would change:
+
+```{r, eval = FALSE}
+best_sensitivity(fit, method = "refit", data = checkout)
+```
+
+The prior predictive chart draws data sets the priors expect before seeing any data. Sensible priors expect data on the scale of what you observed:
+
+```{r}
+autoplot(fit, type = "prior_predictive")
+```
+
+With a robust prior from past experiments, `best_check()` adds one more line: the weight the past experiments kept after the data. A weight that collapses means this test disagrees with the past; report both estimates.
+
+And `best_assumptions()` checks the prior along with the other assumptions; for a plan it warns when the prior is strong next to the data at the first look, or centred away from no difference.
+
+## Small samples: default against classic
+
+The package's study fits normal data with 5 to 10 rows per arm, under the default and the classic priors. `bias` is the average error of the estimate, `rmse` its typical size, and `coverage` how often the 95% interval contains the true difference:
+
+```{r}
+small <- utils::read.csv(system.file(
+  "validation", "small-samples.csv",
+  package = "best2"
+))
+small[, c(
+  "rows_per_arm", "difference", "prior", "bias", "rmse",
+  "coverage", "width"
+)]
+```
+
+For differences up to 1 SD the default is the more accurate choice: smaller errors and intervals about half as wide at 5 rows per arm. A difference of 2 SD is another matter. The default counts as 2 rows per arm, a fifth of a 10-row arm, and it pulls such a difference toward zero: 25% too small at 5 rows per arm, 12% at 10, with 95% intervals that miss it 10-15% of the time. The classic priors stay unbiased there, with wider intervals.
+
+So: with fewer than about 20 rows per arm, ask whether differences of 2 SD or more are possible. If they are, give the guide your plausible range or use the classic priors, and compare with `best_sensitivity(method = "refit")`. `best_assumptions(fit)` warns when the prior is heavy next to the data. A heavier-tailed default was tested and didn't help: the pull comes from the prior's scale, not its tails.
+
+## References
+
+Azevedo, E. M., Deng, A., Montiel Olea, J. L., & Weyl, E. G. (2019). Empirical Bayes estimation of treatment effects with many A/B tests: An overview. *AEA Papers and Proceedings, 109*, 43-47. https://doi.org/10.1257/pandp.20191003
+
+Deng, A. (2015). Objective Bayesian two sample hypothesis testing for online controlled experiments. *Proceedings of the 24th International Conference on World Wide Web Companion*, 923-928. https://doi.org/10.1145/2740908.2742563
+
+Gronau, Q. F., Raj K. N., A., & Wagenmakers, E.-J. (2021). Informed Bayesian inference for the A/B test. *Journal of Statistical Software, 100*(17), 1-39. https://doi.org/10.18637/jss.v100.i17
+
+Kallioinen, N., Paananen, T., Bürkner, P.-C., & Vehtari, A. (2024). Detecting and diagnosing prior and likelihood sensitivity with power-scaling. *Statistics and Computing, 34*, 57. https://doi.org/10.1007/s11222-023-10366-5
+
+Kruschke, J. K. (2013). Bayesian estimation supersedes the *t* test. *Journal of Experimental Psychology: General, 142*(2), 573-603. https://doi.org/10.1037/a0029146
+
+Morita, S., Thall, P. F., & Müller, P. (2008). Determining the effective sample size of a parametric prior. *Biometrics, 64*(2), 595-602. https://doi.org/10.1111/j.1541-0420.2007.00888.x
+
+Schmidli, H., Gsteiger, S., Roychoudhury, S., O'Hagan, A., Spiegelhalter, D., & Neuenschwander, B. (2014). Robust meta-analytic-predictive priors in clinical trials with historical control information. *Biometrics, 70*(4), 1023-1032. https://doi.org/10.1111/biom.12242

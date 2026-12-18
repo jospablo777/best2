@@ -33,19 +33,22 @@ as_stan_priors <- function(priors, scale, prepared = NULL) {
   # comparison value, so the null value is plausible a priori.
   arms <- prepared$arms
   one_group <- !is.null(arms) && nrow(arms) == 1
-  mu_mean <- if (one_group) {
-    (arms$reference_value + effect$mean - prepared$scaling$center) / scale
+  shift <- if (one_group) {
+    (arms$reference_value - prepared$scaling$center) / scale
   } else {
     0
   }
-  mu_sd <- if (one_group) effect$sd / scale else 1
+  components <- effect_components(effect, scale)
   is_gaussian <- nu$dist == "fixed" && is.infinite(nu$value)
   list(
     classic = as.integer(priors$preset == "classic"),
-    prior_mu_mean = mu_mean,
-    prior_mu_sd = mu_sd,
-    prior_delta_mean = effect$mean / scale,
-    prior_delta_sd = effect$sd / scale,
+    prior_mu_mean = 0,
+    prior_mu_sd = 1,
+    effect_components = length(components),
+    effect_mean = pad_components(components, "mean") / scale + shift,
+    effect_sd = pad_components(components, "sd") / scale,
+    effect_df = pad_components(components, "df"),
+    effect_weight = effect$weight %||% 1,
     prior_sigma_sd = 1,
     prior_beta_sd = 1,
     nu_type = switch(nu$dist,
@@ -59,6 +62,29 @@ as_stan_priors <- function(priors, scale, prepared = NULL) {
     nu_value = if (is_gaussian) 1 else nu$value %||% 1,
     gaussian = as.integer(is_gaussian)
   )
+}
+
+# The components of the prior on the effect, in outcome units, each with a
+# mean, an SD and degrees of freedom (Inf for normal). A component of a
+# mixture without an SD takes the default, the SD of the outcome.
+effect_components <- function(effect, scale) {
+  one <- function(p) {
+    list(
+      mean = p$mean %||% 0,
+      sd = p$sd %||% scale,
+      df = if (identical(p$dist, "student_t")) p$df else Inf
+    )
+  }
+  if (identical(effect$dist, "mixture")) {
+    return(lapply(effect$components, one))
+  }
+  list(one(effect))
+}
+
+# Stan takes two slots; a single component fills both.
+pad_components <- function(components, field) {
+  values <- vapply(components, function(c) c[[field]], numeric(1))
+  values[c(1, length(values))]
 }
 
 create_inits <- function(stan_data) {

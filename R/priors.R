@@ -1,8 +1,15 @@
 #' Prior distributions
 #'
-#' Constructors used inside [best_priors()].
+#' Constructors used inside [best_priors()]. For the effect, `prior_normal()`
+#' says how large the difference is likely to be: about 95% of its weight
+#' lies within `mean` plus or minus 2 `sd`. `prior_student_t()` has heavier
+#' tails: it pulls small estimates toward `mean` but lets a large difference
+#' through when the data show one, as the effects of many A/B tests behave
+#' (Azevedo et al., 2019). [best_prior_guide()] suggests values.
 #'
 #' @param mean,sd Mean and standard deviation.
+#' @param location,scale,df Centre, scale and degrees of freedom of a Student-t
+#'   distribution. Smaller `df` gives heavier tails; `df = 1` is the Cauchy.
 #' @param shape,rate Parameters of the gamma distribution.
 #' @param lower Lower limit of the parameter. For `prior_exponential()`, the
 #'   distribution starts at this value, so its mean is `lower + mean`. For
@@ -11,8 +18,14 @@
 #'   for `nu`.
 #' @returns An object of class `best2_prior`.
 #' @name prior_distributions
+#' @references
+#' Azevedo, E. M., Deng, A., Montiel Olea, J. L., & Weyl, E. G. (2019).
+#' Empirical Bayes estimation of treatment effects with many A/B tests: An
+#' overview. *AEA Papers and Proceedings, 109*, 43-47.
+#' \doi{10.1257/pandp.20191003}
 #' @examples
 #' prior_normal(0, 2)
+#' prior_student_t(0, 0.5, df = 3)
 #' prior_exponential(mean = 29, lower = 1)
 NULL
 
@@ -26,6 +39,15 @@ prior_normal <- function(mean = 0, sd = 1) {
   check_number(mean, "mean")
   check_number(sd, "sd", min = 0)
   new_prior("normal", mean = mean, sd = sd)
+}
+
+#' @rdname prior_distributions
+#' @export
+prior_student_t <- function(location = 0, scale = 1, df = 3) {
+  check_number(location, "location")
+  check_number(scale, "scale", min = 0)
+  check_number(df, "df", min = 0)
+  new_prior("student_t", mean = location, sd = scale, df = df)
 }
 
 #' @rdname prior_distributions
@@ -55,7 +77,23 @@ prior_fixed <- function(value) {
 #' @export
 format.best2_prior <- function(x, ...) {
   switch(x$dist,
-    normal = sprintf("Normal(%s, %s)", format(x$mean), format(x$sd)),
+    normal = sprintf(
+      "Normal(%s, %s)", format(signif(x$mean, 3)), format(signif(x$sd, 3))
+    ),
+    student_t = sprintf(
+      "Student-t(df %s, %s, %s)",
+      format(signif(x$df, 3)), format(signif(x$mean, 3)),
+      format(signif(x$sd, 3))
+    ),
+    mixture = paste0(
+      format_percent(x$weight), " ", format(x$components[[1]]), " + ",
+      format_percent(1 - x$weight), " ",
+      if (is.null(x$components[[2]]$sd)) {
+        "the default"
+      } else {
+        format(x$components[[2]])
+      }
+    ),
     exponential = sprintf(
       "%s + Exponential(mean %s)",
       format(x$lower), format(x$mean)
@@ -80,9 +118,10 @@ print.best2_prior <- function(x, ...) {
 #'   outcome. `"classic"` uses the priors of Kruschke (2013), the ones the
 #'   `BEST` package applied with `priors = NULL`.
 #' @param effect Prior on the difference between treatment and reference, in
-#'   outcome units, made with [prior_normal()]. `NULL` uses a normal prior with
-#'   mean 0 and the pooled standard deviation of the outcome. It cannot be
-#'   combined with the classic preset.
+#'   outcome units, made with [prior_normal()] or [prior_student_t()], or
+#'   taken from past experiments with [as_prior()]. `NULL` uses a normal prior
+#'   with mean 0 and the pooled standard deviation of the outcome. It cannot
+#'   be combined with the classic preset.
 #' @param nu Prior on the degrees of freedom of the t distribution, made with
 #'   [prior_exponential()], [prior_gamma()] or [prior_fixed()]. Limits below 1
 #'   are rejected because the mean of the t distribution does not exist there.
@@ -120,9 +159,12 @@ check_effect_prior <- function(effect, preset, call = rlang::caller_env()) {
   if (is.null(effect)) {
     return(invisible())
   }
-  if (!inherits(effect, "best2_prior") || effect$dist != "normal") {
+  ok <- inherits(effect, "best2_prior") &&
+    effect$dist %in% c("normal", "student_t", "mixture")
+  if (!ok) {
     best2_abort(
-      "{.arg effect} must be created with {.fn prior_normal}.",
+      "{.arg effect} must be created with {.fn prior_normal} or
+       {.fn prior_student_t}.",
       class = "best2_error_bad_argument",
       call = call
     )
@@ -167,17 +209,22 @@ check_nu_prior <- function(nu, call = rlang::caller_env()) {
 }
 
 #' @export
-print.best2_priors <- function(x, ...) {
-  effect <- if (x$preset == "classic") {
-    "implied by wide priors on both means"
-  } else if (is.null(x$effect)) {
-    "Normal(0, pooled SD of the outcome)"
-  } else {
-    paste(format(x$effect), "in outcome units")
+print.best2_priors <- function(x, scale = NULL, ...) {
+  cat(ui_strong(paste0("Priors: ", x$preset)), "\n", sep = "")
+  lines <- describe_priors(x, scale)
+  for (name in names(lines)) {
+    text <- strwrap(lines[[name]], width = getOption("width") - 16)
+    cat("  ", ui_muted(sprintf("%-12s", paste0(name, ":"))), text[1], "\n",
+      sep = ""
+    )
+    if (length(text) > 1) {
+      cat(paste0(strrep(" ", 14), text[-1]), sep = "\n")
+    }
   }
-  cat("<best2_priors> ", x$preset, "\n", sep = "")
-  cat("  effect: ", effect, "\n", sep = "")
-  cat("  nu:     ", format(x$nu), "\n", sep = "")
+  cat(ui_muted(paste0("  ", strwrap(paste(
+    "See best_prior_guide() for other choices and autoplot() of the priors",
+    "for a picture."
+  ), width = getOption("width") - 2))), sep = "\n")
   invisible(x)
 }
 

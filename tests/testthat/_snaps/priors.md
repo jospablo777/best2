@@ -3,16 +3,27 @@
     Code
       best_priors()
     Output
-      <best2_priors> default
-        effect: Normal(0, pooled SD of the outcome)
-        nu:     1 + Exponential(mean 29)
+      Priors: default
+        difference: 95% of the prior lies between -2 SD and 2 SD, centred on no
+                    difference. It counts as about 2 rows per arm of data.
+        scales:     each arm's spread is half-normal; 95% of it lies below 2 SD.
+        normality:  nu, from heavy tails to normal, follows 1 + Exponential(mean
+                    29): 27% of the prior on clear outliers (nu below 10), 37% on
+                    nearly normal data (above 30).
+        See best_prior_guide() for other choices and autoplot() of the priors for a
+        picture.
 
 ---
 
     Code
       best_priors(effect = prior_normal(0, 2), nu = prior_gamma())
     Output
-      <best2_priors> default
-        effect: Normal(0, 2) in outcome units
-        nu:     Gamma(2, 0.1), above 1
+      Priors: default
+        difference: 95% of the prior lies between -3.9 and 3.9, centred on no
+                    difference. Give the outcome's SD to see how many rows of data
+                    it counts as.
+        scales:     each arm's spread is half-normal; 95% of it lies below 2 SD.
+        normality:  nu follows Gamma(2, 0.1), above 1.
+        See best_prior_guide() for other choices and autoplot() of the priors for a
+        picture.
 

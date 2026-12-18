@@ -238,15 +238,13 @@ report_priors <- function(fit, cite) {
       "determine the estimates."
     ))
   }
-  effect <- priors$effect %||% prior_normal(0, fit$scaling$scale)
-  effect_text <- sprintf(
-    "Normal(%s, %s)", signif(effect$mean, 3), signif(effect$sd, 3)
+  effect <- resolve_prior(
+    priors$effect %||% prior_normal(0, fit$scaling$scale), fit$scaling$scale
   )
+  effect_text <- format(effect)
   first <- if (nrow(fit$arms) == 1) {
     paste0(
-      "the center Normal(",
-      signif(fit$arms$reference_value + effect$mean, 3), ", ",
-      signif(effect$sd, 3), "), centred on the comparison value"
+      "the center minus the comparison value ", effect_text
     )
   } else {
     paste0(
@@ -254,9 +252,14 @@ report_priors <- function(fit, cite) {
       "difference in centers ", effect_text
     )
   }
+  chosen <- !is.null(priors$effect)
   paste0(
     lead,
-    "The priors were weakly informative and scaled to the data (mean ",
+    if (chosen) {
+      "The priors were scaled to the data (mean "
+    } else {
+      "The priors were weakly informative and scaled to the data (mean "
+    },
     center, ", SD ", scale, "): ", first, ", ",
     if (nrow(fit$arms) == 1) "the scale" else "each scale",
     " half-normal with SD ", scale, ", ", nu,
@@ -268,8 +271,20 @@ report_priors <- function(fit, cite) {
     } else {
       ""
     },
-    ". They give little weight to effects several times the spread of the ",
-    "data and are nearly flat over plausible effects."
+    if (chosen) {
+      paste0(
+        ". The prior on the difference was chosen by the analyst; ",
+        sub("^Difference: 95%", "95%", describe_effect(
+          priors,
+          fit$scaling$scale, identity
+        ))
+      )
+    } else {
+      paste0(
+        ". They give little weight to effects several times the spread of ",
+        "the data and are nearly flat over plausible effects."
+      )
+    }
   )
 }
 

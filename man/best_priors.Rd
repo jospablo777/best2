@@ -16,9 +16,10 @@ outcome. \code{"classic"} uses the priors of Kruschke (2013), the ones the
 \code{BEST} package applied with \code{priors = NULL}.}
 
 \item{effect}{Prior on the difference between treatment and reference, in
-outcome units, made with \code{\link[=prior_normal]{prior_normal()}}. \code{NULL} uses a normal prior with
-mean 0 and the pooled standard deviation of the outcome. It cannot be
-combined with the classic preset.}
+outcome units, made with \code{\link[=prior_normal]{prior_normal()}} or \code{\link[=prior_student_t]{prior_student_t()}}, or
+taken from past experiments with \code{\link[=as_prior]{as_prior()}}. \code{NULL} uses a normal prior
+with mean 0 and the pooled standard deviation of the outcome. It cannot
+be combined with the classic preset.}
 
 \item{nu}{Prior on the degrees of freedom of the t distribution, made with
 \code{\link[=prior_exponential]{prior_exponential()}}, \code{\link[=prior_gamma]{prior_gamma()}} or \code{\link[=prior_fixed]{prior_fixed()}}. Limits below 1

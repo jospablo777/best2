@@ -8,6 +8,27 @@
 //
 // The outcome arrives standardized with constants fixed before sampling.
 functions {
+  // Log density of the prior on the effect: one component, or a mixture of
+  // two with weight w on the first. A component with infinite df is normal.
+  real component_lpdf(real x, real m, real s, real df) {
+    if (is_inf(df)) {
+      return normal_lpdf(x | m, s);
+    }
+    return student_t_lpdf(x | df, m, s);
+  }
+  real effect_lpdf(vector x, int components, vector m, vector s, vector df,
+                   real w) {
+    real out = 0;
+    for (i in 1:num_elements(x)) {
+      real first = component_lpdf(x[i] | m[1], s[1], df[1]);
+      if (components == 1) {
+        out += first;
+      } else {
+        out += log_mix(w, first, component_lpdf(x[i] | m[2], s[2], df[2]));
+      }
+    }
+    return out;
+  }
   // Log likelihood of all points given the arm centers and scales.
   real points_lpdf(vector y, vector w, vector ss, vector center, vector s,
                    real nu, int weighted, int gaussian, real w_total) {
@@ -46,8 +67,12 @@ data {
   int<lower=0, upper=1> classic;      // priors of Kruschke (2013)
   real prior_mu_mean;
   real<lower=0> prior_mu_sd;
-  real prior_delta_mean;
-  real<lower=0> prior_delta_sd;
+  // Prior on the effect: the difference, or with one group its center.
+  int<lower=1, upper=2> effect_components;
+  vector[2] effect_mean;
+  vector<lower=0>[2] effect_sd;
+  vector<lower=0>[2] effect_df;
+  real<lower=0, upper=1> effect_weight;
   real<lower=0> prior_sigma_sd;
   real<lower=0> prior_beta_sd;
   int<lower=0, upper=2> nu_type;      // 0 fixed, 1 shifted exponential, 2 gamma
@@ -95,8 +120,15 @@ transformed parameters {
     lprior += normal_lpdf(mu | 0, 1000);
     lprior += uniform_lpdf(sigma | 0.001, 1000);
   } else {
-    lprior += normal_lpdf(mu_ref | prior_mu_mean, prior_mu_sd);
-    lprior += normal_lpdf(delta | prior_delta_mean, prior_delta_sd);
+    if (K == 1) {
+      lprior += effect_lpdf(rep_vector(mu_ref, 1) | effect_components,
+                            effect_mean, effect_sd, effect_df,
+                            effect_weight);
+    } else {
+      lprior += normal_lpdf(mu_ref | prior_mu_mean, prior_mu_sd);
+      lprior += effect_lpdf(delta | effect_components, effect_mean,
+                            effect_sd, effect_df, effect_weight);
+    }
     lprior += normal_lpdf(sigma | 0, prior_sigma_sd) + K * log2();
   }
   if (nu_type == 1) {

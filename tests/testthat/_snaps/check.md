@@ -3,8 +3,8 @@
     Code
       print(checks)
     Output
-      ok    First.
-      WARN  Second.
+      v ok      First.
+      ! warn    Second.
       
-      1 check needs attention.
+      ! 1 check needs attention.
 

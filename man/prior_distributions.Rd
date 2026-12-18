@@ -3,12 +3,15 @@
 \name{prior_distributions}
 \alias{prior_distributions}
 \alias{prior_normal}
+\alias{prior_student_t}
 \alias{prior_exponential}
 \alias{prior_gamma}
 \alias{prior_fixed}
 \title{Prior distributions}
 \usage{
 prior_normal(mean = 0, sd = 1)
+
+prior_student_t(location = 0, scale = 1, df = 3)
 
 prior_exponential(mean = 29, lower = 1)
 
@@ -18,6 +21,9 @@ prior_fixed(value)
 }
 \arguments{
 \item{mean, sd}{Mean and standard deviation.}
+
+\item{location, scale, df}{Centre, scale and degrees of freedom of a Student-t
+distribution. Smaller \code{df} gives heavier tails; \code{df = 1} is the Cauchy.}
 
 \item{lower}{Lower limit of the parameter. For \code{prior_exponential()}, the
 distribution starts at this value, so its mean is \code{lower + mean}. For
@@ -32,9 +38,21 @@ for \code{nu}.}
 An object of class \code{best2_prior}.
 }
 \description{
-Constructors used inside \code{\link[=best_priors]{best_priors()}}.
+Constructors used inside \code{\link[=best_priors]{best_priors()}}. For the effect, \code{prior_normal()}
+says how large the difference is likely to be: about 95\% of its weight
+lies within \code{mean} plus or minus 2 \code{sd}. \code{prior_student_t()} has heavier
+tails: it pulls small estimates toward \code{mean} but lets a large difference
+through when the data show one, as the effects of many A/B tests behave
+(Azevedo et al., 2019). \code{\link[=best_prior_guide]{best_prior_guide()}} suggests values.
 }
 \examples{
 prior_normal(0, 2)
+prior_student_t(0, 0.5, df = 3)
 prior_exponential(mean = 29, lower = 1)
+}
+\references{
+Azevedo, E. M., Deng, A., Montiel Olea, J. L., & Weyl, E. G. (2019).
+Empirical Bayes estimation of treatment effects with many A/B tests: An
+overview. \emph{AEA Papers and Proceedings, 109}, 43-47.
+\doi{10.1257/pandp.20191003}
 }
