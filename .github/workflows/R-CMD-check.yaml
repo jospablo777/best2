@@ -49,7 +49,10 @@ jobs:
           use-public-rspm: true
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          extra-packages: any::rcmdcheck
+          # The package itself too: on Windows the R session that Quarto
+          # starts to build the vignettes doesn't see the library R CMD build
+          # installs into (quarto-dev/quarto-r#217).
+          extra-packages: any::rcmdcheck, local::.
           needs: check
       - uses: r-lib/actions/check-r-package@v2
         with:
