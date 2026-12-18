@@ -92,3 +92,18 @@ test_that("conversion plans use the baseline rate", {
     class = "best2_error_bad_argument"
   )
 })
+
+test_that("an empty covariate selection keeps the binomial model", {
+  skip_on_cran()
+  data <- data.frame(
+    g = rep(c("a", "b"), each = 200),
+    y = withr::with_seed(5, stats::rbinom(400, 1, 0.3))
+  )
+  none <- NULL
+  fit <- best_fit(data, y, g,
+    reference = "a", family = "binomial",
+    covariates = if (is.null(none)) NULL else tidyselect::all_of(none),
+    seed = 1
+  )
+  expect_equal(fit$family, "binomial")
+})

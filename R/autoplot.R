@@ -37,7 +37,8 @@
 #' @param object,x An object returned by [best_fit()].
 #' @param type The chart, from the table in the Charts section.
 #' @param metric For `"effect"`, `"dots"` and `"exceedance"`: `"difference"`,
-#'   `"lift_pct"`, `"d_scale"`, `"d_sd"`, `"scale_ratio"` or `"superiority"`.
+#'   `"lift_pct"`, `"d_scale"`, `"d_sd"`, `"scale_ratio"` or `"superiority"`;
+#'   `"odds_ratio"` for conversions and `"rate_ratio"` for counts.
 #'   The ROPE of the fit applies only to `"difference"`; for other metrics give
 #'   `rope` in the units of that metric.
 #' @param rope Region of practical equivalence, one positive number or two
@@ -194,7 +195,7 @@ plot.best2_fit <- function(x, ...) {
 
 effect_metrics <- c(
   "difference", "lift_pct", "d_scale", "d_sd", "scale_ratio", "superiority",
-  "odds_ratio"
+  "odds_ratio", "rate_ratio"
 )
 
 chart_table <- list(
@@ -269,7 +270,7 @@ chart_table <- list(
   )
 )
 
-all_families <- c("student", "binomial", "lognormal", "hurdle")
+all_families <- c("student", "binomial", "lognormal", "hurdle", "count")
 
 # Context shared by the charts -------------------------------------------------
 
@@ -294,7 +295,7 @@ chart_context <- function(fit, metric, rope, contrast, style) {
   one_group <- nrow(arms) == 1
   treatment <- fit$contrasts$treatment[contrast]
   reference <- fit$contrasts$reference[contrast]
-  comparison <- if (metric %in% c("scale_ratio", "odds_ratio")) {
+  comparison <- if (metric %in% c("scale_ratio", "odds_ratio", "rate_ratio")) {
     1
   } else if (metric == "superiority") {
     0.5
@@ -338,6 +339,7 @@ axis_label <- function(fit, metric, treatment, reference, one_group) {
     d_sd = paste("Effect size by SD", versus),
     scale_ratio = paste0("Ratio of scales (", treatment, " / ", reference, ")"),
     odds_ratio = paste0("Odds ratio (", treatment, " / ", reference, ")"),
+    rate_ratio = paste0("Rate ratio (", treatment, " / ", reference, ")"),
     superiority = if (one_group) {
       paste("Share of values above", reference)
     } else {
@@ -366,6 +368,9 @@ chart_title <- function(ctx) {
     superiority = paste0("Probability of superiority of ", ctx$treatment),
     odds_ratio = paste0(
       "Odds ratio, ", ctx$treatment, " / ", ctx$reference
+    ),
+    rate_ratio = paste0(
+      "Rate ratio, ", ctx$treatment, " / ", ctx$reference
     )
   )
   unit <- if (ctx$metric == "lift_pct") "%" else ""

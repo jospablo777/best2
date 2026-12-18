@@ -33,6 +33,13 @@ defaults <- list(
   # P-value below which group sizes are reported as a sample ratio mismatch.
   srm_p = 0.001,
 
+  # Counts (R/family-count.R): the inverse gamma prior on the dispersion
+  # phi, which approximates the penalized complexity prior with lambda = 1
+  # (Simpson et al., 2017; Stan Development Team, Prior Choice
+  # Recommendations, section "Prior for the shape parameter in
+  # negative-binomial distribution").
+  count_phi_prior = c(shape = 0.4, scale = 0.3),
+
   # Arms beyond which pooling is recommended
   many_arms = 20,
 

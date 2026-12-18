@@ -17,19 +17,21 @@
 #'
 #' @param path Path of the CSV file. It is created with a header if it does
 #'   not exist.
-#' @param fit A fit from [best_fit()] with the Student-t or binomial family.
+#' @param fit A fit from [best_fit()].
 #' @param experiment Name or identifier of the test.
 #' @param metric Name of the metric; tests are shrunk metric by metric. In
 #'   `best_registry_read()`, optional metric names to keep.
 #' @param program Optional team or product area. In `best_registry_read()`,
 #'   optional programs to keep.
 #' @param decision Optional result of [best_decide()] for `fit`.
+#' @param quality Optional result of [best_quality()] for the test; its
+#'   score is stored, so the quality of a program can be followed over time.
 #' @param date Date the test ended. Default today.
 #' @returns `best_registry_add()` returns the rows written, invisibly.
 #'   `best_registry_read()` returns a tibble with `experiment`, `metric`,
 #'   `program`, `date`, `contrast`, `estimate`, `std_error`, `n_reference`,
 #'   `n_treatment`, `decision`, `rope_lower`, `rope_upper`, `srm_p`,
-#'   `family` and `version`.
+#'   `family`, `version` and `quality`.
 #' @references
 #' Schultzberg, M., & `r "Fr\u00e5nberg"`, M. (2026). Bayesian inference
 #' procedures for A/B testing: An overview. *arXiv*.
@@ -50,9 +52,11 @@ best_registry_add <- function(path,
                               metric,
                               program = NA_character_,
                               decision = NULL,
-                              date = Sys.Date()) {
+                              date = Sys.Date(),
+                              quality = NULL) {
   check_fit(fit)
   check_class(decision, "best2_decision", "best_decide")
+  check_class(quality, "best2_quality", "best_quality")
   ok <- is.character(path) && length(path) == 1 && nzchar(path)
   if (!ok) {
     best2_abort("{.arg path} must be one file path.",
@@ -68,10 +72,12 @@ best_registry_add <- function(path,
     }
   }
   family <- fit$family %||% "student"
-  binomial <- family == "binomial"
+  # Only the Student-t family puts its effect prior on the difference
+  # itself; the others place it on another scale (log odds, log rates, log
+  # values), so their draws of the difference are used as they are.
   fitted <- if (identical(fit$priors$preset, "classic")) {
     NULL
-  } else if (binomial) {
+  } else if (family != "student") {
     NULL
   } else {
     resolve_prior(
@@ -98,7 +104,8 @@ best_registry_add <- function(path,
       rope_upper = fit$rope[2] %||% NA_real_,
       srm_p = fit$srm_p %||% NA_real_,
       family = family,
-      version = as.character(utils::packageVersion("best2"))
+      version = as.character(utils::packageVersion("best2")),
+      quality = if (is.null(quality)) NA_real_ else attr(quality, "score")
     )
   })
   out <- do.call(rbind, rows)

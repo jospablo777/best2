@@ -1,0 +1,7 @@
+"check","value","detail"
+"averaged negative binomial regression",0.130263495672859,"difference 0.1400, truth 0.1201"
+"averaged Poisson regression",-3.80451456338804e-07,"difference 0.1186, truth 0.1201"
+"arm means",0,"difference 0.1188, truth 0.1201"
+"coverage, linear adjustment",0.94,"200 tests, MC SE 0.015"
+"coverage, without covariates",0.93,"200 tests, MC SE 0.015"
+"median width ratio",0.858219402954059,"200 tests, MC SE 0.015"

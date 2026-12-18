@@ -3,7 +3,8 @@
 #' A test with millions of users doesn't need millions of rows in R.
 #' `best_sql()` writes the query that aggregates a table in the database so
 #' that only counts come out: for a measured outcome, each distinct value per
-#' arm with its count, for [best_fit()] with `weights = n`; for conversions,
+#' arm with its count, for [best_fit()] with `weights = n` (also with
+#' `family = "count"`, where the values are counts); for conversions,
 #' the successes and the trials per arm, for `best_fit(family = "binomial",
 #' trials = trials)`. Rounding the outcome first (`digits`) keeps the number
 #' of distinct values small; best2 fits distinct values with their counts
@@ -15,8 +16,9 @@
 #'
 #' @param table Name of the table or view, quoted as given.
 #' @param outcome,group Names of the outcome and arm columns.
-#' @param family `"student"` (default) for a measured outcome, or
-#'   `"binomial"` for a 0/1 conversion column.
+#' @param family `"student"` (default) for a measured outcome, `"count"`
+#'   for counts of events per unit, or `"binomial"` for a 0/1 conversion
+#'   column.
 #' @param digits For a measured outcome, the decimal places to round to
 #'   before counting, or `NULL` to count the values as they are.
 #' @param where Optional SQL condition to filter rows, such as
@@ -30,7 +32,7 @@
 best_sql <- function(table,
                      outcome,
                      group,
-                     family = c("student", "binomial"),
+                     family = c("student", "count", "binomial"),
                      digits = NULL,
                      where = NULL) {
   family <- rlang::arg_match(family)

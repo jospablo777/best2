@@ -38,6 +38,10 @@ random reference value, the common language effect size of McGraw and
 Wong (1992). Cliff's delta is \code{2 * superiority - 1}. With one group, the
 share of values above the comparison value.
 \item \code{overlap}: area shared by the two fitted distributions.
+\item \code{odds_ratio} (conversions): odds of the treatment over odds of the
+reference.
+\item \code{rate_ratio} (counts): mean count of the treatment over that of the
+reference.
 }
 
 With covariates, the scales are residual scales, so the last four metrics

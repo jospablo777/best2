@@ -92,6 +92,9 @@ metric_table <- list(
         q <- x$rate_reference
         return(p * q * positive + p * (1 - q) + 0.5 * (1 - p) * (1 - q))
       }
+      if (identical(x$family, "count")) {
+        return(compare_counts(x)$superiority)
+      }
       compare_groups(x)$superiority
     }
   ),
@@ -108,6 +111,9 @@ metric_table <- list(
       if (identical(x$family, "hurdle")) {
         return(undefined("the overlap of two hurdle distributions has no
                           simple form"))
+      }
+      if (identical(x$family, "count")) {
+        return(compare_counts(x)$overlap)
       }
       if (identical(x$family, "lognormal")) {
         # Overlap does not change under the log transform.
@@ -132,6 +138,13 @@ metric_table <- list(
       q <- x$mu_reference
       (p / (1 - p)) / (q / (1 - q))
     }
+  ),
+  rate_ratio = list(
+    label = "Rate ratio",
+    unit = "ratio",
+    one_group = FALSE,
+    families = "count",
+    compute = function(x) x$mu_treatment / x$mu_reference
   )
 )
 
@@ -183,6 +196,12 @@ contrast_draws <- function(fit, contrast = 1) {
     log_sigma_treatment = if (skewed) log_scale(contrast + 1),
     rate_reference = if (family == "hurdle") rate(1),
     rate_treatment = if (family == "hurdle") rate(contrast + 1),
+    phi_reference = if (family == "count") {
+      draws[[paste0("phi", names$suffix[1])]]
+    },
+    phi_treatment = if (family == "count") {
+      draws[[paste0("phi", names$suffix[contrast + 1])]]
+    },
     difference = draws[[names$difference[contrast]]],
     mu_reference = draws[[names$mu[1]]],
     mu_treatment = draws[[names$mu[contrast + 1]]],
@@ -230,6 +249,29 @@ compare_groups <- function(x, n_grid = defaults$superiority_grid,
     superiority = rowMeans(stats::pt(z_reference, nu)),
     overlap = rowMeans(pmin(exp(log_density_ratio), 1))
   )
+}
+
+# P(Y_t > Y_r) + P(Y_t = Y_r) / 2 and the overlap sum_y min(p_t(y), p_r(y))
+# of two negative binomial arms, summed over counts up to the 1 - 1e-9
+# quantile of either arm, on up to `max_draws` draws.
+compare_counts <- function(x, max_draws = defaults$superiority_draws) {
+  n_draws <- length(x$difference)
+  rows <- unique(round(seq(1, n_draws, length.out = min(max_draws, n_draws))))
+  out <- vapply(rows, function(i) {
+    m <- c(x$mu_reference[i], x$mu_treatment[i])
+    phi <- c(x$phi_reference[i], x$phi_treatment[i])
+    top <- max(stats::qnbinom(1 - 1e-9, size = phi, mu = m))
+    support <- 0:top
+    p_reference <- stats::dnbinom(support, size = phi[1], mu = m[1])
+    p_treatment <- stats::dnbinom(support, size = phi[2], mu = m[2])
+    below_treatment <- cumsum(p_treatment)
+    c(
+      superiority = sum(p_reference * (1 - below_treatment)) +
+        0.5 * sum(p_reference * p_treatment),
+      overlap = sum(pmin(p_reference, p_treatment))
+    )
+  }, numeric(2))
+  list(superiority = out[1, ], overlap = out[2, ])
 }
 
 # Labels of the contrasts, as "treatment - reference".

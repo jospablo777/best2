@@ -118,11 +118,14 @@ best_check <- function(fit, data = NULL) {
   if (!is.null(data)) {
     check_data_frame(data)
   }
-  if ((fit$family %||% "student") %in% c("binomial", "lognormal", "hurdle")) {
-    # Rates have no shape to check: convergence, assignment and prior.
+  derived <- c("binomial", "lognormal", "hurdle", "count")
+  if ((fit$family %||% "student") %in% derived) {
+    # Convergence, assignment and prior; counts add the shape checks their
+    # intervals rest on.
     rows <- list(
       check_convergence(fit),
       check_sample_ratio(fit),
+      if (identical(fit$family, "count")) check_count_shape(fit),
       check_prior_sensitivity(fit),
       check_prior_conflict(fit),
       check_frequentist(fit, data)
@@ -523,6 +526,55 @@ check_prior_conflict <- function(fit) {
   )
 }
 
+# Dispersion and zeros of each arm of a count fit against the negative
+# binomial (count_shape()).
+check_count_shape <- function(fit) {
+  shape <- count_shape(fit)
+  if (is.null(shape)) {
+    return(check_row(
+      "count_shape", "skipped",
+      "Count shape: not checked for fits with exposure."
+    ))
+  }
+  off <- function(p) p < 0.005 | p > 0.995
+  rows <- lapply(seq_len(nrow(shape)), function(k) {
+    s <- shape[k, ]
+    dispersion <- off(s$dispersion_p)
+    zeros <- off(s$zeros_p)
+    dplyr::bind_rows(
+      check_row(
+        "count_dispersion", if (dispersion) "warning" else "ok",
+        paste0(
+          "Dispersion (", s$arm, "): observed SD is ",
+          sprintf("%.2f", s$sd_ratio), " times the model's (predictive ",
+          format_p(s$dispersion_p, "p"), ").",
+          if (dispersion) {
+            paste(
+              " The interval rests on the model's variance; see",
+              "best_frequentist()."
+            )
+          } else {
+            ""
+          }
+        ),
+        s$dispersion_p,
+        arm = s$arm
+      ),
+      check_row(
+        "count_zeros", if (zeros) "warning" else "ok",
+        paste0(
+          "Zeros (", s$arm, "): ", format_percent(s$zeros_observed),
+          " observed, ", format_percent(s$zeros_expected), " predicted",
+          " (predictive ", format_p(s$zeros_p, "p"), ")."
+        ),
+        s$zeros_p,
+        arm = s$arm
+      )
+    )
+  })
+  dplyr::bind_rows(rows)
+}
+
 # Data-based checks ------------------------------------------------------------
 
 check_influence <- function(fit, data) {
@@ -670,7 +722,9 @@ check_frequentist <- function(fit, data) {
   bayes <- attr(frequentist, "bayesian")
   method <- if (family == "binomial") {
     "Two proportions"
-  } else if (family %in% c("lognormal", "hurdle")) {
+  } else if (family == "count" && !is.null(fit$names$exposure)) {
+    "Delta method ratio"
+  } else if (family %in% c("lognormal", "hurdle", "count")) {
     "Welch t"
   } else if (length(fit$names$covariates) > 0) {
     "Yuen trimmed, CUPED"

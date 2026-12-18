@@ -295,6 +295,19 @@ frequentist_contrast <- function(fit, data, k, label, rope, trim, mass,
   treatment <- arms$name[k + 1]
   x <- y[g == reference]
   z <- y[g == treatment]
+  exposure <- fit$names$exposure
+  if (family == "count" && !is.null(exposure)) {
+    # Counts per unit of exposure are a ratio of sums: the delta method
+    # (Deng et al., 2018, eq. 6).
+    e <- data[[exposure]]
+    r <- ratio_parts(x, e[g == reference])
+    t <- ratio_parts(z, e[g == treatment])
+    result <- t_summary(
+      t$ratio - r$ratio, sqrt(r$variance + t$variance),
+      Inf, mass
+    )
+    return(with_tost(result, "Delta method ratio", label, rope))
+  }
   covariates <- fit$names$covariates
   rows <- list(
     with_tost(welch_two(x, z, mass), "Welch t", label, rope)

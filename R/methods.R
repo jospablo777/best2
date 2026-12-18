@@ -212,6 +212,18 @@ format_footer <- function(x) {
       " the positive values; means per row compared."
     ))
   }
+  if (identical(x$family, "count")) {
+    per <- if (is.null(x$names$exposure)) "per unit" else "per unit of exposure"
+    sizes <- paste0(
+      arms$name, ": ", format(arms$events, big.mark = ","), " events in ",
+      format(arms$n, big.mark = ","), " rows (",
+      signif(arms$events / arms$exposure, 3), " ", per, ")",
+      collapse = ", "
+    )
+    return(paste0(
+      sizes, ". Negative binomial model; mean counts ", per, " compared."
+    ))
+  }
   if (identical(x$family, "lognormal")) {
     sizes <- paste0(arms$name, ": ", format(arms$n, big.mark = ","), " rows",
       collapse = ", "

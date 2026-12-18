@@ -19,8 +19,10 @@
 \arguments{
 \item{object}{An object returned by \code{\link[=best_fit]{best_fit()}}.}
 
-\item{newdata}{A data frame with the group column, and the covariates when
-the fit has them. Required by \code{log_lik()}.}
+\item{newdata}{A data frame with the group column, and the covariates or
+the exposure column when the fit has them. Required by \code{log_lik()}.
+For counts, predictions are negative binomial draws for each row, at
+its exposure.}
 
 \item{ndraws}{Number of posterior draws to use. \code{NULL} uses all of them.}
 

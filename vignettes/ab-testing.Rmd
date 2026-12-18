@@ -157,7 +157,8 @@ fit_600 <- best_fit(third, minutes, arm,
   rope = 0.25, better = "lower", seed = 1
 )
 best_decide(fit_200)
-best_decide(fit_600)
+decision_600 <- best_decide(fit_600)
+decision_600
 ```
 
 The plans above are the way to look more than once. For a single analysis I sometimes want one more number: how much more likely the data are under an effect than under none. `best_bayes_factor()` gives it, for effects spread as the prior I state before the data:
@@ -212,10 +213,22 @@ autoplot(shrunk)
 
 Noisy estimates near the typical effect move most. The launch rule keeps the tests whose shrunken estimate exceeds the cost of a launch. Shrinkage improves the estimates as a group; it does not control the error rate of any one test.
 
-Shrinkage is only as good as the record behind it. I keep every finished test, the ones that shipped and the ones that didn't, in a registry file; `best_registry_add()` stores each result with the prior of its fit divided out, and `best_registry_read()` gives them back for `best_shrink()`:
+Shrinkage is only as good as the record behind it. I keep every finished test, the ones that shipped and the ones that didn't, in a registry file; `best_registry_add()` stores each result with the prior of its fit divided out, and `best_registry_read()` gives them back for `best_shrink()`.
+
+Before a test goes into the registry, I score it. `best_quality()` reads the plan, the fit and the decision, and checks each stage: was there a plan before the data, did it have the power to find effects that matter, did the arms keep their shares, did the decision use the planned rule, and was the test decided once or only at planned looks. Booking.com treats this kind of quality as the main measure of its experimentation platform, and in a test on its own process, telling experimenters after a week that their test was underpowered raised the share of well-powered tests by 10 points (Mueller, 2024):
+
+```{r}
+quality <- best_quality(plan, fit_600, decision_600)
+quality
+```
+
+The power warning is the one from section 3: at 800 users per page, a saving of twice the ROPE ships only about half the time. The score goes into the registry with the result, so I can follow the quality of the whole program:
 
 ```{r, eval = FALSE}
-best_registry_add("tests.csv", fit, experiment = "new checkout", metric = "minutes")
+best_registry_add("tests.csv", fit_600,
+  experiment = "new checkout", metric = "minutes",
+  decision = decision_600, quality = quality
+)
 past <- best_registry_read("tests.csv", metric = "minutes")
 ```
 
@@ -244,9 +257,11 @@ Kruschke, J. K. (2018). Rejecting or accepting parameter values in Bayesian esti
 
 Lan, K. K. G., & DeMets, D. L. (1983). Discrete sequential boundaries for clinical trials. *Biometrika, 70*(3), 659-663. https://doi.org/10.1093/biomet/70.3.659
 
+Larsen, N., Stallrich, J., Sengupta, S., Deng, A., Kohavi, R., & Stevens, N. T. (2024). Statistical challenges in online controlled experiments: A review of A/B testing methodology. *The American Statistician, 78*(2), 135-149. https://doi.org/10.1080/00031305.2023.2257237
+
 Mitchell, C., Drake, A., Litz, J., & Vaz, G. (2020, October 21). p-Values for your p-values: Validating metric trustworthiness by simulated A/A tests. *Microsoft Research blog*. https://www.microsoft.com/en-us/research/articles/p-values-for-your-p-values-validating-metric-trustworthiness-by-simulated-a-a-tests/
 
-Larsen, N., Stallrich, J., Sengupta, S., Deng, A., Kohavi, R., & Stevens, N. T. (2024). Statistical challenges in online controlled experiments: A review of A/B testing methodology. *The American Statistician, 78*(2), 135-149. https://doi.org/10.1080/00031305.2023.2257237
+Mueller, M. J. I. (2024). *Meta-experiments: Improving experimentation through experimentation*. arXiv. https://doi.org/10.48550/arXiv.2406.16629
 
 Schultzberg, M., & Frånberg, M. (2026). Bayesian inference procedures for A/B testing: An overview. *arXiv*. https://doi.org/10.48550/arXiv.2608.12949
 

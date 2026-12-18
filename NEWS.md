@@ -2,6 +2,49 @@
 
 ## Fitting
 
+* `best_fit(family = "count")` compares mean counts per unit, such as
+  orders or errors per user, with a negative binomial model: each arm has
+  its own rate and dispersion, so counts may vary more than a Poisson model
+  allows. `exposure` gives rates per session or per day. Rows are merged by
+  distinct count, so a million rows per arm fit in under a second. The
+  draws hold `rate_ratio`; `best_check()` compares the dispersion and the
+  share of zeros of each arm with the model, and `best_bayes_factor()`
+  works on the log rate ratio. When an arm's counts vary more than the
+  negative binomial allows, such as with a few heavy users, its interval
+  uses the observed variance (the sandwich variance; Müller, 2013): in
+  `validation/count-family.R` that took a mixture with heavy users from 83%
+  to 96% coverage. With covariates, counts take the linear
+  adjustment CUPED uses, which holds whatever their distribution (Lin,
+  2013): a negative binomial regression averaged over the covariates drifts
+  from the arm means when its mean model is wrong.
+* `best_fit(family = "hurdle", covariates = )` fits revenue per visit with
+  the linear adjustment, as for conversions and counts; it used to refuse
+  covariates.
+* `best_assumptions()` asks lognormal fits with covariates to confirm that
+  the spread of the log outcome does not change with the covariates; when
+  it grows, the means come out 3% to 4% low in `validation/lognormal-spread.R`.
+* `best_quality()` scores an experiment at its design, execution and
+  decision from the plan, the fit and the decision: a plan fixed before the
+  data, power for effects twice the ROPE limit, false ships, the arm sizes,
+  convergence, a ROPE unchanged since the plan, and decisions taken once or
+  at planned looks. `best_registry_add(quality = )` stores the score, so a
+  program can follow its quality over time. A low-power alert at one week
+  of runtime raised the share of well-powered tests by 10 points at
+  Booking.com (Mueller, 2024).
+* `best_check_interaction()` checks whether a concurrent test changes this
+  test's effect: the effect in each arm of the other test, Cochran's Q
+  across them, Benjamini-Hochberg across outcomes, a separate flag for
+  significant effects in opposite directions, and a test that the two
+  assignments are independent. Microsoft found such interactions in 1 of
+  50,000 pairs of tests and metrics in one product and none in three others
+  (Jeng, 2023).
+* Fixed: `best_registry_add()` divided the log-scale effect prior of
+  lognormal and hurdle fits out of a difference in outcome units. Only the
+  Student-t prior sits on the difference, so only it is divided out.
+* Fixed: `best_sensitivity(method = "refit")` tried the classic priors on
+  conversion fits, which refuse them, and refitted lognormal and hurdle fits
+  as Student-t fits. Each family now gets alternatives on its own scale.
+
 * `best_surrogate_index()` predicts a long-term outcome from short-term
   ones learned on historical data, so a test can estimate an effect on, for
   example, a year of revenue from its first weeks (Athey et al., 2019); the

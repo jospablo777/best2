@@ -6,8 +6,10 @@
 #' data had, ordered by arm with the reference first.
 #'
 #' @param object An object returned by [best_fit()].
-#' @param newdata A data frame with the group column, and the covariates when
-#'   the fit has them. Required by `log_lik()`.
+#' @param newdata A data frame with the group column, and the covariates or
+#'   the exposure column when the fit has them. Required by `log_lik()`.
+#'   For counts, predictions are negative binomial draws for each row, at
+#'   its exposure.
 #' @param ndraws Number of posterior draws to use. `NULL` uses all of them.
 #' @param ... Unused.
 #' @returns A matrix with one row per draw and one column per row of data.
@@ -42,6 +44,13 @@ rstantools::prior_summary
 #' @export
 posterior_predict.best2_fit <- function(object, newdata = NULL, ndraws = NULL,
                                         ...) {
+  if (identical(object$family, "count")) {
+    parts <- count_row_parameters(object, newdata, ndraws)
+    return(matrix(
+      stats::rnbinom(length(parts$mean), size = parts$phi, mu = parts$mean),
+      nrow(parts$mean), ncol(parts$mean)
+    ))
+  }
   parts <- row_parameters(object, newdata, ndraws)
   n <- ncol(parts$center)
   if (identical(object$family, "binomial")) {
@@ -64,6 +73,9 @@ posterior_predict.best2_fit <- function(object, newdata = NULL, ndraws = NULL,
 #' @export
 posterior_epred.best2_fit <- function(object, newdata = NULL, ndraws = NULL,
                                       ...) {
+  if (identical(object$family, "count")) {
+    return(count_row_parameters(object, newdata, ndraws)$mean)
+  }
   row_parameters(object, newdata, ndraws)$center
 }
 
@@ -80,7 +92,6 @@ log_lik.best2_fit <- function(object, newdata, ndraws = NULL, ...) {
       class = "best2_error_bad_argument"
     )
   }
-  parts <- row_parameters(object, newdata, ndraws)
   y <- newdata[[object$names$outcome]]
   if (is.null(y)) {
     best2_abort(
@@ -89,6 +100,17 @@ log_lik.best2_fit <- function(object, newdata, ndraws = NULL, ...) {
       class = "best2_error_missing_column"
     )
   }
+  if (identical(object$family, "count")) {
+    parts <- count_row_parameters(object, newdata, ndraws)
+    y_matrix <- matrix(as.numeric(y), nrow(parts$mean), length(y),
+      byrow = TRUE
+    )
+    return(stats::dnbinom(y_matrix,
+      size = parts$phi, mu = parts$mean,
+      log = TRUE
+    ))
+  }
+  parts <- row_parameters(object, newdata, ndraws)
   y_matrix <- matrix(as.numeric(y), nrow(parts$center), length(y),
     byrow = TRUE
   )

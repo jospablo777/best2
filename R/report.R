@@ -119,6 +119,22 @@ report_data <- function(fit, cite) {
       "point."
     ))
   }
+  if (identical(fit$family, "count")) {
+    per <- if (is.null(fit$names$exposure)) {
+      "per unit"
+    } else {
+      paste("per unit of", fit$names$exposure)
+    }
+    counts <- paste0(
+      arms$name, " (", format(arms$events, big.mark = ","), " events in ",
+      format(arms$n, big.mark = ","), " rows)"
+    )
+    return(paste0(
+      "The analysis estimated the difference in the mean count of ",
+      outcome, " ", per, " between ", paste(counts[-1], collapse = ", "),
+      " and the reference ", counts[1], "."
+    ))
+  }
   rows <- function(k) {
     paste0(arms$name[k], " (", format(arms$n[k], big.mark = ","), " rows)")
   }
@@ -162,6 +178,18 @@ report_data <- function(fit, cite) {
 }
 
 report_model <- function(fit, cite) {
+  if (identical(fit$family, "count")) {
+    cite("gronau")
+    return(paste(
+      "The counts of each arm were modelled as negative binomial, with the",
+      "arm's own rate and dispersion, so the counts may vary more than a",
+      "Poisson model allows. The log rate of each arm is the mean log rate",
+      "of the arms plus its log rate ratio against the reference, the",
+      "structure Gronau et al. (2021) give the log odds of conversions. The",
+      "difference in mean counts is the quantity of interest; the rate",
+      "ratio is reported with it."
+    ))
+  }
   if (identical(fit$family, "lognormal")) {
     return(paste(
       "The log of the outcome was modelled as normal in each arm, with its",
@@ -268,6 +296,22 @@ report_model <- function(fit, cite) {
 
 report_priors <- function(fit, cite) {
   priors <- fit$priors
+  if (identical(fit$family, "count")) {
+    cite("simpson2017")
+    effect <- resolve_prior(priors$effect %||% prior_normal(0, 1), 1)
+    limits <- exp(prior_quantile(effect, c(0.025, 0.975)))
+    pooled <- sum(fit$arms$events) / sum(fit$arms$exposure)
+    center <- priors$center %||% prior_normal(log(pooled), 2)
+    return(paste0(
+      "The mean log rate had prior ", format(center),
+      if (is.null(priors$center)) " (centred at the pooled rate)" else "",
+      ", each log rate ratio ", format(effect), "; 95% of the prior rate ",
+      "ratios lie between ", signif(limits[1], 2), " and ",
+      signif(limits[2], 2), ". Each dispersion had the inverse gamma ",
+      "prior (0.4, 0.3), close to the penalized complexity prior of ",
+      "Simpson et al. (2017)."
+    ))
+  }
   if (identical(fit$family, "binomial")) {
     if (priors$preset == "independent") {
       return("Each rate had a uniform Beta(1, 1) prior.")
@@ -671,6 +715,12 @@ report_references <- c(
     "Schultzberg, M., & Fr\u00e5nberg, M. (2026). Bayesian inference ",
     "procedures for A/B testing: An overview. arXiv. ",
     "https://doi.org/10.48550/arXiv.2608.12949"
+  ),
+  simpson2017 = paste0(
+    "Simpson, D., Rue, H., Riebler, A., Martins, T. G., & S\u00f8rbye, S. H. ",
+    "(2017). Penalising model component complexity: A principled, ",
+    "practical approach to constructing priors. Statistical Science, ",
+    "32(1), 1-28. https://doi.org/10.1214/16-STS576"
   ),
   gronau = paste0(
     "Gronau, Q. F., Raj K. N., A., & Wagenmakers, E.-J. (2021). Informed ",

@@ -63,8 +63,32 @@
 #' \deqn{E[y \mid k] = \pi_k \exp(\mu_k + \sigma_k^2/2).}{E[y | k] = pi_k
 #'   exp(mu_k + sigma_k^2 / 2).}
 #' The two parts share no parameter, so they are fitted separately and their
-#' draws combined. `vignette("model")` gives the sampling parameterization
-#' and the approximations for large data.
+#' draws combined.
+#'
+#' `family = "count"`. For row \eqn{i} in arm \eqn{k} with exposure
+#' \eqn{e_i},
+#' \deqn{y_i \sim \mathrm{NegBinomial}(m_i, \phi_k), \quad m_i = e_i
+#'   \exp(\eta_k + x_i^\top \beta_k), \quad \mathrm{Var}(y_i) = m_i (1 +
+#'   m_i / \phi_k),}{y_i ~ NegBinomial(m_i, phi_k), m_i = e_i exp(eta_k +
+#'   x_i' beta_k), Var(y_i) = m_i (1 + m_i / phi_k),}
+#' with \eqn{\eta_k = \alpha + \psi_k - \bar\psi}{eta_k = alpha + psi_k -
+#' mean(psi)} and \eqn{\psi_1 = 0}{psi_1 = 0}, so \eqn{\psi_k}{psi_k} is
+#' the log rate ratio, as the log odds ratio is for conversions. The priors
+#' are \eqn{\alpha \sim N(\log \bar y, 2)}{alpha ~ N(log mean(y), 2)}, with
+#' \eqn{\bar y}{mean(y)} the pooled count per unit of exposure,
+#' \eqn{\psi_k \sim N(0, 1)}{psi_k ~ N(0, 1)}, \eqn{\beta_k \sim N(0,
+#' 1)}{beta_k ~ N(0, 1)} per SD of the covariate, and
+#' \eqn{\phi_k \sim \mathrm{InvGamma}(0.4, 0.3)}{phi_k ~ InvGamma(0.4,
+#' 0.3)}, close to the penalized complexity prior of Simpson et al. (2017)
+#' for the dispersion. The mean of arm \eqn{k} averages over all units,
+#' \deqn{\mu_k = e^{\eta_k} \sum_i e_i e^{x_i^\top \beta_k} / \sum_i
+#'   e_i,}{mu_k = exp(eta_k) sum_i e_i exp(x_i' beta_k) / sum_i e_i,}
+#' and the difference is \eqn{\mu_k - \mu_1}{mu_k - mu_1}. When an arm's
+#' counts vary more than the model allows, the spread of its log rate is
+#' widened to the observed variance, the sandwich variance of the mean
+#' (`r "M\u00fcller"`, 2013); it is never narrowed.
+#' `vignette("model")` gives the sampling parameterization and the
+#' approximations for large data.
 #'
 #' @param data A data frame with one row per observation.
 #' @param outcome Numeric column with the outcome.
@@ -102,8 +126,25 @@
 #'   `"hurdle"` for outcomes with zeros and positive values, such as revenue
 #'   per visitor: the share of positive values (binomial) times the mean of
 #'   the positive values (lognormal). The difference is in means per unit.
+#'   With `covariates`, the outcome is fitted as a normal model with a slope
+#'   per arm, the linear adjustment CUPED applies to revenue metrics, which
+#'   estimates the difference in means per row for any distribution (Lin,
+#'   2013).
+#'
+#'   `"count"` for counts of events per unit, such as orders or errors per
+#'   user: a negative binomial model with its own rate and dispersion in
+#'   each arm. The difference is in mean counts per unit (or per unit of
+#'   `exposure`), and the rate ratio is in the draws as `rate_ratio`. With
+#'   `covariates`, counts are fitted as a normal model of the count with a
+#'   slope per arm, the linear adjustment CUPED applies to count metrics; it
+#'   estimates the difference in mean counts whatever their distribution
+#'   (Lin, 2013).
 #' @param trials For `family = "binomial"`, a column with the number of tries
 #'   in each row, when `outcome` counts successes. One row per arm is enough.
+#' @param exposure For `family = "count"`, a column with the time or number
+#'   of chances each unit had to produce events, such as sessions or days.
+#'   Means are then per unit of exposure. `NULL` gives every unit an
+#'   exposure of 1.
 #' @param allocation Planned share of each arm, used to check that the arm sizes
 #'   match the assignment (a sample ratio mismatch check). With two arms, one
 #'   number is the share of the treatment.
@@ -145,6 +186,15 @@
 #' Deng, A., Xu, Y., Kohavi, R., & Walker, T. (2013). Improving the sensitivity
 #' of online controlled experiments by utilizing pre-experiment data.
 #' *WSDM '13*, 123-132. \doi{10.1145/2433396.2433413}
+#'
+#' `r "M\u00fcller"`, U. K. (2013). Risk of Bayesian inference in misspecified
+#' models, and the sandwich covariance matrix. *Econometrica, 81*(5),
+#' 1805-1849. \doi{10.3982/ECTA9097}
+#'
+#' Simpson, D., Rue, H., Riebler, A., Martins, T. G., & `r "S\u00f8rbye"`,
+#' S. H. (2017). Penalising model component complexity: A principled,
+#' practical approach to constructing priors. *Statistical Science, 32*(1),
+#' 1-28. \doi{10.1214/16-STS576}
 #' @family fitting
 #' @export
 #' @examples
@@ -161,8 +211,11 @@ best_fit <- function(data,
                      covariates = NULL,
                      rope = NULL,
                      better = c("higher", "lower"),
-                     family = c("student", "binomial", "lognormal", "hurdle"),
+                     family = c(
+                       "student", "binomial", "lognormal", "hurdle", "count"
+                     ),
                      trials = NULL,
+                     exposure = NULL,
                      allocation = NULL,
                      missing_covariate = c("error", "indicator"),
                      priors = best_priors(),
@@ -192,33 +245,112 @@ best_fit <- function(data,
   seed <- check_seed(seed)
   scaling <- check_scaling(scaling)
   family <- rlang::arg_match(family)
+  # The selection is evaluated, not inspected: a caller that passes
+  # `covariates = if (none) NULL else all_of(names)` must count as having
+  # covariates only when the selection holds columns.
+  covariate_names <- names(tidyselect::eval_select(
+    rlang::enquo(covariates),
+    data,
+    error_call = rlang::current_env()
+  ))
+  has_covariates <- length(covariate_names) > 0
+  exposure_quo <- rlang::enquo(exposure)
+  if (!rlang::quo_is_null(exposure_quo) && family != "count") {
+    best2_abort(
+      c(
+        "{.arg exposure} is for {.code family = \"count\"}.",
+        "i" = "For other outcomes per session, see {.fn best_ratio}."
+      ),
+      class = "best2_error_bad_argument"
+    )
+  }
+  if (family == "count") {
+    group_quo <- rlang::enquo(group)
+    if (rlang::quo_is_missing(group_quo)) {
+      best2_abort(
+        "Counts need a {.arg group} with two or more arms.",
+        class = "best2_error_unsupported"
+      )
+    }
+    outcome_name <- select_column(data, rlang::enquo(outcome), "outcome")
+    group_name <- select_column(data, group_quo, "group")
+    exposure_name <- if (rlang::quo_is_null(exposure_quo)) {
+      NULL
+    } else {
+      select_column(data, exposure_quo, "exposure")
+    }
+    check_counts(data[[outcome_name]], outcome_name)
+    if (has_covariates) {
+      if (!is.null(exposure_name)) {
+        best2_abort(
+          c(
+            "Counts with both {.arg covariates} and {.arg exposure} are not
+             available.",
+            "i" = "Fit the count per unit with covariates, or the rate per
+                   unit of exposure without them."
+          ),
+          class = "best2_error_unsupported"
+        )
+      }
+      best2_inform(
+        c(
+          "Counts with covariates: a normal model of the count with a slope
+           per arm, as CUPED does for count metrics.",
+          "i" = "It estimates the difference in mean counts whatever their
+                 distribution and holds for large tests, where the estimate
+                 is close to normal (Lin, 2013)."
+        ),
+        class = "best2_message_linear_count"
+      )
+      return(fit_linear(
+        data, outcome_name, group_name, reference, covariate_names, rope,
+        better, allocation, missing_covariate, priors, sampler, prior_only,
+        seed, scaling
+      ))
+    }
+    return(fit_count(
+      data, outcome_name, group_name, reference, exposure_name, rope,
+      better, allocation, priors, sampler, prior_only, seed,
+      call = match.call()
+    ))
+  }
   if (family %in% c("lognormal", "hurdle")) {
     group_quo <- rlang::enquo(group)
     no_group <- rlang::quo_is_missing(group_quo)
-    has_covariates <- !rlang::quo_is_null(rlang::enquo(covariates))
     if (no_group) {
       best2_abort(
         "The {family} family needs a {.arg group}.",
         class = "best2_error_unsupported"
       )
     }
-    if (has_covariates && family == "hurdle") {
-      best2_abort(
-        c(
-          "Covariates are not available for the hurdle family yet.",
-          "i" = "Fit the share of positive values and the positive values
-                 separately, or use {.code family = \"lognormal\"} on the
-                 positive values."
-        ),
-        class = "best2_error_unsupported"
-      )
-    }
     outcome_name <- select_column(data, rlang::enquo(outcome), "outcome")
     group_name <- select_column(data, group_quo, "group")
-    if (family == "lognormal") {
-      covariate_names <- names(tidyselect::eval_select(
-        rlang::enquo(covariates), data
+    if (has_covariates && family == "hurdle") {
+      y <- data[[outcome_name]]
+      check_outcome(y, outcome_name)
+      if (any(y < 0)) {
+        best2_abort(
+          "The hurdle family needs values of zero or more.",
+          class = "best2_error_outcome_type"
+        )
+      }
+      best2_inform(
+        c(
+          "Values with zeros and covariates: a normal model of the outcome
+           with a slope per arm, as CUPED does for revenue metrics.",
+          "i" = "It estimates the difference in means per row whatever
+                 their distribution and holds for large tests, where the
+                 estimate is close to normal (Lin, 2013)."
+        ),
+        class = "best2_message_linear_hurdle"
+      )
+      return(fit_linear(
+        data, outcome_name, group_name, reference, covariate_names, rope,
+        better, allocation, missing_covariate, priors, sampler, prior_only,
+        seed, scaling
       ))
+    }
+    if (family == "lognormal") {
       return(fit_lognormal(
         data, outcome_name, group_name, reference, rope, better,
         allocation, priors, sampler, prior_only, seed,
@@ -247,7 +379,7 @@ best_fit <- function(data,
     } else {
       select_column(data, trials_quo, "trials")
     }
-    if (!rlang::quo_is_null(rlang::enquo(covariates))) {
+    if (has_covariates) {
       if (!is.null(trials_name)) {
         best2_abort(
           c(
@@ -278,19 +410,10 @@ best_fit <- function(data,
         ),
         class = "best2_message_linear_probability"
       )
-      normal <- priors
-      normal$nu <- prior_fixed(Inf)
-      group_name <- select_column(data, group_quo, "group")
-      return(withr::with_options(
-        list(best2.linear_probability = TRUE),
-        best_fit(
-          data, !!rlang::sym(outcome_name), !!rlang::sym(group_name),
-          reference = reference, covariates = {{ covariates }}, rope = rope,
-          better = better, allocation = allocation,
-          missing_covariate = missing_covariate, priors = normal,
-          sampler = sampler, prior_only = prior_only, seed = seed,
-          scaling = scaling
-        )
+      return(fit_linear(
+        data, outcome_name, select_column(data, group_quo, "group"),
+        reference, covariate_names, rope, better, allocation,
+        missing_covariate, priors, sampler, prior_only, seed, scaling
       ))
     }
     return(fit_binomial(
@@ -311,7 +434,7 @@ best_fit <- function(data,
   }
   if (one_group) {
     reference <- check_reference_value(reference)
-    if (!rlang::quo_is_null(rlang::enquo(covariates))) {
+    if (has_covariates) {
       best2_abort(
         c(
           "{.arg covariates} need a {.arg group}.",
@@ -322,12 +445,6 @@ best_fit <- function(data,
       )
     }
   }
-  covariate_names <- names(tidyselect::eval_select(
-    rlang::enquo(covariates),
-    data,
-    error_call = rlang::current_env()
-  ))
-
   prepared <- prepare_data(
     data,
     outcome = outcome_name,
@@ -374,6 +491,28 @@ best_fit <- function(data,
   fit$settings <- list(missing_covariate = missing_covariate)
   warn_diagnostics(fit)
   fit
+}
+
+# Conversions and counts with covariates: the normal model of the outcome
+# with a slope per arm (Lin, 2013). The option turns off the checks that
+# guard the t model against 0/1, ordinal and tied outcomes, which this model
+# takes on purpose.
+fit_linear <- function(data, outcome, group, reference, covariates, rope,
+                       better, allocation, missing_covariate, priors,
+                       sampler, prior_only, seed, scaling) {
+  normal <- priors
+  normal$nu <- prior_fixed(Inf)
+  withr::with_options(
+    list(best2.linear_adjustment = TRUE),
+    best_fit(
+      data, !!rlang::sym(outcome), !!rlang::sym(group),
+      reference = reference, covariates = tidyselect::all_of(covariates),
+      rope = rope, better = better, allocation = allocation,
+      missing_covariate = missing_covariate, priors = normal,
+      sampler = sampler, prior_only = prior_only, seed = seed,
+      scaling = scaling
+    )
+  )
 }
 
 # The same model without covariates, so the adjusted and unadjusted

@@ -90,11 +90,13 @@ Other checks:
 \code{\link[=best_aggregate]{best_aggregate()}},
 \code{\link[=best_check]{best_check()}},
 \code{\link[=best_check_data]{best_check_data()}},
+\code{\link[=best_check_interaction]{best_check_interaction()}},
 \code{\link[=best_check_interference]{best_check_interference()}},
 \code{\link[=best_check_overlap]{best_check_overlap()}},
 \code{\link[=best_check_stability]{best_check_stability()}},
 \code{\link[=best_frequentist]{best_frequentist()}},
 \code{\link[=best_metric]{best_metric()}},
+\code{\link[=best_quality]{best_quality()}},
 \code{\link[=best_report]{best_report()}},
 \code{\link[=best_sensitivity]{best_sensitivity()}}
 }

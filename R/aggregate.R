@@ -8,7 +8,9 @@
 #' rows, so every unit becomes one row. Analyse a per-unit total, such as
 #' revenue per user, with [best_fit()]; analyse a ratio over events, such
 #' as revenue per session, with [best_ratio()], giving it the summed
-#' outcome and the count of rows (Deng et al., 2018, sec. 3).
+#' outcome and the count of rows (Deng et al., 2018, sec. 3). A summed
+#' count of events, such as errors, goes to `best_fit(family = "count",
+#' exposure = rows)`, which compares events per session.
 #'
 #' A unit found in more than one arm is an error: its assignment changed,
 #' and its rows can't be given to either arm. [best_check_data()] finds

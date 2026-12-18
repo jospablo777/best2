@@ -11,8 +11,9 @@ best_power(
   nu = Inf,
   rope = NULL,
   better = c("higher", "lower"),
-  family = c("student", "binomial"),
+  family = c("student", "binomial", "count"),
   rate = NULL,
+  dispersion = NULL,
   correlation = NULL,
   fit = NULL,
   plan = NULL,
@@ -42,11 +43,18 @@ the fits use, and the two need not match.}
 
 \item{better}{\code{"higher"} or \code{"lower"}.}
 
-\item{family}{\code{"student"} or \code{"binomial"} for conversion rates. With a
-plan, the plan's family.}
+\item{family}{\code{"student"}, \code{"binomial"} for conversion rates, or
+\code{"count"} for counts of events per unit. With a plan, the plan's
+family.}
 
 \item{rate}{For conversion rates, the rate of the reference arm; the
-treatment converts at \code{rate + difference}.}
+treatment converts at \code{rate + difference}. For counts, the mean count
+of the reference arm; the treatment's mean is \code{rate + difference}.}
+
+\item{dispersion}{For counts, the dispersion \code{phi} of the negative
+binomial: the variance of a count with mean \code{m} is \code{m + m^2 / phi}.
+\code{Inf} simulates Poisson counts. A pilot fit of the count family
+(\code{fit}) holds its own.}
 
 \item{correlation}{Correlation between the outcome and a covariate
 measured before the test, from 0 up to 1. Each simulated experiment gets
