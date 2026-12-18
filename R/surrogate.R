@@ -72,8 +72,9 @@ best_surrogate_index <- function(history,
   missing <- c(
     setdiff(surrogates, names(history)), setdiff(surrogates, names(data))
   )
-  if (!is.character(surrogates) || length(surrogates) == 0 ||
-    length(missing) > 0) {
+  bad_names <- !is.character(surrogates) || length(surrogates) == 0 ||
+    length(missing) > 0
+  if (bad_names) {
     best2_abort(
       c(
         "{.arg surrogates} must name columns in both {.arg history} and
@@ -111,8 +112,8 @@ best_surrogate_index <- function(history,
       class = "best2_warning_weak_surrogate"
     )
   }
-  data[[name]] <- drop(cbind(1, as.matrix(data[surrogates])) %*%
-    fit$coefficients)
+  x_test <- cbind(1, as.matrix(data[surrogates]))
+  data[[name]] <- drop(x_test %*% fit$coefficients)
   attr(data, "r2") <- r2
   data
 }
