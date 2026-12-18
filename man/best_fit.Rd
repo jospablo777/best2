@@ -21,7 +21,8 @@ best_fit(
   sampler = best_sampler(),
   prior_only = FALSE,
   seed = NULL,
-  scaling = NULL
+  scaling = NULL,
+  weights = NULL
 )
 }
 \arguments{
@@ -90,6 +91,11 @@ the result, so the fit can be repeated.}
 set on that scale. \code{NULL} takes the mean and SD of the data. Fix it when
 the same experiment is fitted again as data arrive, so the prior does not
 move between looks; \code{\link[=best_monitor]{best_monitor()}} passes the values of its plan.}
+
+\item{weights}{Optional column of whole-number counts: how many units
+each row stands for, as in a table aggregated by value (\verb{GROUP BY arm, value} with \verb{COUNT(*)}). Each row is counted that many times. The fit
+holds the expanded data in memory while it prepares them, as it would
+the raw rows.}
 }
 \value{
 An object of class \code{best2_fit}. Use \code{\link[=best_effects]{best_effects()}},

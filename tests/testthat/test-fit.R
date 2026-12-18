@@ -302,3 +302,27 @@ test_that("fits with covariates print and glance their gain", {
   expect_true(is.finite(glance(fit)$variance_ratio))
   expect_lt(glance(fit)$variance_ratio, 1)
 })
+
+test_that("a table of counts fits like the rows it stands for", {
+  skip_on_cran()
+  counts <- data.frame(
+    arm = rep(c("a", "b"), each = 6),
+    minutes = c(1:6, 2:7),
+    n = c(5, 9, 14, 9, 5, 2, 3, 8, 15, 10, 6, 2)
+  )
+  rows <- counts[rep(seq_len(nrow(counts)), counts$n), ]
+  # Seven distinct values look ordinal, which the fit rightly says.
+  weighted <- suppressWarnings(best_fit(counts, minutes, arm,
+    reference = "a", weights = n, seed = 4
+  ))
+  expanded <- suppressWarnings(
+    best_fit(rows, minutes, arm, reference = "a", seed = 4)
+  )
+  expect_equal(weighted$arms$n, expanded$arms$n)
+  expect_equal(weighted$draws$difference, expanded$draws$difference)
+  bad <- counts
+  bad$n[1] <- 1.5
+  expect_error(best_fit(bad, minutes, arm, reference = "a", weights = n),
+    class = "best2_error_bad_argument"
+  )
+})

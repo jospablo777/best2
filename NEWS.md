@@ -2,6 +2,8 @@
 
 ## Fitting
 
+* `best_fit(weights = )` takes a column of counts, for tables aggregated
+  by value in a database: each row stands for that many units.
 * Fixed: chains that never moved passed the convergence check, because their
   R-hat can't be computed and was left out. A parameter that stays constant
   (other than a fixed `nu`) now fails the check.

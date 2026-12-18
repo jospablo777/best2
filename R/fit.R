@@ -110,6 +110,11 @@
 #'   the scale of the default priors.
 #' @param seed Integer seed. `NULL` draws one from the session and stores it in
 #'   the result, so the fit can be repeated.
+#' @param weights Optional column of whole-number counts: how many units
+#'   each row stands for, as in a table aggregated by value (`GROUP BY arm,
+#'   value` with `COUNT(*)`). Each row is counted that many times. The fit
+#'   holds the expanded data in memory while it prepares them, as it would
+#'   the raw rows.
 #' @param scaling Centre and scale used to standardize the outcome, as
 #'   `list(center = , scale = )` in outcome units. The default priors are
 #'   set on that scale. `NULL` takes the mean and SD of the data. Fix it when
@@ -158,9 +163,11 @@ best_fit <- function(data,
                      sampler = best_sampler(),
                      prior_only = FALSE,
                      seed = NULL,
-                     scaling = NULL) {
+                     scaling = NULL,
+                     weights = NULL) {
   rlang::check_dots_empty()
   check_data_frame(data)
+  data <- expand_weights(data, rlang::enquo(weights))
   better <- rlang::arg_match(better)
   missing_covariate <- rlang::arg_match(missing_covariate)
   if (!inherits(priors, "best2_priors")) {
@@ -993,4 +1000,34 @@ one_arm <- function(y, outcome, reference) {
       reference_value = reference
     )
   )
+}
+
+#' Rows repeated by a column of counts
+#' @noRd
+expand_weights <- function(data, quo, call = rlang::caller_env()) {
+  if (rlang::quo_is_null(quo)) {
+    return(data)
+  }
+  column <- names(tidyselect::eval_select(quo, data))
+  if (length(column) != 1) {
+    best2_abort(
+      "{.arg weights} must select one column.",
+      class = "best2_error_bad_argument",
+      call = call
+    )
+  }
+  w <- data[[column]]
+  ok <- is.numeric(w) && !anyNA(w) && all(w >= 0) &&
+    all(abs(w - round(w)) < 1e-8)
+  if (!ok) {
+    best2_abort(
+      c(
+        "{.var {column}} must hold whole-number counts of zero or more.",
+        "i" = "Each row stands for that many units."
+      ),
+      class = "best2_error_bad_argument",
+      call = call
+    )
+  }
+  data[rep(seq_len(nrow(data)), times = round(w)), , drop = FALSE]
 }
