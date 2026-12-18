@@ -172,6 +172,7 @@ for psychology, part IV: Parameter estimation and Bayes factors.
 \seealso{
 Other effects and decisions:
 \code{\link[=best_bayes_factor]{best_bayes_factor()}},
+\code{\link[=best_decide_metrics]{best_decide_metrics()}},
 \code{\link[=best_effects]{best_effects()}},
 \code{\link[=best_estimate]{best_estimate()}}
 }

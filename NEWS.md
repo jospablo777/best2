@@ -179,6 +179,12 @@
   checkout example it shipped 0.5% of tests at the ROPE limit and 22% at
   twice the limit, against 2.5% and 51% for O'Brien-Fleming with ten looks:
   the guarantee costs power. `best_monitor()` reports both Bayes factors.
+* `best_decide_metrics()` decides from several metrics with the rule of
+  Schultzberg, Ankargren and Frånberg (2024): ship when a success metric is
+  better by more than its ROPE, with the success metrics sharing `alpha`,
+  and every guardrail is no worse than its margin, at `alpha` without
+  correction. The print gives the power to plan each metric for,
+  `1 - beta / (G + 1)` with G guardrails, so the decision keeps its power.
 * `best_bayes_factor()` gives the Bayes factor of an effect against no
   effect, with a proper prior on the effect: stopping the first time it
   exceeds 1 / alpha keeps false positives below alpha under any schedule

@@ -104,6 +104,7 @@ collectif}. Gauthier-Villars.
 \seealso{
 Other effects and decisions:
 \code{\link[=best_decide]{best_decide()}},
+\code{\link[=best_decide_metrics]{best_decide_metrics()}},
 \code{\link[=best_effects]{best_effects()}},
 \code{\link[=best_estimate]{best_estimate()}}
 }
