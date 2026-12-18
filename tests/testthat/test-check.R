@@ -93,3 +93,13 @@ test_that("a dominating prior shows up as a disagreement", {
   expect_equal(row$status, "warning")
   expect_match(row$detail, "fallback")
 })
+
+test_that("checks with data report the balance of each covariate", {
+  skip_on_cran()
+  fit <- local_kind_fit("covariates")
+  data <- fit_cache[["data_covariates"]]
+  checks <- best_check(fit, data = data)
+  balance <- checks[checks$check == "balance", ]
+  expect_true(nrow(balance) >= 1)
+  expect_true(all(balance$status %in% c("ok", "warning")))
+})

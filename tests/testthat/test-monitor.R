@@ -137,3 +137,38 @@ test_that("an interim look says how the test is likely to end", {
   last <- best_monitor(plan, checkout, s1)
   expect_null(last$predictive)
 })
+
+test_that("a previous status must belong to the plan and be running", {
+  skip_on_cran()
+  plan <- checkout_plan()
+  s1 <- best_monitor(plan, first_rows(200))
+  expect_error(best_monitor(plan, first_rows(400), previous = list()),
+    class = "best2_error_bad_argument"
+  )
+  other <- checkout_plan(seed = 2)
+  expect_error(best_monitor(other, first_rows(400), previous = s1),
+    class = "best2_error_plan_mismatch"
+  )
+  stopped <- s1
+  stopped$action <- "ship"
+  expect_error(best_monitor(plan, first_rows(400), previous = stopped),
+    class = "best2_error_plan_mismatch"
+  )
+  expect_error(best_monitor(list(), first_rows(200)),
+    class = "best2_error_bad_argument"
+  )
+})
+
+test_that("a status lists its looks and its assumptions", {
+  skip_on_cran()
+  plan <- checkout_plan(allocation = c(0.5, 0.5))
+  s1 <- best_monitor(plan, first_rows(200))
+  s2 <- best_monitor(plan, first_rows(400), s1)
+  s3 <- best_monitor(plan, first_rows(600), s2)
+  expect_output(print(s3), "Looks so far")
+  checks <- best_assumptions(s3)
+  expect_s3_class(checks, "best2_assumptions")
+  shares <- "Arms have their planned shares at this look."
+  expect_true(shares %in% checks$assumption)
+  expect_true("The effect is stable across looks." %in% checks$assumption)
+})
