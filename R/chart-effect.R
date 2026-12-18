@@ -1,5 +1,7 @@
-# Effect: density of the posterior filled by zone, with 50, 80 and 95%
-# interval bars and the median, and the probability of each zone above it.
+# Effect: density of the posterior filled by zone, with the 95% interval and
+# the median as one labelled bar, and the probability of each zone above it.
+# Nested 50/80/95% bars were tried and read poorly; the density already
+# shows the shape, so the bar carries one interval.
 
 compute_effect <- function(ctx) {
   # Bandwidth multiplier 1.4: bumps from Monte Carlo noise would read as
@@ -15,7 +17,7 @@ compute_effect <- function(ctx) {
   curve$zone <- zone_of(curve$x, ctx)
   # Points at the zone boundaries keep the filled areas joined.
   edges <- intersect(c(ctx$rope, ctx$comparison), range(curve$x))
-  intervals <- tibble::tibble(mass = c(0.95, 0.8, 0.5))
+  intervals <- tibble::tibble(mass = 0.95)
   intervals$lower <- stats::quantile(ctx$value, (1 - intervals$mass) / 2,
     names = FALSE
   )
@@ -74,7 +76,7 @@ draw_effect <- function(ctx) {
         x = .data$lower, xend = .data$upper, y = -0.07,
         yend = -0.07
       ),
-      linewidth = c(0.8, 2.2, 4.2),
+      linewidth = 1.6,
       color = style$ink,
       lineend = "butt",
       inherit.aes = FALSE
@@ -89,7 +91,7 @@ draw_effect <- function(ctx) {
     interval_key(data$intervals, ctx$median, data$view$limits, style) +
     ggplot2::scale_fill_manual(values = colors) +
     ggplot2::scale_y_continuous(
-      breaks = NULL, limits = c(-0.24, 1.38),
+      breaks = NULL, limits = c(-0.2, 1.38),
       expand = ggplot2::expansion(0)
     ) +
     ggplot2::coord_cartesian(xlim = data$view$limits) +
@@ -97,8 +99,8 @@ draw_effect <- function(ctx) {
       title = chart_title(ctx),
       subtitle = wrap_text(paste(
         "Posterior of the difference: taller where the difference is more",
-        "likely. Dot: the median. Thick, medium and thin bars: the middle 50%,",
-        "80% and 95% of the posterior (equal-tailed intervals)."
+        "likely. Bar: 95% equal-tailed interval, from the 2.5% to the 97.5%",
+        "quantile (not the HDI); dot: the median."
       )),
       x = ctx$axis_label,
       y = NULL,
@@ -190,36 +192,18 @@ room_for_labels <- function(limits, ctx, p) {
   limits
 }
 
-#' Labels that name the parts of the interval bar
+#' Label that names the interval bar
 #'
-#' The bar reads without the subtitle: "median" under the dot, "80%" under
-#' the left end of the 80% bar, "95%" under the right end of the 95% bar,
-#' and "50%" on a second row under the right end of the 50% bar. On a normal
-#' posterior the labels of the first row are 1.3 and 2 SD apart. A label is
-#' left out only when it would touch a neighbour on its row; the subtitle
-#' always names every part.
+#' One label under the bar, so it reads without the subtitle.
 #' @noRd
 interval_key <- function(intervals, median, limits, style) {
-  span <- diff(limits)
-  at <- function(mass, side) intervals[[side]][intervals$mass == mass]
   key <- tibble::tibble(
-    x = c(at(0.8, "lower"), median, at(0.95, "upper"), at(0.5, "upper")),
-    y = c(-0.13, -0.13, -0.13, -0.205),
-    label = c("80%", "median", "95%", "50%")
+    x = min(max(median, limits[1]), limits[2]),
+    label = "median and 95% equal-tailed interval"
   )
-  # Labels on one row need about 6% of the axis between their centres.
-  first <- key$y == key$y[1]
-  crowded <- function(i) {
-    others <- setdiff(which(first), i)
-    any(abs(key$x[i] - key$x[others]) < 0.06 * span)
-  }
-  keep <- rep(TRUE, nrow(key))
-  keep[1] <- !crowded(1)
-  keep[3] <- !crowded(3) || !keep[1]
-  key <- key[keep & key$x >= limits[1] & key$x <= limits[2], ]
   ggplot2::geom_text(
     data = key,
-    ggplot2::aes(x = .data$x, y = .data$y, label = .data$label),
-    vjust = 0.5, size = 2.8, color = style$muted, inherit.aes = FALSE
+    ggplot2::aes(x = .data$x, y = -0.15, label = .data$label),
+    vjust = 0.5, size = 2.9, color = style$muted, inherit.aes = FALSE
   )
 }
