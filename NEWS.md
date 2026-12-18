@@ -71,7 +71,10 @@
 * `best_rank()` ranks the arms of a test with several arms: the
   probability that each is the best, its expected rank (Laird & Louis,
   1989), the probability that it is within the ROPE of the best, and a
-  heatmap of the pairwise probabilities.
+  heatmap of the pairwise probabilities. With `fdr` or `capacity`, it
+  selects the arms that beat the reference by more than the ROPE under a
+  false discovery rate and a limit on how many (Koenker & Gu, 2026, prop.
+  7.4).
 * `best_ratio()` compares ratio metrics, such as revenue per session, from
   one row per randomized unit with the unit's sums, with the delta-method
   variance of Deng et al. (2018, eq. 6), the relative lift, and a decision

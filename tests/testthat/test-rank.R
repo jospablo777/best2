@@ -52,3 +52,15 @@ test_that("ranking needs two arms", {
     class = "best2_error_unsupported"
   )
 })
+
+test_that("arms are selected under a false discovery rate and a capacity", {
+  fit <- rank_fit(c(0, 0.5, 0.45, 0.12, 0.3), sd = 0.03)
+  r <- best_rank(fit, fdr = 0.05)
+  selected <- r$arm[r$selected]
+  expect_setequal(selected, c("B", "C", "E"))
+  capped <- best_rank(fit, fdr = 0.05, capacity = 2)
+  expect_setequal(capped$arm[capped$selected], c("B", "C"))
+  expect_true(is.na(r$p_beats_reference[r$arm == "A"]))
+  no_rope <- rank_fit(c(0, 0.5, 0.2), rope = NULL)
+  expect_error(best_rank(no_rope, fdr = 0.1), class = "best2_error_no_rope")
+})

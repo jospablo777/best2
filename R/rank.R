@@ -28,12 +28,22 @@
 #' @param fit A fit from [best_fit()] with two or more arms.
 #' @param rope ROPE in outcome units; its limit on the better side sets how
 #'   close to the best an arm must be. Defaults to the fit's.
+#' @param fdr Optional target for the share of selected arms that don't beat
+#'   the reference by more than the ROPE. Arms are taken in decreasing order
+#'   of that probability while the estimated false share of the selection
+#'   stays at or below `fdr` (Koenker & Gu, 2026, prop. 7.4).
+#' @param capacity Optional largest number of arms that can be selected,
+#'   such as the number of variants a team can maintain.
 #' @returns A tibble of class `best2_rank` with one row per arm: `arm`,
-#'   `median` (center), `p_best`, `expected_rank` and `p_near_best` (`NA`
-#'   without a ROPE), sorted by expected rank. The attribute `pairwise` is the
+#'   `median` (center), `p_best`, `expected_rank`, `p_near_best` and
+#'   `p_beats_reference` (`NA` without a ROPE), and with `fdr` or
+#'   `capacity`, `selected`; sorted by expected rank. The attribute `pairwise` is the
 #'   matrix of probabilities that the arm of the row beats the arm of the
 #'   column.
 #' @references
+#' Koenker, R., & Gu, J. (2026). *Empirical Bayes: Some tools, rules and
+#' duals*. Cambridge University Press.
+#'
 #' Laird, N. M., & Louis, T. A. (1989). Empirical Bayes ranking methods.
 #' *Journal of Educational Statistics, 14*(1), 29-46.
 #' \doi{10.3102/10769986014001029}
@@ -53,7 +63,7 @@
 #' ranks
 #' autoplot(ranks)
 #' }
-best_rank <- function(fit, rope = fit$rope) {
+best_rank <- function(fit, rope = fit$rope, fdr = NULL, capacity = NULL) {
   check_fit(fit)
   arms <- fit$arms
   if (nrow(arms) < 2) {
@@ -89,13 +99,24 @@ best_rank <- function(fit, rope = fit$rope) {
       if (i != j) pairwise[i, j] <- mean(oriented[, i] > oriented[, j])
     }
   }
+  beats <- if (is.null(rope)) {
+    rep(NA_real_, k)
+  } else {
+    width <- if (sign > 0) rope[2] else -rope[1]
+    c(NA_real_, colMeans((oriented[, -1, drop = FALSE] - oriented[, 1]) >
+      width))
+  }
   out <- tibble::tibble(
     arm = arms$name,
     median = apply(centers, 2, stats::median),
     p_best = colMeans(ranks == 1),
     expected_rank = colMeans(ranks),
-    p_near_best = near
+    p_near_best = near,
+    p_beats_reference = beats
   )
+  if (!is.null(fdr) || !is.null(capacity)) {
+    out$selected <- select_arms(beats, fdr, capacity, rope)
+  }
   order <- order(out$expected_rank)
   out <- out[order, ]
   attr(out, "pairwise") <- pairwise[order, order]
@@ -166,4 +187,28 @@ autoplot.best2_rank <- function(object,
       )
     ) +
     theme_best(style)
+}
+
+#' Arms selected in decreasing order of the probability of beating the
+#' reference, while the estimated false share stays at or below fdr and the
+#' count within capacity (Koenker & Gu, 2026, prop. 7.4).
+#' @noRd
+select_arms <- function(p, fdr, capacity, rope, call = rlang::caller_env()) {
+  if (is.null(rope)) {
+    best2_abort(
+      "Selecting arms needs a ROPE.",
+      class = "best2_error_no_rope",
+      call = call
+    )
+  }
+  if (!is.null(fdr)) check_fdr(fdr, call = call)
+  if (!is.null(capacity)) check_count(capacity, "capacity")
+  candidates <- which(!is.na(p))
+  ordered <- candidates[order(p[candidates], decreasing = TRUE)]
+  running <- cumsum(1 - p[ordered]) / seq_along(ordered)
+  size <- if (is.null(fdr)) length(ordered) else sum(running <= fdr)
+  size <- min(size, capacity %||% size)
+  selected <- rep(FALSE, length(p))
+  selected[ordered[seq_len(size)]] <- TRUE
+  selected
 }

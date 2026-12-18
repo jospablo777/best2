@@ -4,18 +4,27 @@
 \alias{best_rank}
 \title{Rank the arms of a test with several arms}
 \usage{
-best_rank(fit, rope = fit$rope)
+best_rank(fit, rope = fit$rope, fdr = NULL, capacity = NULL)
 }
 \arguments{
 \item{fit}{A fit from \code{\link[=best_fit]{best_fit()}} with two or more arms.}
 
 \item{rope}{ROPE in outcome units; its limit on the better side sets how
 close to the best an arm must be. Defaults to the fit's.}
+
+\item{fdr}{Optional target for the share of selected arms that don't beat
+the reference by more than the ROPE. Arms are taken in decreasing order
+of that probability while the estimated false share of the selection
+stays at or below \code{fdr} (Koenker & Gu, 2026, prop. 7.4).}
+
+\item{capacity}{Optional largest number of arms that can be selected,
+such as the number of variants a team can maintain.}
 }
 \value{
 A tibble of class \code{best2_rank} with one row per arm: \code{arm},
-\code{median} (center), \code{p_best}, \code{expected_rank} and \code{p_near_best} (\code{NA}
-without a ROPE), sorted by expected rank. The attribute \code{pairwise} is the
+\code{median} (center), \code{p_best}, \code{expected_rank}, \code{p_near_best} and
+\code{p_beats_reference} (\code{NA} without a ROPE), and with \code{fdr} or
+\code{capacity}, \code{selected}; sorted by expected rank. The attribute \code{pairwise} is the
 matrix of probabilities that the arm of the row beats the arm of the
 column.
 }
@@ -64,6 +73,9 @@ autoplot(ranks)
 }
 }
 \references{
+Koenker, R., & Gu, J. (2026). \emph{Empirical Bayes: Some tools, rules and
+duals}. Cambridge University Press.
+
 Laird, N. M., & Louis, T. A. (1989). Empirical Bayes ranking methods.
 \emph{Journal of Educational Statistics, 14}(1), 29-46.
 \doi{10.3102/10769986014001029}
