@@ -1,4 +1,3 @@
-
 test_that("a transparent style leaves the chart background empty", {
   style <- best_style(mode = "dark", background = "transparent")
   expect_equal(style$background, "transparent")

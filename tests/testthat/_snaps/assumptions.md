@@ -3,6 +3,8 @@
     Code
       print(a[a$status == "confirm", ])
     Output
+      0 hold, 0 need attention, 5 for you to confirm
+      
       ? confirm Rows are independent: each unit appears once.
                 Repeated measurements of one unit, or units counted in both arms,
                 make the intervals too narrow. Fit one row per unit, such as a mean
@@ -17,6 +19,4 @@
       ? confirm Units in one arm don't change the outcomes of the other arm.
                 Shared resources, markets or social contact between arms bias the
                 difference (interference).
-      
-      0 warnings, 5 to confirm.
 

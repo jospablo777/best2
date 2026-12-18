@@ -7,19 +7,23 @@
 best_assumptions(x, ...)
 }
 \arguments{
-\item{x}{A fit, plan, status or shrinkage result.}
+\item{x}{A fit, plan, status, shrinkage result, decision, power result or
+set of priors.}
 
 \item{...}{Not used.}
 }
 \value{
 A tibble of class \code{best2_assumptions} with \code{assumption},
-\code{status}, \code{detail} and \code{source}.
+\code{status}, \code{detail}, \code{fix}, \code{see} and \code{source}.
 }
 \description{
 Lists what a result takes for granted, checks each assumption the data or
 the object can speak to, and marks the rest for you to confirm. Each row
 has a status: \code{"ok"}, \code{"warning"} (the check found a problem) or
-\code{"confirm"} (only you can know, such as how units were assigned).
+\code{"confirm"} (only you can know, such as how units were assigned). A
+warning says what to do about it (\code{fix}) and where to look (\code{see}): the
+chart, check or vignette that shows the problem. The print starts with a
+count of each status and lists the warnings first.
 }
 \details{
 \itemize{
@@ -38,8 +42,19 @@ on), the planned allocation, and several guardrails.
 shares, drift of the estimate) and the assumptions of its fit. Run it on
 the plan for the assumptions of the design.
 \item For a result of \code{\link[=best_shrink]{best_shrink()}}: independent estimates on one scale,
-normal with known standard errors, not shrunk already, and enough
-experiments to fit the tails.
+normal with known standard errors, not shrunk already, experiments that
+belong together, true effects that do not depend on the standard errors
+(Koenker & Gu, 2026, sec. 6.2), how much the true effects vary, a
+normal-looking ensemble when \code{effects = "normal"}, and enough
+experiments for the chosen distribution.
+\item For a decision from \code{\link[=best_decide]{best_decide()}}: a ROPE and costs fixed before the
+data, plus the assumptions of its fit.
+\item For a power result from \code{\link[=best_power]{best_power()}}: the guesses it rests on (the
+true difference, the spread and the arm sizes) and its Monte Carlo
+error.
+\item For priors from \code{\link[=best_priors]{best_priors()}}: priors chosen before seeing the
+outcome, a scale taken from data that do not include the test, and past
+experiments like the new one when the prior comes from them.
 }
 }
 \examples{
@@ -51,6 +66,9 @@ plan <- best_plan(
 best_assumptions(plan)
 }
 \references{
+Koenker, R., & Gu, J. (2026). \emph{Empirical Bayes: Some tools, rules and
+duals}. Cambridge University Press.
+
 Pocock, S. J. (1977). Group sequential methods in the design and analysis
 of clinical trials. \emph{Biometrika, 64}(2), 191-199.
 \doi{10.1093/biomet/64.2.191}
