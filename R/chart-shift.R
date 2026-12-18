@@ -31,12 +31,21 @@ shift_harrell_davis <- function(treatment, reference, probs, n_boot = 200) {
     )
   }, numeric(length(probs))))
   boot <- matrix(boot, nrow = length(probs))
+  difference <- estimate(treatment, reference)
+  # Simultaneous band: the 95th percentile over bootstrap draws of the
+  # largest standardized gap across the deciles (the sup-t band).
+  se <- apply(boot, 1, stats::sd)
+  se[se == 0] <- min(se[se > 0], 1)
+  worst <- apply(abs(boot - difference) / se, 2, max)
+  critical <- stats::quantile(worst, 0.95, names = FALSE)
   tibble::tibble(
     prob = probs,
     x = as.vector(w_r %*% sort(reference)),
-    difference = estimate(treatment, reference),
+    difference = difference,
     lower = apply(boot, 1, stats::quantile, 0.025, names = FALSE),
-    upper = apply(boot, 1, stats::quantile, 0.975, names = FALSE)
+    upper = apply(boot, 1, stats::quantile, 0.975, names = FALSE),
+    band_lower = difference - critical * se,
+    band_upper = difference + critical * se
   )
 }
 
@@ -55,10 +64,14 @@ shift_order_statistics <- function(quantile_t, quantile_r, n_t, n_r, probs) {
   t <- order_statistic(quantile_t, n_t, probs)
   r <- order_statistic(quantile_r, n_r, probs)
   difference <- t$value - r$value
-  half <- stats::qnorm(0.975) * sqrt(t$se^2 + r$se^2)
+  se <- sqrt(t$se^2 + r$se^2)
+  half <- stats::qnorm(0.975) * se
+  # Simultaneous band by Bonferroni over the deciles.
+  band <- stats::qnorm(1 - 0.025 / length(probs)) * se
   tibble::tibble(
     prob = probs, x = r$value, difference = difference,
-    lower = difference - half, upper = difference + half
+    lower = difference - half, upper = difference + half,
+    band_lower = difference - band, band_upper = difference + band
   )
 }
 

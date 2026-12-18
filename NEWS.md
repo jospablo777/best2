@@ -62,6 +62,10 @@
 
 ## Reading a fit
 
+* `best_quantile_effects()` gives the difference between the arms at each
+  decile, from the data (Harrell-Davis deciles, pointwise intervals and a
+  simultaneous sup-t band) and as the t model implies, and flags deciles
+  where the two disagree (Rousselet et al., 2017).
 * `best_estimate(fit, overstate = )` gives one number to plan with when
   overstating the benefit costs more than understating it: the posterior
   quantile at 1 / (1 + overstate) on the side of the benefit (Koenker & Gu,
