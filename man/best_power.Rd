@@ -164,6 +164,7 @@ Other planning:
 \code{\link[=best_looks]{best_looks()}},
 \code{\link[=best_monitor]{best_monitor()}},
 \code{\link[=best_plan]{best_plan()}},
+\code{\link[=best_predictive_success]{best_predictive_success()}},
 \code{\link[=best_rope]{best_rope()}},
 \code{\link[=best_shrink]{best_shrink()}}
 }

@@ -108,6 +108,11 @@
   cap to fix in the plan. On revenue with 90% zeros, the cap at the 99.9th
   percentile passed where the raw metric failed and needed a third of the
   rows.
+* `best_predictive_success()` gives the probability that the analysis at
+  the planned size will decide better, worse, equivalent or nothing, from
+  an interim fit: the predictive probability of success of Zaidi et al.
+  (2025), in closed form under their normal model. A low chance of any
+  decision supports stopping for futility.
 * `best_plan(cap = )` fixes the limits the outcome is capped at, as numbers
   or from `best_metric()`; `best_monitor()` caps every row at each look and
   the baseline is capped the same way.
