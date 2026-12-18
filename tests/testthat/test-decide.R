@@ -92,3 +92,118 @@ test_that("the statement states the decision in words", {
   )
   expect_output(print(decision), "b is higher than a")
 })
+
+test_that("cost_ratio sets the threshold to k / (1 + k)", {
+  # Koenker & Gu (2026, sec. 7.1): act when the posterior probability is at
+  # least k / (1 + k).
+  fit <- local_example_fit()
+  expect_equal(
+    best_decide(fit, rope = 1, cost_ratio = 19),
+    best_decide(fit, rope = 1, threshold = 0.95)
+  )
+  expect_equal(
+    attr(best_decide(fit, rope = 1, cost_ratio = 4), "threshold"),
+    0.8
+  )
+  expect_error(best_decide(fit, rope = 1, cost_ratio = 0.5),
+    class = "best2_error_bad_argument"
+  )
+  expect_error(best_decide(fit, rope = 1, threshold = 0.9, cost_ratio = 4),
+    class = "best2_error_bad_argument"
+  )
+})
+
+test_that("decisions work for every kind of fit", {
+  skip_on_cran()
+  for (kind in c(
+    "binomial", "lognormal", "hurdle", "one_group", "covariates",
+    "classic"
+  )) {
+    d <- suppressMessages(best_decide(local_kind_fit(kind)))
+    expect_s3_class(d, "best2_decision")
+    outcomes <- c("better", "worse", "equivalent", "undecided")
+    expect_true(d$decision[1] %in% outcomes, label = kind)
+    expect_equal(d$p_lower + d$p_inside + d$p_higher, 1, tolerance = 1e-8)
+  }
+})
+
+test_that("a failed sample ratio check makes the decision invalid", {
+  fit <- constructed_fit(0, 0.03, 0.97)
+  fit$srm_p <- 1e-6
+  decision <- best_decide(fit)
+  expect_equal(decision$decision, "invalid")
+  expect_match(decision$statement, "allocation")
+  expect_equal(best_decide(fit, ignore_srm = TRUE)$decision, "better")
+  fit$srm_p <- 0.2
+  expect_equal(best_decide(fit)$decision, "better")
+})
+
+test_that("deciding again with more rows warns about peeking", {
+  rm(list = ls(look_log), envir = look_log)
+  withr::defer(rm(list = ls(look_log), envir = look_log))
+  first <- constructed_fit(0, 0.03, 0.97)
+  expect_no_warning(best_decide(first))
+  # The same fit again is a repeat, not a new look.
+  expect_no_warning(best_decide(first))
+  later <- first
+  later$arms$n <- c(80L, 80L)
+  expect_warning(
+    decision <- best_decide(later),
+    class = "best2_warning_peeking"
+  )
+  expect_equal(attr(decision, "looks"), 1L)
+  expect_output(print(decision), "Decided 2 times")
+  other <- later
+  other$names$outcome <- "revenue"
+  expect_no_warning(best_decide(other))
+})
+
+test_that("the peeking check can be turned off", {
+  rm(list = ls(look_log), envir = look_log)
+  withr::defer(rm(list = ls(look_log), envir = look_log))
+  withr::local_options(best2.peeking = FALSE)
+  first <- constructed_fit(0, 0.03, 0.97)
+  best_decide(first)
+  later <- first
+  later$arms$n <- c(80L, 80L)
+  expect_no_warning(decision <- best_decide(later))
+  expect_equal(attr(decision, "looks"), 0L)
+})
+
+test_that("a single decision says what its error rates assume", {
+  rm(list = ls(look_log), envir = look_log)
+  withr::defer(rm(list = ls(look_log), envir = look_log))
+  expect_output(
+    print(best_decide(constructed_fit(0, 0.03, 0.97))),
+    "single analysis at the planned size"
+  )
+})
+
+test_that("a result far beyond past effects is called surprising", {
+  skip_on_cran()
+  past <- withr::with_seed(5, data.frame(
+    estimate = stats::rnorm(60, 0, 0.1), std.error = 0.05
+  ))
+  history <- best_shrink(past, estimate, std.error, effects = "nonparametric")
+  rm(list = ls(look_log), envir = look_log)
+  withr::defer(rm(list = ls(look_log), envir = look_log))
+  big <- constructed_fit(0, 0.03, 0.97)
+  decision <- best_decide(big, history = history)
+  expect_lt(decision$p_as_large, 0.01)
+  expect_output(print(decision), "Surprising")
+  ordinary <- new_test_fit(difference = 0.05, n_draws = 100, rope = 0.5)
+  expect_gt(best_decide(ordinary, history = history)$p_as_large, 0.1)
+  expect_error(best_decide(big, history = list()),
+    class = "best2_error_bad_argument"
+  )
+})
+
+test_that("a decision before the planned size warns of an early look", {
+  rm(list = ls(look_log), envir = look_log)
+  withr::defer(rm(list = ls(look_log), envir = look_log))
+  fit <- constructed_fit(0, 0.03, 0.97)
+  expect_warning(best_decide(fit, planned_n = 200),
+    class = "best2_warning_early_look"
+  )
+  expect_no_warning(best_decide(fit, planned_n = 50))
+})

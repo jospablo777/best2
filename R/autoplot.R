@@ -301,7 +301,7 @@ chart_context <- function(fit, metric, rope, contrast, style) {
   } else {
     0
   }
-  limits <- stats::quantile(value, c(0.025, 0.975), names = FALSE)
+  limits <- posterior_interval(value)
   digits <- choose_digits(value, limits)
   list(
     fit = fit,
@@ -370,7 +370,7 @@ chart_title <- function(ctx) {
   )
   unit <- if (ctx$metric == "lift_pct") "%" else ""
   paste0(
-    what, ": ", number(ctx$median), unit, ", 95% interval ",
+    what, ": ", number(ctx$median), unit, ", ", interval_label(), " ",
     number(ctx$limits[1]), unit, " to ", number(ctx$limits[2]), unit
   )
 }
@@ -491,4 +491,21 @@ short_name <- function(x, width = 15) {
   too_long <- nchar(x) > 2 * width
   wrapped[too_long] <- paste0(substr(x[too_long], 1, width - 1), "\u2026")
   unname(wrapped)
+}
+
+#' Words for the reference marks of a chart of the difference
+#'
+#' Names the vertical line at the comparison value and the grey ROPE band,
+#' so every mark of the chart is explained in its subtitle.
+#' @noRd
+reference_marks <- function(ctx, line = "Black line", band = "grey band") {
+  what <- if (ctx$one_group) "the comparison value" else "no difference"
+  text <- paste0(line, ": ", what, " (", format(ctx$comparison), ").")
+  if (!is.null(ctx$rope)) {
+    text <- paste0(
+      text, " ", capitalize(band), ": too small to matter (the ROPE, ",
+      format_limit(ctx$rope[1]), " to ", format_limit(ctx$rope[2]), ")."
+    )
+  }
+  text
 }

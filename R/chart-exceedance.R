@@ -91,7 +91,7 @@ draw_exceedance <- function(ctx) {
       ),
       subtitle = wrap_text(paste0(
         chart_title(ctx), ". Read the line at the ",
-        "smallest difference that matters."
+        "smallest difference that matters. ", reference_marks(ctx)
       )),
       x = ctx$axis_label,
       y = NULL,

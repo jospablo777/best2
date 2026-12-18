@@ -28,6 +28,11 @@ draw_overview <- function(ctx) {
   # Explicit calls: the operators of patchwork work only once its namespace
   # is loaded.
   bottom <- patchwork::wrap_plots(groups, exceedance, ncol = 2)
-  patchwork::wrap_plots(effect, bottom, ncol = 1, heights = c(1.2, 1)) &
+  background <- ggplot2::theme(plot.background = ggplot2::element_rect(
+    fill = style$background %||% style$paper,
+    color = NA
+  ))
+  patchwork::wrap_plots(effect, bottom, ncol = 1, heights = c(1.2, 1)) +
+    patchwork::plot_annotation(theme = background) &
     ggplot2::labs(alt = alt_text(ctx, "Overview of the effect"))
 }

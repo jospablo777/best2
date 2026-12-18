@@ -6,17 +6,22 @@
 \usage{
 \method{autoplot}{best2_shrink}(
   object,
-  type = c("forest", "shrinkage"),
+  type = c("forest", "shrinkage", "curve", "population", "certificate", "compare"),
   style = getOption("best2.style", "modern"),
+  other = NULL,
   ...
 )
 }
 \arguments{
 \item{object}{A result of \code{\link[=best_shrink]{best_shrink()}}.}
 
-\item{type}{\code{"forest"} or \code{"shrinkage"}.}
+\item{type}{\code{"forest"}, \code{"shrinkage"}, \code{"curve"}, \code{"population"},
+\code{"certificate"} or \code{"compare"}.}
 
 \item{style}{A preset name or an object from \code{\link[=best_style]{best_style()}}.}
+
+\item{other}{For \code{type = "compare"}, another \code{\link[=best_shrink]{best_shrink()}} result for
+the same experiments.}
 
 \item{...}{Not used.}
 }
@@ -25,11 +30,40 @@ A \code{ggplot} object.
 }
 \description{
 \code{"forest"} lists the experiments, sorted by their shrunken estimate, with
-the raw estimate and its 95\% interval next to the shrunken one. Raw
+the raw estimate and its 95\% confidence interval next to the shrunken
+one, with its 95\% credible interval. Raw
 estimates far from the typical effect move most when they are noisy.
 \code{"shrinkage"} plots the shrunken estimate against the raw one: points
 below the diagonal on the right are winners whose raw estimate was partly
 luck. The dashed line marks the cost of a launch.
+}
+\details{
+\code{"curve"} draws the rule itself: the shrunken estimate that a new
+experiment would get for each raw estimate, at the median standard error
+of the experiments. A normal distribution of effects gives a straight
+line that pulls large estimates hard; a t gives a curve that lets large
+estimates through; the nonparametric fit gives steps toward its points
+(Koenker & Gu, 2026, Figs. 1.3 and 3.2).
+
+\code{"population"} draws the raw estimates as a histogram with the fitted
+distribution of true effects on top. The raw estimates are more spread
+out than the true effects, because each one adds its own noise
+(Koenker & Gu, 2026, Figs. 4.1 and 9.2).
+
+\code{"certificate"}, for \code{effects = "nonparametric"}, checks that the fit
+reached its maximum: the Gateaux derivative of the log-likelihood must stay
+at or below 0 everywhere and touch 0 at the fitted points (Koenker & Gu,
+2026, sec. 12.2, Fig. 12.1).
+
+\code{"compare"} plots the shrunken estimates of \code{object} against those of
+\code{other}, a second fit of the same experiments with another distribution
+of effects, around the diagonal. Experiments far from it are those where
+the choice of distribution changes the answer; their labels are shown
+(Koenker & Gu, 2026, Fig. 4.6, p. 70).
+}
+\references{
+Koenker, R., & Gu, J. (2026). \emph{Empirical Bayes: Some tools, rules and
+duals}. Cambridge University Press.
 }
 \seealso{
 Other charts:

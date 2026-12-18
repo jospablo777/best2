@@ -355,6 +355,9 @@ build_covariates <- function(data, names) {
 # Data checks ------------------------------------------------------------------
 
 check_ordinal <- function(y, outcome, profiles = NULL) {
+  if (isTRUE(getOption("best2.linear_probability"))) {
+    return(invisible())
+  }
   many <- !is.null(profiles) && any(vapply(
     profiles, function(p) p$n_distinct > defaults$ordinal_max_levels,
     logical(1)
@@ -395,6 +398,11 @@ degenerate_share <- function(nu_lower) {
 
 check_point_mass <- function(profiles, arms, outcome, nu_lower = 1,
                              call = rlang::caller_env()) {
+  # The collapse guarded against is the t model's; the normal model of a
+  # 0/1 outcome keeps a positive scale.
+  if (isTRUE(getOption("best2.linear_probability"))) {
+    return(invisible())
+  }
   reported <- FALSE
   for (k in seq_along(profiles)) {
     p <- profiles[[k]]
@@ -475,6 +483,9 @@ tie_share_sorted <- function(a, b) {
 # The share of tied pairs is at most the largest share of one value in either
 # arm, so the exact count is needed only when both arms have a large tie.
 check_ties <- function(profiles) {
+  if (isTRUE(getOption("best2.linear_probability"))) {
+    return(invisible())
+  }
   bound <- min(vapply(profiles, function(p) p$top_count / p$n, numeric(1)))
   if (bound <= defaults$tie_share) {
     return(invisible())
@@ -520,6 +531,29 @@ check_srm <- function(arms, allocation) {
   invisible(p)
 }
 
+# A covariate that predicts the outcome exactly within an arm leaves no
+# residual spread, and the model has nothing to estimate the scale from.
+check_exact_covariates <- function(residual, z, index, arms, names,
+                                   call = rlang::caller_env()) {
+  for (k in arms$arm) {
+    rows <- index == k
+    raw <- stats::sd(z[rows])
+    if (is.finite(raw) && raw > 0 && stats::sd(residual[rows]) < 1e-8 * raw) {
+      best2_abort(
+        c(
+          "The covariates predict {.var {arms$name[k]}} exactly.",
+          "i" = "In that arm the outcome is a linear function of
+                 {.var {names}}, so no variation is left to compare.",
+          "i" = "Is a covariate the outcome itself, or computed from it?"
+        ),
+        class = "best2_error_exact_covariate",
+        call = call
+      )
+    }
+  }
+  invisible()
+}
+
 check_rows_per_covariate <- function(arms, p) {
   if (p == 0) {
     return(invisible())
@@ -540,6 +574,11 @@ check_rows_per_covariate <- function(arms, p) {
 
 # 0/1 or logical outcomes are conversions; the t model can't describe them.
 check_binary <- function(y, outcome, call = rlang::caller_env()) {
+  # Conversions with covariates take the normal model on purpose; best_fit()
+  # sets this option around that call only.
+  if (isTRUE(getOption("best2.linear_probability"))) {
+    return(invisible())
+  }
   observed <- y[!is.na(y)]
   zero_one <- is.numeric(y) && length(unique(observed)) == 2 &&
     all(observed %in% c(0, 1))

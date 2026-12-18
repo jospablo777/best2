@@ -1,0 +1,126 @@
+#' Keep a record of every test
+#'
+#' A program learns from its past tests only if it keeps all of them: the
+#' winners, the nulls, the losers and the invalid ones. An archive of
+#' launched changes holds winners only, and a prior fitted on it expects
+#' effects that are too large (Schultzberg & `r "Fr\u00e5nberg"`, 2026).
+#' `best_registry_add()` appends a test's result to a CSV file, one row per
+#' contrast, and `best_registry_read()` reads them back, ready for
+#' [best_shrink()], for `best_decide(history = )` and for
+#' [best_threshold_sweep()].
+#'
+#' Each row stores the estimate and its standard error with the fit's prior
+#' divided out, the normal approximation of the likelihood that
+#' [best_bayes_factor()] uses, because [best_shrink()] expects estimates that
+#' no prior has pulled yet. A CSV file can be kept under version control and
+#' read by any tool.
+#'
+#' @param path Path of the CSV file. It is created with a header if it does
+#'   not exist.
+#' @param fit A fit from [best_fit()] with the Student-t or binomial family.
+#' @param experiment Name or identifier of the test.
+#' @param metric Name of the metric; tests are shrunk metric by metric. In
+#'   `best_registry_read()`, optional metric names to keep.
+#' @param program Optional team or product area. In `best_registry_read()`,
+#'   optional programs to keep.
+#' @param decision Optional result of [best_decide()] for `fit`.
+#' @param date Date the test ended. Default today.
+#' @returns `best_registry_add()` returns the rows written, invisibly.
+#'   `best_registry_read()` returns a tibble with `experiment`, `metric`,
+#'   `program`, `date`, `contrast`, `estimate`, `std_error`, `n_reference`,
+#'   `n_treatment`, `decision`, `rope_lower`, `rope_upper`, `srm_p`,
+#'   `family` and `version`.
+#' @references
+#' Schultzberg, M., & `r "Fr\u00e5nberg"`, M. (2026). Bayesian inference
+#' procedures for A/B testing: An overview. *arXiv*.
+#' \doi{10.48550/arXiv.2608.12949}
+#' @family planning
+#' @export
+#' @examples
+#' \donttest{
+#' path <- tempfile(fileext = ".csv")
+#' fit <- best_fit(checkout, minutes, arm, rope = 0.25, seed = 1)
+#' best_registry_add(path, fit, experiment = "new checkout", metric = "minutes")
+#' best_registry_read(path)
+#' unlink(path)
+#' }
+best_registry_add <- function(path,
+                              fit,
+                              experiment,
+                              metric,
+                              program = NA_character_,
+                              decision = NULL,
+                              date = Sys.Date()) {
+  check_fit(fit)
+  check_class(decision, "best2_decision", "best_decide")
+  ok <- is.character(path) && length(path) == 1 && nzchar(path)
+  if (!ok) {
+    best2_abort("{.arg path} must be one file path.",
+      class = "best2_error_bad_argument"
+    )
+  }
+  for (arg in c("experiment", "metric")) {
+    value <- get(arg)
+    if (!is.character(value) || length(value) != 1 || !nzchar(value)) {
+      best2_abort("{.arg {arg}} must be one name.",
+        class = "best2_error_bad_argument"
+      )
+    }
+  }
+  family <- fit$family %||% "student"
+  binomial <- family == "binomial"
+  fitted <- if (identical(fit$priors$preset, "classic")) {
+    NULL
+  } else if (binomial) {
+    NULL
+  } else {
+    resolve_prior(
+      fit$priors$effect %||% prior_normal(0, fit$scaling$scale),
+      fit$scaling$scale
+    )
+  }
+  labels <- contrast_labels(fit)
+  rows <- lapply(seq_along(labels), function(k) {
+    draws <- contrast_draws(fit, k)$difference
+    likelihood <- suppressWarnings(likelihood_from_draws(draws, fitted))
+    data.frame(
+      experiment = experiment,
+      metric = metric,
+      program = as.character(program),
+      date = format(as.Date(date)),
+      contrast = labels[k],
+      estimate = likelihood$estimate,
+      std_error = sqrt(likelihood$variance),
+      n_reference = fit$arms$n[1],
+      n_treatment = fit$arms$n[k + 1],
+      decision = if (is.null(decision)) NA_character_ else decision$decision[k],
+      rope_lower = fit$rope[1] %||% NA_real_,
+      rope_upper = fit$rope[2] %||% NA_real_,
+      srm_p = fit$srm_p %||% NA_real_,
+      family = family,
+      version = as.character(utils::packageVersion("best2"))
+    )
+  })
+  out <- do.call(rbind, rows)
+  exists <- file.exists(path)
+  utils::write.table(out, path,
+    sep = ",", row.names = FALSE, col.names = !exists, append = exists,
+    qmethod = "double"
+  )
+  invisible(tibble::as_tibble(out))
+}
+
+#' @rdname best_registry_add
+#' @export
+best_registry_read <- function(path, metric = NULL, program = NULL) {
+  if (!is.character(path) || length(path) != 1 || !file.exists(path)) {
+    best2_abort(
+      "{.arg path} must be an existing registry file.",
+      class = "best2_error_bad_argument"
+    )
+  }
+  out <- tibble::as_tibble(utils::read.csv(path, stringsAsFactors = FALSE))
+  if (!is.null(metric)) out <- out[out$metric %in% metric, ]
+  if (!is.null(program)) out <- out[out$program %in% program, ]
+  out
+}

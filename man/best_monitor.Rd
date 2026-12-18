@@ -72,11 +72,16 @@ review of A/B testing methodology. \emph{The American Statistician, 78}(2),
 }
 \seealso{
 Other planning:
+\code{\link[=best_design]{best_design()}},
+\code{\link[=best_false_positive_risk]{best_false_positive_risk()}},
 \code{\link[=best_guardrail]{best_guardrail()}},
 \code{\link[=best_looks]{best_looks()}},
 \code{\link[=best_plan]{best_plan()}},
 \code{\link[=best_power]{best_power()}},
+\code{\link[=best_predictive_success]{best_predictive_success()}},
+\code{\link[=best_registry_add]{best_registry_add()}},
 \code{\link[=best_rope]{best_rope()}},
-\code{\link[=best_shrink]{best_shrink()}}
+\code{\link[=best_shrink]{best_shrink()}},
+\code{\link[=best_threshold_sweep]{best_threshold_sweep()}}
 }
 \concept{planning}

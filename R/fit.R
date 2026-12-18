@@ -22,6 +22,50 @@
 #' 1,000 rows, the slopes are estimated first by least squares and the
 #' adjusted outcome is fitted, as in CUPED (Deng et al., 2013).
 #'
+#' @section Formulas:
+#' `family = "student"`. For row \eqn{i} in arm \eqn{k}, with covariates
+#' \eqn{x_i} centred at their mean over all arms,
+#' \deqn{y_i \sim t_\nu(\mu_k + x_i^\top \beta_k, \sigma_k),}{y_i ~
+#'   t(nu, mu_k + x_i' beta_k, sigma_k),}
+#' and the difference is \eqn{\delta_k = \mu_k - \mu_1}{delta_k = mu_k -
+#' mu_1}, with arm 1 the reference (Kruschke, 2013, pp. 574-575). With \eqn{m}
+#' and \eqn{s} the mean and SD of the outcome over all arms, the default
+#' priors are
+#' \deqn{\mu_1 \sim N(m, s), \quad \delta_k \sim N(0, s), \quad \sigma_k
+#'   \sim N^+(0, s), \quad \nu - 1 \sim \mathrm{Exponential}(1/29),}{mu_1 ~
+#'   N(m, s), delta_k ~ N(0, s), sigma_k ~ half-N(0, s), nu - 1 ~
+#'   Exponential(1/29),}
+#' and \eqn{\beta_k \sim N(0, 1)}{beta_k ~ N(0, 1)} in SDs of the outcome
+#' per SD of the covariate. The prior on \eqn{\nu} is that of Kruschke (2013,
+#' appendix A, p. 597); see [best_priors()] for the others.
+#'
+#' `family = "binomial"`. With \eqn{x_k} successes in \eqn{n_k} trials,
+#' \eqn{x_k \sim \mathrm{Binomial}(n_k, p_k)}{x_k ~ Binomial(n_k, p_k)} and,
+#' for two arms,
+#' \deqn{\mathrm{logit}\, p_1 = \beta - \psi/2, \quad \mathrm{logit}\, p_2 =
+#'   \beta + \psi/2, \quad \beta \sim N(0, 1), \quad \psi \sim N(0, 1),}{
+#'   logit p_1 = beta - psi/2, logit p_2 = beta + psi/2, beta ~ N(0, 1),
+#'   psi ~ N(0, 1),}
+#' so \eqn{\psi}{psi} is the log odds ratio (Gronau et al., 2021). The
+#' difference is \eqn{p_2 - p_1}. `best_priors("independent")` gives each
+#' \eqn{p_k} a Beta(1, 1) prior.
+#'
+#' `family = "lognormal"`. \eqn{\log y_i \sim N(\mu_k, \sigma_k)}{log y_i ~
+#' N(mu_k, sigma_k)}, the student model with \eqn{\nu = \infty}{nu = Inf}
+#' on the log scale. The difference compares the means
+#' \deqn{E[y \mid k] = \exp(\mu_k + \sigma_k^2/2),}{E[y | k] = exp(mu_k +
+#'   sigma_k^2 / 2),}
+#' and `ratio_medians` is \eqn{\exp(\mu_2 - \mu_1)}{exp(mu_2 - mu_1)}.
+#'
+#' `family = "hurdle"`. With \eqn{\pi_k}{pi_k} the share of positive values
+#' (the binomial model) and the positive values lognormal, the mean per unit
+#' is
+#' \deqn{E[y \mid k] = \pi_k \exp(\mu_k + \sigma_k^2/2).}{E[y | k] = pi_k
+#'   exp(mu_k + sigma_k^2 / 2).}
+#' The two parts share no parameter, so they are fitted separately and their
+#' draws combined. `vignette("model")` gives the sampling parameterization
+#' and the approximations for large data.
+#'
 #' @param data A data frame with one row per observation.
 #' @param outcome Numeric column with the outcome.
 #' @param group Column with the arm of each row. Leave it out to compare the
@@ -42,7 +86,10 @@
 #'   the outcome is 0/1 or logical per row, or a count of successes with
 #'   `trials`, and the model is the logistic model of Gronau et al. (2021).
 #'   The difference is then in proportions (0.01 is one percentage point),
-#'   and the ROPE is in the same units.
+#'   and the ROPE is in the same units. With `covariates`, conversions are
+#'   fitted as a normal model of the 0/1 outcome with a slope per arm, the
+#'   linear adjustment CUPED applies to conversion metrics; it estimates the
+#'   difference in proportions and suits large tests (Lin, 2013).
 #'
 #'   `"lognormal"` for positive, right-skewed outcomes such as spend per
 #'   buyer or time on task: log(y) is normal in each arm, and the difference
@@ -66,6 +113,11 @@
 #'   the scale of the default priors.
 #' @param seed Integer seed. `NULL` draws one from the session and stores it in
 #'   the result, so the fit can be repeated.
+#' @param weights Optional column of whole-number counts: how many units
+#'   each row stands for, as in a table aggregated by value (`GROUP BY arm,
+#'   value` with `COUNT(*)`). Each row is counted that many times. The fit
+#'   holds the expanded data in memory while it prepares them, as it would
+#'   the raw rows.
 #' @param scaling Centre and scale used to standardize the outcome, as
 #'   `list(center = , scale = )` in outcome units. The default priors are
 #'   set on that scale. `NULL` takes the mean and SD of the data. Fix it when
@@ -78,6 +130,10 @@
 #' Kruschke, J. K. (2013). Bayesian estimation supersedes the *t* test.
 #' *Journal of Experimental Psychology: General, 142*(2), 573-603.
 #' \doi{10.1037/a0029146}
+#'
+#' Gronau, Q. F., Raj K. N., A., & Wagenmakers, E.-J. (2021). Informed
+#' Bayesian inference for the A/B test. *Journal of Statistical Software,
+#' 100*(17), 1-39. \doi{10.18637/jss.v100.i17}
 #'
 #' Lin, W. (2013). Agnostic notes on regression adjustments to experimental
 #' data: Reexamining Freedman's critique. *The Annals of Applied Statistics,
@@ -110,9 +166,11 @@ best_fit <- function(data,
                      sampler = best_sampler(),
                      prior_only = FALSE,
                      seed = NULL,
-                     scaling = NULL) {
+                     scaling = NULL,
+                     weights = NULL) {
   rlang::check_dots_empty()
   check_data_frame(data)
+  data <- expand_weights(data, rlang::enquo(weights))
   better <- rlang::arg_match(better)
   missing_covariate <- rlang::arg_match(missing_covariate)
   if (!inherits(priors, "best2_priors")) {
@@ -168,14 +226,50 @@ best_fit <- function(data,
       select_column(data, trials_quo, "trials")
     }
     if (!rlang::quo_is_null(rlang::enquo(covariates))) {
-      best2_abort(
+      if (!is.null(trials_name)) {
+        best2_abort(
+          c(
+            "Covariates need one row per unit, not counts with
+             {.arg trials}.",
+            "i" = "Give the 0/1 outcome of each unit with its covariates."
+          ),
+          class = "best2_error_unsupported"
+        )
+      }
+      y <- data[[outcome_name]]
+      binary <- (is.logical(y) || is.numeric(y)) && !anyNA(y) &&
+        all(as.numeric(y) %in% c(0, 1))
+      if (!binary) {
+        best2_abort(
+          "{.var {outcome_name}} must be 0/1 or logical for conversions.",
+          class = "best2_error_outcome_type"
+        )
+      }
+      data[[outcome_name]] <- as.numeric(y)
+      best2_inform(
         c(
-          "Covariates are not available for conversion rates yet.",
-          "i" = "Fit without {.arg covariates}; randomization keeps the
-                 difference unbiased."
+          "Conversions with covariates: a normal model of the 0/1 outcome
+           with a slope per arm, as CUPED does for conversion metrics.",
+          "i" = "It estimates the difference in proportions and holds for
+                 large tests, where the estimate is close to normal (Lin,
+                 2013, sec. 4.2)."
         ),
-        class = "best2_error_unsupported"
+        class = "best2_message_linear_probability"
       )
+      normal <- priors
+      normal$nu <- prior_fixed(Inf)
+      group_name <- select_column(data, group_quo, "group")
+      return(withr::with_options(
+        list(best2.linear_probability = TRUE),
+        best_fit(
+          data, !!rlang::sym(outcome_name), !!rlang::sym(group_name),
+          reference = reference, covariates = {{ covariates }}, rope = rope,
+          better = better, allocation = allocation,
+          missing_covariate = missing_covariate, priors = normal,
+          sampler = sampler, prior_only = prior_only, seed = seed,
+          scaling = scaling
+        )
+      ))
     }
     return(fit_binomial(
       data, outcome_name, select_column(data, group_quo, "group"),
@@ -404,6 +498,9 @@ prepare_data <- function(data, outcome, group, reference, covariates,
       covariate_info$method <- "model"
     }
     covariate_info$x_scaled <- x_scaled
+    covariate_info$gain <- adjustment_gain(
+      (y - scaling$center) / scaling$scale, x_scaled, index, arms
+    )
   }
 
   if (compress_profiles) {
@@ -418,7 +515,19 @@ prepare_data <- function(data, outcome, group, reference, covariates,
     )
     points <- profile_points(profiles, scaling, max_points)
   } else {
-    robust <- robust_estimates(z, index, arms)
+    # The sampler's parameters are scaled by each arm's robust center and
+    # scale. With covariates in the model the posterior is about the
+    # residual scale, which a predictive covariate makes much smaller than
+    # the raw one; scaling by the raw spread left the sampler stuck at its
+    # first step size. The residuals of per-arm least squares give the
+    # scales the posterior has.
+    residual <- if (covariate_info$method == "model") {
+      adjust_two_stage(z, covariate_info$x_scaled, index, arms)$z
+    } else {
+      z
+    }
+    check_exact_covariates(residual, z, index, arms, covariate_info$names)
+    robust <- robust_estimates(residual, index, arms)
     points <- build_points(z, index, arms, covariate_info, max_points)
   }
   covariate_info$x <- if (covariate_info$method == "model") {
@@ -531,6 +640,45 @@ adjust_two_stage <- function(z, x, index, arms) {
   }
   z_adjusted <- z - rowSums(x * slopes[index, , drop = FALSE])
   list(z = z_adjusted, slopes = slopes)
+}
+
+#' Precision gained by the covariates
+#'
+#' Per arm, the share of the outcome variance explained by least squares on
+#' the covariates (R^2). Per contrast, the variance of the difference in
+#' means after adjustment with each arm's slopes over the variance without
+#' it, sum_k s_res,k^2 / n_k over sum_k s_k^2 / n_k (Lin, 2013, sec. 4.2;
+#' with one covariate of correlation rho in each arm it is 1 - rho^2, Deng
+#' et al., 2013, sec. 3.2). Its inverse is the effective traffic multiplier:
+#' how many times more rows the test would need for the same precision
+#' without the covariates.
+#' @noRd
+adjustment_gain <- function(z, x, index, arms) {
+  residual <- adjust_two_stage(z, x, index, arms)$z
+  k <- nrow(arms)
+  raw <- residual_var <- numeric(k)
+  for (j in seq_len(k)) {
+    rows <- index == j
+    raw[j] <- stats::var(z[rows])
+    # Degrees of freedom: the intercept and one slope per covariate.
+    residual_var[j] <- sum((residual[rows] - mean(residual[rows]))^2) /
+      max(1, sum(rows) - 1 - ncol(x))
+  }
+  n <- arms$n
+  r2 <- pmax(0, 1 - residual_var / raw)
+  ratio <- if (k == 1) {
+    residual_var[1] / raw[1]
+  } else {
+    vapply(seq_len(k - 1), function(j) {
+      (residual_var[1] / n[1] + residual_var[j + 1] / n[j + 1]) /
+        (raw[1] / n[1] + raw[j + 1] / n[j + 1])
+    }, numeric(1))
+  }
+  list(
+    r2 = stats::setNames(r2, arms$name),
+    variance_ratio = ratio,
+    multiplier = 1 / ratio
+  )
 }
 
 slopes_to_outcome_units <- function(slopes, scale, covariate_sd, arms) {
@@ -651,14 +799,29 @@ diagnose_fit <- function(draws, stanfit, k_arms) {
     function(v) length(unique(utils::head(draws[[v]], 50))) > 1,
     logical(1)
   )
-  table <- draws |>
-    posterior::subset_draws(variable = checked[varies]) |>
-    posterior::summarise_draws("rhat", "ess_bulk", "ess_tail")
-  failed <- table[
-    table$rhat >= defaults$rhat_max |
-      table$ess_bulk < defaults$ess_min |
-      table$ess_tail < defaults$ess_min,
-  ]
+  table <- if (any(varies)) {
+    draws |>
+      posterior::subset_draws(variable = checked[varies]) |>
+      posterior::summarise_draws("rhat", "ess_bulk", "ess_tail")
+  } else {
+    tibble::tibble(
+      variable = character(), rhat = numeric(), ess_bulk = numeric(),
+      ess_tail = numeric()
+    )
+  }
+  # Only a fixed nu may stay constant. Any other parameter that never moves
+  # means chains that did not move, and its R-hat can't be computed, so it
+  # counts as a failure instead of being left out.
+  frozen <- setdiff(checked[!varies], "nu")
+  if (length(frozen) > 0) {
+    table <- dplyr::bind_rows(table, tibble::tibble(
+      variable = frozen, rhat = NA_real_, ess_bulk = 0, ess_tail = 0
+    ))
+  }
+  bad <- is.na(table$rhat) | table$rhat >= defaults$rhat_max |
+    is.na(table$ess_bulk) | table$ess_bulk < defaults$ess_min |
+    is.na(table$ess_tail) | table$ess_tail < defaults$ess_min
+  failed <- table[bad, ]
   list(
     table = table,
     failed = failed,
@@ -688,15 +851,17 @@ warn_diagnostics <- function(fit) {
     failed <- diagnostics$failed
     worst <- failed[1, ]
     bullets <- c(
-      if (worst$rhat >= defaults$rhat_max) {
+      if (is.na(worst$rhat)) {
+        c("x" = "Its draws never change, so the chains did not move.")
+      } else if (worst$rhat >= defaults$rhat_max) {
         c("x" = "R-hat is {round(worst$rhat, 3)} (must be below
                  {defaults$rhat_max}).")
       },
-      if (worst$ess_bulk < defaults$ess_min) {
+      if (!is.na(worst$rhat) && worst$ess_bulk < defaults$ess_min) {
         c("x" = "Bulk ESS is {round(worst$ess_bulk)} (must be at least
                  {defaults$ess_min}).")
       },
-      if (worst$ess_tail < defaults$ess_min) {
+      if (!is.na(worst$rhat) && worst$ess_tail < defaults$ess_min) {
         c("x" = "Tail ESS is {round(worst$ess_tail)} (must be at least
                  {defaults$ess_min}).")
       }
@@ -874,4 +1039,34 @@ one_arm <- function(y, outcome, reference) {
       reference_value = reference
     )
   )
+}
+
+#' Rows repeated by a column of counts
+#' @noRd
+expand_weights <- function(data, quo, call = rlang::caller_env()) {
+  if (rlang::quo_is_null(quo)) {
+    return(data)
+  }
+  column <- names(tidyselect::eval_select(quo, data))
+  if (length(column) != 1) {
+    best2_abort(
+      "{.arg weights} must select one column.",
+      class = "best2_error_bad_argument",
+      call = call
+    )
+  }
+  w <- data[[column]]
+  ok <- is.numeric(w) && !anyNA(w) && all(w >= 0) &&
+    all(abs(w - round(w)) < 1e-8)
+  if (!ok) {
+    best2_abort(
+      c(
+        "{.var {column}} must hold whole-number counts of zero or more.",
+        "i" = "Each row stands for that many units."
+      ),
+      class = "best2_error_bad_argument",
+      call = call
+    )
+  }
+  data[rep(seq_len(nrow(data)), times = round(w)), , drop = FALSE]
 }

@@ -46,7 +46,7 @@ test_that("chart arguments are checked", {
 test_that("the title states the estimate and its interval", {
   fit <- local_example_fit()
   plot <- autoplot(fit)
-  expect_match(plot$labels$title, "^drug minus placebo: .*, 95% interval")
+  expect_match(plot$labels$title, "^drug minus placebo: .*, 95% HDI")
 })
 
 test_that("the dots never mix zones within a column", {
@@ -197,4 +197,22 @@ test_that("the chart font follows the option and draws on PDF devices", {
 test_that("the default font is installed or the device font", {
   family <- default_font()
   expect_true(family == "" || family %in% modern_fonts)
+})
+
+test_that("other families draw their charts and explain the refused ones", {
+  skip_on_cran()
+  for (kind in c("binomial", "lognormal", "hurdle")) {
+    fit <- local_kind_fit(kind)
+    for (type in c("effect", "dots", "exceedance", "rope")) {
+      expect_s3_class(autoplot(fit, type = type), "ggplot")
+    }
+    expect_error(autoplot(fit, type = "groups"),
+      class = "best2_error_unsupported"
+    )
+  }
+  odds <- autoplot(local_kind_fit("binomial"),
+    type = "effect",
+    metric = "odds_ratio"
+  )
+  expect_s3_class(odds, "ggplot")
 })

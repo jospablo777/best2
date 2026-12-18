@@ -45,6 +45,30 @@ tails: it pulls small estimates toward \code{mean} but lets a large difference
 through when the data show one, as the effects of many A/B tests behave
 (Azevedo et al., 2019). \code{\link[=best_prior_guide]{best_prior_guide()}} suggests values.
 }
+\section{Formulas}{
+
+The densities, with \eqn{\phi}{phi} the standard normal density and
+\eqn{\Gamma}{Gamma} the gamma function, are
+\deqn{\mathrm{normal:}\ \frac{1}{\mathrm{sd}}\,\phi\!\left(\frac{x -
+  \mathrm{mean}}{\mathrm{sd}}\right), \qquad \mathrm{Student\ t:}\
+  \frac{\Gamma(\frac{\nu+1}{2})}{\Gamma(\frac{\nu}{2})\sqrt{\nu\pi}\,
+  \mathrm{scale}} \left(1 + \frac{z^2}{\nu}\right)^{-\frac{\nu+1}{2}},}{
+  normal: phi((x - mean) / sd) / sd,  Student t: Gamma((nu + 1)/2) /
+  (Gamma(nu/2) sqrt(nu pi) scale) (1 + z^2/nu)^(-(nu + 1)/2),}
+with \eqn{z = (x - \mathrm{location})/\mathrm{scale}}{z = (x - location) /
+scale} and \eqn{\nu}{nu} = \code{df};
+\deqn{\mathrm{exponential:}\ \frac{1}{\mathrm{mean}}
+  \exp\!\left(-\frac{x - \mathrm{lower}}{\mathrm{mean}}\right),\ x \ge
+  \mathrm{lower}; \qquad \mathrm{gamma:}\ \frac{f_\Gamma(x)}{1 -
+  F_\Gamma(\mathrm{lower})},\ x \ge \mathrm{lower},}{exponential:
+  exp(-(x - lower) / mean) / mean for x >= lower;  gamma: f(x) / (1 -
+  F(lower)) for x >= lower,}
+where \eqn{f_\Gamma}{f} and \eqn{F_\Gamma}{F} are the density and
+distribution function of the gamma with \code{shape} and \code{rate}. The default
+prior on \eqn{\nu}{nu}, \code{prior_exponential(mean = 29, lower = 1)}, is
+that of Kruschke (2013, appendix A, p. 597).
+}
+
 \examples{
 prior_normal(0, 2)
 prior_student_t(0, 0.5, df = 3)
@@ -55,4 +79,8 @@ Azevedo, E. M., Deng, A., Montiel Olea, J. L., & Weyl, E. G. (2019).
 Empirical Bayes estimation of treatment effects with many A/B tests: An
 overview. \emph{AEA Papers and Proceedings, 109}, 43-47.
 \doi{10.1257/pandp.20191003}
+
+Kruschke, J. K. (2013). Bayesian estimation supersedes the \emph{t} test.
+\emph{Journal of Experimental Psychology: General, 142}(2), 573-603.
+\doi{10.1037/a0029146}
 }

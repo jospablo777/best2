@@ -4,16 +4,18 @@
 \alias{best_effects}
 \title{Size of the effect}
 \usage{
-best_effects(fit, mass = 0.95, interval = c("eti", "hdi"), metrics = NULL)
+best_effects(fit, mass = 0.95, interval = interval_type(), metrics = NULL)
 }
 \arguments{
 \item{fit}{An object returned by \code{\link[=best_fit]{best_fit()}}.}
 
 \item{mass}{Probability covered by the interval.}
 
-\item{interval}{\code{"eti"} for equal-tailed intervals or \code{"hdi"} for highest
-density intervals. Equal-tailed limits keep their meaning when a metric is
-transformed, and HDI limits do not (Etz et al., 2024).}
+\item{interval}{\code{"hdi"} for highest density intervals or \code{"eti"} for
+equal-tailed intervals. The default comes from
+\code{getOption("best2.interval")}, which is \code{"hdi"} unless set. Equal-tailed
+limits keep their meaning when a metric is transformed, and HDI limits
+do not (Etz et al., 2024).}
 
 \item{metrics}{Metrics to report, or \code{NULL} for all that apply.}
 }
@@ -22,7 +24,9 @@ A tibble with one row per contrast and metric:
 \itemize{
 \item \code{difference}: treatment minus reference, in outcome units.
 \item \code{lift_pct}: difference as a percentage of the reference center. \code{NA} when
-more than 1\% of the draws have a reference center of zero or less.
+more than 1\% of the draws have a reference center of zero or less. A
+message says when the center is below 5\% of the spread of the outcome,
+where a small change in the center moves the lift by many points.
 \item \code{d_scale}: difference divided by the root mean square of the two t scales
 (Kruschke, 2013, p. 579). The \code{BEST} package called this effect size.
 \item \code{d_sd}: difference divided by the root mean square of the two standard
@@ -44,6 +48,38 @@ gives the difference without covariates (Freedman, 2008).
 Summarizes the posterior of several measures of the difference between each
 treatment and the reference.
 }
+\section{Formulas}{
+
+Each metric is computed draw by draw and summarized by its median and
+credible interval. With centers \eqn{\mu_r, \mu_t}{mu_r, mu_t}, scales
+\eqn{\sigma_r, \sigma_t}{sigma_r, sigma_t}, shared normality
+\eqn{\nu}{nu} and \eqn{\Delta = \mu_t - \mu_r}{Delta = mu_t - mu_r}:
+\deqn{\mathrm{lift} = 100\,\Delta/\mu_r, \qquad d_{\mathrm{scale}} =
+  \Delta \Big/ \sqrt{(\sigma_r^2 + \sigma_t^2)/2}, \qquad d_{\mathrm{sd}}
+  = d_{\mathrm{scale}} \sqrt{(\nu - 2)/\nu},}{lift = 100 Delta / mu_r,
+  d_scale = Delta / sqrt((sigma_r^2 + sigma_t^2) / 2),
+  d_sd = d_scale sqrt((nu - 2) / nu),}
+since a t distribution with scale \eqn{\sigma}{sigma} has SD
+\eqn{\sigma\sqrt{\nu/(\nu - 2)}}{sigma sqrt(nu / (nu - 2))} for
+\eqn{\nu > 2}{nu > 2} (Kruschke, 2013, p. 579, for
+\eqn{d_{\mathrm{scale}}}{d_scale}).
+The ratio of scales is \eqn{\sigma_t/\sigma_r}{sigma_t / sigma_r}. With
+\eqn{F} and \eqn{f} the distribution and density functions of each arm,
+\deqn{\mathrm{superiority} = P(Y_t > Y_r) = \int F_r(y)\, f_t(y)\, dy,
+  \qquad \mathrm{overlap} = \int \min(f_r(y), f_t(y))\, dy,}{superiority
+  = P(Y_t > Y_r) = integral of F_r(y) f_t(y) dy,
+  overlap = integral of min(f_r(y), f_t(y)) dy,}
+computed on a grid of quantiles of the treatment arm (McGraw & Wong,
+1992). For conversion rates \eqn{p} (treatment) and \eqn{q} (reference),
+superiority is \eqn{p(1 - q) + (pq + (1 - p)(1 - q))/2}, ties counted
+half (Vargha & Delaney, 2000), overlap is \eqn{\min(p, q) + \min(1 - p,
+1 - q)}{min(p, q) + min(1 - p, 1 - q)} and the odds ratio is
+\eqn{[p/(1 - p)] / [q/(1 - q)]}{(p / (1 - p)) / (q / (1 - q))}. For the
+lognormal family, with log centers \eqn{m} and log scales \eqn{s},
+superiority is \eqn{\Phi\left((m_t - m_r)/\sqrt{s_t^2 +
+s_r^2}\right)}{Phi((m_t - m_r) / sqrt(s_t^2 + s_r^2))}.
+}
+
 \examples{
 \donttest{
 fit <- best_fit(smart_drug, iq, group, seed = 1)
@@ -58,8 +94,17 @@ Vandekerckhove, J. (2024). The HDI + ROPE decision rule is logically
 incoherent but we can fix it. \emph{Psychological Methods}.
 \doi{10.1037/met0000660}
 
+Kruschke, J. K. (2013). Bayesian estimation supersedes the t test.
+\emph{Journal of Experimental Psychology: General, 142}(2), 573-603.
+\doi{10.1037/a0029146}
+
 McGraw, K. O., & Wong, S. P. (1992). A common language effect size statistic.
 \emph{Psychological Bulletin, 111}(2), 361-365. \doi{10.1037/0033-2909.111.2.361}
+
+Vargha, A., & Delaney, H. D. (2000). A critique and improvement of the CL
+common language effect size statistics of McGraw and Wong. \emph{Journal of
+Educational and Behavioral Statistics, 25}(2), 101-132.
+\doi{10.3102/10769986025002101}
 
 Freedman, D. A. (2008). On regression adjustments in experiments with
 several treatments. \emph{The Annals of Applied Statistics, 2}(1), 176-196.
@@ -67,6 +112,13 @@ several treatments. \emph{The Annals of Applied Statistics, 2}(1), 176-196.
 }
 \seealso{
 Other effects and decisions:
-\code{\link[=best_decide]{best_decide()}}
+\code{\link[=best_bayes_factor]{best_bayes_factor()}},
+\code{\link[=best_decide]{best_decide()}},
+\code{\link[=best_decide_metrics]{best_decide_metrics()}},
+\code{\link[=best_estimate]{best_estimate()}},
+\code{\link[=best_quantile_effects]{best_quantile_effects()}},
+\code{\link[=best_rank]{best_rank()}},
+\code{\link[=best_ratio]{best_ratio()}},
+\code{\link[=best_summarise]{best_summarise()}}
 }
 \concept{effects and decisions}

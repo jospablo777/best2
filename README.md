@@ -10,7 +10,7 @@ coverage](https://codecov.io/gh/jospablo777/best2/graph/badge.svg)](https://app.
 <!-- badges: end -->
 
 best2 estimates how much two groups differ, with the Bayesian model of
-Kruschke (2013) fitted by Stan. It is made for A/B tests and
+Kruschke (2013) fitted by Stan. I built it for A/B tests and
 experiments: it takes a data frame, tells you the size of the difference
 in the units of your outcome with its uncertainty, says whether the
 difference is large enough to matter, and draws charts that a reader
@@ -18,6 +18,10 @@ understands without a statistics course.
 
 The model uses a t distribution for each group, so a few extreme values
 do not distort the result, and it gives each group its own spread.
+Around it, best2 carries the checks that make an A/B result trustworthy:
+the metric before the test, the data before the effect, the plan before
+the looks, and the classical tests next to the posterior for anyone who
+wants a second view.
 
 ## Installation
 
@@ -48,9 +52,10 @@ fit <- best_fit(
 fit
 #> minutes: new minus old, adjusted for minutes_before
 #> 
-#>   -0.38  95% interval [-0.49, -0.26]
+#>   -0.38  95% HDI [-0.49, -0.27]
 #> 
-#>   Without covariates: -0.43 [-0.64, -0.20]
+#>   Without covariates: -0.43 [-0.65, -0.22]
+#>   Covariates explain 36% of the outcome variance: the difference has 70% of its unadjusted variance, worth 1.44 times the rows.
 #> 
 #>   new lower with probability >99%
 #>   Inside +/-0.25 (too small to matter): 1%
@@ -67,11 +72,12 @@ next to it.
 ``` r
 best_decide(fit)
 #> ✔ new is lower than old by more than 0.25 (probability 99%).
+#> A single analysis at the planned size. Deciding again as data arrive needs a plan: best_plan() and best_monitor().
 #> 
 #> # A tibble: 1 × 10
 #>   contrast  rule  rope_lower rope_upper p_lower p_inside p_higher decision
 #>   <chr>     <chr>      <dbl>      <dbl>   <dbl>    <dbl>    <dbl> <chr>   
-#> 1 new - old rope       -0.25       0.25   0.986   0.0142        0 better  
+#> 1 new - old rope       -0.25       0.25   0.987   0.0127        0 better  
 #> # ℹ 2 more variables: loss_treatment <dbl>, loss_reference <dbl>
 ```
 
@@ -79,13 +85,46 @@ best_decide(fit)
 autoplot(fit, type = "overview")
 ```
 
-<img src="man/figures/README-overview-1.png" alt="Overview of the effect of the new checkout page"  />
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="man/figures/README-overview-dark.png">
+<img src="man/figures/README-overview-light.png" alt="Overview of the effect of the new checkout page" width="100%">
+</picture>
 
 `best_effects()` gives the percent lift, standardized effect sizes and
 the probability that a random user of one page is faster than a random
 user of the other. `autoplot()` draws eleven charts; `type = "dots"`
 shows the result as 20 equally likely outcomes, which most readers
 estimate more precisely than a density.
+
+## Before, during and after a test
+
+I wrote best2 to cover a test from start to end, with the checks I want
+at each step:
+
+- **Before:** `best_aa()` runs simulated A/A tests on your historical
+  data to see if the metric behaves when nothing changes, and
+  `best_metric()` tries caps and a log scale on a heavy-tailed metric
+  and recommends the least aggressive version that passes. `best_plan()`
+  fixes the ROPE, the size, the looks, the cap and the priors, and
+  reports the error rates of the plan.
+- **During:** `best_check_data()` tests the arm sizes, units that
+  switched arms, triggered units and covariate balance before any effect
+  is read; `best_aggregate()` turns event logs into one row per user.
+  `best_monitor()` applies the plan at each look, with spending
+  boundaries or a Bayes factor rule that allows looks at any time.
+  `best_predictive_success()` says how the test is likely to end.
+- **After:** `best_decide()` for one metric and `best_decide_metrics()`
+  for success metrics and guardrails; `best_check()` and
+  `best_check_stability()` for the fit and for effects that fade;
+  `best_frequentist()` for the classical tests next to the posterior;
+  `best_ratio()` for ratio metrics such as revenue per session;
+  `best_bayes_factor()`, `best_quantile_effects()` and
+  `best_false_positive_risk()` for the questions that come next;
+  `best_check_interference()` and `best_check_overlap()` for users who
+  affect each other and tests that run together.
+- **Across tests:** `best_registry_add()` keeps every result,
+  `best_shrink()` learns what effects to expect, and
+  `best_threshold_sweep()` shows how strict the launch bar should be.
 
 ## Compared with BEST
 
@@ -98,19 +137,26 @@ priors are requested (`best_priors("classic")`), and adds:
 | Sampler | JAGS, a separate installation | Stan, compiled with the package |
 | Time for 89 rows | 24.7 s | 0.3 s |
 | One million rows per group | not practical | about 2 s |
-| Groups | two | two or more, or one against a value |
-| Covariates | none | one slope per group (CUPED for large data) |
-| Decision | HDI and ROPE | ROPE rule with stated costs; HDI rule on request |
-| Checks | posterior predictive plot | `best_check()`: convergence, predictive statistics, influence, prior sensitivity, sample ratio mismatch; shift and PIT charts |
+| Groups | two | two or more, ranked, or one against a value |
+| Outcomes | measured | measured, conversions, skewed positive (lognormal), zeros and positive values (hurdle), ratio metrics |
+| Covariates | none | one slope per group, as CUPED does, also for conversions |
+| Decision | HDI and ROPE | ROPE rule with stated costs, HDI rule on request, Bayes factors, several metrics with guardrails, a warning when the same test is decided again |
+| Checks | posterior predictive plot | `best_check()`: convergence, predictive statistics, influence, prior sensitivity, agreement with classical tests; checks of the data, of the metric and of stability over time; shift and PIT charts |
 | Reporting | none | `best_report()` writes the items of the Bayesian analysis reporting guidelines |
-| Planning | power by simulation | ROPE candidates, plans with interim looks, monitoring with actions, power with looks, shrinkage across tests |
-| Output | lists and base graphics | tibbles, `broom` methods, `ggplot2` charts |
+| Planning | power by simulation | ROPE candidates, plans with interim looks or looks at any time, CUPED, monitoring with actions, power with looks, predictive probability of success, shrinkage across tests |
+| Output | lists and base graphics | tibbles, `broom` methods, `ggplot2` charts, JSON for pipelines, SQL that aggregates in the database, a registry of results |
 
 ## Learn more
 
 - `vignette("best2")` walks through one analysis from question to chart.
-- `vignette("ab-testing")` plans, monitors and decides an A/B test.
+- `vignette("ab-testing")` checks the metric, plans, monitors and
+  decides an A/B test.
+- `vignette("reading-results")` reads a result: what each verdict means,
+  surprising wins, many metrics, interference.
 - `vignette("skewed-outcomes")` covers skewed data, zeros and bounds.
+- `vignette("priors")` says what the default prior believes and when to
+  change it.
+- `vignette("automation")` runs tests from a scheduled job.
 - `vignette("migrating-from-best")` maps `BEST` code to best2.
 - `vignette("model")` writes out the model and its validation.
 - `?best_fit`, `?best_decide` and `?autoplot.best2_fit` document every

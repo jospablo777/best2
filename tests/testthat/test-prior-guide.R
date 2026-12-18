@@ -125,3 +125,22 @@ test_that("a robust prior gives way when the data disagree", {
   expect_equal(check_prior_conflict(fit)$status, "warning")
   expect_lt(stats::median(fit$draws$difference), 0)
 })
+
+test_that("the guide lists beliefs and past tests, and prints them", {
+  skip_on_cran()
+  past <- withr::with_seed(3, data.frame(
+    estimate = stats::rnorm(12, 0, 0.3), std.error = 0.1
+  ))
+  shrunk <- best_shrink(past, estimate, std.error, effects = "nonparametric")
+  beliefs <- prior_normal(0, 0.05)
+  guide <- best_prior_guide(
+    sd = 1, beliefs = beliefs, past = shrunk, n = 50, goal = "plan"
+  )
+  expect_true(all(c("your beliefs", "past experiments") %in% guide$option))
+  mine <- guide[guide$option == "your beliefs", ]
+  expect_match(mine$caution, "more than half the planned data")
+  history <- guide[guide$option == "past experiments", ]
+  expect_match(history$caution, "Few past tests")
+  expect_output(print(guide), "Prior choices for a plan")
+  expect_output(print(guide), "Mind:")
+})

@@ -60,3 +60,101 @@ test_that("the package seed does not depend on the generator in use", {
   ))
   expect_equal(RNGkind()[1], "L'Ecuyer-CMRG")
 })
+
+test_that("simulated covariates have the requested correlation", {
+  data <- data.frame(
+    g = rep(c("reference", "treatment"), each = 5000),
+    y = stats::rnorm(10000)
+  )
+  data <- add_covariates(data, c("z", "w"), 0.7, seed = 1)
+  expect_equal(stats::cor(data$y, data$z), 0.7, tolerance = 0.03)
+  expect_lt(abs(stats::cor(data$y, data$w)), 0.05)
+})
+
+test_that("power with a correlated covariate fits adjusted experiments", {
+  skip_on_cran()
+  power <- suppressMessages(best_power(
+    n = 60, difference = 0.5, sd = 1, rope = 0.1, correlation = 0.8,
+    n_sims = 4
+  ))
+  expect_s3_class(power, "best2_power")
+  expect_error(
+    best_power(n = 60, difference = 0.5, rope = 0.1, correlation = 1.2),
+    class = "best2_error_bad_argument"
+  )
+})
+
+test_that("decision errors count wrong signs and exaggeration", {
+  # Gelman & Carlin (2014): Type S among decisive results, exaggeration as
+  # |estimate| / |true difference| among the right ones.
+  decisions <- c("better", "better", "worse", "undecided", "equivalent")
+  results <- lapply(c(0.4, 0.6, -0.5, 0.1, 0), function(e) list(estimate = e))
+  errors <- decision_errors(decisions, results, 0.2, "higher")
+  expect_equal(errors$type_s, 1 / 3)
+  expect_equal(errors$exaggeration, mean(c(0.4, 0.6)) / 0.2)
+  lower <- decision_errors(decisions, results, -0.2, "lower")
+  expect_equal(lower$type_s, 1 / 3)
+  expect_null(decision_errors(decisions, results, 0, "higher"))
+})
+
+test_that("best_power() reports Type S and Type M errors", {
+  skip_on_cran()
+  power <- suppressMessages(best_power(
+    n = 30, difference = 0.3, sd = 1, rope = 0.05, n_sims = 6
+  ))
+  errors <- attr(power, "errors")
+  expect_named(errors, c("type_s", "exaggeration"))
+  expect_output(print(power), "Type S")
+})
+
+test_that("simulated covariates do not reuse the outcome's random stream", {
+  # Regression: the covariate's noise used the outcome's seed, which made the
+  # covariate a linear function of the outcome and froze the sampler.
+  simulate <- simulator(NULL, 0.5, 1, Inf, 1)
+  data <- simulate(1, 200)
+  data <- add_covariates(data, "z", 0.8, 1 + 1 + 104729)
+  within <- stats::cor(
+    data$y[data$g == "reference"],
+    data$z[data$g == "reference"]
+  )
+  expect_lt(abs(within - 0.8), 0.1)
+})
+
+test_that("a design prior for the difference gives the assurance", {
+  skip_on_cran()
+  # A prior concentrated at 0.5 must reproduce the power at 0.5, since each
+  # simulated test then draws the same true difference and the same noise.
+  fixed <- best_power(
+    n = 60, difference = 0.5, rope = 0.2, n_sims = 6,
+    seed = 3
+  )
+  narrow <- best_power(
+    n = 60, difference = prior_normal(0.5, 1e-6),
+    rope = 0.2, n_sims = 6, seed = 3
+  )
+  expect_equal(narrow$probability, fixed$probability)
+  expect_null(attr(narrow, "errors"))
+  expect_error(
+    best_power(n = 60, difference = prior_gamma(), rope = 0.2, n_sims = 2),
+    class = "best2_error_bad_argument"
+  )
+})
+
+test_that("power runs a plan look by look", {
+  skip_on_cran()
+  plan <- best_plan(y, g,
+    reference = "reference", rope = 0.2, n = 60, sd = 1,
+    looks = best_looks(2), seed = 1
+  )
+  power <- best_power(difference = 0.5, sd = 1, plan = plan, n_sims = 3)
+  expect_s3_class(power, "best2_power")
+  rows <- attr(power, "rows")
+  expect_equal(rows[["planned"]], 60)
+  expect_true(rows[["expected"]] <= 60)
+  expect_output(print(power), "Rows per arm")
+})
+
+test_that("a long power run says how long it will take", {
+  expect_message(inform_power_time(5000, NULL), class = "best2_message_time")
+  expect_silent(inform_power_time(1, NULL))
+})

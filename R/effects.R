@@ -3,17 +3,51 @@
 #' Summarizes the posterior of several measures of the difference between each
 #' treatment and the reference.
 #'
+#' @section Formulas:
+#' Each metric is computed draw by draw and summarized by its median and
+#' credible interval. With centers \eqn{\mu_r, \mu_t}{mu_r, mu_t}, scales
+#' \eqn{\sigma_r, \sigma_t}{sigma_r, sigma_t}, shared normality
+#' \eqn{\nu}{nu} and \eqn{\Delta = \mu_t - \mu_r}{Delta = mu_t - mu_r}:
+#' \deqn{\mathrm{lift} = 100\,\Delta/\mu_r, \qquad d_{\mathrm{scale}} =
+#'   \Delta \Big/ \sqrt{(\sigma_r^2 + \sigma_t^2)/2}, \qquad d_{\mathrm{sd}}
+#'   = d_{\mathrm{scale}} \sqrt{(\nu - 2)/\nu},}{lift = 100 Delta / mu_r,
+#'   d_scale = Delta / sqrt((sigma_r^2 + sigma_t^2) / 2),
+#'   d_sd = d_scale sqrt((nu - 2) / nu),}
+#' since a t distribution with scale \eqn{\sigma}{sigma} has SD
+#' \eqn{\sigma\sqrt{\nu/(\nu - 2)}}{sigma sqrt(nu / (nu - 2))} for
+#' \eqn{\nu > 2}{nu > 2} (Kruschke, 2013, p. 579, for
+#' \eqn{d_{\mathrm{scale}}}{d_scale}).
+#' The ratio of scales is \eqn{\sigma_t/\sigma_r}{sigma_t / sigma_r}. With
+#' \eqn{F} and \eqn{f} the distribution and density functions of each arm,
+#' \deqn{\mathrm{superiority} = P(Y_t > Y_r) = \int F_r(y)\, f_t(y)\, dy,
+#'   \qquad \mathrm{overlap} = \int \min(f_r(y), f_t(y))\, dy,}{superiority
+#'   = P(Y_t > Y_r) = integral of F_r(y) f_t(y) dy,
+#'   overlap = integral of min(f_r(y), f_t(y)) dy,}
+#' computed on a grid of quantiles of the treatment arm (McGraw & Wong,
+#' 1992). For conversion rates \eqn{p} (treatment) and \eqn{q} (reference),
+#' superiority is \eqn{p(1 - q) + (pq + (1 - p)(1 - q))/2}, ties counted
+#' half (Vargha & Delaney, 2000), overlap is \eqn{\min(p, q) + \min(1 - p,
+#' 1 - q)}{min(p, q) + min(1 - p, 1 - q)} and the odds ratio is
+#' \eqn{[p/(1 - p)] / [q/(1 - q)]}{(p / (1 - p)) / (q / (1 - q))}. For the
+#' lognormal family, with log centers \eqn{m} and log scales \eqn{s},
+#' superiority is \eqn{\Phi\left((m_t - m_r)/\sqrt{s_t^2 +
+#' s_r^2}\right)}{Phi((m_t - m_r) / sqrt(s_t^2 + s_r^2))}.
+#'
 #' @param fit An object returned by [best_fit()].
 #' @param mass Probability covered by the interval.
-#' @param interval `"eti"` for equal-tailed intervals or `"hdi"` for highest
-#'   density intervals. Equal-tailed limits keep their meaning when a metric is
-#'   transformed, and HDI limits do not (Etz et al., 2024).
+#' @param interval `"hdi"` for highest density intervals or `"eti"` for
+#'   equal-tailed intervals. The default comes from
+#'   `getOption("best2.interval")`, which is `"hdi"` unless set. Equal-tailed
+#'   limits keep their meaning when a metric is transformed, and HDI limits
+#'   do not (Etz et al., 2024).
 #' @param metrics Metrics to report, or `NULL` for all that apply.
 #' @returns A tibble with one row per contrast and metric:
 #'
 #' * `difference`: treatment minus reference, in outcome units.
 #' * `lift_pct`: difference as a percentage of the reference center. `NA` when
-#'   more than 1% of the draws have a reference center of zero or less.
+#'   more than 1% of the draws have a reference center of zero or less. A
+#'   message says when the center is below 5% of the spread of the outcome,
+#'   where a small change in the center moves the lift by many points.
 #' * `d_scale`: difference divided by the root mean square of the two t scales
 #'   (Kruschke, 2013, p. 579). The `BEST` package called this effect size.
 #' * `d_sd`: difference divided by the root mean square of the two standard
@@ -36,8 +70,17 @@
 #' incoherent but we can fix it. *Psychological Methods*.
 #' \doi{10.1037/met0000660}
 #'
+#' Kruschke, J. K. (2013). Bayesian estimation supersedes the t test.
+#' *Journal of Experimental Psychology: General, 142*(2), 573-603.
+#' \doi{10.1037/a0029146}
+#'
 #' McGraw, K. O., & Wong, S. P. (1992). A common language effect size statistic.
 #' *Psychological Bulletin, 111*(2), 361-365. \doi{10.1037/0033-2909.111.2.361}
+#'
+#' Vargha, A., & Delaney, H. D. (2000). A critique and improvement of the CL
+#' common language effect size statistics of McGraw and Wong. *Journal of
+#' Educational and Behavioral Statistics, 25*(2), 101-132.
+#' \doi{10.3102/10769986025002101}
 #'
 #' Freedman, D. A. (2008). On regression adjustments in experiments with
 #' several treatments. *The Annals of Applied Statistics, 2*(1), 176-196.
@@ -50,11 +93,11 @@
 #' best_effects(fit)
 #' best_effects(fit, metrics = c("difference", "superiority"))
 #' }
-best_effects <- function(fit, mass = 0.95, interval = c("eti", "hdi"),
+best_effects <- function(fit, mass = 0.95, interval = interval_type(),
                          metrics = NULL) {
   check_fit(fit)
   check_mass(mass)
-  interval <- rlang::arg_match(interval)
+  interval <- rlang::arg_match(interval, c("hdi", "eti"))
   one_group <- nrow(fit$arms) == 1
   available <- intersect(metrics_for(fit), names(metric_table)[vapply(
     metric_table, function(m) !one_group || m$one_group, logical(1)
@@ -72,9 +115,14 @@ best_effects <- function(fit, mass = 0.95, interval = c("eti", "hdi"),
   }
   if (interval == "hdi" && any(metrics != "difference")) {
     best2_inform(
-      "HDI limits of transformed metrics depend on their scale; equal-tailed
-       limits don't (Etz et al., 2024).",
-      class = "best2_message_hdi_scale"
+      c(
+        "HDI limits of transformed metrics depend on their scale; equal-tailed
+         limits don't (Etz et al., 2024).",
+        "i" = "Use {.code interval = \"eti\"} for ratios and percentages."
+      ),
+      class = "best2_message_hdi_scale",
+      .frequency = "once",
+      .frequency_id = "best2_hdi_scale"
     )
   }
   labels <- contrast_labels(fit)

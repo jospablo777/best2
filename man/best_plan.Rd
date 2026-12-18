@@ -16,11 +16,14 @@ best_plan(
   threshold = defaults$decision_threshold,
   baseline = NULL,
   sd = NULL,
+  covariates = NULL,
+  correlation = NULL,
   allocation = NULL,
   guardrails = NULL,
   priors = best_priors(),
   sampler = best_sampler(),
-  seed = 1
+  seed = 1,
+  cap = NULL
 )
 }
 \arguments{
@@ -51,6 +54,18 @@ operating characteristics.}
 
 \item{sd}{Outcome SD, when \code{baseline} is not available.}
 
+\item{covariates}{Names of columns measured before assignment, such as the
+outcome in the weeks before the test, to adjust every look for, as in
+\code{\link[=best_fit]{best_fit()}} (CUPED). They are fixed in the plan, since covariates chosen
+after seeing the data can bias the result.}
+
+\item{correlation}{Expected correlation between the outcome and the
+covariates, from 0 up to 1, for example the correlation between two
+past weeks of the outcome for the same users. Adjustment shrinks the SD
+of the outcome by \code{sqrt(1 - correlation^2)} (Deng et al., 2013), and
+the operating characteristics use that SD. \code{NULL} (default) counts no
+gain.}
+
 \item{allocation}{Planned share of each arm, for the sample ratio check.}
 
 \item{guardrails}{Metrics that must not get worse, from
@@ -59,6 +74,14 @@ operating characteristics.}
 \item{priors, sampler}{As in \code{\link[=best_fit]{best_fit()}}.}
 
 \item{seed}{Seed for every fit of the plan.}
+
+\item{cap}{Limits fixed before the test that every value of the outcome
+is capped at in each look: one number (the upper limit), two numbers
+(lower and upper, \code{NA} for none), or the result of \code{\link[=best_metric]{best_metric()}},
+whose recommended version is used. \code{baseline} is capped the same way.
+Fixed in the plan, the cap can't be chosen after seeing the result,
+which raised false positives to 43\% when done arm by arm
+(André, 2022).}
 }
 \value{
 An object of class \code{best2_plan}.
@@ -88,6 +111,34 @@ with probability above the rule (two one-sided rules);
 \item undecided: the last look decided nothing.
 }
 }
+\section{Formulas}{
+
+With outcome SD \eqn{\sigma}{sigma}, correlation \eqn{\rho}{rho} with the
+covariates (0 without them) and \eqn{n_k} rows per arm at look \eqn{k},
+the plan uses
+\deqn{\sigma_{\mathrm{adj}} = \sigma\sqrt{1 - \rho^2}, \qquad SE_k =
+  \sigma_{\mathrm{adj}}\sqrt{2/n_k}}{sigma_adj = sigma sqrt(1 - rho^2),
+  SE_k = sigma_adj sqrt(2 / n_k)}
+(Deng et al., 2013, sec. 3.2). For a true difference \eqn{\Delta}{Delta}
+each simulated experiment draws the estimates at the looks as running
+means of independent increments, so they are correlated as in one
+experiment:
+\deqn{\hat\Delta_k = \Delta + \sigma_{\mathrm{adj}}\sqrt{2}\,
+  \frac{S_k}{n_k}, \qquad S_k - S_{k-1} \sim N(0, n_k - n_{k-1}).}{
+  estimate_k = Delta + sigma_adj sqrt(2) S_k / n_k,  S_k - S_(k-1) ~
+  N(0, n_k - n_(k-1)).}
+With the ROPE \eqn{[L, U]} the probabilities at each look are those of a
+normal posterior under a flat prior,
+\deqn{P(\Delta > U \mid y) = \Phi\!\left(\frac{\hat\Delta_k - U}{SE_k}
+  \right), \qquad P(\Delta < L \mid y) = \Phi\!\left(\frac{L -
+  \hat\Delta_k}{SE_k}\right),}{P(Delta > U | y) = Phi((estimate_k - U) /
+  SE_k),  P(Delta < L | y) = Phi((L - estimate_k) / SE_k),}
+and the actions above compare them with the threshold of the look. The
+operating characteristics are the shares of 20,000 experiments ending in
+each action, and the expected rows per arm is the mean of \eqn{n_k} at
+the look where each stopped.
+}
+
 \examples{
 plan <- best_plan(
   minutes, arm,
@@ -96,13 +147,24 @@ plan <- best_plan(
 )
 plan
 }
+\references{
+Deng, A., Xu, Y., Kohavi, R., & Walker, T. (2013). Improving the
+sensitivity of online controlled experiments by utilizing pre-experiment
+data. In \emph{Proceedings of the Sixth ACM International Conference on Web
+Search and Data Mining} (pp. 123-132). \doi{10.1145/2433396.2433413}
+}
 \seealso{
 Other planning:
+\code{\link[=best_design]{best_design()}},
+\code{\link[=best_false_positive_risk]{best_false_positive_risk()}},
 \code{\link[=best_guardrail]{best_guardrail()}},
 \code{\link[=best_looks]{best_looks()}},
 \code{\link[=best_monitor]{best_monitor()}},
 \code{\link[=best_power]{best_power()}},
+\code{\link[=best_predictive_success]{best_predictive_success()}},
+\code{\link[=best_registry_add]{best_registry_add()}},
 \code{\link[=best_rope]{best_rope()}},
-\code{\link[=best_shrink]{best_shrink()}}
+\code{\link[=best_shrink]{best_shrink()}},
+\code{\link[=best_threshold_sweep]{best_threshold_sweep()}}
 }
 \concept{planning}

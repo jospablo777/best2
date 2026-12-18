@@ -19,11 +19,46 @@
 #' * `"linear"` spends in proportion to the sample.
 #' * `"constant"` is Pocock's original design: the same rule at every look.
 #'   The looks must be equally spaced and happen as planned.
+#' * `"bayes_factor"` ships when the Bayes factor of an effect beyond the
+#'   ROPE limit on the better side, against an effect exactly at that limit,
+#'   passes `1 / alpha` (`2 / alpha` for two-sided plans, `alpha / 2` on
+#'   each side), and stops for harm on the same rule on the worse side.
+#'   With the effect on the limit, the Bayes factor is a nonnegative
+#'   martingale, so by Ville's inequality a false ship has probability below
+#'   the level however often and whenever the data are checked: looks need
+#'   no schedule, and more can be added (Schultzberg & `r "Fr\u00e5nberg"`,
+#'   2026, sec. 3.2.1). In their simulations against no effect, with a
+#'   check after every pair of rows, Bayes factor stopping gave 3.9% false
+#'   positives at `alpha` = 0.05 (table 2). `prior` is the half-normal
+#'   distribution of the excess beyond the limit under the alternative,
+#'   fixed before the data; by default its SD is twice the upper ROPE
+#'   limit. Practical equivalence is judged at the last look only.
 #'
 #' The rule at each look is returned as a z boundary and as the posterior
 #' probability a decision must exceed, `threshold` = Phi(z). With a flat prior
 #' the posterior probability that the effect is above a value is Phi of the z
 #' statistic, so the two rules coincide.
+#'
+#' @section Formulas:
+#' With \eqn{t \in (0, 1]}{t in (0, 1]} the fraction of the planned sample
+#' and \eqn{\alpha}{alpha} the rate per side, the cumulative error spent is
+#' \deqn{\alpha^*(t) = 2 - 2\Phi\!\left(z_{1-\alpha/2}/\sqrt{t}\right),
+#'   \quad \alpha^*(t) = \alpha \log\{1 + (e - 1)t\}, \quad \alpha^*(t) =
+#'   \alpha t}{alpha*(t) = 2 - 2 Phi(z_(1 - alpha/2) / sqrt(t)),
+#'   alpha*(t) = alpha log(1 + (e - 1) t),  alpha*(t) = alpha t}
+#' for `"obrien-fleming"`, `"pocock"` and `"linear"` (Lan & DeMets, 1983,
+#' sec. 3, p. 661). Under no effect the z statistics at the looks behave as
+#' \eqn{Z_k = B(t_k)/\sqrt{t_k}}{Z_k = B(t_k) / sqrt(t_k)}, with \eqn{B} a
+#' standard Brownian motion. The boundary \eqn{z_k} solves
+#' \deqn{P(Z_1 < z_1, \ldots, Z_{k-1} < z_{k-1}, Z_k \ge z_k) =
+#'   \alpha^*(t_k) - \alpha^*(t_{k-1}),}{P(Z_1 < z_1, ..., Z_(k-1) <
+#'   z_(k-1), Z_k >= z_k) = alpha*(t_k) - alpha*(t_(k-1)),}
+#' computed by numerical integration over the earlier looks (Lan & DeMets,
+#' 1983, sec. 2). `"constant"` uses one \eqn{z} at every look, chosen so the
+#' total is \eqn{\alpha}{alpha} (Pocock, 1977). The posterior rule is
+#' `threshold` \eqn{= \Phi(z_k)}{= Phi(z_k)}: with a flat prior and a normal
+#' likelihood, \eqn{P(\Delta > 0 \mid y) = \Phi(\hat\Delta / SE)}{P(Delta >
+#' 0 | y) = Phi(estimate / SE)}.
 #'
 #' @param n_looks Number of looks, the last one at the full sample.
 #' @param timing Fractions of the full sample at each look, increasing and
@@ -34,9 +69,14 @@
 #' @param sided `"two"` stops for a difference in either direction, with
 #'   `alpha / 2` on each side; `"one"` stops only in the direction of
 #'   `better`, with all of `alpha` on that side.
+#' @param prior For `type = "bayes_factor"`, the distribution of effects
+#'   under the alternative, a normal prior from [prior_normal()] centred at
+#'   0, in outcome units. `NULL` lets [best_plan()] set it from the ROPE.
 #' @returns A tibble of class `best2_looks` with one row per look: `look`,
 #'   `fraction`, `z`, `threshold`, `alpha_spent` (cumulative, per side) and
-#'   `alpha_look` (spent at that look, per side).
+#'   `alpha_look` (spent at that look, per side). For `"bayes_factor"`,
+#'   `z` and the spent columns are `NA` and `bayes_factor` holds the
+#'   Bayes factor a stop needs.
 #' @references
 #' Lan, K. K. G., & DeMets, D. L. (1983). Discrete sequential boundaries for
 #' clinical trials. *Biometrika, 70*(3), 659-663.
@@ -45,23 +85,34 @@
 #' Pocock, S. J. (1977). Group sequential methods in the design and analysis
 #' of clinical trials. *Biometrika, 64*(2), 191-199.
 #' \doi{10.1093/biomet/64.2.191}
+#'
+#' Schultzberg, M., & `r "Fr\u00e5nberg"`, M. (2026). Bayesian inference
+#' procedures for A/B testing: An overview. *arXiv*.
+#' \doi{10.48550/arXiv.2608.12949}
 #' @family planning
 #' @export
 #' @examples
 #' best_looks(5)
 #' best_looks(timing = c(0.25, 0.5, 1), type = "pocock", sided = "one")
+#'
+#' # Check as often as you like: a Bayes factor rule
+#' best_looks(10, type = "bayes_factor", prior = prior_normal(0, 0.5))
 best_looks <- function(n_looks = 5,
                        timing = NULL,
                        type = c(
                          "obrien-fleming", "pocock", "linear",
-                         "constant"
+                         "constant", "bayes_factor"
                        ),
                        alpha = 0.05,
-                       sided = c("two", "one")) {
+                       sided = c("two", "one"),
+                       prior = NULL) {
   type <- rlang::arg_match(type)
   sided <- rlang::arg_match(sided)
   check_mass(1 - alpha, "1 - alpha")
   timing <- check_timing(n_looks, timing)
+  if (type == "bayes_factor") {
+    return(bayes_factor_looks(timing, alpha, sided, prior))
+  }
   if (type == "constant" && !is.null(attr(timing, "given"))) {
     spacing <- diff(c(0, timing))
     if (max(spacing) - min(spacing) > 1e-8) {
@@ -106,6 +157,26 @@ print.best2_looks <- function(x, ...) {
     nrow(x), " looks, ", name, ", ", sided, "-sided, alpha ",
     format(attr(x, "alpha"))
   )), "\n\n", sep = "")
+  if (identical(type, "bayes_factor")) {
+    prior <- attr(x, "prior")
+    cat(
+      "  Ship when the Bayes factor of an effect beyond the ROPE limit ",
+      "against one at the limit passes ", format(x$bayes_factor[1]),
+      ", at any of the ", nrow(x), " looks or more.\n",
+      "  Excess beyond the limit under the alternative: half of ",
+      if (is.null(prior)) {
+        "set by best_plan() from the ROPE"
+      } else {
+        format(prior)
+      }, ".\n",
+      sep = ""
+    )
+    cat(ui_muted(paste(
+      "\nFalse positives stay below alpha however often the data are",
+      "checked (Ville's inequality).\n"
+    )))
+    return(invisible(x))
+  }
   shown <- data.frame(
     look = x$look,
     fraction = format(round(x$fraction, 3)),
@@ -127,8 +198,46 @@ looks_name <- function(type) {
     `obrien-fleming` = "O'Brien-Fleming spending",
     pocock = "Pocock spending",
     linear = "linear spending",
-    constant = "Pocock's constant boundary"
+    constant = "Pocock's constant boundary",
+    bayes_factor = "Bayes factor"
   )
+}
+
+bayes_factor_looks <- function(timing, alpha, sided, prior,
+                               call = rlang::caller_env()) {
+  if (!is.null(prior)) {
+    check_bf_prior(prior, call = call)
+  }
+  side_alpha <- if (sided == "two") alpha / 2 else alpha
+  out <- tibble::tibble(
+    look = seq_along(timing),
+    fraction = as.numeric(timing),
+    z = NA_real_,
+    threshold = defaults$decision_threshold,
+    alpha_spent = NA_real_,
+    alpha_look = NA_real_,
+    bayes_factor = 1 / side_alpha
+  )
+  structure(out,
+    type = "bayes_factor", alpha = alpha, sided = sided, prior = prior,
+    class = c("best2_looks", class(out))
+  )
+}
+
+check_bf_prior <- function(prior, call = rlang::caller_env()) {
+  ok <- inherits(prior, "best2_prior") && identical(prior$dist, "normal") &&
+    isTRUE(prior$mean == 0) && isTRUE(prior$sd > 0)
+  if (!ok) {
+    best2_abort(
+      c(
+        "{.arg prior} must be a normal prior centred at 0.",
+        "i" = "For example {.code prior_normal(0, 0.5)}, with an SD near the
+               effects you hope to find?"
+      ),
+      class = "best2_error_bad_argument",
+      call = call
+    )
+  }
 }
 
 format_threshold <- function(p) {

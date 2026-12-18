@@ -49,6 +49,27 @@ guidelines of Kruschke (2021) ask. It needs the data. With \code{future.apply}
 installed, the fits run in parallel under the user's \code{future::plan()}.
 }
 }
+\section{Formulas}{
+
+Power-scaling the prior by \eqn{\alpha}{alpha} gives the posterior
+\eqn{p_\alpha(\theta \mid y) \propto p(\theta)^\alpha\, p(y \mid
+\theta)}{p_alpha(theta | y) proportional to p(theta)^alpha p(y |
+theta)}, and likewise for the likelihood (Kallioinen et al., 2024, sec.
+2.1). Pareto-smoothed importance weights \eqn{p(\theta)^{\alpha -
+1}}{p(theta)^(alpha - 1)} on the existing draws (sec. 2.3) give the
+weighted ECDF
+\eqn{\hat P_\alpha}{P_alpha} of each quantity, and the sensitivity is
+\deqn{D_{\mathrm{CJS}} = \frac{\mathrm{CJS_{dist}}(\hat P_1, \hat
+  P_{1/(1+\delta)}) + \mathrm{CJS_{dist}}(\hat P_1, \hat
+  P_{1+\delta})}{2 \log_2(1 + \delta)},}{D_CJS = (CJS_dist(P_1,
+  P_(1/(1 + delta))) + CJS_dist(P_1, P_(1 + delta))) / (2 log2(1 +
+  delta)),}
+the derivative of the cumulative Jensen-Shannon distance with respect to
+\eqn{\log_2 \alpha}{log2(alpha)} at \eqn{\alpha = 1}{alpha = 1}, with
+\eqn{\delta = 0.01}{delta = 0.01} (Kallioinen et al., 2024, sec. 2.4,
+p. 7). They suggest 0.05 as the threshold (sec. 2.4.4, p. 7).
+}
+
 \examples{
 \donttest{
 fit <- best_fit(smart_drug, iq, group, rope = 2, seed = 1)
@@ -70,8 +91,16 @@ Human Behaviour, 5}, 1282-1291. \doi{10.1038/s41562-021-01177-7}
 }
 \seealso{
 Other checks:
+\code{\link[=best_aa]{best_aa()}},
+\code{\link[=best_aggregate]{best_aggregate()}},
 \code{\link[=best_assumptions]{best_assumptions()}},
 \code{\link[=best_check]{best_check()}},
+\code{\link[=best_check_data]{best_check_data()}},
+\code{\link[=best_check_interference]{best_check_interference()}},
+\code{\link[=best_check_overlap]{best_check_overlap()}},
+\code{\link[=best_check_stability]{best_check_stability()}},
+\code{\link[=best_frequentist]{best_frequentist()}},
+\code{\link[=best_metric]{best_metric()}},
 \code{\link[=best_report]{best_report()}}
 }
 \concept{checks}

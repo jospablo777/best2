@@ -2,7 +2,7 @@ test_that("a fit lists its assumptions with a status each", {
   fit <- local_example_fit()
   a <- best_assumptions(fit)
   expect_s3_class(a, "best2_assumptions")
-  expect_named(a, c("assumption", "status", "detail", "source"))
+  expect_named(a, c("assumption", "status", "detail", "fix", "see", "source"))
   expect_true(all(a$status %in% c("ok", "warning", "confirm")))
   expect_true(any(grepl("independent", a$assumption)))
   expect_equal(a$status[grepl("converged", a$assumption)], "ok")
@@ -61,4 +61,225 @@ test_that("the information fraction follows the harmonic mean of the arms", {
   expect_error(information_fraction(c(b = 10), plan),
     class = "best2_error_group_levels"
   )
+})
+
+test_that("assumption rows carry a fix and a pointer", {
+  rows <- best2:::new_assumptions(list(
+    best2:::assumption_row("A", "ok", "fine"),
+    best2:::assumption_row("B", "warning", "bad", fix = "do this", see = "that")
+  ))
+  expect_named(
+    rows,
+    c("assumption", "status", "detail", "fix", "see", "source")
+  )
+  out <- paste(capture.output(print(rows)), collapse = "\n")
+  expect_match(out, "1 hold, 1 needs attention, 0 for you to confirm")
+  expect_match(out, "What to do: do this")
+  expect_match(out, "See: that")
+  # The warning is listed before what holds.
+  expect_lt(regexpr("B", out), regexpr("A\n", out))
+})
+
+test_that("shrinkage checks flag effects that grow with the standard error", {
+  withr::local_seed(3)
+  se <- stats::runif(80, 0.05, 0.5)
+  true <- 2 * se
+  data <- data.frame(lift = true + stats::rnorm(80, 0, se), se = se)
+  shrunk <- best_shrink(data, lift, se, effects = "nonparametric")
+  checks <- best_assumptions(shrunk)
+  row <- checks[grepl("standard errors", checks$assumption), ]
+  expect_equal(row$status, "warning")
+  expect_match(row$fix, "separately")
+})
+
+test_that("shrinkage checks describe how much true effects vary", {
+  withr::local_seed(4)
+  data <- data.frame(lift = stats::rnorm(60, 0, 0.1), se = 0.1)
+  shrunk <- best_shrink(data, lift, se, effects = "nonparametric")
+  checks <- best_assumptions(shrunk)
+  row <- checks[grepl("spread of true effects", checks$assumption), ]
+  expect_match(row$detail, "hardly be told apart")
+})
+
+test_that("the normal shape check flags skewed effects", {
+  withr::local_seed(5)
+  true <- stats::rexp(200, 2)
+  shrink <- structure(list(
+    experiments = tibble::tibble(
+      estimate = true + stats::rnorm(200, 0, 0.05), std.error = 0.05
+    ),
+    distribution = tibble::tibble(median = c(0.5, 0.5, Inf)),
+    effects = "normal"
+  ), class = "best2_shrink")
+  row <- best2:::shrink_shape_row(shrink)
+  expect_equal(row$status, "warning")
+  expect_null(best2:::shrink_shape_row(
+    structure(list(effects = "t"), class = "best2_shrink")
+  ))
+})
+
+test_that("decisions, power results and priors list their assumptions", {
+  fit <- local_example_fit()
+  decision <- best_decide(fit, rope = 1)
+  expect_s3_class(best_assumptions(decision), "best2_assumptions")
+  power <- structure(
+    tibble::tibble(
+      decision = "better", probability = 0.5, lower = 0.3, upper = 0.7
+    ),
+    n_sims = 20, class = c("best2_power", "tbl_df", "tbl", "data.frame")
+  )
+  checks <- best_assumptions(power)
+  expect_equal(
+    checks$status[grepl("enough simulations", checks$assumption)],
+    "warning"
+  )
+  plain <- best_assumptions(best_priors())
+  expect_false(any(grepl("contradicts", plain$assumption)))
+  informed <- best_assumptions(best_priors(effect = prior_normal(0.1, 0.05)))
+  expect_equal(
+    informed$status[grepl("contradicts", informed$assumption)],
+    "warning"
+  )
+  mixed <- best_assumptions(best_priors(
+    effect = prior_mixture(prior_normal(0.1, 0.05), weight = 0.8)
+  ))
+  expect_equal(mixed$status[grepl("contradicts", mixed$assumption)], "ok")
+})
+
+test_that("every kind of fit lists its assumptions", {
+  skip_on_cran()
+  for (kind in c(
+    "binomial", "lognormal", "hurdle", "one_group", "covariates",
+    "classic"
+  )) {
+    a <- best_assumptions(local_kind_fit(kind))
+    expect_s3_class(a, "best2_assumptions")
+    expect_true(all(a$status %in% c("ok", "warning", "confirm")), label = kind)
+    expect_true(any(grepl("independent|counts once", a$assumption)),
+      label = kind
+    )
+    expect_output(print(a), "hold")
+  }
+})
+
+test_that("covariate fits ask to confirm covariates measured before", {
+  skip_on_cran()
+  a <- best_assumptions(local_kind_fit("covariates"))
+  expect_true(any(grepl("before assignment", a$assumption)))
+})
+
+corpus <- function(n = 120, seed = 1, shift = 0) {
+  withr::with_seed(seed, {
+    se <- stats::runif(n, 0.05, 0.2)
+    data.frame(
+      estimate = stats::rnorm(n, 0.02 + shift, 0.1) + stats::rnorm(n, 0, se),
+      std.error = se
+    )
+  })
+}
+
+shrink_of <- function(data) {
+  best_shrink(data, estimate, std.error, effects = "nonparametric")
+}
+
+test_that("the ML normal fit recovers the spread of true effects", {
+  data <- corpus(4000)
+  fit <- normal_ml(data$estimate, data$std.error)
+  expect_equal(fit$m, 0.02, tolerance = 0.2)
+  expect_equal(sqrt(fit$v), 0.1, tolerance = 0.1)
+})
+
+test_that("a clean corpus passes the data checks", {
+  data <- corpus()
+  checks <- best_assumptions(shrink_of(data),
+    shipped = rep(c(TRUE, FALSE), 60),
+    time = seq_len(120),
+    program = rep(c("a", "b"), each = 60),
+    metric = rep("revenue", 120)
+  )
+  rows <- c(
+    "The corpus was not filtered on significance.",
+    "The corpus holds experiments that did not ship.",
+    "One distribution of effects fits every program.",
+    "Effects have not drifted over time.",
+    "Every estimate is on one metric."
+  )
+  expect_true(all(checks$status[checks$assumption %in% rows] == "ok"))
+})
+
+test_that("each failure of the corpus is caught", {
+  data <- corpus(400)
+  significant <- data[abs(data$estimate / data$std.error) > 1.96, ]
+  checks <- best_assumptions(shrink_of(significant))
+  selection <- "The corpus was not filtered on significance."
+  expect_equal(checks$status[checks$assumption == selection], "warning")
+  base <- corpus(60)
+  other <- corpus(60, seed = 2, shift = 0.5)
+  both <- rbind(base, other)
+  fitted <- shrink_of(both)
+  checks <- best_assumptions(fitted,
+    shipped = rep(TRUE, 120),
+    time = seq_len(120),
+    program = rep(c("a", "b"), each = 60),
+    metric = rep(c("revenue", "clicks"), 60)
+  )
+  status_of <- function(text) checks$status[checks$assumption == text]
+  expect_equal(
+    status_of("The corpus holds experiments that did not ship."),
+    "warning"
+  )
+  expect_equal(
+    status_of("One distribution of effects fits every program."),
+    "warning"
+  )
+  expect_equal(status_of("Effects have not drifted over time."), "warning")
+  expect_equal(status_of("Every estimate is on one metric."), "warning")
+  expect_error(
+    best_assumptions(fitted, shipped = TRUE),
+    class = "best2_error_bad_argument"
+  )
+})
+
+test_that("small corpora are flagged", {
+  checks <- best_assumptions(shrink_of(corpus(30)))
+  size <- "The corpus is large enough for a calibrated prior."
+  expect_equal(checks$status[checks$assumption == size], "warning")
+})
+
+test_that("a fit with planned shares reports the sample ratio", {
+  skip_on_cran()
+  fit <- suppressMessages(best_fit(checkout, minutes, arm,
+    rope = 0.25, allocation = c(0.5, 0.5), seed = 1
+  ))
+  checks <- best_assumptions(fit)
+  random <- "Units were assigned to the arms at random, in the planned shares."
+  row <- checks[checks$assumption == random, ]
+  expect_equal(row$status, "ok")
+  expect_match(row$detail, "p = 1")
+})
+
+test_that("several guardrails in a plan are flagged", {
+  plan <- best_plan(minutes, arm,
+    reference = "old", rope = 0.25, n = 800, sd = 1,
+    guardrails = list(
+      best_guardrail(errors, harm = 0.1),
+      best_guardrail(crashes, harm = 0.05)
+    )
+  )
+  checks <- best_assumptions(plan)
+  several <- "Several guardrails are checked at every look."
+  expect_true(several %in% checks$assumption)
+})
+
+test_that("a t fit of few experiments says the tails rest on the prior", {
+  skip_on_cran()
+  past <- withr::with_seed(9, data.frame(
+    lift = stats::rnorm(12, 0, 0.2), se = 0.1
+  ))
+  shrunk <- suppressWarnings(best_shrink(past, lift, se, effects = "t"))
+  checks <- best_assumptions(shrunk)
+  enough <- "There are enough experiments to fit the tails."
+  tails <- checks[checks$assumption == enough, ]
+  expect_equal(tails$status, "warning")
+  expect_true(any(checks$assumption == "The sampler converged."))
 })

@@ -9,7 +9,8 @@ best_report(
   decision = NULL,
   sensitivity = NULL,
   check = NULL,
-  mass = 0.95
+  mass = 0.95,
+  plan = NULL
 )
 }
 \arguments{
@@ -22,6 +23,12 @@ best_report(
 \item{check}{The result of \code{\link[=best_check]{best_check()}} for \code{fit}, or \code{NULL}.}
 
 \item{mass}{Probability mass of the reported intervals.}
+
+\item{plan}{The plan from \code{\link[=best_plan]{best_plan()}} the test followed, or \code{NULL}.
+With it, the report says when the plan was fixed (its time and hash),
+what it set in advance, whether the data reached the planned size, and
+the error rates of the plan from its simulations: the facts a reader
+needs to see that the analysis was not chosen after the data.}
 }
 \value{
 A character vector of class \code{best2_report}, one named element per
@@ -59,8 +66,16 @@ Editors on statistical inference through estimation. \emph{Physical Therapy,
 }
 \seealso{
 Other checks:
+\code{\link[=best_aa]{best_aa()}},
+\code{\link[=best_aggregate]{best_aggregate()}},
 \code{\link[=best_assumptions]{best_assumptions()}},
 \code{\link[=best_check]{best_check()}},
+\code{\link[=best_check_data]{best_check_data()}},
+\code{\link[=best_check_interference]{best_check_interference()}},
+\code{\link[=best_check_overlap]{best_check_overlap()}},
+\code{\link[=best_check_stability]{best_check_stability()}},
+\code{\link[=best_frequentist]{best_frequentist()}},
+\code{\link[=best_metric]{best_metric()}},
 \code{\link[=best_sensitivity]{best_sensitivity()}}
 }
 \concept{checks}

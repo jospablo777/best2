@@ -3,7 +3,10 @@
 #' Lists what a result takes for granted, checks each assumption the data or
 #' the object can speak to, and marks the rest for you to confirm. Each row
 #' has a status: `"ok"`, `"warning"` (the check found a problem) or
-#' `"confirm"` (only you can know, such as how units were assigned).
+#' `"confirm"` (only you can know, such as how units were assigned). A
+#' warning says what to do about it (`fix`) and where to look (`see`): the
+#' chart, check or vignette that shows the problem. The print starts with a
+#' count of each status and lists the warnings first.
 #'
 #' * For a fit from [best_fit()]: independent rows, random assignment, a
 #'   measured (not ordinal) outcome without large point masses, symmetric
@@ -20,14 +23,40 @@
 #'   shares, drift of the estimate) and the assumptions of its fit. Run it on
 #'   the plan for the assumptions of the design.
 #' * For a result of [best_shrink()]: independent estimates on one scale,
-#'   normal with known standard errors, not shrunk already, and enough
-#'   experiments to fit the tails.
+#'   normal with known standard errors, not shrunk already, experiments that
+#'   belong together, true effects that do not depend on the standard errors
+#'   (Koenker & Gu, 2026, sec. 6.2), how much the true effects vary, a
+#'   normal-looking ensemble when `effects = "normal"`, and enough
+#'   experiments for the chosen distribution.
+#' * For a decision from [best_decide()]: a ROPE and costs fixed before the
+#'   data, plus the assumptions of its fit.
+#' * For a power result from [best_power()]: the guesses it rests on (the
+#'   true difference, the spread and the arm sizes) and its Monte Carlo
+#'   error.
+#' * For priors from [best_priors()]: priors chosen before seeing the
+#'   outcome, a scale taken from data that do not include the test, and past
+#'   experiments like the new one when the prior comes from them.
 #'
-#' @param x A fit, plan, status or shrinkage result.
-#' @param ... Not used.
+#' @param x A fit, plan, status, shrinkage result, decision, power result or
+#'   set of priors.
+#' @param ... For a [best_shrink()] result, optional vectors with one value
+#'   per experiment, in the order given to [best_shrink()], that turn
+#'   questions into checks: `shipped` (logical: whether it launched),
+#'   `time` (when it ended), `program` (team or product area) and `metric`
+#'   (the metric's name). Not used otherwise.
 #' @returns A tibble of class `best2_assumptions` with `assumption`,
-#'   `status`, `detail` and `source`.
+#'   `status`, `detail`, `fix`, `see` and `source`.
 #' @references
+#' Koenker, R., & Gu, J. (2026). *Empirical Bayes: Some tools, rules and
+#' duals*. Cambridge University Press.
+#'
+#' Schultzberg, M., & `r "Fr\u00e5nberg"`, M. (2026). Bayesian inference
+#' procedures for A/B testing: An overview. *arXiv*.
+#' \doi{10.48550/arXiv.2608.12949}
+#'
+#' Spotify Engineering (2026). Why Spotify is not using Bayesian A/B
+#' testing. <https://engineering.atspotify.com/2026/9/why-spotify-is-not-using-bayesian-a-b-testing/>
+#'
 #' Pocock, S. J. (1977). Group sequential methods in the design and analysis
 #' of clinical trials. *Biometrika, 64*(2), 191-199.
 #' \doi{10.1093/biomet/64.2.191}
@@ -57,10 +86,11 @@ best_assumptions.default <- function(x, ...) {
   )
 }
 
-assumption_row <- function(assumption, status, detail, source = "") {
+assumption_row <- function(assumption, status, detail, source = "",
+                           fix = NA_character_, see = NA_character_) {
   tibble::tibble(
     assumption = assumption, status = status, detail = detail,
-    source = source
+    fix = fix, see = see, source = source
   )
 }
 
@@ -72,19 +102,33 @@ new_assumptions <- function(rows) {
 
 #' @export
 print.best2_assumptions <- function(x, ...) {
-  marks <- ui_status(x$status)
-  for (i in seq_len(nrow(x))) {
-    cat(marks[i], " ", ui_strong(x$assumption[i]), "\n", sep = "")
-    detail <- strwrap(x$detail[i], width = getOption("width") - 12)
-    cat(ui_muted(paste0("          ", detail)), sep = "\n")
-  }
+  n_ok <- sum(x$status == "ok")
   n_warn <- sum(x$status == "warning")
   n_confirm <- sum(x$status == "confirm")
-  summary <- paste0(
-    n_warn, " warning", if (n_warn == 1) "" else "s", ", ",
-    n_confirm, " to confirm."
+  headline <- paste0(
+    n_ok, " hold, ", n_warn, " need", if (n_warn == 1) "s" else "",
+    " attention, ", n_confirm, " for you to confirm"
   )
-  cat("\n", if (n_warn > 0) ui_warn(summary) else summary, "\n", sep = "")
+  cat(if (n_warn > 0) ui_warn(headline) else ui_good(headline), "\n\n",
+    sep = ""
+  )
+  # Warnings first, then what only the user can confirm, then what holds.
+  rank <- match(x$status, c("warning", "confirm", "ok"))
+  x_sorted <- x[order(rank, seq_len(nrow(x))), ]
+  marks <- ui_status(x_sorted$status)
+  width <- getOption("width") - 12
+  indent <- function(text) paste0("          ", strwrap(text, width = width))
+  for (i in seq_len(nrow(x_sorted))) {
+    row <- x_sorted[i, ]
+    cat(marks[i], " ", ui_strong(row$assumption), "\n", sep = "")
+    cat(ui_muted(indent(row$detail)), sep = "\n")
+    if (row$status == "warning" && !is.na(row$fix)) {
+      cat(indent(paste("What to do:", row$fix)), sep = "\n")
+    }
+    if (row$status != "ok" && !is.na(row$see)) {
+      cat(ui_muted(indent(paste("See:", row$see))), sep = "\n")
+    }
+  }
   invisible(x)
 }
 
@@ -200,15 +244,21 @@ assumption_prior_weight <- function(fit) {
         paste(
           " It can pull a large difference toward zero: in the package's",
           "study, a difference of 2 SD with 5 to 10 rows per arm was",
-          "estimated 12-25% too small. If differences that large are",
-          "possible, compare best_priors(\"classic\") or a wider prior",
-          "with best_sensitivity(method = \"refit\")."
+          "estimated 12-25% too small."
         )
       } else {
         ""
       }
     ),
-    "validation/small-samples.R"
+    "validation/small-samples.R",
+    fix = paste(
+      "If differences that large are possible, compare the result with",
+      "best_priors(\"classic\") or a wider prior."
+    ),
+    see = paste(
+      "best_sensitivity(fit, method = \"refit\", data = ) and",
+      "best_prior_guide()"
+    )
   )
 }
 
@@ -230,9 +280,14 @@ assumption_allocation <- function(fit) {
     if (bad) "warning" else "ok",
     paste0(
       "Arm sizes against the planned shares: p = ", signif(fit$srm_p, 2), ".",
-      if (bad) " The assignment is suspect; find the cause first." else ""
+      if (bad) " The assignment is suspect." else ""
     ),
-    "Larsen et al. (2024)"
+    "Larsen et al. (2024)",
+    fix = paste(
+      "Don't read the effect until the cause is found: check the assignment",
+      "code, filters that drop units after assignment, and bot traffic."
+    ),
+    see = "best_check(fit)"
   )
 }
 
@@ -260,7 +315,9 @@ assumption_metric <- function(fit) {
     } else {
       "The outcome takes many distinct values."
     },
-    "Liddell & Kruschke (2018)"
+    "Liddell & Kruschke (2018)",
+    fix = "Fit an ordinal model (cumulative logit or probit) to ratings.",
+    see = "vignette(\"skewed-outcomes\")"
   )
 }
 
@@ -282,16 +339,14 @@ assumption_point_mass <- function(fit) {
     paste0(
       "The most common value holds ", format_percent(worst), " of ",
       names(shares)[which.max(shares)], ".",
-      if (mass) {
-        paste(
-          " The t model puts no mass on single values; consider analysing",
-          "that value separately. See vignette(\"skewed-outcomes\")."
-        )
-      } else {
-        ""
-      }
+      if (mass) " The t model puts no mass on single values." else ""
     ),
-    "Saeilynoja et al. (2025)"
+    "Saeilynoja et al. (2025)",
+    fix = paste(
+      "For zeros below positive values use family = \"hurdle\"; otherwise",
+      "analyse the common value and the other values separately."
+    ),
+    see = "vignette(\"skewed-outcomes\")"
   )
 }
 
@@ -349,16 +404,18 @@ assumption_symmetry <- function(fit) {
     paste0(
       "Quantile skewness (0 when symmetric) is at most ",
       sprintf("%.2f", skew[worst]), ", in ", names(skew)[worst], ".",
-      if (skewed) {
-        paste(
-          " The center is then not the mean, and the shift chart shows",
-          "where the arms differ. See vignette(\"skewed-outcomes\")."
-        )
-      } else {
-        ""
-      }
+      if (skewed) " The center is then not the mean." else ""
     ),
-    "Rousselet et al. (2017)"
+    "Rousselet et al. (2017)",
+    fix = paste(
+      "If the decision rests on means or totals of a positive outcome, refit",
+      "with family = \"lognormal\" (or \"hurdle\" with zeros). Otherwise",
+      "report the difference in centers as the difference of typical values."
+    ),
+    see = paste(
+      "autoplot(fit, type = \"shift\", data = ) and",
+      "vignette(\"skewed-outcomes\")"
+    )
   )
 }
 
@@ -383,16 +440,17 @@ assumption_tails <- function(fit) {
       "Tail-to-middle spread ratios (2.4 for normal data): ",
       paste0(names(ratio), " ", sprintf("%.1f", ratio), collapse = ", "),
       ".",
-      if (differ) {
-        paste(
-          " One nu describes neither arm well; the centers stay valid, but",
-          "check the predictive chart and the shift chart."
-        )
-      } else {
-        ""
-      }
+      if (differ) " One nu describes neither arm well." else ""
     ),
-    "Kruschke (2013)"
+    "Kruschke (2013)",
+    fix = paste(
+      "The centers stay valid. Be careful with effect sizes in SD units and",
+      "with claims about the tails; look at where the arms differ first."
+    ),
+    see = paste(
+      "autoplot(fit, type = \"predictive\", data = ) and",
+      "autoplot(fit, type = \"shift\", data = )"
+    )
   )
 }
 
@@ -404,9 +462,14 @@ assumption_convergence <- function(fit) {
     if (converged) {
       "R-hat below 1.01 and bulk and tail ESS of at least 400."
     } else {
-      "Refit with best_sampler(\"precise\") before reading the result."
+      "Some parameters have R-hat of 1.01 or more, or too few effective draws."
     },
-    "Vehtari et al. (2021)"
+    "Vehtari et al. (2021)",
+    fix = paste(
+      "Refit with sampler = best_sampler(\"precise\") before reading the",
+      "result."
+    ),
+    see = "best_check(fit)"
   )
 }
 
@@ -431,7 +494,12 @@ assumption_prior <- function(fit) {
       "confirm"
     },
     capitalize(sub("^Prior sensitivity: ", "", check$detail)),
-    "Kallioinen et al. (2024)"
+    "Kallioinen et al. (2024)",
+    fix = paste(
+      "Report how the result moves with the prior, and collect more data if",
+      "the decision changes."
+    ),
+    see = "best_sensitivity(fit)"
   )
 }
 
@@ -476,7 +544,9 @@ plan_assumptions <- function(plan) {
         "plan adds at least ", step_rows, ". Heavy tails need more rows; ",
         "validation/plans.R measures the error rates of the t model."
       ),
-      "Pocock (1977)"
+      "Pocock (1977)",
+      fix = "Use fewer looks or a larger n, so each look adds more rows.",
+      see = "best_looks() and best_power(plan = )"
     ),
     assumption_plan_prior(plan, first_rows),
     assumption_row(
@@ -524,7 +594,12 @@ plan_assumptions <- function(plan) {
         " so the chance that one of them stops a harmless experiment is ",
         "larger than for one metric."
       ),
-      "Larsen et al. (2024)"
+      "Larsen et al. (2024)",
+      fix = paste(
+        "Keep the guardrails that matter most, or give each a larger harm",
+        "margin."
+      ),
+      see = "best_guardrail() and best_power(plan = )"
     )))
   }
   rows
@@ -552,7 +627,7 @@ assumption_plan_prior <- function(plan, first_rows) {
   } else {
     diff(prior_quantile(effect, c(0.025, 0.975))) / (2 * stats::qnorm(0.975))
   }
-  se <- plan$sd * sqrt(2 / max(first_rows, 2))
+  se <- plan_sd(plan) * sqrt(2 / max(first_rows, 2))
   ratio <- se / prior_sd
   centre <- if (is.null(effect)) 0 else prior_centre(effect)
   if (centre != 0) {
@@ -563,10 +638,14 @@ assumption_plan_prior <- function(plan, first_rows) {
         "This prior is centred at ", signif(centre, 2), ". The rules assume ",
         "the data decide; in the package's study a prior centred at twice ",
         "the ROPE raised false positives from 2.5% to 17% (5% to 30% with ",
-        "one look). Centre it at 0, or measure the error rates with ",
-        "best_power()."
+        "one look)."
       ),
-      "validation/plans.R"
+      "validation/plans.R",
+      fix = paste(
+        "Centre the prior on the difference at 0, or measure the error",
+        "rates of this plan before using it."
+      ),
+      see = "best_power(plan = ) and best_prior_guide()"
     ))
   }
   assumption_row(
@@ -577,9 +656,11 @@ assumption_plan_prior <- function(plan, first_rows) {
       "the difference: ", signif(prior_sd, 2), ". The rules treat the ",
       "posterior probability as the z statistic's; that holds when the ",
       "first is well below the second.",
-      if (ratio > 0.3) " Move the first look later or widen the prior." else ""
+      ""
     ),
-    "Lan & DeMets (1983)"
+    "Lan & DeMets (1983)",
+    fix = "Move the first look later, or widen the prior on the difference.",
+    see = "best_looks() and best_priors()"
   )
 }
 
@@ -594,8 +675,16 @@ best_assumptions.best2_status <- function(x, ...) {
     rows <- c(rows, list(assumption_row(
       "Arms have their planned shares at this look.",
       if (bad) "warning" else "ok",
-      paste0("p = ", signif(x$srm_p, 2), "."),
-      "Larsen et al. (2024)"
+      paste0(
+        "Arm sizes against the planned shares: p = ",
+        signif(x$srm_p, 2), "."
+      ),
+      "Larsen et al. (2024)",
+      fix = paste(
+        "Pause the reading of results and find the cause: the assignment",
+        "code, filters that drop units after assignment, or bots."
+      ),
+      see = "best_check(status$fit)"
     )))
   }
   h <- x$history[!is.na(x$history$median), ]
@@ -610,7 +699,12 @@ best_assumptions.best2_status <- function(x, ...) {
       } else {
         "No steady drift over the last three looks."
       },
-      "Larsen et al. (2024)"
+      "Larsen et al. (2024)",
+      fix = paste(
+        "Novelty or learning effects may be fading or growing; let the test",
+        "run to its planned size before deciding."
+      ),
+      see = "autoplot(status)"
     )))
   }
   if (!is.null(x$fit)) {
@@ -622,9 +716,22 @@ best_assumptions.best2_status <- function(x, ...) {
 # Shrinkage --------------------------------------------------------------------
 
 #' @export
-best_assumptions.best2_shrink <- function(x, ...) {
+best_assumptions.best2_shrink <- function(x, ...,
+                                          shipped = NULL,
+                                          time = NULL,
+                                          program = NULL,
+                                          metric = NULL) {
   rlang::check_dots_empty()
   j <- nrow(x$experiments)
+  for (arg in c("shipped", "time", "program", "metric")) {
+    value <- get(arg)
+    if (!is.null(value) && length(value) != j) {
+      best2_abort(
+        "{.arg {arg}} must have one value per experiment ({j}).",
+        class = "best2_error_bad_argument"
+      )
+    }
+  }
   new_assumptions(list(
     assumption_row(
       "The experiments are independent.",
@@ -657,34 +764,577 @@ best_assumptions.best2_shrink <- function(x, ...) {
       "Azevedo et al. (2019)"
     ),
     assumption_row(
-      "There are enough experiments to fit the tails.",
-      if (j < 20 && x$effects == "t") "warning" else "ok",
+      "The experiments belong together.",
+      "confirm",
+      paste(
+        "Shrinkage pulls each estimate toward the others, so the experiments",
+        "should be the same kind of change, on the same kind of users, on",
+        "one metric. Mixing pricing tests with design tests, or a metric",
+        "that rarely moves with one that moves easily, pulls each toward the",
+        "wrong value; in Spotify's simulations a prior pooled this way did",
+        "worse than no prior."
+      ),
+      "Koenker & Gu (2026, sec. 3.1.3); Spotify Engineering (2026)",
+      fix = "Shrink each metric and each kind of experiment separately.",
+      see = "autoplot(shrink, type = \"population\")"
+    ),
+    assumption_row(
+      "The experiments include those that did not ship.",
+      "confirm",
+      paste(
+        "An archive of launched experiments only holds winners, whose",
+        "estimates are too large; the fitted distribution then expects",
+        "effects that are too large."
+      ),
+      "Spotify Engineering (2026)",
+      fix = "Take every finished experiment, launched or not."
+    ),
+    assumption_row(
+      "The experiments are recent enough to resemble the next ones.",
+      "confirm",
+      paste(
+        "Effects change as a product matures, often shrinking with",
+        "diminishing returns; a prior from an older period can be too",
+        "optimistic. Calibrated empirical Bayes priors can need more than",
+        "200 representative experiments."
+      ),
+      "Spotify Engineering (2026)",
+      fix = "Use a recent window of experiments, and refit as new ones finish."
+    ),
+    shrink_corpus_row(j),
+    shrink_selection_row(x),
+    if (!is.null(shipped)) shrink_shipped_row(shipped),
+    if (!is.null(program)) shrink_program_row(x, program),
+    if (!is.null(time)) shrink_drift_row(x, time),
+    if (!is.null(metric)) shrink_metric_row(metric),
+    shrink_independence_row(x),
+    shrink_variation_row(x),
+    shrink_shape_row(x),
+    shrink_size_row(x, j),
+    shrink_convergence_row(x)
+  ))
+}
+
+# Normal distribution of effects fitted by maximum likelihood: x_i is
+# N(m, v + se_i^2). For a given v the best m is the precision-weighted
+# mean, so the likelihood is profiled over v alone.
+normal_ml <- function(x, se) {
+  profile <- function(v) {
+    w <- 1 / (v + se^2)
+    m <- sum(w * x) / sum(w)
+    list(
+      m = m, v = v, se_m = sqrt(1 / sum(w)),
+      loglik = sum(stats::dnorm(x, m, sqrt(v + se^2), log = TRUE))
+    )
+  }
+  upper <- max(stats::var(x), max(se^2)) * 10 + 1e-12
+  best <- stats::optimize(
+    function(v) -profile(v)$loglik, c(0, upper),
+    tol = 1e-10 * upper
+  )$minimum
+  profile(best)
+}
+
+# Spotify's simulations found empirical Bayes priors poorly calibrated on
+# small corpora; calibrated priors can need more than 200 representative
+# experiments (Spotify Engineering, 2026).
+shrink_corpus_row <- function(j) {
+  status <- if (j < 50) "warning" else "ok"
+  assumption_row(
+    "The corpus is large enough for a calibrated prior.",
+    status,
+    paste0(
+      j, " experiments.",
+      if (j < 50) {
+        paste(
+          " With fewer than 50 the distribution of effects is mostly",
+          "guessed; read the shrunk estimates as rough."
+        )
+      } else if (j < 200) {
+        " Calibration can need more than 200 representative experiments."
+      } else {
+        ""
+      }
+    ),
+    "Spotify Engineering (2026)",
+    fix = "Add every finished experiment on the metric as it ends."
+  )
+}
+
+# A corpus of significant results only has too many large |z|. Under the
+# fitted normal distribution of effects, x_i is N(m, v + se_i^2), so the
+# expected share of |x_i / se_i| > 1.96 is known; an observed share more
+# than 3 binomial standard errors above it points to selection.
+shrink_selection_row <- function(x) {
+  e <- x$experiments
+  fit <- normal_ml(e$estimate, e$std.error)
+  total <- sqrt(fit$v + e$std.error^2)
+  cut <- 1.96 * e$std.error
+  expected <- mean(
+    stats::pnorm((-cut - fit$m) / total) +
+      stats::pnorm((cut - fit$m) / total, lower.tail = FALSE)
+  )
+  observed <- mean(abs(e$estimate / e$std.error) > 1.96)
+  se <- sqrt(expected * (1 - expected) / nrow(e))
+  selected <- observed > expected + 3 * se
+  assumption_row(
+    "The corpus was not filtered on significance.",
+    if (selected) "warning" else "ok",
+    paste0(
+      format_percent(observed), " of the estimates are significant at 5%; ",
+      "the fitted distribution expects ", format_percent(expected), ".",
+      if (selected) {
+        paste(
+          " An archive of significant results expects effects that are too",
+          "large, and the shrinkage then pulls too little."
+        )
+      } else {
+        ""
+      }
+    ),
+    "Schultzberg & Fr\u00e5nberg (2026)",
+    fix = "Include every finished experiment, significant or not."
+  )
+}
+
+shrink_shipped_row <- function(shipped) {
+  shipped <- as.logical(shipped)
+  share <- mean(shipped, na.rm = TRUE)
+  assumption_row(
+    "The corpus holds experiments that did not ship.",
+    if (share > 0.9) "warning" else "ok",
+    paste0(
+      format_percent(share), " of the experiments shipped.",
+      if (share > 0.9) {
+        paste(
+          " Winners only: their estimates are too large, and a prior fitted",
+          "on them expects effects that are too large."
+        )
+      } else {
+        ""
+      }
+    ),
+    "Schultzberg & Fr\u00e5nberg (2026)",
+    fix = "Take every finished experiment, launched or not."
+  )
+}
+
+# Separate normal distributions per program against one pooled
+# distribution: a likelihood ratio test with 2 (G - 1) degrees of freedom.
+shrink_program_row <- function(x, program) {
+  e <- x$experiments
+  groups <- split(seq_len(nrow(e)), as.character(program))
+  sizes <- lengths(groups)
+  if (length(groups) < 2 || any(sizes < 3)) {
+    return(assumption_row(
+      "One distribution of effects fits every program.",
+      "confirm",
+      "Each program needs 3 or more experiments to compare.",
+      "Schultzberg & Fr\u00e5nberg (2026)"
+    ))
+  }
+  pooled <- normal_ml(e$estimate, e$std.error)$loglik
+  separate <- sum(vapply(groups, function(rows) {
+    normal_ml(e$estimate[rows], e$std.error[rows])$loglik
+  }, numeric(1)))
+  statistic <- 2 * (separate - pooled)
+  p <- stats::pchisq(statistic, 2 * (length(groups) - 1), lower.tail = FALSE)
+  differ <- p < 0.01
+  assumption_row(
+    "One distribution of effects fits every program.",
+    if (differ) "warning" else "ok",
+    paste0(
+      "Likelihood ratio of a distribution per program (", length(groups),
+      ") against one: p = ", signif(p, 2), ".",
+      if (differ) {
+        paste(
+          " The programs differ; one prior pulls each toward the wrong",
+          "value."
+        )
+      } else {
+        ""
+      }
+    ),
+    "Schultzberg & Fr\u00e5nberg (2026)",
+    fix = "Shrink each program separately."
+  )
+}
+
+# Earlier and later halves by time: the means of their fitted
+# distributions, compared in standard errors.
+shrink_drift_row <- function(x, time) {
+  e <- x$experiments
+  order <- order(time)
+  half <- floor(nrow(e) / 2)
+  if (half < 5) {
+    return(assumption_row(
+      "Effects have not drifted over time.",
+      "confirm",
+      "Each half needs 5 or more experiments to compare.",
+      "Spotify Engineering (2026)"
+    ))
+  }
+  early <- order[seq_len(half)]
+  late <- order[-seq_len(half)]
+  a <- normal_ml(e$estimate[early], e$std.error[early])
+  b <- normal_ml(e$estimate[late], e$std.error[late])
+  z <- (b$m - a$m) / sqrt(a$se_m^2 + b$se_m^2)
+  p <- 2 * stats::pnorm(-abs(z))
+  drifted <- p < 0.01
+  assumption_row(
+    "Effects have not drifted over time.",
+    if (drifted) "warning" else "ok",
+    paste0(
+      "Mean effect of the earlier half ", signif(a$m, 3), ", of the later ",
+      "half ", signif(b$m, 3), " (p = ", signif(p, 2), ").",
+      if (drifted) {
+        " A prior from the whole period misjudges the next experiments."
+      } else {
+        ""
+      }
+    ),
+    "Spotify Engineering (2026)",
+    fix = "Use a recent window of experiments, and refit as new ones finish."
+  )
+}
+
+shrink_metric_row <- function(metric) {
+  kinds <- unique(as.character(metric))
+  assumption_row(
+    "Every estimate is on one metric.",
+    if (length(kinds) > 1) "warning" else "ok",
+    if (length(kinds) > 1) {
+      paste0(
+        length(kinds), " metrics are mixed: ",
+        paste(utils::head(kinds, 5), collapse = ", "),
+        ". Effects on different metrics have different distributions."
+      )
+    } else {
+      paste0("All on ", kinds, ".")
+    },
+    "Schultzberg & Fr\u00e5nberg (2026)",
+    fix = "Shrink each metric separately."
+  )
+}
+
+# Effects that grow with the standard error break the shrinkage rule: small
+# experiments would then be pulled toward the effects of large ones. Koenker
+# & Gu (2026, sec. 6.2) suggest checking the dependence of the estimates on
+# their standard errors; Kendall's tau is used here because it needs no
+# assumption about the shape of either.
+shrink_independence_row <- function(x) {
+  e <- x$experiments
+  title <- "True effects do not depend on the standard errors."
+  if (nrow(e) < 10 || length(unique(e$std.error)) < 3) {
+    return(assumption_row(
+      title, "confirm",
+      "Too few experiments, or too few distinct standard errors, to check.",
+      "Koenker & Gu (2026, sec. 6.2)"
+    ))
+  }
+  test <- suppressWarnings(
+    stats::cor.test(e$estimate, e$std.error, method = "kendall")
+  )
+  related <- test$p.value < 0.05
+  assumption_row(
+    title,
+    if (related) "warning" else "ok",
+    paste0(
+      "Kendall's tau between estimates and standard errors: ",
+      sprintf("%.2f", test$estimate), " (p = ", signif(test$p.value, 2), ").",
+      if (related) {
+        paste(
+          " Experiments with noisier estimates have systematically",
+          if (test$estimate > 0) "larger" else "smaller",
+          "estimates, so the shrinkage mixes two kinds of experiment."
+        )
+      } else {
+        ""
+      }
+    ),
+    "Koenker & Gu (2026, secs. 6.2 and 7.1)",
+    fix = paste(
+      "Shrink small and large experiments separately, or find out why they",
+      "differ (smaller tests on riskier ideas, for example)."
+    ),
+    see = "autoplot(shrink, type = \"forest\")"
+  )
+}
+
+# The share of the spread of the estimates that comes from differences
+# between true effects, by the method of moments: (var(x) - mean(se^2)) /
+# var(x), floored at 0. When it is near 0 the experiments can't be told
+# apart and every estimate is pulled close to the common mean (Koenker & Gu,
+# 2026, sec. 11.1).
+shrink_variation_row <- function(x) {
+  e <- x$experiments
+  total <- stats::var(e$estimate)
+  share <- if (total > 0) max(0, (total - mean(e$std.error^2)) / total) else 0
+  assumption_row(
+    "The spread of true effects is learned from the experiments.",
+    "ok",
+    paste0(
+      format_percent(share), " of the spread of the raw estimates comes ",
+      "from differences between true effects; the rest is noise. ",
+      if (share < 0.2) {
+        paste(
+          "The experiments can hardly be told apart, so each estimate is",
+          "pulled close to the common mean."
+        )
+      } else if (share > 0.8) {
+        "The true effects differ a lot, so the estimates move little."
+      } else {
+        "Each estimate moves part of the way toward the others."
+      }
+    ),
+    "Koenker & Gu (2026, sec. 11.1)"
+  )
+}
+
+# Under a normal distribution of effects, (x - location) /
+# sqrt(scale^2 + se^2) is standard normal.
+shrink_shape_row <- function(x) {
+  if (!identical(x$effects, "normal")) {
+    return(NULL)
+  }
+  e <- x$experiments
+  d <- x$distribution
+  z <- (e$estimate - d$median[1]) / sqrt(d$median[2]^2 + e$std.error^2)
+  if (length(z) < 8 || length(z) > 5000) {
+    return(NULL)
+  }
+  test <- stats::shapiro.test(z)
+  odd <- test$p.value < 0.05
+  assumption_row(
+    "The true effects follow a normal distribution.",
+    if (odd) "warning" else "ok",
+    paste0(
+      "Shapiro-Wilk test of the standardized estimates: p = ",
+      signif(test$p.value, 2), ".",
+      if (odd) {
+        paste(
+          " A normal distribution pulls every estimate by the same share",
+          "and can misjudge the large ones."
+        )
+      } else {
+        ""
+      }
+    ),
+    "Koenker & Gu (2026, ch. 4)",
+    fix = paste(
+      "Refit with effects = \"t\", or with effects = \"nonparametric\" when",
+      "there are 50 or more experiments."
+    ),
+    see = "autoplot(shrink, type = \"population\")"
+  )
+}
+
+shrink_size_row <- function(x, j) {
+  if (identical(x$effects, "nonparametric")) {
+    few <- j < 50
+    return(assumption_row(
+      "There are enough experiments to fit a distribution of any shape.",
+      if (few) "warning" else "ok",
       paste0(
         j, " experiments.",
-        if (j < 20 && x$effects == "t") {
-          " With fewer than 20, nu is mostly set by its prior."
+        if (few) {
+          paste(
+            " The nonparametric fit learns the shape from the experiments",
+            "alone; with fewer than 50 use effects = \"t\"."
+          )
         } else {
           ""
         }
       ),
-      "Azevedo et al. (2019)"
+      "Koenker & Gu (2026, ch. 4)"
+    ))
+  }
+  few <- j < 20 && x$effects == "t"
+  assumption_row(
+    "There are enough experiments to fit the tails.",
+    if (few) "warning" else "ok",
+    paste0(
+      j, " experiments.",
+      if (few) " With fewer than 20, nu is mostly set by its prior." else ""
+    ),
+    "Azevedo et al. (2019)"
+  )
+}
+
+shrink_convergence_row <- function(x) {
+  if (identical(x$effects, "nonparametric")) {
+    return(assumption_row(
+      "The nonparametric fit reached its maximum.",
+      if (isTRUE(x$converged)) "ok" else "warning",
+      paste0(
+        "Largest Gateaux derivative ", signif(x$certificate, 2),
+        "; at the maximum it is at most 0."
+      ),
+      "Koenker & Gu (2026, p. 230)"
+    ))
+  }
+  assumption_row(
+    "The sampler converged.",
+    if (isTRUE(x$converged)) "ok" else "warning",
+    if (isTRUE(x$converged)) {
+      "R-hat below 1.01 and bulk ESS of at least 400 for the distribution."
+    } else {
+      "Refit with a larger adapt_delta and more draws."
+    },
+    "Vehtari et al. (2021)"
+  )
+}
+
+# Decisions --------------------------------------------------------------------
+
+#' @export
+best_assumptions.best2_decision <- function(x, ...) {
+  rlang::check_dots_empty()
+  threshold <- attr(x, "threshold") %||% defaults$decision_threshold
+  new_assumptions(list(
+    assumption_row(
+      "The ROPE and the costs were fixed before the data.",
+      "confirm",
+      paste(
+        "A ROPE chosen after seeing the result can make any difference look",
+        "large or negligible."
+      ),
+      "Kruschke (2018)",
+      see = "best_rope()"
     ),
     assumption_row(
-      "The sampler converged.",
-      if (isTRUE(x$converged)) "ok" else "warning",
-      if (isTRUE(x$converged)) {
-        "R-hat below 1.01 and bulk ESS of at least 400 for the distribution."
-      } else {
-        "Refit with a larger adapt_delta and more draws."
-      },
-      "Vehtari et al. (2021)"
+      "The evidence a decision needs matches the stakes.",
+      "confirm",
+      paste0(
+        "Each decision needs a posterior probability of ",
+        format_percent(threshold), ". When a wrong launch costs k times as ",
+        "much as a missed one, the probability to ask for is k / (1 + k)."
+      ),
+      "Koenker & Gu (2026, sec. 7.1)",
+      see = "best_decide(threshold = )"
+    ),
+    assumption_row(
+      "The model behind the decision holds.",
+      "confirm",
+      "A decision is only as sound as its fit.",
+      "",
+      see = "best_assumptions(fit)"
     )
   ))
 }
 
-capitalize <- function(x) {
-  paste0(toupper(substr(x, 1, 1)), substr(x, 2, nchar(x)))
+# Power ------------------------------------------------------------------------
+
+#' @export
+best_assumptions.best2_power <- function(x, ...) {
+  rlang::check_dots_empty()
+  n_sims <- attr(x, "n_sims") %||% NA_real_
+  width <- max(x$upper - x$lower)
+  noisy <- is.finite(width) && width > 0.1
+  new_assumptions(list(
+    assumption_row(
+      "The simulated difference and spread are close to the real ones.",
+      "confirm",
+      paste(
+        "Power is computed for the difference and the spread you gave. Both",
+        "are guesses; a smaller true difference or a larger spread lowers",
+        "the power."
+      ),
+      "Kruschke & Liddell (2018)",
+      see = "best_power() over a range of differences"
+    ),
+    assumption_row(
+      "The simulated data look like the real outcome.",
+      "confirm",
+      paste(
+        "The simulations draw normal outcomes for the default family and",
+        "binary outcomes for conversions. Skewed or heavy-tailed outcomes",
+        "need more rows than the simulation says."
+      ),
+      "Kruschke & Liddell (2018)"
+    ),
+    assumption_row(
+      "There are enough simulations.",
+      if (noisy) "warning" else "ok",
+      paste0(
+        n_sims, " simulations; the widest 95% HDI of a probability is ",
+        format_percent(width), " wide."
+      ),
+      "Kruschke & Liddell (2018)",
+      fix = "Rerun with a larger n_sims.",
+      see = "best_power(n_sims = )"
+    )
+  ))
 }
+
+# Priors -----------------------------------------------------------------------
+
+#' @export
+best_assumptions.best2_priors <- function(x, ...) {
+  rlang::check_dots_empty()
+  effect <- x$effect
+  informative <- !is.null(effect)
+  robust <- informative && identical(effect$dist, "mixture")
+  rows <- list(
+    assumption_row(
+      "The priors were chosen before seeing the outcome of the test.",
+      "confirm",
+      paste(
+        "A prior picked to agree with the data counts the data twice and",
+        "makes the result look more certain than it is."
+      ),
+      "",
+      see = "best_prior_guide()"
+    ),
+    assumption_row(
+      "The scale of the priors comes from data outside the test.",
+      if (is.null(x$center) && !informative) "ok" else "confirm",
+      paste(
+        "The default priors are set in units of the outcome's spread. Take",
+        "that spread from data before the test (best_plan(baseline = )) or",
+        "from the test as a whole, never from one arm."
+      ),
+      ""
+    )
+  )
+  if (informative) {
+    rows <- c(rows, list(
+      assumption_row(
+        "Past experiments are like the new one.",
+        "confirm",
+        paste(
+          "A prior from past experiments assumes the new test is one more of",
+          "the same kind: same metric, same kind of change, same users."
+        ),
+        "Koenker & Gu (2026, sec. 3.1.3)",
+        see = "best_assumptions(shrink)"
+      ),
+      assumption_row(
+        "A new test that contradicts the past can still speak for itself.",
+        if (robust) "ok" else "warning",
+        if (robust) {
+          paste(
+            "The prior keeps a weakly informative component, so data far",
+            "from the past move the result."
+          )
+        } else {
+          paste(
+            "The prior on the difference has no weakly informative",
+            "component, so a test unlike the past is pulled toward it."
+          )
+        },
+        "Schmidli et al. (2014)",
+        fix = paste(
+          "Mix the prior with the default: prior_mixture(prior, weight =",
+          "0.8), or as_prior(shrink, robust = 0.2)."
+        ),
+        see = "best_check(fit) (prior conflict)"
+      )
+    ))
+  }
+  new_assumptions(rows)
+}
+
 
 binomial_assumptions <- function(fit) {
   list(

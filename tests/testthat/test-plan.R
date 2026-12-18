@@ -53,3 +53,108 @@ test_that("the plan follows better = lower", {
   expect_gt(o$ship[o$difference == -0.4], 0.5)
   expect_lt(o$ship[o$difference == 0.4], 0.001)
 })
+
+test_that("a plan with covariates counts the CUPED gain in its SD", {
+  # Adjusting for a covariate with correlation rho leaves
+  # sqrt(1 - rho^2) of the SD (Deng et al., 2013).
+  plan <- best_plan(minutes, arm,
+    reference = "old", rope = 0.25, n = 800, sd = 2,
+    covariates = "minutes_before", correlation = 0.6
+  )
+  expect_equal(plan_sd(plan), 2 * 0.8)
+  plain <- best_plan(minutes, arm,
+    reference = "old", rope = 0.25, n = 800, sd = 2
+  )
+  ship <- function(p) {
+    o <- p$operating
+    o$ship[which.max(o$difference)]
+  }
+  expect_gt(ship(plan), ship(plain))
+  expect_output(print(plan), "cuts the SD to 80%")
+})
+
+test_that("plan covariates are checked", {
+  expect_error(
+    best_plan(minutes, arm,
+      reference = "old", rope = 0.25, n = 800, sd = 2,
+      correlation = 0.5
+    ),
+    class = "best2_error_bad_argument"
+  )
+  expect_error(
+    best_plan(minutes, arm,
+      reference = "old", rope = 0.25, n = 800, sd = 2,
+      covariates = "minutes_before", correlation = 1
+    ),
+    class = "best2_error_bad_argument"
+  )
+  expect_error(
+    best_plan(converted, arm,
+      reference = "old", rope = 0.01, n = 800, family = "binomial",
+      sd = 0.3, covariates = "before"
+    ),
+    class = "best2_error_bad_argument"
+  )
+})
+
+test_that("monitoring adjusts each look for the planned covariates", {
+  skip_on_cran()
+  plan <- best_plan(minutes, arm,
+    reference = "old", rope = 0.25, n = 800, better = "lower",
+    baseline = checkout$minutes_before, covariates = "minutes_before"
+  )
+  status <- suppressMessages(best_monitor(plan, checkout))
+  expect_equal(status$fit$names$covariates, "minutes_before")
+})
+
+test_that("a plan fixes the cap from numbers or best_metric()", {
+  plan <- best_plan(minutes, arm,
+    reference = "old", rope = 0.25, n = 800, sd = 1, cap = 30
+  )
+  expect_equal(plan$cap, c(NA, 30))
+  expect_output(print(plan), "capped above at 30")
+  tail <- withr::with_seed(1, stats::rlnorm(100, 3, 1.5))
+  metric <- best_metric(data.frame(y = c(rep(0, 900), tail)), y, seed = 1)
+  from_metric <- best_plan(minutes, arm,
+    reference = "old", rope = 0.25, n = 800, sd = 1, cap = metric
+  )
+  expect_equal(from_metric$cap[2], metric$upper[metric$recommended])
+  expect_error(
+    best_plan(minutes, arm,
+      reference = "old", rope = 0.25, n = 800,
+      cap = c(5, 1)
+    ),
+    class = "best2_error_bad_argument"
+  )
+  expect_equal(apply_cap(c(-10, 0, 10), c(-1, 5)), c(-1, 0, 5))
+})
+
+test_that("ROPE candidates print whether the plan can decide equivalence", {
+  baseline <- withr::with_seed(1, stats::rnorm(500, 10, 2))
+  big <- best_rope(baseline, cost = 0.5, n = 10000)
+  expect_output(print(big), "the plan has 10,000")
+  small <- best_rope(baseline, cost = 0.5, n = 20)
+  expect_output(print(small), "only a difference beyond the ROPE")
+  none <- best_rope(baseline, cost = 0.5)
+  expect_output(print(none), "Deciding equivalence needs at least")
+})
+
+test_that("a plan prints its guardrails and a conversion prior", {
+  plan <- best_plan(minutes, arm,
+    reference = "old", rope = 0.25, n = 800, sd = 1,
+    guardrails = list(best_guardrail(errors, harm = 0.1))
+  )
+  expect_output(print(plan), "Guardrails: errors")
+  conversion <- best_plan(converted, arm,
+    reference = "old", rope = 0.01, n = 5000, family = "binomial",
+    baseline = rep(c(0, 1), c(950, 50))
+  )
+  expect_output(print(conversion), "log odds ratio")
+  expect_error(
+    best_plan(minutes, arm,
+      reference = "old", rope = 0.25, n = 800,
+      covariates = 3, correlation = 0.5
+    ),
+    class = "best2_error_bad_argument"
+  )
+})

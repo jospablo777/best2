@@ -1,0 +1,272 @@
+yuen_data <- function() {
+  withr::local_seed(1)
+  data.frame(
+    y = c(stats::rt(40, 3), stats::rt(50, 3) + 1),
+    g = rep(c("a", "b"), c(40, 50))
+  )
+}
+
+test_that("Welch's test matches t.test()", {
+  d <- yuen_data()
+  x <- d$y[d$g == "a"]
+  z <- d$y[d$g == "b"]
+  ours <- welch_two(x, z, 0.95)
+  ref <- stats::t.test(z, x)
+  expect_equal(ours$estimate, unname(ref$estimate[1] - ref$estimate[2]))
+  expect_equal(c(ours$lower, ours$upper), as.numeric(ref$conf.int))
+  expect_equal(ours$p_value, ref$p.value)
+  one <- welch_one(z, 1, 0.95)
+  ref_one <- stats::t.test(z, mu = 1)
+  expect_equal(c(one$lower, one$upper) + 1, as.numeric(ref_one$conf.int))
+  expect_equal(one$p_value, ref_one$p.value)
+})
+
+test_that("Yuen's test matches WRS2::yuen()", {
+  # WRS2 1.1-7, yuen(y ~ g, data, tr = 0.2) on these data, with the sign of
+  # the difference turned to b - a.
+  d <- yuen_data()
+  ours <- yuen_two(d$y[d$g == "a"], d$y[d$g == "b"], 0.2, 0.95)
+  expect_equal(ours$estimate, 0.7137796, tolerance = 1e-6)
+  expect_equal(c(ours$lower, ours$upper), c(0.2323193, 1.19524),
+    tolerance = 1e-6
+  )
+  expect_equal(ours$p_value, 0.0044378, tolerance = 1e-4)
+  expect_equal(ours$df, 51.95519, tolerance = 1e-6)
+})
+
+test_that("with no trimming Yuen's test is Welch's test", {
+  d <- yuen_data()
+  x <- d$y[d$g == "a"]
+  z <- d$y[d$g == "b"]
+  expect_equal(yuen_two(x, z, 0, 0.95), welch_two(x, z, 0.95))
+})
+
+test_that("the proportion test matches prop.test()", {
+  arms <- tibble::tibble(
+    name = c("a", "b"), successes = c(30, 45), n = c(200, 210)
+  )
+  ours <- proportion_test(arms, 1, "b - a", NULL, 0.95)
+  ref <- stats::prop.test(c(45, 30), c(210, 200), correct = FALSE)
+  expect_equal(ours$p_value, ref$p.value)
+  expect_equal(c(ours$lower, ours$upper), as.numeric(ref$conf.int))
+})
+
+test_that("Lin's regression estimate matches lm() with interactions", {
+  withr::local_seed(2)
+  n <- 200
+  treated <- rep(c(FALSE, TRUE), each = n / 2)
+  x <- stats::rnorm(n)
+  y <- 0.5 * treated + x + 0.3 * treated * x + stats::rnorm(n)
+  ours <- lin_regression(y, treated, matrix(x), 0.95)
+  centred <- x - mean(x)
+  ref <- stats::lm(y ~ treated * centred)
+  expect_equal(ours$estimate, unname(stats::coef(ref)["treatedTRUE"]))
+  expect_gt(ours$se, 0)
+})
+
+test_that("TOST finds equivalence only when the interval sits in the ROPE", {
+  inside <- list(
+    estimate = 0, se = 0.1, df = 100, lower = -0.2, upper = 0.2,
+    p_value = 1
+  )
+  wide <- list(
+    estimate = 0, se = 1, df = 100, lower = -2, upper = 2,
+    p_value = 1
+  )
+  expect_lt(with_tost(inside, "m", "c", c(-0.5, 0.5))$p_equivalence, 0.05)
+  expect_gt(with_tost(wide, "m", "c", c(-0.5, 0.5))$p_equivalence, 0.05)
+  expect_true(is.na(with_tost(wide, "m", "c", NULL)$p_equivalence))
+})
+
+test_that("best_frequentist() lays the results next to the posterior", {
+  fit <- local_example_fit()
+  f <- best_frequentist(fit, smart_drug)
+  expect_s3_class(f, "best2_frequentist")
+  expect_equal(f$method, c("Welch t", "Yuen trimmed"))
+  bayes <- attr(f, "bayesian")
+  expect_equal(nrow(bayes), 1)
+  expect_output(print(f), "not independent confirmation")
+  expect_output(print(f), "95% HDI")
+  expect_error(best_frequentist(fit), class = "best2_error_bad_argument")
+  expect_error(best_frequentist(fit, smart_drug, trim = 0.5),
+    class = "best2_error_bad_argument"
+  )
+})
+
+test_that("every kind of fit gets its frequentist counterpart", {
+  skip_on_cran()
+  methods <- list(
+    binomial = "Two proportions", lognormal = "Welch t",
+    one_group = c("Welch t", "Yuen trimmed"),
+    covariates = c(
+      "Welch t", "Yuen trimmed", "Lin regression (HC2)",
+      "Yuen trimmed, CUPED"
+    )
+  )
+  for (kind in names(methods)) {
+    fit <- local_kind_fit(kind)
+    data <- fit_cache[[paste0("data_", kind)]]
+    f <- best_frequentist(fit, data)
+    expect_equal(f$method, methods[[kind]], label = kind)
+  }
+})
+
+test_that("the CUPED outcome keeps the mean and removes explained variance", {
+  # Deng et al. (2013): adjusting for a covariate with correlation rho
+  # leaves 1 - rho^2 of the variance.
+  withr::local_seed(4)
+  x <- stats::rnorm(5000)
+  y <- 2 + 0.8 * x + stats::rnorm(5000, 0, 0.6)
+  adjusted <- cuped_outcome(y, matrix(x))
+  expect_equal(mean(adjusted), mean(y))
+  rho <- stats::cor(x, y)
+  expect_equal(stats::var(adjusted), (1 - rho^2) * stats::var(y),
+    tolerance = 1e-8
+  )
+})
+
+test_that("the CUPED outcome with arm slopes gives Lin's estimate", {
+  # Lin (2013, sec. 4.2): the difference of means adjusted with each arm's
+  # slopes, centred at the overall mean, is the coefficient of the treatment
+  # in the interacted regression.
+  withr::local_seed(5)
+  n <- 400
+  treated <- seq_len(n) <= 40
+  x <- matrix(stats::rnorm(n * 2), ncol = 2)
+  y <- 1 + x %*% c(0.5, -0.3) + treated * (0.4 + 1.5 * x[, 1]) +
+    stats::rnorm(n)
+  y <- drop(y)
+  adjusted <- cuped_outcome(y, x, treated)
+  lin <- lin_regression(y, treated, x, 0.95)
+  expect_equal(
+    mean(adjusted[treated]) - mean(adjusted[!treated]),
+    lin$estimate,
+    tolerance = 1e-10
+  )
+})
+
+test_that("arm slopes beat a pooled slope with unequal arms", {
+  # Lin (2013, sec. 4.2, remark v): with 90% of rows in one arm and a
+  # treatment that changes the slope, one pooled slope can be worse than no
+  # adjustment, while arm slopes are not.
+  withr::local_seed(6)
+  runs <- replicate(300, {
+    n <- 500
+    treated <- seq_len(n) <= 50
+    x <- stats::rnorm(n)
+    y <- x * ifelse(treated, -2, 1) + stats::rnorm(n, 0, 0.5)
+    pooled <- cuped_outcome(y, matrix(x))
+    arms <- cuped_outcome(y, matrix(x), treated)
+    c(
+      raw = mean(y[treated]) - mean(y[!treated]),
+      pooled = mean(pooled[treated]) - mean(pooled[!treated]),
+      arms = mean(arms[treated]) - mean(arms[!treated])
+    )
+  })
+  spread <- apply(runs, 1, stats::sd)
+  expect_lt(spread[["arms"]], spread[["raw"]])
+  expect_lt(spread[["arms"]], spread[["pooled"]])
+})
+
+test_that("with three arms, covariates are centred over all arms", {
+  # Zhang et al. (2026, sec. 6): centring at the mean of the two compared
+  # arms, with the usual variance, inflates false positives when the slopes
+  # differ. In this population with no effect, local centring gave 26%
+  # false positives at the 5% level and the mean over all arms 2.5%.
+  withr::local_seed(11)
+  m <- 600
+  z <- stats::rnorm(m)
+  w0 <- z + stats::rnorm(m, 0, 0.5)
+  w1 <- -z + stats::rnorm(m, 0, 0.5)
+  w1 <- w1 - mean(w1) + mean(w0)
+  w2 <- 3 * z + stats::rnorm(m, 0, 0.5)
+  rejects <- replicate(300, {
+    a <- sample(rep(0:2, times = c(150, 150, 300)))
+    w <- ifelse(a == 0, w0, ifelse(a == 1, w1, w2))
+    keep <- a %in% c(0, 1)
+    full <- lin_regression(
+      w[keep], a[keep] == 1, matrix(z[keep]), 0.95,
+      centre = mean(z)
+    )
+    local <- lin_regression(w[keep], a[keep] == 1, matrix(z[keep]), 0.95)
+    c(
+      full = full$lower > 0 || full$upper < 0,
+      local = local$lower > 0 || local$upper < 0
+    )
+  })
+  expect_lt(mean(rejects["full", ]), 0.06)
+  expect_gt(mean(rejects["local", ]), 0.12)
+})
+
+test_that("the classical contrast passes the mean over all arms", {
+  withr::local_seed(12)
+  data <- data.frame(
+    g = rep(c("a", "b", "c"), times = c(100, 100, 200)),
+    x = c(stats::rnorm(200), stats::rnorm(200, 2))
+  )
+  data$y <- data$x * ifelse(data$g == "b", -1, 1) + stats::rnorm(400)
+  fit <- list(
+    arms = tibble::tibble(name = c("a", "b", "c")),
+    names = list(outcome = "y", group = "g", covariates = "x")
+  )
+  rows <- frequentist_contrast(fit, data, 1, "b - a", NULL, 0.2, 0.95,
+    family = "student"
+  )
+  keep <- data$g %in% c("a", "b")
+  expected <- lin_regression(
+    data$y[keep], data$g[keep] == "b", as.matrix(data$x[keep]), 0.95,
+    centre = mean(data$x)
+  )
+  lin <- rows[rows$method == "Lin regression (HC2)", ]
+  expect_equal(lin$estimate, expected$estimate)
+})
+
+test_that("an arm too small for its own slopes uses the pooled ones", {
+  x <- matrix(c(1, 2, 3, 4, 5, 6, 7))
+  y <- c(1, 2, 3, 4, 5, 6, 10)
+  treated <- c(FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, TRUE)
+  expect_equal(
+    cuped_outcome(y, x, treated)[7],
+    cuped_outcome(y, x)[7]
+  )
+})
+
+test_that("p-values print with their label", {
+  expect_equal(format_p(0.0001, "p"), "p < 0.001")
+  expect_equal(format_p(0.0432, "TOST p"), "TOST p = 0.043")
+  expect_equal(format_p(NA, "p"), "p = NA")
+})
+
+test_that("the classical decision follows the ROPE like best_decide()", {
+  rows <- tibble::tibble(
+    estimate = c(2, -2, 0, 0.3), se = 0.2, df = 100,
+    p_equivalence = c(1, 1, 0.001, 0.4)
+  )
+  expect_equal(
+    classical_decision(rows, c(-0.5, 0.5), 0.05, "higher"),
+    c("better", "worse", "equivalent", "undecided")
+  )
+  expect_equal(
+    classical_decision(rows, c(-0.5, 0.5), 0.05, "lower"),
+    c("worse", "better", "equivalent", "undecided")
+  )
+  expect_true(all(is.na(classical_decision(rows, NULL, 0.05, "higher"))))
+})
+
+test_that("frequentist results carry both decisions and the TOST note", {
+  fit <- local_example_fit()
+  f <- best_frequentist(fit, smart_drug)
+  outcomes <- c("better", "worse", "equivalent", "undecided")
+  expect_true(all(f$decision %in% outcomes))
+  expect_true("decision" %in% names(attr(f, "bayesian")))
+  expect_output(print(f), "90% CI lies inside the ROPE")
+})
+
+test_that("very small arms bring a note about Yuen's approximation", {
+  fit <- new_test_fit(rope = 1)
+  fit$arms$n <- c(6L, 6L)
+  data <- data.frame(g = rep(c("a", "b"), each = 6), y = stats::rnorm(12))
+  expect_message(best_frequentist(fit, data),
+    class = "best2_message_small_yuen"
+  )
+})

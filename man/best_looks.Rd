@@ -7,9 +7,10 @@
 best_looks(
   n_looks = 5,
   timing = NULL,
-  type = c("obrien-fleming", "pocock", "linear", "constant"),
+  type = c("obrien-fleming", "pocock", "linear", "constant", "bayes_factor"),
   alpha = 0.05,
-  sided = c("two", "one")
+  sided = c("two", "one"),
+  prior = NULL
 )
 }
 \arguments{
@@ -26,11 +27,17 @@ or \code{"constant"}.}
 \item{sided}{\code{"two"} stops for a difference in either direction, with
 \code{alpha / 2} on each side; \code{"one"} stops only in the direction of
 \code{better}, with all of \code{alpha} on that side.}
+
+\item{prior}{For \code{type = "bayes_factor"}, the distribution of effects
+under the alternative, a normal prior from \code{\link[=prior_normal]{prior_normal()}} centred at
+0, in outcome units. \code{NULL} lets \code{\link[=best_plan]{best_plan()}} set it from the ROPE.}
 }
 \value{
 A tibble of class \code{best2_looks} with one row per look: \code{look},
 \code{fraction}, \code{z}, \code{threshold}, \code{alpha_spent} (cumulative, per side) and
-\code{alpha_look} (spent at that look, per side).
+\code{alpha_look} (spent at that look, per side). For \code{"bayes_factor"},
+\code{z} and the spent columns are \code{NA} and \code{bayes_factor} holds the
+Bayes factor a stop needs.
 }
 \description{
 Looking at a running experiment and stopping when the result looks good
@@ -53,6 +60,20 @@ rule is stricter.
 \item \code{"linear"} spends in proportion to the sample.
 \item \code{"constant"} is Pocock's original design: the same rule at every look.
 The looks must be equally spaced and happen as planned.
+\item \code{"bayes_factor"} ships when the Bayes factor of an effect beyond the
+ROPE limit on the better side, against an effect exactly at that limit,
+passes \code{1 / alpha} (\code{2 / alpha} for two-sided plans, \code{alpha / 2} on
+each side), and stops for harm on the same rule on the worse side.
+With the effect on the limit, the Bayes factor is a nonnegative
+martingale, so by Ville's inequality a false ship has probability below
+the level however often and whenever the data are checked: looks need
+no schedule, and more can be added (Schultzberg & Frånberg,
+2026, sec. 3.2.1). In their simulations against no effect, with a
+check after every pair of rows, Bayes factor stopping gave 3.9\% false
+positives at \code{alpha} = 0.05 (table 2). \code{prior} is the half-normal
+distribution of the excess beyond the limit under the alternative,
+fixed before the data; by default its SD is twice the upper ROPE
+limit. Practical equivalence is judged at the last look only.
 }
 
 The rule at each look is returned as a z boundary and as the posterior
@@ -60,9 +81,35 @@ probability a decision must exceed, \code{threshold} = Phi(z). With a flat prior
 the posterior probability that the effect is above a value is Phi of the z
 statistic, so the two rules coincide.
 }
+\section{Formulas}{
+
+With \eqn{t \in (0, 1]}{t in (0, 1]} the fraction of the planned sample
+and \eqn{\alpha}{alpha} the rate per side, the cumulative error spent is
+\deqn{\alpha^*(t) = 2 - 2\Phi\!\left(z_{1-\alpha/2}/\sqrt{t}\right),
+  \quad \alpha^*(t) = \alpha \log\{1 + (e - 1)t\}, \quad \alpha^*(t) =
+  \alpha t}{alpha*(t) = 2 - 2 Phi(z_(1 - alpha/2) / sqrt(t)),
+  alpha*(t) = alpha log(1 + (e - 1) t),  alpha*(t) = alpha t}
+for \code{"obrien-fleming"}, \code{"pocock"} and \code{"linear"} (Lan & DeMets, 1983,
+sec. 3, p. 661). Under no effect the z statistics at the looks behave as
+\eqn{Z_k = B(t_k)/\sqrt{t_k}}{Z_k = B(t_k) / sqrt(t_k)}, with \eqn{B} a
+standard Brownian motion. The boundary \eqn{z_k} solves
+\deqn{P(Z_1 < z_1, \ldots, Z_{k-1} < z_{k-1}, Z_k \ge z_k) =
+  \alpha^*(t_k) - \alpha^*(t_{k-1}),}{P(Z_1 < z_1, ..., Z_(k-1) <
+  z_(k-1), Z_k >= z_k) = alpha*(t_k) - alpha*(t_(k-1)),}
+computed by numerical integration over the earlier looks (Lan & DeMets,
+1983, sec. 2). \code{"constant"} uses one \eqn{z} at every look, chosen so the
+total is \eqn{\alpha}{alpha} (Pocock, 1977). The posterior rule is
+\code{threshold} \eqn{= \Phi(z_k)}{= Phi(z_k)}: with a flat prior and a normal
+likelihood, \eqn{P(\Delta > 0 \mid y) = \Phi(\hat\Delta / SE)}{P(Delta >
+0 | y) = Phi(estimate / SE)}.
+}
+
 \examples{
 best_looks(5)
 best_looks(timing = c(0.25, 0.5, 1), type = "pocock", sided = "one")
+
+# Check as often as you like: a Bayes factor rule
+best_looks(10, type = "bayes_factor", prior = prior_normal(0, 0.5))
 }
 \references{
 Lan, K. K. G., & DeMets, D. L. (1983). Discrete sequential boundaries for
@@ -72,14 +119,23 @@ clinical trials. \emph{Biometrika, 70}(3), 659-663.
 Pocock, S. J. (1977). Group sequential methods in the design and analysis
 of clinical trials. \emph{Biometrika, 64}(2), 191-199.
 \doi{10.1093/biomet/64.2.191}
+
+Schultzberg, M., & Frånberg, M. (2026). Bayesian inference
+procedures for A/B testing: An overview. \emph{arXiv}.
+\doi{10.48550/arXiv.2608.12949}
 }
 \seealso{
 Other planning:
+\code{\link[=best_design]{best_design()}},
+\code{\link[=best_false_positive_risk]{best_false_positive_risk()}},
 \code{\link[=best_guardrail]{best_guardrail()}},
 \code{\link[=best_monitor]{best_monitor()}},
 \code{\link[=best_plan]{best_plan()}},
 \code{\link[=best_power]{best_power()}},
+\code{\link[=best_predictive_success]{best_predictive_success()}},
+\code{\link[=best_registry_add]{best_registry_add()}},
 \code{\link[=best_rope]{best_rope()}},
-\code{\link[=best_shrink]{best_shrink()}}
+\code{\link[=best_shrink]{best_shrink()}},
+\code{\link[=best_threshold_sweep]{best_threshold_sweep()}}
 }
 \concept{planning}

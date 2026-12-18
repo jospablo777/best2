@@ -34,7 +34,11 @@ jobs:
           cov <- covr::package_coverage(
             quiet = FALSE,
             clean = FALSE,
-            line_exclusions = list("R/stanmodels.R"),
+            # Generated code: the Stan model exports and their R loader.
+            line_exclusions = c(
+              list("R/stanmodels.R"),
+              as.list(list.files("src", "^(stanExports|RcppExports)", full.names = TRUE))
+            ),
             install_path = file.path(normalizePath(Sys.getenv("RUNNER_TEMP"), winslash = "/"), "package")
           )
           print(cov)

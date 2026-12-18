@@ -52,3 +52,54 @@ test_that("the print method counts the checks that need attention", {
   )
   expect_snapshot(print(checks))
 })
+
+test_that("checks of the other families run the checks that apply", {
+  skip_on_cran()
+  for (kind in c("binomial", "lognormal", "hurdle")) {
+    fit <- local_kind_fit(kind)
+    check <- suppressMessages(suppressWarnings(best_check(fit)))
+    expect_s3_class(check, "best2_check")
+    expect_true(any(grepl("onverge", check$check)), label = kind)
+    expect_false(any(grepl("redictive", check$check)), label = kind)
+  }
+})
+
+test_that("the frequentist agreement check passes when the model fits", {
+  fit <- local_example_fit()
+  check <- suppressMessages(suppressWarnings(best_check(fit, smart_drug)))
+  row <- check[check$check == "frequentist_agreement", ]
+  expect_equal(row$status, "ok")
+  expect_match(row$detail, "Yuen trimmed")
+})
+
+test_that("the agreement check is skipped without data", {
+  fit <- local_example_fit()
+  row <- check_frequentist(fit, NULL)
+  expect_equal(row$status, "skipped")
+})
+
+test_that("a dominating prior shows up as a disagreement", {
+  skip_on_cran()
+  withr::local_seed(3)
+  d <- data.frame(
+    g = rep(c("a", "b"), each = 15),
+    y = c(stats::rnorm(15), stats::rnorm(15, 2))
+  )
+  wrong_prior <- best_priors(effect = prior_normal(-1, 0.05))
+  fit <- suppressMessages(suppressWarnings(
+    best_fit(d, y, g, reference = "a", priors = wrong_prior, seed = 1)
+  ))
+  row <- check_frequentist(fit, d)
+  expect_equal(row$status, "warning")
+  expect_match(row$detail, "fallback")
+})
+
+test_that("checks with data report the balance of each covariate", {
+  skip_on_cran()
+  fit <- local_kind_fit("covariates")
+  data <- fit_cache[["data_covariates"]]
+  checks <- best_check(fit, data = data)
+  balance <- checks[checks$check == "balance", ]
+  expect_true(nrow(balance) >= 1)
+  expect_true(all(balance$status %in% c("ok", "warning")))
+})

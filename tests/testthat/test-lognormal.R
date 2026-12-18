@@ -59,3 +59,37 @@ test_that("the hurdle family compares means per row", {
     class = "best2_error_unsupported"
   )
 })
+
+test_that("conversions with a covariate are adjusted linearly", {
+  skip_on_cran()
+  withr::local_seed(14)
+  n <- 4000
+  arm <- rep(c("old", "new"), each = n / 2)
+  before <- stats::rbinom(n, 1, 0.3)
+  # Converting before the test makes converting again far more likely.
+  p <- 0.05 + 0.4 * before + 0.03 * (arm == "new")
+  data <- data.frame(arm, before, converted = stats::rbinom(n, 1, p))
+  expect_message(
+    adjusted <- best_fit(data, converted, arm,
+      reference = "old", family = "binomial", covariates = before, seed = 1
+    ),
+    class = "best2_message_linear_probability"
+  )
+  plain <- best_fit(data, converted, arm,
+    reference = "old", family = "binomial", seed = 1
+  )
+  expect_equal(stats::median(adjusted$draws$difference), 0.03,
+    tolerance = 0.5
+  )
+  width <- function(fit) {
+    diff(stats::quantile(fit$draws$difference, c(0.025, 0.975)))
+  }
+  expect_lt(width(adjusted), width(plain))
+  data$converted[1] <- 2
+  expect_error(
+    best_fit(data, converted, arm,
+      reference = "old", family = "binomial", covariates = before
+    ),
+    class = "best2_error_outcome_type"
+  )
+})

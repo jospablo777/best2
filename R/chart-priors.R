@@ -36,11 +36,13 @@ draw_priors <- function(sensitivity,
     ) +
     ggplot2::labs(
       title = "The difference under other priors",
-      subtitle = "Median and 95% interval of the difference for each prior.",
+      subtitle = paste(
+        "Median and", interval_label(), "of the difference for each prior."
+      ),
       x = "Difference",
       y = NULL,
       alt = paste(
-        "Median and 95% interval of the difference under",
+        "Median and", interval_label(), "of the difference under",
         nrow(rows), "priors."
       )
     ) +

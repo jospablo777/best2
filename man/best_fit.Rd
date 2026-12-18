@@ -21,7 +21,8 @@ best_fit(
   sampler = best_sampler(),
   prior_only = FALSE,
   seed = NULL,
-  scaling = NULL
+  scaling = NULL,
+  weights = NULL
 )
 }
 \arguments{
@@ -53,7 +54,10 @@ Student-t model of Kruschke (2013). \code{"binomial"} for conversion rates:
 the outcome is 0/1 or logical per row, or a count of successes with
 \code{trials}, and the model is the logistic model of Gronau et al. (2021).
 The difference is then in proportions (0.01 is one percentage point),
-and the ROPE is in the same units.
+and the ROPE is in the same units. With \code{covariates}, conversions are
+fitted as a normal model of the 0/1 outcome with a slope per arm, the
+linear adjustment CUPED applies to conversion metrics; it estimates the
+difference in proportions and suits large tests (Lin, 2013).
 
 \code{"lognormal"} for positive, right-skewed outcomes such as spend per
 buyer or time on task: log(y) is normal in each arm, and the difference
@@ -90,6 +94,11 @@ the result, so the fit can be repeated.}
 set on that scale. \code{NULL} takes the mean and SD of the data. Fix it when
 the same experiment is fitted again as data arrive, so the prior does not
 move between looks; \code{\link[=best_monitor]{best_monitor()}} passes the values of its plan.}
+
+\item{weights}{Optional column of whole-number counts: how many units
+each row stands for, as in a table aggregated by value (\verb{GROUP BY arm, value} with \verb{COUNT(*)}). Each row is counted that many times. The fit
+holds the expanded data in memory while it prepares them, as it would
+the raw rows.}
 }
 \value{
 An object of class \code{best2_fit}. Use \code{\link[=best_effects]{best_effects()}},
@@ -123,6 +132,52 @@ lose precision against no adjustment (Lin, 2013). When an arm has more than
 adjusted outcome is fitted, as in CUPED (Deng et al., 2013).
 }
 
+\section{Formulas}{
+
+\code{family = "student"}. For row \eqn{i} in arm \eqn{k}, with covariates
+\eqn{x_i} centred at their mean over all arms,
+\deqn{y_i \sim t_\nu(\mu_k + x_i^\top \beta_k, \sigma_k),}{y_i ~
+  t(nu, mu_k + x_i' beta_k, sigma_k),}
+and the difference is \eqn{\delta_k = \mu_k - \mu_1}{delta_k = mu_k -
+mu_1}, with arm 1 the reference (Kruschke, 2013, pp. 574-575). With \eqn{m}
+and \eqn{s} the mean and SD of the outcome over all arms, the default
+priors are
+\deqn{\mu_1 \sim N(m, s), \quad \delta_k \sim N(0, s), \quad \sigma_k
+  \sim N^+(0, s), \quad \nu - 1 \sim \mathrm{Exponential}(1/29),}{mu_1 ~
+  N(m, s), delta_k ~ N(0, s), sigma_k ~ half-N(0, s), nu - 1 ~
+  Exponential(1/29),}
+and \eqn{\beta_k \sim N(0, 1)}{beta_k ~ N(0, 1)} in SDs of the outcome
+per SD of the covariate. The prior on \eqn{\nu} is that of Kruschke (2013,
+appendix A, p. 597); see \code{\link[=best_priors]{best_priors()}} for the others.
+
+\code{family = "binomial"}. With \eqn{x_k} successes in \eqn{n_k} trials,
+\eqn{x_k \sim \mathrm{Binomial}(n_k, p_k)}{x_k ~ Binomial(n_k, p_k)} and,
+for two arms,
+\deqn{\mathrm{logit}\, p_1 = \beta - \psi/2, \quad \mathrm{logit}\, p_2 =
+  \beta + \psi/2, \quad \beta \sim N(0, 1), \quad \psi \sim N(0, 1),}{
+  logit p_1 = beta - psi/2, logit p_2 = beta + psi/2, beta ~ N(0, 1),
+  psi ~ N(0, 1),}
+so \eqn{\psi}{psi} is the log odds ratio (Gronau et al., 2021). The
+difference is \eqn{p_2 - p_1}. \code{best_priors("independent")} gives each
+\eqn{p_k} a Beta(1, 1) prior.
+
+\code{family = "lognormal"}. \eqn{\log y_i \sim N(\mu_k, \sigma_k)}{log y_i ~
+N(mu_k, sigma_k)}, the student model with \eqn{\nu = \infty}{nu = Inf}
+on the log scale. The difference compares the means
+\deqn{E[y \mid k] = \exp(\mu_k + \sigma_k^2/2),}{E[y | k] = exp(mu_k +
+  sigma_k^2 / 2),}
+and \code{ratio_medians} is \eqn{\exp(\mu_2 - \mu_1)}{exp(mu_2 - mu_1)}.
+
+\code{family = "hurdle"}. With \eqn{\pi_k}{pi_k} the share of positive values
+(the binomial model) and the positive values lognormal, the mean per unit
+is
+\deqn{E[y \mid k] = \pi_k \exp(\mu_k + \sigma_k^2/2).}{E[y | k] = pi_k
+  exp(mu_k + sigma_k^2 / 2).}
+The two parts share no parameter, so they are fitted separately and their
+draws combined. \code{vignette("model")} gives the sampling parameterization
+and the approximations for large data.
+}
+
 \examples{
 \donttest{
 fit <- best_fit(smart_drug, iq, group, rope = 2, seed = 1)
@@ -134,6 +189,10 @@ best_effects(fit)
 Kruschke, J. K. (2013). Bayesian estimation supersedes the \emph{t} test.
 \emph{Journal of Experimental Psychology: General, 142}(2), 573-603.
 \doi{10.1037/a0029146}
+
+Gronau, Q. F., Raj K. N., A., & Wagenmakers, E.-J. (2021). Informed
+Bayesian inference for the A/B test. \emph{Journal of Statistical Software,
+100}(17), 1-39. \doi{10.18637/jss.v100.i17}
 
 Lin, W. (2013). Agnostic notes on regression adjustments to experimental
 data: Reexamining Freedman's critique. \emph{The Annals of Applied Statistics,
@@ -147,6 +206,8 @@ of online controlled experiments by utilizing pre-experiment data.
 Other fitting:
 \code{\link{best2_fit-methods}},
 \code{\link{best2_fit-predictions}},
-\code{\link[=best_sampler]{best_sampler()}}
+\code{\link[=best_sampler]{best_sampler()}},
+\code{\link[=best_sql]{best_sql()}},
+\code{\link[=best_surrogate_index]{best_surrogate_index()}}
 }
 \concept{fitting}

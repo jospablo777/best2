@@ -15,11 +15,51 @@
 #' by look with [best_monitor()], and the result includes the expected and
 #' the largest number of rows per arm.
 #'
+#' Power belongs before the experiment. Computed afterwards from the
+#' observed difference, it is a function of the p-value alone, \eqn{1 -
+#' \beta = \Phi(z_{1 - p/2} - z_{1 - \alpha/2})}{1 - beta = Phi(z_(1 -
+#' p/2) - z_(1 - alpha/2))}, so it says nothing the result did not, and in
+#' an experiment planned with 3% power a p-value of 0.009 turns into a
+#' "post-hoc power" of 74% (Kohavi et al., 2022, sec. 5). A pilot is a
+#' different case: its posterior, passed as `fit`, carries the uncertainty
+#' of the effect into the power of the next experiment.
+#'
 #' Fits run in parallel with `future.apply` when it is installed, following
 #' the user's `future::plan()`.
 #'
+#' @section Formulas:
+#' Without `fit`, each simulated experiment draws \eqn{n} rows per arm,
+#' \deqn{y_{\mathrm{ref}} = \sigma\varepsilon, \qquad y_{\mathrm{trt}} =
+#'   \Delta + \sigma\varepsilon, \qquad \varepsilon \sim t_\nu,}{y_ref =
+#'   sigma e,  y_trt = Delta + sigma e,  e ~ t(nu),}
+#' and with `fit`, \eqn{(\mu_k, \sigma_k, \nu)}{(mu_k, sigma_k, nu)} come
+#' from one posterior draw of the pilot per experiment (Kruschke & Liddell,
+#' 2018, fig. 12, pp. 202-203). With `correlation` \eqn{\rho}{rho}, the
+#' first covariate is \eqn{\rho z_i + \sqrt{1 - \rho^2}\, e_i}{rho z_i +
+#' sqrt(1 - rho^2) e_i}, with \eqn{z_i} the outcome standardized within its
+#' arm and \eqn{e_i \sim N(0, 1)}{e_i ~ N(0, 1)}, so adjusting for it removes
+#' \eqn{\rho^2}{rho^2} of the outcome variance (Deng et al., 2013, sec.
+#' 3.2). If \eqn{k} of \eqn{S} experiments reach a decision, its probability
+#' has the posterior \eqn{\mathrm{Beta}(1 + k, 1 + S - k)}{Beta(1 + k, 1 +
+#' S - k)} under a uniform prior, and the interval is its 95% HDI (Kruschke,
+#' 2013, p. 583). For a true difference \eqn{\Delta \ne 0}{Delta != 0}, let
+#' \eqn{D} be the experiments that decide "better" or "worse" and
+#' \eqn{D^+}{D+} those among them that decide in the direction of
+#' \eqn{\Delta}{Delta}. Then
+#' \deqn{\mathrm{Type\ S} = 1 - \frac{|D^+|}{|D|}, \qquad \mathrm{Type\ M}
+#'   = \frac{1}{|D^+|} \sum_{d \in D^+} \frac{|\hat\Delta_d|}{|\Delta|}}{
+#'   Type S = 1 - |D+| / |D|,  Type M = mean over D+ of |estimate_d| /
+#'   |Delta|}
+#' (Gelman & Carlin, 2014, p. 643).
+#'
 #' @param n Rows per arm. Ignored with `plan`, which sets it.
-#' @param difference True difference, treatment minus reference.
+#' @param difference True difference, treatment minus reference. Or a
+#'   design prior for it, such as `prior_normal(0.5, 0.2)`: each simulated
+#'   test then draws its own true difference, and the shares become the
+#'   assurance, the chance of each decision averaged over what is believed
+#'   about the effect before the test (O'Hagan et al., 2005). The design
+#'   prior describes the effect; the analysis prior, `priors`, is the one
+#'   the fits use, and the two need not match.
 #' @param sd Scale of the outcome in each arm.
 #' @param nu Normality of the outcome; `Inf` simulates normal data.
 #' @param rope Region of practical equivalence. With `plan`, the plan's.
@@ -28,6 +68,10 @@
 #'   plan, the plan's family.
 #' @param rate For conversion rates, the rate of the reference arm; the
 #'   treatment converts at `rate + difference`.
+#' @param correlation Correlation between the outcome and a covariate
+#'   measured before the test, from 0 up to 1. Each simulated experiment gets
+#'   such a covariate and is analysed adjusted for it, as with CUPED (Deng et
+#'   al., 2013). With `plan`, the plan's covariates and correlation are used.
 #' @param fit A [best_fit()] of a pilot study to simulate from, in place of
 #'   `difference`, `sd` and `nu`.
 #' @param plan A [best_plan()] to run each simulated experiment with.
@@ -38,7 +82,35 @@
 #' @returns A tibble of class `best2_power` with one row per decision:
 #'   `decision`, `probability` and its interval `lower` and `upper`. With a
 #'   plan, the attribute `rows` holds the expected and largest rows per arm.
+#'   With a nonzero `difference`, the attribute `errors` holds the Type S
+#'   error rate (the share of "better" or "worse" decisions against the sign
+#'   of the true difference) and the exaggeration ratio (how many times the
+#'   true difference the estimates of the right decisions were), as defined
+#'   by Gelman and Carlin (2014). Exaggeration above 1 means the winners of
+#'   tests this size overstate their effect; see [best_design()].
 #' @references
+#' Gelman, A., & Carlin, J. (2014). Beyond power calculations: Assessing
+#' type S (sign) and type M (magnitude) errors. *Perspectives on
+#' Psychological Science, 9*(6), 641-651. \doi{10.1177/1745691614551642}
+#'
+#' Deng, A., Xu, Y., Kohavi, R., & Walker, T. (2013). Improving the
+#' sensitivity of online controlled experiments by utilizing pre-experiment
+#' data. In *Proceedings of the Sixth ACM International Conference on Web
+#' Search and Data Mining* (pp. 123-132). \doi{10.1145/2433396.2433413}
+#'
+#' O'Hagan, A., Stevens, J. W., & Campbell, M. J. (2005). Assurance in
+#' clinical trial design. *Pharmaceutical Statistics, 4*(3), 187-201.
+#' \doi{10.1002/pst.175}
+#'
+#' Kohavi, R., Deng, A., & Vermeer, L. (2022). A/B testing intuition
+#' busters: Common misunderstandings in online controlled experiments. In
+#' *Proceedings of the 28th ACM SIGKDD Conference on Knowledge Discovery and
+#' Data Mining* (pp. 3168-3177). \doi{10.1145/3534678.3539160}
+#'
+#' Kruschke, J. K. (2013). Bayesian estimation supersedes the *t* test.
+#' *Journal of Experimental Psychology: General, 142*(2), 573-603.
+#' \doi{10.1037/a0029146}
+#'
 #' Kruschke, J. K., & Liddell, T. M. (2018). The Bayesian New Statistics:
 #' Hypothesis testing, estimation, meta-analysis, and power analysis from a
 #' Bayesian perspective. *Psychonomic Bulletin & Review, 25*(1), 178-206.
@@ -57,6 +129,7 @@ best_power <- function(n = NULL,
                        better = c("higher", "lower"),
                        family = c("student", "binomial"),
                        rate = NULL,
+                       correlation = NULL,
                        fit = NULL,
                        plan = NULL,
                        n_sims = 200,
@@ -74,7 +147,13 @@ best_power <- function(n = NULL,
     rope <- plan$rope
     better <- plan$better
     family <- plan$family %||% "student"
+    covariates <- plan$covariates
+    correlation <- plan$correlation %||% 0
   } else {
+    check_plan_covariates(
+      if (is.null(correlation)) NULL else "z", correlation, family
+    )
+    covariates <- if (is.null(correlation)) NULL else "z"
     check_count(n, "n")
     rope <- check_rope(rope)
     if (is.null(rope)) {
@@ -100,7 +179,26 @@ best_power <- function(n = NULL,
         class = "best2_error_bad_argument"
       )
     }
-    check_number(difference, "difference")
+    if (inherits(difference, "best2_prior")) {
+      supported <- difference$dist %in% c("normal", "student_t") &&
+        family == "student"
+      if (!supported) {
+        best2_abort(
+          "A design prior for {.arg difference} must be normal or
+           Student-t, with the Student-t family.",
+          class = "best2_error_bad_argument"
+        )
+      }
+      design <- resolve_prior(difference, sd)
+      # A stream apart from the outcome's, so the drawn effect is
+      # independent of the simulated noise.
+      difference <- function(i) {
+        u <- with_package_seed(seed + i + 7919, stats::runif(1))
+        prior_quantile(design, u)
+      }
+    } else {
+      check_number(difference, "difference")
+    }
     check_number(sd, "sd", min = 0)
     check_number(nu, "nu", min = 1, allow_infinite = TRUE)
   }
@@ -124,16 +222,27 @@ best_power <- function(n = NULL,
   }
   one <- function(i, sampler) {
     data <- simulate(i, n)
+    if (!is.null(covariates)) {
+      # A stream apart from the one that drew the outcome, so the noise of
+      # the covariate is independent of the outcome's.
+      data <- add_covariates(data, covariates, correlation, seed + i + 104729)
+    }
     run_simulated(
       data, i, plan, rope, better, threshold, priors, sampler,
-      seed, family
+      seed, family, covariates
     )
   }
   inform_power_time(n_sims, plan)
   base <- if (is.null(plan)) sampler else plan$sampler
   results <- map_fits(seq_len(n_sims), one, base)
   decisions <- vapply(results, `[[`, character(1), "decision")
-  summarise_power(decisions, results, plan, n)
+  out <- summarise_power(decisions, results, plan, n)
+  if (is.null(fit) && family != "binomial" && !is.function(difference)) {
+    attr(out, "errors") <- decision_errors(
+      decisions, results, difference, better
+    )
+  }
+  out
 }
 
 # Conversions: 0/1 outcomes at the reference rate and at rate + difference.
@@ -157,9 +266,10 @@ simulator <- function(fit, difference, sd, nu, seed) {
         noise <- function() {
           if (is.infinite(nu)) stats::rnorm(n) else stats::rt(n, nu)
         }
+        d <- if (is.function(difference)) difference(i) else difference
         data.frame(
           g = rep(c("reference", "treatment"), each = n),
-          y = c(sd * noise(), difference + sd * noise())
+          y = c(sd * noise(), d + sd * noise())
         )
       })
     })
@@ -184,16 +294,28 @@ simulator <- function(fit, difference, sd, nu, seed) {
 }
 
 run_simulated <- function(data, i, plan, rope, better, threshold, priors,
-                          sampler, seed, family = "student") {
+                          sampler, seed, family = "student",
+                          covariates = NULL) {
   quiet <- function(expr) suppressMessages(suppressWarnings(expr))
   if (is.null(plan)) {
     fit <- quiet(best_fit(data, !!rlang::sym("y"), !!rlang::sym("g"),
+      covariates = if (is.null(covariates)) {
+        NULL
+      } else {
+        tidyselect::all_of(covariates)
+      },
       reference = "reference", rope = rope, family = family,
       better = better, priors = priors,
       sampler = sampler, seed = seed + i
     ))
-    decision <- quiet(best_decide(fit, threshold = threshold))$decision
-    return(list(decision = decision, rows = plan_rows(data)))
+    decision <- withr::with_options(
+      list(best2.peeking = FALSE),
+      quiet(best_decide(fit, threshold = threshold))$decision
+    )
+    return(list(
+      decision = decision, rows = plan_rows(data),
+      estimate = stats::median(fit$draws$difference)
+    ))
   }
   sim_plan <- plan
   sim_plan$outcome <- "y"
@@ -225,7 +347,10 @@ run_simulated <- function(data, i, plan, rope, better, threshold, priors,
     stop_equivalent = "equivalent",
     "undecided"
   )
-  list(decision = decision, rows = min(status$n))
+  list(
+    decision = decision, rows = min(status$n),
+    estimate = status$estimate[["median"]]
+  )
 }
 
 plan_rows <- function(data) {
@@ -294,9 +419,9 @@ summarise_power <- function(decisions, results, plan, n) {
   out
 }
 
-# 95% highest density interval of a Beta distribution, as Kruschke and
-# Liddell (2018) report for estimated power. With no or all successes it
-# starts at 0 or ends at 1.
+# 95% highest density interval of a Beta distribution: with a uniform prior
+# on power, its posterior is Beta (Kruschke, 2013, p. 583). With no or all
+# successes it starts at 0 or ends at 1.
 beta_hdi <- function(a, b, mass = 0.95) {
   if (a <= 1) {
     return(c(0, stats::qbeta(mass, a, b)))
@@ -322,7 +447,7 @@ print.best2_power <- function(x, ...) {
       "  %-11s %5s  %s",
       x$decision[i], format_percent(x$probability[i]),
       ui_muted(paste0(
-        "(95% interval ", format_percent(x$lower[i]), " to ",
+        "(95% HDI ", format_percent(x$lower[i]), " to ",
         format_percent(x$upper[i]), ")"
       ))
     )
@@ -333,6 +458,16 @@ print.best2_power <- function(x, ...) {
       identity
     )
     cat(colour(line), "\n", sep = "")
+  }
+  errors <- attr(x, "errors", exact = TRUE)
+  if (!is.null(errors) && !is.na(errors$exaggeration)) {
+    cat("\nAmong decisive tests: ", format_percent(errors$type_s),
+      " decided against the sign of the true difference (Type S), and ",
+      "the estimates of the right decisions were ",
+      sprintf("%.2f", errors$exaggeration), " times the true difference ",
+      "(Type M; Gelman & Carlin, 2014).\n",
+      sep = ""
+    )
   }
   rows <- attr(x, "rows", exact = TRUE)
   if (!is.null(rows)) {
@@ -345,4 +480,57 @@ print.best2_power <- function(x, ...) {
     )
   }
   invisible(x)
+}
+
+#' Covariates measured before a simulated test
+#'
+#' The first covariate has correlation `correlation` with the outcome in each
+#' arm: rho times the standardized outcome plus sqrt(1 - rho^2) times
+#' independent noise, like the outcome of the same units in the weeks before
+#' the test. Adjusting for it removes rho^2 of the outcome's variance (Deng
+#' et al., 2013). Further covariates are independent noise.
+#' @noRd
+add_covariates <- function(data, names, correlation, seed) {
+  with_package_seed(seed, {
+    for (j in seq_along(names)) {
+      noise <- stats::rnorm(nrow(data))
+      if (j == 1 && correlation > 0) {
+        standard <- stats::ave(data$y, data$g, FUN = function(v) {
+          (v - mean(v)) / stats::sd(v)
+        })
+        noise <- correlation * standard + sqrt(1 - correlation^2) * noise
+      }
+      data[[names[j]]] <- noise
+    }
+  })
+  data
+}
+
+#' Type S and Type M errors of the simulated decisions
+#'
+#' Gelman and Carlin (2014, p. 643) define, for estimates that reach a
+#' decision, the share whose sign is opposite to the true difference (Type
+#' S) and the mean of |estimate| / |true difference| (the exaggeration
+#' ratio, Type M). Here "decisive" means a "better" or "worse" decision,
+#' and the exaggeration is taken over the decisions in the direction of the
+#' true difference. Both are undefined for a true difference of 0.
+#' @noRd
+decision_errors <- function(decisions, results, difference, better) {
+  if (is.null(difference) || difference == 0) {
+    return(NULL)
+  }
+  estimates <- vapply(results, function(r) r$estimate %||% NA_real_, 1)
+  higher <- !identical(better, "lower")
+  says_higher <- (decisions == "better") == higher
+  decisive <- decisions %in% c("better", "worse")
+  wrong <- decisive & (says_higher != (difference > 0))
+  right <- decisive & !wrong
+  list(
+    type_s = if (any(decisive)) mean(wrong[decisive]) else NA_real_,
+    exaggeration = if (any(right)) {
+      mean(abs(estimates[right])) / abs(difference)
+    } else {
+      NA_real_
+    }
+  )
 }

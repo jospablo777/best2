@@ -12,6 +12,7 @@ Estimates the difference between two groups with the Student-t model of Kruschke
 Useful links:
 \itemize{
   \item \url{https://github.com/jospablo777/best2}
+  \item \url{https://jospablo777.github.io/best2/}
   \item Report bugs at \url{https://github.com/jospablo777/best2/issues}
 }
 

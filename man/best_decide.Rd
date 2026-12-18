@@ -9,7 +9,11 @@ best_decide(
   rope = fit$rope,
   rule = c("rope", "hdi_rope"),
   threshold = defaults$decision_threshold,
-  mass = 0.95
+  mass = 0.95,
+  cost_ratio = NULL,
+  ignore_srm = FALSE,
+  history = NULL,
+  planned_n = NULL
 )
 }
 \arguments{
@@ -26,13 +30,38 @@ before looking at the results.}
 
 \item{mass}{Probability of the highest density interval with
 \code{rule = "hdi_rope"}.}
+
+\item{cost_ratio}{Optional. How many times worse a wrong decision is than
+no decision, a number of at least 1. It sets \code{threshold} to
+\code{cost_ratio / (1 + cost_ratio)}; give one or the other.}
+
+\item{ignore_srm}{If \code{FALSE} (default), a fit whose arm sizes failed the
+sample ratio check (\code{allocation} in \code{\link[=best_fit]{best_fit()}}, p below 0.001) gets
+the decision \code{"invalid"}. A broken assignment biases every estimate, so
+the cause comes first (Fabijan et al., 2019). Set \code{TRUE} only once the
+cause is known and harmless.}
+
+\item{history}{Optional result of \code{\link[=best_shrink]{best_shrink()}} from past tests of the
+same metric, in the units of the difference. The decision then gains
+\code{p_as_large}, the share of the effects of new tests, as the past ones
+predict them, at least as large as this estimate; below 1\% the print
+asks to check the implementation, the logging and the sample ratio
+before acting, since surprising results need stronger evidence
+(Kohavi et al., 2022, sec. 3).}
+
+\item{planned_n}{Optional planned rows per arm. When the smaller arm
+holds less than 90\% of it, the decision warns that this is an early
+look, where a rule meant for one analysis at the planned size has no
+error rate (Schultzberg & Frånberg, 2026).}
 }
 \value{
 A tibble of class \code{best2_decision} with one row per contrast: the
 ROPE, the probability below, inside and above it, the decision
-(\code{"better"}, \code{"worse"}, \code{"equivalent"} or \code{"undecided"}, from the side of
-the treatment, using \code{better} from \code{\link[=best_fit]{best_fit()}}), a sentence stating it,
-and the expected loss of choosing each arm in outcome units.
+(\code{"better"}, \code{"worse"}, \code{"equivalent"}, \code{"undecided"} or \code{"invalid"},
+from the side of the treatment, using \code{better} from \code{\link[=best_fit]{best_fit()}}), a
+sentence stating it, and the expected loss of choosing each arm in
+outcome units. The attribute \code{looks} counts earlier decisions on the
+same experiment with fewer rows in this session.
 }
 \description{
 Compares each treatment with the reference against the region of practical
@@ -54,16 +83,65 @@ density interval with probability \code{mass} lies entirely in one zone. Its
 answer can change with the scale on which the interval is computed.
 }
 
+\code{cost_ratio} states the stakes directly: how many times worse a wrong
+decision is than no decision. A decision then needs a posterior
+probability of \code{cost_ratio / (1 + cost_ratio)}, the Bayes rule for two
+actions with those costs (Koenker & Gu, 2026, sec. 7.1, p. 119). The
+default threshold of 0.95 is \code{cost_ratio = 19}.
+
 Neither rule controls the false positive rate when the data are checked
-repeatedly; use a plan from \code{best_looks()} for that. The probabilities are
-summaries of the posterior under a stated rule, not evidence that an effect
-is exactly zero (Rouder et al., 2018).
+repeatedly; use a plan from \code{best_looks()} for that. Deciding again each
+time new data arrive, and stopping at the first decision, is peeking: a
+posterior probability keeps its meaning under such stopping only when the
+prior is the true distribution of effects (Deng, Lu & Chen, 2016), and
+with the default or other convenient priors the guarantee breaks down
+(de Heide & Grunwald, 2021). The plans of \code{\link[=best_plan]{best_plan()}} fix the looks and
+their rules in advance and have measured error rates.
+
+The expected losses are reported to compare the arms, not to stop on:
+stopping as soon as the expected loss of shipping is small ships changes
+with no effect about half the time under a flat prior, which is a good
+rule only if a launch with no effect costs nothing (Spotify Engineering,
+2026). In the simulations of Schultzberg and Frånberg
+(2026, table 2), with a check after every pair of rows up to 5,000 per
+arm and no effect, a flat-prior rule P(B > A) > 0.95 declared B the
+winner 45\% of the time and expected-loss stopping 50\%; stopping on a
+Bayes factor with a proper prior kept the rate at 3.9\%. A call of
+\code{best_decide()} on an experiment decided before with fewer rows warns
+about it.
+
+The probabilities are summaries of the posterior under a stated rule,
+not evidence that an effect is exactly zero (Rouder et al., 2018).
 }
+\section{Formulas}{
+
+Write \eqn{\Delta}{Delta} for the difference (treatment minus reference)
+and \eqn{[L, U]} for the ROPE. From the posterior draws,
+\deqn{p_{\mathrm{lower}} = P(\Delta < L \mid y), \quad
+  p_{\mathrm{inside}} = P(L \le \Delta \le U \mid y), \quad
+  p_{\mathrm{higher}} = P(\Delta > U \mid y).}{p_lower = P(Delta < L | y),
+  p_inside = P(L <= Delta <= U | y),  p_higher = P(Delta > U | y).}
+The \code{"rope"} rule decides for the zone whose probability exceeds
+\code{threshold} (Schwaferts & Augustin, 2020). With \code{cost_ratio} \eqn{k},
+\code{threshold} is \eqn{k/(1 + k)}, where acting wrongly costs \eqn{k} and
+waiting costs 1 (Koenker & Gu, 2026, sec. 7.1, p. 119). The
+\code{"hdi_rope"} rule decides when the HDI of mass \code{mass} lies inside one
+zone (Kruschke, 2018). When higher is better, the expected losses are
+\deqn{\mathrm{loss}_{\mathrm{treatment}} = E[\max(0, -\Delta) \mid y],
+  \quad \mathrm{loss}_{\mathrm{reference}} = E[\max(0, \Delta) \mid
+  y],}{loss_treatment = E[max(0, -Delta) | y],  loss_reference =
+  E[max(0, Delta) | y],}
+the expected shortfall of choosing each arm, in outcome units; the signs
+swap when lower is better.
+}
+
 \examples{
 \donttest{
 fit <- best_fit(smart_drug, iq, group, rope = 2, seed = 1)
 best_decide(fit)
 best_decide(fit, rope = 0.5)
+# A wrong launch costs 4 times as much as waiting: threshold 0.8.
+best_decide(fit, cost_ratio = 4)
 }
 }
 \references{
@@ -71,9 +149,40 @@ Kruschke, J. K. (2018). Rejecting or accepting parameter values in Bayesian
 estimation. \emph{Advances in Methods and Practices in Psychological Science,
 1}(2), 270-280. \doi{10.1177/2515245918771304}
 
+Spotify Engineering (2026). Why Spotify is not using Bayesian A/B
+testing. \url{https://engineering.atspotify.com/2026/9/why-spotify-is-not-using-bayesian-a-b-testing/}
+
+Kohavi, R., Deng, A., & Vermeer, L. (2022). A/B testing intuition
+busters: Common misunderstandings in online controlled experiments. In
+\emph{Proceedings of the 28th ACM SIGKDD Conference on Knowledge Discovery and
+Data Mining} (pp. 3168-3177). \doi{10.1145/3534678.3539160}
+
+Schultzberg, M., & Frånberg, M. (2026). Bayesian inference
+procedures for A/B testing: An overview. \emph{arXiv}.
+\doi{10.48550/arXiv.2608.12949}
+
+Fabijan, A., Gupchup, J., Gupta, S., Omhover, J., Qin, W., Vermeer, L., &
+Dmitriev, P. (2019). Diagnosing sample ratio mismatch in online
+controlled experiments: A taxonomy and rules of thumb for practitioners.
+In \emph{Proceedings of the 25th ACM SIGKDD International Conference on
+Knowledge Discovery & Data Mining} (pp. 2156-2164).
+\doi{10.1145/3292500.3330722}
+
 Schwaferts, P., & Augustin, T. (2020). \emph{Bayesian decisions using regions of
 practical equivalence (ROPE): Foundations} (Technical Report No. 235).
 Department of Statistics, LMU Munich.
+
+de Heide, R., & Grunwald, P. D. (2021). Why optional stopping can be a
+problem for Bayesians. \emph{Psychonomic Bulletin & Review, 28}(3), 795-812.
+\doi{10.3758/s13423-020-01803-x}
+
+Deng, A., Lu, J., & Chen, S. (2016). Continuous monitoring of A/B tests
+without pain: Optional stopping in Bayesian testing. In \emph{2016 IEEE
+International Conference on Data Science and Advanced Analytics} (pp.
+243-252). \doi{10.1109/DSAA.2016.33}
+
+Koenker, R., & Gu, J. (2026). \emph{Empirical Bayes: Some tools, rules and
+duals}. Cambridge University Press.
 
 Rouder, J. N., Haaf, J. M., & Vandekerckhove, J. (2018). Bayesian inference
 for psychology, part IV: Parameter estimation and Bayes factors.
@@ -82,6 +191,13 @@ for psychology, part IV: Parameter estimation and Bayes factors.
 }
 \seealso{
 Other effects and decisions:
-\code{\link[=best_effects]{best_effects()}}
+\code{\link[=best_bayes_factor]{best_bayes_factor()}},
+\code{\link[=best_decide_metrics]{best_decide_metrics()}},
+\code{\link[=best_effects]{best_effects()}},
+\code{\link[=best_estimate]{best_estimate()}},
+\code{\link[=best_quantile_effects]{best_quantile_effects()}},
+\code{\link[=best_rank]{best_rank()}},
+\code{\link[=best_ratio]{best_ratio()}},
+\code{\link[=best_summarise]{best_summarise()}}
 }
 \concept{effects and decisions}

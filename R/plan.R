@@ -187,6 +187,32 @@ print.best2_rope_candidates <- function(x, ...) {
 #'   with probability above the rule (two one-sided rules);
 #' * undecided: the last look decided nothing.
 #'
+#' @section Formulas:
+#' With outcome SD \eqn{\sigma}{sigma}, correlation \eqn{\rho}{rho} with the
+#' covariates (0 without them) and \eqn{n_k} rows per arm at look \eqn{k},
+#' the plan uses
+#' \deqn{\sigma_{\mathrm{adj}} = \sigma\sqrt{1 - \rho^2}, \qquad SE_k =
+#'   \sigma_{\mathrm{adj}}\sqrt{2/n_k}}{sigma_adj = sigma sqrt(1 - rho^2),
+#'   SE_k = sigma_adj sqrt(2 / n_k)}
+#' (Deng et al., 2013, sec. 3.2). For a true difference \eqn{\Delta}{Delta}
+#' each simulated experiment draws the estimates at the looks as running
+#' means of independent increments, so they are correlated as in one
+#' experiment:
+#' \deqn{\hat\Delta_k = \Delta + \sigma_{\mathrm{adj}}\sqrt{2}\,
+#'   \frac{S_k}{n_k}, \qquad S_k - S_{k-1} \sim N(0, n_k - n_{k-1}).}{
+#'   estimate_k = Delta + sigma_adj sqrt(2) S_k / n_k,  S_k - S_(k-1) ~
+#'   N(0, n_k - n_(k-1)).}
+#' With the ROPE \eqn{[L, U]} the probabilities at each look are those of a
+#' normal posterior under a flat prior,
+#' \deqn{P(\Delta > U \mid y) = \Phi\!\left(\frac{\hat\Delta_k - U}{SE_k}
+#'   \right), \qquad P(\Delta < L \mid y) = \Phi\!\left(\frac{L -
+#'   \hat\Delta_k}{SE_k}\right),}{P(Delta > U | y) = Phi((estimate_k - U) /
+#'   SE_k),  P(Delta < L | y) = Phi((L - estimate_k) / SE_k),}
+#' and the actions above compare them with the threshold of the look. The
+#' operating characteristics are the shares of 20,000 experiments ending in
+#' each action, and the expected rows per arm is the mean of \eqn{n_k} at
+#' the look where each stopped.
+#'
 #' @param outcome,group Names of the outcome and group columns.
 #' @param reference The reference arm.
 #' @param rope Region of practical equivalence: one positive number or two
@@ -204,12 +230,34 @@ print.best2_rope_candidates <- function(x, ...) {
 #'   SD fix the scale of the priors for every look, and the SD sets the
 #'   operating characteristics.
 #' @param sd Outcome SD, when `baseline` is not available.
+#' @param covariates Names of columns measured before assignment, such as the
+#'   outcome in the weeks before the test, to adjust every look for, as in
+#'   [best_fit()] (CUPED). They are fixed in the plan, since covariates chosen
+#'   after seeing the data can bias the result.
+#' @param correlation Expected correlation between the outcome and the
+#'   covariates, from 0 up to 1, for example the correlation between two
+#'   past weeks of the outcome for the same users. Adjustment shrinks the SD
+#'   of the outcome by `sqrt(1 - correlation^2)` (Deng et al., 2013), and
+#'   the operating characteristics use that SD. `NULL` (default) counts no
+#'   gain.
 #' @param allocation Planned share of each arm, for the sample ratio check.
 #' @param guardrails Metrics that must not get worse, from
 #'   [best_guardrail()].
 #' @param priors,sampler As in [best_fit()].
 #' @param seed Seed for every fit of the plan.
+#' @param cap Limits fixed before the test that every value of the outcome
+#'   is capped at in each look: one number (the upper limit), two numbers
+#'   (lower and upper, `NA` for none), or the result of [best_metric()],
+#'   whose recommended version is used. `baseline` is capped the same way.
+#'   Fixed in the plan, the cap can't be chosen after seeing the result,
+#'   which raised false positives to 43% when done arm by arm
+#'   (`r "Andr\u00e9"`, 2022).
 #' @returns An object of class `best2_plan`.
+#' @references
+#' Deng, A., Xu, Y., Kohavi, R., & Walker, T. (2013). Improving the
+#' sensitivity of online controlled experiments by utilizing pre-experiment
+#' data. In *Proceedings of the Sixth ACM International Conference on Web
+#' Search and Data Mining* (pp. 123-132). \doi{10.1145/2433396.2433413}
 #' @family planning
 #' @export
 #' @examples
@@ -230,12 +278,16 @@ best_plan <- function(outcome,
                       threshold = defaults$decision_threshold,
                       baseline = NULL,
                       sd = NULL,
+                      covariates = NULL,
+                      correlation = NULL,
                       allocation = NULL,
                       guardrails = NULL,
                       priors = best_priors(),
                       sampler = best_sampler(),
-                      seed = 1) {
+                      seed = 1,
+                      cap = NULL) {
   outcome <- rlang::as_name(rlang::ensym(outcome))
+  cap <- check_cap(cap)
   group <- rlang::as_name(rlang::ensym(group))
   better <- rlang::arg_match(better)
   family <- rlang::arg_match(family)
@@ -274,7 +326,7 @@ best_plan <- function(outcome,
   }
   if (!is.null(baseline)) {
     check_outcome(baseline, "baseline")
-    baseline <- as.numeric(baseline)
+    baseline <- apply_cap(as.numeric(baseline), cap)
   }
   scaling <- if (!is.null(baseline) && family == "student") {
     list(center = mean(baseline), scale = stats::sd(baseline))
@@ -286,6 +338,7 @@ best_plan <- function(outcome,
   }
   sd <- sd %||% scaling$scale
   if (!is.null(sd)) check_number(sd, "sd", min = 0)
+  check_plan_covariates(covariates, correlation, family)
   for (g in guardrails %||% list()) {
     if (!inherits(g, "best2_guardrail")) {
       best2_abort(
@@ -295,6 +348,13 @@ best_plan <- function(outcome,
     }
   }
   seed <- check_seed(seed)
+  needs_prior <- identical(attr(looks, "type"), "bayes_factor") &&
+    is.null(attr(looks, "prior"))
+  if (needs_prior) {
+    # Effects that matter start at the ROPE; the prior spreads the
+    # alternative over effects up to a few times that size.
+    attr(looks, "prior") <- prior_normal(0, 2 * max(abs(rope)))
+  }
   rule <- plan_rule(looks, threshold)
   plan <- list(
     schema = 1L,
@@ -302,9 +362,10 @@ best_plan <- function(outcome,
     family = family,
     rope = rope, origin = origin, better = better, n = n,
     looks = looks, rule = rule, threshold = threshold,
-    scaling = scaling, sd = sd, allocation = allocation,
+    scaling = scaling, sd = sd, covariates = covariates,
+    correlation = correlation, allocation = allocation,
     guardrails = guardrails, priors = priors, sampler = sampler,
-    seed = seed,
+    seed = seed, cap = cap,
     version = as.character(utils::packageVersion("best2")),
     created = format(Sys.time(), "%Y-%m-%d %H:%M:%S %Z")
   )
@@ -353,12 +414,17 @@ plan_rule <- function(looks, threshold) {
   if (is.null(looks)) {
     return(tibble::tibble(
       look = 1L, fraction = 1, threshold = threshold,
-      sided = "two"
+      sided = "two", bayes_factor = NA_real_
     ))
   }
   tibble::tibble(
     look = looks$look, fraction = looks$fraction,
-    threshold = looks$threshold, sided = attr(looks, "sided")
+    threshold = looks$threshold, sided = attr(looks, "sided"),
+    bayes_factor = if ("bayes_factor" %in% names(looks)) {
+      looks$bayes_factor
+    } else {
+      NA_real_
+    }
   )
 }
 
@@ -377,9 +443,40 @@ print.best2_plan <- function(x, ...) {
   cat("  Rows per arm at the last look: ", format(x$n, big.mark = ","), "\n",
     sep = ""
   )
+  if (!is.null(x$covariates)) {
+    cat("  Adjusted for ", paste(x$covariates, collapse = ", "),
+      if (!is.null(x$correlation)) {
+        paste0(
+          "; a correlation of ", format(x$correlation), " cuts the SD to ",
+          format_percent(sqrt(1 - x$correlation^2)), " (Deng et al., 2013)"
+        )
+      } else {
+        "; no correlation given, so the operating characteristics count no gain"
+      },
+      "\n",
+      sep = ""
+    )
+  }
+  if (!is.null(x$cap)) {
+    cat("  Outcome capped",
+      if (!is.na(x$cap[1])) paste0(" below at ", format(x$cap[1])),
+      if (!is.na(x$cap[2])) paste0(" above at ", format(x$cap[2])),
+      " in every look\n",
+      sep = ""
+    )
+  }
   rule <- x$rule
   if (nrow(rule) == 1) {
     cat("  One look at the end, rule P > ", format(rule$threshold), "\n",
+      sep = ""
+    )
+  } else if (identical(attr(x$looks, "type"), "bayes_factor")) {
+    cat("  Bayes factor looks, ", rule$sided[1], "-sided, alpha ",
+      attr(x$looks, "alpha"), ": ship when the Bayes factor of an effect ",
+      "beyond the ROPE limit against one at it passes ",
+      format(rule$bayes_factor[1]), " (excess beyond the limit: half of ",
+      format(attr(x$looks, "prior")), "); ", nrow(rule),
+      " looks planned, more allowed\n",
       sep = ""
     )
   } else {
@@ -452,6 +549,47 @@ look_action <- function(above, below, threshold, sided, better, final,
   )
 }
 
+# Bayes factors of a Bayes factor plan at one look. To ship, the effect
+# beyond the ROPE limit on the better side (half-normal prior with SD tau on
+# the excess) is weighed against an effect exactly at that limit; to stop
+# for harm, the same on the worse side. Each is a likelihood ratio
+# martingale when the effect sits on its limit, so by Ville's inequality a
+# false ship at the limit, the worst case for a ship, has probability at
+# most 1 / bf (Schultzberg & Franberg, 2026, sec. 3.2.1).
+bf_at_limits <- function(estimate, variance, tau, rope, better) {
+  ship_limit <- if (better == "higher") rope[2] else rope[1]
+  harm_limit <- if (better == "higher") rope[1] else rope[2]
+  ship_side <- if (better == "higher") 1 else -1
+  list(
+    ship = log_bf10_normal(estimate - ship_limit, variance, tau, ship_side),
+    harm = log_bf10_normal(estimate - harm_limit, variance, tau, -ship_side)
+  )
+}
+
+# Decision at one look of a Bayes factor plan, from the log Bayes factors
+# of bf_at_limits(). Equivalence is judged at the last look, with the
+# posterior probabilities of the other plans.
+look_action_bf <- function(log_bf, bf, sided, above, below, threshold,
+                           final, equivalence) {
+  ifelse(
+    log_bf$ship > log(bf), "ship",
+    ifelse(
+      sided == "two" & log_bf$harm > log(bf), "stop_harm",
+      ifelse(
+        final & equivalence & (1 - below) > threshold &
+          (1 - above) > threshold,
+        "stop_equivalent",
+        ifelse(final, "stop_undecided", "continue")
+      )
+    )
+  )
+}
+
+# Plans saved before Bayes factor looks have no such column.
+rule_bayes_factor <- function(rule, k) {
+  if ("bayes_factor" %in% names(rule)) rule$bayes_factor[k] else NA_real_
+}
+
 operating_characteristics <- function(plan, n_paths = 20000) {
   rope <- plan$rope
   effects <- unique(c(0, rope, 2 * rope[2], 2 * rope[1]))
@@ -459,7 +597,7 @@ operating_characteristics <- function(plan, n_paths = 20000) {
   rule <- plan$rule
   fractions <- rule$fraction
   n_look <- pmax(2, round(plan$n * fractions))
-  se <- plan$sd * sqrt(2 / n_look)
+  se <- plan_sd(plan) * sqrt(2 / n_look)
   equivalence <- diff(rope) > 0
   rows <- with_package_seed(plan$seed, lapply(effects, function(delta) {
     # Cumulative estimates at each look: running means of independent
@@ -470,18 +608,29 @@ operating_characteristics <- function(plan, n_paths = 20000) {
     for (k in seq_along(n_look)[-1]) {
       sums[, k] <- sums[, k - 1] + sums[, k]
     }
-    estimate <- delta + plan$sd * sqrt(2) * sweep(sums, 2, n_look, "/")
+    estimate <- delta + plan_sd(plan) * sqrt(2) *
+      sweep(sums, 2, n_look, "/")
     action <- rep("continue", n_paths)
     stopped_at <- rep(NA_integer_, n_paths)
+    tau <- attr(plan$looks, "prior")$sd
     for (k in seq_along(n_look)) {
       open <- action == "continue"
       if (!any(open)) break
       above <- stats::pnorm((estimate[open, k] - rope[2]) / se[k])
       below <- stats::pnorm((rope[1] - estimate[open, k]) / se[k])
-      action[open] <- look_action(
-        above, below, rule$threshold[k], rule$sided[k], plan$better,
-        final = k == length(n_look), equivalence = equivalence
-      )
+      action[open] <- if (is.na(rule_bayes_factor(rule, k))) {
+        look_action(
+          above, below, rule$threshold[k], rule$sided[k], plan$better,
+          final = k == length(n_look), equivalence = equivalence
+        )
+      } else {
+        look_action_bf(
+          bf_at_limits(estimate[open, k], se[k]^2, tau, rope, plan$better),
+          rule_bayes_factor(rule, k), rule$sided[k], above, below,
+          rule$threshold[k],
+          final = k == length(n_look), equivalence = equivalence
+        )
+      }
       stopped_at[open & action != "continue"] <- k
     }
     tibble::tibble(
@@ -494,4 +643,112 @@ operating_characteristics <- function(plan, n_paths = 20000) {
     )
   }))
   dplyr::bind_rows(rows)
+}
+
+#' SD the plan expects at the looks: the outcome SD, reduced by
+#' sqrt(1 - correlation^2) when the looks adjust for covariates (Deng et
+#' al., 2013).
+#' @noRd
+plan_sd <- function(plan) {
+  if (is.null(plan$sd)) {
+    return(NULL)
+  }
+  plan$sd * sqrt(1 - (plan$correlation %||% 0)^2)
+}
+
+check_plan_covariates <- function(covariates, correlation,
+                                  family, call = rlang::caller_env()) {
+  if (!is.null(covariates)) {
+    ok <- is.character(covariates) && length(covariates) > 0 &&
+      !anyNA(covariates)
+    if (!ok) {
+      best2_abort(
+        c(
+          "{.arg covariates} must be column names.",
+          "i" = "For example {.code covariates = \"minutes_before\"}."
+        ),
+        class = "best2_error_bad_argument",
+        call = call
+      )
+    }
+    if (family != "student") {
+      best2_abort(
+        "Covariates are not available yet for the {family} family.",
+        class = "best2_error_bad_argument",
+        call = call
+      )
+    }
+  }
+  if (!is.null(correlation)) {
+    ok <- is.numeric(correlation) && length(correlation) == 1 &&
+      !is.na(correlation) && correlation >= 0 && correlation < 1
+    if (!ok) {
+      best2_abort(
+        "{.arg correlation} must be a number from 0 up to, but not
+         including, 1.",
+        class = "best2_error_bad_argument",
+        call = call
+      )
+    }
+    if (is.null(covariates)) {
+      best2_abort(
+        c(
+          "{.arg correlation} needs {.arg covariates}.",
+          "i" = "The gain from the correlation comes from adjusting each
+                 look for the covariates."
+        ),
+        class = "best2_error_bad_argument",
+        call = call
+      )
+    }
+  }
+  invisible()
+}
+
+#' Limits to cap an outcome at, from numbers or a best_metric() result
+#' @noRd
+check_cap <- function(cap, call = rlang::caller_env()) {
+  if (is.null(cap)) {
+    return(NULL)
+  }
+  if (inherits(cap, "best2_metric")) {
+    chosen <- cap[cap$recommended, ]
+    if (nrow(chosen) == 0) {
+      best2_abort(
+        "No version of the metric passed in {.arg cap}, so none can be used.",
+        class = "best2_error_bad_argument",
+        call = call
+      )
+    }
+    if (is.na(chosen$upper) && is.na(chosen$lower)) {
+      return(NULL)
+    }
+    return(c(chosen$lower, chosen$upper))
+  }
+  if (is.numeric(cap) && length(cap) == 1) {
+    cap <- c(NA_real_, cap)
+  }
+  ok <- is.numeric(cap) && length(cap) == 2 && !all(is.na(cap)) &&
+    (anyNA(cap) || cap[1] < cap[2])
+  if (!ok) {
+    best2_abort(
+      c(
+        "{.arg cap} must be an upper limit, two limits, or a
+         {.fn best_metric} result.",
+        "i" = "For example {.code cap = 640} or {.code cap = c(-50, 50)}."
+      ),
+      class = "best2_error_bad_argument",
+      call = call
+    )
+  }
+  cap
+}
+
+apply_cap <- function(y, cap) {
+  if (is.null(cap)) {
+    return(y)
+  }
+  if (!is.na(cap[2])) y <- pmin(y, cap[2])
+  if (!is.na(cap[1])) y <- pmax(y, cap[1])
+  y
 }

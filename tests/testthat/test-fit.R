@@ -240,3 +240,89 @@ test_that("one-group mode rejects arguments that need arms", {
     class = "best2_error_bad_argument"
   )
 })
+
+test_that("a covariate that predicts the outcome exactly is refused", {
+  d <- data.frame(g = rep(c("a", "b"), each = 30), x = stats::rnorm(60))
+  d$y <- 2 * d$x + (d$g == "b")
+  expect_error(
+    best_fit(d, y, g, reference = "a", covariates = x),
+    class = "best2_error_exact_covariate"
+  )
+})
+
+test_that("chains that never move fail the convergence check", {
+  draws <- posterior::draws_df(
+    mu_reference = rep(1, 400), mu_treatment = rep(2, 400),
+    sigma_reference = rep(1, 400), sigma_treatment = rep(1, 400),
+    difference = rep(1, 400), nu = rep(30, 400)
+  )
+  diagnostics <- diagnose_fit(draws, NULL, 2)
+  expect_false(diagnostics$converged)
+  failed <- diagnostics$failed$variable
+  expect_true(all(c("mu_reference", "difference") %in% failed))
+})
+
+test_that("a fit with every chain frozen warns without failing", {
+  draws <- posterior::draws_df(
+    mu_reference = rep(1, 400), mu_treatment = rep(2, 400),
+    sigma_reference = rep(1, 400), sigma_treatment = rep(1, 400),
+    difference = rep(1, 400), nu = rep(30, 400)
+  )
+  fit <- list(
+    diagnostics = diagnose_fit(draws, NULL, 2),
+    sampler = best_sampler()
+  )
+  expect_warning(
+    warn_diagnostics(fit),
+    "never change",
+    class = "best2_warning_not_converged"
+  )
+})
+
+test_that("the covariate gain matches 1 - rho^2", {
+  # Deng et al. (2013, sec. 3.2): a covariate with correlation rho leaves
+  # 1 - rho^2 of the variance of the difference.
+  withr::local_seed(21)
+  n <- 20000
+  arms <- tibble::tibble(arm = 1:2, name = c("a", "b"), n = c(n, n))
+  index <- rep(1:2, each = n)
+  x <- matrix(stats::rnorm(2 * n))
+  rho <- 0.6
+  z <- rho * x[, 1] + sqrt(1 - rho^2) * stats::rnorm(2 * n)
+  gain <- adjustment_gain(z, x, index, arms)
+  expect_equal(gain$variance_ratio, 1 - rho^2, tolerance = 0.05)
+  expect_equal(unname(gain$r2), rep(rho^2, 2), tolerance = 0.05)
+  expect_equal(gain$multiplier, 1 / gain$variance_ratio)
+})
+
+test_that("fits with covariates print and glance their gain", {
+  skip_on_cran()
+  fit <- local_kind_fit("covariates")
+  expect_output(print(fit), "times the rows")
+  expect_true(is.finite(glance(fit)$variance_ratio))
+  expect_lt(glance(fit)$variance_ratio, 1)
+})
+
+test_that("a table of counts fits like the rows it stands for", {
+  skip_on_cran()
+  counts <- data.frame(
+    arm = rep(c("a", "b"), each = 6),
+    minutes = c(1:6, 2:7),
+    n = c(5, 9, 14, 9, 5, 2, 3, 8, 15, 10, 6, 2)
+  )
+  rows <- counts[rep(seq_len(nrow(counts)), counts$n), ]
+  # Seven distinct values look ordinal, which the fit rightly says.
+  weighted <- suppressWarnings(best_fit(counts, minutes, arm,
+    reference = "a", weights = n, seed = 4
+  ))
+  expanded <- suppressWarnings(
+    best_fit(rows, minutes, arm, reference = "a", seed = 4)
+  )
+  expect_equal(weighted$arms$n, expanded$arms$n)
+  expect_equal(weighted$draws$difference, expanded$draws$difference)
+  bad <- counts
+  bad$n[1] <- 1.5
+  expect_error(best_fit(bad, minutes, arm, reference = "a", weights = n),
+    class = "best2_error_bad_argument"
+  )
+})

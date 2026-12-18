@@ -80,8 +80,56 @@ test_that("intervals are equal-tailed or highest density", {
 })
 
 test_that("an HDI of a transformed metric comes with a message", {
+  # The message shows once per session; verbose shows it every time.
+  withr::local_options(rlib_message_verbosity = "verbose")
   fit <- new_test_fit(difference = rnorm(400, 1), n_draws = 400)
   expect_message(best_effects(fit, interval = "hdi"),
     class = "best2_message_hdi_scale"
+  )
+})
+
+test_that("fits report the HDI unless the option asks for the ETI", {
+  withr::local_seed(1)
+  draws <- stats::rexp(4000)
+  expect_equal(posterior_interval(draws), compute_interval(draws, 0.95, "hdi"))
+  expect_equal(interval_label(), "95% HDI")
+  withr::local_options(best2.interval = "eti")
+  expect_equal(posterior_interval(draws), compute_interval(draws, 0.95, "eti"))
+  expect_equal(interval_label(), "95% ETI")
+  withr::local_options(best2.interval = "other")
+  expect_error(interval_type(), class = "best2_error_bad_argument")
+})
+
+test_that("the print names the interval it shows", {
+  fit <- local_example_fit()
+  expect_output(print(fit), "95% HDI")
+  withr::local_options(best2.interval = "eti")
+  expect_output(print(fit), "95% ETI")
+})
+
+test_that("each family reports the metrics that apply to it", {
+  skip_on_cran()
+  binomial <- suppressMessages(best_effects(local_kind_fit("binomial")))
+  expect_true("odds_ratio" %in% binomial$metric)
+  lognormal <- suppressMessages(best_effects(local_kind_fit("lognormal")))
+  expect_false("odds_ratio" %in% lognormal$metric)
+  hurdle <- suppressMessages(best_effects(local_kind_fit("hurdle")))
+  expect_true(is.na(hurdle$median[hurdle$metric == "overlap"]))
+  for (e in list(binomial, lognormal, hurdle)) {
+    ok <- !is.na(e$median)
+    expect_true(all(e$lower[ok] <= e$median[ok] & e$median[ok] <= e$upper[ok]))
+  }
+})
+
+test_that("lift from a reference center near zero comes with a message", {
+  fit <- new_test_fit(difference = 0.01, mu = 0.02, sigma = c(1, 1))
+  expect_message(
+    best_effects(fit, metrics = "lift_pct"),
+    class = "best2_message_small_reference"
+  )
+  wide <- new_test_fit(difference = 1, mu = 10, sigma = c(1, 1))
+  expect_no_message(
+    best_effects(wide, metrics = "lift_pct"),
+    class = "best2_message_small_reference"
   )
 })

@@ -75,3 +75,5 @@ Thumbs.db
 src/*.gcda
 src/*.gcno
 src/*.gcov
+tests/testthat/testthat-problems.rds
+tests/testthat/_problems/

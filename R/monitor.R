@@ -60,7 +60,7 @@ best_monitor <- function(plan, data, previous = NULL, at = Sys.time(),
   check_data_frame(data)
   check_previous(previous, plan)
   columns <- c(
-    plan$outcome, plan$group,
+    plan$outcome, plan$group, plan$covariates,
     vapply(plan$guardrails, `[[`, character(1), "outcome")
   )
   missing <- setdiff(columns, names(data))
@@ -93,10 +93,18 @@ best_monitor <- function(plan, data, previous = NULL, at = Sys.time(),
     return(finish_status(status, "stop_srm", previous, plan))
   }
 
+  if (!is.null(plan$cap)) {
+    data[[plan$outcome]] <- apply_cap(data[[plan$outcome]], plan$cap)
+  }
   fit <- best_fit(
     data, !!rlang::sym(plan$outcome), !!rlang::sym(plan$group),
     reference = plan$reference, rope = plan$rope, better = plan$better,
     family = plan$family %||% "student",
+    covariates = if (is.null(plan$covariates)) {
+      NULL
+    } else {
+      tidyselect::all_of(plan$covariates)
+    },
     priors = plan$priors, sampler = sampler %||% plan$sampler,
     seed = plan$seed, scaling = scaling
   )
@@ -110,26 +118,73 @@ best_monitor <- function(plan, data, previous = NULL, at = Sys.time(),
     above = above, below = below,
     inside = 1 - above - below
   )
-  limits <- stats::quantile(difference, c(0.025, 0.975), names = FALSE)
+  limits <- posterior_interval(difference)
+  inner50 <- posterior_interval(difference, 0.5)
+  inner80 <- posterior_interval(difference, 0.8)
   status$estimate <- c(
     median = stats::median(difference),
-    lower = limits[1], upper = limits[2]
+    lower = limits[1], upper = limits[2],
+    lower50 = inner50[1], upper50 = inner50[2],
+    lower80 = inner80[1], upper80 = inner80[2]
   )
-  action <- look_action(
-    above, below, look$threshold, look$sided, plan$better,
-    final = look$final, equivalence = diff(rope) > 0
-  )
+  action <- if (is.null(look$bayes_factor)) {
+    look_action(
+      above, below, look$threshold, look$sided, plan$better,
+      final = look$final, equivalence = diff(rope) > 0
+    )
+  } else {
+    likelihood <- monitor_likelihood(fit, difference)
+    log_bf <- bf_at_limits(
+      likelihood$estimate, likelihood$variance,
+      attr(plan$looks, "prior")$sd, rope, plan$better
+    )
+    status$bayes_factor <- c(ship = exp(log_bf$ship), harm = exp(log_bf$harm))
+    look_action_bf(
+      log_bf, look$bayes_factor, look$sided, above, below, look$threshold,
+      final = look$final, equivalence = diff(rope) > 0
+    )
+  }
   unreliable <- !isTRUE(fit$diagnostics$converged) ||
     near_threshold(fit, difference, rope, look$threshold)
   if (unreliable) {
     action <- "retry"
   }
   status$guardrails <- check_guardrails(plan, data, look$threshold)
+  # How the test is likely to end at the planned size, under the rule of
+  # the last look (Zaidi et al., 2025). Bayes factor plans end on another
+  # rule, so they are left out.
+  predictable <- !look$final && is.null(look$bayes_factor) &&
+    max(fit$arms$n) < plan$n
+  if (predictable) {
+    final_rule <- plan$rule$threshold[nrow(plan$rule)]
+    status$predictive <- best_predictive_success(
+      fit,
+      n = plan$n, threshold = final_rule, rope = rope
+    )[1, ]
+  }
   overridden <- c("continue", "ship", "stop_equivalent", "stop_undecided")
   if (action %in% overridden && any(status$guardrails$harmed)) {
     action <- "stop_harm"
   }
   finish_status(status, action, previous, plan)
+}
+
+# Normal approximation of the likelihood of the difference from the fit's
+# draws. For the t model the fit's effect prior is divided out; for
+# conversions, whose prior is on the log odds ratio, the draws are used as
+# they are, which the data dominate at the sizes of A/B tests.
+monitor_likelihood <- function(fit, difference) {
+  unweighted <- identical(fit$family, "binomial") ||
+    identical(fit$priors$preset, "classic")
+  fitted <- if (unweighted) {
+    NULL
+  } else {
+    resolve_prior(
+      fit$priors$effect %||% prior_normal(0, fit$scaling$scale),
+      fit$scaling$scale
+    )
+  }
+  suppressWarnings(likelihood_from_draws(difference, fitted))
 }
 
 check_plan <- function(plan, call = rlang::caller_env()) {
@@ -219,6 +274,14 @@ look_rule <- function(plan, counts, previous, call = rlang::caller_env()) {
   alpha <- attr(looks, "alpha")
   type <- attr(looks, "type")
   fractions <- c(past, fraction)
+  if (type == "bayes_factor") {
+    # Any schedule keeps the guarantee, so a look may come at any time.
+    return(list(
+      look = length(fractions), fraction = fraction, final = final,
+      threshold = rule$threshold[1], sided = sided,
+      bayes_factor = rule$bayes_factor[1]
+    ))
+  }
   if (type == "constant") {
     planned <- rule$fraction[length(fractions)]
     off <- is.na(planned) || abs(fraction - planned) > 0.05
@@ -340,6 +403,10 @@ finish_status <- function(status, action, previous, plan) {
     median = status$estimate[["median"]] %||% NA_real_,
     lower = status$estimate[["lower"]] %||% NA_real_,
     upper = status$estimate[["upper"]] %||% NA_real_,
+    lower50 = status$estimate[["lower50"]] %||% NA_real_,
+    upper50 = status$estimate[["upper50"]] %||% NA_real_,
+    lower80 = status$estimate[["lower80"]] %||% NA_real_,
+    upper80 = status$estimate[["upper80"]] %||% NA_real_,
     action = action, at = status$at
   )
   status$history <- dplyr::bind_rows(history, row)
@@ -376,8 +443,16 @@ explain_status <- function(status, plan) {
   )
   rule <- paste0(
     "A decision at this look needs a probability above ",
-    format_probability(status$threshold), "."
+    sprintf("%.2f%%", 100 * min(status$threshold, 0.9999)), "."
   )
+  if (!is.null(status$bayes_factor)) {
+    rule <- paste0(
+      "Shipping needs a Bayes factor above ",
+      format(plan$rule$bayes_factor[1]), " for an effect beyond the ROPE ",
+      "limit against one exactly at it (now ",
+      format_ratio(status$bayes_factor[["ship"]]), ")."
+    )
+  }
   p <- status$probabilities
   rope <- plan$rope
   better_side <- if (plan$better == "higher") "above" else "below"
@@ -429,12 +504,33 @@ explain_status <- function(status, plan) {
       next_look(plan, status$fraction)
     )
   )
-  paste(where, rule, sentence)
+  running <- !is.null(status$predictive) && status$action == "continue"
+  ending <- if (running) {
+    p <- status$predictive
+    paste0(
+      " If it runs to the planned size, the test is likely to end better ",
+      "with probability ", format_probability(p$better), ", worse ",
+      format_probability(p$worse), ", equivalent ",
+      format_probability(p$equivalent), " and undecided ",
+      format_probability(p$undecided), " (Zaidi et al., 2025).",
+      if (p$better + p$worse + p$equivalent < 0.1) {
+        paste(
+          " A decision is unlikely: stopping now for futility adds no",
+          "false positives."
+        )
+      } else {
+        ""
+      }
+    )
+  } else {
+    ""
+  }
+  paste0(paste(where, rule, sentence), ending)
 }
 
 # Probabilities next to rules need more digits than format_percent() gives.
 format_probability <- function(p) {
-  ifelse(p >= 0.99995, "99.99%+",
+  ifelse(p >= 0.99995, ">99.99%",
     ifelse(p < 0.00005, "<0.01%", sprintf("%.2f%%", 100 * p))
   )
 }

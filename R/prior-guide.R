@@ -36,6 +36,24 @@
 #' ROPE raised false positives from the planned 2.5% to 17%, and from 5% to
 #' 30% with one look (`validation/plans.R`).
 #'
+#' @section Formulas:
+#' A prior \eqn{p(\delta)}{p(delta)} on the difference counts as
+#' \deqn{n_{\mathrm{prior}} = 2\sigma^2 \left(-\frac{d^2}{d\delta^2} \log
+#'   p(\delta)\right)_{\delta = \hat\delta}}{n_prior = 2 sigma^2 times
+#'   minus the second derivative of log p(delta) at its mode}
+#' rows per arm, with \eqn{\hat\delta}{the mode} the mode of the prior and
+#' \eqn{\sigma}{sigma} the outcome SD: the curvature of the log prior
+#' matched to the information \eqn{n/(2\sigma^2)}{n / (2 sigma^2)} that a
+#' difference of means with \eqn{n} rows per arm carries (Morita et al.,
+#' 2008). For a normal prior with SD \eqn{\tau}{tau} it is
+#' \eqn{2\sigma^2/\tau^2}{2 sigma^2 / tau^2}, so the default
+#' (\eqn{\tau = \sigma}{tau = sigma}) counts as 2 rows. The prior from past
+#' experiments is the mixture
+#' \deqn{p(\delta) = 0.8\, g(\delta) + 0.2\, N(\delta \mid 0, \sigma),}{p(delta)
+#'   = 0.8 g(delta) + 0.2 N(delta | 0, sigma),}
+#' with \eqn{g} the predictive distribution of a new effect from
+#' [best_shrink()] (Schmidli et al., 2014).
+#'
 #' @param baseline Outcome values from before the study, for the scale of the
 #'   priors. Or give `sd`.
 #' @param sd Standard deviation of the outcome.
@@ -471,14 +489,12 @@ as_prior.best2_shrink <- function(x, robust = 0.2, ...) {
   # The predictive distribution of the effect of a new experiment, drawn
   # over the posterior of the distribution of effects, so the uncertainty of
   # its location, scale and nu is carried into the prior.
-  h <- x$hyper
-  new <- with_package_seed(x$seed, {
-    t <- ifelse(is.infinite(h$nu), stats::rnorm(nrow(h)),
-      stats::rt(nrow(h), pmax(h$nu, 1))
-    )
-    h$location + h$scale * t
-  })
-  informative <- if (x$effects == "normal") {
+  new <- new_effects(x)
+  # The nonparametric fit is a handful of points, which a t can't describe.
+  # Among priors with a given mean and variance the normal is the least
+  # favourable, so its Bayes rule is the safest one when only the mean and
+  # spread of past effects are trusted (Koenker & Gu, 2026, sec. 3.2).
+  informative <- if (x$effects %in% c("normal", "nonparametric")) {
     prior_normal(mean(new), stats::sd(new))
   } else {
     fit_student_t(new)

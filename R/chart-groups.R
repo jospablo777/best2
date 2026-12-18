@@ -67,17 +67,28 @@ draw_groups <- function(ctx) {
     c(style$reference, style$treatment), fit$arms$name
   )
   title <- superiority_sentence(ctx, data$superiority)
-  subtitle <- paste0(
-    "Fitted distributions and ",
-    if (is.null(fit$sample)) "no stored data" else "data",
+  subtitle <- wrap_text(paste0(
+    "Curves: the fitted distribution of each arm, shaded below; the ",
+    "darker area is where the two overlap. ",
+    if (is.null(fit$sample)) {
+      "The fit stores no data to show."
+    } else {
+      paste0(
+        "Points: the data, one per row, spread up and down so they don't ",
+        "hide each other."
+      )
+    },
     if (data$outside > 0) {
-      paste0(". ", data$outside, " points are outside the axis")
+      paste0(
+        " ", data$outside,
+        if (data$outside == 1) " point is" else " points are",
+        " outside the axis."
+      )
     },
     if (!is.null(fit$sample) && any(fit$arms$n > 500)) {
-      ". Up to 500 points per group are shown"
-    },
-    "."
-  )
+      " Up to 500 points per arm are shown."
+    }
+  ))
   ggplot2::ggplot(
     data$curves,
     ggplot2::aes(.data$x, .data$y, color = .data$arm, fill = .data$arm)

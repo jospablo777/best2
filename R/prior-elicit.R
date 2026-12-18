@@ -19,6 +19,23 @@
 #' A prior centred away from no difference makes plans with error rates ship
 #' more often than planned; [best_assumptions()] warns about it.
 #'
+#' @section Formulas:
+#' With guess \eqn{g}, surprise \eqn{d} and probability \eqn{q},
+#' `prior_from_beliefs()` returns
+#' \deqn{N\!\left(g, \frac{d}{z_{(1+q)/2}}\right) \quad \mathrm{or} \quad
+#'   t_3\!\left(g, \frac{d}{t_{3,(1+q)/2}}\right),}{N(g, d / z_((1 + q)/2))
+#'   or t_3(g, d / t_(3, (1 + q)/2)),}
+#' with \eqn{z_p} and \eqn{t_{3,p}}{t_(3, p)} the \eqn{p} quantiles of the
+#' standard normal and of the t with 3 degrees of freedom, so the prior has
+#' probability \eqn{q} within \eqn{g \pm d}{g +/- d}. For values \eqn{v_j}
+#' with probabilities \eqn{q_j}, `prior_from_quantiles()` finds
+#' \deqn{(\hat m, \hat s) = \arg\min_{m, s} \sum_j \left(F\!\left(\frac{v_j -
+#'   m}{s}\right) - q_j\right)^2,}{(m, s) = argmin over m, s of sum_j
+#'   (F((v_j - m) / s) - q_j)^2,}
+#' with \eqn{F} the normal or \eqn{t_3}{t_3} distribution function (Gronau
+#' et al., 2021). With `unit = "percent"`, values are first multiplied by
+#' `abs(baseline_mean) / 100`.
+#'
 #' @param guess Best guess of the difference.
 #' @param surprise Distance from the guess beyond which a difference would
 #'   surprise you.

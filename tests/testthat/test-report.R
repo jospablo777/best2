@@ -51,3 +51,117 @@ test_that("the report prints as wrapped paragraphs", {
   )[[1]]
   expect_true(all(nchar(lines) <= 60 | grepl("https://", lines)))
 })
+
+test_that("every kind of fit gets a report that describes its model", {
+  skip_on_cran()
+  expected <- list(
+    binomial = "binomial",
+    lognormal = "log of the outcome",
+    hurdle = "two parts",
+    one_group = "",
+    covariates = "",
+    classic = ""
+  )
+  for (kind in names(expected)) {
+    fit <- local_kind_fit(kind)
+    report <- suppressMessages(best_report(fit))
+    expect_s3_class(report, "best2_report")
+    sections <- c("data", "model", "priors", "results")
+    expect_true(all(sections %in% names(report)), label = kind)
+    if (nzchar(expected[[kind]])) {
+      expect_match(report[["model"]], expected[[kind]], label = kind)
+    }
+    expect_match(report[["references"]], "References:")
+    expect_output(print(report))
+  }
+})
+
+test_that("a conversion report cites Gronau et al. and states the prior", {
+  skip_on_cran()
+  report <- suppressMessages(best_report(local_kind_fit("binomial")))
+  expect_match(report[["references"]], "Gronau")
+  expect_match(report[["priors"]], "odds ratio")
+})
+
+test_that("sensitivity and checks enter the report", {
+  skip_on_cran()
+  fit <- local_example_fit()
+  sensitivity <- suppressMessages(best_sensitivity(fit))
+  check <- suppressMessages(suppressWarnings(best_check(fit)))
+  report <- suppressMessages(best_report(fit,
+    sensitivity = sensitivity,
+    check = check
+  ))
+  expect_true(all(c("sensitivity", "check") %in% names(report)))
+  expect_error(best_report(fit, sensitivity = "no"),
+    class = "best2_error_bad_argument"
+  )
+  expect_error(best_report(fit, check = 1),
+    class = "best2_error_bad_argument"
+  )
+})
+
+test_that("the report states the interval it reports", {
+  fit <- local_example_fit()
+  report <- suppressMessages(best_report(fit, mass = 0.9))
+  expect_match(report[["results"]], "90%")
+})
+
+test_that("the report states the plan the test followed", {
+  skip_on_cran()
+  plan <- best_plan(minutes, arm,
+    reference = "old", rope = 0.25, n = 800, better = "lower",
+    looks = best_looks(4), baseline = checkout$minutes_before
+  )
+  fit <- best_fit(checkout, minutes, arm,
+    reference = "old", rope = 0.25, better = "lower", seed = 1
+  )
+  report <- best_report(fit, plan = plan)
+  expect_match(report[["plan"]], substr(plan$hash, 1, 8))
+  expect_match(report[["plan"]], "reached the planned 800 rows per arm")
+  expect_match(report[["plan"]], "O'Brien-Fleming")
+  expect_match(report[["references"]], "Lan, K. K. G.")
+  expect_error(best_report(fit, plan = list()),
+    class = "best2_error_bad_argument"
+  )
+})
+
+test_that("the report writes either kind of sensitivity result", {
+  skip_on_cran()
+  fit <- local_example_fit()
+  refit <- structure(
+    tibble::tibble(
+      prior = c("default", "skeptical"), median = c(1, 0.9),
+      lower = c(0, -0.1), upper = c(2, 1.9), p_inside = c(0.1, NA),
+      converged = c(TRUE, FALSE)
+    ),
+    method = "refit",
+    class = c("best2_sensitivity", "tbl_df", "tbl", "data.frame")
+  )
+  text <- suppressMessages(best_report(fit, sensitivity = refit))
+  expect_match(text[["sensitivity"]], "repeated under other priors")
+  expect_match(text[["sensitivity"]], "did not converge")
+  scaled <- structure(
+    tibble::tibble(
+      variable = c("difference", "nu"), prior = c(0.01, 0.2),
+      likelihood = c(0.2, 0.1), diagnosis = c("", "prior-data conflict")
+    ),
+    method = "powerscale",
+    class = c("best2_sensitivity", "tbl_df", "tbl", "data.frame")
+  )
+  text <- suppressMessages(best_report(fit, sensitivity = scaled))
+  expect_match(text[["sensitivity"]], "the prior matters for nu")
+})
+
+test_that("the report says when the likelihood used weighted points", {
+  skip_on_cran()
+  big <- withr::with_seed(5, data.frame(
+    g = rep(c("a", "b"), each = 3000),
+    y = round(c(stats::rnorm(3000, 10), stats::rnorm(3000, 10.2)), 1)
+  ))
+  fit <- suppressMessages(suppressWarnings(
+    best_fit(big, y, g, reference = "a", seed = 1)
+  ))
+  text <- suppressMessages(best_report(fit))
+  expect_match(text[["model"]], "weighted points")
+})

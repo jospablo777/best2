@@ -13,6 +13,7 @@ best_power(
   better = c("higher", "lower"),
   family = c("student", "binomial"),
   rate = NULL,
+  correlation = NULL,
   fit = NULL,
   plan = NULL,
   n_sims = 200,
@@ -25,7 +26,13 @@ best_power(
 \arguments{
 \item{n}{Rows per arm. Ignored with \code{plan}, which sets it.}
 
-\item{difference}{True difference, treatment minus reference.}
+\item{difference}{True difference, treatment minus reference. Or a
+design prior for it, such as \code{prior_normal(0.5, 0.2)}: each simulated
+test then draws its own true difference, and the shares become the
+assurance, the chance of each decision averaged over what is believed
+about the effect before the test (O'Hagan et al., 2005). The design
+prior describes the effect; the analysis prior, \code{priors}, is the one
+the fits use, and the two need not match.}
 
 \item{sd}{Scale of the outcome in each arm.}
 
@@ -40,6 +47,11 @@ plan, the plan's family.}
 
 \item{rate}{For conversion rates, the rate of the reference arm; the
 treatment converts at \code{rate + difference}.}
+
+\item{correlation}{Correlation between the outcome and a covariate
+measured before the test, from 0 up to 1. Each simulated experiment gets
+such a covariate and is analysed adjusted for it, as with CUPED (Deng et
+al., 2013). With \code{plan}, the plan's covariates and correlation are used.}
 
 \item{fit}{A \code{\link[=best_fit]{best_fit()}} of a pilot study to simulate from, in place of
 \code{difference}, \code{sd} and \code{nu}.}
@@ -58,6 +70,12 @@ treatment converts at \code{rate + difference}.}
 A tibble of class \code{best2_power} with one row per decision:
 \code{decision}, \code{probability} and its interval \code{lower} and \code{upper}. With a
 plan, the attribute \code{rows} holds the expected and largest rows per arm.
+With a nonzero \code{difference}, the attribute \code{errors} holds the Type S
+error rate (the share of "better" or "worse" decisions against the sign
+of the true difference) and the exaggeration ratio (how many times the
+true difference the estimates of the right decisions were), as defined
+by Gelman and Carlin (2014). Exaggeration above 1 means the winners of
+tests this size overstate their effect; see \code{\link[=best_design]{best_design()}}.
 }
 \description{
 Simulates the experiment many times, fits each simulated data set, and
@@ -76,15 +94,73 @@ carried into the power. With \code{plan}, each simulated experiment is run look
 by look with \code{\link[=best_monitor]{best_monitor()}}, and the result includes the expected and
 the largest number of rows per arm.
 
+Power belongs before the experiment. Computed afterwards from the
+observed difference, it is a function of the p-value alone, \eqn{1 -
+\beta = \Phi(z_{1 - p/2} - z_{1 - \alpha/2})}{1 - beta = Phi(z_(1 -
+p/2) - z_(1 - alpha/2))}, so it says nothing the result did not, and in
+an experiment planned with 3\% power a p-value of 0.009 turns into a
+"post-hoc power" of 74\% (Kohavi et al., 2022, sec. 5). A pilot is a
+different case: its posterior, passed as \code{fit}, carries the uncertainty
+of the effect into the power of the next experiment.
+
 Fits run in parallel with \code{future.apply} when it is installed, following
 the user's \code{future::plan()}.
 }
+\section{Formulas}{
+
+Without \code{fit}, each simulated experiment draws \eqn{n} rows per arm,
+\deqn{y_{\mathrm{ref}} = \sigma\varepsilon, \qquad y_{\mathrm{trt}} =
+  \Delta + \sigma\varepsilon, \qquad \varepsilon \sim t_\nu,}{y_ref =
+  sigma e,  y_trt = Delta + sigma e,  e ~ t(nu),}
+and with \code{fit}, \eqn{(\mu_k, \sigma_k, \nu)}{(mu_k, sigma_k, nu)} come
+from one posterior draw of the pilot per experiment (Kruschke & Liddell,
+2018, fig. 12, pp. 202-203). With \code{correlation} \eqn{\rho}{rho}, the
+first covariate is \eqn{\rho z_i + \sqrt{1 - \rho^2}\, e_i}{rho z_i +
+sqrt(1 - rho^2) e_i}, with \eqn{z_i} the outcome standardized within its
+arm and \eqn{e_i \sim N(0, 1)}{e_i ~ N(0, 1)}, so adjusting for it removes
+\eqn{\rho^2}{rho^2} of the outcome variance (Deng et al., 2013, sec.
+3.2). If \eqn{k} of \eqn{S} experiments reach a decision, its probability
+has the posterior \eqn{\mathrm{Beta}(1 + k, 1 + S - k)}{Beta(1 + k, 1 +
+S - k)} under a uniform prior, and the interval is its 95\% HDI (Kruschke,
+2013, p. 583). For a true difference \eqn{\Delta \ne 0}{Delta != 0}, let
+\eqn{D} be the experiments that decide "better" or "worse" and
+\eqn{D^+}{D+} those among them that decide in the direction of
+\eqn{\Delta}{Delta}. Then
+\deqn{\mathrm{Type\ S} = 1 - \frac{|D^+|}{|D|}, \qquad \mathrm{Type\ M}
+  = \frac{1}{|D^+|} \sum_{d \in D^+} \frac{|\hat\Delta_d|}{|\Delta|}}{
+  Type S = 1 - |D+| / |D|,  Type M = mean over D+ of |estimate_d| /
+  |Delta|}
+(Gelman & Carlin, 2014, p. 643).
+}
+
 \examples{
 \donttest{
 best_power(n = 200, difference = 0.5, sd = 1, rope = 0.2, n_sims = 20)
 }
 }
 \references{
+Gelman, A., & Carlin, J. (2014). Beyond power calculations: Assessing
+type S (sign) and type M (magnitude) errors. \emph{Perspectives on
+Psychological Science, 9}(6), 641-651. \doi{10.1177/1745691614551642}
+
+Deng, A., Xu, Y., Kohavi, R., & Walker, T. (2013). Improving the
+sensitivity of online controlled experiments by utilizing pre-experiment
+data. In \emph{Proceedings of the Sixth ACM International Conference on Web
+Search and Data Mining} (pp. 123-132). \doi{10.1145/2433396.2433413}
+
+O'Hagan, A., Stevens, J. W., & Campbell, M. J. (2005). Assurance in
+clinical trial design. \emph{Pharmaceutical Statistics, 4}(3), 187-201.
+\doi{10.1002/pst.175}
+
+Kohavi, R., Deng, A., & Vermeer, L. (2022). A/B testing intuition
+busters: Common misunderstandings in online controlled experiments. In
+\emph{Proceedings of the 28th ACM SIGKDD Conference on Knowledge Discovery and
+Data Mining} (pp. 3168-3177). \doi{10.1145/3534678.3539160}
+
+Kruschke, J. K. (2013). Bayesian estimation supersedes the \emph{t} test.
+\emph{Journal of Experimental Psychology: General, 142}(2), 573-603.
+\doi{10.1037/a0029146}
+
 Kruschke, J. K., & Liddell, T. M. (2018). The Bayesian New Statistics:
 Hypothesis testing, estimation, meta-analysis, and power analysis from a
 Bayesian perspective. \emph{Psychonomic Bulletin & Review, 25}(1), 178-206.
@@ -92,11 +168,16 @@ Bayesian perspective. \emph{Psychonomic Bulletin & Review, 25}(1), 178-206.
 }
 \seealso{
 Other planning:
+\code{\link[=best_design]{best_design()}},
+\code{\link[=best_false_positive_risk]{best_false_positive_risk()}},
 \code{\link[=best_guardrail]{best_guardrail()}},
 \code{\link[=best_looks]{best_looks()}},
 \code{\link[=best_monitor]{best_monitor()}},
 \code{\link[=best_plan]{best_plan()}},
+\code{\link[=best_predictive_success]{best_predictive_success()}},
+\code{\link[=best_registry_add]{best_registry_add()}},
 \code{\link[=best_rope]{best_rope()}},
-\code{\link[=best_shrink]{best_shrink()}}
+\code{\link[=best_shrink]{best_shrink()}},
+\code{\link[=best_threshold_sweep]{best_threshold_sweep()}}
 }
 \concept{planning}

@@ -6,6 +6,14 @@
 #' ready for `posterior`, `bayesplot`, `tidybayes` and `ggdist`. `summary()`
 #' calls [best_effects()].
 #'
+#' With covariates, `print()` adds what they bought: the share of the
+#' outcome variance they explain, the variance of the difference relative to
+#' no adjustment, and the effective traffic multiplier, its inverse, the
+#' number of times more rows the test would need without them (Deng et al.,
+#' 2013; Lin, 2013). When adjustment moves the estimate by more than its
+#' posterior SD, a line says why. `glance()` returns the variance ratio as
+#' `variance_ratio`.
+#'
 #' Printed digits follow the width of the interval and never go below the
 #' Monte Carlo standard error of the value, so a refit with another seed does
 #' not change what is printed.
@@ -44,29 +52,56 @@ print.best2_fit <- function(x, ...) {
   }
   shown <- display_scale(x)
   difference <- x$draws$difference * shown$multiplier
-  limits <- stats::quantile(difference, c(0.025, 0.975), names = FALSE)
+  limits <- posterior_interval(difference)
   digits <- choose_digits(difference, limits)
   cat(
     "  ", ui_strong(paste0(
       format_number(stats::median(difference), digits), shown$unit
     )),
-    "  95% interval [", format_number(limits[1], digits), ", ",
+    "  ", interval_label(), " [", format_number(limits[1], digits), ", ",
     format_number(limits[2], digits), "]\n\n",
     sep = ""
   )
   if (!is.null(x$unadjusted)) {
-    u <- x$unadjusted[[1]]
-    u_limits <- stats::quantile(u, c(0.025, 0.975), names = FALSE)
+    u <- x$unadjusted[[1]] * shown$multiplier
+    u_limits <- posterior_interval(u)
     cat(
       "  Without covariates: ", format_number(stats::median(u), digits),
       " [", format_number(u_limits[1], digits), ", ",
-      format_number(u_limits[2], digits), "]\n\n",
+      format_number(u_limits[2], digits), "]\n",
       sep = ""
     )
+    cat(format_adjustment(x, difference, u), "\n", sep = "")
   }
   cat(format_probabilities(x, x$draws$difference, digits), sep = "\n")
   cat("\n", ui_muted(format_footer(x)), "\n", sep = "")
   invisible(x)
+}
+
+# What the covariates did: the precision they bought, and, when the
+# adjusted estimate moved by more than its posterior SD, why it moved.
+# Nubank found that teams need this explanation to trust CUPED (Nubank
+# Experimentation Platform team, 2025, lesson 3).
+format_adjustment <- function(x, difference, unadjusted) {
+  gain <- x$covariates$gain
+  lines <- character()
+  if (!is.null(gain)) {
+    lines <- c(lines, ui_muted(paste0(
+      "  Covariates explain ", format_percent(mean(gain$r2)),
+      " of the outcome variance: the difference has ",
+      format_percent(gain$variance_ratio[1]), " of its unadjusted variance, ",
+      "worth ", sprintf("%.2f", gain$multiplier[1]), " times the rows."
+    )))
+  }
+  moved <- abs(stats::median(difference) - stats::median(unadjusted))
+  if (moved > stats::sd(difference)) {
+    lines <- c(lines, ui_muted(paste0(
+      "  The adjusted estimate differs from the unadjusted one by more ",
+      "than its SD: adjustment removes differences the arms had before ",
+      "the test, so the adjusted value is the one to read."
+    )))
+  }
+  paste0(c(lines, ""), collapse = "\n")
 }
 
 format_header <- function(x) {
@@ -211,7 +246,7 @@ print_many_arms <- function(x) {
   )
   rows <- lapply(seq_len(nrow(arms) - 1), function(i) {
     draws <- x$draws[[x$contrasts$variable[i]]]
-    limits <- stats::quantile(draws, c(0.025, 0.975), names = FALSE)
+    limits <- posterior_interval(draws)
     digits <- choose_digits(draws, limits)
     data.frame(
       arm = arms$name[i + 1],
@@ -225,7 +260,7 @@ print_many_arms <- function(x) {
   })
   table <- do.call(rbind, rows)
   names(table) <- c(
-    "arm", "difference", "95% interval",
+    "arm", "difference", interval_label(),
     paste0("P(higher than ", arms$name[1], ")")
   )
   print(table, row.names = FALSE, right = FALSE)
@@ -318,7 +353,8 @@ glance.best2_fit <- function(x, ...) {
     ess_min = min(table$ess_bulk, table$ess_tail),
     divergences = diagnostics$divergences,
     seconds = diagnostics$seconds,
-    converged = diagnostics$converged
+    converged = diagnostics$converged,
+    variance_ratio = x$covariates$gain$variance_ratio[1] %||% NA_real_
   )
 }
 
