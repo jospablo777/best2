@@ -1,18 +1,26 @@
+# R CMD check on the platforms and R versions that best2 supports. The
+# oldest R in the matrix is the one in Depends.
 on:
   push:
     branches: [main]
   pull_request:
   schedule:
     - cron: "0 6 * * 1"
+  workflow_dispatch:
 
 name: R-CMD-check
 
 permissions: read-all
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   R-CMD-check:
     runs-on: ${{ matrix.config.os }}
     name: ${{ matrix.config.os }} (${{ matrix.config.r }})
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
@@ -21,10 +29,14 @@ jobs:
           - {os: windows-latest, r: "release"}
           - {os: ubuntu-latest, r: "devel", http-user-agent: "release"}
           - {os: ubuntu-latest, r: "release"}
+          - {os: ubuntu-latest, r: "oldrel-1"}
           - {os: ubuntu-latest, r: "4.2"}
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
       R_KEEP_PKG_SOURCE: yes
+      # The Stan models are the slowest part of the build; compile them in
+      # parallel on the runner's cores.
+      MAKEFLAGS: -j4
     steps:
       - uses: actions/checkout@v4
       - uses: r-lib/actions/setup-pandoc@v2
@@ -38,3 +50,6 @@ jobs:
           extra-packages: any::rcmdcheck
           needs: check
       - uses: r-lib/actions/check-r-package@v2
+        with:
+          upload-snapshots: true
+          build_args: 'c("--no-manual", "--compact-vignettes=gs+qpdf")'

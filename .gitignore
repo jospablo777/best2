@@ -71,3 +71,7 @@ coverage.html
 *~
 .DS_Store
 Thumbs.db
+# Coverage builds (covr) leave gcov files in src/.
+src/*.gcda
+src/*.gcno
+src/*.gcov
