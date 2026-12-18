@@ -62,14 +62,16 @@
 #' p_j (1 - p_j)/n_j)} for the interval and the pooled proportion for the
 #' test of no difference. The CUPED outcome is
 #' \eqn{y_i - \hat\beta_j^\top (x_i - \bar x)}{y_i - b_j'(x_i - mean(x))},
-#' with \eqn{\bar x}{mean(x)} the mean over both arms and
+#' with \eqn{\bar x}{mean(x)} the mean over all arms of the fit and
 #' \eqn{\hat\beta_j}{b_j} the least-squares slopes within arm \eqn{j} of
 #' row \eqn{i}. The difference of its arm means is the interacted estimate
 #' of Lin (2013, sec. 4.2), which is asymptotically at least as precise as
 #' the unadjusted difference. One pooled slope (Deng et al., 2013) can be
 #' less precise than no adjustment, which requires more than three quarters
 #' of the rows in one arm or a covariate tied to the treatment effect (Lin,
-#' 2013, sec. 4.2, remark v).
+#' 2013, sec. 4.2, remark v). With more than two arms the centre is the mean
+#' over all arms; the mean of the two compared arms loses precision and its
+#' usual variance is too small (Zhang et al., 2026, sec. 6).
 #'
 #' Yuen's t approximation is not adequate for very small samples, such as 5
 #' rows (Yuen, 1974, p. 167, citing Yuen & Dixon, 1973); with fewer than 10
@@ -132,6 +134,10 @@
 #'
 #' Yuen, K. K. (1974). The two-sample trimmed t for unequal population
 #' variances. *Biometrika, 61*(1), 165-170. \doi{10.1093/biomet/61.1.165}
+#'
+#' Zhang, Y., Wan, B., Qin, Y., Ma, J., & Guo, Y. (2026). Ensuring
+#' trustworthy online A/B testing: Addressing five key questions on CUPED.
+#' *arXiv*. \doi{10.48550/arXiv.2606.18750}
 #' @family checks
 #' @export
 #' @examples
@@ -291,15 +297,17 @@ frequentist_contrast <- function(fit, data, k, label, rope, trim, mass,
     ))
   }
   if (length(covariates) > 0) {
+    # Covariates are centred at their mean over all arms, as in the t model:
+    # with more than two arms the mean of the two compared arms loses
+    # precision and the usual variance understates the error (Zhang et
+    # al., 2026, sec. 6, theorems 6.1 and 6.2).
+    x <- as.matrix(data[g %in% arms$name, covariates, drop = FALSE])
+    centre <- colMeans(x)
     keep <- g %in% c(reference, treatment)
-    lin <- lin_regression(
-      y[keep], g[keep] == treatment,
-      as.matrix(data[keep, covariates, drop = FALSE]), mass
-    )
+    x_keep <- as.matrix(data[keep, covariates, drop = FALSE])
     treated <- g[keep] == treatment
-    adjusted <- cuped_outcome(
-      y[keep], as.matrix(data[keep, covariates, drop = FALSE]), treated
-    )
+    lin <- lin_regression(y[keep], treated, x_keep, mass, centre)
+    adjusted <- cuped_outcome(y[keep], x_keep, treated, centre)
     cuped <- yuen_two(adjusted[!treated], adjusted[treated], trim, mass)
     rows <- c(rows, list(
       with_tost(lin, "Lin regression (HC2)", label, rope),
@@ -413,10 +421,13 @@ proportion_test <- function(arms, k, label, rope, mass) {
 }
 
 #' Regression of Lin (2013): the outcome on the treatment, the covariates
-#' centred at their mean and their interactions, with HC2 standard errors.
+#' centred at `centre` and their interactions, with HC2 standard errors.
+#' `centre` defaults to the mean of the rows given; with more than two arms
+#' pass the mean over all arms.
 #' @noRd
-lin_regression <- function(y, treated, covariates, mass) {
-  centred <- sweep(covariates, 2, colMeans(covariates))
+lin_regression <- function(y, treated, covariates, mass,
+                           centre = colMeans(covariates)) {
+  centred <- sweep(covariates, 2, centre)
   design <- cbind(1, treated, centred, treated * centred)
   fit <- stats::lm.fit(design, y)
   bread <- solve(crossprod(design))
@@ -432,8 +443,9 @@ lin_regression <- function(y, treated, covariates, mass) {
 #' Outcome adjusted for covariates as in CUPED, with the slopes of each arm
 #'
 #' Subtracts the least-squares fit of the outcome on the covariates, centred
-#' at their mean over both arms, using the slopes estimated within the row's
-#' arm. The difference of the adjusted arm means equals the coefficient of
+#' at `centre` (by default their mean over the rows given; with more than two
+#' arms, the mean over all arms), using the slopes estimated within the
+#' row's arm. The difference of the adjusted arm means equals the coefficient of
 #' the interacted regression of Lin (2013, sec. 4.2). A pooled slope (Deng
 #' et al., 2013) can lose precision against no adjustment when arms are
 #' unequal and the treatment changes the slope (Lin, 2013, sec. 4.2, remark
@@ -450,8 +462,9 @@ lin_regression <- function(y, treated, covariates, mass) {
 #' @param treated Logical vector, `TRUE` for the treatment arm; `NULL` uses
 #'   one pooled slope for all rows.
 #' @noRd
-cuped_outcome <- function(y, covariates, treated = NULL) {
-  centred <- sweep(covariates, 2, colMeans(covariates))
+cuped_outcome <- function(y, covariates, treated = NULL,
+                          centre = colMeans(covariates)) {
+  centred <- sweep(covariates, 2, centre)
   slopes_of <- function(rows) {
     design <- cbind(1, centred[rows, , drop = FALSE])
     stats::lm.fit(design, y[rows])$coefficients[-1]

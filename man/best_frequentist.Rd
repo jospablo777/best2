@@ -93,14 +93,16 @@ t_U))}, with \eqn{T} a t variable with \eqn{df} degrees of freedom
 p_j (1 - p_j)/n_j)} for the interval and the pooled proportion for the
 test of no difference. The CUPED outcome is
 \eqn{y_i - \hat\beta_j^\top (x_i - \bar x)}{y_i - b_j'(x_i - mean(x))},
-with \eqn{\bar x}{mean(x)} the mean over both arms and
+with \eqn{\bar x}{mean(x)} the mean over all arms of the fit and
 \eqn{\hat\beta_j}{b_j} the least-squares slopes within arm \eqn{j} of
 row \eqn{i}. The difference of its arm means is the interacted estimate
 of Lin (2013, sec. 4.2), which is asymptotically at least as precise as
 the unadjusted difference. One pooled slope (Deng et al., 2013) can be
 less precise than no adjustment, which requires more than three quarters
 of the rows in one arm or a covariate tied to the treatment effect (Lin,
-2013, sec. 4.2, remark v).
+2013, sec. 4.2, remark v). With more than two arms the centre is the mean
+over all arms; the mean of the two compared arms loses precision and its
+usual variance is too small (Zhang et al., 2026, sec. 6).
 
 Yuen's t approximation is not adequate for very small samples, such as 5
 rows (Yuen, 1974, p. 167, citing Yuen & Dixon, 1973); with fewer than 10
@@ -157,6 +159,10 @@ several different population variances are involved. \emph{Biometrika,
 
 Yuen, K. K. (1974). The two-sample trimmed t for unequal population
 variances. \emph{Biometrika, 61}(1), 165-170. \doi{10.1093/biomet/61.1.165}
+
+Zhang, Y., Wan, B., Qin, Y., Ma, J., & Guo, Y. (2026). Ensuring
+trustworthy online A/B testing: Addressing five key questions on CUPED.
+\emph{arXiv}. \doi{10.48550/arXiv.2606.18750}
 }
 \seealso{
 Other checks:

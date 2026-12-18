@@ -168,6 +168,59 @@ test_that("arm slopes beat a pooled slope with unequal arms", {
   expect_lt(spread[["arms"]], spread[["pooled"]])
 })
 
+test_that("with three arms, covariates are centred over all arms", {
+  # Zhang et al. (2026, sec. 6): centring at the mean of the two compared
+  # arms, with the usual variance, inflates false positives when the slopes
+  # differ. In this population with no effect, local centring gave 26%
+  # false positives at the 5% level and the mean over all arms 2.5%.
+  withr::local_seed(11)
+  m <- 600
+  z <- stats::rnorm(m)
+  w0 <- z + stats::rnorm(m, 0, 0.5)
+  w1 <- -z + stats::rnorm(m, 0, 0.5)
+  w1 <- w1 - mean(w1) + mean(w0)
+  w2 <- 3 * z + stats::rnorm(m, 0, 0.5)
+  rejects <- replicate(300, {
+    a <- sample(rep(0:2, times = c(150, 150, 300)))
+    w <- ifelse(a == 0, w0, ifelse(a == 1, w1, w2))
+    keep <- a %in% c(0, 1)
+    full <- lin_regression(
+      w[keep], a[keep] == 1, matrix(z[keep]), 0.95,
+      centre = mean(z)
+    )
+    local <- lin_regression(w[keep], a[keep] == 1, matrix(z[keep]), 0.95)
+    c(
+      full = full$lower > 0 || full$upper < 0,
+      local = local$lower > 0 || local$upper < 0
+    )
+  })
+  expect_lt(mean(rejects["full", ]), 0.06)
+  expect_gt(mean(rejects["local", ]), 0.12)
+})
+
+test_that("the classical contrast passes the mean over all arms", {
+  withr::local_seed(12)
+  data <- data.frame(
+    g = rep(c("a", "b", "c"), times = c(100, 100, 200)),
+    x = c(stats::rnorm(200), stats::rnorm(200, 2))
+  )
+  data$y <- data$x * ifelse(data$g == "b", -1, 1) + stats::rnorm(400)
+  fit <- list(
+    arms = tibble::tibble(name = c("a", "b", "c")),
+    names = list(outcome = "y", group = "g", covariates = "x")
+  )
+  rows <- frequentist_contrast(fit, data, 1, "b - a", NULL, 0.2, 0.95,
+    family = "student"
+  )
+  keep <- data$g %in% c("a", "b")
+  expected <- lin_regression(
+    data$y[keep], data$g[keep] == "b", as.matrix(data$x[keep]), 0.95,
+    centre = mean(data$x)
+  )
+  lin <- rows[rows$method == "Lin regression (HC2)", ]
+  expect_equal(lin$estimate, expected$estimate)
+})
+
 test_that("an arm too small for its own slopes uses the pooled ones", {
   x <- matrix(c(1, 2, 3, 4, 5, 6, 7))
   y <- c(1, 2, 3, 4, 5, 6, 10)

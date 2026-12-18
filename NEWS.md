@@ -90,8 +90,11 @@
   outcome with covariates, and the one-sample versions. The CUPED outcome
   uses each arm's own slopes, as the t model does, because one pooled slope
   can be less precise than no adjustment when the arms differ in size (Lin,
-  2013, sec. 4.2). The print says what each row estimates: centers
-  (Bayesian, Yuen) or means (Welch, Lin). Read them as a second view of the
+  2013, sec. 4.2). With more than two arms, covariates are centred at
+  their mean over all arms; centring at the mean of the two compared arms
+  gave 26% false positives at the 5% level in a simulation with unequal
+  slopes (Zhang et al., 2026, sec. 6). The print says what each row
+  estimates: centers (Bayesian, Yuen) or means (Welch, Lin). Read them as a second view of the
   same data, and as a fallback when the Bayesian fit can't be trusted. Each test matches its reference
   implementation (t.test(), prop.test(), WRS2::yuen()).
 * `best_check()` adds a frequentist agreement check: a gap of more than 1
