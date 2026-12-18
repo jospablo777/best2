@@ -92,6 +92,9 @@
 
 ## Checks and reporting
 
+* `best_check_interference()` tests for interference between units by
+  comparing the estimate of a half randomized by unit with that of a half
+  randomized by cluster, the design of Saveski et al. (2017).
 * `best_aggregate()` turns event data into one row per randomized unit,
   with each outcome summed and the rows counted, ready for `best_fit()` or,
   as numerator and denominator, for `best_ratio()`; a unit found in two

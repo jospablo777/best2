@@ -77,7 +77,7 @@ An A/B test compares two worlds that differ only in the change. That needs each 
 * In a marketplace, buyers in one arm compete with buyers in the other for the same items, so one arm's gain can be the other's loss.
 * A shared budget, a shared server or a shared inventory couples the arms.
 
-When interference is likely, the user-level estimate is biased, in either direction. One way to check is to run the same change twice at once, randomized by user and randomized by cluster (groups of connected users), and compare the two estimates; a gap is evidence of interference (Saveski et al., 2017). best2 analyses each design as given: for the cluster design, one row per cluster, with the cluster's outcome.
+When interference is likely, the user-level estimate is biased, in either direction. One way to check is to run the same change twice at once, randomized by user and randomized by cluster (groups of connected users), and compare the two estimates; a gap is evidence of interference (Saveski et al., 2017). I fit each design with best2, the cluster design with one row per cluster (`best_aggregate()` builds it), and `best_check_interference()` tests the gap between the two estimates.
 
 ## 6. When the arms were not randomized
 
