@@ -130,3 +130,37 @@ test_that("p-values print with their label", {
   expect_equal(format_p(0.0432, "TOST p"), "TOST p = 0.043")
   expect_equal(format_p(NA, "p"), "p = NA")
 })
+
+test_that("the classical decision follows the ROPE like best_decide()", {
+  rows <- tibble::tibble(
+    estimate = c(2, -2, 0, 0.3), se = 0.2, df = 100,
+    p_equivalence = c(1, 1, 0.001, 0.4)
+  )
+  expect_equal(
+    classical_decision(rows, c(-0.5, 0.5), 0.05, "higher"),
+    c("better", "worse", "equivalent", "undecided")
+  )
+  expect_equal(
+    classical_decision(rows, c(-0.5, 0.5), 0.05, "lower"),
+    c("worse", "better", "equivalent", "undecided")
+  )
+  expect_true(all(is.na(classical_decision(rows, NULL, 0.05, "higher"))))
+})
+
+test_that("frequentist results carry both decisions and the TOST note", {
+  fit <- local_example_fit()
+  f <- best_frequentist(fit, smart_drug)
+  outcomes <- c("better", "worse", "equivalent", "undecided")
+  expect_true(all(f$decision %in% outcomes))
+  expect_true("decision" %in% names(attr(f, "bayesian")))
+  expect_output(print(f), "90% CI lies inside the ROPE")
+})
+
+test_that("very small arms bring a note about Yuen's approximation", {
+  fit <- new_test_fit(rope = 1)
+  fit$arms$n <- c(6L, 6L)
+  data <- data.frame(g = rep(c("a", "b"), each = 6), y = stats::rnorm(12))
+  expect_message(best_frequentist(fit, data),
+    class = "best2_message_small_yuen"
+  )
+})

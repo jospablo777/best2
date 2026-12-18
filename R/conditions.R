@@ -56,6 +56,7 @@ condition_classes <- c(
   best2_message_powerscale_uniform = "best2_message_info",
   best2_message_powerscale_unreliable = "best2_message_info",
   best2_message_hdi_scale = "best2_message_info",
+  best2_message_small_yuen = "best2_message_info",
   best2_message_equivalence_unreachable = "best2_message_info",
   best2_message_decision_unstable = "best2_message_info",
   best2_message_no_decision = "best2_message_info",

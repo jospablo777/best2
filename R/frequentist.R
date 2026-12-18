@@ -19,7 +19,22 @@
 #'   closest classical match to the centers of best2's t model, which
 #'   down-weight the tails.
 #' * With a ROPE, the p-value of two one-sided tests (TOST) that the
-#'   difference lies inside it (Schuirmann, 1987; Lakens, 2017).
+#'   difference lies inside it (Schuirmann, 1987; Lakens, 2017). TOST at
+#'   level alpha concludes equivalence exactly when the 1 - 2 alpha
+#'   confidence interval lies inside the ROPE: with alpha = 0.05, the 90%
+#'   interval (Schuirmann, 1987, p. 661).
+#' * With a ROPE, a classical decision on the same terms as [best_decide()]:
+#'   `"better"` or `"worse"` when a one-sided test rejects that the
+#'   difference is inside the ROPE or beyond it in the other direction, at
+#'   level alpha = 1 - `mass` (a test against a bound, Lakens, 2017, p. 2),
+#'   `"equivalent"` when TOST rejects at that level, and `"undecided"`
+#'   otherwise. The Bayesian decision of [best_decide()] is shown next to
+#'   it. With alpha = 0.05 the two rules ask for about the same evidence
+#'   (Campbell & Gustafson, 2024).
+#'
+#' Yuen's t approximation is not adequate for very small samples, such as 5
+#' rows (Yuen, 1974, p. 167, citing Yuen & Dixon, 1973); with fewer than 10
+#' rows in an arm a message says so.
 #'
 #' For conversions (`family = "binomial"`) it is the difference of two
 #' proportions with a Wald interval and the chi-squared test. For the
@@ -44,10 +59,16 @@
 #' @param mass Confidence level of the intervals. Default 0.95.
 #' @returns A tibble of class `best2_frequentist` with one row per contrast
 #'   and method: `contrast`, `method`, `estimate`, `lower`, `upper`,
-#'   `p_value` (against no difference) and `p_equivalence` (TOST against the
-#'   ROPE, `NA` without one). The posterior median and HDI of the fit are in
-#'   the attribute `bayesian`.
+#'   `p_value` (against no difference), `p_equivalence` (TOST against the
+#'   ROPE, `NA` without one) and `decision` (`NA` without a ROPE). The
+#'   posterior median, HDI and decision of the fit are in the attribute
+#'   `bayesian`.
 #' @references
+#' Campbell, H., & Gustafson, P. (2024). The Bayes factor, HDI-ROPE, and
+#' frequentist equivalence tests can all be reverse engineered, almost
+#' exactly, from one another. *Psychological Methods*.
+#' \doi{10.1037/met0000507}
+#'
 #' Deng, A., Xu, Y., Kohavi, R., & Walker, T. (2013). Improving the
 #' sensitivity of online controlled experiments by utilizing pre-experiment
 #' data. In *Proceedings of the Sixth ACM International Conference on Web
@@ -106,16 +127,33 @@ best_frequentist <- function(fit, data = NULL, rope = fit$rope, trim = 0.2,
     check_data_frame(data)
   }
   labels <- contrast_labels(fit)
+  if (family != "binomial" && min(fit$arms$n) < 10) {
+    best2_inform(
+      c(
+        "An arm has fewer than 10 rows.",
+        "i" = "Yuen's t approximation is not adequate for samples this small
+               (Yuen, 1974, p. 167)."
+      ),
+      class = "best2_message_small_yuen"
+    )
+  }
+  alpha <- 1 - mass
   rows <- lapply(seq_along(labels), function(k) {
     frequentist_contrast(fit, data, k, labels[k], rope, trim, mass, family)
   })
   out <- dplyr::bind_rows(rows)
+  out$decision <- classical_decision(out, rope, alpha, fit$better)
+  bayes_decision <- if (is.null(rope)) {
+    rep(NA_character_, length(labels))
+  } else {
+    suppressMessages(best_decide(fit, rope = rope))$decision
+  }
   attr(out, "bayesian") <- dplyr::bind_rows(lapply(seq_along(labels), \(k) {
     difference <- contrast_draws(fit, k)$difference
     limits <- posterior_interval(difference, mass)
     tibble::tibble(
       contrast = labels[k], median = stats::median(difference),
-      lower = limits[1], upper = limits[2]
+      lower = limits[1], upper = limits[2], decision = bayes_decision[k]
     )
   }))
   attr(out, "mass") <- mass
@@ -137,9 +175,10 @@ print.best2_frequentist <- function(x, ...) {
     cat(label, "\n", sep = "")
     b <- bayes[bayes$contrast == label, ]
     cat(sprintf(
-      "  %-30s %9s  [%s, %s]\n", paste("Bayesian,", interval_label(mass)),
+      "  %-30s %9s  [%s, %s]%s\n", paste("Bayesian,", interval_label(mass)),
       format_number(b$median, 3), format_number(b$lower, 3),
-      format_number(b$upper, 3)
+      format_number(b$upper, 3),
+      if (is.na(b$decision)) "" else paste0("  decision: ", b$decision)
     ))
     rows <- x[x$contrast == label, ]
     for (i in seq_len(nrow(rows))) {
@@ -152,11 +191,21 @@ print.best2_frequentist <- function(x, ...) {
         if (is.na(r$p_equivalence)) {
           ""
         } else {
-          paste0(", ", format_p(r$p_equivalence, "TOST p"))
+          paste0(
+            ", ", format_p(r$p_equivalence, "TOST p"),
+            "  decision: ", r$decision
+          )
         }
       ))
     }
     cat("\n")
+  }
+  if (any(!is.na(x$p_equivalence))) {
+    cat(ui_muted(paste0(
+      "TOST p below ", format(1 - mass), " means the ",
+      format_percent(1 - 2 * (1 - mass)), " CI lies inside the ROPE ",
+      "(Schuirmann, 1987).\n"
+    )))
   }
   invisible(x)
 }
@@ -222,6 +271,11 @@ frequentist_contrast <- function(fit, data, k, label, rope, trim, mass,
 }
 
 #' Add the method, the contrast and the TOST p-value to a test result
+#'
+#' Two one-sided t tests of the difference against the lower and upper ROPE
+#' limits, H01: difference <= lower and H02: difference >= upper; the TOST
+#' p-value is the larger of the two one-sided p-values (Schuirmann, 1987,
+#' p. 660; Lakens, 2017, eq. 3 for Welch's version).
 #' @noRd
 with_tost <- function(result, method, label, rope) {
   p_equivalence <- NA_real_
@@ -250,6 +304,8 @@ t_summary <- function(estimate, se, df, mass) {
   )
 }
 
+# Welch (1947): unpooled standard error and the Welch-Satterthwaite degrees
+# of freedom (Lakens, 2017, eq. 4).
 welch_two <- function(x, z, mass) {
   vx <- stats::var(x) / length(x)
   vz <- stats::var(z) / length(z)
@@ -265,9 +321,12 @@ welch_one <- function(y, reference, mass) {
   )
 }
 
-#' Trimmed mean and the squared standard error of Yuen (1974): the
-#' winsorized variance over h (h - 1) times (n - 1), with h the rows left
-#' after trimming.
+#' Trimmed mean and the squared standard error of Yuen (1974, sec. 3,
+#' pp. 166-167): g = floor(trim n) values are trimmed from each end, h =
+#' n - 2g remain, and the squared standard error is the winsorized sum of
+#' squared deviations over h (h - 1), written here as (n - 1) times the
+#' winsorized variance over h (h - 1). The degrees of freedom of yuen_two()
+#' are Yuen's Welch-type approximation.
 #' @noRd
 trimmed_parts <- function(y, trim) {
   n <- length(y)
@@ -340,4 +399,29 @@ cuped_outcome <- function(y, covariates) {
   centred <- sweep(covariates, 2, colMeans(covariates))
   slopes <- stats::lm.fit(cbind(1, centred), y)$coefficients[-1]
   y - drop(centred %*% slopes)
+}
+
+#' Classical decision on the terms of best_decide()
+#'
+#' One-sided tests against the ROPE limits decide "better" or "worse" (the
+#' difference lies beyond a limit), TOST decides "equivalent" (inside both
+#' limits), each at level alpha; tests against a bound and TOST are
+#' described by Lakens (2017, p. 2). The direction of "better" comes from
+#' the fit.
+#' @noRd
+classical_decision <- function(rows, rope, alpha, better) {
+  if (is.null(rope)) {
+    return(rep(NA_character_, nrow(rows)))
+  }
+  above <- stats::pt((rows$estimate - rope[2]) / rows$se, rows$df,
+    lower.tail = FALSE
+  ) < alpha
+  below <- stats::pt((rows$estimate - rope[1]) / rows$se, rows$df) < alpha
+  equivalent <- rows$p_equivalence < alpha
+  higher_is_better <- !identical(better, "lower")
+  ifelse(above, if (higher_is_better) "better" else "worse",
+    ifelse(below, if (higher_is_better) "worse" else "better",
+      ifelse(equivalent, "equivalent", "undecided")
+    )
+  )
 }

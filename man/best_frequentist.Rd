@@ -22,9 +22,10 @@ Defaults to the fit's.}
 \value{
 A tibble of class \code{best2_frequentist} with one row per contrast
 and method: \code{contrast}, \code{method}, \code{estimate}, \code{lower}, \code{upper},
-\code{p_value} (against no difference) and \code{p_equivalence} (TOST against the
-ROPE, \code{NA} without one). The posterior median and HDI of the fit are in
-the attribute \code{bayesian}.
+\code{p_value} (against no difference), \code{p_equivalence} (TOST against the
+ROPE, \code{NA} without one) and \code{decision} (\code{NA} without a ROPE). The
+posterior median, HDI and decision of the fit are in the attribute
+\code{bayesian}.
 }
 \description{
 Computes classical tests and confidence intervals for the same comparison
@@ -47,8 +48,23 @@ For each contrast the result has:
 closest classical match to the centers of best2's t model, which
 down-weight the tails.
 \item With a ROPE, the p-value of two one-sided tests (TOST) that the
-difference lies inside it (Schuirmann, 1987; Lakens, 2017).
+difference lies inside it (Schuirmann, 1987; Lakens, 2017). TOST at
+level alpha concludes equivalence exactly when the 1 - 2 alpha
+confidence interval lies inside the ROPE: with alpha = 0.05, the 90\%
+interval (Schuirmann, 1987, p. 661).
+\item With a ROPE, a classical decision on the same terms as \code{\link[=best_decide]{best_decide()}}:
+\code{"better"} or \code{"worse"} when a one-sided test rejects that the
+difference is inside the ROPE or beyond it in the other direction, at
+level alpha = 1 - \code{mass} (a test against a bound, Lakens, 2017, p. 2),
+\code{"equivalent"} when TOST rejects at that level, and \code{"undecided"}
+otherwise. The Bayesian decision of \code{\link[=best_decide]{best_decide()}} is shown next to
+it. With alpha = 0.05 the two rules ask for about the same evidence
+(Campbell & Gustafson, 2024).
 }
+
+Yuen's t approximation is not adequate for very small samples, such as 5
+rows (Yuen, 1974, p. 167, citing Yuen & Dixon, 1973); with fewer than 10
+rows in an arm a message says so.
 
 For conversions (\code{family = "binomial"}) it is the difference of two
 proportions with a Wald interval and the chi-squared test. For the
@@ -71,6 +87,11 @@ best_frequentist(fit, smart_drug)
 }
 }
 \references{
+Campbell, H., & Gustafson, P. (2024). The Bayes factor, HDI-ROPE, and
+frequentist equivalence tests can all be reverse engineered, almost
+exactly, from one another. \emph{Psychological Methods}.
+\doi{10.1037/met0000507}
+
 Deng, A., Xu, Y., Kohavi, R., & Walker, T. (2013). Improving the
 sensitivity of online controlled experiments by utilizing pre-experiment
 data. In \emph{Proceedings of the Sixth ACM International Conference on Web
