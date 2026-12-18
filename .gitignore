@@ -1,0 +1,73 @@
+# Private planning files and papers
+do_not_commit/
+
+# R session and RStudio
+.Rproj.user/
+*.Rproj
+.Rhistory
+.Rapp.history
+.RData
+.Ruserdata
+.Renviron
+.env
+Rplots.pdf
+*.Rout
+Rprof.out
+*.Rprof
+.httr-oauth
+
+# Compiled code. The configure scripts run rstantools::rstan_config() at
+# install time, which writes these files in src/.
+*.o
+*.so
+*.dll
+*.dylib
+src/Makevars
+src/Makevars.win
+src/RcppExports.cpp
+src/stanExports_*
+
+# rv: the library and the activation scripts are local. rproject.toml and
+# rv.lock are committed; set up with `rv activate` and `rv sync`.
+rv/
+.Rprofile
+
+# Build and check output
+*.tar.gz
+*.Rcheck/
+revdep/
+
+# Caches of the validation studies; their summarised results are committed
+validation/cache/
+
+# Vignettes built locally
+/doc/
+/Meta/
+inst/doc/
+vignettes/*.html
+vignettes/*.pdf
+vignettes/*.R
+vignettes/*_cache/
+vignettes/*_files/
+
+# pkgdown site, built and deployed by CI, and rendered README
+docs/
+/README.html
+.quarto/
+_freeze/
+
+# testthat snapshots that have not been accepted
+tests/testthat/_snaps/**/*.new.md
+tests/testthat/_snaps/**/*.new.svg
+
+# Test coverage
+lcov.info
+coverage.html
+
+# Editors and operating systems
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db

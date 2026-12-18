@@ -1,0 +1,20 @@
+[project]
+name = "best2"
+r_version = "4.6"
+
+repositories = [
+    { alias = "PPM", url = "https://packagemanager.posit.co/cran/2026-12-17" },
+]
+
+dependencies = [
+    { name = "best2", path = ".", dependencies_only = true, install_suggestions = true },
+    "bench",
+    "covr",
+    "devtools",
+    "lintr",
+    "pkgdown",
+    "future.apply",
+    "roxygen2",
+    "styler",
+    "usethis",
+]

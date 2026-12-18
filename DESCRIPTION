@@ -1,0 +1,60 @@
+Package: best2
+Title: Bayesian Estimation for Two-Group Comparisons and A/B Tests
+Version: 0.0.0.9000
+Authors@R: 
+    person("José Pablo", "Barrantes-Villalobos", , "jospablo777@gmail.com", role = c("aut", "cre"))
+Description: Estimates the difference between two groups with the
+    Student-t model of Kruschke (2013) <doi:10.1037/a0029146>, fitted with
+    'Stan'. Takes a data frame and returns tidy summaries of the effect in
+    outcome units, with covariate adjustment, effect-size metrics and
+    plots. Reproduces the posterior of the archived 'BEST' package when
+    its priors are requested.
+License: MIT + file LICENSE
+URL: https://github.com/jospablo777/best2
+BugReports: https://github.com/jospablo777/best2/issues
+Encoding: UTF-8
+LazyData: true
+Roxygen: list(markdown = TRUE)
+Biarch: true
+Depends: 
+    R (>= 4.2.0)
+Imports: 
+    Rcpp (>= 0.12.0),
+    RcppParallel (>= 5.0.1),
+    methods,
+    parallel,
+    patchwork,
+    rstan (>= 2.32.0),
+    rstantools (>= 2.4.0),
+    cli,
+    dplyr (>= 1.1.0),
+    generics,
+    ggplot2,
+    posterior,
+    rlang,
+    tibble,
+    tidyselect,
+    stats,
+    utils,
+    withr
+LinkingTo: 
+    BH (>= 1.66.0),
+    Rcpp (>= 0.12.0),
+    RcppEigen (>= 0.3.3.3.0),
+    RcppParallel (>= 5.0.1),
+    StanHeaders (>= 2.18.0),
+    rstan (>= 2.18.1)
+SystemRequirements: GNU make
+Suggests: 
+    bayesplot,
+    future.apply,
+    ggdist,
+    knitr,
+    loo,
+    priorsense,
+    rmarkdown,
+    testthat (>= 3.0.0),
+    vdiffr,
+Config/testthat/edition: 3
+Config/roxygen2/version: 8.1.2
+VignetteBuilder: knitr

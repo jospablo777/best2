@@ -1,0 +1,16 @@
+^LICENSE\.md$
+^do_not_commit$
+^data-raw$
+^validation$
+^\.github$
+^.*\.Rproj$
+^\.Rproj\.user$
+^\.lintr$
+^rproject\.toml$
+^rv\.lock$
+^rv$
+^\.Rprofile$
+^CONTRIBUTING\.md$
+^README\.Rmd$
+^cran-comments\.md$
+^\.vscode$
