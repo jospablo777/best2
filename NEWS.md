@@ -119,6 +119,11 @@
 * At an interim look, `best_monitor()` says how the test is likely to end
   at the planned size, and points out when a decision is unlikely, where
   stopping for futility adds no false positives.
+* `best_power(difference = prior_normal(...))` takes a design prior for the
+  true difference: each simulated test draws its own, and the shares are
+  the assurance, the chance of each decision averaged over what is believed
+  about the effect (O'Hagan et al., 2005). The design prior is separate
+  from the analysis prior of the fits.
 * `best_predictive_success()` gives the probability that the analysis at
   the planned size will decide better, worse, equivalent or nothing, from
   an interim fit: the predictive probability of success of Zaidi et al.

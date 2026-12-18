@@ -26,7 +26,13 @@ best_power(
 \arguments{
 \item{n}{Rows per arm. Ignored with \code{plan}, which sets it.}
 
-\item{difference}{True difference, treatment minus reference.}
+\item{difference}{True difference, treatment minus reference. Or a
+design prior for it, such as \code{prior_normal(0.5, 0.2)}: each simulated
+test then draws its own true difference, and the shares become the
+assurance, the chance of each decision averaged over what is believed
+about the effect before the test (O'Hagan et al., 2005). The design
+prior describes the effect; the analysis prior, \code{priors}, is the one
+the fits use, and the two need not match.}
 
 \item{sd}{Scale of the outcome in each arm.}
 
@@ -141,6 +147,10 @@ Deng, A., Xu, Y., Kohavi, R., & Walker, T. (2013). Improving the
 sensitivity of online controlled experiments by utilizing pre-experiment
 data. In \emph{Proceedings of the Sixth ACM International Conference on Web
 Search and Data Mining} (pp. 123-132). \doi{10.1145/2433396.2433413}
+
+O'Hagan, A., Stevens, J. W., & Campbell, M. J. (2005). Assurance in
+clinical trial design. \emph{Pharmaceutical Statistics, 4}(3), 187-201.
+\doi{10.1002/pst.175}
 
 Kohavi, R., Deng, A., & Vermeer, L. (2022). A/B testing intuition
 busters: Common misunderstandings in online controlled experiments. In

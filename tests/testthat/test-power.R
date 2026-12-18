@@ -119,3 +119,21 @@ test_that("simulated covariates do not reuse the outcome's random stream", {
   )
   expect_lt(abs(within - 0.8), 0.1)
 })
+
+test_that("a design prior for the difference gives the assurance", {
+  skip_on_cran()
+  # A prior concentrated at 0.5 must reproduce the power at 0.5, since each
+  # simulated test then draws the same true difference and the same noise.
+  fixed <- best_power(n = 60, difference = 0.5, rope = 0.2, n_sims = 6,
+    seed = 3
+  )
+  narrow <- best_power(n = 60, difference = prior_normal(0.5, 1e-6),
+    rope = 0.2, n_sims = 6, seed = 3
+  )
+  expect_equal(narrow$probability, fixed$probability)
+  expect_null(attr(narrow, "errors"))
+  expect_error(
+    best_power(n = 60, difference = prior_gamma(), rope = 0.2, n_sims = 2),
+    class = "best2_error_bad_argument"
+  )
+})

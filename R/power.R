@@ -53,7 +53,13 @@
 #' (Gelman & Carlin, 2014, p. 643).
 #'
 #' @param n Rows per arm. Ignored with `plan`, which sets it.
-#' @param difference True difference, treatment minus reference.
+#' @param difference True difference, treatment minus reference. Or a
+#'   design prior for it, such as `prior_normal(0.5, 0.2)`: each simulated
+#'   test then draws its own true difference, and the shares become the
+#'   assurance, the chance of each decision averaged over what is believed
+#'   about the effect before the test (O'Hagan et al., 2005). The design
+#'   prior describes the effect; the analysis prior, `priors`, is the one
+#'   the fits use, and the two need not match.
 #' @param sd Scale of the outcome in each arm.
 #' @param nu Normality of the outcome; `Inf` simulates normal data.
 #' @param rope Region of practical equivalence. With `plan`, the plan's.
@@ -91,6 +97,10 @@
 #' sensitivity of online controlled experiments by utilizing pre-experiment
 #' data. In *Proceedings of the Sixth ACM International Conference on Web
 #' Search and Data Mining* (pp. 123-132). \doi{10.1145/2433396.2433413}
+#'
+#' O'Hagan, A., Stevens, J. W., & Campbell, M. J. (2005). Assurance in
+#' clinical trial design. *Pharmaceutical Statistics, 4*(3), 187-201.
+#' \doi{10.1002/pst.175}
 #'
 #' Kohavi, R., Deng, A., & Vermeer, L. (2022). A/B testing intuition
 #' busters: Common misunderstandings in online controlled experiments. In
@@ -169,7 +179,26 @@ best_power <- function(n = NULL,
         class = "best2_error_bad_argument"
       )
     }
-    check_number(difference, "difference")
+    if (inherits(difference, "best2_prior")) {
+      supported <- difference$dist %in% c("normal", "student_t") &&
+        family == "student"
+      if (!supported) {
+        best2_abort(
+          "A design prior for {.arg difference} must be normal or
+           Student-t, with the Student-t family.",
+          class = "best2_error_bad_argument"
+        )
+      }
+      design <- resolve_prior(difference, sd)
+      # A stream apart from the outcome's, so the drawn effect is
+      # independent of the simulated noise.
+      difference <- function(i) {
+        u <- with_package_seed(seed + i + 7919, stats::runif(1))
+        prior_quantile(design, u)
+      }
+    } else {
+      check_number(difference, "difference")
+    }
     check_number(sd, "sd", min = 0)
     check_number(nu, "nu", min = 1, allow_infinite = TRUE)
   }
@@ -208,7 +237,7 @@ best_power <- function(n = NULL,
   results <- map_fits(seq_len(n_sims), one, base)
   decisions <- vapply(results, `[[`, character(1), "decision")
   out <- summarise_power(decisions, results, plan, n)
-  if (is.null(fit) && family != "binomial") {
+  if (is.null(fit) && family != "binomial" && !is.function(difference)) {
     attr(out, "errors") <- decision_errors(
       decisions, results, difference, better
     )
@@ -237,9 +266,10 @@ simulator <- function(fit, difference, sd, nu, seed) {
         noise <- function() {
           if (is.infinite(nu)) stats::rnorm(n) else stats::rt(n, nu)
         }
+        d <- if (is.function(difference)) difference(i) else difference
         data.frame(
           g = rep(c("reference", "treatment"), each = n),
-          y = c(sd * noise(), difference + sd * noise())
+          y = c(sd * noise(), d + sd * noise())
         )
       })
     })
