@@ -38,7 +38,7 @@ fit <- best_fit(checkout, minutes, arm, rope = 0.25, better = "lower", seed = 1)
 
 `arm` is a factor whose first level, `old`, is the reference, so the effect is `new` minus `old`. With a character column you name the reference with `reference = "old"`.
 
-The model gives each arm its own center and spread and uses t distributions, so the few very slow sessions in the data do not pull the estimate. This is the part of Kruschke's model I like most: I don't have to remove outliers by hand and then defend the choice.
+The model gives each arm its own center and spread and uses t distributions, so the few very slow sessions in the data do not pull the estimate. This is the part of the model of Kruschke (2013) I like most: I don't have to remove outliers by hand and then defend the choice.
 
 ## 3. Read the result
 

@@ -62,6 +62,10 @@
 
 ## Reading a fit
 
+* `best_ratio()` compares ratio metrics, such as revenue per session, from
+  one row per randomized unit with the unit's sums, with the delta-method
+  variance of Deng et al. (2018, eq. 6), the relative lift, and a decision
+  by the ROPE rule.
 * `best_quantile_effects()` gives the difference between the arms at each
   decile, from the data (Harrell-Davis deciles, pointwise intervals and a
   simultaneous sup-t band) and as the t model implies, and flags deciles

@@ -1,8 +1,10 @@
 test_that("every class raised in R/ is registered", {
   # Source files are only available when testing from the source tree.
   r_dir <- test_path("..", "..", "R")
-  skip_if_not(dir.exists(r_dir))
-  code <- unlist(lapply(list.files(r_dir, full.names = TRUE), readLines))
+  # An installed package holds a binary database there, not the sources.
+  files <- list.files(r_dir, pattern = "[.]R$", full.names = TRUE)
+  skip_if(length(files) == 0, "R sources not available")
+  code <- unlist(lapply(files, readLines))
   used <- unique(unlist(regmatches(
     code,
     gregexpr("class = \"best2_(error|warning|message)_[a-z_]+\"", code)
