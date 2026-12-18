@@ -1,17 +1,26 @@
+# Code style and spelling. The style step fails when a file would change, so
+# run styler::style_pkg() locally before pushing.
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 name: lint
 
 permissions: read-all
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   lint:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      MAKEFLAGS: -j4
     steps:
       - uses: actions/checkout@v4
       - uses: r-lib/actions/setup-r@v2
@@ -19,7 +28,8 @@ jobs:
           use-public-rspm: true
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          extra-packages: any::lintr, any::styler, any::roxygen2, local::.
+          # styler needs roxygen2 to parse the code in @examples.
+          extra-packages: any::lintr, any::styler, any::roxygen2, any::spelling, local::.
           needs: lint
       - name: Lint
         run: lintr::lint_package()
@@ -34,4 +44,12 @@ jobs:
           if (length(failed) > 0) stop("styler could not parse: ", paste(failed, collapse = ", "))
           restyle <- changed$file[changed$changed %in% TRUE]
           if (length(restyle) > 0) stop("Files need styling: ", paste(restyle, collapse = ", "))
+        shell: Rscript {0}
+      - name: Spelling
+        # New words that are spelled correctly go in inst/WORDLIST, with
+        # spelling::update_wordlist().
+        run: |
+          words <- spelling::spell_check_package(".")
+          print(words)
+          if (nrow(words) > 0) stop(nrow(words), " words are not in inst/WORDLIST.")
         shell: Rscript {0}

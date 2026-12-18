@@ -1,16 +1,25 @@
+# Test coverage, uploaded to Codecov and summarised on the run's page.
 on:
   push:
     branches: [main]
+  pull_request:
+  workflow_dispatch:
 
 name: test-coverage
 
 permissions: read-all
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test-coverage:
     runs-on: ubuntu-latest
+    timeout-minutes: 75
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      MAKEFLAGS: -j4
     steps:
       - uses: actions/checkout@v4
       - uses: r-lib/actions/setup-r@v2
@@ -22,11 +31,44 @@ jobs:
           needs: coverage
       - name: Test coverage
         run: |
-          cov <- covr::package_coverage(quiet = FALSE, clean = FALSE)
+          cov <- covr::package_coverage(
+            quiet = FALSE,
+            clean = FALSE,
+            line_exclusions = list("R/stanmodels.R"),
+            install_path = file.path(normalizePath(Sys.getenv("RUNNER_TEMP"), winslash = "/"), "package")
+          )
           print(cov)
           covr::to_cobertura(cov)
+          by_file <- covr::tally_coverage(cov, by = "line")
+          by_file <- stats::aggregate(value > 0 ~ filename, by_file, mean)
+          names(by_file) <- c("file", "covered")
+          lines <- c(
+            sprintf("## Test coverage: %.1f%%", covr::percent_coverage(cov)),
+            "",
+            "| File | Lines covered |",
+            "|---|---|",
+            sprintf("| %s | %.0f%% |", by_file$file, 100 * by_file$covered)
+          )
+          cat(lines, file = Sys.getenv("GITHUB_STEP_SUMMARY"), sep = "\n", append = TRUE)
         shell: Rscript {0}
+      - uses: codecov/codecov-action@v5
+        with:
+          files: ./cobertura.xml
+          plugins: noop
+          disable_search: true
+          # Public repositories can upload without a token; a token in the
+          # CODECOV_TOKEN secret is used when one is set.
+          token: ${{ secrets.CODECOV_TOKEN }}
+          fail_ci_if_error: false
+      - name: Show testthat output
+        if: always()
+        run: |
+          find '${{ runner.temp }}/package' -name 'testthat.Rout*' -exec cat '{}' \; || true
+        shell: bash
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: coverage
-          path: cobertura.xml
+          path: |
+            cobertura.xml
+            ${{ runner.temp }}/package
