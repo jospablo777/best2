@@ -54,7 +54,10 @@ Student-t model of Kruschke (2013). \code{"binomial"} for conversion rates:
 the outcome is 0/1 or logical per row, or a count of successes with
 \code{trials}, and the model is the logistic model of Gronau et al. (2021).
 The difference is then in proportions (0.01 is one percentage point),
-and the ROPE is in the same units.
+and the ROPE is in the same units. With \code{covariates}, conversions are
+fitted as a normal model of the 0/1 outcome with a slope per arm, the
+linear adjustment CUPED applies to conversion metrics; it estimates the
+difference in proportions and suits large tests (Lin, 2013).
 
 \code{"lognormal"} for positive, right-skewed outcomes such as spend per
 buyer or time on task: log(y) is normal in each arm, and the difference

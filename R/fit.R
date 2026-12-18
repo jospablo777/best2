@@ -86,7 +86,10 @@
 #'   the outcome is 0/1 or logical per row, or a count of successes with
 #'   `trials`, and the model is the logistic model of Gronau et al. (2021).
 #'   The difference is then in proportions (0.01 is one percentage point),
-#'   and the ROPE is in the same units.
+#'   and the ROPE is in the same units. With `covariates`, conversions are
+#'   fitted as a normal model of the 0/1 outcome with a slope per arm, the
+#'   linear adjustment CUPED applies to conversion metrics; it estimates the
+#'   difference in proportions and suits large tests (Lin, 2013).
 #'
 #'   `"lognormal"` for positive, right-skewed outcomes such as spend per
 #'   buyer or time on task: log(y) is normal in each arm, and the difference
@@ -223,14 +226,50 @@ best_fit <- function(data,
       select_column(data, trials_quo, "trials")
     }
     if (!rlang::quo_is_null(rlang::enquo(covariates))) {
-      best2_abort(
+      if (!is.null(trials_name)) {
+        best2_abort(
+          c(
+            "Covariates need one row per unit, not counts with
+             {.arg trials}.",
+            "i" = "Give the 0/1 outcome of each unit with its covariates."
+          ),
+          class = "best2_error_unsupported"
+        )
+      }
+      y <- data[[outcome_name]]
+      binary <- (is.logical(y) || is.numeric(y)) && !anyNA(y) &&
+        all(as.numeric(y) %in% c(0, 1))
+      if (!binary) {
+        best2_abort(
+          "{.var {outcome_name}} must be 0/1 or logical for conversions.",
+          class = "best2_error_outcome_type"
+        )
+      }
+      data[[outcome_name]] <- as.numeric(y)
+      best2_inform(
         c(
-          "Covariates are not available for conversion rates yet.",
-          "i" = "Fit without {.arg covariates}; randomization keeps the
-                 difference unbiased."
+          "Conversions with covariates: a normal model of the 0/1 outcome
+           with a slope per arm, as CUPED does for conversion metrics.",
+          "i" = "It estimates the difference in proportions and holds for
+                 large tests, where the estimate is close to normal (Lin,
+                 2013, sec. 4.2)."
         ),
-        class = "best2_error_unsupported"
+        class = "best2_message_linear_probability"
       )
+      normal <- priors
+      normal$nu <- prior_fixed(Inf)
+      group_name <- select_column(data, group_quo, "group")
+      return(withr::with_options(
+        list(best2.linear_probability = TRUE),
+        best_fit(
+          data, !!rlang::sym(outcome_name), !!rlang::sym(group_name),
+          reference = reference, covariates = {{ covariates }}, rope = rope,
+          better = better, allocation = allocation,
+          missing_covariate = missing_covariate, priors = normal,
+          sampler = sampler, prior_only = prior_only, seed = seed,
+          scaling = scaling
+        )
+      ))
     }
     return(fit_binomial(
       data, outcome_name, select_column(data, group_quo, "group"),

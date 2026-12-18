@@ -37,6 +37,10 @@
 
 ## Families
 
+* Conversions take covariates: `best_fit(family = "binomial", covariates =
+  )` fits a normal model of the 0/1 outcome with a slope per arm, the
+  linear adjustment CUPED applies to conversion metrics, which estimates
+  the difference in proportions in large tests (Lin, 2013).
 * `best_fit(family = "binomial")` compares conversion rates with the logistic
   model of Gronau et al. (2021): with two arms, the log odds are their mean
   minus and plus half the log odds ratio. It accepts 0/1 or logical rows, or counts with

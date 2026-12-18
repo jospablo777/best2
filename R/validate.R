@@ -355,6 +355,9 @@ build_covariates <- function(data, names) {
 # Data checks ------------------------------------------------------------------
 
 check_ordinal <- function(y, outcome, profiles = NULL) {
+  if (isTRUE(getOption("best2.linear_probability"))) {
+    return(invisible())
+  }
   many <- !is.null(profiles) && any(vapply(
     profiles, function(p) p$n_distinct > defaults$ordinal_max_levels,
     logical(1)
@@ -395,6 +398,11 @@ degenerate_share <- function(nu_lower) {
 
 check_point_mass <- function(profiles, arms, outcome, nu_lower = 1,
                              call = rlang::caller_env()) {
+  # The collapse guarded against is the t model's; the normal model of a
+  # 0/1 outcome keeps a positive scale.
+  if (isTRUE(getOption("best2.linear_probability"))) {
+    return(invisible())
+  }
   reported <- FALSE
   for (k in seq_along(profiles)) {
     p <- profiles[[k]]
@@ -475,6 +483,9 @@ tie_share_sorted <- function(a, b) {
 # The share of tied pairs is at most the largest share of one value in either
 # arm, so the exact count is needed only when both arms have a large tie.
 check_ties <- function(profiles) {
+  if (isTRUE(getOption("best2.linear_probability"))) {
+    return(invisible())
+  }
   bound <- min(vapply(profiles, function(p) p$top_count / p$n, numeric(1)))
   if (bound <= defaults$tie_share) {
     return(invisible())
@@ -563,6 +574,11 @@ check_rows_per_covariate <- function(arms, p) {
 
 # 0/1 or logical outcomes are conversions; the t model can't describe them.
 check_binary <- function(y, outcome, call = rlang::caller_env()) {
+  # Conversions with covariates take the normal model on purpose; best_fit()
+  # sets this option around that call only.
+  if (isTRUE(getOption("best2.linear_probability"))) {
+    return(invisible())
+  }
   observed <- y[!is.na(y)]
   zero_one <- is.numeric(y) && length(unique(observed)) == 2 &&
     all(observed %in% c(0, 1))
