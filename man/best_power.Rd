@@ -11,6 +11,8 @@ best_power(
   nu = Inf,
   rope = NULL,
   better = c("higher", "lower"),
+  family = c("student", "binomial"),
+  rate = NULL,
   fit = NULL,
   plan = NULL,
   n_sims = 200,
@@ -32,6 +34,12 @@ best_power(
 \item{rope}{Region of practical equivalence. With \code{plan}, the plan's.}
 
 \item{better}{\code{"higher"} or \code{"lower"}.}
+
+\item{family}{\code{"student"} or \code{"binomial"} for conversion rates. With a
+plan, the plan's family.}
+
+\item{rate}{For conversion rates, the rate of the reference arm; the
+treatment converts at \code{rate + difference}.}
 
 \item{fit}{A \code{\link[=best_fit]{best_fit()}} of a pilot study to simulate from, in place of
 \code{difference}, \code{sd} and \code{nu}.}

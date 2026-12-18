@@ -196,6 +196,17 @@ refit_with <- function(fit, data, priors, sampler = fit$sampler) {
   settings <- fit$settings
   group <- fit$names$group
   covariates <- fit$names$covariates
+  if (identical(fit$family, "binomial")) {
+    trials <- fit$names$trials
+    trials <- if (is.null(trials)) NULL else rlang::sym(trials)
+    return(best_fit(
+      data, !!rlang::sym(fit$names$outcome), !!rlang::sym(group),
+      reference = fit$arms$name[1], family = "binomial",
+      trials = !!trials,
+      rope = fit$rope, better = fit$better,
+      priors = priors, sampler = sampler, seed = fit$seed
+    ))
+  }
   if (is.null(group)) {
     best_fit(
       data, !!rlang::sym(fit$names$outcome),

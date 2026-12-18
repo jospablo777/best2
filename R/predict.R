@@ -44,6 +44,13 @@ posterior_predict.best2_fit <- function(object, newdata = NULL, ndraws = NULL,
                                         ...) {
   parts <- row_parameters(object, newdata, ndraws)
   n <- ncol(parts$center)
+  if (identical(object$family, "binomial")) {
+    # The center of each arm is its conversion rate: 0/1 outcomes.
+    return(matrix(
+      stats::rbinom(length(parts$center), 1, parts$center),
+      nrow(parts$center), n
+    ))
+  }
   z <- if (all(is.infinite(parts$nu))) {
     matrix(stats::rnorm(length(parts$center)), nrow(parts$center), n)
   } else {
@@ -82,7 +89,12 @@ log_lik.best2_fit <- function(object, newdata, ndraws = NULL, ...) {
       class = "best2_error_missing_column"
     )
   }
-  y_matrix <- matrix(y, nrow(parts$center), length(y), byrow = TRUE)
+  y_matrix <- matrix(as.numeric(y), nrow(parts$center), length(y),
+    byrow = TRUE
+  )
+  if (identical(object$family, "binomial")) {
+    return(stats::dbinom(y_matrix, 1, parts$center, log = TRUE))
+  }
   z <- (y_matrix - parts$center) / parts$sigma
   standard_log_density(z, parts$nu) - log(parts$sigma)
 }

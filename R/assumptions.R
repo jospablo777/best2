@@ -97,6 +97,12 @@ best_assumptions.best2_fit <- function(x, ...) {
 }
 
 fit_assumptions <- function(fit) {
+  if (identical(fit$family, "binomial")) {
+    return(binomial_assumptions(fit))
+  }
+  if ((fit$family %||% "student") %in% c("lognormal", "hurdle")) {
+    return(skewed_assumptions(fit))
+  }
   arms <- fit$arms
   rows <- list(
     assumption_row(
@@ -678,4 +684,103 @@ best_assumptions.best2_shrink <- function(x, ...) {
 
 capitalize <- function(x) {
   paste0(toupper(substr(x, 1, 1)), substr(x, 2, nchar(x)))
+}
+
+binomial_assumptions <- function(fit) {
+  list(
+    assumption_row(
+      paste(
+        "Each unit counts once: conversions are counted per unit, not per",
+        "visit or event."
+      ),
+      "confirm",
+      paste(
+        "Units that convert several times, or that appear in both arms,",
+        "make the intervals too narrow."
+      )
+    ),
+    assumption_allocation(fit),
+    assumption_row(
+      "The conversion rate of each arm is steady over the experiment.",
+      "confirm",
+      paste(
+        "The model has one rate per arm. Novelty, weekdays or campaigns",
+        "change rates over time; best_monitor() shows the estimate at each",
+        "look."
+      ),
+      "Larsen et al. (2024)"
+    ),
+    assumption_row(
+      "Units in one arm don't change the outcomes of the other arm.",
+      "confirm",
+      paste(
+        "Shared resources, markets or social contact between arms bias the",
+        "difference (interference)."
+      ),
+      "Larsen et al. (2024)"
+    ),
+    assumption_convergence(fit),
+    assumption_prior(fit)
+  )
+}
+
+# Lognormal and hurdle fits: the log of the positive values should be close
+# to normal in each arm. The stored quantiles are on the log scale.
+skewed_assumptions <- function(fit) {
+  log_shape <- if (is.null(fit$quantiles)) {
+    assumption_row(
+      "The log of the positive values is close to normal in each arm.",
+      "confirm", "The fit holds no quantiles to check."
+    )
+  } else {
+    arms <- unique(fit$quantiles$arm)
+    skew <- vapply(arms, function(a) {
+      quantile_skewness(fit$quantiles[fit$quantiles$arm == a, ])
+    }, numeric(1))
+    tails <- vapply(arms, function(a) {
+      quantile_tail_ratio(fit$quantiles[fit$quantiles$arm == a, ])
+    }, numeric(1))
+    bad <- any(abs(skew) > 0.25) || any(tails > 3.2)
+    assumption_row(
+      "The log of the positive values is close to normal in each arm.",
+      if (bad) "warning" else "ok",
+      paste0(
+        "On the log scale, quantile skewness is at most ",
+        sprintf("%.2f", max(abs(skew))), " (0 when normal) and the tail ",
+        "ratio at most ", sprintf("%.1f", max(tails)), " (2.4 when normal).",
+        if (bad) {
+          paste(
+            " The means rest on the lognormal shape; with heavier tails a",
+            "few large values drive them. Report the ratio of medians",
+            "(ratio_medians) as well."
+          )
+        } else {
+          ""
+        }
+      )
+    )
+  }
+  list(
+    assumption_row(
+      "Rows are independent: each unit appears once.",
+      "confirm",
+      paste(
+        "Repeated measurements of one unit make the intervals too narrow.",
+        "Fit one row per unit, such as total spend per user."
+      )
+    ),
+    assumption_allocation(fit),
+    log_shape,
+    assumption_row(
+      "Units in one arm don't change the outcomes of the other arm.",
+      "confirm",
+      paste(
+        "Shared resources, markets or social contact between arms bias the",
+        "difference (interference)."
+      ),
+      "Larsen et al. (2024)"
+    ),
+    assumption_convergence(fit),
+    assumption_prior(fit)
+  )
 }

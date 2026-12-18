@@ -193,6 +193,9 @@ print.best2_rope_candidates <- function(x, ...) {
 #'   limits, in outcome units. A [best_rope()] row also records its origin.
 #' @param n Planned rows per arm at the last look.
 #' @param better `"higher"` or `"lower"`: which direction is an improvement.
+#' @param family `"student"` or `"binomial"` for conversion rates, as in
+#'   [best_fit()]. For conversion rates, `baseline` holds 0/1 outcomes from
+#'   before the experiment and the ROPE is in proportions.
 #' @param looks Interim looks from [best_looks()]. `NULL` plans one look at
 #'   the end, with rule `threshold`.
 #' @param threshold Posterior probability a decision needs in a plan without
@@ -222,6 +225,7 @@ best_plan <- function(outcome,
                       rope,
                       n,
                       better = c("higher", "lower"),
+                      family = c("student", "binomial"),
                       looks = NULL,
                       threshold = defaults$decision_threshold,
                       baseline = NULL,
@@ -234,6 +238,7 @@ best_plan <- function(outcome,
   outcome <- rlang::as_name(rlang::ensym(outcome))
   group <- rlang::as_name(rlang::ensym(group))
   better <- rlang::arg_match(better)
+  family <- rlang::arg_match(family)
   origin <- NULL
   if (inherits(rope, "best2_rope_candidates")) {
     if (nrow(rope) != 1) {
@@ -271,8 +276,13 @@ best_plan <- function(outcome,
     check_outcome(baseline, "baseline")
     baseline <- as.numeric(baseline)
   }
-  scaling <- if (!is.null(baseline)) {
+  scaling <- if (!is.null(baseline) && family == "student") {
     list(center = mean(baseline), scale = stats::sd(baseline))
+  }
+  # Conversions: the SD of a 0/1 outcome at the baseline rate.
+  if (family == "binomial" && !is.null(baseline)) {
+    rate <- mean(baseline)
+    sd <- sd %||% sqrt(rate * (1 - rate))
   }
   sd <- sd %||% scaling$scale
   if (!is.null(sd)) check_number(sd, "sd", min = 0)
@@ -289,6 +299,7 @@ best_plan <- function(outcome,
   plan <- list(
     schema = 1L,
     outcome = outcome, group = group, reference = reference,
+    family = family,
     rope = rope, origin = origin, better = better, n = n,
     looks = looks, rule = rule, threshold = threshold,
     scaling = scaling, sd = sd, allocation = allocation,
@@ -299,7 +310,7 @@ best_plan <- function(outcome,
   )
   plan$hash <- rlang::hash(plan[setdiff(names(plan), "created")])
   plan$operating <- if (!is.null(sd)) operating_characteristics(plan)
-  if (is.null(scaling) && nrow(rule) > 1) {
+  if (is.null(scaling) && nrow(rule) > 1 && family == "student") {
     best2_inform(
       c(
         "No {.arg baseline}: the scale of the priors is taken at the first
@@ -383,8 +394,17 @@ print.best2_plan <- function(x, ...) {
       paste0(g$outcome, " (harm ", format_limit(g$harm), ")")
     }, character(1)), collapse = ", "), "\n", sep = "")
   }
-  prior <- describe_priors(x$priors, x$scaling$scale %||% x$sd)
-  cat("  Prior on the difference: ", prior[["difference"]], "\n", sep = "")
+  prior <- if (identical(x$family, "binomial")) {
+    effect <- resolve_prior(x$priors$effect %||% prior_normal(0, 1), 1)
+    limits <- exp(prior_quantile(effect, c(0.025, 0.975)))
+    paste0(
+      "log odds ratio ", format(effect), ": 95% of odds ratios between ",
+      signif(limits[1], 2), " and ", signif(limits[2], 2), "."
+    )
+  } else {
+    describe_priors(x$priors, x$scaling$scale %||% x$sd)[["difference"]]
+  }
+  cat("  Prior on the difference: ", prior, "\n", sep = "")
   cat(ui_muted(paste0(
     "  Seed ", x$seed, ", plan ", substr(x$hash, 1, 8), "\n"
   )))
@@ -405,7 +425,7 @@ print.best2_plan <- function(x, ...) {
   }
   cat(ui_muted(paste(
     "\nbest_assumptions(plan) lists what the plan assumes;",
-    "best_power(plan = plan) checks it with the t model.\n"
+    "best_power(plan = plan) checks it with the plan's model.\n"
   )))
   invisible(x)
 }

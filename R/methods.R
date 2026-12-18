@@ -42,11 +42,14 @@ print.best2_fit <- function(x, ...) {
       "`sampler = best_sampler(\"precise\")` before reading these numbers.\n"
     )))
   }
-  difference <- x$draws$difference
+  shown <- display_scale(x)
+  difference <- x$draws$difference * shown$multiplier
   limits <- stats::quantile(difference, c(0.025, 0.975), names = FALSE)
   digits <- choose_digits(difference, limits)
   cat(
-    "  ", ui_strong(format_number(stats::median(difference), digits)),
+    "  ", ui_strong(paste0(
+      format_number(stats::median(difference), digits), shown$unit
+    )),
     "  95% interval [", format_number(limits[1], digits), ", ",
     format_number(limits[2], digits), "]\n\n",
     sep = ""
@@ -61,7 +64,7 @@ print.best2_fit <- function(x, ...) {
       sep = ""
     )
   }
-  cat(format_probabilities(x, difference, digits), sep = "\n")
+  cat(format_probabilities(x, x$draws$difference, digits), sep = "\n")
   cat("\n", ui_muted(format_footer(x)), "\n", sep = "")
   invisible(x)
 }
@@ -109,10 +112,12 @@ format_probabilities <- function(x, difference, digits) {
     inside <- mean(difference >= rope[1] & difference <= rope[2])
     above <- mean(difference > rope[2])
     below <- mean(difference < rope[1])
+    shown <- display_scale(x)
+    limit <- function(v) paste0(format_limit(v * shown$multiplier))
     region <- if (isTRUE(all.equal(-rope[1], rope[2]))) {
-      paste0("+/-", format_limit(rope[2]))
+      paste0("+/-", limit(rope[2]), shown$unit)
     } else {
-      paste0("[", format_limit(rope[1]), ", ", format_limit(rope[2]), "]")
+      paste0("[", limit(rope[1]), ", ", limit(rope[2]), "]", shown$unit)
     }
     zones <- c(
       paste0(
@@ -120,11 +125,11 @@ format_probabilities <- function(x, difference, digits) {
         format_percent(inside)
       ),
       paste0(
-        "  Higher by more than ", format_limit(rope[2]), ": ",
+        "  Higher by more than ", limit(rope[2]), shown$unit, ": ",
         format_percent(above)
       ),
       paste0(
-        "  Lower by more than ", format_limit(-rope[1]), ": ",
+        "  Lower by more than ", limit(-rope[1]), shown$unit, ": ",
         format_percent(below)
       )
     )
@@ -147,6 +152,37 @@ format_probabilities <- function(x, difference, digits) {
 
 format_footer <- function(x) {
   arms <- x$arms
+  if (identical(x$family, "binomial")) {
+    sizes <- paste0(
+      arms$name, ": ", format(arms$successes, big.mark = ","), " of ",
+      format(arms$n, big.mark = ","), " (",
+      sprintf("%.1f%%", 100 * arms$successes / arms$n), ")",
+      collapse = ", "
+    )
+    model <- if (x$priors$preset == "independent") {
+      "Independent Beta priors"
+    } else {
+      "Logistic model (Gronau et al., 2021), default priors"
+    }
+    return(paste0(sizes, ". ", model, "."))
+  }
+  if (identical(x$family, "hurdle")) {
+    sizes <- paste0(
+      arms$name, ": ", format(arms$n, big.mark = ","), " rows, ",
+      format(arms$positives, big.mark = ","), " above zero",
+      collapse = "; "
+    )
+    return(paste0(
+      sizes, ". Hurdle model: share above zero times the lognormal mean of",
+      " the positive values; means per row compared."
+    ))
+  }
+  if (identical(x$family, "lognormal")) {
+    sizes <- paste0(arms$name, ": ", format(arms$n, big.mark = ","), " rows",
+      collapse = ", "
+    )
+    return(paste0(sizes, ". Lognormal model; means compared."))
+  }
   sizes <- if (nrow(arms) == 1) {
     paste0(format(arms$n, big.mark = ","), " rows")
   } else {
@@ -156,6 +192,15 @@ format_footer <- function(x) {
   }
   model <- if (is.infinite(x$priors$nu$value %||% 1)) "Normal" else "Student-t"
   paste0(sizes, ". ", model, " model, ", x$priors$preset, " priors.")
+}
+
+# Conversion rates show differences in percentage points.
+display_scale <- function(x) {
+  if (identical(x$family, "binomial")) {
+    list(multiplier = 100, unit = " points")
+  } else {
+    list(multiplier = 1, unit = "")
+  }
 }
 
 print_many_arms <- function(x) {

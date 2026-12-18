@@ -60,7 +60,7 @@ test_that("effects have one row per metric with stable columns", {
   fit <- new_test_fit(difference = rnorm(400), n_draws = 400)
   effects <- best_effects(fit)
   expect_named(effects, c("contrast", "metric", "median", "lower", "upper"))
-  expect_equal(effects$metric, names(metric_table))
+  expect_equal(effects$metric, setdiff(names(metric_table), "odds_ratio"))
   expect_equal(unique(effects$contrast), "b - a")
   expect_error(best_effects(fit, metrics = "other"),
     class = "best2_error_bad_argument"

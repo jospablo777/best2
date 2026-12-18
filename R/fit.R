@@ -37,6 +37,23 @@
 #'   inside it are too small to matter. Set it before looking at the results.
 #' @param better `"higher"` if larger outcomes are better, `"lower"` otherwise.
 #'   It sets the colours of the charts and the wording of decisions.
+#' @param family `"student"` (default) for measured outcomes, with the
+#'   Student-t model of Kruschke (2013). `"binomial"` for conversion rates:
+#'   the outcome is 0/1 or logical per row, or a count of successes with
+#'   `trials`, and the model is the logistic model of Gronau et al. (2021).
+#'   The difference is then in proportions (0.01 is one percentage point),
+#'   and the ROPE is in the same units.
+#'
+#'   `"lognormal"` for positive, right-skewed outcomes such as spend per
+#'   buyer or time on task: log(y) is normal in each arm, and the difference
+#'   is the difference in means, exp(mu + sigma^2 / 2), in outcome units. The
+#'   ratio of medians is in the draws as `ratio_medians`.
+#'
+#'   `"hurdle"` for outcomes with zeros and positive values, such as revenue
+#'   per visitor: the share of positive values (binomial) times the mean of
+#'   the positive values (lognormal). The difference is in means per unit.
+#' @param trials For `family = "binomial"`, a column with the number of tries
+#'   in each row, when `outcome` counts successes. One row per arm is enough.
 #' @param allocation Planned share of each arm, used to check that the arm sizes
 #'   match the assignment (a sample ratio mismatch check). With two arms, one
 #'   number is the share of the treatment.
@@ -85,6 +102,8 @@ best_fit <- function(data,
                      covariates = NULL,
                      rope = NULL,
                      better = c("higher", "lower"),
+                     family = c("student", "binomial", "lognormal", "hurdle"),
+                     trials = NULL,
                      allocation = NULL,
                      missing_covariate = c("error", "indicator"),
                      priors = best_priors(),
@@ -111,6 +130,60 @@ best_fit <- function(data,
   rope <- check_rope(rope)
   seed <- check_seed(seed)
   scaling <- check_scaling(scaling)
+  family <- rlang::arg_match(family)
+  if (family %in% c("lognormal", "hurdle")) {
+    group_quo <- rlang::enquo(group)
+    no_group <- rlang::quo_is_missing(group_quo)
+    has_covariates <- !rlang::quo_is_null(rlang::enquo(covariates))
+    if (no_group || has_covariates) {
+      best2_abort(
+        c(
+          "The {family} family needs a {.arg group} and no covariates.",
+          "i" = "Covariates are not available for this family yet."
+        ),
+        class = "best2_error_unsupported"
+      )
+    }
+    fitter <- if (family == "lognormal") fit_lognormal else fit_hurdle
+    return(fitter(
+      data, select_column(data, rlang::enquo(outcome), "outcome"),
+      select_column(data, group_quo, "group"), reference, rope, better,
+      allocation, priors, sampler, prior_only, seed,
+      call = match.call()
+    ))
+  }
+  if (family == "binomial") {
+    outcome_name <- select_column(data, rlang::enquo(outcome), "outcome")
+    group_quo <- rlang::enquo(group)
+    if (rlang::quo_is_missing(group_quo)) {
+      best2_abort(
+        "Conversion rates need a {.arg group} with two or more arms.",
+        class = "best2_error_bad_argument"
+      )
+    }
+    trials_quo <- rlang::enquo(trials)
+    trials_name <- if (rlang::quo_is_null(trials_quo)) {
+      NULL
+    } else {
+      select_column(data, trials_quo, "trials")
+    }
+    if (!rlang::quo_is_null(rlang::enquo(covariates))) {
+      best2_abort(
+        c(
+          "Covariates are not available for conversion rates yet.",
+          "i" = "Fit without {.arg covariates}; randomization keeps the
+                 difference unbiased."
+        ),
+        class = "best2_error_unsupported"
+      )
+    }
+    return(fit_binomial(
+      data, outcome_name, select_column(data, group_quo, "group"),
+      reference, trials_name, rope, better, allocation, priors, sampler,
+      prior_only, seed,
+      call = match.call()
+    ))
+  }
 
   outcome_name <- select_column(data, rlang::enquo(outcome), "outcome")
   group_quo <- rlang::enquo(group)
@@ -251,6 +324,7 @@ prepare_data <- function(data, outcome, group, reference, covariates,
                          scaling = NULL, nu_lower = 1,
                          call = rlang::caller_env()) {
   y <- data[[outcome]]
+  check_binary(y, outcome, call = call)
   check_outcome(y, outcome, call = call)
   y <- as.numeric(y)
   coded <- if (is.null(group)) {
@@ -589,9 +663,22 @@ diagnose_fit <- function(draws, stanfit, k_arms) {
     table = table,
     failed = failed,
     converged = nrow(failed) == 0,
-    divergences = rstan::get_num_divergent(stanfit),
-    max_treedepth = rstan::get_num_max_treedepth(stanfit),
-    seconds = sum(rstan::get_elapsed_time(stanfit))
+    # Exact draws (independent Beta priors) come without a sampler.
+    divergences = if (is.null(stanfit)) {
+      0
+    } else {
+      rstan::get_num_divergent(stanfit)
+    },
+    max_treedepth = if (is.null(stanfit)) {
+      0
+    } else {
+      rstan::get_num_max_treedepth(stanfit)
+    },
+    seconds = if (is.null(stanfit)) {
+      NULL
+    } else {
+      sum(rstan::get_elapsed_time(stanfit))
+    }
   )
 }
 

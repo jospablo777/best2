@@ -64,6 +64,18 @@ best_check <- function(fit, data = NULL) {
   if (!is.null(data)) {
     check_data_frame(data)
   }
+  if ((fit$family %||% "student") %in% c("binomial", "lognormal", "hurdle")) {
+    # Rates have no shape to check: convergence, assignment and prior.
+    rows <- list(
+      check_convergence(fit),
+      check_sample_ratio(fit),
+      check_prior_sensitivity(fit),
+      check_prior_conflict(fit)
+    )
+    out <- dplyr::bind_rows(rows)
+    class(out) <- c("best2_check", class(out))
+    return(out)
+  }
   rows <- list(
     check_convergence(fit),
     check_centers(fit, data),

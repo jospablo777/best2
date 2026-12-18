@@ -116,17 +116,31 @@ print.best2_prior <- function(x, ...) {
 #'
 #' @param preset `"default"` uses weakly informative priors on the standardized
 #'   outcome. `"classic"` uses the priors of Kruschke (2013), the ones the
-#'   `BEST` package applied with `priors = NULL`.
+#'   `BEST` package applied with `priors = NULL`. `"independent"`, for
+#'   conversion rates (`family = "binomial"`), gives each arm's rate a
+#'   Beta(1, 1) prior on its own, with exact draws from the posterior.
+#'
+#'   For conversion rates the default is the model of Gronau et al. (2021):
+#'   the mean log odds of the arms has prior `center`, Normal(0, 1), and the
+#'   log odds ratio of each arm against the reference has prior `effect`,
+#'   Normal(0, 1), so the rates are dependent a priori.
 #' @param effect Prior on the difference between treatment and reference, in
 #'   outcome units, made with [prior_normal()] or [prior_student_t()], or
 #'   taken from past experiments with [as_prior()]. `NULL` uses a normal prior
 #'   with mean 0 and the pooled standard deviation of the outcome. It cannot
 #'   be combined with the classic preset.
+#' @param center For conversion rates, the prior on the mean log odds of the
+#'   arms, made with [prior_normal()]. `NULL` uses Normal(0, 1) (Gronau et
+#'   al., 2021, p. 7).
 #' @param nu Prior on the degrees of freedom of the t distribution, made with
 #'   [prior_exponential()], [prior_gamma()] or [prior_fixed()]. Limits below 1
 #'   are rejected because the mean of the t distribution does not exist there.
 #' @returns An object of class `best2_priors`.
 #' @references
+#' Gronau, Q. F., Raj K. N., A., & Wagenmakers, E.-J. (2021). Informed
+#' Bayesian inference for the A/B test. *Journal of Statistical Software,
+#' 100*(17), 1-39. \doi{10.18637/jss.v100.i17}
+#'
 #' Kruschke, J. K. (2013). Bayesian estimation supersedes the *t* test.
 #' *Journal of Experimental Psychology: General, 142*(2), 573-603.
 #' \doi{10.1037/a0029146}
@@ -144,13 +158,29 @@ print.best2_prior <- function(x, ...) {
 #'
 #' # Standard deviation always finite
 #' best_priors(nu = prior_exponential(mean = 27.5, lower = 2.5))
-best_priors <- function(preset = c("default", "classic"), effect = NULL,
-                        nu = prior_exponential(mean = 29, lower = 1)) {
+best_priors <- function(preset = c("default", "classic", "independent"),
+                        effect = NULL,
+                        nu = prior_exponential(mean = 29, lower = 1),
+                        center = NULL) {
   preset <- rlang::arg_match(preset)
   check_effect_prior(effect, preset)
   check_nu_prior(nu)
+  if (!is.null(center)) {
+    ok <- inherits(center, "best2_prior") && center$dist == "normal"
+    if (!ok || preset != "default") {
+      best2_abort(
+        c(
+          "{.arg center} must be a {.fn prior_normal} with the default
+           preset.",
+          "i" = "It is the prior on the mean log odds of the arms for
+                 conversion rates."
+        ),
+        class = "best2_error_bad_argument"
+      )
+    }
+  }
   structure(
-    list(preset = preset, effect = effect, nu = nu),
+    list(preset = preset, effect = effect, nu = nu, center = center),
     class = "best2_priors"
   )
 }
@@ -169,11 +199,12 @@ check_effect_prior <- function(effect, preset, call = rlang::caller_env()) {
       call = call
     )
   }
-  if (preset == "classic") {
+  if (preset %in% c("classic", "independent")) {
     best2_abort(
       c(
-        "{.arg effect} can't be set with the classic preset.",
-        "i" = "The classic priors of Kruschke (2013) are set on each mean."
+        "{.arg effect} can't be set with the {preset} preset.",
+        "i" = "The {preset} priors are set on each arm, not on the
+               difference."
       ),
       class = "best2_error_bad_argument",
       call = call

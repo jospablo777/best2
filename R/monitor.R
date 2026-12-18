@@ -96,6 +96,7 @@ best_monitor <- function(plan, data, previous = NULL, at = Sys.time(),
   fit <- best_fit(
     data, !!rlang::sym(plan$outcome), !!rlang::sym(plan$group),
     reference = plan$reference, rope = plan$rope, better = plan$better,
+    family = plan$family %||% "student",
     priors = plan$priors, sampler = sampler %||% plan$sampler,
     seed = plan$seed, scaling = scaling
   )

@@ -100,6 +100,10 @@ test_that("failed convergence adds a caption", {
 test_that("charts keep their approved appearance", {
   skip_on_cran()
   skip_if_not_installed("vdiffr")
+  # The snapshots are recorded with the current R and graphics packages; the
+  # older versions installed with R 4.2 write different SVG for the same
+  # chart.
+  skip_if(getRversion() < "4.3", "SVG snapshots need R 4.3 or later")
   fit <- local_snapshot_fit()
   for (type in c("effect", "dots", "exceedance", "groups", "rope")) {
     vdiffr::expect_doppelganger(

@@ -26,6 +26,33 @@
   Checks report ordinal outcomes, point masses at the edge of the range, ties
   and sample ratio mismatch.
 
+## Families
+
+* `best_fit(family = "binomial")` compares conversion rates with the logistic
+  model of Gronau et al. (2021): with two arms, the log odds are their mean
+  minus and plus half the log odds ratio. It accepts 0/1 or logical rows, or counts with
+  `trials`, and fits on the counts, so the time does not grow with the rows.
+  The prior is set on the log odds ratio. The Gronau et al. Appendix D example
+  is reproduced to two decimals. `preset = "independent"` gives uniform priors
+  on each rate and exact beta draws without sampling.
+* A 0/1 or logical outcome with the default family is an error that points to
+  the binomial family. Effects gain the odds ratio for conversions, and
+  superiority and overlap are computed exactly for two Bernoulli arms.
+* `best_fit(family = "lognormal")` fits a normal model to the log of a
+  positive outcome and compares the arm means, exp(mu + sigma^2 / 2), in
+  outcome units. The draws keep the log-scale parameters and the ratio of
+  medians.
+* `best_fit(family = "hurdle")` models outcomes with many zeros, such as
+  revenue per visitor, in two parts: the share above zero (binomial) times the
+  lognormal mean of the positive values. The draws keep both parts.
+* An outcome whose point mass is at zero with positive values above it now
+  gets a hint to use the hurdle family.
+* `best_plan()`, `best_monitor()` and `best_power()` take
+  `family = "binomial"`; `best_power()` simulates conversions from `rate`.
+* Checks, assumptions, reports and charts know the families. Charts that need
+  the t model (such as `"groups"`, `"predictive"`, `"shift"` and `"pit"`) give
+  an error that lists the charts available for the family.
+
 ## Reading a fit
 
 * `print()` shows the estimate, its interval and the probabilities inside and

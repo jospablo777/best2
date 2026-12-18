@@ -24,6 +24,10 @@
 #' @param nu Normality of the outcome; `Inf` simulates normal data.
 #' @param rope Region of practical equivalence. With `plan`, the plan's.
 #' @param better `"higher"` or `"lower"`.
+#' @param family `"student"` or `"binomial"` for conversion rates. With a
+#'   plan, the plan's family.
+#' @param rate For conversion rates, the rate of the reference arm; the
+#'   treatment converts at `rate + difference`.
 #' @param fit A [best_fit()] of a pilot study to simulate from, in place of
 #'   `difference`, `sd` and `nu`.
 #' @param plan A [best_plan()] to run each simulated experiment with.
@@ -51,6 +55,8 @@ best_power <- function(n = NULL,
                        nu = Inf,
                        rope = NULL,
                        better = c("higher", "lower"),
+                       family = c("student", "binomial"),
+                       rate = NULL,
                        fit = NULL,
                        plan = NULL,
                        n_sims = 200,
@@ -59,6 +65,7 @@ best_power <- function(n = NULL,
                        sampler = best_sampler(),
                        seed = 1) {
   better <- rlang::arg_match(better)
+  family <- rlang::arg_match(family)
   check_count(n_sims, "n_sims")
   seed <- check_seed(seed)
   if (!is.null(plan)) {
@@ -66,6 +73,7 @@ best_power <- function(n = NULL,
     n <- plan$n
     rope <- plan$rope
     better <- plan$better
+    family <- plan$family %||% "student"
   } else {
     check_count(n, "n")
     rope <- check_rope(rope)
@@ -96,12 +104,29 @@ best_power <- function(n = NULL,
     check_number(sd, "sd", min = 0)
     check_number(nu, "nu", min = 1, allow_infinite = TRUE)
   }
-  simulate <- simulator(fit, difference, sd, nu, seed)
+  if (family == "binomial") {
+    valid_rate <- is.numeric(rate) && length(rate) == 1 &&
+      rate > 0 && rate < 1 &&
+      rate + difference > 0 && rate + difference < 1
+    if (!isTRUE(valid_rate)) {
+      best2_abort(
+        c(
+          "Conversion rates need {.arg rate}, the reference rate, with
+           {.arg rate} and {.code rate + difference} between 0 and 1.",
+          "i" = "For example {.code rate = 0.05, difference = 0.005}."
+        ),
+        class = "best2_error_bad_argument"
+      )
+    }
+    simulate <- binomial_simulator(rate, difference, seed)
+  } else {
+    simulate <- simulator(fit, difference, sd, nu, seed)
+  }
   one <- function(i, sampler) {
     data <- simulate(i, n)
     run_simulated(
       data, i, plan, rope, better, threshold, priors, sampler,
-      seed
+      seed, family
     )
   }
   inform_power_time(n_sims, plan)
@@ -109,6 +134,18 @@ best_power <- function(n = NULL,
   results <- map_fits(seq_len(n_sims), one, base)
   decisions <- vapply(results, `[[`, character(1), "decision")
   summarise_power(decisions, results, plan, n)
+}
+
+# Conversions: 0/1 outcomes at the reference rate and at rate + difference.
+binomial_simulator <- function(rate, difference, seed) {
+  function(i, n) {
+    with_package_seed(seed + i, {
+      data.frame(
+        g = rep(c("reference", "treatment"), each = n),
+        y = c(stats::rbinom(n, 1, rate), stats::rbinom(n, 1, rate + difference))
+      )
+    })
+  }
 }
 
 # A function of the simulation index and n that returns a data frame with
@@ -147,11 +184,11 @@ simulator <- function(fit, difference, sd, nu, seed) {
 }
 
 run_simulated <- function(data, i, plan, rope, better, threshold, priors,
-                          sampler, seed) {
+                          sampler, seed, family = "student") {
   quiet <- function(expr) suppressMessages(suppressWarnings(expr))
   if (is.null(plan)) {
     fit <- quiet(best_fit(data, !!rlang::sym("y"), !!rlang::sym("g"),
-      reference = "reference", rope = rope,
+      reference = "reference", rope = rope, family = family,
       better = better, priors = priors,
       sampler = sampler, seed = seed + i
     ))

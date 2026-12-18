@@ -17,7 +17,7 @@ knitr::opts_chunk$set(
 )
 ```
 
-`best_fit()` describes each arm with a symmetric t distribution and compares their centers. Many outcomes in experiments are not symmetric: spend, time on a task, counts of events. This vignette shows how to tell when the center answers your question, what to do when it doesn't, and how to handle outcomes with many zeros or a hard limit.
+By default, `best_fit()` describes each arm with a symmetric t distribution and compares their centers. But many outcomes in experiments are not symmetric at all: spend, time on a task, counts of events. In this vignette we will look at how to tell when the center answers your question, and which family to use when it doesn't. We have `"binomial"` for conversions, `"lognormal"` for positive skewed values and `"hurdle"` for values with many zeros. At the end, I also cover outcomes with a hard limit and ordinal ratings.
 
 ```{r}
 library(best2)
@@ -25,7 +25,7 @@ library(best2)
 
 ## An example: spend per visit
 
-A shop tests a new product page. Each visit either ends in a purchase or doesn't, and a purchase has a basket value. The data below are simulated so that the new page lowers the typical basket but makes very large baskets more frequent.
+Imagine that you work for an online shop, and the team wants to test a new product page. Each visit either ends in a purchase or doesn't, and a purchase has a basket value. I simulated the data below so that the new page lowers the typical basket but makes very large baskets more frequent. Since we know the truth, we can check every answer against it.
 
 ```{r}
 set.seed(42)
@@ -43,15 +43,15 @@ visits$spend[new] <- round(rlnorm(sum(new), 3.55, 1.05), 2)
 
 ## Many zeros
 
-Most visits end without a purchase, so most values of `spend` are 0. `best_fit()` refuses these data:
+Most visits end without a purchase, so most values of `spend` are 0. This is what happens if we fit the default model anyway:
 
 ```{r, error = TRUE}
 best_fit(visits, spend, page)
 ```
 
-When most rows share one value, the t distribution that best fits them has a scale of zero at that value, and the sampler collapses onto it. Below that limit, `best_fit()` still fits but reports the point mass, because the model puts no probability on any single value.
+`best_fit()` refuses these data. When most rows share one value, the t distribution that best fits them has a scale of zero at that value, and the sampler collapses onto it. With fewer equal values, `best_fit()` still fits but tells you about the point mass, because the t model puts no probability on any single value. The message also names the family made for these data; we will get there at the end of this vignette.
 
-Two questions hide in these data, and each has its own answer. Did more visits end in a purchase? Did buyers spend more?
+There are two questions in these data, and each one has its own answer: did more visits end in a purchase, and did buyers spend more?
 
 ```{r}
 dplyr::summarise(visits,
@@ -60,20 +60,16 @@ dplyr::summarise(visits,
 )
 ```
 
-The share of buyers is a proportion. With a uniform prior its posterior in each arm is a beta distribution, and the difference can be drawn directly:
+Whether a visit ended in a purchase is a 0/1 outcome. The binomial family fits the logistic model of Gronau et al. (2021) to the counts of each arm, so the 10,000 rows cost the same time as two numbers per arm:
 
 ```{r}
-counts <- dplyr::summarise(visits,
-  k = sum(bought), n = dplyr::n(),
-  .by = page
-)
-share_old <- rbeta(4000, 1 + counts$k[1], 1 + counts$n[1] - counts$k[1])
-share_new <- rbeta(4000, 1 + counts$k[2], 1 + counts$n[2] - counts$k[2])
-quantile(share_new - share_old, c(0.025, 0.5, 0.975))
-mean(share_new > share_old)
+bought_fit <- best_fit(visits, bought, page, family = "binomial", seed = 1)
+bought_fit
 ```
 
-The new page converts about 3.5 more visits in 100. The spend of buyers is the second question.
+The new page converts about 3.5 more visits in 100 (the effect is in percentage points). The prior sits on the log odds ratio, the scale where conversion effects are usually stated, and `best_effects()` reports the odds ratio next to the other metrics. If you have to present this to people outside the data team, "about 3 or 4 more sales for every 100 visits" is a sentence anyone can remember.
+
+Now, the second question: the spend of the buyers.
 
 ## Centers and means
 
@@ -83,7 +79,7 @@ fit <- best_fit(buyers, spend, page, rope = 2, seed = 1)
 fit
 ```
 
-The typical basket is about 5 lower on the new page. The raw means tell another story:
+The typical basket is about 5 lower on the new page. Before we call the new page a failure, we should look at the raw means:
 
 ```{r}
 dplyr::summarise(buyers,
@@ -92,54 +88,85 @@ dplyr::summarise(buyers,
 )
 ```
 
-The sample mean is higher on the new page, pulled up by a longer right tail. `best_check()` compares the two differences and warns when they disagree by more than the uncertainty of both:
+The sample mean is higher on the new page! A longer right tail pulls it up. `best_check()` compares the two differences, and it warns you when they disagree by more than the uncertainty of both:
 
 ```{r}
 checks <- best_check(fit, data = buyers)
 checks
 ```
 
-The checks also show what the model misses. Both observed quantiles, 5% and 95%, are higher than in almost every data set simulated from the fit. A symmetric distribution fitted to these data predicts values below the floor near zero and too short a right tail.
+The checks also show what the model misses. Both observed quantiles, 5% and 95%, are higher than in almost every data set simulated from the fit. A symmetric distribution fitted to these data predicts values below the floor near zero and a right tail that is too short.
 
-The shift chart shows where the arms differ. It compares the arms at each decile and draws, as a band, the difference the t model implies (Rousselet et al., 2017):
+The shift chart of Rousselet et al. (2017) shows where the arms differ. It compares the arms at each decile and draws, as a band, the difference the t model implies:
 
 ```{r}
 autoplot(fit, type = "shift", data = buyers)
 ```
 
-A model that only moves and stretches a symmetric shape implies a band that changes slowly across deciles. Points that depart from it reveal a difference in shape.
+A model that only moves and stretches a symmetric shape implies a band that changes slowly across the deciles. When the points leave the band, the arms differ in shape, and a single difference in centers can't tell the whole story.
 
 ## Which question are you asking?
 
-The center answers "how much does a typical buyer spend?". It follows the bulk of the data and ignores rare large baskets. That is often the right question for times and scores, where a few extreme values come from errors or from a different process.
+The center answers "how much does a typical buyer spend?". It follows the bulk of the data and pays little attention to the rare large baskets. For times and scores this is often what we want, because a few extreme values there come from errors or from a different process.
 
-The mean answers "how much revenue does a buyer bring?". Revenue adds up, so totals depend on the tail that the center ignores. When the decision rests on totals, the difference in centers does not answer it, and a model of the whole distribution is needed.
+The mean answers "how much revenue does a buyer bring?". Revenue adds up, so the totals depend on the tail that the center ignores. If your decision rests on totals (and in a shop it usually does), the difference in centers is the wrong number, and we need a model of the whole distribution.
 
-Positive skewed outcomes are often analysed on the log scale, where a difference is a ratio of typical values:
+## Positive skewed values
+
+For positive values with a long right tail, the lognormal family fits a normal model to the log of the outcome in each arm. The mean of an arm with log center $\mu$ and log scale $\sigma$ is $\exp(\mu + \sigma^2 / 2)$, so the tail enters the mean through $\sigma$. The difference comes back in the outcome's units, which is what your stakeholders will ask for:
 
 ```{r}
-buyers$log_spend <- log(buyers$spend)
-log_fit <- best_fit(buyers, log_spend, page, seed = 1)
-ratio <- exp(as_draws_df(log_fit)$difference)
+spend_fit <- best_fit(buyers, spend, page, family = "lognormal", seed = 1)
+spend_fit
+```
+
+I simulated the data with a mean basket of 54.8 on the old page and 60.4 on the new one, a difference of 5.6. In this sample the raw means differ by only 2.1, and the interval covers both values. The new page has the smaller log center and the larger log scale, so its mean can be higher while its typical basket is smaller. For the typical basket we have the ratio of medians, $\exp(\mu_t - \mu_r)$:
+
+```{r}
+ratio <- as_draws_df(spend_fit)$ratio_medians
 quantile(ratio, c(0.025, 0.5, 0.975))
 ```
 
-The typical basket on the new page is about 89% of the old one. On the log scale every predictive check of `best_check(log_fit, data = buyers)` passes. The ratio still describes typical baskets, not the mean.
+The typical basket on the new page is about 89% of the old one, while the mean basket is probably higher. Which one you report depends on the decision you have to make. Before you report either, run `best_assumptions(spend_fit, data = buyers)`: it checks that the log of each arm is close to symmetric, which is what the lognormal family assumes.
+
+## Revenue per visit
+
+Revenue per visit mixes our two questions, because a visit brings nothing unless it ends in a purchase. The hurdle family fits both parts at once: the share of rows above zero gets the binomial model, and the positive values get the lognormal model. The mean per row is the share times the mean of the positive values. This time we fit all the visits, zeros included:
+
+```{r}
+revenue_fit <- best_fit(visits, spend, page, family = "hurdle", seed = 1)
+revenue_fit
+```
+
+In the simulation the mean revenue per visit is 16.4 on the old page and 19.9 on the new one, so the true gain of 3.5 is inside the interval. The draws keep both parts, `rate_*` for the share of buyers and `positive_mu_*` for the mean basket, so we can see where the gain comes from with the same fit:
+
+```{r}
+draws <- as_draws_df(revenue_fit)
+quantile(draws$rate_treatment - draws$rate_reference, c(0.025, 0.5, 0.975))
+quantile(
+  draws$positive_mu_treatment - draws$positive_mu_reference,
+  c(0.025, 0.5, 0.975)
+)
+```
+
+Most of the gain comes from more visits ending in a purchase; the change in the mean basket is small and uncertain. One caveat: the two parts are fitted as independent. That holds when the chance of buying says nothing about how much a buyer spends, so think about whether it holds for your product before you trust the split.
 
 ## Bounds
 
-Scores on a 0 to 100 scale, response times above a physical minimum and similar outcomes have hard limits. Far from the limits the t model works well. Near a limit, its predictions spill past it. Two checks show this:
+Scores on a 0 to 100 scale, response times above a physical minimum and similar outcomes have hard limits. Far from the limits the t model works well, but near a limit its predictions spill past it. Two checks will show you this:
 
 - the predictive 5% or 95% quantile in `best_check()` falls outside the simulated range;
 - the PIT chart, `autoplot(fit, type = "pit", data = ...)`, leaves its band, because no observed value lies beyond the limit where the model puts part of its predictions.
 
-When these checks fail at a bound, report the difference in centers with that caveat, or transform the outcome (the logarithm for positive values, the logit for proportions) before fitting.
+When these checks fail at a bound, I recommend one of two things. Report the difference in centers with that caveat, or transform the outcome before fitting (the logarithm for positive values, the logit for proportions). For positive values, the lognormal family above does the transformation for you and still reports the difference in the original units.
 
 ## Ordinal outcomes
 
-Ratings on a scale of a few points are ordered categories, not measurements. `best_fit()` warns when the outcome has 11 or fewer distinct values: metric models can misstate effects on such data, even their sign (Liddell & Kruschke, 2018). Use an ordinal model for them.
+Ratings on a scale of a few points are ordered categories, and the distances between them are unknown. `best_fit()` warns you when the outcome has 11 or fewer distinct values, because metric models can get the effects on such data wrong, even their sign (Liddell & Kruschke, 2018). Use an ordinal model for them.
 
 ## References
+
+Gronau, Q. F., Raj K. N., A., & Wagenmakers, E.-J. (2021). Informed Bayesian inference for the A/B test. *Journal of Statistical Software, 100*(17), 1-39. https://doi.org/10.18637/jss.v100.i17
 
 Liddell, T. M., & Kruschke, J. K. (2018). Analyzing ordinal data with metric models: What could possibly go wrong? *Journal of Experimental Social Psychology, 79*, 328-348. https://doi.org/10.1016/j.jesp.2018.08.009
 

@@ -114,7 +114,21 @@ autoplot.best2_fit <- function(object,
       class = "best2_error_unsupported"
     )
   }
-  if (!metric %in% chart$metrics) {
+  family <- object$family %||% "student"
+  if (!family %in% (chart$families %||% all_families)) {
+    usable <- names(chart_table)[vapply(chart_table, function(c) {
+      family %in% (c$families %||% all_families)
+    }, logical(1))]
+    best2_abort(
+      c(
+        "Chart {.val {type}} is not available for {.code family =
+         \"{family}\"}.",
+        "i" = "Charts for this family: {.val {usable}}."
+      ),
+      class = "best2_error_unsupported"
+    )
+  }
+  if (!metric %in% intersect(chart$metrics, metrics_for(object))) {
     best2_abort(
       c(
         "Chart {.val {type}} doesn't support metric {.val {metric}}.",
@@ -179,7 +193,8 @@ plot.best2_fit <- function(x, ...) {
 # Chart table: draw function, styles, metrics and arm counts of each chart ---
 
 effect_metrics <- c(
-  "difference", "lift_pct", "d_scale", "d_sd", "scale_ratio", "superiority"
+  "difference", "lift_pct", "d_scale", "d_sd", "scale_ratio", "superiority",
+  "odds_ratio"
 )
 
 chart_table <- list(
@@ -203,11 +218,13 @@ chart_table <- list(
   ),
   estimation = list(
     draw = function(ctx) draw_estimation(ctx),
-    styles = "modern", metrics = "difference", arms = 2
+    styles = "modern", metrics = "difference", arms = 2,
+    families = "student"
   ),
   groups = list(
     draw = function(ctx) draw_groups(ctx),
-    styles = "modern", metrics = "difference", arms = 2
+    styles = "modern", metrics = "difference", arms = 2,
+    families = "student"
   ),
   predictive = list(
     draw = function(ctx) {
@@ -217,7 +234,8 @@ chart_table <- list(
         draw_predictive(ctx)
       }
     },
-    styles = c("modern", "kruschke"), metrics = "difference", arms = 1:20
+    styles = c("modern", "kruschke"), metrics = "difference", arms = 1:20,
+    families = "student"
   ),
   rope = list(
     draw = function(ctx) draw_rope(ctx),
@@ -231,21 +249,27 @@ chart_table <- list(
         draw_overview(ctx)
       }
     },
-    styles = c("modern", "kruschke"), metrics = "difference", arms = 2
+    styles = c("modern", "kruschke"), metrics = "difference", arms = 2,
+    families = "student"
   ),
   prior_predictive = list(
     draw = function(ctx) draw_prior_predictive(ctx),
-    styles = "modern", metrics = "difference", arms = 1:20
+    styles = "modern", metrics = "difference", arms = 1:20,
+    families = "student"
   ),
   shift = list(
     draw = function(ctx) draw_shift(ctx),
-    styles = "modern", metrics = "difference", arms = 2:20
+    styles = "modern", metrics = "difference", arms = 2:20,
+    families = "student"
   ),
   pit = list(
     draw = function(ctx) draw_pit(ctx),
-    styles = "modern", metrics = "difference", arms = 1:20
+    styles = "modern", metrics = "difference", arms = 1:20,
+    families = "student"
   )
 )
+
+all_families <- c("student", "binomial", "lognormal", "hurdle")
 
 # Context shared by the charts -------------------------------------------------
 
@@ -270,7 +294,7 @@ chart_context <- function(fit, metric, rope, contrast, style) {
   one_group <- nrow(arms) == 1
   treatment <- fit$contrasts$treatment[contrast]
   reference <- fit$contrasts$reference[contrast]
-  comparison <- if (metric %in% c("scale_ratio")) {
+  comparison <- if (metric %in% c("scale_ratio", "odds_ratio")) {
     1
   } else if (metric == "superiority") {
     0.5
@@ -313,6 +337,7 @@ axis_label <- function(fit, metric, treatment, reference, one_group) {
     d_scale = paste("Effect size by scale", versus),
     d_sd = paste("Effect size by SD", versus),
     scale_ratio = paste0("Ratio of scales (", treatment, " / ", reference, ")"),
+    odds_ratio = paste0("Odds ratio (", treatment, " / ", reference, ")"),
     superiority = if (one_group) {
       paste("Share of values above", reference)
     } else {
@@ -338,7 +363,10 @@ chart_title <- function(ctx) {
       "Ratio of scales, ", ctx$treatment, " / ",
       ctx$reference
     ),
-    superiority = paste0("Probability of superiority of ", ctx$treatment)
+    superiority = paste0("Probability of superiority of ", ctx$treatment),
+    odds_ratio = paste0(
+      "Odds ratio, ", ctx$treatment, " / ", ctx$reference
+    )
   )
   unit <- if (ctx$metric == "lift_pct") "%" else ""
   paste0(

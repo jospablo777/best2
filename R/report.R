@@ -100,6 +100,18 @@ print.best2_report <- function(x, ...) {
 report_data <- function(fit, cite) {
   arms <- fit$arms
   outcome <- fit$names$outcome
+  if (identical(fit$family, "binomial")) {
+    counts <- paste0(
+      arms$name, " (", format(arms$successes, big.mark = ","), " of ",
+      format(arms$n, big.mark = ","), ")"
+    )
+    return(paste0(
+      "The analysis estimated the difference in the rate of ", outcome,
+      " between ", paste(counts[-1], collapse = ", "), " and the reference ",
+      counts[1], ". Differences are proportions: 0.01 is one percentage ",
+      "point."
+    ))
+  }
   rows <- function(k) {
     paste0(arms$name[k], " (", format(arms$n[k], big.mark = ","), " rows)")
   }
@@ -143,6 +155,41 @@ report_data <- function(fit, cite) {
 }
 
 report_model <- function(fit, cite) {
+  if (identical(fit$family, "lognormal")) {
+    return(paste(
+      "The log of the outcome was modelled as normal in each arm, with its",
+      "own center and scale; the mean of each arm, exp(mu + sigma^2 / 2), and",
+      "the difference in means, in outcome units, are the quantities of",
+      "interest. The ratio of medians, exp of the difference of the log",
+      "centers, is reported with them."
+    ))
+  }
+  if (identical(fit$family, "hurdle")) {
+    cite("gronau")
+    return(paste(
+      "The outcome was modelled in two parts: the share of rows above zero,",
+      "with the logistic model of Gronau et al. (2021), and the positive",
+      "values, with a normal model on their log. The mean of each arm is",
+      "the share above zero times the mean of the positive values; the",
+      "difference in these means per row is the quantity of interest."
+    ))
+  }
+  if (identical(fit$family, "binomial")) {
+    if (fit$priors$preset == "independent") {
+      return(paste(
+        "The conversions of each arm were modelled as binomial with an",
+        "independent rate; the draws come from the exact Beta posteriors."
+      ))
+    }
+    cite("gronau")
+    return(paste(
+      "The conversions of each arm were modelled as binomial. The log odds",
+      "of each arm are the mean log odds of the arms plus its log odds ratio",
+      "against the reference, which makes the rates dependent a priori",
+      "(Gronau et al., 2021). The difference in rates is the quantity of",
+      "interest."
+    ))
+  }
   cite("kruschke2013")
   gaussian <- fit$priors$nu$dist == "fixed" && is.infinite(fit$priors$nu$value)
   one_group <- nrow(fit$arms) == 1
@@ -214,6 +261,23 @@ report_model <- function(fit, cite) {
 
 report_priors <- function(fit, cite) {
   priors <- fit$priors
+  if (identical(fit$family, "binomial")) {
+    if (priors$preset == "independent") {
+      return("Each rate had a uniform Beta(1, 1) prior.")
+    }
+    center <- priors$center %||% prior_normal(0, 1)
+    effect <- resolve_prior(priors$effect %||% prior_normal(0, 1), 1)
+    limits <- exp(prior_quantile(effect, c(0.025, 0.975)))
+    return(paste0(
+      "The mean log odds had prior ", format(center), " and each log odds ",
+      "ratio ", format(effect), if (is.null(priors$effect)) {
+        ", the defaults of Gronau et al. (2021, p. 7)"
+      } else {
+        ", chosen by the analyst"
+      }, "; 95% of the prior odds ratios lie between ",
+      signif(limits[1], 2), " and ", signif(limits[2], 2), "."
+    ))
+  }
   center <- signif(fit$scaling$center, 3)
   scale <- signif(fit$scaling$scale, 3)
   nu <- if (priors$nu$dist == "fixed") {
@@ -533,6 +597,11 @@ report_check <- function(check) {
 }
 
 report_references <- c(
+  gronau = paste0(
+    "Gronau, Q. F., Raj K. N., A., & Wagenmakers, E.-J. (2021). Informed ",
+    "Bayesian inference for the A/B test. Journal of Statistical Software, ",
+    "100(17), 1-39. https://doi.org/10.18637/jss.v100.i17"
+  ),
   kallioinen = paste0(
     "Kallioinen, N., Paananen, T., Buerkner, P.-C., & Vehtari, A. ",
     "(2024). Detecting and diagnosing prior and likelihood ",

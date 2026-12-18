@@ -5,15 +5,23 @@
 \title{Priors for \code{best_fit()}}
 \usage{
 best_priors(
-  preset = c("default", "classic"),
+  preset = c("default", "classic", "independent"),
   effect = NULL,
-  nu = prior_exponential(mean = 29, lower = 1)
+  nu = prior_exponential(mean = 29, lower = 1),
+  center = NULL
 )
 }
 \arguments{
 \item{preset}{\code{"default"} uses weakly informative priors on the standardized
 outcome. \code{"classic"} uses the priors of Kruschke (2013), the ones the
-\code{BEST} package applied with \code{priors = NULL}.}
+\code{BEST} package applied with \code{priors = NULL}. \code{"independent"}, for
+conversion rates (\code{family = "binomial"}), gives each arm's rate a
+Beta(1, 1) prior on its own, with exact draws from the posterior.
+
+For conversion rates the default is the model of Gronau et al. (2021):
+the mean log odds of the arms has prior \code{center}, Normal(0, 1), and the
+log odds ratio of each arm against the reference has prior \code{effect},
+Normal(0, 1), so the rates are dependent a priori.}
 
 \item{effect}{Prior on the difference between treatment and reference, in
 outcome units, made with \code{\link[=prior_normal]{prior_normal()}} or \code{\link[=prior_student_t]{prior_student_t()}}, or
@@ -24,6 +32,10 @@ be combined with the classic preset.}
 \item{nu}{Prior on the degrees of freedom of the t distribution, made with
 \code{\link[=prior_exponential]{prior_exponential()}}, \code{\link[=prior_gamma]{prior_gamma()}} or \code{\link[=prior_fixed]{prior_fixed()}}. Limits below 1
 are rejected because the mean of the t distribution does not exist there.}
+
+\item{center}{For conversion rates, the prior on the mean log odds of the
+arms, made with \code{\link[=prior_normal]{prior_normal()}}. \code{NULL} uses Normal(0, 1) (Gronau et
+al., 2021, p. 7).}
 }
 \value{
 An object of class \code{best2_priors}.
@@ -42,6 +54,10 @@ best_priors(effect = prior_normal(0, 2))
 best_priors(nu = prior_exponential(mean = 27.5, lower = 2.5))
 }
 \references{
+Gronau, Q. F., Raj K. N., A., & Wagenmakers, E.-J. (2021). Informed
+Bayesian inference for the A/B test. \emph{Journal of Statistical Software,
+100}(17), 1-39. \doi{10.18637/jss.v100.i17}
+
 Kruschke, J. K. (2013). Bayesian estimation supersedes the \emph{t} test.
 \emph{Journal of Experimental Psychology: General, 142}(2), 573-603.
 \doi{10.1037/a0029146}

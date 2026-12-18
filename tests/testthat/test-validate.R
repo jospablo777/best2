@@ -31,9 +31,14 @@ test_that("the outcome must be numeric and complete", {
   expect_error(best_fit(d, t, g, reference = "a"),
     class = "best2_error_outcome_type"
   )
+  # 0/1 and logical outcomes point to the binomial family.
   d$l <- d$y > 0
   expect_error(best_fit(d, l, g, reference = "a"),
-    class = "best2_error_outcome_type"
+    class = "best2_error_binary_outcome"
+  )
+  d$b <- as.numeric(d$l)
+  expect_error(best_fit(d, b, g, reference = "a"),
+    class = "best2_error_binary_outcome"
   )
   d$y[3] <- NA
   expect_error(best_fit(d, y, g, reference = "a"),

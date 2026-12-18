@@ -120,7 +120,8 @@ check_outcome <- function(x, name, call = rlang::caller_env()) {
 
 # Codes the arms. The reference is arm 1; the others follow the order of the
 # factor levels, or of first appearance for other types.
-code_arms <- function(x, name, reference, call = rlang::caller_env()) {
+code_arms <- function(x, name, reference, minimum = 2,
+                      call = rlang::caller_env()) {
   if (anyNA(x)) {
     best2_abort(
       c(
@@ -180,12 +181,12 @@ code_arms <- function(x, name, reference, call = rlang::caller_env()) {
   arm_names <- c(reference, setdiff(levels, reference))
   index <- match(as.character(x), arm_names)
   n <- tabulate(index, nbins = length(arm_names))
-  if (any(n < 2)) {
-    small <- arm_names[n < 2]
+  if (any(n < minimum)) {
+    small <- arm_names[n < minimum]
     best2_abort(
       c(
-        "Each arm must have at least 2 rows.",
-        "x" = "{.val {small}} ha{?s/ve} {n[n < 2]}."
+        "Each arm must have at least {minimum} row{?s}.",
+        "x" = "{.val {small}} ha{?s/ve} {n[n < minimum]}."
       ),
       class = "best2_error_too_few_rows",
       call = call
@@ -407,9 +408,7 @@ check_point_mass <- function(profiles, arms, outcome, nu_lower = 1,
            {value}; the t model can't describe that.",
           "i" = "With so many equal values, the most likely t distribution
                  has a scale of 0 at {value}, and the fit collapses there.",
-          "i" = "Analyse the share at {value} and the other values
-                 separately: for zeros in revenue, compare the share of
-                 buyers and the revenue per buyer."
+          point_mass_hint(p, value)
         ),
         class = "best2_error_point_mass",
         call = call
@@ -435,8 +434,7 @@ check_point_mass <- function(profiles, arms, outcome, nu_lower = 1,
            ({round(100 * share)}% of {.val {arms$name[k]}}).",
           "i" = "The t model treats {.var {outcome}} as continuous, so its
                  predictions put no mass at {value}.",
-          "i" = "Consider analysing the share at {value} and the other values
-                 separately?"
+          point_mass_hint(p, value)
         ),
         class = "best2_message_point_mass"
       )
@@ -444,6 +442,22 @@ check_point_mass <- function(profiles, arms, outcome, nu_lower = 1,
     }
   }
   invisible()
+}
+
+#' Hint for an outcome with a point mass
+#'
+#' Zeros below positive values (revenue per visitor) fit the hurdle family;
+#' any other mass gets the general advice.
+#' @noRd
+point_mass_hint <- function(profile, value) {
+  zeros_below <- profile$top_value == 0 && profile$sorted[1] >= 0
+  if (zeros_below) {
+    return(c("i" = "Use {.code family = \"hurdle\"}: it models the share
+                    above zero and the positive values in two parts, and
+                    compares the means per row."))
+  }
+  c("i" = "Consider analysing the share at {value} and the other values
+           separately?")
 }
 
 # Share of pairs (reference, treatment) with equal values, from the runs of
@@ -520,6 +534,26 @@ check_rows_per_covariate <- function(arms, p) {
                (Lin, 2013)."
       ),
       class = "best2_warning_few_rows_per_covariate"
+    )
+  }
+}
+
+# 0/1 or logical outcomes are conversions; the t model can't describe them.
+check_binary <- function(y, outcome, call = rlang::caller_env()) {
+  observed <- y[!is.na(y)]
+  zero_one <- is.numeric(y) && length(unique(observed)) == 2 &&
+    all(observed %in% c(0, 1))
+  binary <- is.logical(y) || zero_one
+  if (binary) {
+    best2_abort(
+      c(
+        "{.var {outcome}} takes only the values 0 and 1: it records
+         conversions.",
+        "i" = "Use {.code family = \"binomial\"} to compare conversion
+               rates."
+      ),
+      class = "best2_error_binary_outcome",
+      call = call
     )
   }
 }

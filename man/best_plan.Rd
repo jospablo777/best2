@@ -11,6 +11,7 @@ best_plan(
   rope,
   n,
   better = c("higher", "lower"),
+  family = c("student", "binomial"),
   looks = NULL,
   threshold = defaults$decision_threshold,
   baseline = NULL,
@@ -33,6 +34,10 @@ limits, in outcome units. A \code{\link[=best_rope]{best_rope()}} row also recor
 \item{n}{Planned rows per arm at the last look.}
 
 \item{better}{\code{"higher"} or \code{"lower"}: which direction is an improvement.}
+
+\item{family}{\code{"student"} or \code{"binomial"} for conversion rates, as in
+\code{\link[=best_fit]{best_fit()}}. For conversion rates, \code{baseline} holds 0/1 outcomes from
+before the experiment and the ROPE is in proportions.}
 
 \item{looks}{Interim looks from \code{\link[=best_looks]{best_looks()}}. \code{NULL} plans one look at
 the end, with rule \code{threshold}.}

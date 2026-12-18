@@ -55,15 +55,78 @@ metric_table <- list(
     label = "Probability of superiority",
     unit = "probability",
     one_group = TRUE,
-    compute = function(x) compare_groups(x)$superiority
+    compute = function(x) {
+      if (identical(x$family, "binomial")) {
+        # P(Y_t > Y_r) + P(Y_t = Y_r) / 2 for two Bernoulli outcomes.
+        p <- x$mu_treatment
+        q <- x$mu_reference
+        return(p * (1 - q) + 0.5 * (p * q + (1 - p) * (1 - q)))
+      }
+      if (x$family %in% c("lognormal", "hurdle")) {
+        # For lognormal values P(Y_t > Y_r) is that of their normal logs.
+        positive <- stats::pnorm(
+          (x$log_mu_treatment - x$log_mu_reference) /
+            sqrt(x$log_sigma_treatment^2 + x$log_sigma_reference^2)
+        )
+        if (x$family == "lognormal") {
+          return(positive)
+        }
+        # Hurdle: both positive, only the treatment positive, or a tie at
+        # zero counted half.
+        p <- x$rate_treatment
+        q <- x$rate_reference
+        return(p * q * positive + p * (1 - q) + 0.5 * (1 - p) * (1 - q))
+      }
+      compare_groups(x)$superiority
+    }
   ),
   overlap = list(
     label = "Overlap",
     unit = "probability",
     one_group = FALSE,
-    compute = function(x) compare_groups(x)$overlap
+    compute = function(x) {
+      if (identical(x$family, "binomial")) {
+        p <- x$mu_treatment
+        q <- x$mu_reference
+        return(pmin(p, q) + pmin(1 - p, 1 - q))
+      }
+      if (identical(x$family, "hurdle")) {
+        return(undefined("the overlap of two hurdle distributions has no
+                          simple form"))
+      }
+      if (identical(x$family, "lognormal")) {
+        # Overlap does not change under the log transform.
+        logged <- x
+        logged$mu_reference <- x$log_mu_reference
+        logged$mu_treatment <- x$log_mu_treatment
+        logged$sigma_reference <- x$log_sigma_reference
+        logged$sigma_treatment <- x$log_sigma_treatment
+        logged$difference <- x$log_mu_treatment - x$log_mu_reference
+        return(compare_groups(logged)$overlap)
+      }
+      compare_groups(x)$overlap
+    }
+  ),
+  odds_ratio = list(
+    label = "Odds ratio",
+    unit = "ratio",
+    one_group = FALSE,
+    families = "binomial",
+    compute = function(x) {
+      p <- x$mu_treatment
+      q <- x$mu_reference
+      (p / (1 - p)) / (q / (1 - q))
+    }
   )
 )
+
+# Metrics that apply to a fit: all but those tied to another family.
+metrics_for <- function(fit) {
+  family <- fit$family %||% "student"
+  names(metric_table)[vapply(metric_table, function(m) {
+    is.null(m$families) || family %in% m$families
+  }, logical(1))]
+}
 
 undefined <- function(reason, class = NULL) {
   structure(NA_real_, reason = reason, message_class = class)
@@ -76,6 +139,7 @@ contrast_draws <- function(fit, contrast = 1) {
   arms <- fit$arms
   if (nrow(arms) == 1) {
     return(list(
+      family = fit$family %||% "student",
       difference = draws$difference,
       mu_reference = rep(arms$reference_value, posterior::ndraws(draws)),
       mu_treatment = draws$mu,
@@ -85,7 +149,25 @@ contrast_draws <- function(fit, contrast = 1) {
     ))
   }
   names <- variable_names(nrow(arms))
+  family <- fit$family %||% "student"
+  log_part <- function(prefix, j) draws[[paste0(prefix, names$mu[j])]]
+  log_scale <- function(j) draws[[paste0("log_", names$sigma[j])]]
+  rate <- function(j) {
+    draws[[if (nrow(arms) == 2) {
+      sub("^mu", "rate", names$mu[j])
+    } else {
+      paste0("rate[", j, "]")
+    }]]
+  }
+  skewed <- family %in% c("lognormal", "hurdle")
   list(
+    family = family,
+    log_mu_reference = if (skewed) log_part("log_", 1),
+    log_mu_treatment = if (skewed) log_part("log_", contrast + 1),
+    log_sigma_reference = if (skewed) log_scale(1),
+    log_sigma_treatment = if (skewed) log_scale(contrast + 1),
+    rate_reference = if (family == "hurdle") rate(1),
+    rate_treatment = if (family == "hurdle") rate(contrast + 1),
     difference = draws[[names$difference[contrast]]],
     mu_reference = draws[[names$mu[1]]],
     mu_treatment = draws[[names$mu[contrast + 1]]],

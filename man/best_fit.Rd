@@ -13,6 +13,8 @@ best_fit(
   covariates = NULL,
   rope = NULL,
   better = c("higher", "lower"),
+  family = c("student", "binomial", "lognormal", "hurdle"),
+  trials = NULL,
   allocation = NULL,
   missing_covariate = c("error", "indicator"),
   priors = best_priors(),
@@ -45,6 +47,25 @@ inside it are too small to matter. Set it before looking at the results.}
 
 \item{better}{\code{"higher"} if larger outcomes are better, \code{"lower"} otherwise.
 It sets the colours of the charts and the wording of decisions.}
+
+\item{family}{\code{"student"} (default) for measured outcomes, with the
+Student-t model of Kruschke (2013). \code{"binomial"} for conversion rates:
+the outcome is 0/1 or logical per row, or a count of successes with
+\code{trials}, and the model is the logistic model of Gronau et al. (2021).
+The difference is then in proportions (0.01 is one percentage point),
+and the ROPE is in the same units.
+
+\code{"lognormal"} for positive, right-skewed outcomes such as spend per
+buyer or time on task: log(y) is normal in each arm, and the difference
+is the difference in means, exp(mu + sigma^2 / 2), in outcome units. The
+ratio of medians is in the draws as \code{ratio_medians}.
+
+\code{"hurdle"} for outcomes with zeros and positive values, such as revenue
+per visitor: the share of positive values (binomial) times the mean of
+the positive values (lognormal). The difference is in means per unit.}
+
+\item{trials}{For \code{family = "binomial"}, a column with the number of tries
+in each row, when \code{outcome} counts successes. One row per arm is enough.}
 
 \item{allocation}{Planned share of each arm, used to check that the arm sizes
 match the assignment (a sample ratio mismatch check). With two arms, one

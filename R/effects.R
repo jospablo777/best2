@@ -56,9 +56,9 @@ best_effects <- function(fit, mass = 0.95, interval = c("eti", "hdi"),
   check_mass(mass)
   interval <- rlang::arg_match(interval)
   one_group <- nrow(fit$arms) == 1
-  available <- names(metric_table)[vapply(
+  available <- intersect(metrics_for(fit), names(metric_table)[vapply(
     metric_table, function(m) !one_group || m$one_group, logical(1)
-  )]
+  )])
   metrics <- metrics %||% available
   unknown <- setdiff(metrics, available)
   if (length(unknown) > 0) {
