@@ -380,6 +380,10 @@ check_ordinal <- function(y, outcome, profiles = NULL) {
         "{.var {outcome}} looks ordinal: it takes {k} distinct values.",
         "i" = "Metric models can misestimate effects on ordinal data, even
                their sign (Liddell & Kruschke, 2018).",
+        "i" = "If it counts events, such as orders per user, it is not a
+               rating: the t model estimates its center, and the difference
+               in means is in {.fn best_frequentist} (Welch) or, per
+               session, {.fn best_ratio}.",
         "i" = "Treat the result with care, or use an ordinal model?"
       ),
       class = "best2_warning_ordinal"

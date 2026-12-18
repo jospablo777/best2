@@ -94,7 +94,10 @@
 #'   `"lognormal"` for positive, right-skewed outcomes such as spend per
 #'   buyer or time on task: log(y) is normal in each arm, and the difference
 #'   is the difference in means, exp(mu + sigma^2 / 2), in outcome units. The
-#'   ratio of medians is in the draws as `ratio_medians`.
+#'   ratio of medians is in the draws as `ratio_medians`. With `covariates`,
+#'   the slopes are on the log scale, and each arm's mean is averaged over
+#'   the covariates of all units, so the difference stays a difference in
+#'   means over the population of the test.
 #'
 #'   `"hurdle"` for outcomes with zeros and positive values, such as revenue
 #'   per visitor: the share of positive values (binomial) times the mean of
@@ -193,19 +196,38 @@ best_fit <- function(data,
     group_quo <- rlang::enquo(group)
     no_group <- rlang::quo_is_missing(group_quo)
     has_covariates <- !rlang::quo_is_null(rlang::enquo(covariates))
-    if (no_group || has_covariates) {
+    if (no_group) {
+      best2_abort(
+        "The {family} family needs a {.arg group}.",
+        class = "best2_error_unsupported"
+      )
+    }
+    if (has_covariates && family == "hurdle") {
       best2_abort(
         c(
-          "The {family} family needs a {.arg group} and no covariates.",
-          "i" = "Covariates are not available for this family yet."
+          "Covariates are not available for the hurdle family yet.",
+          "i" = "Fit the share of positive values and the positive values
+                 separately, or use {.code family = \"lognormal\"} on the
+                 positive values."
         ),
         class = "best2_error_unsupported"
       )
     }
-    fitter <- if (family == "lognormal") fit_lognormal else fit_hurdle
-    return(fitter(
-      data, select_column(data, rlang::enquo(outcome), "outcome"),
-      select_column(data, group_quo, "group"), reference, rope, better,
+    outcome_name <- select_column(data, rlang::enquo(outcome), "outcome")
+    group_name <- select_column(data, group_quo, "group")
+    if (family == "lognormal") {
+      covariate_names <- names(tidyselect::eval_select(
+        rlang::enquo(covariates), data
+      ))
+      return(fit_lognormal(
+        data, outcome_name, group_name, reference, rope, better,
+        allocation, priors, sampler, prior_only, seed,
+        call = match.call(), covariates = covariate_names,
+        missing_covariate = missing_covariate
+      ))
+    }
+    return(fit_hurdle(
+      data, outcome_name, group_name, reference, rope, better,
       allocation, priors, sampler, prior_only, seed,
       call = match.call()
     ))

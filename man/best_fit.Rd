@@ -62,7 +62,10 @@ difference in proportions and suits large tests (Lin, 2013).
 \code{"lognormal"} for positive, right-skewed outcomes such as spend per
 buyer or time on task: log(y) is normal in each arm, and the difference
 is the difference in means, exp(mu + sigma^2 / 2), in outcome units. The
-ratio of medians is in the draws as \code{ratio_medians}.
+ratio of medians is in the draws as \code{ratio_medians}. With \code{covariates},
+the slopes are on the log scale, and each arm's mean is averaged over
+the covariates of all units, so the difference stays a difference in
+means over the population of the test.
 
 \code{"hurdle"} for outcomes with zeros and positive values, such as revenue
 per visitor: the share of positive values (binomial) times the mean of

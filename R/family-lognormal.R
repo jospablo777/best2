@@ -20,7 +20,8 @@
 
 fit_lognormal <- function(data, outcome, group, reference, rope, better,
                           allocation, priors, sampler, prior_only, seed,
-                          call) {
+                          call, covariates = character(),
+                          missing_covariate = "error") {
   y <- data[[outcome]]
   check_outcome(y, outcome, call = call)
   if (any(y <= 0)) {
@@ -37,14 +38,16 @@ fit_lognormal <- function(data, outcome, group, reference, rope, better,
   }
   log_fit <- fit_log_scale(
     data, outcome, group, reference, allocation,
-    priors, sampler, prior_only, seed
+    priors, sampler, prior_only, seed, covariates, missing_covariate
   )
-  lognormal_fit(log_fit, rope, better, priors, call)
+  lognormal_fit(log_fit, rope, better, priors, call, data)
 }
 
 # The normal model on log(y), through the Student-t family with nu fixed.
 fit_log_scale <- function(data, outcome, group, reference, allocation,
-                          priors, sampler, prior_only, seed) {
+                          priors, sampler, prior_only, seed,
+                          covariates = character(),
+                          missing_covariate = "error") {
   logged <- data
   logged[[outcome]] <- log(data[[outcome]])
   normal <- priors
@@ -52,8 +55,45 @@ fit_log_scale <- function(data, outcome, group, reference, allocation,
   suppressMessages(best_fit(
     logged, !!rlang::sym(outcome), !!rlang::sym(group),
     reference = reference, allocation = allocation, priors = normal,
-    sampler = sampler, prior_only = prior_only, seed = seed
+    sampler = sampler, prior_only = prior_only, seed = seed,
+    covariates = if (length(covariates) == 0) {
+      NULL
+    } else {
+      tidyselect::all_of(covariates)
+    },
+    missing_covariate = missing_covariate
   ))
+}
+
+#' Average of exp(x' b_k) over the units, for each draw and arm
+#'
+#' With covariates on the log scale, the mean of arm k over the population
+#' of the test is exp(mu_k + sigma_k^2 / 2) times the mean over units of
+#' exp(sum_p b_kp (x_ip - xbar_p)): the outcome is averaged over everyone's
+#' covariates, not evaluated at their mean, which would give the median
+#' unit's mean instead (standardization). Up to 2,000 rows enter the
+#' average, drawn with a fixed seed.
+#' @noRd
+covariate_factor <- function(log_fit, data, k) {
+  info <- log_fit$covariates
+  if (length(info$names %||% character()) == 0) {
+    return(1)
+  }
+  x <- covariates_for(log_fit, data)
+  if (nrow(x) > 2000) {
+    rows <- with_package_seed(5, sample.int(nrow(x), 2000))
+    x <- x[rows, , drop = FALSE]
+  }
+  suffix <- variable_names(nrow(log_fit$arms))$suffix[k]
+  if (identical(info$method, "two_stage")) {
+    slopes <- info$slopes$slope[info$slopes$arm == log_fit$arms$name[k]]
+    return(mean(exp(drop(x %*% slopes))))
+  }
+  b <- vapply(info$names, function(p) {
+    log_fit$draws[[paste0("b_", p, suffix)]]
+  }, numeric(posterior::ndraws(log_fit$draws)))
+  b <- matrix(b, ncol = length(info$names))
+  rowMeans(exp(b %*% t(x)))
 }
 
 # Means and SDs on the outcome scale from the log-scale draws.
@@ -62,7 +102,8 @@ lognormal_moments <- function(log_mu, log_sigma) {
   list(mean = mean, sd = mean * sqrt(expm1(log_sigma^2)))
 }
 
-lognormal_fit <- function(log_fit, rope, better, priors, call) {
+lognormal_fit <- function(log_fit, rope, better, priors, call,
+                          data = NULL) {
   k <- nrow(log_fit$arms)
   names <- variable_names(k)
   raw <- log_fit$draws
@@ -70,8 +111,9 @@ lognormal_fit <- function(log_fit, rope, better, priors, call) {
   means <- list()
   for (j in seq_len(k)) {
     moments <- lognormal_moments(raw[[names$mu[j]]], raw[[names$sigma[j]]])
-    means[[j]] <- moments$mean
-    variables[[names$mu[j]]] <- moments$mean
+    factor <- if (is.null(data)) 1 else covariate_factor(log_fit, data, j)
+    means[[j]] <- moments$mean * factor
+    variables[[names$mu[j]]] <- means[[j]]
     variables[[names$sigma[j]]] <- moments$sd
     variables[[paste0("log_", names$mu[j])]] <- raw[[names$mu[j]]]
     variables[[paste0("log_", names$sigma[j])]] <- raw[[names$sigma[j]]]
@@ -90,6 +132,9 @@ lognormal_fit <- function(log_fit, rope, better, priors, call) {
     list(.nchains = posterior::nchains(raw))
   ))
   fit$family <- "lognormal"
+  # The fit without covariates is on the log scale; leave it out rather than
+  # print it in other units.
+  fit$unadjusted <- NULL
   fit$priors <- priors
   fit$rope <- rope
   fit$better <- better

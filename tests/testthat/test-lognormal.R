@@ -93,3 +93,54 @@ test_that("conversions with a covariate are adjusted linearly", {
     class = "best2_error_outcome_type"
   )
 })
+
+test_that("lognormal fits take covariates and keep the difference in means", {
+  skip_on_cran()
+  withr::local_seed(17)
+  n <- 600
+  arm <- rep(c("old", "new"), each = n)
+  before <- stats::rnorm(2 * n)
+  # log(spend) = 3 + 0.6 before + 0.1 new + noise(0.5): the mean of arm k
+  # over the population is exp(3 + 0.1 k + 0.6^2 / 2 + 0.5^2 / 2).
+  noise <- stats::rnorm(2 * n, 0, 0.5)
+  spend <- exp(3 + 0.6 * before + 0.1 * (arm == "new") + noise)
+  data <- data.frame(arm, before, spend)
+  truth <- exp(3 + 0.18 + 0.125) * (exp(0.1) - 1)
+  adjusted <- suppressMessages(best_fit(data, spend, arm,
+    reference = "old", family = "lognormal", covariates = before, seed = 1
+  ))
+  plain <- suppressMessages(best_fit(data, spend, arm,
+    reference = "old", family = "lognormal", seed = 1
+  ))
+  draws <- adjusted$draws$difference
+  expect_lt(abs(stats::median(draws) - truth), 3 * stats::sd(draws))
+  width <- function(fit) {
+    diff(stats::quantile(fit$draws$difference, c(0.025, 0.975)))
+  }
+  expect_lt(width(adjusted), width(plain))
+  expect_null(adjusted$unadjusted)
+  expect_error(
+    best_fit(data, spend, arm,
+      reference = "old", family = "hurdle", covariates = before
+    ),
+    class = "best2_error_unsupported"
+  )
+})
+
+test_that("large lognormal fits with covariates use the two-stage slopes", {
+  skip_on_cran()
+  withr::local_seed(18)
+  n <- 1500
+  arm <- rep(c("old", "new"), each = n)
+  before <- stats::rnorm(2 * n)
+  noise <- stats::rnorm(2 * n, 0, 0.5)
+  spend <- exp(3 + 0.6 * before + 0.1 * (arm == "new") + noise)
+  data <- data.frame(arm, before, spend)
+  truth <- exp(3 + 0.18 + 0.125) * (exp(0.1) - 1)
+  fit <- suppressMessages(best_fit(data, spend, arm,
+    reference = "old", family = "lognormal", covariates = before, seed = 1
+  ))
+  expect_equal(fit$covariates$method, "two_stage")
+  draws <- fit$draws$difference
+  expect_lt(abs(stats::median(draws) - truth), 3 * stats::sd(draws))
+})
