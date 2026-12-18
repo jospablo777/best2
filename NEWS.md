@@ -84,6 +84,11 @@
 
 ## Checks and reporting
 
+* `best_check_data()` runs the checks that come before any analysis: the
+  sample ratio over all arms with observed and expected counts, by segment
+  and by day with Benjamini-Hochberg adjustment (Fabijan et al., 2019),
+  units found in more than one arm or with repeated rows, and the balance
+  of covariates measured before assignment.
 * `best_assumptions()` of a `best_shrink()` result tests the corpus from
   the data: its size, whether it was filtered on significance (the share of
   significant estimates against what the fitted distribution expects),
