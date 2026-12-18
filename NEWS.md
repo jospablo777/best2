@@ -88,6 +88,10 @@
 
 ## Checks and reporting
 
+* `best_check_stability()` estimates the difference in each day or week of
+  a test and checks that the periods agree (Cochran's Q and I^2), that the
+  difference does not drift (Kendall's tau), and that the two halves match;
+  a fading effect points to novelty. `autoplot()` draws the periods.
 * `best_check_data()` runs the checks that come before any analysis: the
   sample ratio over all arms with observed and expected counts, by segment
   and by day with Benjamini-Hochberg adjustment (Fabijan et al., 2019),
