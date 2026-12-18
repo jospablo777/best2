@@ -3,7 +3,8 @@ test_that("the constant boundary reproduces Pocock (1977, Table 1)", {
     2 * best_looks(k, type = "constant", alpha = 0.05)$threshold[1] - 1
   }, numeric(1))
   expect_equal(masses, c(0.9706, 0.9779, 0.9818, 0.9842, 0.9894, 0.9925),
-               tolerance = 1e-4)
+    tolerance = 1e-4
+  )
   at_01 <- vapply(c(2, 20), function(k) {
     2 * best_looks(k, type = "constant", alpha = 0.01)$threshold[1] - 1
   }, numeric(1))
@@ -17,18 +18,28 @@ test_that("spending boundaries reproduce Lan and DeMets (1983, Table 1)", {
   # Printed to two decimals. The first O'Brien-Fleming boundary at 0.025 is
   # printed as 4.90; its closed form, qnorm(1 - spending(0.2)), is 4.88.
   expect_equal(boundaries("obrien-fleming", 0.025),
-               c(4.90, 3.35, 2.68, 2.29, 2.03), tolerance = 0.025,
-               ignore_attr = TRUE)
+    c(4.90, 3.35, 2.68, 2.29, 2.03),
+    tolerance = 0.025,
+    ignore_attr = TRUE
+  )
   expect_equal(boundaries("obrien-fleming", 0.05),
-               c(4.23, 2.89, 2.30, 1.96, 1.74), tolerance = 0.01)
+    c(4.23, 2.89, 2.30, 1.96, 1.74),
+    tolerance = 0.01
+  )
   expect_equal(boundaries("pocock", 0.025),
-               c(2.44, 2.43, 2.41, 2.40, 2.39), tolerance = 0.01)
+    c(2.44, 2.43, 2.41, 2.40, 2.39),
+    tolerance = 0.01
+  )
   expect_equal(boundaries("pocock", 0.05),
-               c(2.18, 2.14, 2.11, 2.09, 2.07), tolerance = 0.01)
+    c(2.18, 2.14, 2.11, 2.09, 2.07),
+    tolerance = 0.01
+  )
   expect_equal(boundaries("linear", 0.05),
-               c(2.33, 2.22, 2.12, 2.03, 1.96), tolerance = 0.01)
-  expect_equal(best_looks(5, type = "constant", alpha = 0.05,
-                          sided = "one")$z[1], 2.12, tolerance = 0.01)
+    c(2.33, 2.22, 2.12, 2.03, 1.96),
+    tolerance = 0.01
+  )
+  constant <- best_looks(5, type = "constant", alpha = 0.05, sided = "one")
+  expect_equal(constant$z[1], 2.12, tolerance = 0.01)
 })
 
 test_that("the boundaries spend exactly alpha", {
@@ -41,10 +52,13 @@ test_that("the boundaries spend exactly alpha", {
 
 test_that("looks are checked", {
   expect_error(best_looks(timing = c(0.5, 0.4, 1)),
-               class = "best2_error_bad_argument")
+    class = "best2_error_bad_argument"
+  )
   expect_error(best_looks(timing = c(0.5, 0.9)),
-               class = "best2_error_bad_argument")
+    class = "best2_error_bad_argument"
+  )
   expect_error(best_looks(timing = c(0.2, 0.7, 1), type = "constant"),
-               class = "best2_error_bad_argument")
+    class = "best2_error_bad_argument"
+  )
   expect_snapshot(print(best_looks(3)))
 })

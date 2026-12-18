@@ -322,14 +322,17 @@ best_guardrail <- function(outcome, harm, better = c("higher", "lower")) {
   check_number(harm, "harm", min = 0)
   better <- rlang::arg_match(better)
   structure(list(outcome = outcome, harm = harm, better = better),
-            class = "best2_guardrail")
+    class = "best2_guardrail"
+  )
 }
 
 # The rule of each planned look: fraction, threshold and sides.
 plan_rule <- function(looks, threshold) {
   if (is.null(looks)) {
-    return(tibble::tibble(look = 1L, fraction = 1, threshold = threshold,
-                          sided = "two"))
+    return(tibble::tibble(
+      look = 1L, fraction = 1, threshold = threshold,
+      sided = "two"
+    ))
   }
   tibble::tibble(
     look = looks$look, fraction = looks$fraction,
@@ -341,22 +344,28 @@ plan_rule <- function(looks, threshold) {
 print.best2_plan <- function(x, ...) {
   unit <- x$outcome
   cat("Plan for ", unit, ": ", x$group, " against ", x$reference, "\n",
-      sep = "")
+    sep = ""
+  )
   cat("  ROPE: ", format_limit(x$rope[1]), " to ", format_limit(x$rope[2]),
-      " (", x$better, " is better)", if (!is.null(x$origin)) {
-        paste0("; ", x$origin)
-      }, "\n", sep = "")
+    " (", x$better, " is better)", if (!is.null(x$origin)) {
+      paste0("; ", x$origin)
+    }, "\n",
+    sep = ""
+  )
   cat("  Rows per arm at the last look: ", format(x$n, big.mark = ","), "\n",
-      sep = "")
+    sep = ""
+  )
   rule <- x$rule
   if (nrow(rule) == 1) {
     cat("  One look at the end, rule P > ", format(rule$threshold), "\n",
-        sep = "")
+      sep = ""
+    )
   } else {
     cat("  ", nrow(rule), " looks (", attr(x$looks, "type"), ", ",
-        rule$sided[1], "-sided, alpha ", attr(x$looks, "alpha"), "): rules ",
-        paste(format_threshold(rule$threshold), collapse = ", "), "\n",
-        sep = "")
+      rule$sided[1], "-sided, alpha ", attr(x$looks, "alpha"), "): rules ",
+      paste(format_threshold(rule$threshold), collapse = ", "), "\n",
+      sep = ""
+    )
   }
   if (length(x$guardrails) > 0) {
     cat("  Guardrails: ", paste(vapply(x$guardrails, function(g) {

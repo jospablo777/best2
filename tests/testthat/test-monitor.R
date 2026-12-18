@@ -28,14 +28,19 @@ test_that("an unplanned or empty look is refused", {
   plan <- checkout_plan()
   fixed <- best_plan(minutes, arm, reference = "old", rope = 0.25, n = 800)
   expect_error(best_monitor(fixed, first_rows(400)),
-               class = "best2_error_unplanned_look")
-  constant <- best_plan(minutes, arm, reference = "old", rope = 0.25,
-                        n = 800, looks = best_looks(4, type = "constant"),
-                        baseline = checkout$minutes_before)
+    class = "best2_error_unplanned_look"
+  )
+  constant <- best_plan(minutes, arm,
+    reference = "old", rope = 0.25,
+    n = 800, looks = best_looks(4, type = "constant"),
+    baseline = checkout$minutes_before
+  )
   expect_error(best_monitor(constant, first_rows(300)),
-               class = "best2_error_unplanned_look")
+    class = "best2_error_unplanned_look"
+  )
   expect_error(best_monitor(plan, first_rows(100)[, "minutes", drop = FALSE]),
-               class = "best2_error_missing_column")
+    class = "best2_error_missing_column"
+  )
 })
 
 test_that("a sample ratio mismatch stops before the effect is read", {
@@ -47,29 +52,39 @@ test_that("a sample ratio mismatch stops before the effect is read", {
 
 test_that("the decision follows the rule of the look", {
   expect_equal(
-    look_action(above = 0, below = 0.999, threshold = 0.99, sided = "two",
-                better = "lower", final = FALSE, equivalence = TRUE),
+    look_action(
+      above = 0, below = 0.999, threshold = 0.99, sided = "two",
+      better = "lower", final = FALSE, equivalence = TRUE
+    ),
     "ship"
   )
   expect_equal(
-    look_action(above = 0.999, below = 0, threshold = 0.99, sided = "two",
-                better = "lower", final = FALSE, equivalence = TRUE),
+    look_action(
+      above = 0.999, below = 0, threshold = 0.99, sided = "two",
+      better = "lower", final = FALSE, equivalence = TRUE
+    ),
     "stop_harm"
   )
   expect_equal(
-    look_action(above = 0.999, below = 0, threshold = 0.99, sided = "one",
-                better = "lower", final = FALSE, equivalence = TRUE),
+    look_action(
+      above = 0.999, below = 0, threshold = 0.99, sided = "one",
+      better = "lower", final = FALSE, equivalence = TRUE
+    ),
     "continue"
   )
   expect_equal(
-    look_action(above = 0.001, below = 0.001, threshold = 0.99,
-                sided = "two", better = "higher", final = FALSE,
-                equivalence = TRUE),
+    look_action(
+      above = 0.001, below = 0.001, threshold = 0.99,
+      sided = "two", better = "higher", final = FALSE,
+      equivalence = TRUE
+    ),
     "stop_equivalent"
   )
   expect_equal(
-    look_action(above = 0.5, below = 0.1, threshold = 0.99, sided = "two",
-                better = "higher", final = TRUE, equivalence = TRUE),
+    look_action(
+      above = 0.5, below = 0.1, threshold = 0.99, sided = "two",
+      better = "higher", final = TRUE, equivalence = TRUE
+    ),
     "stop_undecided"
   )
 })

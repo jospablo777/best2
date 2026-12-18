@@ -86,7 +86,8 @@ The Kruschke style follows the figures of the 2013 paper, with two changes: the 
 
 ```{r}
 agreement <- utils::read.csv(system.file(
-  "validation", "compare-best-agreement.csv", package = "best2"
+  "validation", "compare-best-agreement.csv",
+  package = "best2"
 ))
 agreement[, c("data", "variable", "best", "best2", "max_abs_z")]
 ```
@@ -109,7 +110,8 @@ The table gives the time and memory of `best_fit()` with its defaults, and the t
 
 ```{r}
 speed <- utils::read.csv(system.file(
-  "validation", "compare-best-speed.csv", package = "best2"
+  "validation", "compare-best-speed.csv",
+  package = "best2"
 ))
 speed
 ```

@@ -37,24 +37,33 @@ draw_forest <- function(shrink, style) {
   z <- stats::qnorm(0.975)
   n_launch <- sum(e$launch)
   ggplot2::ggplot(e, ggplot2::aes(y = .data$label)) +
-    ggplot2::geom_vline(xintercept = shrink$cost, linetype = "22",
-                        color = style$muted) +
+    ggplot2::geom_vline(
+      xintercept = shrink$cost, linetype = "22",
+      color = style$muted
+    ) +
     ggplot2::geom_linerange(
-      ggplot2::aes(xmin = .data$estimate - z * .data$std.error,
-                   xmax = .data$estimate + z * .data$std.error),
+      ggplot2::aes(
+        xmin = .data$estimate - z * .data$std.error,
+        xmax = .data$estimate + z * .data$std.error
+      ),
       color = style$muted, linewidth = 0.4,
       position = ggplot2::position_nudge(y = 0.2)
     ) +
-    ggplot2::geom_point(ggplot2::aes(x = .data$estimate), shape = 1,
-                        size = 1.6, color = style$muted,
-                        position = ggplot2::position_nudge(y = 0.2)) +
+    ggplot2::geom_point(ggplot2::aes(x = .data$estimate),
+      shape = 1,
+      size = 1.6, color = style$muted,
+      position = ggplot2::position_nudge(y = 0.2)
+    ) +
     ggplot2::geom_linerange(
-      ggplot2::aes(xmin = .data$lower, xmax = .data$upper,
-                   color = .data$launch),
+      ggplot2::aes(
+        xmin = .data$lower, xmax = .data$upper,
+        color = .data$launch
+      ),
       linewidth = 1
     ) +
     ggplot2::geom_point(ggplot2::aes(x = .data$mean, fill = .data$launch),
-                        shape = 21, size = 2.2, color = style$paper) +
+      shape = 21, size = 2.2, color = style$paper
+    ) +
     ggplot2::scale_color_manual(
       values = c(`TRUE` = style$treatment, `FALSE` = style$ink),
       guide = "none"
@@ -64,8 +73,10 @@ draw_forest <- function(shrink, style) {
       guide = "none"
     ) +
     ggplot2::labs(
-      title = paste0(n_launch, " of ", nrow(e),
-                     " experiments clear the launch cost"),
+      title = paste0(
+        n_launch, " of ", nrow(e),
+        " experiments clear the launch cost"
+      ),
       subtitle = wrap_text(paste0(
         "Shrunken estimate and 95% interval (solid; coloured when it ",
         "clears the cost of ", format_limit(shrink$cost), ") with the raw ",
@@ -95,14 +106,22 @@ draw_shrinkage <- function(shrink, style) {
   d <- shrink$distribution
   limits <- range(e$estimate, e$mean)
   ggplot2::ggplot(e, ggplot2::aes(.data$estimate, .data$mean)) +
-    ggplot2::geom_abline(slope = 1, intercept = 0, color = style$muted,
-                         linetype = "22") +
-    ggplot2::geom_hline(yintercept = shrink$cost, color = style$muted,
-                        linewidth = 0.4) +
-    ggplot2::geom_hline(yintercept = d$median[1], color = style$rope,
-                        linewidth = 0.8) +
-    ggplot2::geom_point(ggplot2::aes(fill = .data$launch), shape = 21,
-                        size = 2.4, color = style$paper, stroke = 0.6) +
+    ggplot2::geom_abline(
+      slope = 1, intercept = 0, color = style$muted,
+      linetype = "22"
+    ) +
+    ggplot2::geom_hline(
+      yintercept = shrink$cost, color = style$muted,
+      linewidth = 0.4
+    ) +
+    ggplot2::geom_hline(
+      yintercept = d$median[1], color = style$rope,
+      linewidth = 0.8
+    ) +
+    ggplot2::geom_point(ggplot2::aes(fill = .data$launch),
+      shape = 21,
+      size = 2.4, color = style$paper, stroke = 0.6
+    ) +
     ggplot2::scale_fill_manual(
       values = c(`TRUE` = style$treatment, `FALSE` = style$ink),
       guide = "none"

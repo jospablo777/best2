@@ -46,7 +46,11 @@ test_that("refits report the difference under each prior", {
   expect_equal(refits$p_lower + refits$p_inside + refits$p_higher, c(1, 1))
   expect_true(all(refits$lower < refits$median & refits$median < refits$upper))
   expect_s3_class(autoplot(refits), "ggplot")
-  expect_error(autoplot(best_sensitivity(fit)),
+})
+
+test_that("only refits can be drawn", {
+  skip_if_not_installed("priorsense")
+  expect_error(autoplot(best_sensitivity(local_example_fit())),
     class = "best2_error_unsupported"
   )
 })

@@ -54,8 +54,10 @@ best_monitor <- function(plan, data, previous = NULL, at = Sys.time()) {
   check_plan(plan)
   check_data_frame(data)
   check_previous(previous, plan)
-  columns <- c(plan$outcome, plan$group,
-               vapply(plan$guardrails, `[[`, character(1), "outcome"))
+  columns <- c(
+    plan$outcome, plan$group,
+    vapply(plan$guardrails, `[[`, character(1), "outcome")
+  )
   missing <- setdiff(columns, names(data))
   if (length(missing) > 0) {
     best2_abort(
@@ -98,11 +100,15 @@ best_monitor <- function(plan, data, previous = NULL, at = Sys.time()) {
   rope <- plan$rope
   above <- mean(difference > rope[2])
   below <- mean(difference < rope[1])
-  status$probabilities <- c(above = above, below = below,
-                            inside = 1 - above - below)
+  status$probabilities <- c(
+    above = above, below = below,
+    inside = 1 - above - below
+  )
   limits <- stats::quantile(difference, c(0.025, 0.975), names = FALSE)
-  status$estimate <- c(median = stats::median(difference),
-                       lower = limits[1], upper = limits[2])
+  status$estimate <- c(
+    median = stats::median(difference),
+    lower = limits[1], upper = limits[2]
+  )
   action <- look_action(
     above, below, look$threshold, look$sided, plan$better,
     final = look$final, equivalence = diff(rope) > 0
@@ -201,8 +207,10 @@ look_rule <- function(plan, counts, previous, call = rlang::caller_env()) {
         call = call
       )
     }
-    return(list(look = 1L, fraction = 1, final = TRUE,
-                threshold = rule$threshold, sided = rule$sided))
+    return(list(
+      look = 1L, fraction = 1, final = TRUE,
+      threshold = rule$threshold, sided = rule$sided
+    ))
   }
   sided <- attr(looks, "sided")
   alpha <- attr(looks, "alpha")
@@ -232,8 +240,10 @@ look_rule <- function(plan, counts, previous, call = rlang::caller_env()) {
     z <- spending_boundaries(fractions, diff(c(0, spent)), sided)
     z <- z[length(z)]
   }
-  list(look = length(fractions), fraction = fraction, final = final,
-       threshold = stats::pnorm(z), sided = sided)
+  list(
+    look = length(fractions), fraction = fraction, final = final,
+    threshold = stats::pnorm(z), sided = sided
+  )
 }
 
 # Share of the planned information. For a difference of means the
@@ -267,8 +277,10 @@ near_threshold <- function(fit, difference, rope, threshold) {
   probability <- function(x) {
     matrix(as.numeric(x), ncol = chains)
   }
-  for (indicator in list(difference > rope[2], difference < rope[1],
-                         difference >= rope[1], difference <= rope[2])) {
+  for (indicator in list(
+    difference > rope[2], difference < rope[1],
+    difference >= rope[1], difference <= rope[2]
+  )) {
     p <- mean(indicator)
     mcse <- posterior::mcse_mean(probability(indicator))
     if (is.finite(mcse) && abs(p - threshold) < 2 * mcse) {
@@ -280,8 +292,10 @@ near_threshold <- function(fit, difference, rope, threshold) {
 
 check_guardrails <- function(plan, data, threshold) {
   if (length(plan$guardrails) == 0) {
-    return(tibble::tibble(outcome = character(), harm = numeric(),
-                          probability = numeric(), harmed = logical()))
+    return(tibble::tibble(
+      outcome = character(), harm = numeric(),
+      probability = numeric(), harmed = logical()
+    ))
   }
   rows <- lapply(plan$guardrails, function(g) {
     fit <- suppressMessages(best_fit(
@@ -291,8 +305,10 @@ check_guardrails <- function(plan, data, threshold) {
     ))
     d <- fit$draws$difference
     p <- if (g$better == "higher") mean(d < -g$harm) else mean(d > g$harm)
-    tibble::tibble(outcome = g$outcome, harm = g$harm, probability = p,
-                   harmed = p > threshold)
+    tibble::tibble(
+      outcome = g$outcome, harm = g$harm, probability = p,
+      harmed = p > threshold
+    )
   })
   dplyr::bind_rows(rows)
 }
@@ -314,8 +330,10 @@ finish_status <- function(status, action, previous, plan) {
   status$history <- dplyr::bind_rows(history, row)
   status$rope <- plan$rope
   status$better <- plan$better
-  status$names <- list(outcome = plan$outcome, group = plan$group,
-                       reference = plan$reference)
+  status$names <- list(
+    outcome = plan$outcome, group = plan$group,
+    reference = plan$reference
+  )
   status$explanation <- explain_status(status, plan)
   warn_trend(status$history, plan)
   structure(status, class = "best2_status")
@@ -341,8 +359,10 @@ explain_status <- function(status, plan) {
     "% of the planned rows (", format(min(status$n), big.mark = ","),
     " in the smallest arm)."
   )
-  rule <- paste0("A decision at this look needs a probability above ",
-                 format_probability(status$threshold), ".")
+  rule <- paste0(
+    "A decision at this look needs a probability above ",
+    format_probability(status$threshold), "."
+  )
   p <- status$probabilities
   rope <- plan$rope
   better_side <- if (plan$better == "higher") "above" else "below"
@@ -367,7 +387,8 @@ explain_status <- function(status, plan) {
       paste0(
         "Stop: guardrail ",
         paste(status$guardrails$outcome[status$guardrails$harmed],
-              collapse = ", "),
+          collapse = ", "
+        ),
         " got worse by more than its harm limit."
       )
     } else {
@@ -398,7 +419,8 @@ explain_status <- function(status, plan) {
 # Probabilities next to rules need more digits than format_percent() gives.
 format_probability <- function(p) {
   ifelse(p >= 0.99995, "99.99%+",
-         ifelse(p < 0.00005, "<0.01%", sprintf("%.2f%%", 100 * p)))
+    ifelse(p < 0.00005, "<0.01%", sprintf("%.2f%%", 100 * p))
+  )
 }
 
 next_look <- function(plan, fraction) {
@@ -406,9 +428,11 @@ next_look <- function(plan, fraction) {
   if (length(upcoming) == 0) {
     return("")
   }
-  paste0(" Next planned look at ", round(100 * upcoming[1]), "% (",
-         format(ceiling(upcoming[1] * plan$n), big.mark = ","),
-         " rows per arm).")
+  paste0(
+    " Next planned look at ", round(100 * upcoming[1]), "% (",
+    format(ceiling(upcoming[1] * plan$n), big.mark = ","),
+    " rows per arm)."
+  )
 }
 
 # Novelty and primacy effects make the estimate drift with time (Larsen et
@@ -440,15 +464,17 @@ warn_trend <- function(history, plan) {
 #' @export
 print.best2_status <- function(x, ...) {
   cat("Action: ", action_label(x$action), "\n\n", sep = "")
-  cat(paste(strwrap(x$explanation, width = getOption("width")),
-            collapse = "\n"), "\n", sep = "")
+  lines <- strwrap(x$explanation, width = getOption("width"))
+  cat(lines, sep = "\n")
   if (nrow(x$guardrails %||% tibble::tibble()) > 0) {
     cat("\nGuardrails:\n")
     g <- x$guardrails
     for (i in seq_len(nrow(g))) {
       cat("  ", g$outcome[i], ": P(worse by more than ",
-          format_limit(g$harm[i]), ") = ", format_percent(g$probability[i]),
-          if (g$harmed[i]) "  HARM" else "", "\n", sep = "")
+        format_limit(g$harm[i]), ") = ", format_percent(g$probability[i]),
+        if (g$harmed[i]) "  HARM" else "", "\n",
+        sep = ""
+      )
     }
   }
   if (nrow(x$history) > 1) {
@@ -459,8 +485,11 @@ print.best2_status <- function(x, ...) {
       rows = paste0(round(100 * h$fraction), "%"),
       rule = format_threshold(h$threshold),
       estimate = ifelse(is.na(h$median), "",
-                        paste0(signif(h$median, 3), " [", signif(h$lower, 3),
-                               ", ", signif(h$upper, 3), "]")),
+        paste0(
+          signif(h$median, 3), " [", signif(h$lower, 3),
+          ", ", signif(h$upper, 3), "]"
+        )
+      ),
       action = vapply(h$action, action_label, character(1))
     )
     print(shown, row.names = FALSE)

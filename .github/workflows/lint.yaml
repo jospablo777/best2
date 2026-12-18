@@ -28,6 +28,10 @@ jobs:
           LINTR_ERROR_ON_LINT: true
       - name: Style
         run: |
+          options(warn = 1)
           changed <- styler::style_pkg(dry = "on", exclude_files = "R/stanmodels.R")
-          if (any(changed$changed)) stop("Files need styling: ", paste(changed$file[changed$changed], collapse = ", "))
+          failed <- changed$file[is.na(changed$changed)]
+          if (length(failed) > 0) stop("styler could not parse: ", paste(failed, collapse = ", "))
+          restyle <- changed$file[changed$changed %in% TRUE]
+          if (length(restyle) > 0) stop("Files need styling: ", paste(restyle, collapse = ", "))
         shell: Rscript {0}

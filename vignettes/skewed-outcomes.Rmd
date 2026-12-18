@@ -54,15 +54,19 @@ When most rows share one value, the t distribution that best fits them has a sca
 Two questions hide in these data, and each has its own answer. Did more visits end in a purchase? Did buyers spend more?
 
 ```{r}
-dplyr::summarise(visits, buyers = sum(bought), visits = dplyr::n(),
-                 .by = page)
+dplyr::summarise(visits,
+  buyers = sum(bought), visits = dplyr::n(),
+  .by = page
+)
 ```
 
 The share of buyers is a proportion. With a uniform prior its posterior in each arm is a beta distribution, and the difference can be drawn directly:
 
 ```{r}
-counts <- dplyr::summarise(visits, k = sum(bought), n = dplyr::n(),
-                           .by = page)
+counts <- dplyr::summarise(visits,
+  k = sum(bought), n = dplyr::n(),
+  .by = page
+)
 share_old <- rbeta(4000, 1 + counts$k[1], 1 + counts$n[1] - counts$k[1])
 share_new <- rbeta(4000, 1 + counts$k[2], 1 + counts$n[2] - counts$k[2])
 quantile(share_new - share_old, c(0.025, 0.5, 0.975))
@@ -82,8 +86,10 @@ fit
 The typical basket is about 5 lower on the new page. The raw means tell another story:
 
 ```{r}
-dplyr::summarise(buyers, median = median(spend), mean = mean(spend),
-                 .by = page)
+dplyr::summarise(buyers,
+  median = median(spend), mean = mean(spend),
+  .by = page
+)
 ```
 
 The sample mean is higher on the new page, pulled up by a longer right tail. `best_check()` compares the two differences and warns when they disagree by more than the uncertainty of both:

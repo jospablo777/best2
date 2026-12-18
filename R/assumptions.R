@@ -58,8 +58,10 @@ best_assumptions.default <- function(x, ...) {
 }
 
 assumption_row <- function(assumption, status, detail, source = "") {
-  tibble::tibble(assumption = assumption, status = status, detail = detail,
-                 source = source)
+  tibble::tibble(
+    assumption = assumption, status = status, detail = detail,
+    source = source
+  )
 }
 
 new_assumptions <- function(rows) {
@@ -79,7 +81,9 @@ print.best2_assumptions <- function(x, ...) {
   n_warn <- sum(x$status == "warning")
   n_confirm <- sum(x$status == "confirm")
   cat("\n", n_warn, " warning", if (n_warn == 1) "" else "s", ", ",
-      n_confirm, " to confirm.\n", sep = "")
+    n_confirm, " to confirm.\n",
+    sep = ""
+  )
   invisible(x)
 }
 
@@ -262,8 +266,10 @@ quantile_tail_ratio <- function(q) {
 
 assumption_symmetry <- function(fit) {
   if (is.null(fit$quantiles)) {
-    return(assumption_row("Each arm is symmetric around its center.",
-                          "confirm", "The fit holds no quantiles to check."))
+    return(assumption_row(
+      "Each arm is symmetric around its center.",
+      "confirm", "The fit holds no quantiles to check."
+    ))
   }
   skew <- vapply(fit$arms$name, function(a) {
     quantile_skewness(fit$quantiles[fit$quantiles$arm == a, ])
@@ -372,7 +378,9 @@ assumption_prior <- function(fit) {
   check <- suppressMessages(check_prior_sensitivity(fit))
   assumption_row(
     "The data, not the prior, decide the difference.",
-    if (check$status == "warning") "warning" else if (check$status == "ok") {
+    if (check$status == "warning") {
+      "warning"
+    } else if (check$status == "ok") {
       "ok"
     } else {
       "confirm"

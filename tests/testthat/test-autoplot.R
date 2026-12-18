@@ -183,8 +183,10 @@ test_that("the chart font follows the option and draws on PDF devices", {
   expect_true("Best2 Test Sans" %in% names(grDevices::pdfFonts()))
   file <- withr::local_tempfile(fileext = ".pdf")
   plot <- autoplot(local_snapshot_fit(), style = style)
-  expect_no_error(ggplot2::ggsave(file, plot, device = grDevices::pdf,
-                                  width = 6, height = 4))
+  expect_no_error(ggplot2::ggsave(file, plot,
+    device = grDevices::pdf,
+    width = 6, height = 4
+  ))
   expect_error(best_style(base_family = 1), class = "best2_error_bad_argument")
 })
 

@@ -80,25 +80,34 @@ draw_looks <- function(looks, style) {
   first <- format_probability(data$threshold[1])
   last <- format_probability(data$threshold[nrow(data)])
   ggplot2::ggplot(data, ggplot2::aes(.data$fraction, .data$shown)) +
-    ggplot2::geom_hline(yintercept = fixed, linetype = "22",
-                        color = style$muted) +
+    ggplot2::geom_hline(
+      yintercept = fixed, linetype = "22",
+      color = style$muted
+    ) +
     ggplot2::annotate(
-      "text", x = 0, y = fixed, label = paste0(
+      "text",
+      x = 0, y = fixed, label = paste0(
         "one look at the end: ", format_probability(fixed)
       ),
       hjust = 0, vjust = 1.5, size = 3.3, color = style$muted
     ) +
-    ggplot2::geom_step(direction = "vh", color = style$treatment,
-                       linewidth = 0.9, alpha = 0.5) +
-    ggplot2::geom_point(shape = 21, size = 3, fill = style$treatment,
-                        color = style$paper, stroke = 1) +
+    ggplot2::geom_step(
+      direction = "vh", color = style$treatment,
+      linewidth = 0.9, alpha = 0.5
+    ) +
+    ggplot2::geom_point(
+      shape = 21, size = 3, fill = style$treatment,
+      color = style$paper, stroke = 1
+    ) +
     rule_scale() +
     ggplot2::scale_x_continuous(
       limits = c(0, 1), labels = function(x) paste0(100 * x, "%")
     ) +
     ggplot2::labs(
-      title = paste0("Rules at ", nrow(data), " looks: ", first,
-                     " at the first, ", last, " at the last"),
+      title = paste0(
+        "Rules at ", nrow(data), " looks: ", first,
+        " at the first, ", last, " at the last"
+      ),
       subtitle = wrap_text(paste0(
         "Posterior probability a decision needs at each look (",
         looks_name(attr(looks, "type")), ", ", sided, "-sided, alpha ",
@@ -134,17 +143,22 @@ draw_timeline <- function(status, style) {
     stop_undecided = style$ink, retry = style$muted
   )
   ggplot2::ggplot(h, ggplot2::aes(.data$fraction, .data$median)) +
-    ggplot2::annotate("rect", xmin = -Inf, xmax = Inf, ymin = rope[1],
-                      ymax = rope[2], fill = style$rope, alpha = 0.18) +
+    ggplot2::annotate("rect",
+      xmin = -Inf, xmax = Inf, ymin = rope[1],
+      ymax = rope[2], fill = style$rope, alpha = 0.18
+    ) +
     ggplot2::geom_hline(yintercept = 0, color = style$ink, linewidth = 0.4) +
     ggplot2::geom_line(color = style$muted, linewidth = 0.5) +
     ggplot2::geom_linerange(
-      ggplot2::aes(ymin = .data$lower, ymax = .data$upper,
-                   color = .data$action),
+      ggplot2::aes(
+        ymin = .data$lower, ymax = .data$upper,
+        color = .data$action
+      ),
       linewidth = 1.4
     ) +
     ggplot2::geom_point(
-      ggplot2::aes(fill = .data$action), shape = 21, size = 3,
+      ggplot2::aes(fill = .data$action),
+      shape = 21, size = 3,
       color = style$paper, stroke = 1
     ) +
     ggplot2::scale_color_manual(values = colors, guide = "none") +

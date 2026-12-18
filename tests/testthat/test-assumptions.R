@@ -27,20 +27,26 @@ test_that("skewed arms are flagged", {
 })
 
 test_that("a plan flags a prior that is strong at the first look", {
-  plan <- best_plan(y, g, reference = "a", rope = 0.2, n = 400,
-                    looks = best_looks(4), sd = 1)
+  plan <- best_plan(y, g,
+    reference = "a", rope = 0.2, n = 400,
+    looks = best_looks(4), sd = 1
+  )
   a <- best_assumptions(plan)
   expect_equal(a$status[grepl("prior is weak", a$assumption)], "ok")
-  narrow <- best_plan(y, g, reference = "a", rope = 0.2, n = 40,
-                      looks = best_looks(4), sd = 1,
-                      priors = best_priors(effect = prior_normal(0, 0.2)))
+  narrow <- best_plan(y, g,
+    reference = "a", rope = 0.2, n = 40,
+    looks = best_looks(4), sd = 1,
+    priors = best_priors(effect = prior_normal(0, 0.2))
+  )
   a <- best_assumptions(narrow)
   expect_equal(a$status[grepl("prior is weak", a$assumption)], "warning")
 })
 
 test_that("plans with few rows between looks are flagged", {
-  plan <- best_plan(y, g, reference = "a", rope = 0.2, n = 12,
-                    looks = best_looks(4), sd = 1)
+  plan <- best_plan(y, g,
+    reference = "a", rope = 0.2, n = 12,
+    looks = best_looks(4), sd = 1
+  )
   a <- best_assumptions(plan)
   expect_equal(a$status[grepl("close to normal", a$assumption)], "warning")
   expect_error(best_assumptions(1), class = "best2_error_bad_argument")
@@ -53,5 +59,6 @@ test_that("the information fraction follows the harmonic mean of the arms", {
   expect_equal(information_fraction(c(a = 25, b = 75), plan), 0.375)
   expect_equal(information_fraction(c(a = 200, b = 200), plan), 1)
   expect_error(information_fraction(c(b = 10), plan),
-               class = "best2_error_group_levels")
+    class = "best2_error_group_levels"
+  )
 })

@@ -98,8 +98,10 @@ best_power <- function(n = NULL,
   simulate <- simulator(fit, difference, sd, nu, seed)
   one <- function(i) {
     data <- simulate(i, n)
-    run_simulated(data, i, plan, rope, better, threshold, priors, sampler,
-                  seed)
+    run_simulated(
+      data, i, plan, rope, better, threshold, priors, sampler,
+      seed
+    )
   }
   inform_power_time(n_sims, plan)
   results <- if (requireNamespace("future.apply", quietly = TRUE)) {
@@ -151,9 +153,10 @@ run_simulated <- function(data, i, plan, rope, better, threshold, priors,
   quiet <- function(expr) suppressMessages(suppressWarnings(expr))
   if (is.null(plan)) {
     fit <- quiet(best_fit(data, !!rlang::sym("y"), !!rlang::sym("g"),
-                          reference = "reference", rope = rope,
-                          better = better, priors = priors,
-                          sampler = sampler, seed = seed + i))
+      reference = "reference", rope = rope,
+      better = better, priors = priors,
+      sampler = sampler, seed = seed + i
+    ))
     decision <- quiet(best_decide(fit, threshold = threshold))$decision
     return(list(decision = decision, rows = plan_rows(data)))
   }
@@ -239,8 +242,10 @@ summarise_power <- function(decisions, results, plan, n) {
   }
   if (!is.null(plan)) {
     rows <- vapply(results, `[[`, numeric(1), "rows")
-    attr(out, "rows") <- c(expected = mean(rows), largest = max(rows),
-                           planned = n)
+    attr(out, "rows") <- c(
+      expected = mean(rows), largest = max(rows),
+      planned = n
+    )
   }
   attr(out, "n_sims") <- total
   class(out) <- c("best2_power", class(out))
@@ -267,22 +272,28 @@ beta_hdi <- function(a, b, mass = 0.95) {
 #' @export
 print.best2_power <- function(x, ...) {
   cat("Chance of each decision, from ", attr(x, "n_sims", exact = TRUE),
-      " simulated experiments\n\n", sep = "")
+    " simulated experiments\n\n",
+    sep = ""
+  )
   shown <- data.frame(
     decision = x$decision,
     probability = format_percent(x$probability),
-    `95% interval` = paste0(format_percent(x$lower), " to ",
-                            format_percent(x$upper)),
+    `95% interval` = paste0(
+      format_percent(x$lower), " to ",
+      format_percent(x$upper)
+    ),
     check.names = FALSE
   )
   print(shown, row.names = FALSE)
   rows <- attr(x, "rows", exact = TRUE)
   if (!is.null(rows)) {
-    cat("\nRows per arm: ", format(round(rows[["expected"]]),
-                                   big.mark = ","),
-        " expected, ", format(rows[["largest"]], big.mark = ","),
-        " at most, of ", format(rows[["planned"]], big.mark = ","),
-        " planned.\n", sep = "")
+    expected <- format(round(rows[["expected"]]), big.mark = ",")
+    largest <- format(rows[["largest"]], big.mark = ",")
+    planned <- format(rows[["planned"]], big.mark = ",")
+    cat("\nRows per arm: ", expected, " expected, ", largest, " at most, of ",
+      planned, " planned.\n",
+      sep = ""
+    )
   }
   invisible(x)
 }

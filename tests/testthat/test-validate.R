@@ -207,7 +207,9 @@ test_that("ties are counted only when both arms can reach the threshold", {
   few <- c(rep(1:3, 40))
   profiles <- arm_profiles(c(few, few), rep(1:2, each = 120), arms)
   expect_message(check_ties(profiles), class = "best2_message_ties")
-  smooth <- arm_profiles(c(few, seq(0.5, 99, length.out = 120)),
-                         rep(1:2, each = 120), arms)
+  smooth <- arm_profiles(
+    c(few, seq(0.5, 99, length.out = 120)),
+    rep(1:2, each = 120), arms
+  )
   expect_silent(check_ties(smooth))
 })

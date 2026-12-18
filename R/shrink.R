@@ -100,8 +100,10 @@ best_shrink <- function(data,
   stanfit <- withCallingHandlers(
     rstan::sampling(
       stanmodels$shrink,
-      data = list(J = length(x), estimate = x / unit, se = se / unit,
-                  gaussian = as.integer(effects == "normal")),
+      data = list(
+        J = length(x), estimate = x / unit, se = se / unit,
+        gaussian = as.integer(effects == "normal")
+      ),
       chains = sampler$chains, iter = sampler$iter, warmup = sampler$warmup,
       cores = resolve_cores(sampler, length(x)), seed = seed,
       control = list(adapt_delta = sampler$adapt_delta),
@@ -112,7 +114,8 @@ best_shrink <- function(data,
   )
   raw <- posterior::as_draws_df(as.array(stanfit))
   effect <- as.matrix(posterior::subset_draws(
-    posterior::as_draws_matrix(raw), variable = "effect"
+    posterior::as_draws_matrix(raw),
+    variable = "effect"
   )) * unit
   hyper <- tibble::tibble(
     location = raw$location * unit,
@@ -152,9 +155,11 @@ best_shrink <- function(data,
     upper = vapply(hyper, stats::quantile, numeric(1), 0.975)
   )
   structure(
-    list(experiments = experiments, distribution = distribution,
-         hyper = hyper, cost = cost, effects = effects,
-         converged = converged, seed = seed),
+    list(
+      experiments = experiments, distribution = distribution,
+      hyper = hyper, cost = cost, effects = effects,
+      converged = converged, seed = seed
+    ),
     class = "best2_shrink"
   )
 }
@@ -164,24 +169,33 @@ print.best2_shrink <- function(x, ...) {
   e <- x$experiments
   d <- x$distribution
   cat(nrow(e), " experiments, ", x$effects,
-      " distribution of true effects\n", sep = "")
+    " distribution of true effects\n",
+    sep = ""
+  )
   digits <- function(v) signif(v, 3)
   cat("  typical effect ", digits(d$median[1]), ", scale ",
-      digits(d$median[2]),
-      if (x$effects == "t") paste0(", nu ", digits(d$median[3])) else "",
-      "\n", sep = "")
-  pulled <- stats::median(abs(e$mean - e$estimate) /
-                            pmax(abs(e$estimate - d$median[1]), 1e-12))
+    digits(d$median[2]),
+    if (x$effects == "t") paste0(", nu ", digits(d$median[3])) else "",
+    "\n",
+    sep = ""
+  )
+  moved <- abs(e$mean - e$estimate)
+  distance <- pmax(abs(e$estimate - d$median[1]), 1e-12)
+  pulled <- stats::median(moved / distance)
   cat("  estimates moved a median ", format_percent(min(pulled, 1)),
-      " of the way to the typical effect\n", sep = "")
+    " of the way to the typical effect\n",
+    sep = ""
+  )
   launch <- e$label[e$launch]
   cat("  launch rule (shrunken estimate above ", format_limit(x$cost), "): ",
-      length(launch), " of ", nrow(e),
-      if (length(launch) > 0 && length(launch) <= 10) {
-        paste0(" (", paste(launch, collapse = ", "), ")")
-      } else {
-        ""
-      }, "\n\n", sep = "")
+    length(launch), " of ", nrow(e),
+    if (length(launch) > 0 && length(launch) <= 10) {
+      paste0(" (", paste(launch, collapse = ", "), ")")
+    } else {
+      ""
+    }, "\n\n",
+    sep = ""
+  )
   print(e, ...)
   invisible(x)
 }
@@ -192,7 +206,8 @@ effect_quantile <- function(shrink, p) {
   h <- shrink$hyper
   new <- withr::with_seed(shrink$seed, {
     t <- ifelse(is.infinite(h$nu), stats::rnorm(nrow(h)),
-                stats::rt(nrow(h), pmax(h$nu, 1)))
+      stats::rt(nrow(h), pmax(h$nu, 1))
+    )
     h$location + h$scale * t
   })
   stats::quantile(abs(new), p, names = FALSE)
@@ -208,12 +223,16 @@ shrink_mean <- function(x, se, location, scale, nu) {
         stats::dnorm((y - xi) / se)
     }
     span <- 40 * max(scale, se)
-    cuts <- c(min(location, xi) - span, sort(c(location, xi)),
-              max(location, xi) + span)
+    cuts <- c(
+      min(location, xi) - span, sort(c(location, xi)),
+      max(location, xi) + span
+    )
     piecewise <- function(f) {
       sum(vapply(seq_len(length(cuts) - 1), function(i) {
-        stats::integrate(f, cuts[i], cuts[i + 1], subdivisions = 1000L,
-                         rel.tol = 1e-10)$value
+        stats::integrate(f, cuts[i], cuts[i + 1],
+          subdivisions = 1000L,
+          rel.tol = 1e-10
+        )$value
       }, numeric(1)))
     }
     numerator <- piecewise(function(y) y * g(y))

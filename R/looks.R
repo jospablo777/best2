@@ -51,8 +51,10 @@
 #' best_looks(timing = c(0.25, 0.5, 1), type = "pocock", sided = "one")
 best_looks <- function(n_looks = 5,
                        timing = NULL,
-                       type = c("obrien-fleming", "pocock", "linear",
-                                "constant"),
+                       type = c(
+                         "obrien-fleming", "pocock", "linear",
+                         "constant"
+                       ),
                        alpha = 0.05,
                        sided = c("two", "one")) {
   type <- rlang::arg_match(type)
@@ -88,8 +90,10 @@ best_looks <- function(n_looks = 5,
     alpha_spent = cumsum(crossing),
     alpha_look = crossing
   )
-  structure(out, type = type, alpha = alpha, sided = sided,
-            class = c("best2_looks", class(out)))
+  structure(out,
+    type = type, alpha = alpha, sided = sided,
+    class = c("best2_looks", class(out))
+  )
 }
 
 #' @export
@@ -99,7 +103,8 @@ print.best2_looks <- function(x, ...) {
   name <- looks_name(type)
   cat(
     nrow(x), " looks, ", name, ", ", sided, "-sided, alpha ",
-    format(attr(x, "alpha")), "\n\n", sep = ""
+    format(attr(x, "alpha")), "\n\n",
+    sep = ""
   )
   shown <- data.frame(
     look = x$look,
@@ -256,7 +261,9 @@ spending_boundaries <- function(t, increments, sided) {
       Inf
     } else {
       stats::uniroot(function(c) crossing(c) - target,
-                     c(0, 40), tol = 1e-10)$root
+        c(0, 40),
+        tol = 1e-10
+      )$root
     }
     g_new <- continuation(z[i], sided)
     f <- if (i == 1) {

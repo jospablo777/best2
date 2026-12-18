@@ -116,7 +116,8 @@ The studies live in `validation/` in the source repository. Summaries ship with 
 ```{r}
 validation <- function(name) {
   utils::read.csv(system.file("validation", paste0(name, ".csv"),
-                              package = "best2"))
+    package = "best2"
+  ))
 }
 ```
 
@@ -124,8 +125,10 @@ validation <- function(name) {
 
 ```{r}
 compression <- validation("compression")
-compression[, c("shape", "nu", "ratio", "n", "points", "worst_relative",
-                "failed", "comparisons", "time_compressed", "time_full")]
+compression[, c(
+  "shape", "nu", "ratio", "n", "points", "worst_relative",
+  "failed", "comparisons", "time_compressed", "time_full"
+)]
 ```
 
 **Simulation-based calibration** (Talts et al., 2018). In each of 500 simulations, parameters are drawn from the prior, two arms of 50 rows are simulated from them, and the rank of each true value among 99 thinned draws is recorded. Ranks are uniform when the model code and the sampler recover the posterior. With 50 rows every row is a point, so this study checks the model and the compression study checks the approximation. The table gives the chi-square test of uniformity over 10 bins for each quantity.

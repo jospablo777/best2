@@ -11,35 +11,44 @@ test_that("ROPE candidates explain their origin and size", {
 })
 
 test_that("a plan stores its rules, scale and hash", {
-  plan <- best_plan(y, g, reference = "a", rope = 0.2, n = 400,
-                    looks = best_looks(3), sd = 1)
+  plan <- best_plan(y, g,
+    reference = "a", rope = 0.2, n = 400,
+    looks = best_looks(3), sd = 1
+  )
   expect_s3_class(plan, "best2_plan")
   expect_equal(plan$rule$fraction, c(1, 2, 3) / 3)
   expect_equal(plan$outcome, "y")
   expect_true(nzchar(plan$hash))
-  same <- best_plan(y, g, reference = "a", rope = 0.2, n = 400,
-                    looks = best_looks(3), sd = 1)
+  same <- best_plan(y, g,
+    reference = "a", rope = 0.2, n = 400,
+    looks = best_looks(3), sd = 1
+  )
   expect_equal(plan$hash, same$hash)
   expect_error(best_plan(y, g, reference = "a", rope = NULL, n = 400),
-               class = "best2_error_bad_argument")
+    class = "best2_error_bad_argument"
+  )
 })
 
 test_that("operating characteristics match the boundaries", {
   # At a difference on the ROPE limit the chance to ship is the alpha
   # spent on that side; 20,000 paths give a Monte Carlo SE of about 0.001.
-  plan <- best_plan(y, g, reference = "a", rope = 0.2, n = 400,
-                    looks = best_looks(4), sd = 1)
+  plan <- best_plan(y, g,
+    reference = "a", rope = 0.2, n = 400,
+    looks = best_looks(4), sd = 1
+  )
   o <- plan$operating
   expect_equal(o$ship[o$difference == 0.2], 0.025, tolerance = 0.005 / 0.025)
   expect_equal(o$harm[o$difference == -0.2], 0.025, tolerance = 0.005 / 0.025)
   expect_lt(o$ship[o$difference == 0], 0.001)
-  expect_true(all(abs(o$ship + o$harm + o$equivalent + o$undecided - 1) <
-                    1e-12))
+  total <- o$ship + o$harm + o$equivalent + o$undecided
+  expect_equal(total, rep(1, nrow(o)))
 })
 
 test_that("the plan follows better = lower", {
-  plan <- best_plan(y, g, reference = "a", rope = 0.2, n = 400,
-                    better = "lower", sd = 1)
+  plan <- best_plan(y, g,
+    reference = "a", rope = 0.2, n = 400,
+    better = "lower", sd = 1
+  )
   o <- plan$operating
   expect_gt(o$ship[o$difference == -0.4], 0.5)
   expect_lt(o$ship[o$difference == 0.4], 0.001)

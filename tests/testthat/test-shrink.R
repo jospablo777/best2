@@ -11,10 +11,14 @@ test_that("best_shrink() pulls noisy estimates toward the typical effect", {
   skip_on_cran()
   withr::local_seed(1)
   true <- 0.2 * stats::rt(40, 2)
-  past <- data.frame(id = 1:40, lift = true + stats::rnorm(40, 0, 0.3),
-                     se = 0.3)
-  shrunk <- suppressWarnings(best_shrink(past, lift, se, label = id,
-                                         cost = 0.1))
+  past <- data.frame(
+    id = 1:40, lift = true + stats::rnorm(40, 0, 0.3),
+    se = 0.3
+  )
+  shrunk <- suppressWarnings(best_shrink(past, lift, se,
+    label = id,
+    cost = 0.1
+  ))
   e <- shrunk$experiments
   expect_s3_class(shrunk, "best2_shrink")
   expect_lt(sqrt(mean((e$mean - true)^2)), sqrt(mean((e$estimate - true)^2)))
@@ -22,5 +26,6 @@ test_that("best_shrink() pulls noisy estimates toward the typical effect", {
   expect_s3_class(autoplot(shrunk), "ggplot")
   expect_s3_class(autoplot(shrunk, type = "shrinkage"), "ggplot")
   expect_error(best_shrink(past[1:3, ], lift, se),
-               class = "best2_error_too_few_rows")
+    class = "best2_error_too_few_rows"
+  )
 })
