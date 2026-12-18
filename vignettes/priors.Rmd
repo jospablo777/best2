@@ -19,7 +19,7 @@ knitr::opts_chunk$set(
 
 A Bayesian analysis combines the data with a prior: a statement of which results were plausible before the data arrived. If you have not used priors before, this vignette tells you what best2 assumes, when to keep it, when to change it, and how to check that the choice didn't decide the result.
 
-The short answer: keep the default. It lets the data decide, and the package's checks tell you when that is not the case.
+My short answer: keep the default. It lets the data decide, and the package's checks tell you when that is not the case. In my own work I change it in two situations only: when I have many past experiments on the same metric, and when a small study needs a stated range of plausible effects to keep its estimates sane.
 
 ```{r}
 library(best2)
