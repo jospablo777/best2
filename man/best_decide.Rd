@@ -9,7 +9,8 @@ best_decide(
   rope = fit$rope,
   rule = c("rope", "hdi_rope"),
   threshold = defaults$decision_threshold,
-  mass = 0.95
+  mass = 0.95,
+  cost_ratio = NULL
 )
 }
 \arguments{
@@ -26,6 +27,10 @@ before looking at the results.}
 
 \item{mass}{Probability of the highest density interval with
 \code{rule = "hdi_rope"}.}
+
+\item{cost_ratio}{Optional. How many times worse a wrong decision is than
+no decision, a number of at least 1. It sets \code{threshold} to
+\code{cost_ratio / (1 + cost_ratio)}; give one or the other.}
 }
 \value{
 A tibble of class \code{best2_decision} with one row per contrast: the
@@ -54,6 +59,12 @@ density interval with probability \code{mass} lies entirely in one zone. Its
 answer can change with the scale on which the interval is computed.
 }
 
+\code{cost_ratio} states the stakes directly: how many times worse a wrong
+decision is than no decision. A decision then needs a posterior
+probability of \code{cost_ratio / (1 + cost_ratio)}, the Bayes rule for two
+actions with those costs (Koenker & Gu, 2026, sec. 7.1, p. 119). The
+default threshold of 0.95 is \code{cost_ratio = 19}.
+
 Neither rule controls the false positive rate when the data are checked
 repeatedly; use a plan from \code{best_looks()} for that. The probabilities are
 summaries of the posterior under a stated rule, not evidence that an effect
@@ -64,6 +75,8 @@ is exactly zero (Rouder et al., 2018).
 fit <- best_fit(smart_drug, iq, group, rope = 2, seed = 1)
 best_decide(fit)
 best_decide(fit, rope = 0.5)
+# A wrong launch costs 4 times as much as waiting: threshold 0.8.
+best_decide(fit, cost_ratio = 4)
 }
 }
 \references{
@@ -75,6 +88,9 @@ Schwaferts, P., & Augustin, T. (2020). \emph{Bayesian decisions using regions of
 practical equivalence (ROPE): Foundations} (Technical Report No. 235).
 Department of Statistics, LMU Munich.
 
+Koenker, R., & Gu, J. (2026). \emph{Empirical Bayes: Some tools, rules and
+duals}. Cambridge University Press.
+
 Rouder, J. N., Haaf, J. M., & Vandekerckhove, J. (2018). Bayesian inference
 for psychology, part IV: Parameter estimation and Bayes factors.
 \emph{Psychonomic Bulletin & Review, 25}(1), 102-113.
@@ -82,6 +98,7 @@ for psychology, part IV: Parameter estimation and Bayes factors.
 }
 \seealso{
 Other effects and decisions:
-\code{\link[=best_effects]{best_effects()}}
+\code{\link[=best_effects]{best_effects()}},
+\code{\link[=best_estimate]{best_estimate()}}
 }
 \concept{effects and decisions}

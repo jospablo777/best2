@@ -17,6 +17,12 @@
 #'   density interval with probability `mass` lies entirely in one zone. Its
 #'   answer can change with the scale on which the interval is computed.
 #'
+#' `cost_ratio` states the stakes directly: how many times worse a wrong
+#' decision is than no decision. A decision then needs a posterior
+#' probability of `cost_ratio / (1 + cost_ratio)`, the Bayes rule for two
+#' actions with those costs (Koenker & Gu, 2026, sec. 7.1, p. 119). The
+#' default threshold of 0.95 is `cost_ratio = 19`.
+#'
 #' Neither rule controls the false positive rate when the data are checked
 #' repeatedly; use a plan from `best_looks()` for that. The probabilities are
 #' summaries of the posterior under a stated rule, not evidence that an effect
@@ -29,6 +35,9 @@
 #' @param rule `"rope"` or `"hdi_rope"`, described above.
 #' @param threshold Probability a zone must exceed for a decision with
 #'   `rule = "rope"`.
+#' @param cost_ratio Optional. How many times worse a wrong decision is than
+#'   no decision, a number of at least 1. It sets `threshold` to
+#'   `cost_ratio / (1 + cost_ratio)`; give one or the other.
 #' @param mass Probability of the highest density interval with
 #'   `rule = "hdi_rope"`.
 #' @returns A tibble of class `best2_decision` with one row per contrast: the
@@ -45,6 +54,9 @@
 #' practical equivalence (ROPE): Foundations* (Technical Report No. 235).
 #' Department of Statistics, LMU Munich.
 #'
+#' Koenker, R., & Gu, J. (2026). *Empirical Bayes: Some tools, rules and
+#' duals*. Cambridge University Press.
+#'
 #' Rouder, J. N., Haaf, J. M., & Vandekerckhove, J. (2018). Bayesian inference
 #' for psychology, part IV: Parameter estimation and Bayes factors.
 #' *Psychonomic Bulletin & Review, 25*(1), 102-113.
@@ -56,11 +68,33 @@
 #' fit <- best_fit(smart_drug, iq, group, rope = 2, seed = 1)
 #' best_decide(fit)
 #' best_decide(fit, rope = 0.5)
+#' # A wrong launch costs 4 times as much as waiting: threshold 0.8.
+#' best_decide(fit, cost_ratio = 4)
 #' }
 best_decide <- function(fit, rope = fit$rope, rule = c("rope", "hdi_rope"),
                         threshold = defaults$decision_threshold,
-                        mass = 0.95) {
+                        mass = 0.95, cost_ratio = NULL) {
   check_fit(fit)
+  if (!is.null(cost_ratio)) {
+    if (!missing(threshold)) {
+      best2_abort(
+        "Give {.arg threshold} or {.arg cost_ratio}, not both.",
+        class = "best2_error_bad_argument"
+      )
+    }
+    check_number(cost_ratio, "cost_ratio", min = 0)
+    if (cost_ratio < 1) {
+      best2_abort(
+        c(
+          "{.arg cost_ratio} must be at least 1.",
+          "i" = "Below 1, a wrong decision would cost less than waiting, and
+                 two zones could both pass the threshold."
+        ),
+        class = "best2_error_bad_argument"
+      )
+    }
+    threshold <- cost_ratio / (1 + cost_ratio)
+  }
   rule <- rlang::arg_match(rule)
   rope <- check_rope(rope)
   if (is.null(rope)) {

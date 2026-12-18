@@ -92,3 +92,23 @@ test_that("the statement states the decision in words", {
   )
   expect_output(print(decision), "b is higher than a")
 })
+
+test_that("cost_ratio sets the threshold to k / (1 + k)", {
+  # Koenker & Gu (2026, sec. 7.1): act when the posterior probability is at
+  # least k / (1 + k).
+  fit <- local_example_fit()
+  expect_equal(
+    best_decide(fit, rope = 1, cost_ratio = 19),
+    best_decide(fit, rope = 1, threshold = 0.95)
+  )
+  expect_equal(
+    attr(best_decide(fit, rope = 1, cost_ratio = 4), "threshold"),
+    0.8
+  )
+  expect_error(best_decide(fit, rope = 1, cost_ratio = 0.5),
+    class = "best2_error_bad_argument"
+  )
+  expect_error(best_decide(fit, rope = 1, threshold = 0.9, cost_ratio = 4),
+    class = "best2_error_bad_argument"
+  )
+})

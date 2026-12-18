@@ -55,6 +55,13 @@
 
 ## Reading a fit
 
+* `best_estimate(fit, overstate = )` gives one number to plan with when
+  overstating the benefit costs more than understating it: the posterior
+  quantile at 1 / (1 + overstate) on the side of the benefit (Koenker & Gu,
+  2026, sec. 2.1.1).
+* `best_decide(cost_ratio = )` states how many times worse a wrong decision
+  is than no decision, and sets the threshold to k / (1 + k) (Koenker & Gu,
+  2026, sec. 7.1); `cost_ratio = 19` is the default threshold of 0.95.
 * `print()` shows the estimate, its interval and the probabilities inside and
   outside the ROPE. Printed digits follow the interval and the Monte Carlo
   error.
