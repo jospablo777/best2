@@ -7,7 +7,8 @@ local_example_fit <- function() {
       best_fit(
         smart_drug, iq, group,
         rope = 2,
-        sampler = best_sampler(chains = 2, iter = 1000, warmup = 500),
+        # 2,000 draws keep bulk and tail ESS above 400 on every platform.
+        sampler = best_sampler(chains = 2, iter = 2000, warmup = 1000),
         seed = 1
       ),
       classes = "best2_warning_convergence"
@@ -63,6 +64,16 @@ compute_z_scores <- function(draws, expected) {
     mean = (mean(draws) - expected$mean) / mean_se,
     q025 = quantile_z(0.025, expected$q025, expected$q025_se),
     q975 = quantile_z(0.975, expected$q975, expected$q975_se)
+  )
+}
+
+# Gaps between the fit and the BEST fixture for the mean and the 2.5% and
+# 97.5% quantiles.
+compute_gaps <- function(draws, expected) {
+  c(
+    mean = mean(draws) - expected$mean,
+    q025 = stats::quantile(draws, 0.025, names = FALSE) - expected$q025,
+    q975 = stats::quantile(draws, 0.975, names = FALSE) - expected$q975
   )
 }
 

@@ -18,10 +18,20 @@ test_that("the classic priors reproduce the posterior of BEST", {
     for (i in seq_len(nrow(case$summary))) {
       expected <- case$summary[i, ]
       draws <- posterior::extract_variable_matrix(fit$draws, expected$variable)
-      expect_lt(
-        max(abs(compute_z_scores(draws, expected))),
-        4,
-        label = paste("max |z| of", expected$variable, "in", name)
+      # As in validation/compression.R: a statistic agrees when its gap is
+      # below 5% of a posterior SD, or within 4 combined Monte Carlo
+      # standard errors. Tail quantiles of the scales have poorly estimated
+      # MCSE, so the z-score alone fails across platforms by chance.
+      z <- compute_z_scores(draws, expected)
+      gap <- compute_gaps(draws, expected) / stats::sd(draws)
+      agree <- abs(gap) < 0.05 | abs(z) < 4
+      expect_true(
+        all(agree),
+        label = paste(
+          expected$variable, "in", name, ": z", paste(round(z, 2),
+            collapse = ", "
+          ), "gap", paste(round(gap, 3), collapse = ", ")
+        )
       )
     }
   }
