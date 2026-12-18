@@ -11,7 +11,8 @@ best_check_data(
   unit = NULL,
   segments = NULL,
   time = NULL,
-  covariates = NULL
+  covariates = NULL,
+  trigger = NULL
 )
 }
 \arguments{
@@ -32,6 +33,9 @@ test is repeated by day (dates and times) or by value.}
 
 \item{covariates}{Optional numeric columns measured before assignment,
 as a tidy selection.}
+
+\item{trigger}{Optional logical column: whether each unit was triggered,
+that is, reached the part of the product that changed.}
 }
 \value{
 A tibble of class \code{best2_data_check} with \code{check}, \code{status}
@@ -56,6 +60,12 @@ first day only points to caching or a late start (Fabijan et al.,
 \item \strong{Units.} With \code{unit}, units found in more than one arm (the
 assignment changed for them) and units with more than one row in an
 arm (the model expects one row per unit; aggregate first).
+\item \strong{Trigger.} With \code{trigger}, a logical column marking the units that
+reached the changed part of the product (in the reference arm, those
+that would have), the share triggered must be the same in every arm,
+and the sample ratio is tested again among the triggered units. A
+mismatch only among them points to the trigger condition or its
+logging (Fabijan et al., 2019, sec. 6, rule 1).
 \item \strong{Balance.} With \code{covariates}, measured before assignment, the
 standardized difference of each between the arms and Welch's test,
 adjusted by Benjamini-Hochberg. Random assignment makes small
@@ -105,6 +115,7 @@ Knowledge Discovery & Data Mining} (pp. 2156-2164).
 \seealso{
 Other checks:
 \code{\link[=best_aa]{best_aa()}},
+\code{\link[=best_aggregate]{best_aggregate()}},
 \code{\link[=best_assumptions]{best_assumptions()}},
 \code{\link[=best_check]{best_check()}},
 \code{\link[=best_check_stability]{best_check_stability()}},

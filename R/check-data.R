@@ -14,6 +14,12 @@
 #' * **Units.** With `unit`, units found in more than one arm (the
 #'   assignment changed for them) and units with more than one row in an
 #'   arm (the model expects one row per unit; aggregate first).
+#' * **Trigger.** With `trigger`, a logical column marking the units that
+#'   reached the changed part of the product (in the reference arm, those
+#'   that would have), the share triggered must be the same in every arm,
+#'   and the sample ratio is tested again among the triggered units. A
+#'   mismatch only among them points to the trigger condition or its
+#'   logging (Fabijan et al., 2019, sec. 6, rule 1).
 #' * **Balance.** With `covariates`, measured before assignment, the
 #'   standardized difference of each between the arms and Welch's test,
 #'   adjusted by Benjamini-Hochberg. Random assignment makes small
@@ -44,6 +50,8 @@
 #'   test is repeated by day (dates and times) or by value.
 #' @param covariates Optional numeric columns measured before assignment,
 #'   as a tidy selection.
+#' @param trigger Optional logical column: whether each unit was triggered,
+#'   that is, reached the part of the product that changed.
 #' @returns A tibble of class `best2_data_check` with `check`, `status`
 #'   (`"ok"` or `"warning"`), `detail` and `value`. The attribute `counts`
 #'   holds the observed and expected counts of each arm, and `segments` the
@@ -78,11 +86,15 @@ best_check_data <- function(data,
                             unit = NULL,
                             segments = NULL,
                             time = NULL,
-                            covariates = NULL) {
+                            covariates = NULL,
+                            trigger = NULL) {
   check_data_frame(data)
   group <- one_column(data, rlang::enquo(group), "group")
   unit <- one_column(data, rlang::enquo(unit), "unit", optional = TRUE)
   time <- one_column(data, rlang::enquo(time), "time", optional = TRUE)
+  trigger <- one_column(data, rlang::enquo(trigger), "trigger",
+    optional = TRUE
+  )
   segments <- names(tidyselect::eval_select(rlang::enquo(segments), data))
   covariates <- names(tidyselect::eval_select(rlang::enquo(covariates), data))
   g <- data[[group]]
@@ -124,6 +136,9 @@ best_check_data <- function(data,
     )
     segment_table <- srm_segments(g, arms, shares, split_by)
     rows <- c(rows, list(segment_row(segment_table, srm$p)))
+  }
+  if (!is.null(trigger)) {
+    rows <- c(rows, trigger_rows(data[[trigger]], g, arms, shares, trigger))
   }
   if (!is.null(unit)) {
     rows <- c(rows, unit_rows(data[[unit]], g, unit))
@@ -257,6 +272,60 @@ segment_row <- function(table, overall_p) {
     if (nrow(flagged) > 0) "warning" else "ok",
     detail, min(table$p_adjusted)
   )
+}
+
+trigger_rows <- function(triggered, g, arms, shares, name,
+                         call = rlang::caller_env()) {
+  if (!is.logical(triggered) || anyNA(triggered)) {
+    best2_abort(
+      "{.var {name}} must be a logical column without missing values.",
+      class = "best2_error_bad_argument",
+      call = call
+    )
+  }
+  table <- table(factor(g, levels = arms), triggered)
+  hits <- if ("TRUE" %in% colnames(table)) table[, "TRUE"] else 0 * table[, 1]
+  totals <- rowSums(table)
+  rates <- hits / totals
+  p_rate <- if (sum(hits) > 0 && sum(hits) < sum(totals)) {
+    suppressWarnings(stats::prop.test(hits, totals)$p.value)
+  } else {
+    1
+  }
+  differ <- p_rate < defaults$srm_p
+  rate_row <- data_check_row(
+    "trigger_rate", if (differ) "warning" else "ok",
+    paste0(
+      "Triggered: ", paste0(arms, " ", format_percent(rates), collapse = ", "),
+      " (", format_p(p_rate, "p"), ").",
+      if (differ) {
+        paste(
+          " The treatment changed who reaches the trigger, so the triggered",
+          "units of the arms are not comparable."
+        )
+      } else {
+        ""
+      }
+    ),
+    p_rate
+  )
+  inside <- data_check_row(
+    "sample_ratio_triggered", "ok",
+    "Sample ratio among triggered units: none triggered."
+  )
+  if (sum(hits) > 0) {
+    p_srm <- srm_test(as.numeric(hits), shares)
+    bad <- p_srm < defaults$srm_p
+    inside <- data_check_row(
+      "sample_ratio_triggered", if (bad) "warning" else "ok",
+      paste0(
+        "Sample ratio among triggered units: ", format_p(p_srm, "p"), ".",
+        if (bad) " Look at the trigger condition and its logging." else ""
+      ),
+      p_srm
+    )
+  }
+  list(rate_row, inside)
 }
 
 unit_rows <- function(units, g, unit_name) {

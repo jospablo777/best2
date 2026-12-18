@@ -103,3 +103,23 @@ test_that("best_check_data() rejects data it can't check", {
     class = "best2_error_bad_argument"
   )
 })
+
+test_that("a trigger that the treatment changes is flagged", {
+  withr::local_seed(13)
+  n <- 20000
+  arm <- rep(c("a", "b"), each = n / 2)
+  fair <- stats::runif(n) < 0.3
+  checks <- best_check_data(data.frame(arm, fair), arm, trigger = fair)
+  expect_true(all(checks$status == "ok"))
+  # The treatment makes more units reach the trigger.
+  skewed <- stats::runif(n) < ifelse(arm == "b", 0.35, 0.3)
+  checks <- best_check_data(data.frame(arm, skewed), arm, trigger = skewed)
+  expect_equal(checks$status[checks$check == "trigger_rate"], "warning")
+  expect_equal(
+    checks$status[checks$check == "sample_ratio_triggered"], "warning"
+  )
+  expect_error(
+    best_check_data(data.frame(arm, x = 1), arm, trigger = x),
+    class = "best2_error_bad_argument"
+  )
+})
