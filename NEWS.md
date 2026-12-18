@@ -77,6 +77,16 @@
 
 ## Checks and reporting
 
+* `best_frequentist()` lays classical results next to the posterior: Welch's
+  and Yuen's tests, two one-sided tests against the ROPE, two proportions
+  for conversions, Lin's regression with covariates and the one-sample
+  versions. Read them as a second view of the same data, and as a fallback
+  when the Bayesian fit can't be trusted. Each test matches its reference
+  implementation (t.test(), prop.test(), WRS2::yuen()).
+* `best_check()` adds a frequentist agreement check: a gap of more than 1
+  standard error, or an interval width ratio outside 0.67 to 1.5, points to
+  a prior that dominates, a model that misses the data or a sampler problem.
+  The limits lie beyond the 99th percentiles of the package's simulations.
 * `best_check()` runs the convergence, centers-and-means, sample ratio,
   predictive statistics, prior sensitivity, influence (Pareto k), empirical
   superiority and covariate balance checks, each with a status and a

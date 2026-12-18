@@ -19,6 +19,18 @@
 #'   it misses (Gabry et al., 2019).
 #' * **Prior sensitivity.** Power-scaling of the prior and likelihood, with
 #'   `priorsense` (Kallioinen et al., 2024).
+#' * **Frequentist agreement.** The posterior median and HDI of each
+#'   difference against the matching classical estimate and confidence
+#'   interval from [best_frequentist()]: Yuen's trimmed means for the t
+#'   model, Lin's regression with covariates, Welch's means for the lognormal
+#'   and hurdle families and two proportions for conversions. With weak
+#'   priors and a model that fits, the two stay within 1 standard error of
+#'   the classical estimate and the interval widths within a factor of 1.5;
+#'   in the package's simulations (validation/frequentist-agreement.R) 99% of
+#'   fits stayed within 0.9 standard errors and widths 0.72 to 1.41 times the
+#'   classical ones. A larger gap points to a prior that dominates, a model
+#'   that misses the data, or a sampler problem. Needs `data`, except for
+#'   conversions.
 #' * With `data`: **influence** of single rows by Pareto-smoothed
 #'   leave-one-out (`loo`, up to 5,000 rows per arm), the **empirical
 #'   superiority** with ties counted half (Vargha & Delaney, 2000), and the
@@ -70,7 +82,8 @@ best_check <- function(fit, data = NULL) {
       check_convergence(fit),
       check_sample_ratio(fit),
       check_prior_sensitivity(fit),
-      check_prior_conflict(fit)
+      check_prior_conflict(fit),
+      check_frequentist(fit, data)
     )
     out <- dplyr::bind_rows(rows)
     class(out) <- c("best2_check", class(out))
@@ -82,7 +95,8 @@ best_check <- function(fit, data = NULL) {
     check_sample_ratio(fit),
     check_predictive(fit, data),
     check_prior_sensitivity(fit),
-    check_prior_conflict(fit)
+    check_prior_conflict(fit),
+    check_frequentist(fit, data)
   )
   if (!is.null(data)) {
     rows <- c(rows, list(
@@ -588,6 +602,70 @@ check_balance <- function(fit, data) {
         }
       ),
       smd, cov
+    )
+  })
+  dplyr::bind_rows(rows)
+}
+
+# Thresholds of the agreement check, set beyond the 99th percentiles in
+# validation/frequentist-agreement.R: |gap| up to 0.9 classical SE and
+# interval width ratios from 0.72 to 1.41 when the model fits.
+agreement_gap <- 1
+agreement_ratio <- c(1 / 1.5, 1.5)
+
+check_frequentist <- function(fit, data) {
+  family <- fit$family %||% "student"
+  if (is.null(data) && family != "binomial") {
+    return(check_row(
+      "frequentist_agreement", "skipped",
+      paste(
+        "Frequentist agreement: not checked; give data to best_check() to",
+        "compare with classical estimates."
+      )
+    ))
+  }
+  frequentist <- best_frequentist(fit, data)
+  bayes <- attr(frequentist, "bayesian")
+  method <- if (family == "binomial") {
+    "Two proportions"
+  } else if (family %in% c("lognormal", "hurdle")) {
+    "Welch t"
+  } else if (length(fit$names$covariates) > 0) {
+    "Lin regression (HC2)"
+  } else {
+    "Yuen trimmed"
+  }
+  rows <- lapply(seq_len(nrow(bayes)), function(k) {
+    b <- bayes[k, ]
+    matches <- frequentist$contrast == b$contrast &
+      frequentist$method == method
+    f <- frequentist[matches, ]
+    gap <- (b$median - f$estimate) / f$se
+    ratio <- (b$upper - b$lower) / (f$upper - f$lower)
+    off <- abs(gap) > agreement_gap || ratio < agreement_ratio[1] ||
+      ratio > agreement_ratio[2]
+    detail <- paste0(
+      "Frequentist agreement (", b$contrast, "): Bayesian ",
+      signif(b$median, 3), " [", signif(b$lower, 3), ", ",
+      signif(b$upper, 3), "], ", method, " ", signif(f$estimate, 3), " [",
+      signif(f$lower, 3), ", ", signif(f$upper, 3), "]; gap ",
+      sprintf("%.2f", gap), " SE, interval width ratio ",
+      sprintf("%.2f", ratio), ".",
+      if (off) {
+        paste(
+          " They disagree more than in 99% of the package's simulations",
+          "where the model fits: the prior may dominate, the model may miss",
+          "the data, or the sampler may have failed. See the prior",
+          "sensitivity and predictive checks; best_frequentist() gives the",
+          "classical results as a fallback."
+        )
+      } else {
+        ""
+      }
+    )
+    check_row(
+      "frequentist_agreement", if (off) "warning" else "ok", detail,
+      value = gap
     )
   })
   dplyr::bind_rows(rows)

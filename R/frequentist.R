@@ -1,0 +1,309 @@
+#' Frequentist results next to the Bayesian ones
+#'
+#' Computes classical tests and confidence intervals for the same comparison
+#' as a fit, to show beside the posterior: as a diagnostic, since with weak
+#' priors and enough data both approaches give close answers and a large gap
+#' points to a problem (a prior that dominates, outliers that move the
+#' means, a sampler that did not converge), and as a fallback when the
+#' Bayesian fit can't be trusted.
+#'
+#' Read them as a second view of the same data, not as independent
+#' confirmation, and decide with the rule fixed before the test. Choosing
+#' whichever answer looks better after seeing both raises the rate of false
+#' positives.
+#'
+#' For each contrast the result has:
+#'
+#' * Welch's t test of the difference in means (Welch, 1947).
+#' * Yuen's test of the difference in 20% trimmed means (Yuen, 1974), the
+#'   closest classical match to the centers of best2's t model, which
+#'   down-weight the tails.
+#' * With a ROPE, the p-value of two one-sided tests (TOST) that the
+#'   difference lies inside it (Schuirmann, 1987; Lakens, 2017).
+#'
+#' For conversions (`family = "binomial"`) it is the difference of two
+#' proportions with a Wald interval and the chi-squared test. For the
+#' lognormal and hurdle families, Welch's test of the means. With
+#' covariates, the regression of Lin (2013), with a slope for each arm and
+#' HC2 robust standard errors. With one group, the one-sample versions.
+#'
+#' @param fit An object returned by [best_fit()].
+#' @param data The data the fit was made from. Not needed for conversions,
+#'   whose counts the fit keeps.
+#' @param rope Region of practical equivalence for the TOST p-value.
+#'   Defaults to the fit's.
+#' @param trim Share trimmed from each tail for Yuen's test. Default 0.2.
+#' @param mass Confidence level of the intervals. Default 0.95.
+#' @returns A tibble of class `best2_frequentist` with one row per contrast
+#'   and method: `contrast`, `method`, `estimate`, `lower`, `upper`,
+#'   `p_value` (against no difference) and `p_equivalence` (TOST against the
+#'   ROPE, `NA` without one). The posterior median and HDI of the fit are in
+#'   the attribute `bayesian`.
+#' @references
+#' Lakens, D. (2017). Equivalence tests: A practical primer for t tests,
+#' correlations, and meta-analyses. *Social Psychological and Personality
+#' Science, 8*(4), 355-362. \doi{10.1177/1948550617697177}
+#'
+#' Lin, W. (2013). Agnostic notes on regression adjustments to experimental
+#' data: Reexamining Freedman's critique. *The Annals of Applied Statistics,
+#' 7*(1), 295-318. \doi{10.1214/12-AOAS583}
+#'
+#' Schuirmann, D. J. (1987). A comparison of the two one-sided tests
+#' procedure and the power approach for assessing the equivalence of average
+#' bioavailability. *Journal of Pharmacokinetics and Biopharmaceutics,
+#' 15*(6), 657-680. \doi{10.1007/BF01068419}
+#'
+#' Welch, B. L. (1947). The generalization of "Student's" problem when
+#' several different population variances are involved. *Biometrika,
+#' 34*(1-2), 28-35. \doi{10.1093/biomet/34.1-2.28}
+#'
+#' Yuen, K. K. (1974). The two-sample trimmed t for unequal population
+#' variances. *Biometrika, 61*(1), 165-170. \doi{10.1093/biomet/61.1.165}
+#' @family checks
+#' @export
+#' @examples
+#' \donttest{
+#' fit <- best_fit(smart_drug, iq, group, rope = 2, seed = 1)
+#' best_frequentist(fit, smart_drug)
+#' }
+best_frequentist <- function(fit, data = NULL, rope = fit$rope, trim = 0.2,
+                             mass = 0.95) {
+  check_fit(fit)
+  check_mass(mass)
+  check_number(trim, "trim", min = 0)
+  if (trim >= 0.5) {
+    best2_abort(
+      "{.arg trim} must be below 0.5.",
+      class = "best2_error_bad_argument"
+    )
+  }
+  rope <- check_rope(rope)
+  family <- fit$family %||% "student"
+  if (family != "binomial") {
+    if (is.null(data)) {
+      best2_abort(
+        c(
+          "{.fn best_frequentist} needs the data the fit was made from.",
+          "i" = "Pass it as {.arg data}; only conversion fits keep their
+                 counts."
+        ),
+        class = "best2_error_bad_argument"
+      )
+    }
+    check_data_frame(data)
+  }
+  labels <- contrast_labels(fit)
+  rows <- lapply(seq_along(labels), function(k) {
+    frequentist_contrast(fit, data, k, labels[k], rope, trim, mass, family)
+  })
+  out <- dplyr::bind_rows(rows)
+  attr(out, "bayesian") <- dplyr::bind_rows(lapply(seq_along(labels), \(k) {
+    difference <- contrast_draws(fit, k)$difference
+    limits <- posterior_interval(difference, mass)
+    tibble::tibble(
+      contrast = labels[k], median = stats::median(difference),
+      lower = limits[1], upper = limits[2]
+    )
+  }))
+  attr(out, "mass") <- mass
+  class(out) <- c("best2_frequentist", class(out))
+  out
+}
+
+#' @export
+print.best2_frequentist <- function(x, ...) {
+  bayes <- attr(x, "bayesian")
+  mass <- attr(x, "mass") %||% 0.95
+  cat(ui_strong("Frequentist results next to the Bayesian ones"), "\n",
+    ui_muted(paste(
+      "A second view of the same data, not independent confirmation."
+    )), "\n\n",
+    sep = ""
+  )
+  for (label in unique(x$contrast)) {
+    cat(label, "\n", sep = "")
+    b <- bayes[bayes$contrast == label, ]
+    cat(sprintf(
+      "  %-26s %9s  [%s, %s]\n", paste("Bayesian,", interval_label(mass)),
+      format_number(b$median, 3), format_number(b$lower, 3),
+      format_number(b$upper, 3)
+    ))
+    rows <- x[x$contrast == label, ]
+    for (i in seq_len(nrow(rows))) {
+      r <- rows[i, ]
+      cat(sprintf(
+        "  %-26s %9s  [%s, %s]  p = %s%s\n",
+        paste0(r$method, ", ", format_percent(mass), " CI"),
+        format_number(r$estimate, 3), format_number(r$lower, 3),
+        format_number(r$upper, 3), format_p(r$p_value),
+        if (is.na(r$p_equivalence)) {
+          ""
+        } else {
+          paste0(", TOST p = ", format_p(r$p_equivalence))
+        }
+      ))
+    }
+    cat("\n")
+  }
+  invisible(x)
+}
+
+format_p <- function(p) {
+  if (is.na(p)) {
+    return("NA")
+  }
+  if (p < 0.001) "<0.001" else format(signif(p, 2))
+}
+
+#' Classical results for one contrast
+#' @noRd
+frequentist_contrast <- function(fit, data, k, label, rope, trim, mass,
+                                 family) {
+  arms <- fit$arms
+  if (family == "binomial") {
+    return(proportion_test(arms, k, label, rope, mass))
+  }
+  y <- data[[fit$names$outcome]]
+  if (nrow(arms) == 1) {
+    reference <- fit$arms$reference_value[1] %||% 0
+    return(dplyr::bind_rows(
+      with_tost(welch_one(y, reference, mass), "Welch t", label, rope),
+      with_tost(yuen_one(y, reference, trim, mass), "Yuen trimmed", label, rope)
+    ))
+  }
+  g <- as.character(data[[fit$names$group]])
+  reference <- arms$name[1]
+  treatment <- arms$name[k + 1]
+  x <- y[g == reference]
+  z <- y[g == treatment]
+  covariates <- fit$names$covariates
+  rows <- list(
+    with_tost(welch_two(x, z, mass), "Welch t", label, rope)
+  )
+  if (family == "student") {
+    rows <- c(rows, list(
+      with_tost(yuen_two(x, z, trim, mass), "Yuen trimmed", label, rope)
+    ))
+  }
+  if (length(covariates) > 0) {
+    keep <- g %in% c(reference, treatment)
+    lin <- lin_regression(
+      y[keep], g[keep] == treatment,
+      as.matrix(data[keep, covariates, drop = FALSE]), mass
+    )
+    rows <- c(rows, list(
+      with_tost(lin, "Lin regression (HC2)", label, rope)
+    ))
+  }
+  dplyr::bind_rows(rows)
+}
+
+#' Add the method, the contrast and the TOST p-value to a test result
+#' @noRd
+with_tost <- function(result, method, label, rope) {
+  p_equivalence <- NA_real_
+  if (!is.null(rope)) {
+    p_lower <- stats::pt((result$estimate - rope[1]) / result$se, result$df,
+      lower.tail = FALSE
+    )
+    p_upper <- stats::pt((result$estimate - rope[2]) / result$se, result$df)
+    p_equivalence <- max(p_lower, p_upper)
+  }
+  tibble::tibble(
+    contrast = label, method = method, estimate = result$estimate,
+    lower = result$lower, upper = result$upper, p_value = result$p_value,
+    p_equivalence = p_equivalence, se = result$se, df = result$df
+  )
+}
+
+#' Interval and two-sided p-value from an estimate, its SE and its df
+#' @noRd
+t_summary <- function(estimate, se, df, mass) {
+  q <- stats::qt((1 + mass) / 2, df)
+  list(
+    estimate = estimate, se = se, df = df,
+    lower = estimate - q * se, upper = estimate + q * se,
+    p_value = 2 * stats::pt(-abs(estimate / se), df)
+  )
+}
+
+welch_two <- function(x, z, mass) {
+  vx <- stats::var(x) / length(x)
+  vz <- stats::var(z) / length(z)
+  df <- (vx + vz)^2 /
+    (vx^2 / (length(x) - 1) + vz^2 / (length(z) - 1))
+  t_summary(mean(z) - mean(x), sqrt(vx + vz), df, mass)
+}
+
+welch_one <- function(y, reference, mass) {
+  t_summary(
+    mean(y) - reference, stats::sd(y) / sqrt(length(y)),
+    length(y) - 1, mass
+  )
+}
+
+#' Trimmed mean and the squared standard error of Yuen (1974): the
+#' winsorized variance over h (h - 1) times (n - 1), with h the rows left
+#' after trimming.
+#' @noRd
+trimmed_parts <- function(y, trim) {
+  n <- length(y)
+  g <- floor(trim * n)
+  sorted <- sort(y)
+  winsorized <- pmin(pmax(sorted, sorted[g + 1]), sorted[n - g])
+  h <- n - 2 * g
+  list(
+    mean = mean(sorted[(g + 1):(n - g)]),
+    d = (n - 1) * stats::var(winsorized) / (h * (h - 1)),
+    h = h
+  )
+}
+
+yuen_two <- function(x, z, trim, mass) {
+  a <- trimmed_parts(x, trim)
+  b <- trimmed_parts(z, trim)
+  df <- (a$d + b$d)^2 / (a$d^2 / (a$h - 1) + b$d^2 / (b$h - 1))
+  t_summary(b$mean - a$mean, sqrt(a$d + b$d), df, mass)
+}
+
+yuen_one <- function(y, reference, trim, mass) {
+  a <- trimmed_parts(y, trim)
+  t_summary(a$mean - reference, sqrt(a$d), a$h - 1, mass)
+}
+
+#' Difference of two proportions: Wald interval and the chi-squared test
+#' without continuity correction
+#' @noRd
+proportion_test <- function(arms, k, label, rope, mass) {
+  s <- arms$successes[c(1, k + 1)]
+  n <- arms$n[c(1, k + 1)]
+  p <- s / n
+  estimate <- p[2] - p[1]
+  se <- sqrt(sum(p * (1 - p) / n))
+  q <- stats::qnorm((1 + mass) / 2)
+  pooled <- sum(s) / sum(n)
+  z <- estimate / sqrt(pooled * (1 - pooled) * sum(1 / n))
+  result <- list(
+    estimate = estimate, se = se, df = Inf,
+    lower = estimate - q * se, upper = estimate + q * se,
+    p_value = 2 * stats::pnorm(-abs(z))
+  )
+  with_tost(result, "Two proportions", label, rope)
+}
+
+#' Regression of Lin (2013): the outcome on the treatment, the covariates
+#' centred at their mean and their interactions, with HC2 standard errors.
+#' @noRd
+lin_regression <- function(y, treated, covariates, mass) {
+  centred <- sweep(covariates, 2, colMeans(covariates))
+  design <- cbind(1, treated, centred, treated * centred)
+  fit <- stats::lm.fit(design, y)
+  bread <- solve(crossprod(design))
+  hat <- rowSums((design %*% bread) * design)
+  meat <- crossprod(design * (fit$residuals / sqrt(1 - hat)))
+  covariance <- bread %*% meat %*% bread
+  t_summary(
+    unname(fit$coefficients[2]), sqrt(covariance[2, 2]),
+    length(y) - ncol(design), mass
+  )
+}

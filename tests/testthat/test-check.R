@@ -63,3 +63,33 @@ test_that("checks of the other families run the checks that apply", {
     expect_false(any(grepl("redictive", check$check)), label = kind)
   }
 })
+
+test_that("the frequentist agreement check passes when the model fits", {
+  fit <- local_example_fit()
+  check <- suppressMessages(suppressWarnings(best_check(fit, smart_drug)))
+  row <- check[check$check == "frequentist_agreement", ]
+  expect_equal(row$status, "ok")
+  expect_match(row$detail, "Yuen trimmed")
+})
+
+test_that("the agreement check is skipped without data", {
+  fit <- local_example_fit()
+  row <- check_frequentist(fit, NULL)
+  expect_equal(row$status, "skipped")
+})
+
+test_that("a dominating prior shows up as a disagreement", {
+  skip_on_cran()
+  withr::local_seed(3)
+  d <- data.frame(
+    g = rep(c("a", "b"), each = 15),
+    y = c(stats::rnorm(15), stats::rnorm(15, 2))
+  )
+  wrong_prior <- best_priors(effect = prior_normal(-1, 0.05))
+  fit <- suppressMessages(suppressWarnings(
+    best_fit(d, y, g, reference = "a", priors = wrong_prior, seed = 1)
+  ))
+  row <- check_frequentist(fit, d)
+  expect_equal(row$status, "warning")
+  expect_match(row$detail, "fallback")
+})

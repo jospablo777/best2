@@ -76,6 +76,7 @@ of clinical trials. \emph{Biometrika, 64}(2), 191-199.
 \seealso{
 Other checks:
 \code{\link[=best_check]{best_check()}},
+\code{\link[=best_frequentist]{best_frequentist()}},
 \code{\link[=best_report]{best_report()}},
 \code{\link[=best_sensitivity]{best_sensitivity()}}
 }

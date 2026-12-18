@@ -131,6 +131,14 @@ local_kind_fit <- function(kind) {
     )
     zeros <- spend
     zeros$y[stats::runif(600) < 0.6] <- 0
+    fit_cache[[paste0("data_", kind)]] <- switch(kind,
+      lognormal = spend,
+      hurdle = zeros,
+      one_group = data.frame(y = stats::rnorm(40, 0.3)),
+      covariates = checkout[c(1:200, 801:1000), ],
+      classic = smart_drug,
+      NULL
+    )
     fit_cache[[key]] <- quiet(switch(kind,
       binomial = best_fit(
         data.frame(
@@ -150,7 +158,7 @@ local_kind_fit <- function(kind) {
         reference = "old", family = "hurdle", rope = 1, seed = 1,
         sampler = quick
       ),
-      one_group = best_fit(data.frame(y = stats::rnorm(40, 0.3)), y,
+      one_group = best_fit(fit_cache[[paste0("data_", kind)]], y,
         reference = 0, rope = 0.1, seed = 1, sampler = quick
       ),
       covariates = best_fit(checkout[c(1:200, 801:1000), ], minutes, arm,

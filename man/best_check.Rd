@@ -37,6 +37,18 @@ The t model does not fit these features directly, so they can reveal what
 it misses (Gabry et al., 2019).
 \item \strong{Prior sensitivity.} Power-scaling of the prior and likelihood, with
 \code{priorsense} (Kallioinen et al., 2024).
+\item \strong{Frequentist agreement.} The posterior median and HDI of each
+difference against the matching classical estimate and confidence
+interval from \code{\link[=best_frequentist]{best_frequentist()}}: Yuen's trimmed means for the t
+model, Lin's regression with covariates, Welch's means for the lognormal
+and hurdle families and two proportions for conversions. With weak
+priors and a model that fits, the two stay within 1 standard error of
+the classical estimate and the interval widths within a factor of 1.5;
+in the package's simulations (validation/frequentist-agreement.R) 99\% of
+fits stayed within 0.9 standard errors and widths 0.72 to 1.41 times the
+classical ones. A larger gap points to a prior that dominates, a model
+that misses the data, or a sampler problem. Needs \code{data}, except for
+conversions.
 \item With \code{data}: \strong{influence} of single rows by Pareto-smoothed
 leave-one-out (\code{loo}, up to 5,000 rows per arm), the \strong{empirical
 superiority} with ties counted half (Vargha & Delaney, 2000), and the
@@ -77,6 +89,7 @@ Educational and Behavioral Statistics, 25}(2), 101-132.
 \seealso{
 Other checks:
 \code{\link[=best_assumptions]{best_assumptions()}},
+\code{\link[=best_frequentist]{best_frequentist()}},
 \code{\link[=best_report]{best_report()}},
 \code{\link[=best_sensitivity]{best_sensitivity()}}
 }

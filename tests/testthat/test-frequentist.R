@@ -1,0 +1,109 @@
+yuen_data <- function() {
+  withr::local_seed(1)
+  data.frame(
+    y = c(stats::rt(40, 3), stats::rt(50, 3) + 1),
+    g = rep(c("a", "b"), c(40, 50))
+  )
+}
+
+test_that("Welch's test matches t.test()", {
+  d <- yuen_data()
+  x <- d$y[d$g == "a"]
+  z <- d$y[d$g == "b"]
+  ours <- welch_two(x, z, 0.95)
+  ref <- stats::t.test(z, x)
+  expect_equal(ours$estimate, unname(ref$estimate[1] - ref$estimate[2]))
+  expect_equal(c(ours$lower, ours$upper), as.numeric(ref$conf.int))
+  expect_equal(ours$p_value, ref$p.value)
+  one <- welch_one(z, 1, 0.95)
+  ref_one <- stats::t.test(z, mu = 1)
+  expect_equal(c(one$lower, one$upper) + 1, as.numeric(ref_one$conf.int))
+  expect_equal(one$p_value, ref_one$p.value)
+})
+
+test_that("Yuen's test matches WRS2::yuen()", {
+  # WRS2 1.1-7, yuen(y ~ g, data, tr = 0.2) on these data, with the sign of
+  # the difference turned to b - a.
+  d <- yuen_data()
+  ours <- yuen_two(d$y[d$g == "a"], d$y[d$g == "b"], 0.2, 0.95)
+  expect_equal(ours$estimate, 0.7137796, tolerance = 1e-6)
+  expect_equal(c(ours$lower, ours$upper), c(0.2323193, 1.19524),
+    tolerance = 1e-6
+  )
+  expect_equal(ours$p_value, 0.0044378, tolerance = 1e-4)
+  expect_equal(ours$df, 51.95519, tolerance = 1e-6)
+})
+
+test_that("with no trimming Yuen's test is Welch's test", {
+  d <- yuen_data()
+  x <- d$y[d$g == "a"]
+  z <- d$y[d$g == "b"]
+  expect_equal(yuen_two(x, z, 0, 0.95), welch_two(x, z, 0.95))
+})
+
+test_that("the proportion test matches prop.test()", {
+  arms <- tibble::tibble(
+    name = c("a", "b"), successes = c(30, 45), n = c(200, 210)
+  )
+  ours <- proportion_test(arms, 1, "b - a", NULL, 0.95)
+  ref <- stats::prop.test(c(45, 30), c(210, 200), correct = FALSE)
+  expect_equal(ours$p_value, ref$p.value)
+  expect_equal(c(ours$lower, ours$upper), as.numeric(ref$conf.int))
+})
+
+test_that("Lin's regression estimate matches lm() with interactions", {
+  withr::local_seed(2)
+  n <- 200
+  treated <- rep(c(FALSE, TRUE), each = n / 2)
+  x <- stats::rnorm(n)
+  y <- 0.5 * treated + x + 0.3 * treated * x + stats::rnorm(n)
+  ours <- lin_regression(y, treated, matrix(x), 0.95)
+  centred <- x - mean(x)
+  ref <- stats::lm(y ~ treated * centred)
+  expect_equal(ours$estimate, unname(stats::coef(ref)["treatedTRUE"]))
+  expect_gt(ours$se, 0)
+})
+
+test_that("TOST finds equivalence only when the interval sits in the ROPE", {
+  inside <- list(
+    estimate = 0, se = 0.1, df = 100, lower = -0.2, upper = 0.2,
+    p_value = 1
+  )
+  wide <- list(
+    estimate = 0, se = 1, df = 100, lower = -2, upper = 2,
+    p_value = 1
+  )
+  expect_lt(with_tost(inside, "m", "c", c(-0.5, 0.5))$p_equivalence, 0.05)
+  expect_gt(with_tost(wide, "m", "c", c(-0.5, 0.5))$p_equivalence, 0.05)
+  expect_true(is.na(with_tost(wide, "m", "c", NULL)$p_equivalence))
+})
+
+test_that("best_frequentist() lays the results next to the posterior", {
+  fit <- local_example_fit()
+  f <- best_frequentist(fit, smart_drug)
+  expect_s3_class(f, "best2_frequentist")
+  expect_equal(f$method, c("Welch t", "Yuen trimmed"))
+  bayes <- attr(f, "bayesian")
+  expect_equal(nrow(bayes), 1)
+  expect_output(print(f), "not independent confirmation")
+  expect_output(print(f), "95% HDI")
+  expect_error(best_frequentist(fit), class = "best2_error_bad_argument")
+  expect_error(best_frequentist(fit, smart_drug, trim = 0.5),
+    class = "best2_error_bad_argument"
+  )
+})
+
+test_that("every kind of fit gets its frequentist counterpart", {
+  skip_on_cran()
+  methods <- list(
+    binomial = "Two proportions", lognormal = "Welch t",
+    one_group = c("Welch t", "Yuen trimmed"),
+    covariates = c("Welch t", "Yuen trimmed", "Lin regression (HC2)")
+  )
+  for (kind in names(methods)) {
+    fit <- local_kind_fit(kind)
+    data <- fit_cache[[paste0("data_", kind)]]
+    f <- best_frequentist(fit, data)
+    expect_equal(f$method, methods[[kind]], label = kind)
+  }
+})

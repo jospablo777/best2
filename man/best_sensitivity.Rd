@@ -72,6 +72,7 @@ Human Behaviour, 5}, 1282-1291. \doi{10.1038/s41562-021-01177-7}
 Other checks:
 \code{\link[=best_assumptions]{best_assumptions()}},
 \code{\link[=best_check]{best_check()}},
+\code{\link[=best_frequentist]{best_frequentist()}},
 \code{\link[=best_report]{best_report()}}
 }
 \concept{checks}
