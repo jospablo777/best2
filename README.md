@@ -45,9 +45,9 @@ fit <- best_fit(
 fit
 #> minutes: new minus old, adjusted for minutes_before
 #> 
-#>   -0.38  95% interval [-0.49, -0.26]
+#>   -0.38  95% HDI [-0.49, -0.26]
 #> 
-#>   Without covariates: -0.43 [-0.64, -0.20]
+#>   Without covariates: -0.43 [-0.65, -0.22]
 #> 
 #>   new lower with probability >99%
 #>   Inside +/-0.25 (too small to matter): 1%
