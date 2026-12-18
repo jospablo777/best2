@@ -1,0 +1,466 @@
+#' Plot a fit
+#'
+#' Draws one of the charts of a fit. Every chart states its result in the
+#' title, carries alternative text for screen readers, and returns a `ggplot`
+#' object (or a `patchwork` object for composed charts) that can be changed
+#' with the usual `ggplot2` layers, scales and themes.
+#'
+#' @section Charts:
+#' | `type` | Question it answers |
+#' |---|---|
+#' | `"effect"` | Size of the difference, its uncertainty, how much matters |
+#' | `"dots"` | The same, as 20 equally likely outcomes (Kay et al., 2016) |
+#' | `"exceedance"` | Probability that the difference exceeds any value |
+#' | `"estimation"` | Data and difference on one scale (Ho et al., 2019) |
+#' | `"groups"` | How much the two populations overlap |
+#' | `"predictive"` | Fit of the model to the data |
+#' | `"rope"` | How the answer depends on the width of the ROPE |
+#' | `"overview"` | One figure to share: effect, groups and exceedance |
+#' | `"prior_predictive"` | Data the priors expect before seeing any |
+#' | `"shift"` | Difference at each decile of the outcome, against the model |
+#' | `"pit"` | Calibration of the model's predictions (needs `data`) |
+#'
+#' The prior predictive chart draws data sets from the priors alone, on the
+#' axis of the observed data (Gabry et al., 2019). The shift chart compares
+#' the arms at each decile, so a difference in shape that the t model can't
+#' represent shows as points outside the model's band (Rousselet et al.,
+#' 2017). The PIT chart tests whether the observed values fall where the
+#' leave-one-out predictions put them (`r "S\u00e4ilynoja"` et al., 2025). To
+#' see how the result depends on the priors, draw `autoplot()` of a
+#' [best_sensitivity()] refit.
+#'
+#' Quantile dotplots with 20 dots gave the most precise probability readings
+#' of the designs tested by Kay et al. (2016). Readers tend to judge effect
+#' size from the distance between distributions (Kale et al., 2021), so every
+#' chart states its probabilities in words.
+#'
+#' @param object,x An object returned by [best_fit()].
+#' @param type The chart, from the table in the Charts section.
+#' @param metric For `"effect"`, `"dots"` and `"exceedance"`: `"difference"`,
+#'   `"lift_pct"`, `"d_scale"`, `"d_sd"`, `"scale_ratio"` or `"superiority"`.
+#'   The ROPE of the fit applies only to `"difference"`; for other metrics give
+#'   `rope` in the units of that metric.
+#' @param rope Region of practical equivalence, one positive number or two
+#'   limits. Defaults to the ROPE of the fit for the difference.
+#' @param dots Number of dots in `"dots"`: 20, 50 or 100.
+#' @param contrast Which treatment to compare with the reference, for fits with
+#'   more than two arms.
+#' @param style A preset name or an object from [best_style()].
+#' @param data The data used to fit. Needed by `"pit"`; used by `"shift"` for
+#'   Harrell-Davis deciles and by `"prior_predictive"` for the observed row.
+#'   Without it, these charts use the quantiles and values stored in the fit.
+#' @param ... Passed from `plot()` to `autoplot()`.
+#' @returns A `ggplot` or `patchwork` object.
+#' @references
+#' Kay, M., Kola, T., Hullman, J. R., & Munson, S. A. (2016). When (ish) is my
+#' bus? *CHI '16*, 5092-5103. \doi{10.1145/2858036.2858558}
+#'
+#' Kale, A., Kay, M., & Hullman, J. (2021). Visual reasoning strategies for
+#' effect size judgments and decisions. *IEEE Transactions on Visualization and
+#' Computer Graphics, 27*(2), 272-282. \doi{10.1109/TVCG.2020.3030335}
+#'
+#' Ho, J., Tumkaya, T., Aryal, S., Choi, H., & Claridge-Chang, A. (2019).
+#' Moving beyond P values: data analysis with estimation graphics. *Nature
+#' Methods, 16*, 565-566. \doi{10.1038/s41592-019-0470-3}
+#'
+#' Gabry, J., Simpson, D., Vehtari, A., Betancourt, M., & Gelman, A. (2019).
+#' Visualization in Bayesian workflow. *Journal of the Royal Statistical
+#' Society: Series A, 182*(2), 389-402. \doi{10.1111/rssa.12378}
+#'
+#' Rousselet, G. A., Pernet, C. R., & Wilcox, R. R. (2017). Beyond
+#' differences in means: Robust graphical methods to compare two groups in
+#' neuroscience. *European Journal of Neuroscience, 46*(2), 1738-1748.
+#' \doi{10.1111/ejn.13610}
+#'
+#' `r "S\u00e4ilynoja"`, T., Johnson, A. R., Martin, O. A., & Vehtari, A.
+#' (2025).
+#' Recommendations for visual predictive checks in Bayesian workflow.
+#' *Journal of Visualization and Interaction*. \doi{10.54337/jovi.v1i1.11478}
+#' @family charts
+#' @export
+#' @examples
+#' \donttest{
+#' fit <- best_fit(smart_drug, iq, group, rope = 2, seed = 1)
+#' autoplot(fit)
+#' autoplot(fit, type = "dots")
+#' autoplot(fit, type = "groups")
+#' }
+autoplot.best2_fit <- function(object,
+                               type = "effect",
+                               metric = "difference",
+                               rope = NULL,
+                               dots = 20,
+                               contrast = 1,
+                               style = getOption("best2.style", "modern"),
+                               data = NULL,
+                               ...) {
+  check_fit(object)
+  if (!is.null(data)) {
+    check_data_frame(data)
+  }
+  rlang::check_dots_empty()
+  style <- resolve_style(style)
+  type <- rlang::arg_match(type, names(chart_table))
+  chart <- chart_table[[type]]
+  if (!style$preset %in% chart$styles) {
+    supported <- names(chart_table)[vapply(
+      chart_table, function(c) style$preset %in% c$styles, logical(1)
+    )]
+    best2_abort(
+      c(
+        "Chart {.val {type}} has no {.val {style$preset}} style.",
+        "i" = "Charts with this style: {.val {supported}}."
+      ),
+      class = "best2_error_unsupported"
+    )
+  }
+  if (!metric %in% chart$metrics) {
+    best2_abort(
+      c(
+        "Chart {.val {type}} doesn't support metric {.val {metric}}.",
+        "i" = "Supported metrics: {.val {chart$metrics}}."
+      ),
+      class = "best2_error_unsupported"
+    )
+  }
+  n_arms <- nrow(object$arms)
+  if (!n_arms %in% chart$arms) {
+    needed <- if (length(chart$arms) == 1) {
+      paste(chart$arms, "arms")
+    } else {
+      paste("at least", min(chart$arms), "arms")
+    }
+    best2_abort(
+      c(
+        "Chart {.val {type}} needs a fit with {needed}.",
+        "x" = if (n_arms == 1) {
+          "This fit has one group compared with a value."
+        } else {
+          "This fit has {n_arms} arms."
+        }
+      ),
+      class = "best2_error_unsupported"
+    )
+  }
+  if (!dots %in% c(20, 50, 100)) {
+    best2_abort(
+      c(
+        "{.arg dots} must be 20, 50 or 100.",
+        "x" = "You supplied {dots}.",
+        "i" = "20 dots give the most precise reading (Kay et al., 2016)."
+      ),
+      class = "best2_error_bad_dots"
+    )
+  }
+  n_contrasts <- nrow(object$contrasts)
+  if (!contrast %in% seq_len(n_contrasts)) {
+    best2_abort(
+      "{.arg contrast} must be a number from 1 to {n_contrasts}.",
+      class = "best2_error_bad_argument"
+    )
+  }
+  context <- chart_context(object, metric, rope, contrast, style)
+  context$dots <- dots
+  context$data <- data
+  plot <- chart$draw(context)
+  finish_chart(plot, context)
+}
+
+#' @export
+ggplot2::autoplot
+
+#' @rdname autoplot.best2_fit
+#' @export
+plot.best2_fit <- function(x, ...) {
+  print(autoplot.best2_fit(x, ...))
+  invisible(x)
+}
+
+# Chart table: draw function, styles, metrics and arm counts of each chart ---
+
+effect_metrics <- c(
+  "difference", "lift_pct", "d_scale", "d_sd", "scale_ratio", "superiority"
+)
+
+chart_table <- list(
+  effect = list(
+    draw = function(ctx) {
+      if (ctx$style$preset == "kruschke") {
+        draw_kruschke_effect(ctx)
+      } else {
+        draw_effect(ctx)
+      }
+    },
+    styles = c("modern", "kruschke"), metrics = effect_metrics, arms = 1:20
+  ),
+  dots = list(
+    draw = function(ctx) draw_dots(ctx),
+    styles = "modern", metrics = effect_metrics, arms = 1:20
+  ),
+  exceedance = list(
+    draw = function(ctx) draw_exceedance(ctx),
+    styles = c("modern", "kruschke"), metrics = effect_metrics, arms = 1:20
+  ),
+  estimation = list(
+    draw = function(ctx) draw_estimation(ctx),
+    styles = "modern", metrics = "difference", arms = 2
+  ),
+  groups = list(
+    draw = function(ctx) draw_groups(ctx),
+    styles = "modern", metrics = "difference", arms = 2
+  ),
+  predictive = list(
+    draw = function(ctx) {
+      if (ctx$style$preset == "kruschke") {
+        draw_kruschke_predictive(ctx)
+      } else {
+        draw_predictive(ctx)
+      }
+    },
+    styles = c("modern", "kruschke"), metrics = "difference", arms = 1:20
+  ),
+  rope = list(
+    draw = function(ctx) draw_rope(ctx),
+    styles = "modern", metrics = "difference", arms = 1:20
+  ),
+  overview = list(
+    draw = function(ctx) {
+      if (ctx$style$preset == "kruschke") {
+        draw_kruschke_overview(ctx)
+      } else {
+        draw_overview(ctx)
+      }
+    },
+    styles = c("modern", "kruschke"), metrics = "difference", arms = 2
+  ),
+  prior_predictive = list(
+    draw = function(ctx) draw_prior_predictive(ctx),
+    styles = "modern", metrics = "difference", arms = 1:20
+  ),
+  shift = list(
+    draw = function(ctx) draw_shift(ctx),
+    styles = "modern", metrics = "difference", arms = 2:20
+  ),
+  pit = list(
+    draw = function(ctx) draw_pit(ctx),
+    styles = "modern", metrics = "difference", arms = 1:20
+  )
+)
+
+# Context shared by the charts -------------------------------------------------
+
+chart_context <- function(fit, metric, rope, contrast, style) {
+  x <- contrast_draws(fit, contrast)
+  value <- metric_table[[metric]]$compute(x)
+  if (anyNA(value)) {
+    best2_abort(
+      c(
+        "Can't draw {.field {metric}}: it is undefined for this fit.",
+        "i" = "{attr(value, 'reason') %||% 'The draws are missing.'}."
+      ),
+      class = "best2_error_unsupported"
+    )
+  }
+  rope <- if (is.null(rope)) {
+    if (metric == "difference") fit$rope else NULL
+  } else {
+    check_rope(rope)
+  }
+  arms <- fit$arms
+  one_group <- nrow(arms) == 1
+  treatment <- fit$contrasts$treatment[contrast]
+  reference <- fit$contrasts$reference[contrast]
+  comparison <- if (metric %in% c("scale_ratio")) {
+    1
+  } else if (metric == "superiority") {
+    0.5
+  } else {
+    0
+  }
+  limits <- stats::quantile(value, c(0.025, 0.975), names = FALSE)
+  digits <- choose_digits(value, limits)
+  list(
+    fit = fit,
+    draws = x,
+    value = value,
+    metric = metric,
+    rope = rope,
+    comparison = comparison,
+    contrast = contrast,
+    one_group = one_group,
+    treatment = if (one_group) "center" else treatment,
+    reference = reference,
+    outcome = fit$names$outcome,
+    better = fit$better,
+    style = style,
+    digits = digits,
+    limits = limits,
+    median = stats::median(value),
+    axis_label = axis_label(fit, metric, treatment, reference, one_group)
+  )
+}
+
+axis_label <- function(fit, metric, treatment, reference, one_group) {
+  outcome <- fit$names$outcome
+  versus <- if (one_group) {
+    paste0("(center minus ", reference, ")")
+  } else {
+    paste0("(", treatment, " minus ", reference, ")")
+  }
+  switch(metric,
+    difference = paste("Difference in", outcome, versus),
+    lift_pct = paste("Lift of", outcome, "in %", versus),
+    d_scale = paste("Effect size by scale", versus),
+    d_sd = paste("Effect size by SD", versus),
+    scale_ratio = paste0("Ratio of scales (", treatment, " / ", reference, ")"),
+    superiority = if (one_group) {
+      paste("Share of values above", reference)
+    } else {
+      paste0("P(", treatment, " value > ", reference, " value)")
+    }
+  )
+}
+
+# Title: the result and its uncertainty in one line.
+chart_title <- function(ctx) {
+  number <- function(v) format_number(v, ctx$digits)
+  subject <- if (ctx$one_group) {
+    paste0(ctx$outcome, " center minus ", ctx$reference)
+  } else {
+    paste0(ctx$treatment, " minus ", ctx$reference)
+  }
+  what <- switch(ctx$metric,
+    difference = subject,
+    lift_pct = paste0("Lift of ", ctx$treatment, " over ", ctx$reference),
+    d_scale = paste0("Effect size by scale, ", subject),
+    d_sd = paste0("Effect size by SD, ", subject),
+    scale_ratio = paste0(
+      "Ratio of scales, ", ctx$treatment, " / ",
+      ctx$reference
+    ),
+    superiority = paste0("Probability of superiority of ", ctx$treatment)
+  )
+  unit <- if (ctx$metric == "lift_pct") "%" else ""
+  paste0(
+    what, ": ", number(ctx$median), unit, ", 95% interval ",
+    number(ctx$limits[1]), unit, " to ", number(ctx$limits[2]), unit
+  )
+}
+
+# Zones relative to the ROPE (or to the comparison value without a ROPE).
+# Colours follow `better`, so the treatment colour always marks values that
+# favour the treatment.
+zone_of <- function(v, ctx) {
+  rope <- ctx$rope %||% rep(ctx$comparison, 2)
+  ifelse(v > rope[2], "higher", ifelse(v < rope[1], "lower", "inside"))
+}
+
+zone_colors <- function(ctx) {
+  favour <- if (ctx$better == "higher") {
+    c(higher = ctx$style$treatment, lower = ctx$style$reference)
+  } else {
+    c(higher = ctx$style$reference, lower = ctx$style$treatment)
+  }
+  c(favour, inside = ctx$style$rope)
+}
+
+zone_probabilities <- function(ctx) {
+  zones <- zone_of(ctx$value, ctx)
+  c(
+    lower = mean(zones == "lower"),
+    inside = mean(zones == "inside"),
+    higher = mean(zones == "higher")
+  )
+}
+
+zone_text <- function(ctx, zone) {
+  rope <- ctx$rope
+  if (is.null(rope)) {
+    return(switch(zone,
+      higher = paste("above", format_limit(ctx$comparison)),
+      lower = paste("below", format_limit(ctx$comparison)),
+      inside = ""
+    ))
+  }
+  switch(zone,
+    inside = "too small to matter",
+    higher = paste("higher by more than", format_limit(rope[2])),
+    lower = paste("lower by more than", format_limit(-rope[1]))
+  )
+}
+
+chart_subtitle <- function(ctx) {
+  p <- zone_probabilities(ctx)
+  if (is.null(ctx$rope)) {
+    side <- if (ctx$better == "higher") "higher" else "lower"
+    return(paste0(
+      tools::toTitleCase(ctx$treatment), " ", side, " with probability ",
+      format_percent(p[[side]])
+    ))
+  }
+  wrap_text(paste0(
+    "Too small to matter: ", format_percent(p[["inside"]]),
+    ". Higher by more than ", format_limit(ctx$rope[2]), ": ",
+    format_percent(p[["higher"]]), ". Lower by more than ",
+    format_limit(-ctx$rope[1]), ": ", format_percent(p[["lower"]]), "."
+  ))
+}
+
+# The axis covers zero and the ROPE, unless the density would then take less
+# than 20% of the width; then it covers the density, and a label at the edge
+# says where zero is.
+effect_view <- function(ctx, density_range) {
+  marks <- c(ctx$comparison, ctx$rope)
+  full <- range(density_range, marks)
+  if (diff(density_range) / diff(full) >= 0.2) {
+    return(list(limits = full, arrow = NULL))
+  }
+  side <- if (ctx$comparison < density_range[1]) "left" else "right"
+  list(
+    limits = density_range,
+    arrow = paste0(format_limit(ctx$comparison), " is to the ", side)
+  )
+}
+
+alt_text <- function(ctx, kind) {
+  p <- zone_probabilities(ctx)
+  rope_text <- if (is.null(ctx$rope)) {
+    ""
+  } else {
+    paste0(
+      " The region of practical equivalence is ", format_limit(ctx$rope[1]),
+      " to ", format_limit(ctx$rope[2]), ". Probability inside it: ",
+      format_percent(p[["inside"]]), ", above it: ",
+      format_percent(p[["higher"]]), ", below it: ",
+      format_percent(p[["lower"]]), "."
+    )
+  }
+  paste0(kind, ". ", chart_title(ctx), ".", rope_text)
+}
+
+finish_chart <- function(plot, ctx) {
+  if (!isTRUE(ctx$fit$diagnostics$converged)) {
+    caption <- "Convergence checks failed: refit before reading this chart."
+    if (inherits(plot, "patchwork")) {
+      plot <- plot + patchwork::plot_annotation(caption = caption)
+    } else {
+      plot <- plot + ggplot2::labs(caption = caption)
+    }
+  }
+  plot
+}
+
+# Wraps titles and subtitles so they fit a chart about 7 inches wide.
+wrap_text <- function(x, width = 90) {
+  paste(strwrap(x, width = width), collapse = "\n")
+}
+
+# Wraps arm names at spaces, then shortens with an ellipsis.
+short_name <- function(x, width = 15) {
+  wrapped <- vapply(x, function(s) {
+    paste(strwrap(s, width = width), collapse = "\n")
+  }, character(1))
+  too_long <- nchar(x) > 2 * width
+  wrapped[too_long] <- paste0(substr(x[too_long], 1, width - 1), "\u2026")
+  unname(wrapped)
+}

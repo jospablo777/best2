@@ -1,0 +1,756 @@
+#' Estimate the difference between groups
+#'
+#' Fits the Student-t model of Kruschke (2013): each arm has its own center and
+#' scale, and the arms share the degrees of freedom `nu`. With small `nu` the
+#' t distribution gives outliers little weight. The effect is always treatment
+#' minus reference, in the units of the outcome.
+#'
+#' @section Large data:
+#' Sampling time grows with the number of rows. An arm with more than 1,000
+#' rows is reduced to its distinct values when it has at most `max_points` of
+#' them (see [best_sampler()]), which is exact, or otherwise to 200 bins that
+#' keep each bin's mean, count and sum of squares. The bins enter the
+#' likelihood through a second-order expansion, exact for the normal
+#' likelihood and for tied values. `best_sampler(max_points = Inf)` uses every
+#' row.
+#'
+#' @section Covariates:
+#' Covariates must be measured before the arms were assigned. Each arm gets its
+#' own slopes, with covariates centred at their mean over all arms, so the
+#' centers compare arms at the same covariate values and adjustment cannot
+#' lose precision against no adjustment (Lin, 2013). When an arm has more than
+#' 1,000 rows, the slopes are estimated first by least squares and the
+#' adjusted outcome is fitted, as in CUPED (Deng et al., 2013).
+#'
+#' @param data A data frame with one row per observation.
+#' @param outcome Numeric column with the outcome.
+#' @param group Column with the arm of each row. Leave it out to compare the
+#'   center of one group with the value given in `reference`, for example
+#'   paired differences against 0.
+#' @param ... These dots are for future extensions and must be empty.
+#' @param reference Value of `group` used as reference. For a factor the first
+#'   level is used, and for a logical column `FALSE`. Required for other types.
+#'   Without `group`, the number the center is compared with (default 0).
+#' @param covariates Numeric columns used for adjustment, as a tidy selection.
+#' @param rope Region of practical equivalence, in outcome units: one positive
+#'   number `w` for the region from `-w` to `w`, or two limits. Differences
+#'   inside it are too small to matter. Set it before looking at the results.
+#' @param better `"higher"` if larger outcomes are better, `"lower"` otherwise.
+#'   It sets the colours of the charts and the wording of decisions.
+#' @param allocation Planned share of each arm, used to check that the arm sizes
+#'   match the assignment (a sample ratio mismatch check). With two arms, one
+#'   number is the share of the treatment.
+#' @param missing_covariate `"error"` stops when a covariate has missing
+#'   values. `"indicator"` replaces them with the mean and adds an indicator
+#'   column (Deng et al., 2013).
+#' @param priors Priors made with [best_priors()].
+#' @param sampler Sampler settings made with [best_sampler()].
+#' @param prior_only If `TRUE`, sample from the prior. The outcome still sets
+#'   the scale of the default priors.
+#' @param seed Integer seed. `NULL` draws one from the session and stores it in
+#'   the result, so the fit can be repeated.
+#' @returns An object of class `best2_fit`. Use [best_effects()],
+#'   [best_decide()], [tidy()][best2_fit-methods], [as_draws_df()] and
+#'   [autoplot()][autoplot.best2_fit] to read it.
+#' @references
+#' Kruschke, J. K. (2013). Bayesian estimation supersedes the *t* test.
+#' *Journal of Experimental Psychology: General, 142*(2), 573-603.
+#' \doi{10.1037/a0029146}
+#'
+#' Lin, W. (2013). Agnostic notes on regression adjustments to experimental
+#' data: Reexamining Freedman's critique. *The Annals of Applied Statistics,
+#' 7*(1), 295-318. \doi{10.1214/12-AOAS583}
+#'
+#' Deng, A., Xu, Y., Kohavi, R., & Walker, T. (2013). Improving the sensitivity
+#' of online controlled experiments by utilizing pre-experiment data.
+#' *WSDM '13*, 123-132. \doi{10.1145/2433396.2433413}
+#' @family fitting
+#' @export
+#' @examples
+#' \donttest{
+#' fit <- best_fit(smart_drug, iq, group, rope = 2, seed = 1)
+#' fit
+#' best_effects(fit)
+#' }
+best_fit <- function(data,
+                     outcome,
+                     group,
+                     ...,
+                     reference = NULL,
+                     covariates = NULL,
+                     rope = NULL,
+                     better = c("higher", "lower"),
+                     allocation = NULL,
+                     missing_covariate = c("error", "indicator"),
+                     priors = best_priors(),
+                     sampler = best_sampler(),
+                     prior_only = FALSE,
+                     seed = NULL) {
+  rlang::check_dots_empty()
+  check_data_frame(data)
+  better <- rlang::arg_match(better)
+  missing_covariate <- rlang::arg_match(missing_covariate)
+  if (!inherits(priors, "best2_priors")) {
+    best2_abort(
+      "{.arg priors} must be created with {.fn best_priors}.",
+      class = "best2_error_bad_argument"
+    )
+  }
+  if (!inherits(sampler, "best2_sampler")) {
+    best2_abort(
+      "{.arg sampler} must be created with {.fn best_sampler}.",
+      class = "best2_error_bad_argument"
+    )
+  }
+  rope <- check_rope(rope)
+  seed <- check_seed(seed)
+
+  outcome_name <- select_column(data, rlang::enquo(outcome), "outcome")
+  group_quo <- rlang::enquo(group)
+  one_group <- rlang::quo_is_missing(group_quo)
+  group_name <- if (one_group) {
+    NULL
+  } else {
+    select_column(data, group_quo, "group")
+  }
+  if (one_group) {
+    reference <- check_reference_value(reference)
+    if (!rlang::quo_is_null(rlang::enquo(covariates))) {
+      best2_abort(
+        c(
+          "{.arg covariates} need a {.arg group}.",
+          "i" = "Without a group, the fit compares one center with
+                 {.arg reference}; there are no arms to adjust between."
+        ),
+        class = "best2_error_bad_argument"
+      )
+    }
+  }
+  covariate_names <- names(tidyselect::eval_select(
+    rlang::enquo(covariates),
+    data,
+    error_call = rlang::current_env()
+  ))
+
+  prepared <- prepare_data(
+    data,
+    outcome = outcome_name,
+    group = group_name,
+    reference = reference,
+    covariates = covariate_names,
+    missing_covariate = missing_covariate,
+    allocation = allocation,
+    max_points = sampler$max_points,
+    nu_lower = nu_lower_limit(priors)
+  )
+  stan_data <- as_stan_data(prepared, priors, prior_only)
+  stanfit <- run_sampler(stan_data, sampler, seed)
+  draws <- rescale_draws(stanfit, prepared, priors)
+  diagnostics <- diagnose_fit(draws, stanfit, nrow(prepared$arms))
+  unadjusted <- if (length(covariate_names) > 0) {
+    fit_unadjusted(
+      data, outcome_name, group_name, reference,
+      sampler, priors, prior_only, seed
+    )
+  }
+
+  fit <- new_best2_fit(
+    draws = draws,
+    prepared = prepared,
+    names = list(
+      outcome = outcome_name,
+      group = group_name,
+      covariates = covariate_names
+    ),
+    rope = rope,
+    better = better,
+    priors = priors,
+    sampler = sampler,
+    prior_only = prior_only,
+    seed = seed,
+    diagnostics = diagnostics,
+    stanfit = if (sampler$keep_stanfit) stanfit,
+    call = match.call()
+  )
+  fit$unadjusted <- unadjusted
+  fit$settings <- list(missing_covariate = missing_covariate)
+  warn_diagnostics(fit)
+  fit
+}
+
+# The same model without covariates, so the adjusted and unadjusted
+# differences can be shown together (Freedman, 2008). Returns the draws of the
+# difference of each contrast.
+fit_unadjusted <- function(data, outcome, group, reference, sampler, priors,
+                           prior_only, seed) {
+  prepared <- suppressMessages(suppressWarnings(prepare_data(
+    data, outcome, group, reference, character(), "error", NULL,
+    sampler$max_points
+  )))
+  stan_data <- as_stan_data(prepared, priors, prior_only)
+  stanfit <- run_sampler(stan_data, sampler, seed)
+  draws <- rescale_draws(stanfit, prepared, priors)
+  lapply(variable_names(nrow(prepared$arms))$difference, function(v) {
+    draws[[v]]
+  })
+}
+
+check_seed <- function(seed, call = rlang::caller_env()) {
+  if (is.null(seed)) {
+    return(sample.int(.Machine$integer.max, 1))
+  }
+  ok <- is.numeric(seed) && length(seed) == 1 && !is.na(seed) &&
+    seed == round(seed)
+  if (!ok) {
+    best2_abort(
+      "{.arg seed} must be a whole number or {.code NULL}.",
+      class = "best2_error_bad_argument",
+      call = call
+    )
+  }
+  as.integer(seed)
+}
+
+# Data -------------------------------------------------------------------------
+
+prepare_data <- function(data, outcome, group, reference, covariates,
+                         missing_covariate, allocation, max_points,
+                         scaling = NULL, nu_lower = 1,
+                         call = rlang::caller_env()) {
+  y <- data[[outcome]]
+  check_outcome(y, outcome, call = call)
+  y <- as.numeric(y)
+  coded <- if (is.null(group)) {
+    one_arm(y, outcome, reference)
+  } else {
+    code_arms(data[[group]], group, reference, call = call)
+  }
+  arms <- coded$arms
+  index <- coded$index
+  max_ends <- defaults$max_distinct_exact
+  if (is.finite(max_points)) {
+    max_ends <- max(max_points, max_ends)
+  }
+  profiles <- arm_profiles(y, index, arms, max_ends = max_ends)
+  check_constant_arms(profiles, arms, outcome, call = call)
+  check_covariates(data, covariates, c(outcome, group), missing_covariate,
+    call = call
+  )
+  allocation <- check_allocation(allocation, arms, call = call)
+  if (nrow(arms) > defaults$many_arms) {
+    best2_inform(
+      "{nrow(arms)} arms: consider pooling the arms in a hierarchical model.",
+      class = "best2_message_many_arms"
+    )
+  }
+
+  check_ordinal(y, outcome, profiles)
+  check_point_mass(profiles, arms, outcome, nu_lower, call = call)
+  if (nrow(arms) == 2) {
+    check_ties(profiles)
+  }
+  if (nrow(arms) == 1) {
+    allocation <- NULL
+  }
+  srm_p <- check_srm(arms, allocation)
+
+  # Scaling constants are fixed before sampling. A monitored experiment passes
+  # the constants of its plan, so the prior does not move between looks.
+  scaling <- scaling %||% list(center = mean(y), scale = stats::sd(y))
+  # Without covariates the standardized arms come from the sorted profiles;
+  # the full standardized vector is built only when rows are kept or adjusted.
+  compress_profiles <- length(covariates) == 0 && is.finite(max_points)
+  z <- if (!compress_profiles) (y - scaling$center) / scaling$scale
+
+  x <- build_covariates(data, covariates)
+  check_rows_per_covariate(arms, ncol(x))
+  covariate_info <- list(
+    method = "none",
+    names = colnames(x),
+    mean = colMeans(x),
+    sd = apply(x, 2, stats::sd),
+    slopes = NULL,
+    x = matrix(numeric(), 0, 0)
+  )
+  if (ncol(x) > 0) {
+    x_centered <- sweep(x, 2, covariate_info$mean)
+    x_scaled <- sweep(x_centered, 2, covariate_info$sd, "/")
+    large <- any(arms$n > defaults$max_rows_exact) && is.finite(max_points)
+    if (large) {
+      adjusted <- adjust_two_stage(z, x_scaled, index, arms)
+      z <- adjusted$z
+      covariate_info$method <- "two_stage"
+      covariate_info$slopes <- slopes_to_outcome_units(
+        adjusted$slopes, scaling$scale, covariate_info$sd, arms
+      )
+      best2_inform(
+        c(
+          "Covariates: slopes estimated first by least squares in each arm,
+           then the adjusted outcome is fitted.",
+          "i" = "With more than {defaults$max_rows_exact} rows in an arm, the
+                 uncertainty in the slopes is negligible (Deng et al., 2013)."
+        ),
+        class = "best2_message_two_stage"
+      )
+    } else {
+      covariate_info$method <- "model"
+    }
+    covariate_info$x_scaled <- x_scaled
+  }
+
+  if (compress_profiles) {
+    robust <- list(
+      center = vapply(profiles, function(p) p$median, numeric(1)),
+      scale = vapply(profiles, function(p) p$mad, numeric(1))
+    )
+    robust$center <- (robust$center - scaling$center) / scaling$scale
+    robust$scale <- robust_scale(
+      robust$scale / scaling$scale, profiles,
+      scaling
+    )
+    points <- profile_points(profiles, scaling, max_points)
+  } else {
+    robust <- robust_estimates(z, index, arms)
+    points <- build_points(z, index, arms, covariate_info, max_points)
+  }
+  covariate_info$x <- if (covariate_info$method == "model") {
+    covariate_info$x_scaled
+  } else {
+    matrix(numeric(), nrow(points), 0)
+  }
+  covariate_info$x_scaled <- NULL
+
+  structure(
+    list(
+      arms = arms,
+      points = points,
+      covariates = covariate_info,
+      scaling = scaling,
+      robust = robust,
+      allocation = allocation,
+      srm_p = srm_p,
+      sample = sample_values(profiles, arms),
+      quantiles = arm_quantiles(profiles, arms)
+    ),
+    class = "best2_data"
+  )
+}
+
+# Median and scaled MAD of each arm on the standardized scale. The model
+# expresses its parameters relative to them, which keeps warmup short.
+robust_estimates <- function(z, index, arms) {
+  center <- numeric(nrow(arms))
+  scale <- numeric(nrow(arms))
+  for (k in arms$arm) {
+    values <- z[index == k]
+    center[k] <- stats::median(values)
+    spread <- stats::mad(values)
+    if (spread <= 0) {
+      spread <- stats::sd(values)
+    }
+    scale[k] <- spread
+  }
+  list(center = center, scale = scale)
+}
+
+# A MAD of 0 (more than half the arm at one value) falls back to the standard
+# deviation, as in robust_estimates().
+robust_scale <- function(scale, profiles, scaling) {
+  zero <- which(scale <= 0)
+  for (k in zero) {
+    scale[k] <- stats::sd(profiles[[k]]$sorted) / scaling$scale
+  }
+  scale
+}
+
+# Standardized points of each arm from its sorted values.
+profile_points <- function(profiles, scaling, max_points) {
+  pieces <- lapply(seq_along(profiles), function(k) {
+    profile <- profiles[[k]]
+    z <- (profile$sorted - scaling$center) / scaling$scale
+    p <- compress_arm(
+      z,
+      max_distinct = max_points, sorted = TRUE,
+      n_distinct = profile$n_distinct, ends = profile$ends,
+      center = (profile$median - scaling$center) / scaling$scale,
+      spread = profile$mad / scaling$scale
+    )
+    method <- attr(p, "method")
+    p <- tibble::add_column(p, arm = k, .before = 1)
+    attr(p, "method") <- method
+    p
+  })
+  points <- dplyr::bind_rows(pieces)
+  attr(points, "method") <- vapply(pieces, attr, character(1), "method")
+  points
+}
+
+# Points for the model, standardized. With covariates in the model every row is
+# a point, because the residuals depend on the slopes.
+build_points <- function(z, index, arms, covariate_info, max_points) {
+  if (covariate_info$method == "model" || is.infinite(max_points)) {
+    points <- tibble::tibble(
+      arm = index,
+      value = z,
+      weight = 1,
+      ss = 0
+    )
+    attr(points, "method") <- rep("rows", nrow(arms))
+    return(points)
+  }
+  pieces <- lapply(arms$arm, function(k) {
+    p <- compress_arm(z[index == k], max_distinct = max_points)
+    method <- attr(p, "method")
+    p <- tibble::add_column(p, arm = k, .before = 1)
+    attr(p, "method") <- method
+    p
+  })
+  points <- dplyr::bind_rows(pieces)
+  attr(points, "method") <- vapply(pieces, attr, character(1), "method")
+  points
+}
+
+# Per-arm least squares of the standardized outcome on the centred covariates
+# (Lin, 2013). Returns the adjusted outcome and the slopes.
+adjust_two_stage <- function(z, x, index, arms) {
+  slopes <- matrix(0, nrow(arms), ncol(x), dimnames = list(NULL, colnames(x)))
+  for (k in arms$arm) {
+    rows <- index == k
+    design <- cbind(1, x[rows, , drop = FALSE])
+    coef <- stats::lm.fit(design, z[rows])$coefficients
+    coef[is.na(coef)] <- 0
+    slopes[k, ] <- coef[-1]
+  }
+  z_adjusted <- z - rowSums(x * slopes[index, , drop = FALSE])
+  list(z = z_adjusted, slopes = slopes)
+}
+
+slopes_to_outcome_units <- function(slopes, scale, covariate_sd, arms) {
+  out <- sweep(slopes * scale, 2, covariate_sd, "/")
+  tibble::tibble(
+    arm = rep(arms$name, times = ncol(out)),
+    covariate = rep(colnames(out), each = nrow(out)),
+    slope = as.vector(out)
+  )
+}
+
+# Up to 500 raw values per arm, for the charts that draw observations. Drawn
+# with a fixed seed so the user's random stream is not touched.
+sample_values <- function(profiles, arms, size = 500) {
+  withr::with_seed(1, {
+    pieces <- lapply(seq_along(profiles), function(k) {
+      values <- profiles[[k]]$sorted
+      if (length(values) > size) {
+        values <- values[sample.int(length(values), size)]
+      }
+      tibble::tibble(arm = arms$name[k], value = values)
+    })
+  })
+  dplyr::bind_rows(pieces)
+}
+
+# Percentiles of each arm (type 7, as stats::quantile()) read from the sorted
+# values.
+arm_quantiles <- function(profiles, arms) {
+  probs <- seq(0, 1, by = 0.01)
+  pieces <- lapply(seq_along(profiles), function(k) {
+    sorted <- profiles[[k]]$sorted
+    h <- (length(sorted) - 1) * probs + 1
+    low <- floor(h)
+    high <- pmin(low + 1, length(sorted))
+    tibble::tibble(
+      arm = arms$name[k],
+      prob = probs,
+      value = sorted[low] + (h - low) * (sorted[high] - sorted[low])
+    )
+  })
+  dplyr::bind_rows(pieces)
+}
+
+# Draws ------------------------------------------------------------------------
+
+# Names of the variables in the draws. Two arms keep the names used across the
+# documentation; more arms are indexed by arm number.
+variable_names <- function(k_arms) {
+  if (k_arms == 1) {
+    list(mu = "mu", sigma = "sigma", difference = "difference", suffix = "")
+  } else if (k_arms == 2) {
+    list(
+      mu = c("mu_reference", "mu_treatment"),
+      sigma = c("sigma_reference", "sigma_treatment"),
+      difference = "difference",
+      suffix = c("_reference", "_treatment")
+    )
+  } else {
+    arms <- seq_len(k_arms)
+    list(
+      mu = paste0("mu[", arms, "]"),
+      sigma = paste0("sigma[", arms, "]"),
+      difference = paste0("difference[", arms[-1], "]"),
+      suffix = paste0("[", arms, "]")
+    )
+  }
+}
+
+rescale_draws <- function(stanfit, prepared, priors) {
+  raw <- posterior::as_draws_df(as.array(stanfit))
+  k_arms <- nrow(prepared$arms)
+  names <- variable_names(k_arms)
+  center <- prepared$scaling$center
+  scale <- prepared$scaling$scale
+  variables <- list()
+  for (k in seq_len(k_arms)) {
+    variables[[names$mu[k]]] <- center + scale * raw[[paste0("mu[", k, "]")]]
+  }
+  for (k in seq_len(k_arms)) {
+    variables[[names$sigma[k]]] <- scale * raw[[paste0("sigma[", k, "]")]]
+  }
+  for (k in seq_len(k_arms - 1)) {
+    variables[[names$difference[k]]] <- scale * raw[[paste0("delta[", k, "]")]]
+  }
+  if (k_arms == 1) {
+    variables$difference <- variables$mu - prepared$arms$reference_value
+  }
+  nu <- raw[["nu"]]
+  if (identical(priors$nu$value, Inf)) {
+    nu <- rep(Inf, length(nu))
+  }
+  variables$nu <- nu
+  covariates <- prepared$covariates
+  if (covariates$method == "model") {
+    for (p in seq_along(covariates$names)) {
+      for (k in seq_len(k_arms)) {
+        name <- paste0("b_", covariates$names[p], names$suffix[k])
+        variables[[name]] <- raw[[paste0("beta[", k, ",", p, "]")]] *
+          scale / covariates$sd[p]
+      }
+    }
+  }
+  variables$lprior <- raw[["lprior"]]
+  variables$log_lik <- raw[["log_lik"]]
+  rlang::inject(
+    posterior::draws_df(!!!variables, .nchains = posterior::nchains(raw))
+  )
+}
+
+# Diagnostics ------------------------------------------------------------------
+
+diagnose_fit <- function(draws, stanfit, k_arms) {
+  names <- variable_names(k_arms)
+  checked <- c(names$mu, names$sigma, names$difference, "nu")
+  varies <- vapply(
+    checked,
+    function(v) length(unique(utils::head(draws[[v]], 50))) > 1,
+    logical(1)
+  )
+  table <- draws |>
+    posterior::subset_draws(variable = checked[varies]) |>
+    posterior::summarise_draws("rhat", "ess_bulk", "ess_tail")
+  failed <- table[
+    table$rhat >= defaults$rhat_max |
+      table$ess_bulk < defaults$ess_min |
+      table$ess_tail < defaults$ess_min,
+  ]
+  list(
+    table = table,
+    failed = failed,
+    converged = nrow(failed) == 0,
+    divergences = rstan::get_num_divergent(stanfit),
+    max_treedepth = rstan::get_num_max_treedepth(stanfit),
+    seconds = sum(rstan::get_elapsed_time(stanfit))
+  )
+}
+
+warn_diagnostics <- function(fit) {
+  diagnostics <- fit$diagnostics
+  if (!diagnostics$converged) {
+    failed <- diagnostics$failed
+    worst <- failed[1, ]
+    bullets <- c(
+      if (worst$rhat >= defaults$rhat_max) {
+        c("x" = "R-hat is {round(worst$rhat, 3)} (must be below
+                 {defaults$rhat_max}).")
+      },
+      if (worst$ess_bulk < defaults$ess_min) {
+        c("x" = "Bulk ESS is {round(worst$ess_bulk)} (must be at least
+                 {defaults$ess_min}).")
+      },
+      if (worst$ess_tail < defaults$ess_min) {
+        c("x" = "Tail ESS is {round(worst$ess_tail)} (must be at least
+                 {defaults$ess_min}).")
+      }
+    )
+    others <- setdiff(failed$variable, worst$variable)
+    best2_warn(
+      c(
+        "The sampler did not converge for {.field {worst$variable}}.",
+        bullets,
+        if (length(others) > 0) c("i" = "Also failed: {.field {others}}."),
+        "i" = "Refit with {.code sampler = best_sampler(\"precise\")}?"
+      ),
+      class = "best2_warning_not_converged"
+    )
+  }
+  if (diagnostics$divergences > 0) {
+    total <- fit$sampler$chains * (fit$sampler$iter - fit$sampler$warmup)
+    best2_warn(
+      c(
+        "{diagnostics$divergences} of {total} transitions diverged.",
+        "i" = "Estimates may be biased where the sampler failed.",
+        "i" = "Refit with {.code sampler = best_sampler(adapt_delta = 0.99)}?"
+      ),
+      class = "best2_warning_divergences"
+    )
+  }
+}
+
+# Object -----------------------------------------------------------------------
+
+fit_schema <- 1L
+
+new_best2_fit <- function(draws, prepared, names, rope, better, priors,
+                          sampler, prior_only, seed, diagnostics, stanfit,
+                          call) {
+  arms <- prepared$arms
+  scale <- prepared$scaling$scale
+  center <- prepared$scaling$center
+  points <- prepared$points
+  compression <- attr(points, "method")
+  points$arm <- arms$name[points$arm]
+  points$value <- center + scale * points$value
+  points$ss <- points$ss * scale^2
+  covariates <- prepared$covariates
+  covariates$x <- NULL
+  structure(
+    list(
+      schema = fit_schema,
+      draws = draws,
+      arms = arms,
+      contrasts = if (nrow(arms) == 1) {
+        tibble::tibble(
+          variable = "difference",
+          treatment = arms$name,
+          reference = format(arms$reference_value)
+        )
+      } else {
+        tibble::tibble(
+          variable = variable_names(nrow(arms))$difference,
+          treatment = arms$name[-1],
+          reference = arms$name[1]
+        )
+      },
+      points = points,
+      compression = stats::setNames(compression, arms$name),
+      sample = if (sampler$keep_sample) prepared$sample,
+      quantiles = prepared$quantiles,
+      names = names,
+      covariates = covariates,
+      scaling = prepared$scaling,
+      rope = rope,
+      better = better,
+      allocation = prepared$allocation,
+      srm_p = prepared$srm_p,
+      priors = priors,
+      sampler = sampler,
+      prior_only = prior_only,
+      seed = seed,
+      diagnostics = diagnostics,
+      stanfit = stanfit,
+      version = list(
+        best2 = as.character(utils::packageVersion("best2")),
+        rstan = as.character(utils::packageVersion("rstan")),
+        stan = rstan::stan_version(),
+        r = paste(R.version$major, R.version$minor, sep = ".")
+      ),
+      call = call
+    ),
+    class = "best2_fit"
+  )
+}
+
+# Checks the invariants of a fit. Used by the tests and by methods that read
+# fits saved by older versions.
+validate_best2_fit <- function(fit, call = rlang::caller_env()) {
+  if (!inherits(fit, "best2_fit")) {
+    best2_abort(
+      "{.arg fit} must be created with {.fn best_fit}.",
+      class = "best2_error_bad_fit",
+      call = call
+    )
+  }
+  if (!identical(fit$schema, fit_schema)) {
+    best2_abort(
+      c(
+        "This fit was made with another version of best2
+         ({fit$version$best2 %||% 'unknown'}).",
+        "i" = "Refit it with {.fn best_fit}?"
+      ),
+      class = "best2_error_old_fit",
+      call = call
+    )
+  }
+  k_arms <- nrow(fit$arms)
+  needed <- unlist(variable_names(k_arms)[c("mu", "sigma", "difference")])
+  missing <- setdiff(c(needed, "nu"), posterior::variables(fit$draws))
+  if (length(missing) > 0) {
+    best2_abort(
+      "The draws of {.arg fit} lack {.field {missing}}.",
+      class = "best2_error_bad_fit",
+      call = call
+    )
+  }
+  invisible(fit)
+}
+
+# Short alias used by functions that take a fit.
+check_fit <- function(fit, call = rlang::caller_env()) {
+  validate_best2_fit(fit, call = call)
+}
+
+check_two_arms <- function(fit, call = rlang::caller_env()) {
+  k_arms <- nrow(fit$arms)
+  if (k_arms != 2) {
+    fun <- rlang::call_name(call) %||% "This function"
+    best2_abort(
+      c(
+        "{.fn {fun}} compares two arms, and this fit has {k_arms}.",
+        "i" = "Comparisons of more than two arms come with version 0.4.0."
+      ),
+      class = "best2_error_two_arms_only",
+      call = call
+    )
+  }
+}
+
+# One-group mode ---------------------------------------------------------------
+
+check_reference_value <- function(reference, call = rlang::caller_env()) {
+  reference <- reference %||% 0
+  ok <- is.numeric(reference) && length(reference) == 1 &&
+    is.finite(reference)
+  if (!ok) {
+    best2_abort(
+      c(
+        "Without {.arg group}, {.arg reference} must be one number.",
+        "i" = "It is the value the center is compared with, for example
+               {.code reference = 100}."
+      ),
+      class = "best2_error_bad_argument",
+      call = call
+    )
+  }
+  reference
+}
+
+one_arm <- function(y, outcome, reference) {
+  list(
+    index = rep(1L, length(y)),
+    arms = tibble::tibble(
+      arm = 1L,
+      name = outcome,
+      n = length(y),
+      role = "group",
+      reference_value = reference
+    )
+  )
+}

@@ -1,0 +1,275 @@
+#' Summaries of a fit
+#'
+#' `print()` shows the estimate, its interval and the probabilities that
+#' matter for a decision. `tidy()` returns one row per parameter, `glance()`
+#' one row per fit, and `as_draws_df()` the posterior draws in outcome units,
+#' ready for `posterior`, `bayesplot`, `tidybayes` and `ggdist`. `summary()`
+#' calls [best_effects()].
+#'
+#' Printed digits follow the width of the interval and never go below the
+#' Monte Carlo standard error of the value, so a refit with another seed does
+#' not change what is printed.
+#'
+#' @param x,object An object returned by [best_fit()].
+#' @param conf.level Probability covered by the equal-tailed interval.
+#' @param ... Passed from `summary()` to [best_effects()]. Unused in the other
+#'   methods.
+#' @returns A tibble. `as_draws_df()` returns a `draws_df`, and `print()`
+#'   returns its input invisibly.
+#' @name best2_fit-methods
+#' @family fitting
+#' @examples
+#' \donttest{
+#' fit <- best_fit(smart_drug, iq, group, rope = 2, seed = 1)
+#' fit
+#' tidy(fit)
+#' glance(fit)
+#' }
+NULL
+
+#' @rdname best2_fit-methods
+#' @export
+print.best2_fit <- function(x, ...) {
+  arms <- x$arms
+  if (nrow(arms) > 2) {
+    print_many_arms(x)
+    return(invisible(x))
+  }
+  cat(format_header(x), "\n\n", sep = "")
+  if (!x$diagnostics$converged) {
+    cli::cat_line(
+      "  The sampler did not converge. Refit with ",
+      "`sampler = best_sampler(\"precise\")` before reading these numbers.\n"
+    )
+  }
+  difference <- x$draws$difference
+  limits <- stats::quantile(difference, c(0.025, 0.975), names = FALSE)
+  digits <- choose_digits(difference, limits)
+  cat(
+    "  ", format_number(stats::median(difference), digits),
+    "  95% interval [", format_number(limits[1], digits), ", ",
+    format_number(limits[2], digits), "]\n\n",
+    sep = ""
+  )
+  if (!is.null(x$unadjusted)) {
+    u <- x$unadjusted[[1]]
+    u_limits <- stats::quantile(u, c(0.025, 0.975), names = FALSE)
+    cat(
+      "  Without covariates: ", format_number(stats::median(u), digits),
+      " [", format_number(u_limits[1], digits), ", ",
+      format_number(u_limits[2], digits), "]\n\n",
+      sep = ""
+    )
+  }
+  cat(format_probabilities(x, difference, digits), sep = "\n")
+  cat("\n", format_footer(x), "\n", sep = "")
+  invisible(x)
+}
+
+format_header <- function(x) {
+  arms <- x$arms
+  header <- if (nrow(arms) == 1) {
+    paste0(x$names$outcome, ": center minus ", format(arms$reference_value))
+  } else {
+    paste0(x$names$outcome, ": ", arms$name[2], " minus ", arms$name[1])
+  }
+  if (x$prior_only) {
+    header <- paste(header, "(prior only)")
+  }
+  if (length(x$names$covariates) > 0) {
+    header <- paste0(
+      header, ", adjusted for ", paste(x$names$covariates, collapse = ", ")
+    )
+  }
+  header
+}
+
+format_probabilities <- function(x, difference, digits) {
+  arms <- x$arms
+  word <- if (x$better == "higher") "higher" else "lower"
+  p_better <- if (x$better == "higher") {
+    mean(difference > 0)
+  } else {
+    mean(difference < 0)
+  }
+  lines <- if (nrow(arms) == 1) {
+    side <- if (x$better == "higher") "above" else "below"
+    paste0(
+      "  Center ", side, " ", format(arms$reference_value),
+      " with probability ", format_percent(p_better)
+    )
+  } else {
+    paste0(
+      "  ", arms$name[2], " ", word, " with probability ",
+      format_percent(p_better)
+    )
+  }
+  rope <- x$rope
+  if (!is.null(rope)) {
+    inside <- mean(difference >= rope[1] & difference <= rope[2])
+    above <- mean(difference > rope[2])
+    below <- mean(difference < rope[1])
+    region <- if (isTRUE(all.equal(-rope[1], rope[2]))) {
+      paste0("+/-", format_limit(rope[2]))
+    } else {
+      paste0("[", format_limit(rope[1]), ", ", format_limit(rope[2]), "]")
+    }
+    lines <- c(
+      lines,
+      paste0(
+        "  Inside ", region, " (too small to matter): ",
+        format_percent(inside)
+      ),
+      paste0(
+        "  Higher by more than ", format_limit(rope[2]), ": ",
+        format_percent(above)
+      ),
+      paste0(
+        "  Lower by more than ", format_limit(-rope[1]), ": ",
+        format_percent(below)
+      )
+    )
+  }
+  lines
+}
+
+format_footer <- function(x) {
+  arms <- x$arms
+  sizes <- if (nrow(arms) == 1) {
+    paste0(format(arms$n, big.mark = ","), " rows")
+  } else {
+    paste0(arms$name, ": ", format(arms$n, big.mark = ","), " rows",
+      collapse = ", "
+    )
+  }
+  model <- if (is.infinite(x$priors$nu$value %||% 1)) "Normal" else "Student-t"
+  paste0(sizes, ". ", model, " model, ", x$priors$preset, " priors.")
+}
+
+print_many_arms <- function(x) {
+  arms <- x$arms
+  cat(x$names$outcome, ": ", nrow(arms), " arms against ", arms$name[1],
+    " (reference)\n\n",
+    sep = ""
+  )
+  rows <- lapply(seq_len(nrow(arms) - 1), function(i) {
+    draws <- x$draws[[x$contrasts$variable[i]]]
+    limits <- stats::quantile(draws, c(0.025, 0.975), names = FALSE)
+    digits <- choose_digits(draws, limits)
+    data.frame(
+      arm = arms$name[i + 1],
+      difference = format_number(stats::median(draws), digits),
+      interval = paste0(
+        "[", format_number(limits[1], digits), ", ",
+        format_number(limits[2], digits), "]"
+      ),
+      p_higher = format_percent(mean(draws > 0))
+    )
+  })
+  table <- do.call(rbind, rows)
+  names(table) <- c(
+    "arm", "difference", "95% interval",
+    paste0("P(higher than ", arms$name[1], ")")
+  )
+  print(table, row.names = FALSE, right = FALSE)
+  cat("\n", format_footer(x), "\n", sep = "")
+}
+
+# Digits: two significant digits of the half-width of the interval, and no
+# digit below the Monte Carlo standard error of the median (Vehtari et al.,
+# 2021).
+choose_digits <- function(draws, limits) {
+  half_width <- diff(limits) / 2
+  if (!is.finite(half_width) || half_width <= 0) {
+    return(2)
+  }
+  digits <- max(0, 1 - floor(log10(half_width)))
+  mcse <- tryCatch(posterior::mcse_median(draws), error = function(e) NA)
+  if (is.finite(mcse) && mcse > 0) {
+    digits <- min(digits, max(0, -floor(log10(mcse))))
+  }
+  digits
+}
+
+format_number <- function(x, digits) {
+  formatC(x, format = "f", digits = digits, big.mark = ",")
+}
+
+# ROPE limits are printed as the user gave them.
+format_limit <- function(x) {
+  vapply(x, function(v) {
+    format(signif(v, 6), drop0trailing = TRUE, big.mark = ",")
+  }, character(1))
+}
+
+format_percent <- function(p) {
+  ifelse(
+    p < 0.01, "<1%",
+    ifelse(p > 0.99, ">99%", paste0(round(100 * p), "%"))
+  )
+}
+
+#' @rdname best2_fit-methods
+#' @export
+summary.best2_fit <- function(object, ...) {
+  best_effects(object, ...)
+}
+
+#' @export
+generics::tidy
+
+#' @rdname best2_fit-methods
+#' @export
+tidy.best2_fit <- function(x, conf.level = 0.95, ...) { # nolint
+  check_mass(conf.level, "conf.level")
+  probs <- c((1 - conf.level) / 2, (1 + conf.level) / 2)
+  variables <- setdiff(posterior::variables(x$draws), c("lprior", "log_lik"))
+  summary <- x$draws |>
+    posterior::subset_draws(variable = variables) |>
+    posterior::summarise_draws(
+      estimate = stats::median,
+      std.error = stats::sd,
+      ~ stats::quantile(.x, probs, names = FALSE),
+      "rhat", "ess_bulk", "ess_tail"
+    )
+  tibble::tibble(
+    term = summary$variable,
+    estimate = summary$estimate,
+    std.error = summary$std.error,
+    conf.low = summary[[4]],
+    conf.high = summary[[5]],
+    rhat = summary$rhat,
+    ess_bulk = summary$ess_bulk,
+    ess_tail = summary$ess_tail
+  )
+}
+
+#' @export
+generics::glance
+
+#' @rdname best2_fit-methods
+#' @export
+glance.best2_fit <- function(x, ...) {
+  diagnostics <- x$diagnostics
+  table <- diagnostics$table
+  tibble::tibble(
+    nobs = sum(x$arms$n),
+    n_arms = nrow(x$arms),
+    n_points = nrow(x$points),
+    n_draws = posterior::ndraws(x$draws),
+    rhat_max = max(table$rhat),
+    ess_min = min(table$ess_bulk, table$ess_tail),
+    divergences = diagnostics$divergences,
+    seconds = diagnostics$seconds,
+    converged = diagnostics$converged
+  )
+}
+
+#' @export
+posterior::as_draws_df
+
+#' @rdname best2_fit-methods
+#' @export
+as_draws_df.best2_fit <- function(x, ...) {
+  x$draws
+}

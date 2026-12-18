@@ -1,0 +1,542 @@
+#' Check a fit
+#'
+#' Runs the checks that tell whether the fit can be trusted and whether the
+#' model describes the data. Each check reports a status (`"ok"`, `"warning"`
+#' or `"skipped"`) and one sentence.
+#'
+#' * **Convergence.** R-hat below 1.01 and bulk and tail effective sample
+#'   sizes of at least 400 for every parameter (Vehtari et al., 2021), and no
+#'   divergent transitions.
+#' * **Centers and means.** The model estimates the center of each arm. In
+#'   skewed data the difference in centers is not the difference in means. The
+#'   check flags a gap between the two beyond the uncertainty of both (99%).
+#' * **Sample ratio.** With `allocation` in [best_fit()], a chi-square test of
+#'   the arm sizes against the planned shares (Larsen et al., 2024).
+#' * **Predictive statistics.** Skewness and the 5% and 95% quantiles of each
+#'   arm, and for data with a point mass the share of the most common value,
+#'   compared with their distribution in data simulated from the posterior.
+#'   The t model does not fit these features directly, so they can reveal what
+#'   it misses (Gabry et al., 2019).
+#' * **Prior sensitivity.** Power-scaling of the prior and likelihood, with
+#'   `priorsense` (Kallioinen et al., 2024).
+#' * With `data`: **influence** of single rows by Pareto-smoothed
+#'   leave-one-out (`loo`, up to 5,000 rows per arm), the **empirical
+#'   superiority** with ties counted half (Vargha & Delaney, 2000), and the
+#'   **balance** of covariates between arms.
+#'
+#' Without `data`, the predictive statistics use the up to 500 values per arm
+#' stored in the fit.
+#'
+#' @param fit An object returned by [best_fit()].
+#' @param data The data used to fit, for the checks that need every row.
+#' @returns A tibble of class `best2_check` with columns `check`, `arm`,
+#'   `status`, `value` and `detail`.
+#' @references
+#' Gabry, J., Simpson, D., Vehtari, A., Betancourt, M., & Gelman, A. (2019).
+#' Visualization in Bayesian workflow. *Journal of the Royal Statistical
+#' Society: Series A, 182*(2), 389-402. \doi{10.1111/rssa.12378}
+#'
+#' Kallioinen, N., Paananen, T., `r "B\u00fcrkner"`, P.-C., & Vehtari, A.
+#' (2024).
+#' Detecting and diagnosing prior and likelihood sensitivity with
+#' power-scaling. *Statistics and Computing, 34*, 57.
+#' \doi{10.1007/s11222-023-10366-5}
+#'
+#' Larsen, N., Stallrich, J., Sengupta, S., Deng, A., Kohavi, R., & Stevens,
+#' N. T. (2024). Statistical challenges in online controlled experiments: A
+#' review of A/B testing methodology. *The American Statistician, 78*(2),
+#' 135-149. \doi{10.1080/00031305.2023.2257237}
+#'
+#' Vargha, A., & Delaney, H. D. (2000). A critique and improvement of the CL
+#' common language effect size statistics of McGraw and Wong. *Journal of
+#' Educational and Behavioral Statistics, 25*(2), 101-132.
+#' \doi{10.3102/10769986025002101}
+#' @family checks
+#' @export
+#' @examples
+#' \donttest{
+#' fit <- best_fit(checkout, minutes, arm, rope = 0.25, seed = 1)
+#' best_check(fit)
+#' best_check(fit, data = checkout)
+#' }
+best_check <- function(fit, data = NULL) {
+  check_fit(fit)
+  if (!is.null(data)) {
+    check_data_frame(data)
+  }
+  rows <- list(
+    check_convergence(fit),
+    check_centers(fit, data),
+    check_sample_ratio(fit),
+    check_predictive(fit, data),
+    check_prior_sensitivity(fit)
+  )
+  if (!is.null(data)) {
+    rows <- c(rows, list(
+      check_influence(fit, data),
+      check_superiority(fit, data),
+      check_balance(fit, data)
+    ))
+  }
+  out <- dplyr::bind_rows(rows)
+  class(out) <- c("best2_check", class(out))
+  out
+}
+
+check_row <- function(check, status, detail, value = NA_real_,
+                      arm = NA_character_) {
+  tibble::tibble(
+    check = check, arm = arm, status = status, value = value,
+    detail = detail
+  )
+}
+
+#' @export
+print.best2_check <- function(x, ...) {
+  marks <- c(ok = "ok  ", warning = "WARN", skipped = "--  ")
+  lines <- paste0(marks[x$status], "  ", x$detail)
+  cat(lines, sep = "\n")
+  n_warn <- sum(x$status == "warning")
+  cat("\n", if (n_warn == 0) {
+    "No problems found."
+  } else {
+    if (n_warn == 1) {
+      "1 check needs attention."
+    } else {
+      paste0(n_warn, " checks need attention.")
+    }
+  }, "\n", sep = "")
+  invisible(x)
+}
+
+# Convergence ------------------------------------------------------------------
+
+check_convergence <- function(fit) {
+  d <- fit$diagnostics
+  table <- d$table
+  converged <- isTRUE(d$converged)
+  detail <- if (converged) {
+    paste0(
+      "Sampler converged: R-hat at most ", round(max(table$rhat), 3),
+      ", smallest effective sample size ",
+      round(min(table$ess_bulk, table$ess_tail)), "."
+    )
+  } else {
+    paste0(
+      "Sampler did not converge for ",
+      paste(d$failed$variable, collapse = ", "),
+      ". Refit with sampler = best_sampler(\"precise\")."
+    )
+  }
+  rows <- list(check_row(
+    "convergence", if (converged) "ok" else "warning",
+    detail, max(table$rhat)
+  ))
+  if (isTRUE(d$divergences > 0)) {
+    rows[[2]] <- check_row(
+      "divergences", "warning",
+      paste0(
+        d$divergences, " divergent transitions. Refit with ",
+        "sampler = best_sampler(adapt_delta = 0.99)."
+      ),
+      d$divergences
+    )
+  }
+  dplyr::bind_rows(rows)
+}
+
+# Centers and means ------------------------------------------------------------
+
+# The raw mean and variance of each arm are exact from the weighted points:
+# the variance adds the sums of squares within the points.
+arm_moments <- function(fit) {
+  points <- fit$points
+  out <- lapply(fit$arms$name, function(a) {
+    p <- points[points$arm == a, ]
+    n <- sum(p$weight)
+    mean <- sum(p$weight * p$value) / n
+    variance <- (sum(p$weight * (p$value - mean)^2) + sum(p$ss)) / (n - 1)
+    c(mean = mean, variance = variance, n = n)
+  })
+  do.call(rbind, out)
+}
+
+check_centers <- function(fit, data) {
+  if (nrow(fit$arms) == 1 || length(fit$names$covariates) > 0) {
+    return(check_row(
+      "centers_and_means", "skipped",
+      paste(
+        "Centers and means: compared only for two or more arms without",
+        "covariates."
+      )
+    ))
+  }
+  moments <- arm_moments(fit)
+  rows <- lapply(seq_len(nrow(fit$contrasts)), function(k) {
+    arm <- k + 1
+    raw <- moments[arm, "mean"] - moments[1, "mean"]
+    difference <- contrast_draws(fit, k)$difference
+    limits <- stats::quantile(difference, c(0.005, 0.995), names = FALSE)
+    # The raw means are noisy under heavy tails, so the gap is judged against
+    # the uncertainty of both estimates.
+    variances <- moments[c(1, arm), "variance"] / moments[c(1, arm), "n"]
+    se <- sqrt(stats::var(difference) + sum(variances))
+    center <- stats::median(difference)
+    outside <- abs(raw - center) > stats::qnorm(0.995) * se
+    label <- contrast_labels(fit)[k]
+    digits <- choose_digits(difference, limits)
+    detail <- paste0(
+      "Centers and means (", label, "): difference in centers ",
+      format_number(center, digits),
+      ", difference in raw means ", format_number(raw, digits), ".",
+      if (outside) {
+        paste(
+          " They disagree: the outcome is skewed, so the center is not the",
+          "mean. See vignette(\"skewed-outcomes\")."
+        )
+      } else {
+        ""
+      }
+    )
+    if (outside) {
+      best2_warn(
+        c(
+          "The centers differ by {format_number(center, digits)} and the
+           means by {format_number(raw, digits)}.",
+          "i" = "{.var {fit$names$outcome}} is skewed, so the difference in
+                 centers is not the difference in means.",
+          "i" = "See {.code vignette(\"skewed-outcomes\")}."
+        ),
+        class = "best2_warning_skew"
+      )
+    }
+    check_row(
+      "centers_and_means", if (outside) "warning" else "ok", detail,
+      raw, label
+    )
+  })
+  dplyr::bind_rows(rows)
+}
+
+# Sample ratio -----------------------------------------------------------------
+
+check_sample_ratio <- function(fit) {
+  if (is.null(fit$allocation)) {
+    return(check_row(
+      "sample_ratio", "skipped",
+      paste(
+        "Sample ratio: not checked; give allocation to best_fit() to check",
+        "the assignment."
+      )
+    ))
+  }
+  p <- fit$srm_p
+  bad <- p < defaults$srm_p
+  check_row(
+    "sample_ratio", if (bad) "warning" else "ok",
+    paste0(
+      "Sample ratio: arm sizes ",
+      if (bad) "don't match" else "match",
+      " the planned allocation (p = ", signif(p, 2), ").",
+      if (bad) " A broken assignment can bias every estimate." else ""
+    ),
+    p
+  )
+}
+
+# Predictive statistics --------------------------------------------------------
+
+skewness <- function(x) {
+  m <- mean(x)
+  s <- sqrt(mean((x - m)^2))
+  if (s == 0) 0 else mean((x - m)^3) / s^3
+}
+
+# The step of the grid the values lie on (1 for whole numbers, 0.1 for one
+# decimal), or NA when they lie on none of up to three decimals.
+data_grid <- function(y) {
+  for (d in 0:3) {
+    scaled <- y * 10^d
+    if (all(abs(scaled - round(scaled)) < 1e-8)) {
+      return(10^-d)
+    }
+  }
+  NA_real_
+}
+
+top_share <- function(x) {
+  distinct <- unique(x)
+  max(tabulate(match(x, distinct), nbins = length(distinct))) / length(x)
+}
+
+predictive_statistics <- list(
+  skewness = list(label = "skewness", f = skewness),
+  q05 = list(
+    label = "5% quantile",
+    f = function(x) stats::quantile(x, 0.05, names = FALSE)
+  ),
+  q95 = list(
+    label = "95% quantile",
+    f = function(x) stats::quantile(x, 0.95, names = FALSE)
+  ),
+  top_share = list(label = "share of the most common value", f = top_share)
+)
+
+check_predictive <- function(fit, data, n_replications = 200,
+                             max_rows = 2000) {
+  arms <- fit$arms
+  names <- variable_names(nrow(arms))
+  observed <- observed_values(fit, data)
+  if (is.null(observed)) {
+    return(check_row(
+      "predictive", "skipped",
+      "Predictive statistics: no data stored; pass data."
+    ))
+  }
+  if (length(fit$names$covariates) > 0) {
+    return(check_row(
+      "predictive", "skipped",
+      paste(
+        "Predictive statistics: not computed for fits with covariates, whose",
+        "arms are mixtures over the covariate values."
+      )
+    ))
+  }
+  draws <- fit$draws
+  rows_draws <- round(seq(1, posterior::ndraws(draws),
+    length.out = n_replications
+  ))
+  out <- list()
+  for (k in seq_len(nrow(arms))) {
+    y <- observed$value[observed$arm == arms$name[k]]
+    if (length(y) > max_rows) {
+      y <- withr::with_seed(3, sample(y, max_rows))
+    }
+    n <- length(y)
+    grid <- data_grid(y)
+    statistics <- predictive_statistics
+    # The share of the most common value checks for a point mass, so it runs
+    # only on data with one (Saeilynoja et al., 2025, p. 10) and flags only a
+    # mass the model can't produce.
+    if (is.na(grid) || top_share(y) < defaults$point_mass_share) {
+      statistics$top_share <- NULL
+    }
+    mu <- draws[[names$mu[k]]][rows_draws]
+    sigma <- draws[[names$sigma[k]]][rows_draws]
+    nu <- draws$nu[rows_draws]
+    replicated <- withr::with_seed(4, {
+      lapply(seq_along(rows_draws), function(i) {
+        draw <- if (is.infinite(nu[i])) {
+          mu[i] + sigma[i] * stats::rnorm(n)
+        } else {
+          mu[i] + sigma[i] * stats::rt(n, nu[i])
+        }
+        if (is.na(grid)) draw else round(draw / grid) * grid
+      })
+    })
+    for (stat in names(statistics)) {
+      f <- statistics[[stat]]$f
+      t_obs <- f(y)
+      t_rep <- vapply(replicated, f, numeric(1))
+      p <- mean(t_rep >= t_obs)
+      extreme <- p < 0.01 || (p > 0.99 && stat != "top_share")
+      out[[length(out) + 1]] <- check_row(
+        paste0("predictive_", stat),
+        if (extreme) "warning" else "ok",
+        paste0(
+          "Predictive ", statistics[[stat]]$label, " of ",
+          arms$name[k], ": observed ", signif(t_obs, 3), ", ",
+          format_percent(p), " of simulated data sets are larger.",
+          if (extreme) " The model does not reproduce it." else ""
+        ),
+        p, arms$name[k]
+      )
+    }
+  }
+  dplyr::bind_rows(out)
+}
+
+observed_values <- function(fit, data) {
+  if (!is.null(data)) {
+    if (nrow(fit$arms) == 1) {
+      return(tibble::tibble(
+        arm = fit$arms$name,
+        value = data[[fit$names$outcome]]
+      ))
+    }
+    return(tibble::tibble(
+      arm = as.character(data[[fit$names$group]]),
+      value = data[[fit$names$outcome]]
+    ))
+  }
+  fit$sample
+}
+
+# Prior sensitivity ------------------------------------------------------------
+
+check_prior_sensitivity <- function(fit) {
+  if (!requireNamespace("priorsense", quietly = TRUE)) {
+    return(check_row(
+      "prior_sensitivity", "skipped",
+      "Prior sensitivity: install priorsense to check it."
+    ))
+  }
+  table <- powerscale_table(fit)
+  if (is.null(table)) {
+    return(check_row(
+      "prior_sensitivity", "skipped",
+      "Prior sensitivity: the power-scaling estimate failed."
+    ))
+  }
+  sensitive <- table$prior >= 0.05
+  primary <- table$variable %in% fit$contrasts$variable
+  ancillary <- table$variable[sensitive & !primary]
+  flagged <- table$variable[sensitive & primary]
+  difference <- table[primary, ]
+  detail <- if (length(flagged) > 0) {
+    paste0(
+      "Prior sensitivity: the result depends on the prior for ",
+      paste(flagged, collapse = ", "), " (",
+      paste(unique(table$diagnosis[sensitive & primary]), collapse = "; "),
+      "). See best_sensitivity()."
+    )
+  } else if (length(ancillary) > 0) {
+    paste0(
+      "Prior sensitivity: the data dominate the prior for the difference; ",
+      "the prior matters for ", paste(ancillary, collapse = ", "),
+      ", which are ancillary."
+    )
+  } else {
+    "Prior sensitivity: the data dominate the prior for every parameter."
+  }
+  check_row(
+    "prior_sensitivity", if (length(flagged) > 0) "warning" else "ok",
+    detail, max(difference$prior, na.rm = TRUE)
+  )
+}
+
+# Data-based checks ------------------------------------------------------------
+
+check_influence <- function(fit, data) {
+  if (!requireNamespace("loo", quietly = TRUE)) {
+    return(check_row(
+      "influence", "skipped",
+      "Influence: install loo to check it."
+    ))
+  }
+  if (any(fit$arms$n > 5000)) {
+    best2_inform(
+      c(
+        "Skipped the influence check: an arm has more than 5,000 rows.",
+        "i" = "Run {.code loo::loo(log_lik(fit, data))} on a sample of rows?"
+      ),
+      class = "best2_message_loo_skipped"
+    )
+    return(check_row(
+      "influence", "skipped",
+      "Influence: skipped above 5,000 rows per arm."
+    ))
+  }
+  ll <- log_lik(fit, newdata = data, ndraws = 1000)
+  chains <- posterior::nchains(fit$draws)
+  r_eff <- tryCatch(
+    loo::relative_eff(exp(ll), chain_id = rep(seq_len(chains),
+      each = nrow(ll) / chains
+    )),
+    error = function(e) NULL
+  )
+  psis <- suppressWarnings(loo::loo(ll, r_eff = r_eff, cores = loo_cores()))
+  k_hat <- loo::pareto_k_values(psis)
+  bad <- which(k_hat > 0.7)
+  outcome <- data[[fit$names$outcome]]
+  if (length(bad) > 0) {
+    shown <- utils::head(bad[order(-k_hat[bad])], 5)
+    best2_warn(
+      c(
+        "{length(bad)} row{?s} ha{?s/ve} a strong influence on the fit.",
+        "x" = "Rows {shown} (values {signif(outcome[shown], 4)}).",
+        "i" = "Check these values of {.var {fit$names$outcome}}?"
+      ),
+      class = "best2_warning_influential"
+    )
+  }
+  check_row(
+    "influence", if (length(bad) > 0) "warning" else "ok",
+    if (length(bad) > 0) {
+      paste0(
+        "Influence: ", length(bad), " rows have Pareto k above 0.7 (",
+        "rows ", paste(utils::head(bad, 5), collapse = ", "), ")."
+      )
+    } else {
+      "Influence: no single row dominates the fit (all Pareto k below 0.7)."
+    },
+    max(k_hat)
+  )
+}
+
+# Empirical A = P(X > Y) + 0.5 P(X = Y) from ranks (Vargha & Delaney, 2000,
+# eq. 14), O(N log N), placed in its posterior predictive distribution.
+empirical_superiority <- function(x, y) {
+  r <- rank(c(x, y))
+  m <- length(x)
+  (sum(r[seq_len(m)]) / m - (m + 1) / 2) / length(y)
+}
+
+check_superiority <- function(fit, data) {
+  if (nrow(fit$arms) != 2) {
+    return(check_row(
+      "superiority", "skipped",
+      "Empirical superiority: computed for two arms."
+    ))
+  }
+  values <- observed_values(fit, data)
+  a <- values$value[values$arm == fit$arms$name[2]]
+  b <- values$value[values$arm == fit$arms$name[1]]
+  observed <- empirical_superiority(a, b)
+  model <- compare_groups(contrast_draws(fit, 1))$superiority
+  limits <- stats::quantile(model, c(0.005, 0.995), names = FALSE)
+  outside <- observed < limits[1] || observed > limits[2]
+  check_row(
+    "superiority", if (outside) "warning" else "ok",
+    paste0(
+      "Superiority: observed ", round(observed, 3),
+      " (ties counted half), model ", round(stats::median(model), 3), ".",
+      if (outside) " The model misstates how much the arms overlap." else ""
+    ),
+    observed
+  )
+}
+
+check_balance <- function(fit, data) {
+  covariates <- fit$names$covariates
+  if (length(covariates) == 0 || nrow(fit$arms) < 2) {
+    return(check_row(
+      "balance", "skipped",
+      "Balance: no covariates to compare."
+    ))
+  }
+  group <- as.character(data[[fit$names$group]])
+  rows <- lapply(covariates, function(cov) {
+    x <- data[[cov]]
+    ref <- x[group == fit$arms$name[1]]
+    trt <- x[group != fit$arms$name[1]]
+    # Standardized mean difference; above 0.1 is a common sign of imbalance.
+    smd <- (mean(trt, na.rm = TRUE) - mean(ref, na.rm = TRUE)) /
+      sqrt((stats::var(trt, na.rm = TRUE) + stats::var(ref, na.rm = TRUE)) / 2)
+    bad <- abs(smd) > 0.1
+    check_row(
+      "balance", if (bad) "warning" else "ok",
+      paste0(
+        "Balance of ", cov, ": standardized difference between arms ",
+        round(smd, 3), ".",
+        if (bad) {
+          " Check that it was measured before assignment."
+        } else {
+          ""
+        }
+      ),
+      smd, cov
+    )
+  })
+  dplyr::bind_rows(rows)
+}

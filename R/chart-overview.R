@@ -1,0 +1,33 @@
+# Overview: the effect at full width, the groups and the exceedance curve
+# below, in one figure to share.
+
+draw_overview <- function(ctx) {
+  style <- ctx$style
+  effect <- draw_effect(ctx) +
+    ggplot2::theme(plot.margin = ggplot2::margin(8, 14, 14, 12))
+  superiority <- stats::median(compare_groups(ctx$draws)$superiority)
+  groups <- suppressMessages(draw_groups(ctx)) +
+    ggplot2::labs(
+      title = wrap_text(
+        superiority_sentence(ctx, superiority, "The groups: a random "),
+        width = 48
+      ),
+      subtitle = NULL
+    ) +
+    ggplot2::theme(plot.title = ggplot2::element_text(size = ggplot2::rel(0.9)))
+  exceedance <- draw_exceedance(ctx) +
+    ggplot2::labs(
+      title = if (ctx$better == "lower") {
+        "Probability of a smaller difference"
+      } else {
+        "Probability of a larger difference"
+      },
+      subtitle = NULL
+    ) +
+    ggplot2::theme(plot.title = ggplot2::element_text(size = ggplot2::rel(0.9)))
+  # Explicit calls: the operators of patchwork work only once its namespace
+  # is loaded.
+  bottom <- patchwork::wrap_plots(groups, exceedance, ncol = 2)
+  patchwork::wrap_plots(effect, bottom, ncol = 1, heights = c(1.2, 1)) &
+    ggplot2::labs(alt = alt_text(ctx, "Overview of the effect"))
+}

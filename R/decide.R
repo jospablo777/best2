@@ -1,0 +1,251 @@
+#' Decide whether the difference matters
+#'
+#' Compares each treatment with the reference against the region of practical
+#' equivalence (ROPE), the differences too small to matter.
+#'
+#' Two rules are available:
+#'
+#' * `"rope"` (default) decides when more than `threshold` of the posterior lies
+#'   in one zone: below the ROPE, inside it, or above it. With a threshold of
+#'   0.95 this is the decision that minimizes expected loss when the cost of the
+#'   two errors differs by less than a factor of 19 (Schwaferts & Augustin,
+#'   2020). The probabilities do not depend on the scale of the effect (Etz et
+#'   al., 2024).
+#' * `"hdi_rope"` is the rule of Kruschke (2018): decide when the highest
+#'   density interval with probability `mass` lies entirely in one zone. Its
+#'   answer can change with the scale on which the interval is computed.
+#'
+#' Neither rule controls the false positive rate when the data are checked
+#' repeatedly; use a plan from `best_looks()` for that. The probabilities are
+#' summaries of the posterior under a stated rule, not evidence that an effect
+#' is exactly zero (Rouder et al., 2018).
+#'
+#' @param fit An object returned by [best_fit()].
+#' @param rope Region of practical equivalence in outcome units, one positive
+#'   number or two limits. Defaults to the ROPE given to [best_fit()]. Set it
+#'   before looking at the results.
+#' @param rule `"rope"` or `"hdi_rope"`, described above.
+#' @param threshold Probability a zone must exceed for a decision with
+#'   `rule = "rope"`.
+#' @param mass Probability of the highest density interval with
+#'   `rule = "hdi_rope"`.
+#' @returns A tibble of class `best2_decision` with one row per contrast: the
+#'   ROPE, the probability below, inside and above it, the decision
+#'   (`"better"`, `"worse"`, `"equivalent"` or `"undecided"`, from the side of
+#'   the treatment, using `better` from [best_fit()]), a sentence stating it,
+#'   and the expected loss of choosing each arm in outcome units.
+#' @references
+#' Kruschke, J. K. (2018). Rejecting or accepting parameter values in Bayesian
+#' estimation. *Advances in Methods and Practices in Psychological Science,
+#' 1*(2), 270-280. \doi{10.1177/2515245918771304}
+#'
+#' Schwaferts, P., & Augustin, T. (2020). *Bayesian decisions using regions of
+#' practical equivalence (ROPE): Foundations* (Technical Report No. 235).
+#' Department of Statistics, LMU Munich.
+#'
+#' Rouder, J. N., Haaf, J. M., & Vandekerckhove, J. (2018). Bayesian inference
+#' for psychology, part IV: Parameter estimation and Bayes factors.
+#' *Psychonomic Bulletin & Review, 25*(1), 102-113.
+#' \doi{10.3758/s13423-017-1420-7}
+#' @family effects and decisions
+#' @export
+#' @examples
+#' \donttest{
+#' fit <- best_fit(smart_drug, iq, group, rope = 2, seed = 1)
+#' best_decide(fit)
+#' best_decide(fit, rope = 0.5)
+#' }
+best_decide <- function(fit, rope = fit$rope, rule = c("rope", "hdi_rope"),
+                        threshold = defaults$decision_threshold,
+                        mass = 0.95) {
+  check_fit(fit)
+  rule <- rlang::arg_match(rule)
+  rope <- check_rope(rope)
+  if (is.null(rope)) {
+    best2_abort(
+      c(
+        "{.fn best_decide} needs a ROPE.",
+        "i" = "Set it in {.fn best_fit} before looking at the results, or pass
+               {.arg rope}, for example {.code rope = 0.5}."
+      ),
+      class = "best2_error_no_rope"
+    )
+  }
+  check_mass(threshold, "threshold")
+  check_mass(mass)
+  labels <- contrast_labels(fit)
+  rows <- lapply(seq_along(labels), function(k) {
+    difference <- contrast_draws(fit, k)$difference
+    decide_contrast(fit, difference, labels[k], k, rope, rule, threshold, mass)
+  })
+  out <- dplyr::bind_rows(rows)
+  attr(out, "threshold") <- threshold
+  attr(out, "mass") <- mass
+  class(out) <- c("best2_decision", class(out))
+  out
+}
+
+decide_contrast <- function(fit, difference, label, k, rope, rule, threshold,
+                            mass) {
+  p_lower <- mean(difference < rope[1])
+  p_inside <- mean(difference >= rope[1] & difference <= rope[2])
+  p_higher <- mean(difference > rope[2])
+  zone <- if (rule == "rope") {
+    probabilities <- c(lower = p_lower, inside = p_inside, higher = p_higher)
+    above <- names(probabilities)[probabilities > threshold]
+    warn_unstable(
+      difference, rope, probabilities, threshold, label,
+      posterior::nchains(fit$draws)
+    )
+    if (length(above) == 1) above else "undecided"
+  } else {
+    hdi <- compute_interval(difference, mass, "hdi")
+    if (hdi[1] > rope[2]) {
+      "higher"
+    } else if (hdi[2] < rope[1]) {
+      "lower"
+    } else if (hdi[1] >= rope[1] && hdi[2] <= rope[2]) {
+      "inside"
+    } else {
+      "undecided"
+    }
+  }
+  decision <- switch(zone,
+    inside = "equivalent",
+    undecided = "undecided",
+    higher = if (fit$better == "higher") "better" else "worse",
+    lower = if (fit$better == "higher") "worse" else "better"
+  )
+  if (decision == "undecided") {
+    inform_unreachable(fit, difference, rope, k, label)
+  }
+  tibble::tibble(
+    contrast = label,
+    rule = rule,
+    rope_lower = rope[1],
+    rope_upper = rope[2],
+    p_lower = p_lower,
+    p_inside = p_inside,
+    p_higher = p_higher,
+    decision = decision,
+    statement = decision_statement(fit, k, zone, rope, rule, threshold, mass,
+      p = c(lower = p_lower, inside = p_inside, higher = p_higher)
+    ),
+    loss_treatment = mean(pmax(0, if (fit$better == "higher") {
+      -difference
+    } else {
+      difference
+    })),
+    loss_reference = mean(pmax(0, if (fit$better == "higher") {
+      difference
+    } else {
+      -difference
+    }))
+  )
+}
+
+decision_statement <- function(fit, k, zone, rope, rule, threshold, mass, p) {
+  arms <- fit$arms
+  treatment <- fit$contrasts$treatment[k]
+  reference <- fit$contrasts$reference[k]
+  if (nrow(arms) == 1) {
+    treatment <- "The center"
+  }
+  how <- if (zone == "undecided") {
+    ""
+  } else if (rule == "rope") {
+    paste0("probability ", format_percent(p[[zone]]))
+  } else {
+    paste0(round(100 * mass), "% HDI")
+  }
+  switch(zone,
+    higher = paste0(
+      treatment, " is higher than ", reference, " by more than ",
+      format_limit(rope[2]), " (", how, ")."
+    ),
+    lower = paste0(
+      treatment, " is lower than ", reference, " by more than ",
+      format_limit(-rope[1]), " (", how, ")."
+    ),
+    inside = paste0(
+      treatment, " and ", reference, " are practically equivalent: ",
+      "the difference is within ", format_limit(rope[1]), " and ",
+      format_limit(rope[2]), " (", how, ")."
+    ),
+    undecided = if (rule == "rope") {
+      paste0(
+        "Undecided: no zone reaches ", round(100 * threshold), "% (below ",
+        format_percent(p[["lower"]]), ", inside ",
+        format_percent(p[["inside"]]),
+        ", above ", format_percent(p[["higher"]]), ")."
+      )
+    } else {
+      paste0(
+        "Undecided: the ", round(100 * mass),
+        "% HDI crosses a limit of the ROPE."
+      )
+    }
+  )
+}
+
+# A probability within two Monte Carlo standard errors of the threshold could
+# fall on the other side with another seed (Vehtari et al., 2021).
+warn_unstable <- function(difference, rope, probabilities, threshold, label,
+                          n_chains = 1) {
+  indicators <- list(
+    lower = difference < rope[1],
+    inside = difference >= rope[1] & difference <= rope[2],
+    higher = difference > rope[2]
+  )
+  for (zone in names(probabilities)) {
+    p <- probabilities[[zone]]
+    # Chains as columns, so the standard error accounts for each chain.
+    values <- as.numeric(indicators[[zone]])
+    if (n_chains > 1 && length(values) %% n_chains == 0) {
+      values <- matrix(values, ncol = n_chains)
+    }
+    mcse <- posterior::mcse_mean(values)
+    near <- abs(p - threshold) < defaults$decision_mcse_band * mcse
+    if (is.finite(mcse) && mcse > 0 && near) {
+      best2_inform(
+        c(
+          "For {label}, P({zone}) is {round(p, 3)}, within Monte Carlo error
+           of the {threshold} threshold (MCSE {signif(mcse, 2)}).",
+          "i" = "Refit with {.code sampler = best_sampler(\"precise\")} before
+                 deciding?"
+        ),
+        class = "best2_message_decision_unstable"
+      )
+    }
+  }
+}
+
+# Equivalence needs the 95% interval inside the ROPE. Interval width falls with
+# the square root of the sample size (Linde et al., 2023).
+inform_unreachable <- function(fit, difference, rope, k, label) {
+  limits <- stats::quantile(difference, c(0.025, 0.975), names = FALSE)
+  half_width <- diff(limits) / 2
+  rope_half <- diff(rope) / 2
+  if (half_width <= rope_half) {
+    return(invisible())
+  }
+  arms <- fit$arms
+  n_now <- if (nrow(arms) == 1) arms$n else arms$n[c(1, k + 1)]
+  needed <- ceiling(max(n_now) * (half_width / rope_half)^2)
+  best2_inform(
+    c(
+      "For {label}, practical equivalence can't be shown with this much data.",
+      "i" = "The 95% interval is wider than the ROPE. It would need about
+             {format(needed, big.mark = ',')} rows per arm at this spread;
+             there are {format(max(n_now), big.mark = ',')}."
+    ),
+    class = "best2_message_equivalence_unreachable"
+  )
+}
+
+#' @export
+print.best2_decision <- function(x, ...) {
+  cat(paste0(x$statement, collapse = "\n"), "\n\n", sep = "")
+  print(tibble::as_tibble(unclass(x)[setdiff(names(x), "statement")]), ...)
+  invisible(x)
+}

@@ -1,0 +1,132 @@
+// Student-t model for K arms. Arm 1 is the reference.
+//
+// Each point is either one observation (w = 1, ss = 0) or a bin of tied or
+// nearby observations summarised by its mean y, count w and sum of squares
+// around the mean ss. For a bin, the log likelihood is expanded to second
+// order around the bin mean; the expansion is exact for the normal likelihood
+// and for tied values.
+//
+// The outcome arrives standardized with constants fixed before sampling.
+functions {
+  // Log likelihood of all points given the arm centers and scales.
+  real points_lpdf(vector y, vector w, vector ss, vector center, vector s,
+                   real nu, int weighted, int gaussian, real w_total) {
+    if (weighted == 0) {
+      if (gaussian) {
+        return normal_lpdf(y | center, s);
+      }
+      return student_t_lpdf(y | nu, center, s);
+    }
+    vector[num_elements(y)] z = (y - center) ./ s;
+    if (gaussian) {
+      return -0.5 * w_total * log(2 * pi())
+             - dot_product(w, log(s))
+             - 0.5 * dot_product(w, square(z))
+             - 0.5 * sum(ss ./ square(s));
+    }
+    vector[num_elements(y)] q = 1 + square(z) / nu;
+    return w_total * (lgamma((nu + 1) / 2) - lgamma(nu / 2)
+                      - 0.5 * log(nu * pi()))
+           - dot_product(w, log(s))
+           - 0.5 * (nu + 1) * dot_product(w, log(q))
+           - (nu + 1) / (2 * nu)
+             * dot_product(ss ./ square(s), (2 - q) ./ square(q));
+  }
+}
+data {
+  int<lower=1> K;
+  int<lower=1> N;
+  vector[N] y;
+  vector<lower=0>[N] w;
+  vector<lower=0>[N] ss;
+  array[N] int<lower=1, upper=K> arm;
+  int<lower=0, upper=1> weighted;     // 0 when every point is one observation
+  int<lower=0> P;                     // covariates, centred over all arms
+  matrix[N, P] X;
+  int<lower=0, upper=1> classic;      // priors of Kruschke (2013)
+  real prior_mu_mean;
+  real<lower=0> prior_mu_sd;
+  real prior_delta_mean;
+  real<lower=0> prior_delta_sd;
+  real<lower=0> prior_sigma_sd;
+  real<lower=0> prior_beta_sd;
+  int<lower=0, upper=2> nu_type;      // 0 fixed, 1 shifted exponential, 2 gamma
+  real<lower=1> nu_lower;
+  real<lower=0> nu_shape;
+  real<lower=0> nu_rate;
+  real<lower=0> nu_value;
+  int<lower=0, upper=1> gaussian;     // normal likelihood
+  int<lower=0, upper=1> prior_only;
+  // Robust estimates of each arm's center and scale and the arm sizes. The
+  // parameters are expressed relative to them, so the posterior has about
+  // unit scale and warmup is short however many rows the data have.
+  vector[K] m_hat;
+  vector<lower=0>[K] s_hat;
+  vector<lower=0>[K] n_arm;
+}
+transformed data {
+  real w_total = sum(w);
+  // Prior-only fits use no rescaling, because the prior is wide.
+  vector[K] mu_step = prior_only ? rep_vector(1, K) : s_hat ./ sqrt(n_arm);
+  vector[K] log_sigma_step = prior_only ? rep_vector(1, K)
+                                        : inv_sqrt(2 * n_arm);
+  vector[K] raw_lower = classic
+                        ? (log(0.001) - log(s_hat)) ./ log_sigma_step
+                        : rep_vector(negative_infinity(), K);
+  vector[K] raw_upper = classic
+                        ? (log(1000) - log(s_hat)) ./ log_sigma_step
+                        : rep_vector(positive_infinity(), K);
+}
+parameters {
+  vector[K] mu_raw;
+  vector<lower=raw_lower, upper=raw_upper>[K] sigma_raw;
+  array[nu_type > 0] real<lower=nu_lower> nu_free;
+  matrix[K, P] beta;
+}
+transformed parameters {
+  real nu = nu_type > 0 ? nu_free[1] : nu_value;
+  vector[K] mu = m_hat + mu_step .* mu_raw;
+  vector[K] sigma = s_hat .* exp(log_sigma_step .* sigma_raw);
+  real mu_ref = mu[1];
+  vector[K - 1] delta = mu[2:K] - mu[1];
+  // Log prior density with constants, for power-scaling sensitivity.
+  real lprior = normal_lpdf(to_vector(beta) | 0, prior_beta_sd);
+  if (classic) {
+    lprior += normal_lpdf(mu | 0, 1000);
+    lprior += uniform_lpdf(sigma | 0.001, 1000);
+  } else {
+    lprior += normal_lpdf(mu_ref | prior_mu_mean, prior_mu_sd);
+    lprior += normal_lpdf(delta | prior_delta_mean, prior_delta_sd);
+    lprior += normal_lpdf(sigma | 0, prior_sigma_sd) + K * log2();
+  }
+  if (nu_type == 1) {
+    lprior += exponential_lpdf(nu - nu_lower | nu_rate);
+  } else if (nu_type == 2) {
+    lprior += gamma_lpdf(nu | nu_shape, nu_rate)
+              - gamma_lccdf(nu_lower | nu_shape, nu_rate);
+  }
+}
+model {
+  // Jacobian of sigma = s_hat * exp(step * sigma_raw); mu is a linear map.
+  target += lprior + sum(log(sigma));
+  if (!prior_only) {
+    vector[N] center = mu[arm];
+    if (P > 0) {
+      center += rows_dot_product(X, beta[arm]);
+    }
+    target += points_lpdf(y | w, ss, center, sigma[arm], nu, weighted,
+                          gaussian, w_total);
+  }
+}
+generated quantities {
+  // Total log likelihood, for power-scaling sensitivity.
+  real log_lik;
+  {
+    vector[N] center = mu[arm];
+    if (P > 0) {
+      center += rows_dot_product(X, beta[arm]);
+    }
+    log_lik = points_lpdf(y | w, ss, center, sigma[arm], nu, weighted,
+                          gaussian, w_total);
+  }
+}

@@ -1,0 +1,525 @@
+# Input checks and data preparation for best_fit().
+#
+# Everything here runs before the sampler, so an error costs milliseconds.
+# prepare_data() returns a `best2_data` object: arms, scaled points and
+# covariates, ready for stan.R.
+
+check_data_frame <- function(data, call = rlang::caller_env()) {
+  if (inherits(data, c("tbl_lazy", "ArrowTabular", "arrow_dplyr_query"))) {
+    best2_abort(
+      c(
+        "{.arg data} must be in memory.",
+        "i" = "It is a {.cls {class(data)[1]}} table.",
+        "i" = "Call {.code dplyr::collect()} first?"
+      ),
+      class = "best2_error_lazy_table",
+      call = call
+    )
+  }
+  if (!is.data.frame(data)) {
+    best2_abort(
+      "{.arg data} must be a data frame, not {.obj_type_friendly {data}}.",
+      class = "best2_error_not_data_frame",
+      call = call
+    )
+  }
+  if (inherits(data, "grouped_df")) {
+    groups <- setdiff(names(attr(data, "groups")), ".rows")
+    best2_abort(
+      c(
+        "{.arg data} must not be grouped.",
+        "i" = "It is grouped by {.var {groups}}.",
+        "i" = "Fit one model per group with {.code dplyr::group_modify()}, or
+               remove the groups with {.code dplyr::ungroup()}?"
+      ),
+      class = "best2_error_grouped_data",
+      call = call
+    )
+  }
+}
+
+select_column <- function(data, column, arg, call = rlang::caller_env()) {
+  if (rlang::quo_is_missing(column)) {
+    best2_abort(
+      "{.arg {arg}} is missing, with no default.",
+      class = "best2_error_bad_argument",
+      call = call
+    )
+  }
+  name <- tryCatch(
+    names(tidyselect::eval_select(column, data, error_call = call)),
+    vctrs_error_subscript_oob = function(cnd) {
+      best2_abort(
+        c(
+          "Column {.var {rlang::as_label(column)}} doesn't exist.",
+          "i" = "Columns in {.arg data}: {.var {names(data)}}."
+        ),
+        class = "best2_error_missing_column",
+        call = call
+      )
+    }
+  )
+  if (length(name) != 1) {
+    best2_abort(
+      c(
+        "{.arg {arg}} must select one column.",
+        "x" = "It selects {length(name)}."
+      ),
+      class = "best2_error_bad_argument",
+      call = call
+    )
+  }
+  name
+}
+
+check_outcome <- function(x, name, call = rlang::caller_env()) {
+  if (is.logical(x)) {
+    best2_abort(
+      c(
+        "{.var {name}} must be numeric, not logical.",
+        "i" = "Conversion outcomes need the conversion family, planned for a
+               later version. To analyse them as numbers now, use
+               {.code as.numeric({name})}?"
+      ),
+      class = "best2_error_outcome_type",
+      call = call
+    )
+  }
+  if (!is.numeric(x)) {
+    best2_abort(
+      "{.var {name}} must be numeric, not {.obj_type_friendly {x}}.",
+      class = "best2_error_outcome_type",
+      call = call
+    )
+  }
+  n_missing <- sum(is.na(x))
+  if (n_missing > 0) {
+    best2_abort(
+      c(
+        "{.var {name}} has {n_missing} missing value{?s}.",
+        "i" = "Remove them with {.code tidyr::drop_na(data, {name})}, or
+               impute them first."
+      ),
+      class = "best2_error_missing_values",
+      call = call
+    )
+  }
+  n_infinite <- sum(is.infinite(x))
+  if (n_infinite > 0) {
+    rows <- utils::head(which(is.infinite(x)), 5)
+    best2_abort(
+      c(
+        "{.var {name}} has {n_infinite} infinite value{?s}.",
+        "x" = "Rows: {rows}{if (n_infinite > 5) ', ...'}."
+      ),
+      class = "best2_error_infinite_values",
+      call = call
+    )
+  }
+}
+
+# Codes the arms. The reference is arm 1; the others follow the order of the
+# factor levels, or of first appearance for other types.
+code_arms <- function(x, name, reference, call = rlang::caller_env()) {
+  if (anyNA(x)) {
+    best2_abort(
+      c(
+        "{.var {name}} has {sum(is.na(x))} missing value{?s}.",
+        "i" = "Every row must belong to an arm."
+      ),
+      class = "best2_error_missing_values",
+      call = call
+    )
+  }
+  levels <- if (is.factor(x)) {
+    levels(droplevels(x))
+  } else if (is.logical(x)) {
+    c("FALSE", "TRUE")[c(FALSE, TRUE) %in% x]
+  } else {
+    as.character(sort(unique(x)))
+  }
+  if (length(levels) < 2) {
+    best2_abort(
+      c(
+        "{.var {name}} must have at least 2 values.",
+        "x" = "It has {length(levels)}: {.val {levels}}."
+      ),
+      class = "best2_error_group_levels",
+      call = call
+    )
+  }
+  if (is.null(reference)) {
+    if (is.factor(x)) {
+      reference <- levels[1]
+    } else if (is.logical(x)) {
+      reference <- "FALSE"
+    } else {
+      best2_abort(
+        c(
+          "{.arg reference} is required because {.var {name}} is a
+           {.cls {class(x)[1]}} column.",
+          "i" = "Use {.code reference = {.val {levels[1]}}} or
+                 {.code reference = {.val {levels[2]}}}."
+        ),
+        class = "best2_error_reference_required",
+        call = call
+      )
+    }
+  }
+  reference <- as.character(reference)
+  if (length(reference) != 1 || !reference %in% levels) {
+    best2_abort(
+      c(
+        "{.arg reference} must be one of {.val {levels}}.",
+        "x" = "You supplied {.val {reference}}."
+      ),
+      class = "best2_error_reference_unknown",
+      call = call
+    )
+  }
+  arm_names <- c(reference, setdiff(levels, reference))
+  index <- match(as.character(x), arm_names)
+  n <- tabulate(index, nbins = length(arm_names))
+  if (any(n < 2)) {
+    small <- arm_names[n < 2]
+    best2_abort(
+      c(
+        "Each arm must have at least 2 rows.",
+        "x" = "{.val {small}} ha{?s/ve} {n[n < 2]}."
+      ),
+      class = "best2_error_too_few_rows",
+      call = call
+    )
+  }
+  list(
+    index = index,
+    arms = tibble::tibble(
+      arm = seq_along(arm_names),
+      name = arm_names,
+      n = n,
+      role = c("reference", rep("treatment", length(arm_names) - 1))
+    )
+  )
+}
+
+check_constant_arms <- function(profiles, arms, outcome,
+                                call = rlang::caller_env()) {
+  constant <- which(vapply(profiles, function(p) p$n_distinct == 1, logical(1)))
+  if (length(constant) > 0) {
+    k <- constant[1]
+    value <- profiles[[k]]$sorted[1]
+    best2_abort(
+      c(
+        "Can't estimate the scale of {.val {arms$name[k]}}: all
+         {arms$n[k]} values are {value}.",
+        "i" = "Check that {.var {outcome}} is the right column?"
+      ),
+      class = "best2_error_constant_group",
+      call = call
+    )
+  }
+}
+
+# A ROPE is one positive number (a symmetric region) or two increasing numbers,
+# in outcome units.
+check_rope <- function(rope, call = rlang::caller_env()) {
+  if (is.null(rope)) {
+    return(NULL)
+  }
+  is_finite <- is.numeric(rope) && !anyNA(rope) && all(is.finite(rope))
+  is_half_width <- is_finite && length(rope) == 1 && rope > 0
+  is_limits <- is_finite && length(rope) == 2 && rope[1] < rope[2]
+  ok <- is_half_width || is_limits
+  if (!ok) {
+    best2_abort(
+      c(
+        "{.arg rope} must be one positive number or two increasing numbers,
+         in outcome units.",
+        "x" = "You supplied {rope}.",
+        "i" = "Use {.code rope = 0.5} for differences between -0.5 and 0.5."
+      ),
+      class = "best2_error_rope_shape",
+      call = call
+    )
+  }
+  if (length(rope) == 1) c(-rope, rope) else as.numeric(rope)
+}
+
+check_allocation <- function(allocation, arms, call = rlang::caller_env()) {
+  if (is.null(allocation)) {
+    return(NULL)
+  }
+  k <- nrow(arms)
+  if (k == 2 && length(allocation) == 1) {
+    allocation <- c(1 - allocation, allocation)
+  }
+  ok <- is.numeric(allocation) && length(allocation) == k &&
+    !anyNA(allocation) && all(allocation > 0) &&
+    abs(sum(allocation) - 1) < 1e-8
+  if (!ok) {
+    best2_abort(
+      c(
+        "{.arg allocation} must give the planned share of each arm, summing
+         to 1.",
+        "i" = "With two arms, one number is the share of the treatment, for
+               example {.code allocation = 0.5}."
+      ),
+      class = "best2_error_bad_argument",
+      call = call
+    )
+  }
+  if (!is.null(names(allocation))) {
+    allocation <- allocation[arms$name]
+  }
+  unname(allocation)
+}
+
+check_covariates <- function(data, names, used, missing_covariate,
+                             call = rlang::caller_env()) {
+  repeated <- intersect(names, used)
+  if (length(repeated) > 0) {
+    best2_abort(
+      "{.var {repeated}} can't be a covariate and the outcome or group.",
+      class = "best2_error_covariate",
+      call = call
+    )
+  }
+  for (name in names) {
+    x <- data[[name]]
+    if (!is.numeric(x)) {
+      best2_abort(
+        c(
+          "Covariate {.var {name}} must be numeric, not
+           {.obj_type_friendly {x}}.",
+          "i" = "Code categories as indicator columns?"
+        ),
+        class = "best2_error_covariate",
+        call = call
+      )
+    }
+    if (any(is.infinite(x))) {
+      best2_abort(
+        "Covariate {.var {name}} has infinite values.",
+        class = "best2_error_covariate",
+        call = call
+      )
+    }
+    if (anyNA(x) && missing_covariate == "error") {
+      best2_abort(
+        c(
+          "Covariate {.var {name}} has {sum(is.na(x))} missing value{?s}.",
+          "i" = "Use {.code missing_covariate = \"indicator\"} to keep these
+                 rows with an indicator of the missing value (Deng et al.,
+                 2013)?"
+        ),
+        class = "best2_error_missing_values",
+        call = call
+      )
+    }
+    if (length(unique(x[!is.na(x)])) < 2) {
+      best2_abort(
+        "Covariate {.var {name}} is constant.",
+        class = "best2_error_covariate",
+        call = call
+      )
+    }
+  }
+}
+
+# Covariate matrix with missing values replaced by the mean and an indicator
+# added for each covariate that had any (Deng et al., 2013, p. 127).
+build_covariates <- function(data, names) {
+  columns <- list()
+  for (name in names) {
+    x <- as.numeric(data[[name]])
+    missing <- is.na(x)
+    if (any(missing)) {
+      best2_inform(
+        "{sum(missing)} row{?s} ha{?s/ve} no value of {.var {name}}; they use
+         the mean and an indicator.",
+        class = "best2_message_missing_covariate"
+      )
+      x[missing] <- mean(x, na.rm = TRUE)
+      columns[[paste0(name, "_missing")]] <- as.numeric(missing)
+    }
+    columns[[name]] <- x
+  }
+  if (length(columns) == 0) {
+    return(matrix(numeric(), nrow = nrow(data), ncol = 0))
+  }
+  ordered <- c(names, setdiff(names(columns), names))
+  as.matrix(as.data.frame(columns)[ordered])
+}
+
+# Data checks ------------------------------------------------------------------
+
+check_ordinal <- function(y, outcome, profiles = NULL) {
+  many <- !is.null(profiles) && any(vapply(
+    profiles, function(p) p$n_distinct > defaults$ordinal_max_levels,
+    logical(1)
+  ))
+  if (many) {
+    return(invisible())
+  }
+  values <- if (is.null(profiles)) {
+    unique(y)
+  } else {
+    unique(unlist(lapply(profiles, function(p) p$sorted[p$ends])))
+  }
+  if (any(values != round(values))) {
+    return(invisible())
+  }
+  k <- length(values)
+  if (k >= 2 && k <= defaults$ordinal_max_levels) {
+    best2_warn(
+      c(
+        "{.var {outcome}} looks ordinal: it takes {k} distinct values.",
+        "i" = "Metric models can misestimate effects on ordinal data, even
+               their sign (Liddell & Kruschke, 2018).",
+        "i" = "Treat the result with care, or use an ordinal model?"
+      ),
+      class = "best2_warning_ordinal"
+    )
+  }
+}
+
+# A value that holds a share m / n of an arm makes the t likelihood grow like
+# sigma^(nu (n - m) - m) as sigma shrinks to 0, so it has no maximum once the
+# share passes nu / (1 + nu). The sampler then collapses sigma onto the value.
+# Fits are refused a little before that limit, at 90% of it, for the smallest
+# nu the prior allows.
+degenerate_share <- function(nu_lower) {
+  if (is.infinite(nu_lower)) 0.9 else 0.9 * nu_lower / (1 + nu_lower)
+}
+
+check_point_mass <- function(profiles, arms, outcome, nu_lower = 1,
+                             call = rlang::caller_env()) {
+  reported <- FALSE
+  for (k in seq_along(profiles)) {
+    p <- profiles[[k]]
+    share <- p$top_count / p$n
+    value <- format(p$top_value)
+    limit <- degenerate_share(nu_lower)
+    if (share >= limit && p$n_distinct > 1) {
+      best2_abort(
+        c(
+          "{round(100 * share)}% of {.val {arms$name[k]}} is the single value
+           {value}; the t model can't describe that.",
+          "i" = "With so many equal values, the most likely t distribution
+                 has a scale of 0 at {value}, and the fit collapses there.",
+          "i" = "Analyse the share at {value} and the other values
+                 separately: for zeros in revenue, compare the share of
+                 buyers and the revenue per buyer."
+        ),
+        class = "best2_error_point_mass",
+        call = call
+      )
+    }
+    if (reported || p$n_distinct <= defaults$ordinal_max_levels) {
+      next
+    }
+    # The 2% rule of Saeilynoja et al. (2025) needs enough rows: a value must
+    # also repeat at least 5 times and 3 times as often as a typical value.
+    # Only masses at the edge of the range are reported (zeros in revenue,
+    # capped values); a common value inside the range, as in integer scores,
+    # is not a problem for the model.
+    at_edge <- p$top_value %in% p$sorted[c(1, p$n)]
+    is_mass <- at_edge &&
+      share > defaults$point_mass_share &&
+      p$top_count >= 5 &&
+      p$top_count >= 3 * p$median_count
+    if (is_mass) {
+      best2_inform(
+        c(
+          "{.var {outcome}} has a point mass at {value}
+           ({round(100 * share)}% of {.val {arms$name[k]}}).",
+          "i" = "The t model treats {.var {outcome}} as continuous, so its
+                 predictions put no mass at {value}.",
+          "i" = "Consider analysing the share at {value} and the other values
+                 separately?"
+        ),
+        class = "best2_message_point_mass"
+      )
+      reported <- TRUE
+    }
+  }
+  invisible()
+}
+
+# Share of pairs (reference, treatment) with equal values, from the runs of
+# the sorted arms.
+tie_share_sorted <- function(a, b) {
+  ends_a <- run_ends(a)
+  ends_b <- run_ends(b)
+  fa <- diff(c(0L, ends_a)) / length(a)
+  fb <- diff(c(0L, ends_b)) / length(b)
+  common <- match(a[ends_a], b[ends_b])
+  sum(fa * fb[common], na.rm = TRUE)
+}
+
+
+# The share of tied pairs is at most the largest share of one value in either
+# arm, so the exact count is needed only when both arms have a large tie.
+check_ties <- function(profiles) {
+  bound <- min(vapply(profiles, function(p) p$top_count / p$n, numeric(1)))
+  if (bound <= defaults$tie_share) {
+    return(invisible())
+  }
+  share <- tie_share_sorted(profiles[[1]]$sorted, profiles[[2]]$sorted)
+  if (share > defaults$tie_share) {
+    best2_inform(
+      c(
+        "{round(100 * share)}% of pairs across the arms are tied.",
+        "i" = "Superiority from the model treats the outcome as continuous;
+               {.fn best_check} reports the empirical value with ties."
+      ),
+      class = "best2_message_ties"
+    )
+  }
+}
+
+srm_test <- function(n, allocation) {
+  expected <- sum(n) * allocation
+  statistic <- sum((n - expected)^2 / expected)
+  stats::pchisq(statistic, df = length(n) - 1, lower.tail = FALSE)
+}
+
+check_srm <- function(arms, allocation) {
+  if (is.null(allocation)) {
+    return(invisible(NA_real_))
+  }
+  p <- srm_test(arms$n, allocation)
+  if (p < defaults$srm_p) {
+    planned <- paste0(round(100 * allocation), "%", collapse = " / ")
+    observed <- paste(arms$n, collapse = " / ")
+    best2_warn(
+      c(
+        "The arm sizes don't match the planned allocation.",
+        "x" = "Planned {planned}; observed {observed} rows
+               (p = {signif(p, 2)}).",
+        "i" = "A broken assignment can bias every estimate. Check it before
+               reading the effect?"
+      ),
+      class = "best2_warning_srm"
+    )
+  }
+  invisible(p)
+}
+
+check_rows_per_covariate <- function(arms, p) {
+  if (p == 0) {
+    return(invisible())
+  }
+  low <- arms$n / p < defaults$rows_per_covariate
+  if (any(low)) {
+    best2_warn(
+      c(
+        "{.val {arms$name[low]}} ha{?s/ve} few rows for {p} covariate{?s}.",
+        "i" = "Adjustment is reliable with about
+               {defaults$rows_per_covariate} rows per covariate or more
+               (Lin, 2013)."
+      ),
+      class = "best2_warning_few_rows_per_covariate"
+    )
+  }
+}

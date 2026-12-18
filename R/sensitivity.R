@@ -1,0 +1,245 @@
+#' Sensitivity of the result to the priors
+#'
+#' Two ways to see how much the result depends on the prior:
+#'
+#' * `"powerscale"` (default) weakens and strengthens the prior and the
+#'   likelihood by power-scaling and measures how much each posterior changes,
+#'   with importance sampling on the existing draws, so nothing is refitted
+#'   (Kallioinen et al., 2024). A prior sensitivity of 0.05 or more means the
+#'   prior matters. The pattern names the cause: the data dominate (only the
+#'   likelihood matters), prior-data conflict (both matter), or weak data
+#'   (only the prior matters). It cannot assess uniform priors, such as the
+#'   scale priors of `best_priors("classic")`.
+#' * `"refit"` fits the model again under other priors and reports the
+#'   estimate and the ROPE probabilities under each, as the reporting
+#'   guidelines of Kruschke (2021) ask. It needs the data. With `future.apply`
+#'   installed, the fits run in parallel under the user's `future::plan()`.
+#'
+#' @param fit An object returned by [best_fit()].
+#' @param method `"powerscale"` or `"refit"`.
+#' @param data The data used to fit. Required for `"refit"`.
+#' @param priors For `"refit"`, a named list of [best_priors()] objects.
+#'   `NULL` uses the default priors, the classic priors, a normal likelihood,
+#'   a prior on `nu` that keeps the standard deviation finite, and effect
+#'   priors half and twice as wide as the default.
+#' @returns A tibble of class `best2_sensitivity`. For `"powerscale"`: one row
+#'   per parameter with the prior and likelihood sensitivity and the
+#'   diagnosis. For `"refit"`: one row per prior with the median, the 95%
+#'   interval and the ROPE probabilities of the difference. `autoplot()` draws
+#'   the `"refit"` result.
+#' @references
+#' Kallioinen, N., Paananen, T., `r "B\u00fcrkner"`, P.-C., & Vehtari, A.
+#' (2024).
+#' Detecting and diagnosing prior and likelihood sensitivity with
+#' power-scaling. *Statistics and Computing, 34*, 57.
+#' \doi{10.1007/s11222-023-10366-5}
+#'
+#' Kruschke, J. K. (2021). Bayesian analysis reporting guidelines. *Nature
+#' Human Behaviour, 5*, 1282-1291. \doi{10.1038/s41562-021-01177-7}
+#' @family checks
+#' @export
+#' @examples
+#' \donttest{
+#' fit <- best_fit(smart_drug, iq, group, rope = 2, seed = 1)
+#' if (requireNamespace("priorsense", quietly = TRUE)) best_sensitivity(fit)
+#' refits <- best_sensitivity(fit, method = "refit", data = smart_drug)
+#' refits
+#' autoplot(refits)
+#' }
+best_sensitivity <- function(fit, method = c("powerscale", "refit"),
+                             data = NULL, priors = NULL) {
+  check_fit(fit)
+  method <- rlang::arg_match(method)
+  out <- if (method == "powerscale") {
+    rlang::check_installed("priorsense",
+      reason = "to measure sensitivity by power-scaling"
+    )
+    table <- powerscale_table(fit)
+    if (is.null(table)) {
+      best2_abort(
+        c(
+          "The power-scaling estimate failed for this fit.",
+          "i" = "Use {.code method = \"refit\"} with the data?"
+        ),
+        class = "best2_error_unsupported"
+      )
+    }
+    tibble::as_tibble(table)
+  } else {
+    if (is.null(data)) {
+      best2_abort(
+        c(
+          "{.code method = \"refit\"} needs {.arg data}.",
+          "i" = "The fit doesn't keep the raw data. Pass the data used to fit
+                 it?"
+        ),
+        class = "best2_error_bad_argument"
+      )
+    }
+    refit_priors(fit, data, priors %||% default_alternatives(fit, data))
+  }
+  attr(out, "method") <- method
+  class(out) <- c("best2_sensitivity", class(out))
+  out
+}
+
+# Power-scaling ----------------------------------------------------------------
+
+powerscale_table <- function(fit) {
+  names <- variable_names(nrow(fit$arms))
+  variables <- c(names$mu, names$sigma, names$difference)
+  if (!all(is.infinite(fit$draws$nu))) {
+    variables <- c(variables, "nu")
+  }
+  if (fit$priors$preset == "classic") {
+    best2_inform(
+      c(
+        "Can't check sensitivity to the uniform priors on {.field sigma}.",
+        "i" = "Power-scaling leaves a uniform prior unchanged.",
+        "i" = "Use {.code method = \"refit\"} for the classic priors?"
+      ),
+      class = "best2_message_powerscale_uniform"
+    )
+  }
+  draws <- posterior::subset_draws(
+    fit$draws,
+    variable = c(variables, "lprior", "log_lik")
+  )
+  result <- tryCatch(
+    suppressWarnings(priorsense::powerscale_sensitivity(
+      draws,
+      variable = variables
+    )),
+    error = function(e) NULL
+  )
+  if (is.null(result)) {
+    return(NULL)
+  }
+  table <- as.data.frame(result)[, c("variable", "prior", "likelihood")]
+  table$diagnosis <- ifelse(
+    table$prior >= 0.05 & table$likelihood >= 0.05,
+    "prior-data conflict",
+    ifelse(
+      table$prior >= 0.05,
+      "weak data: the prior dominates",
+      ifelse(table$likelihood >= 0.05, "data dominate",
+        "little information from either"
+      )
+    )
+  )
+  table
+}
+
+# Refits -----------------------------------------------------------------------
+
+default_alternatives <- function(fit, data) {
+  sd_y <- stats::sd(data[[fit$names$outcome]])
+  base <- fit$priors
+  list(
+    "default" = best_priors(),
+    "classic (Kruschke, 2013)" = best_priors("classic"),
+    "normal likelihood" = best_priors(nu = prior_fixed(Inf)),
+    "nu above 2.5 (finite SD)" = best_priors(
+      nu = prior_exponential(mean = 27.5, lower = 2.5)
+    ),
+    "effect prior half as wide" = best_priors(
+      effect = prior_normal(0, 0.5 * sd_y), nu = base$nu
+    ),
+    "effect prior twice as wide" = best_priors(
+      effect = prior_normal(0, 2 * sd_y), nu = base$nu
+    )
+  )
+}
+
+refit_priors <- function(fit, data, priors) {
+  valid <- is.list(priors) && !is.null(names(priors)) &&
+    all(vapply(priors, inherits, logical(1), "best2_priors"))
+  if (!valid) {
+    best2_abort(
+      "{.arg priors} must be a named list of {.fn best_priors} objects.",
+      class = "best2_error_bad_argument"
+    )
+  }
+  one <- function(label) {
+    refit <- suppressMessages(suppressWarnings(refit_with(
+      fit, data,
+      priors[[label]]
+    )))
+    difference <- refit$draws$difference
+    if (is.null(difference)) {
+      difference <- refit$draws[[refit$contrasts$variable[1]]]
+    }
+    limits <- stats::quantile(difference, c(0.025, 0.975), names = FALSE)
+    rope <- fit$rope
+    tibble::tibble(
+      prior = label,
+      median = stats::median(difference),
+      lower = limits[1],
+      upper = limits[2],
+      p_lower = if (is.null(rope)) NA_real_ else mean(difference < rope[1]),
+      p_inside = if (is.null(rope)) {
+        NA_real_
+      } else {
+        mean(difference >= rope[1] & difference <= rope[2])
+      },
+      p_higher = if (is.null(rope)) NA_real_ else mean(difference > rope[2]),
+      converged = refit$diagnostics$converged
+    )
+  }
+  labels <- names(priors)
+  rows <- if (requireNamespace("future.apply", quietly = TRUE)) {
+    future.apply::future_lapply(labels, one, future.seed = TRUE)
+  } else {
+    lapply(labels, one)
+  }
+  dplyr::bind_rows(rows)
+}
+
+# Fits the same question with other priors.
+refit_with <- function(fit, data, priors) {
+  settings <- fit$settings
+  group <- fit$names$group
+  covariates <- fit$names$covariates
+  if (is.null(group)) {
+    best_fit(
+      data, !!rlang::sym(fit$names$outcome),
+      reference = fit$arms$reference_value,
+      rope = fit$rope, better = fit$better,
+      priors = priors, sampler = fit$sampler, seed = fit$seed
+    )
+  } else {
+    best_fit(
+      data, !!rlang::sym(fit$names$outcome), !!rlang::sym(group),
+      reference = fit$arms$name[1],
+      covariates = tidyselect::all_of(covariates),
+      rope = fit$rope, better = fit$better,
+      missing_covariate = settings$missing_covariate %||% "error",
+      priors = priors, sampler = fit$sampler, seed = fit$seed
+    )
+  }
+}
+
+#' @export
+print.best2_sensitivity <- function(x, ...) {
+  if (identical(attr(x, "method"), "powerscale")) {
+    cat(
+      "Power-scaling sensitivity (Kallioinen et al., 2024).",
+      "Values of 0.05 or more matter.\n\n"
+    )
+  } else {
+    cat("The difference under other priors.\n\n")
+  }
+  print(tibble::as_tibble(unclass(x)), ...)
+  invisible(x)
+}
+
+#' @export
+autoplot.best2_sensitivity <- function(object, ...) {
+  if (!identical(attr(object, "method"), "refit")) {
+    best2_abort(
+      "Only the {.code method = \"refit\"} result can be drawn.",
+      class = "best2_error_unsupported"
+    )
+  }
+  draw_priors(object)
+}
