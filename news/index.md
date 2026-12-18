@@ -52,6 +52,9 @@
 
 ### Families
 
+- Lognormal fits take covariates: the slopes are on the log scale, and
+  each arm’s mean is averaged over the covariates of all units, so the
+  difference stays a difference in means over the test’s population.
 - Conversions take covariates:
   `best_fit(family = "binomial", covariates = )` fits a normal model of
   the 0/1 outcome with a slope per arm, the linear adjustment CUPED

@@ -426,6 +426,17 @@ validation("conversion-cuped")
 #> 1   200    0.955 0.01541104          0.8775546
 ```
 
+**Covariates for lognormal outcomes.** The same check for spend with a
+covariate on the log scale: 100 tests of 600 buyers per arm with no
+difference.
+
+``` r
+
+validation("lognormal-covariates")
+#>   tests coverage      mc_se median_width_ratio
+#> 1   100     0.93 0.02179449          0.6817597
+```
+
 ## References
 
 Koenker, R., & Gu, J. (2026). *Empirical Bayes: Some tools, rules and

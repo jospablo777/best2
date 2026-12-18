@@ -71,7 +71,8 @@
 </ul></div>
 <div class="section level3">
 <h3 id="families-0-0-0-9000">Families<a class="anchor" aria-label="anchor" href="#families-0-0-0-9000"></a></h3>
-<ul><li>Conversions take covariates: <code>best_fit(family = "binomial", covariates = )</code> fits a normal model of the 0/1 outcome with a slope per arm, the linear adjustment CUPED applies to conversion metrics, which estimates the difference in proportions in large tests (Lin, 2013).</li>
+<ul><li>Lognormal fits take covariates: the slopes are on the log scale, and each arm’s mean is averaged over the covariates of all units, so the difference stays a difference in means over the test’s population.</li>
+<li>Conversions take covariates: <code>best_fit(family = "binomial", covariates = )</code> fits a normal model of the 0/1 outcome with a slope per arm, the linear adjustment CUPED applies to conversion metrics, which estimates the difference in proportions in large tests (Lin, 2013).</li>
 <li>
 <code>best_fit(family = "binomial")</code> compares conversion rates with the logistic model of Gronau et al. (2021): with two arms, the log odds are their mean minus and plus half the log odds ratio. It accepts 0/1 or logical rows, or counts with <code>trials</code>, and fits on the counts, so the time does not grow with the rows. The prior is set on the log odds ratio. The Gronau et al. Appendix D example is reproduced to two decimals. <code>preset = "independent"</code> gives uniform priors on each rate and exact beta draws without sampling.</li>
 <li>A 0/1 or logical outcome with the default family is an error that points to the binomial family. Effects gain the odds ratio for conversions, and superiority and overlap are computed exactly for two Bernoulli arms.</li>

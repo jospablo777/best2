@@ -252,6 +252,15 @@ decision you have to make. Before you report either, run
 each arm is close to symmetric, which is what the lognormal family
 assumes.
 
+When I have each buyer’s spend from before the test, I add its log as a
+covariate:
+`best_fit(buyers, spend, page, family = "lognormal", covariates = log_spend_before)`.
+The slopes are on the log scale, one per arm, so the interval narrows as
+it does with CUPED. The difference stays a difference in means: each
+arm’s mean is averaged over the covariates of every buyer in the test,
+not evaluated at the average buyer, whose mean on a skewed outcome would
+be lower.
+
 ## Revenue per visit
 
 Revenue per visit mixes our two questions, because a visit brings

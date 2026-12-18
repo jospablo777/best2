@@ -505,6 +505,13 @@ unadjusted one.</p>
 <code class="sourceCode R"><span><span class="fu">validation</span><span class="op">(</span><span class="st">"conversion-cuped"</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   tests coverage      mc_se median_width_ratio</span></span>
 <span><span class="co">#&gt; 1   200    0.955 0.01541104          0.8775546</span></span></code></pre></div>
+<p><strong>Covariates for lognormal outcomes.</strong> The same check
+for spend with a covariate on the log scale: 100 tests of 600 buyers per
+arm with no difference.</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu">validation</span><span class="op">(</span><span class="st">"lognormal-covariates"</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   tests coverage      mc_se median_width_ratio</span></span>
+<span><span class="co">#&gt; 1   100     0.93 0.02179449          0.6817597</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>

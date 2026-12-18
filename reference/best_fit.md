@@ -87,7 +87,10 @@ best_fit(
   buyer or time on task: log(y) is normal in each arm, and the
   difference is the difference in means, exp(mu + sigma^2 / 2), in
   outcome units. The ratio of medians is in the draws as
-  `ratio_medians`.
+  `ratio_medians`. With `covariates`, the slopes are on the log scale,
+  and each arm's mean is averaged over the covariates of all units, so
+  the difference stays a difference in means over the population of the
+  test.
 
   `"hurdle"` for outcomes with zeros and positive values, such as
   revenue per visitor: the share of positive values (binomial) times the
