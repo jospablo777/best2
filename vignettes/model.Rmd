@@ -144,6 +144,24 @@ validation("sbc")
 validation("covariates")
 ```
 
+**Decision guards.** `validation/decision-guards.R` checks the safeguards added from the industry literature. With no effect and a look after every pair of rows up to 1,000 per arm, a flat-prior rule P(B > A) > 0.95 declares a winner in about 40% of tests, while stopping on a Bayes factor above 10 stays under its 5% bound (Schultzberg & Frånberg, 2026, report 45% and 3.9% up to 5,000 pairs). `best_false_positive_risk()` reproduces table 2 of Kohavi et al. (2022). With three arms, centring the classical covariate adjustment on the two compared arms gives about 26% false positives where the mean over all arms gives 2.5% (Zhang et al., 2026, sec. 6). Bayes factors from fitted draws stay within 0.15 on the log scale of the closed form applied to Welch's estimate.
+
+```{r}
+validation("decision-guards")
+```
+
+**Simulated A/A tests.** `best_aa()` on the package data and on revenue with a heavy tail, before and after capping at the 99.9th percentile; 1,000 random splits each.
+
+```{r}
+validation("aa-examples")
+```
+
+**Covariates for conversions.** With no difference and a strong pre-period covariate, the 95% interval of the linear adjustment for conversions covers zero at its level, and it is narrower than the unadjusted one.
+
+```{r}
+validation("conversion-cuped")
+```
+
 ## References
 
 Koenker, R., & Gu, J. (2026). *Empirical Bayes: Some tools, rules and duals*. Cambridge University Press.
@@ -163,3 +181,9 @@ Säilynoja, T., Johnson, A. R., Martin, O. A., & Vehtari, A. (2025). Recommendat
 Talts, S., Betancourt, M., Simpson, D., Vehtari, A., & Gelman, A. (2018). *Validating Bayesian inference algorithms with simulation-based calibration*. arXiv. https://arxiv.org/abs/1804.06788
 
 Vehtari, A., Gelman, A., Simpson, D., Carpenter, B., & Bürkner, P.-C. (2021). Rank-normalization, folding, and localization: An improved R-hat for assessing convergence of MCMC. *Bayesian Analysis, 16*(2), 667-718. https://doi.org/10.1214/20-BA1221
+
+Kohavi, R., Deng, A., & Vermeer, L. (2022). A/B testing intuition busters: Common misunderstandings in online controlled experiments. In *Proceedings of the 28th ACM SIGKDD Conference on Knowledge Discovery and Data Mining* (pp. 3168-3177). https://doi.org/10.1145/3534678.3539160
+
+Schultzberg, M., & Frånberg, M. (2026). Bayesian inference procedures for A/B testing: An overview. *arXiv*. https://doi.org/10.48550/arXiv.2608.12949
+
+Zhang, Y., Wan, B., Qin, Y., Ma, J., & Guo, Y. (2026). Ensuring trustworthy online A/B testing: Addressing five key questions on CUPED. *arXiv*. https://doi.org/10.48550/arXiv.2606.18750
