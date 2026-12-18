@@ -211,11 +211,8 @@ test_that("each failure of the corpus is caught", {
   data <- corpus(400)
   significant <- data[abs(data$estimate / data$std.error) > 1.96, ]
   checks <- best_assumptions(shrink_of(significant))
-  expect_equal(
-    checks$status[checks$assumption ==
-      "The corpus was not filtered on significance."],
-    "warning"
-  )
+  selection <- "The corpus was not filtered on significance."
+  expect_equal(checks$status[checks$assumption == selection], "warning")
   base <- corpus(60)
   other <- corpus(60, seed = 2, shift = 0.5)
   both <- rbind(base, other)
@@ -245,9 +242,6 @@ test_that("each failure of the corpus is caught", {
 
 test_that("small corpora are flagged", {
   checks <- best_assumptions(shrink_of(corpus(30)))
-  expect_equal(
-    checks$status[checks$assumption ==
-      "The corpus is large enough for a calibrated prior."],
-    "warning"
-  )
+  size <- "The corpus is large enough for a calibrated prior."
+  expect_equal(checks$status[checks$assumption == size], "warning")
 })
