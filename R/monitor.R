@@ -129,11 +129,14 @@ best_monitor <- function(plan, data, previous = NULL, at = Sys.time(),
       final = look$final, equivalence = diff(rope) > 0
     )
   } else {
-    log_bf <- monitor_log_bf(fit, difference, attr(plan$looks, "prior"))
-    status$bayes_factor <- exp(log_bf)
+    likelihood <- monitor_likelihood(fit, difference)
+    log_bf <- bf_at_limits(
+      likelihood$estimate, likelihood$variance,
+      attr(plan$looks, "prior")$sd, rope, plan$better
+    )
+    status$bayes_factor <- c(ship = exp(log_bf$ship), harm = exp(log_bf$harm))
     look_action_bf(
-      above, below, stats::median(difference), log_bf,
-      look$bayes_factor, look$threshold, look$sided, plan$better,
+      log_bf, look$bayes_factor, look$sided, above, below, look$threshold,
       final = look$final, equivalence = diff(rope) > 0
     )
   }
@@ -150,11 +153,11 @@ best_monitor <- function(plan, data, previous = NULL, at = Sys.time(),
   finish_status(status, action, previous, plan)
 }
 
-# Bayes factor of the plan's alternative against no effect, from the fit's
+# Normal approximation of the likelihood of the difference from the fit's
 # draws. For the t model the fit's effect prior is divided out; for
 # conversions, whose prior is on the log odds ratio, the draws are used as
 # they are, which the data dominate at the sizes of A/B tests.
-monitor_log_bf <- function(fit, difference, prior) {
+monitor_likelihood <- function(fit, difference) {
   unweighted <- identical(fit$family, "binomial") ||
     identical(fit$priors$preset, "classic")
   fitted <- if (unweighted) {
@@ -165,8 +168,7 @@ monitor_log_bf <- function(fit, difference, prior) {
       fit$scaling$scale
     )
   }
-  likelihood <- suppressWarnings(likelihood_from_draws(difference, fitted))
-  log_bf10_normal(likelihood$estimate, likelihood$variance, prior$sd)
+  suppressWarnings(likelihood_from_draws(difference, fitted))
 }
 
 check_plan <- function(plan, call = rlang::caller_env()) {
@@ -425,10 +427,10 @@ explain_status <- function(status, plan) {
   )
   if (!is.null(status$bayes_factor)) {
     rule <- paste0(
-      "A stop needs a Bayes factor above ",
-      format(plan$rule$bayes_factor[1]), " against no effect (now ",
-      format_ratio(status$bayes_factor), ") and a probability above ",
-      format_probability(status$threshold), " beyond the ROPE."
+      "Shipping needs a Bayes factor above ",
+      format(plan$rule$bayes_factor[1]), " for an effect beyond the ROPE ",
+      "limit against one exactly at it (now ",
+      format_ratio(status$bayes_factor[["ship"]]), ")."
     )
   }
   p <- status$probabilities

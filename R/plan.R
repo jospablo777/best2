@@ -472,10 +472,10 @@ print.best2_plan <- function(x, ...) {
     )
   } else if (identical(attr(x$looks, "type"), "bayes_factor")) {
     cat("  Bayes factor looks, ", rule$sided[1], "-sided, alpha ",
-      attr(x$looks, "alpha"), ": stop when BF10 > ",
-      format(rule$bayes_factor[1]), " against no effect with effects ",
-      format(attr(x$looks, "prior")), ", and P(beyond the ROPE) > ",
-      format_threshold(rule$threshold[1]), "; ", nrow(rule),
+      attr(x$looks, "alpha"), ": ship when the Bayes factor of an effect ",
+      "beyond the ROPE limit against one at it passes ",
+      format(rule$bayes_factor[1]), " (excess beyond the limit: half of ",
+      format(attr(x$looks, "prior")), "); ", nrow(rule),
       " looks planned, more allowed\n",
       sep = ""
     )
@@ -549,23 +549,32 @@ look_action <- function(above, below, threshold, sided, better, final,
   )
 }
 
-# Decision at one look of a Bayes factor plan. A stop needs the Bayes factor
-# against no effect past `bf` and the effect beyond the ROPE with posterior
-# probability past `threshold`, in the direction of the estimate. The extra
-# condition only removes stops, so Ville's bound on false positives holds.
-# Equivalence is judged at the last look.
-look_action_bf <- function(above, below, estimate, log_bf, bf, threshold,
-                           sided, better, final, equivalence) {
-  passes <- log_bf > log(bf)
-  higher <- estimate > 0
-  favour_side <- if (better == "higher") higher else !higher
-  favour <- if (better == "higher") above else below
-  against <- if (better == "higher") below else above
+# Bayes factors of a Bayes factor plan at one look. To ship, the effect
+# beyond the ROPE limit on the better side (half-normal prior with SD tau on
+# the excess) is weighed against an effect exactly at that limit; to stop
+# for harm, the same on the worse side. Each is a likelihood ratio
+# martingale when the effect sits on its limit, so by Ville's inequality a
+# false ship at the limit, the worst case for a ship, has probability at
+# most 1 / bf (Schultzberg & Franberg, 2026, sec. 3.2.1).
+bf_at_limits <- function(estimate, variance, tau, rope, better) {
+  ship_limit <- if (better == "higher") rope[2] else rope[1]
+  harm_limit <- if (better == "higher") rope[1] else rope[2]
+  ship_side <- if (better == "higher") 1 else -1
+  list(
+    ship = log_bf10_normal(estimate - ship_limit, variance, tau, ship_side),
+    harm = log_bf10_normal(estimate - harm_limit, variance, tau, -ship_side)
+  )
+}
+
+# Decision at one look of a Bayes factor plan, from the log Bayes factors
+# of bf_at_limits(). Equivalence is judged at the last look, with the
+# posterior probabilities of the other plans.
+look_action_bf <- function(log_bf, bf, sided, above, below, threshold,
+                           final, equivalence) {
   ifelse(
-    passes & favour_side & favour > threshold, "ship",
+    log_bf$ship > log(bf), "ship",
     ifelse(
-      sided == "two" & passes & !favour_side & against > threshold,
-      "stop_harm",
+      sided == "two" & log_bf$harm > log(bf), "stop_harm",
       ifelse(
         final & equivalence & (1 - below) > threshold &
           (1 - above) > threshold,
@@ -616,10 +625,9 @@ operating_characteristics <- function(plan, n_paths = 20000) {
         )
       } else {
         look_action_bf(
-          above, below, estimate[open, k],
-          log_bf10_normal(estimate[open, k], se[k]^2, tau),
-          rule_bayes_factor(rule, k), rule$threshold[k], rule$sided[k],
-          plan$better,
+          bf_at_limits(estimate[open, k], se[k]^2, tau, rope, plan$better),
+          rule_bayes_factor(rule, k), rule$sided[k], above, below,
+          rule$threshold[k],
           final = k == length(n_look), equivalence = equivalence
         )
       }

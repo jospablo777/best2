@@ -171,12 +171,14 @@
   says why. `glance()` gains `variance_ratio`.
 * `best_effects()` says when the reference center is below 5% of the
   spread, where the lift in percent swings with small changes.
-* `best_looks(type = "bayes_factor")` plans looks that stop when the
-  Bayes factor of an effect against no effect passes 1 / alpha per side
-  and the effect is beyond the ROPE with probability 0.95. Looks need no
-  schedule; under no effect the plan's simulated rate of false stops stays
-  below alpha (Ville's inequality). `best_plan()` sets the prior from the
-  ROPE when none is given, and `best_monitor()` reports the Bayes factor.
+* `best_looks(type = "bayes_factor")` plans looks at any time: it ships
+  when the Bayes factor of an effect beyond the ROPE limit against one
+  exactly at the limit passes 1 / alpha per side, and stops for harm by the
+  same rule on the other side, so false ships at the limit stay below
+  alpha / 2 however often the data are checked (Ville's inequality). In the
+  checkout example it shipped 0.5% of tests at the ROPE limit and 22% at
+  twice the limit, against 2.5% and 51% for O'Brien-Fleming with ten looks:
+  the guarantee costs power. `best_monitor()` reports both Bayes factors.
 * `best_bayes_factor()` gives the Bayes factor of an effect against no
   effect, with a proper prior on the effect: stopping the first time it
   exceeds 1 / alpha keeps false positives below alpha under any schedule

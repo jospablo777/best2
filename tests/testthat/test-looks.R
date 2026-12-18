@@ -72,7 +72,7 @@ test_that("Bayes factor looks carry their rule and prior", {
     rep(20, 3)
   )
   expect_equal(attr(looks, "prior")$sd, 0.5)
-  expect_output(print(looks), "BF10 > 40")
+  expect_output(print(looks), "passes 40")
   expect_error(autoplot(looks), class = "best2_error_unsupported")
   expect_error(
     best_looks(3, type = "bayes_factor", prior = prior_normal(1, 1)),
@@ -89,9 +89,15 @@ test_that("a Bayes factor plan keeps false positives below alpha", {
     reference = "a", rope = 0.1, n = 2000, sd = 1,
     looks = best_looks(20, type = "bayes_factor"), seed = 1
   )
+  # The worst case for a false ship is a true difference on the ROPE limit:
+  # Ville's bound gives alpha / 2 = 0.025 per side.
+  mcse <- sqrt(0.025 * 0.975 / 20000)
+  at_limit <- plan$operating[plan$operating$difference == 0.1, ]
+  expect_lt(at_limit$ship, 0.025 + 3 * mcse)
+  harm_limit <- plan$operating[plan$operating$difference == -0.1, ]
+  expect_lt(harm_limit$harm, 0.025 + 3 * mcse)
   null <- plan$operating[plan$operating$difference == 0, ]
-  mcse <- sqrt(0.05 * 0.95 / 20000)
-  expect_lt(null$ship + null$harm, 0.05 + 3 * mcse)
+  expect_lt(null$ship + null$harm, 0.05)
   expect_equal(attr(plan$looks, "prior")$sd, 0.2)
   expect_output(print(plan), "Bayes factor looks")
   big <- plan$operating[plan$operating$difference == 0.2, ]

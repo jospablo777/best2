@@ -19,17 +19,19 @@
 #' * `"linear"` spends in proportion to the sample.
 #' * `"constant"` is Pocock's original design: the same rule at every look.
 #'   The looks must be equally spaced and happen as planned.
-#' * `"bayes_factor"` stops when the Bayes factor of an effect against no
-#'   effect passes `1 / alpha` (`2 / alpha` for two-sided plans, `alpha / 2`
-#'   on each side), and the effect is beyond the ROPE with probability
-#'   0.95. Under no effect the Bayes factor is a nonnegative martingale, so
-#'   by Ville's inequality the rule keeps false positives below `alpha`
-#'   however often and whenever the data are checked: looks need no
-#'   schedule, and more can be added (Schultzberg & `r "Fr\u00e5nberg"`,
-#'   2026, sec. 3.2.1). In their simulations with a check after every pair
-#'   of rows it gave 3.9% false positives at `alpha` = 0.05 (table 2).
-#'   `prior` is the distribution of effects under the alternative, fixed
-#'   before the data; by default a normal with SD twice the upper ROPE
+#' * `"bayes_factor"` ships when the Bayes factor of an effect beyond the
+#'   ROPE limit on the better side, against an effect exactly at that limit,
+#'   passes `1 / alpha` (`2 / alpha` for two-sided plans, `alpha / 2` on
+#'   each side), and stops for harm on the same rule on the worse side.
+#'   With the effect on the limit, the Bayes factor is a nonnegative
+#'   martingale, so by Ville's inequality a false ship has probability below
+#'   the level however often and whenever the data are checked: looks need
+#'   no schedule, and more can be added (Schultzberg & `r "Fr\u00e5nberg"`,
+#'   2026, sec. 3.2.1). In their simulations against no effect, with a
+#'   check after every pair of rows, Bayes factor stopping gave 3.9% false
+#'   positives at `alpha` = 0.05 (table 2). `prior` is the half-normal
+#'   distribution of the excess beyond the limit under the alternative,
+#'   fixed before the data; by default its SD is twice the upper ROPE
 #'   limit. Practical equivalence is judged at the last look only.
 #'
 #' The rule at each look is returned as a z boundary and as the posterior
@@ -158,10 +160,10 @@ print.best2_looks <- function(x, ...) {
   if (identical(type, "bayes_factor")) {
     prior <- attr(x, "prior")
     cat(
-      "  Stop when BF10 > ", format(x$bayes_factor[1]), " and P(beyond the ",
-      "ROPE) > ", format_threshold(x$threshold[1]), ", at any of the ",
-      nrow(x), " looks or more.\n",
-      "  Effects under the alternative: ",
+      "  Ship when the Bayes factor of an effect beyond the ROPE limit ",
+      "against one at the limit passes ", format(x$bayes_factor[1]),
+      ", at any of the ", nrow(x), " looks or more.\n",
+      "  Excess beyond the limit under the alternative: half of ",
       if (is.null(prior)) {
         "set by best_plan() from the ROPE"
       } else {

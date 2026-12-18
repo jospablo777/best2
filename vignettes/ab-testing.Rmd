@@ -25,7 +25,38 @@ library(best2)
 
 The `checkout` data hold 800 users per page, with the minutes each took to finish a purchase and the same measure from the month before the test.
 
-## 1. Choose the ROPE
+## 1. Before the test: can I trust the metric?
+
+Before I plan anything, I want to know that the metric behaves when nothing changes. The cheapest way I know is to take data from before the test, split them at random into two fake arms many times, and run the test on each split. With no real difference, about 5% of the splits should come out significant at the 5% level, and the p-values should spread evenly between 0 and 1. Microsoft and Twitch run these simulated A/A tests before their experiments (Mitchell et al., 2020; Sherman & Singh, 2021).
+
+```{r}
+best_aa(checkout, minutes_before, seed = 1)
+```
+
+The minutes behave. Revenue usually does not. Here is a made-up revenue column where most visitors buy nothing and a few spend a lot:
+
+```{r}
+set.seed(1)
+visits <- data.frame(revenue = c(rep(0, 9000), rlnorm(1000, 3, 1.5)))
+best_aa(visits, revenue, seed = 1)
+```
+
+One purchase holds most of the spread, so every split's test is decided by which arm that purchase lands in. The tests almost never fire, and a real effect would be hidden too. `best_metric()` tries the usual fixes, caps at high percentiles and a log scale, checks each with the same A/A tests, and tells me how many rows each version needs for the same relative lift:
+
+```{r}
+metric <- best_metric(visits, revenue, seed = 1)
+metric
+```
+
+I take the least aggressive version that passes. Capping at the 99.9th percentile fixes the test and needs about a third of the rows, but it also moves the mean, so what I estimate is the mean of capped revenue. The cap is fixed now, from these data, and applied to every row of both arms: `best_plan(cap = metric)` stores it and every look applies it. Choosing a cap after seeing the result, or arm by arm, raised false positives to 43% in the study that Kohavi et al. (2022, sec. 6) cite (André, 2022).
+
+When the test data arrive, I check them before reading any effect. `best_check_data()` tests the arm sizes against the planned shares, finds users that ended up in both arms, and compares covariates measured before the test:
+
+```{r}
+best_check_data(checkout, arm, covariates = minutes_before)
+```
+
+## 2. Choose the ROPE
 
 The region of practical equivalence holds the differences too small to act on. It comes from what the difference means for the business and is fixed before any data arrive (Kruschke, 2018). `best_rope()` turns what is known into candidates, each with its meaning:
 
@@ -36,7 +67,7 @@ best_rope(baseline, cost = 0.25, margin = 0.05, n = 800)
 
 Here a change has to save at least a quarter of a minute to pay for itself, so the team takes ±0.25. The rows line says whether the planned 800 users per page can ever show that the pages are equivalent; a ROPE is never chosen to fit the sample size.
 
-## 2. Plan the test
+## 3. Plan the test
 
 The plan fixes everything that decides the result: the ROPE, the size, the looks and their rules, and the scale of the priors, taken from the month before so it doesn't move with the data.
 
@@ -58,7 +89,22 @@ autoplot(plan)
 
 The table under the plan comes from 20,000 simulated tests under the normal approximation. For each true difference it gives how often the test ships, stops for harm, stops as equivalent or ends undecided, and the rows per page it uses on average. With a difference on a ROPE limit the test ships in about 2.5% of tests, the error rate spent on that side. At 800 users per page and this spread, a difference of twice the ROPE leads to shipping only about half the time; `best_power()` below says how much a larger test would gain.
 
-## 3. Check what the plan assumes
+### A plan I can check any time
+
+Spending functions need me to say in advance roughly when I will look. When I can't promise that, a Bayes factor plan lets me look whenever I want. To ship, it weighs an effect beyond the ROPE limit against an effect exactly at the limit, and stops when the data favour the first by more than 40 to 1 (for a two-sided 5% plan). When the true effect sits on the limit, that ratio can't keep growing by chance, so the rate of false ships stays below 2.5% however often I look (Schultzberg & Frånberg, 2026, sec. 3.2.1):
+
+```{r}
+anytime <- best_plan(
+  minutes, arm,
+  reference = "old", rope = 0.25, n = 800, better = "lower",
+  looks = best_looks(10, type = "bayes_factor"), baseline = baseline
+)
+anytime
+```
+
+The price is power. Here, with a true saving of half a minute, twice the ROPE, this plan ships in about 22% of tests; the O'Brien-Fleming plan with ten planned looks ships in about 51%. The guarantee is also conservative: at the ROPE limit it ships about 0.5% of the time, well under its 2.5% bound. I use it only when the looks really can't be scheduled.
+
+## 4. Check what the plan assumes
 
 ```{r}
 best_assumptions(plan)
@@ -66,7 +112,7 @@ best_assumptions(plan)
 
 Some assumptions can be checked from the plan: the number of rows between looks, the weight of the prior at the first look, the fixed scale. Others only the team can confirm, such as fixing the plan before seeing data.
 
-## 4. Power
+## 5. Power
 
 `best_power()` runs the whole plan on simulated data with the t model, look by look, and counts each decision. With a plan, it also reports the rows the test is expected to use. Each simulation refits the model at every look, so it takes time; with `future.apply` installed it runs in parallel under `future::plan()`.
 
@@ -74,7 +120,7 @@ Some assumptions can be checked from the plan: the number of rows between looks,
 best_power(difference = -0.5, sd = sd(baseline), plan = plan, n_sims = 200)
 ```
 
-## 5. Look at the running test
+## 6. Look at the running test
 
 Each look passes all rows so far and the previous status. The first look comes after 200 users per page:
 
@@ -99,7 +145,34 @@ The timeline shows the estimate at each look. An estimate that drifts across loo
 
 A status is a list: `status$action` is one of `"continue"`, `"ship"`, `"stop_equivalent"`, `"stop_harm"`, `"stop_srm"`, `"stop_undecided"` or `"retry"`, ready for a scheduler, and `status$explanation` says the same in words. `"retry"` means the fit can't be trusted, because it did not converge or a probability sits within Monte Carlo error of the rule.
 
-## 6. Error rates of the t model
+## 7. One decision, not many
+
+`best_decide()` answers one question at one moment: the test is over, what do the data say? If I call it again every morning on growing data and stop when it says "better", I am peeking, and its error rates no longer hold. In the simulations of Schultzberg and Frånberg (2026, table 2), a rule that shipped when the probability of being better passed 95%, checked after every new pair of users with a flat prior, shipped 45% of changes that did nothing. best2 notices when I decide on the same experiment twice with more rows, and warns:
+
+```{r}
+fit_200 <- best_fit(first, minutes, arm, rope = 0.25, better = "lower", seed = 1)
+fit_600 <- best_fit(third, minutes, arm, rope = 0.25, better = "lower", seed = 1)
+best_decide(fit_200)
+best_decide(fit_600)
+```
+
+The plans above are the way to look more than once. For a single analysis I sometimes want one more number: how much more likely the data are under an effect than under none. `best_bayes_factor()` gives it, for effects spread as the prior I state before the data:
+
+```{r}
+best_bayes_factor(fit_600, prior = prior_normal(0, 0.5))
+```
+
+## 8. How often is a win real?
+
+A significant result is not right 95% of the time. If only one idea in ten really works, as reported for Booking.com, Google Ads and Netflix, about 22% of significant wins at the usual 5% level and 80% power are false (Kohavi et al., 2022, table 2):
+
+```{r}
+best_false_positive_risk(c(0.33, 0.20, 0.10))
+```
+
+This is why I like a stricter bar for surprising results, and why a prior from past tests, in the last section, helps.
+
+## 9. Error rates of the t model
 
 The rules come from the normal distribution. With the t model, heavy-tailed data and interim looks, they hold approximately. The package's validation study measures how often each plan ships when the true difference lies on the ROPE limit, where shipping is a false positive, with three priors on the difference:
 
@@ -113,7 +186,7 @@ rates[, c("plan", "prior", "target", "ship", "lower", "upper")]
 
 `target` is the rate the rules aim for, and `lower` and `upper` bound the measured rate from 600 simulated tests. With the default prior every plan stays at or near its target; the skeptical prior never ships at the ROPE limit, at a cost in power. A prior centred at twice the ROPE ships six to seven times as often as planned, because the rules assume that the data, not the prior, decide. `vignette("priors")` explains how to choose a prior.
 
-## 7. Many tests
+## 10. Many tests
 
 A team that runs many tests learns what effects to expect. The winner of a single test is partly lucky, so its estimate is too large. `best_shrink()` fits the distribution of true effects across past tests and pulls each estimate toward it (Azevedo et al., 2019):
 
@@ -137,10 +210,20 @@ Noisy estimates near the typical effect move most. The launch rule keeps the tes
 
 ## References
 
+André, Q. (2022). Outlier exclusion procedures must be blind to the researcher's hypothesis. *Journal of Experimental Psychology: General, 151*(1), 213-223. https://doi.org/10.1037/xge0001069
+
 Azevedo, E. M., Deng, A., Montiel Olea, J. L., & Weyl, E. G. (2019). Empirical Bayes estimation of treatment effects with many A/B tests: An overview. *AEA Papers and Proceedings, 109*, 43-47. https://doi.org/10.1257/pandp.20191003
+
+Kohavi, R., Deng, A., & Vermeer, L. (2022). A/B testing intuition busters: Common misunderstandings in online controlled experiments. In *Proceedings of the 28th ACM SIGKDD Conference on Knowledge Discovery and Data Mining* (pp. 3168-3177). https://doi.org/10.1145/3534678.3539160
 
 Kruschke, J. K. (2018). Rejecting or accepting parameter values in Bayesian estimation. *Advances in Methods and Practices in Psychological Science, 1*(2), 270-280. https://doi.org/10.1177/2515245918771304
 
 Lan, K. K. G., & DeMets, D. L. (1983). Discrete sequential boundaries for clinical trials. *Biometrika, 70*(3), 659-663. https://doi.org/10.1093/biomet/70.3.659
 
+Mitchell, C., Drake, A., Litz, J., & Vaz, G. (2020, October 21). p-Values for your p-values: Validating metric trustworthiness by simulated A/A tests. *Microsoft Research blog*. https://www.microsoft.com/en-us/research/articles/p-values-for-your-p-values-validating-metric-trustworthiness-by-simulated-a-a-tests/
+
 Larsen, N., Stallrich, J., Sengupta, S., Deng, A., Kohavi, R., & Stevens, N. T. (2024). Statistical challenges in online controlled experiments: A review of A/B testing methodology. *The American Statistician, 78*(2), 135-149. https://doi.org/10.1080/00031305.2023.2257237
+
+Schultzberg, M., & Frånberg, M. (2026). Bayesian inference procedures for A/B testing: An overview. *arXiv*. https://doi.org/10.48550/arXiv.2608.12949
+
+Sherman, J., & Singh, J. (2021, November 4). Simulated bootstrapped A/A tests. *Twitch blog*. https://blog.twitch.tv/en/2021/11/04/simulated-bootstrapped-aa-tests-1/
