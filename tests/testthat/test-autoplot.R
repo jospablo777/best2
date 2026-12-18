@@ -210,8 +210,9 @@ test_that("other families draw their charts and explain the refused ones", {
       class = "best2_error_unsupported"
     )
   }
-  expect_s3_class(autoplot(local_kind_fit("binomial"),
+  odds <- autoplot(local_kind_fit("binomial"),
     type = "effect",
     metric = "odds_ratio"
-  ), "ggplot")
+  )
+  expect_s3_class(odds, "ggplot")
 })

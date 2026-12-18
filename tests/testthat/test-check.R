@@ -56,7 +56,8 @@ test_that("the print method counts the checks that need attention", {
 test_that("checks of the other families run the checks that apply", {
   skip_on_cran()
   for (kind in c("binomial", "lognormal", "hurdle")) {
-    check <- suppressMessages(suppressWarnings(best_check(local_kind_fit(kind))))
+    fit <- local_kind_fit(kind)
+    check <- suppressMessages(suppressWarnings(best_check(fit)))
     expect_s3_class(check, "best2_check")
     expect_true(any(grepl("onverge", check$check)), label = kind)
     expect_false(any(grepl("redictive", check$check)), label = kind)

@@ -121,8 +121,8 @@ test_that("decisions work for every kind of fit", {
   )) {
     d <- suppressMessages(best_decide(local_kind_fit(kind)))
     expect_s3_class(d, "best2_decision")
-    expect_true(d$decision[1] %in%
-      c("better", "worse", "equivalent", "undecided"), label = kind)
+    outcomes <- c("better", "worse", "equivalent", "undecided")
+    expect_true(d$decision[1] %in% outcomes, label = kind)
     expect_equal(d$p_lower + d$p_inside + d$p_higher, 1, tolerance = 1e-8)
   }
 })
