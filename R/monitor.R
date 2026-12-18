@@ -110,7 +110,7 @@ best_monitor <- function(plan, data, previous = NULL, at = Sys.time(),
     above = above, below = below,
     inside = 1 - above - below
   )
-  limits <- stats::quantile(difference, c(0.025, 0.975), names = FALSE)
+  limits <- posterior_interval(difference)
   status$estimate <- c(
     median = stats::median(difference),
     lower = limits[1], upper = limits[2]

@@ -322,7 +322,7 @@ print.best2_power <- function(x, ...) {
       "  %-11s %5s  %s",
       x$decision[i], format_percent(x$probability[i]),
       ui_muted(paste0(
-        "(95% interval ", format_percent(x$lower[i]), " to ",
+        "(95% HDI ", format_percent(x$lower[i]), " to ",
         format_percent(x$upper[i]), ")"
       ))
     )

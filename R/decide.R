@@ -222,10 +222,10 @@ warn_unstable <- function(difference, rope, probabilities, threshold, label,
   }
 }
 
-# Equivalence needs the 95% interval inside the ROPE. Interval width falls with
-# the square root of the sample size (Linde et al., 2023).
+# Equivalence needs the 95% credible interval inside the ROPE. Interval width
+# falls with the square root of the sample size (Linde et al., 2023).
 inform_unreachable <- function(fit, difference, rope, k, label) {
-  limits <- stats::quantile(difference, c(0.025, 0.975), names = FALSE)
+  limits <- posterior_interval(difference)
   half_width <- diff(limits) / 2
   rope_half <- diff(rope) / 2
   if (half_width <= rope_half) {
@@ -237,7 +237,7 @@ inform_unreachable <- function(fit, difference, rope, k, label) {
   best2_inform(
     c(
       "For {label}, practical equivalence can't be shown with this much data.",
-      "i" = "The 95% interval is wider than the ROPE. It would need about
+      "i" = "The {interval_label()} is wider than the ROPE. It would need about
              {format(needed, big.mark = ',')} rows per arm at this spread;
              there are {format(max(n_now), big.mark = ',')}."
     ),

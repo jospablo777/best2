@@ -974,7 +974,7 @@ best_assumptions.best2_power <- function(x, ...) {
       "There are enough simulations.",
       if (noisy) "warning" else "ok",
       paste0(
-        n_sims, " simulations; the widest 95% interval of a probability is ",
+        n_sims, " simulations; the widest 95% HDI of a probability is ",
         format_percent(width), " wide."
       ),
       "Kruschke & Liddell (2018)",
@@ -1052,9 +1052,6 @@ best_assumptions.best2_priors <- function(x, ...) {
   new_assumptions(rows)
 }
 
-capitalize <- function(x) {
-  paste0(toupper(substr(x, 1, 1)), substr(x, 2, nchar(x)))
-}
 
 binomial_assumptions <- function(fit) {
   list(

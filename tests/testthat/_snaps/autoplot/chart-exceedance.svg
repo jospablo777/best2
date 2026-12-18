@@ -57,8 +57,8 @@
 <text x='463.07' y='553.37' text-anchor='middle' style='font-size: 9.60px; fill: #6B6B68; font-family: sans;' textLength='5.34px' lengthAdjust='spacingAndGlyphs'>1</text>
 <text x='593.40' y='553.37' text-anchor='middle' style='font-size: 9.60px; fill: #6B6B68; font-family: sans;' textLength='5.34px' lengthAdjust='spacingAndGlyphs'>2</text>
 <text x='373.97' y='565.79' text-anchor='middle' style='font-size: 10.80px; fill: #6B6B68; font-family: sans;' textLength='176.50px' lengthAdjust='spacingAndGlyphs'>Difference in iq (drug minus placebo)</text>
-<text x='11.96' y='37.60' style='font-size: 11.40px; fill: #6B6B68; font-family: sans;' textLength='410.68px' lengthAdjust='spacingAndGlyphs'>drug minus placebo: 1.00, 95% interval 0.12 to 1.88. Read the line at the smallest</text>
-<text x='11.96' y='49.91' style='font-size: 11.40px; fill: #6B6B68; font-family: sans;' textLength='116.60px' lengthAdjust='spacingAndGlyphs'>difference that matters.</text>
+<text x='11.96' y='37.60' style='font-size: 11.40px; fill: #6B6B68; font-family: sans;' textLength='446.80px' lengthAdjust='spacingAndGlyphs'>drug minus placebo: 1.00, 95% HDI 0.12 to 1.88. Read the line at the smallest difference</text>
+<text x='11.96' y='49.91' style='font-size: 11.40px; fill: #6B6B68; font-family: sans;' textLength='63.37px' lengthAdjust='spacingAndGlyphs'>that matters.</text>
 <text x='11.96' y='21.04' style='font-size: 13.20px; font-weight: bold; fill: #1F1F1F; font-family: sans;' textLength='291.35px' lengthAdjust='spacingAndGlyphs'>Probability that the difference is above each value</text>
 </g>
 </svg>

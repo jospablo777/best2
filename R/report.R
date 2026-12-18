@@ -414,9 +414,7 @@ report_results <- function(fit, mass) {
     )
     if (!is.null(fit$unadjusted)) {
       u <- fit$unadjusted[[k]]
-      limits <- stats::quantile(u, c((1 - mass) / 2, (1 + mass) / 2),
-        names = FALSE
-      )
+      limits <- posterior_interval(u, mass)
       text <- paste0(
         text, " Without the covariates: median ",
         format_number(stats::median(u), digits), " [",

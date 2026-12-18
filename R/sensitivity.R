@@ -169,7 +169,7 @@ refit_priors <- function(fit, data, priors) {
     if (is.null(difference)) {
       difference <- refit$draws[[refit$contrasts$variable[1]]]
     }
-    limits <- stats::quantile(difference, c(0.025, 0.975), names = FALSE)
+    limits <- posterior_interval(difference)
     rope <- fit$rope
     tibble::tibble(
       prior = label,

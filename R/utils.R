@@ -40,3 +40,50 @@ with_package_seed <- function(seed, code) {
     .rng_sample_kind = "Rejection"
   )
 }
+
+#' Kind of credible interval reported for fits
+#'
+#' `getOption("best2.interval")`: `"hdi"` (the default), the highest density
+#' interval of Kruschke (2013), or `"eti"`, the equal-tailed interval between
+#' the (1 - mass) / 2 and (1 + mass) / 2 posterior quantiles.
+#' @noRd
+interval_type <- function(call = rlang::caller_env()) {
+  type <- getOption("best2.interval", "hdi")
+  if (!(is.character(type) && length(type) == 1 && type %in% c("hdi", "eti"))) {
+    best2_abort(
+      c(
+        "The option {.code best2.interval} must be {.val hdi} or {.val eti}.",
+        "i" = "Set it with {.code options(best2.interval = \"hdi\")}."
+      ),
+      class = "best2_error_bad_argument",
+      call = call
+    )
+  }
+  type
+}
+
+#' Credible interval of posterior draws, of the kind in the option
+#' @noRd
+posterior_interval <- function(draws, mass = 0.95, interval = interval_type()) {
+  compute_interval(draws, mass, interval)
+}
+
+#' Name of the credible interval for labels: "95% HDI" or "95% ETI", or the
+#' long form for legends and subtitles.
+#' @noRd
+interval_label <- function(mass = 0.95, interval = interval_type(),
+                           long = FALSE) {
+  short <- if (interval == "hdi") "HDI" else "ETI"
+  if (long) {
+    return(if (interval == "hdi") {
+      "highest density interval (HDI)"
+    } else {
+      "equal-tailed interval (ETI)"
+    })
+  }
+  paste0(format_percent(mass), " ", short)
+}
+
+capitalize <- function(x) {
+  paste0(toupper(substr(x, 1, 1)), substr(x, 2, nchar(x)))
+}

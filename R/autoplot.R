@@ -301,7 +301,7 @@ chart_context <- function(fit, metric, rope, contrast, style) {
   } else {
     0
   }
-  limits <- stats::quantile(value, c(0.025, 0.975), names = FALSE)
+  limits <- posterior_interval(value)
   digits <- choose_digits(value, limits)
   list(
     fit = fit,
@@ -370,7 +370,7 @@ chart_title <- function(ctx) {
   )
   unit <- if (ctx$metric == "lift_pct") "%" else ""
   paste0(
-    what, ": ", number(ctx$median), unit, ", 95% interval ",
+    what, ": ", number(ctx$median), unit, ", ", interval_label(), " ",
     number(ctx$limits[1]), unit, " to ", number(ctx$limits[2]), unit
   )
 }

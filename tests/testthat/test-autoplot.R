@@ -46,7 +46,7 @@ test_that("chart arguments are checked", {
 test_that("the title states the estimate and its interval", {
   fit <- local_example_fit()
   plot <- autoplot(fit)
-  expect_match(plot$labels$title, "^drug minus placebo: .*, 95% interval")
+  expect_match(plot$labels$title, "^drug minus placebo: .*, 95% HDI")
 })
 
 test_that("the dots never mix zones within a column", {

@@ -170,7 +170,8 @@ draw_timeline <- function(status, style) {
       title = paste0("Look ", last$look, ": ", action_label(last$action)),
       subtitle = wrap_text(paste0(
         "Difference (", status$names$outcome, ") at each look, median and ",
-        "95% interval. Shaded: the ROPE, ", format_limit(rope[1]), " to ",
+        interval_label(), ". Shaded: the ROPE, ",
+        format_limit(rope[1]), " to ",
         format_limit(rope[2]), "."
       )),
       x = "Share of the planned rows",

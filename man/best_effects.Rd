@@ -4,16 +4,18 @@
 \alias{best_effects}
 \title{Size of the effect}
 \usage{
-best_effects(fit, mass = 0.95, interval = c("eti", "hdi"), metrics = NULL)
+best_effects(fit, mass = 0.95, interval = interval_type(), metrics = NULL)
 }
 \arguments{
 \item{fit}{An object returned by \code{\link[=best_fit]{best_fit()}}.}
 
 \item{mass}{Probability covered by the interval.}
 
-\item{interval}{\code{"eti"} for equal-tailed intervals or \code{"hdi"} for highest
-density intervals. Equal-tailed limits keep their meaning when a metric is
-transformed, and HDI limits do not (Etz et al., 2024).}
+\item{interval}{\code{"hdi"} for highest density intervals or \code{"eti"} for
+equal-tailed intervals. The default comes from
+\code{getOption("best2.interval")}, which is \code{"hdi"} unless set. Equal-tailed
+limits keep their meaning when a metric is transformed, and HDI limits
+do not (Etz et al., 2024).}
 
 \item{metrics}{Metrics to report, or \code{NULL} for all that apply.}
 }

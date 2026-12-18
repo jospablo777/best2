@@ -44,19 +44,19 @@ print.best2_fit <- function(x, ...) {
   }
   shown <- display_scale(x)
   difference <- x$draws$difference * shown$multiplier
-  limits <- stats::quantile(difference, c(0.025, 0.975), names = FALSE)
+  limits <- posterior_interval(difference)
   digits <- choose_digits(difference, limits)
   cat(
     "  ", ui_strong(paste0(
       format_number(stats::median(difference), digits), shown$unit
     )),
-    "  95% interval [", format_number(limits[1], digits), ", ",
+    "  ", interval_label(), " [", format_number(limits[1], digits), ", ",
     format_number(limits[2], digits), "]\n\n",
     sep = ""
   )
   if (!is.null(x$unadjusted)) {
     u <- x$unadjusted[[1]]
-    u_limits <- stats::quantile(u, c(0.025, 0.975), names = FALSE)
+    u_limits <- posterior_interval(u)
     cat(
       "  Without covariates: ", format_number(stats::median(u), digits),
       " [", format_number(u_limits[1], digits), ", ",
@@ -211,7 +211,7 @@ print_many_arms <- function(x) {
   )
   rows <- lapply(seq_len(nrow(arms) - 1), function(i) {
     draws <- x$draws[[x$contrasts$variable[i]]]
-    limits <- stats::quantile(draws, c(0.025, 0.975), names = FALSE)
+    limits <- posterior_interval(draws)
     digits <- choose_digits(draws, limits)
     data.frame(
       arm = arms$name[i + 1],
@@ -225,7 +225,7 @@ print_many_arms <- function(x) {
   })
   table <- do.call(rbind, rows)
   names(table) <- c(
-    "arm", "difference", "95% interval",
+    "arm", "difference", interval_label(),
     paste0("P(higher than ", arms$name[1], ")")
   )
   print(table, row.names = FALSE, right = FALSE)

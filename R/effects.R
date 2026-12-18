@@ -5,9 +5,11 @@
 #'
 #' @param fit An object returned by [best_fit()].
 #' @param mass Probability covered by the interval.
-#' @param interval `"eti"` for equal-tailed intervals or `"hdi"` for highest
-#'   density intervals. Equal-tailed limits keep their meaning when a metric is
-#'   transformed, and HDI limits do not (Etz et al., 2024).
+#' @param interval `"hdi"` for highest density intervals or `"eti"` for
+#'   equal-tailed intervals. The default comes from
+#'   `getOption("best2.interval")`, which is `"hdi"` unless set. Equal-tailed
+#'   limits keep their meaning when a metric is transformed, and HDI limits
+#'   do not (Etz et al., 2024).
 #' @param metrics Metrics to report, or `NULL` for all that apply.
 #' @returns A tibble with one row per contrast and metric:
 #'
@@ -50,11 +52,11 @@
 #' best_effects(fit)
 #' best_effects(fit, metrics = c("difference", "superiority"))
 #' }
-best_effects <- function(fit, mass = 0.95, interval = c("eti", "hdi"),
+best_effects <- function(fit, mass = 0.95, interval = interval_type(),
                          metrics = NULL) {
   check_fit(fit)
   check_mass(mass)
-  interval <- rlang::arg_match(interval)
+  interval <- rlang::arg_match(interval, c("hdi", "eti"))
   one_group <- nrow(fit$arms) == 1
   available <- intersect(metrics_for(fit), names(metric_table)[vapply(
     metric_table, function(m) !one_group || m$one_group, logical(1)
@@ -72,9 +74,14 @@ best_effects <- function(fit, mass = 0.95, interval = c("eti", "hdi"),
   }
   if (interval == "hdi" && any(metrics != "difference")) {
     best2_inform(
-      "HDI limits of transformed metrics depend on their scale; equal-tailed
-       limits don't (Etz et al., 2024).",
-      class = "best2_message_hdi_scale"
+      c(
+        "HDI limits of transformed metrics depend on their scale; equal-tailed
+         limits don't (Etz et al., 2024).",
+        "i" = "Use {.code interval = \"eti\"} for ratios and percentages."
+      ),
+      class = "best2_message_hdi_scale",
+      .frequency = "once",
+      .frequency_id = "best2_hdi_scale"
     )
   }
   labels <- contrast_labels(fit)

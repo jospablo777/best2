@@ -80,8 +80,29 @@ test_that("intervals are equal-tailed or highest density", {
 })
 
 test_that("an HDI of a transformed metric comes with a message", {
+  # The message shows once per session; verbose shows it every time.
+  withr::local_options(rlib_message_verbosity = "verbose")
   fit <- new_test_fit(difference = rnorm(400, 1), n_draws = 400)
   expect_message(best_effects(fit, interval = "hdi"),
     class = "best2_message_hdi_scale"
   )
+})
+
+test_that("fits report the HDI unless the option asks for the ETI", {
+  withr::local_seed(1)
+  draws <- stats::rexp(4000)
+  expect_equal(posterior_interval(draws), compute_interval(draws, 0.95, "hdi"))
+  expect_equal(interval_label(), "95% HDI")
+  withr::local_options(best2.interval = "eti")
+  expect_equal(posterior_interval(draws), compute_interval(draws, 0.95, "eti"))
+  expect_equal(interval_label(), "95% ETI")
+  withr::local_options(best2.interval = "other")
+  expect_error(interval_type(), class = "best2_error_bad_argument")
+})
+
+test_that("the print names the interval it shows", {
+  fit <- local_example_fit()
+  expect_output(print(fit), "95% HDI")
+  withr::local_options(best2.interval = "eti")
+  expect_output(print(fit), "95% ETI")
 })

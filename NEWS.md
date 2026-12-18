@@ -152,6 +152,13 @@
 
 ## Output
 
+* Fits report the 95% highest density interval (HDI) of Kruschke (2013) by
+  default, and every print, chart title and legend names it ("95% HDI").
+  `options(best2.interval = "eti")` switches to equal-tailed intervals,
+  named "95% ETI". `best_effects()` follows the option.
+* The effect chart draws 50%, 80% and 95% intervals as bars of decreasing
+  thickness and the median as a dot, with a legend under the chart that
+  names each one.
 * The arms keep one pair of colours in light and dark mode, checked for
   contrast and colour blindness on white and near-black pages.
   `best_style(background = "transparent")` draws charts without a

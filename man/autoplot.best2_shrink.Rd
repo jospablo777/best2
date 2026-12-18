@@ -25,7 +25,8 @@ A \code{ggplot} object.
 }
 \description{
 \code{"forest"} lists the experiments, sorted by their shrunken estimate, with
-the raw estimate and its 95\% interval next to the shrunken one. Raw
+the raw estimate and its 95\% confidence interval next to the shrunken
+one, with its 95\% credible interval. Raw
 estimates far from the typical effect move most when they are noisy.
 \code{"shrinkage"} plots the shrunken estimate against the raw one: points
 below the diagonal on the right are winners whose raw estimate was partly

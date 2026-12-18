@@ -1,7 +1,7 @@
-# Effect: density of the posterior filled by zone, with the 95% interval and
-# the median as one labelled bar, and the probability of each zone above it.
-# Nested 50/80/95% bars were tried and read poorly; the density already
-# shows the shape, so the bar carries one interval.
+# Effect: density of the posterior filled by zone, with 50, 80 and 95%
+# credible intervals (HDI by default) as bars of decreasing thickness and the
+# median as a dot, explained by a legend under the chart, and the
+# probability of each zone above it.
 
 compute_effect <- function(ctx) {
   # Bandwidth multiplier 1.4: bumps from Monte Carlo noise would read as
@@ -17,13 +17,12 @@ compute_effect <- function(ctx) {
   curve$zone <- zone_of(curve$x, ctx)
   # Points at the zone boundaries keep the filled areas joined.
   edges <- intersect(c(ctx$rope, ctx$comparison), range(curve$x))
-  intervals <- tibble::tibble(mass = 0.95)
-  intervals$lower <- stats::quantile(ctx$value, (1 - intervals$mass) / 2,
-    names = FALSE
-  )
-  intervals$upper <- stats::quantile(ctx$value, (1 + intervals$mass) / 2,
-    names = FALSE
-  )
+  intervals <- tibble::tibble(mass = c(0.95, 0.8, 0.5))
+  limits <- vapply(intervals$mass, function(m) {
+    posterior_interval(ctx$value, m)
+  }, numeric(2))
+  intervals$lower <- limits[1, ]
+  intervals$upper <- limits[2, ]
   view <- effect_view(ctx, range(curve$x))
   probabilities <- zone_probabilities(ctx)
   view$limits <- room_for_labels(view$limits, ctx, probabilities)
@@ -74,40 +73,70 @@ draw_effect <- function(ctx) {
       data = data$intervals,
       ggplot2::aes(
         x = .data$lower, xend = .data$upper, y = -0.07,
-        yend = -0.07
+        yend = -0.07, linewidth = factor(.data$mass)
       ),
-      linewidth = 1.6,
       color = style$ink,
       lineend = "butt",
       inherit.aes = FALSE
     ) +
     # The median is a short mark on the interval, not a full-height line
     # (Kale et al., 2021).
-    ggplot2::annotate(
-      "point",
-      x = ctx$median, y = -0.07,
-      shape = 21, size = 3.4, stroke = 1, fill = style$paper, color = style$ink
+    ggplot2::geom_point(
+      data = tibble::tibble(x = ctx$median, y = -0.07),
+      ggplot2::aes(.data$x, .data$y, shape = "median"),
+      size = 3.4, stroke = 1, fill = style$paper, color = style$ink,
+      inherit.aes = FALSE
     ) +
-    interval_key(data$intervals, ctx$median, data$view$limits, style) +
-    ggplot2::scale_fill_manual(values = colors) +
+    ggplot2::scale_linewidth_manual(
+      name = if (interval_type() == "hdi") {
+        "Highest density intervals (HDI):"
+      } else {
+        "Equal-tailed intervals (ETI):"
+      },
+      values = c(`0.5` = 4.2, `0.8` = 2.2, `0.95` = 0.8),
+      labels = c(`0.5` = "50%", `0.8` = "80%", `0.95` = "95%"),
+      guide = ggplot2::guide_legend(
+        order = 1,
+        override.aes = list(color = style$ink)
+      )
+    ) +
+    ggplot2::scale_shape_manual(
+      name = NULL,
+      values = c(median = 21),
+      guide = ggplot2::guide_legend(order = 2)
+    ) +
+    ggplot2::scale_fill_manual(values = colors, guide = "none") +
     ggplot2::scale_y_continuous(
-      breaks = NULL, limits = c(-0.2, 1.38),
+      breaks = NULL, limits = c(-0.12, 1.38),
       expand = ggplot2::expansion(0)
     ) +
     ggplot2::coord_cartesian(xlim = data$view$limits) +
     ggplot2::labs(
       title = chart_title(ctx),
-      subtitle = wrap_text(paste(
+      subtitle = paste(
         "Posterior of the difference: taller where the difference is more",
-        "likely. Bar: 95% equal-tailed interval, from the 2.5% to the 97.5%",
-        "quantile (not the HDI); dot: the median."
-      )),
+        "likely."
+      ),
       x = ctx$axis_label,
       y = NULL,
       alt = alt_text(ctx, "Density of the posterior")
     ) +
     theme_best(style) +
-    ggplot2::theme(panel.grid.major.y = ggplot2::element_blank())
+    ggplot2::theme(
+      panel.grid.major.y = ggplot2::element_blank(),
+      legend.position = "bottom",
+      legend.justification = "left",
+      legend.title = ggplot2::element_text(
+        color = style$muted,
+        size = ggplot2::rel(0.85)
+      ),
+      legend.text = ggplot2::element_text(
+        color = style$muted,
+        size = ggplot2::rel(0.85)
+      ),
+      legend.key.width = ggplot2::unit(22, "pt"),
+      legend.margin = ggplot2::margin(0, 0, 0, 0)
+    )
   if (nrow(labels) > 0) {
     plot <- plot + ggplot2::geom_text(
       data = labels,
@@ -190,20 +219,4 @@ room_for_labels <- function(limits, ctx, p) {
     limits[1] <- rope[1] - 0.25 * span
   }
   limits
-}
-
-#' Label that names the interval bar
-#'
-#' One label under the bar, so it reads without the subtitle.
-#' @noRd
-interval_key <- function(intervals, median, limits, style) {
-  key <- tibble::tibble(
-    x = min(max(median, limits[1]), limits[2]),
-    label = "median and 95% equal-tailed interval"
-  )
-  ggplot2::geom_text(
-    data = key,
-    ggplot2::aes(x = .data$x, y = -0.15, label = .data$label),
-    vjust = 0.5, size = 2.9, color = style$muted, inherit.aes = FALSE
-  )
 }

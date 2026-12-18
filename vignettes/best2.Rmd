@@ -46,7 +46,7 @@ The model gives each arm its own center and spread and uses t distributions, so 
 fit
 ```
 
-The first number is the estimate of the difference in minutes, with its 95% interval: the range that holds the difference with 95% probability given the data and the model. The lines below say how likely it is that the difference is too small to matter, and how likely it is that it goes either way by more than that.
+The first number is the estimate of the difference in minutes, with its 95% highest density interval (HDI): the narrowest range that holds the difference with 95% probability given the data and the model. It is a Bayesian credible interval, not a confidence interval. `options(best2.interval = "eti")` reports the equal-tailed interval instead, from the 2.5% to the 97.5% posterior quantile. The lines below say how likely it is that the difference is too small to matter, and how likely it is that it goes either way by more than that.
 
 ## 4. Decide
 
