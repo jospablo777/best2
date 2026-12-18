@@ -148,6 +148,12 @@
   says why. `glance()` gains `variance_ratio`.
 * `best_effects()` says when the reference center is below 5% of the
   spread, where the lift in percent swings with small changes.
+* `best_looks(type = "bayes_factor")` plans looks that stop when the
+  Bayes factor of an effect against no effect passes 1 / alpha per side
+  and the effect is beyond the ROPE with probability 0.95. Looks need no
+  schedule; under no effect the plan's simulated rate of false stops stays
+  below alpha (Ville's inequality). `best_plan()` sets the prior from the
+  ROPE when none is given, and `best_monitor()` reports the Bayes factor.
 * `best_bayes_factor()` gives the Bayes factor of an effect against no
   effect, with a proper prior on the effect: stopping the first time it
   exceeds 1 / alpha keeps false positives below alpha under any schedule

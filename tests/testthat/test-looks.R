@@ -62,3 +62,38 @@ test_that("looks are checked", {
   )
   expect_snapshot(print(best_looks(3)))
 })
+
+test_that("Bayes factor looks carry their rule and prior", {
+  looks <- best_looks(4, type = "bayes_factor", prior = prior_normal(0, 0.5))
+  expect_s3_class(looks, "best2_looks")
+  expect_equal(looks$bayes_factor, rep(40, 4))
+  expect_equal(
+    best_looks(3, type = "bayes_factor", sided = "one")$bayes_factor,
+    rep(20, 3)
+  )
+  expect_equal(attr(looks, "prior")$sd, 0.5)
+  expect_output(print(looks), "BF10 > 40")
+  expect_error(autoplot(looks), class = "best2_error_unsupported")
+  expect_error(
+    best_looks(3, type = "bayes_factor", prior = prior_normal(1, 1)),
+    class = "best2_error_bad_argument"
+  )
+})
+
+test_that("a Bayes factor plan keeps false positives below alpha", {
+  # Ville's inequality: under no effect, stopping when BF10 passes
+  # 2 / alpha on either side keeps false positives below alpha for any
+  # number of looks. Simulated by the plan's operating characteristics.
+  plan <- best_plan(
+    "y", "g",
+    reference = "a", rope = 0.1, n = 2000, sd = 1,
+    looks = best_looks(20, type = "bayes_factor"), seed = 1
+  )
+  null <- plan$operating[plan$operating$difference == 0, ]
+  mcse <- sqrt(0.05 * 0.95 / 20000)
+  expect_lt(null$ship + null$harm, 0.05 + 3 * mcse)
+  expect_equal(attr(plan$looks, "prior")$sd, 0.2)
+  expect_output(print(plan), "Bayes factor looks")
+  big <- plan$operating[plan$operating$difference == 0.2, ]
+  expect_gt(big$ship, 0.5)
+})

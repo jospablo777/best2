@@ -103,3 +103,19 @@ test_that("a retried look is replaced on the same data and kept after", {
   done <- list(action = "continue", history = history)
   expect_equal(nrow(past_looks(done, 0.75)), 2)
 })
+
+test_that("Bayes factor plans look at any time and report the factor", {
+  skip_on_cran()
+  plan <- best_plan(minutes, arm,
+    reference = "old", rope = 0.25, n = 800, better = "lower",
+    looks = best_looks(4, type = "bayes_factor"),
+    baseline = checkout$minutes_before
+  )
+  # 30% of the rows: not a planned fraction, which this type allows.
+  s1 <- best_monitor(plan, first_rows(240))
+  expect_true(is.finite(s1$bayes_factor))
+  expect_true(s1$action %in% c("continue", "ship", "stop_harm", "retry"))
+  expect_output(print(s1), "Bayes factor above 40")
+  fit_bf <- best_bayes_factor(s1$fit, prior = attr(plan$looks, "prior"))
+  expect_equal(log(s1$bayes_factor), fit_bf$log_bf10, tolerance = 1e-8)
+})

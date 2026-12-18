@@ -339,6 +339,13 @@ best_plan <- function(outcome,
     }
   }
   seed <- check_seed(seed)
+  needs_prior <- identical(attr(looks, "type"), "bayes_factor") &&
+    is.null(attr(looks, "prior"))
+  if (needs_prior) {
+    # Effects that matter start at the ROPE; the prior spreads the
+    # alternative over effects up to a few times that size.
+    attr(looks, "prior") <- prior_normal(0, 2 * max(abs(rope)))
+  }
   rule <- plan_rule(looks, threshold)
   plan <- list(
     schema = 1L,
@@ -398,12 +405,17 @@ plan_rule <- function(looks, threshold) {
   if (is.null(looks)) {
     return(tibble::tibble(
       look = 1L, fraction = 1, threshold = threshold,
-      sided = "two"
+      sided = "two", bayes_factor = NA_real_
     ))
   }
   tibble::tibble(
     look = looks$look, fraction = looks$fraction,
-    threshold = looks$threshold, sided = attr(looks, "sided")
+    threshold = looks$threshold, sided = attr(looks, "sided"),
+    bayes_factor = if ("bayes_factor" %in% names(looks)) {
+      looks$bayes_factor
+    } else {
+      NA_real_
+    }
   )
 }
 
@@ -439,6 +451,15 @@ print.best2_plan <- function(x, ...) {
   rule <- x$rule
   if (nrow(rule) == 1) {
     cat("  One look at the end, rule P > ", format(rule$threshold), "\n",
+      sep = ""
+    )
+  } else if (identical(attr(x$looks, "type"), "bayes_factor")) {
+    cat("  Bayes factor looks, ", rule$sided[1], "-sided, alpha ",
+      attr(x$looks, "alpha"), ": stop when BF10 > ",
+      format(rule$bayes_factor[1]), " against no effect with effects ",
+      format(attr(x$looks, "prior")), ", and P(beyond the ROPE) > ",
+      format_threshold(rule$threshold[1]), "; ", nrow(rule),
+      " looks planned, more allowed\n",
       sep = ""
     )
   } else {
@@ -511,6 +532,38 @@ look_action <- function(above, below, threshold, sided, better, final,
   )
 }
 
+# Decision at one look of a Bayes factor plan. A stop needs the Bayes factor
+# against no effect past `bf` and the effect beyond the ROPE with posterior
+# probability past `threshold`, in the direction of the estimate. The extra
+# condition only removes stops, so Ville's bound on false positives holds.
+# Equivalence is judged at the last look.
+look_action_bf <- function(above, below, estimate, log_bf, bf, threshold,
+                           sided, better, final, equivalence) {
+  passes <- log_bf > log(bf)
+  higher <- estimate > 0
+  favour_side <- if (better == "higher") higher else !higher
+  favour <- if (better == "higher") above else below
+  against <- if (better == "higher") below else above
+  ifelse(
+    passes & favour_side & favour > threshold, "ship",
+    ifelse(
+      sided == "two" & passes & !favour_side & against > threshold,
+      "stop_harm",
+      ifelse(
+        final & equivalence & (1 - below) > threshold &
+          (1 - above) > threshold,
+        "stop_equivalent",
+        ifelse(final, "stop_undecided", "continue")
+      )
+    )
+  )
+}
+
+# Plans saved before Bayes factor looks have no such column.
+rule_bayes_factor <- function(rule, k) {
+  if ("bayes_factor" %in% names(rule)) rule$bayes_factor[k] else NA_real_
+}
+
 operating_characteristics <- function(plan, n_paths = 20000) {
   rope <- plan$rope
   effects <- unique(c(0, rope, 2 * rope[2], 2 * rope[1]))
@@ -533,15 +586,26 @@ operating_characteristics <- function(plan, n_paths = 20000) {
       sweep(sums, 2, n_look, "/")
     action <- rep("continue", n_paths)
     stopped_at <- rep(NA_integer_, n_paths)
+    tau <- attr(plan$looks, "prior")$sd
     for (k in seq_along(n_look)) {
       open <- action == "continue"
       if (!any(open)) break
       above <- stats::pnorm((estimate[open, k] - rope[2]) / se[k])
       below <- stats::pnorm((rope[1] - estimate[open, k]) / se[k])
-      action[open] <- look_action(
-        above, below, rule$threshold[k], rule$sided[k], plan$better,
-        final = k == length(n_look), equivalence = equivalence
-      )
+      action[open] <- if (is.na(rule_bayes_factor(rule, k))) {
+        look_action(
+          above, below, rule$threshold[k], rule$sided[k], plan$better,
+          final = k == length(n_look), equivalence = equivalence
+        )
+      } else {
+        look_action_bf(
+          above, below, estimate[open, k],
+          log_bf10_normal(estimate[open, k], se[k]^2, tau),
+          rule_bayes_factor(rule, k), rule$threshold[k], rule$sided[k],
+          plan$better,
+          final = k == length(n_look), equivalence = equivalence
+        )
+      }
       stopped_at[open & action != "continue"] <- k
     }
     tibble::tibble(

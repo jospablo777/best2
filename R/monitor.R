@@ -120,10 +120,20 @@ best_monitor <- function(plan, data, previous = NULL, at = Sys.time(),
     median = stats::median(difference),
     lower = limits[1], upper = limits[2]
   )
-  action <- look_action(
-    above, below, look$threshold, look$sided, plan$better,
-    final = look$final, equivalence = diff(rope) > 0
-  )
+  action <- if (is.null(look$bayes_factor)) {
+    look_action(
+      above, below, look$threshold, look$sided, plan$better,
+      final = look$final, equivalence = diff(rope) > 0
+    )
+  } else {
+    log_bf <- monitor_log_bf(fit, difference, attr(plan$looks, "prior"))
+    status$bayes_factor <- exp(log_bf)
+    look_action_bf(
+      above, below, stats::median(difference), log_bf,
+      look$bayes_factor, look$threshold, look$sided, plan$better,
+      final = look$final, equivalence = diff(rope) > 0
+    )
+  }
   unreliable <- !isTRUE(fit$diagnostics$converged) ||
     near_threshold(fit, difference, rope, look$threshold)
   if (unreliable) {
@@ -135,6 +145,25 @@ best_monitor <- function(plan, data, previous = NULL, at = Sys.time(),
     action <- "stop_harm"
   }
   finish_status(status, action, previous, plan)
+}
+
+# Bayes factor of the plan's alternative against no effect, from the fit's
+# draws. For the t model the fit's effect prior is divided out; for
+# conversions, whose prior is on the log odds ratio, the draws are used as
+# they are, which the data dominate at the sizes of A/B tests.
+monitor_log_bf <- function(fit, difference, prior) {
+  unweighted <- identical(fit$family, "binomial") ||
+    identical(fit$priors$preset, "classic")
+  fitted <- if (unweighted) {
+    NULL
+  } else {
+    resolve_prior(
+      fit$priors$effect %||% prior_normal(0, fit$scaling$scale),
+      fit$scaling$scale
+    )
+  }
+  likelihood <- suppressWarnings(likelihood_from_draws(difference, fitted))
+  log_bf10_normal(likelihood$estimate, likelihood$variance, prior$sd)
 }
 
 check_plan <- function(plan, call = rlang::caller_env()) {
@@ -224,6 +253,14 @@ look_rule <- function(plan, counts, previous, call = rlang::caller_env()) {
   alpha <- attr(looks, "alpha")
   type <- attr(looks, "type")
   fractions <- c(past, fraction)
+  if (type == "bayes_factor") {
+    # Any schedule keeps the guarantee, so a look may come at any time.
+    return(list(
+      look = length(fractions), fraction = fraction, final = final,
+      threshold = rule$threshold[1], sided = sided,
+      bayes_factor = rule$bayes_factor[1]
+    ))
+  }
   if (type == "constant") {
     planned <- rule$fraction[length(fractions)]
     off <- is.na(planned) || abs(fraction - planned) > 0.05
@@ -383,6 +420,14 @@ explain_status <- function(status, plan) {
     "A decision at this look needs a probability above ",
     format_probability(status$threshold), "."
   )
+  if (!is.null(status$bayes_factor)) {
+    rule <- paste0(
+      "A stop needs a Bayes factor above ",
+      format(plan$rule$bayes_factor[1]), " against no effect (now ",
+      format_ratio(status$bayes_factor), ") and a probability above ",
+      format_probability(status$threshold), " beyond the ROPE."
+    )
+  }
   p <- status$probabilities
   rope <- plan$rope
   better_side <- if (plan$better == "higher") "above" else "below"

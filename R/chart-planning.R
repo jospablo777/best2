@@ -72,6 +72,16 @@ rule_scale <- function() {
 }
 
 draw_looks <- function(looks, style) {
+  if (identical(attr(looks, "type"), "bayes_factor")) {
+    best2_abort(
+      c(
+        "A Bayes factor plan has one rule at every look, so there is no
+         boundary to draw.",
+        "i" = "Print the looks or the plan to see the rule."
+      ),
+      class = "best2_error_unsupported"
+    )
+  }
   data <- tibble::as_tibble(unclass(looks))
   data$shown <- pmin(data$threshold, 1 - 1e-6)
   alpha <- attr(looks, "alpha")
