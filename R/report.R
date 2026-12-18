@@ -16,6 +16,11 @@
 #' @param decision The result of [best_decide()] for `fit`, or `NULL`.
 #' @param sensitivity The result of [best_sensitivity()] for `fit`, or `NULL`.
 #' @param check The result of [best_check()] for `fit`, or `NULL`.
+#' @param plan The plan from [best_plan()] the test followed, or `NULL`.
+#'   With it, the report says when the plan was fixed (its time and hash),
+#'   what it set in advance, whether the data reached the planned size, and
+#'   the error rates of the plan from its simulations: the facts a reader
+#'   needs to see that the analysis was not chosen after the data.
 #' @param mass Probability mass of the reported intervals.
 #' @returns A character vector of class `best2_report`, one named element per
 #'   paragraph. It prints as wrapped paragraphs; `format()` gives the
@@ -36,16 +41,18 @@
 #' best_report(fit, decision = best_decide(fit))
 #' }
 best_report <- function(fit, decision = NULL, sensitivity = NULL,
-                        check = NULL, mass = 0.95) {
+                        check = NULL, mass = 0.95, plan = NULL) {
   check_fit(fit)
   check_mass(mass)
   check_class(decision, "best2_decision", "best_decide")
   check_class(sensitivity, "best2_sensitivity", "best_sensitivity")
   check_class(check, "best2_check", "best_check")
+  check_class(plan, "best2_plan", "best_plan")
   cited <- new.env()
   cite <- function(key) assign(key, TRUE, envir = cited)
   paragraphs <- c(
     data = report_data(fit, cite),
+    plan = report_plan(fit, plan, cite),
     model = report_model(fit, cite),
     priors = report_priors(fit, cite),
     computation = report_computation(fit, cite),
@@ -594,7 +601,77 @@ report_check <- function(check) {
   )
 }
 
+report_plan <- function(fit, plan, cite) {
+  if (is.null(plan)) {
+    return("")
+  }
+  rule <- plan$rule
+  looks <- if (nrow(rule) == 1) {
+    paste0(
+      "one analysis at the end, deciding at a posterior probability above ",
+      format(rule$threshold)
+    )
+  } else if (identical(attr(plan$looks, "type"), "bayes_factor")) {
+    cite("schultzberg2026")
+    paste0(
+      "looks at any time, stopping when the Bayes factor against the ROPE ",
+      "limit passed ", format(rule$bayes_factor[1]),
+      " (Schultzberg & Fr\u00e5nberg, 2026)"
+    )
+  } else {
+    cite("lan_demets")
+    paste0(
+      nrow(rule), " looks with ", looks_name(attr(plan$looks, "type")),
+      " at alpha ", attr(plan$looks, "alpha"), " (Lan & DeMets, 1983)"
+    )
+  }
+  reached <- min(fit$arms$n)
+  size <- if (reached >= plan$n) {
+    paste0(
+      "The data reached the planned ", format(plan$n, big.mark = ","),
+      " rows per arm."
+    )
+  } else {
+    paste0(
+      "The data hold ", format(reached, big.mark = ","), " rows in the ",
+      "smaller arm of the planned ", format(plan$n, big.mark = ","), "."
+    )
+  }
+  operating <- plan$operating
+  rates <- if (!is.null(operating)) {
+    limit <- if (plan$better == "higher") plan$rope[2] else plan$rope[1]
+    near <- function(x) operating[abs(operating$difference - x) < 1e-12, ]
+    one <- function(p) sprintf("%.1f%%", 100 * p)
+    paste0(
+      " In 20,000 simulated tests under the plan, a true difference on the ",
+      "ROPE limit was shipped in ", one(near(limit)$ship), " of tests, and ",
+      "one of twice the limit in ", one(near(2 * limit)$ship), "."
+    )
+  } else {
+    ""
+  }
+  paste0(
+    "The analysis followed a plan fixed on ", plan$created, " (plan ",
+    substr(plan$hash, 1, 8), "): a region of practical equivalence from ",
+    format_limit(plan$rope[1]), " to ", format_limit(plan$rope[2]),
+    if (!is.null(plan$origin)) paste0(" (", plan$origin, ")"), ", ",
+    format(plan$n, big.mark = ","), " rows per arm, and ", looks,
+    if (!is.null(plan$cap)) ", with the outcome capped as planned", ". ",
+    size, rates
+  )
+}
+
 report_references <- c(
+  lan_demets = paste0(
+    "Lan, K. K. G., & DeMets, D. L. (1983). Discrete sequential boundaries ",
+    "for clinical trials. Biometrika, 70(3), 659-663. ",
+    "https://doi.org/10.1093/biomet/70.3.659"
+  ),
+  schultzberg2026 = paste0(
+    "Schultzberg, M., & Fr\u00e5nberg, M. (2026). Bayesian inference ",
+    "procedures for A/B testing: An overview. arXiv. ",
+    "https://doi.org/10.48550/arXiv.2608.12949"
+  ),
   gronau = paste0(
     "Gronau, Q. F., Raj K. N., A., & Wagenmakers, E.-J. (2021). Informed ",
     "Bayesian inference for the A/B test. Journal of Statistical Software, ",

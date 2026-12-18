@@ -88,6 +88,10 @@
 
 ## Checks and reporting
 
+* `best_report(plan = )` adds a paragraph on the plan the test followed:
+  when it was fixed and its hash, the ROPE, the size and the looks, whether
+  the data reached the planned size, and the plan's simulated rates of
+  shipping at the ROPE limit and at twice the limit.
 * `best_check_stability()` estimates the difference in each day or week of
   a test and checks that the periods agree (Cochran's Q and I^2), that the
   difference does not drift (Kendall's tau), and that the two halves match;

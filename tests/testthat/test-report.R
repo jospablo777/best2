@@ -106,3 +106,22 @@ test_that("the report states the interval it reports", {
   report <- suppressMessages(best_report(fit, mass = 0.9))
   expect_match(report[["results"]], "90%")
 })
+
+test_that("the report states the plan the test followed", {
+  skip_on_cran()
+  plan <- best_plan(minutes, arm,
+    reference = "old", rope = 0.25, n = 800, better = "lower",
+    looks = best_looks(4), baseline = checkout$minutes_before
+  )
+  fit <- best_fit(checkout, minutes, arm,
+    reference = "old", rope = 0.25, better = "lower", seed = 1
+  )
+  report <- best_report(fit, plan = plan)
+  expect_match(report[["plan"]], substr(plan$hash, 1, 8))
+  expect_match(report[["plan"]], "reached the planned 800 rows per arm")
+  expect_match(report[["plan"]], "O'Brien-Fleming")
+  expect_match(report[["references"]], "Lan, K. K. G.")
+  expect_error(best_report(fit, plan = list()),
+    class = "best2_error_bad_argument"
+  )
+})
