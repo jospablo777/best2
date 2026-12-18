@@ -533,7 +533,9 @@ plan_assumptions <- function(plan) {
         "plan adds at least ", step_rows, ". Heavy tails need more rows; ",
         "validation/plans.R measures the error rates of the t model."
       ),
-      "Pocock (1977)"
+      "Pocock (1977)",
+      fix = "Use fewer looks or a larger n, so each look adds more rows.",
+      see = "best_looks() and best_power(plan = )"
     ),
     assumption_plan_prior(plan, first_rows),
     assumption_row(
@@ -581,7 +583,12 @@ plan_assumptions <- function(plan) {
         " so the chance that one of them stops a harmless experiment is ",
         "larger than for one metric."
       ),
-      "Larsen et al. (2024)"
+      "Larsen et al. (2024)",
+      fix = paste(
+        "Keep the guardrails that matter most, or give each a larger harm",
+        "margin."
+      ),
+      see = "best_guardrail() and best_power(plan = )"
     )))
   }
   rows
@@ -620,10 +627,14 @@ assumption_plan_prior <- function(plan, first_rows) {
         "This prior is centred at ", signif(centre, 2), ". The rules assume ",
         "the data decide; in the package's study a prior centred at twice ",
         "the ROPE raised false positives from 2.5% to 17% (5% to 30% with ",
-        "one look). Centre it at 0, or measure the error rates with ",
-        "best_power()."
+        "one look)."
       ),
-      "validation/plans.R"
+      "validation/plans.R",
+      fix = paste(
+        "Centre the prior on the difference at 0, or measure the error",
+        "rates of this plan before using it."
+      ),
+      see = "best_power(plan = ) and best_prior_guide()"
     ))
   }
   assumption_row(
@@ -634,9 +645,11 @@ assumption_plan_prior <- function(plan, first_rows) {
       "the difference: ", signif(prior_sd, 2), ". The rules treat the ",
       "posterior probability as the z statistic's; that holds when the ",
       "first is well below the second.",
-      if (ratio > 0.3) " Move the first look later or widen the prior." else ""
+      ""
     ),
-    "Lan & DeMets (1983)"
+    "Lan & DeMets (1983)",
+    fix = "Move the first look later, or widen the prior on the difference.",
+    see = "best_looks() and best_priors()"
   )
 }
 
@@ -651,8 +664,16 @@ best_assumptions.best2_status <- function(x, ...) {
     rows <- c(rows, list(assumption_row(
       "Arms have their planned shares at this look.",
       if (bad) "warning" else "ok",
-      paste0("p = ", signif(x$srm_p, 2), "."),
-      "Larsen et al. (2024)"
+      paste0(
+        "Arm sizes against the planned shares: p = ",
+        signif(x$srm_p, 2), "."
+      ),
+      "Larsen et al. (2024)",
+      fix = paste(
+        "Pause the reading of results and find the cause: the assignment",
+        "code, filters that drop units after assignment, or bots."
+      ),
+      see = "best_check(status$fit)"
     )))
   }
   h <- x$history[!is.na(x$history$median), ]
@@ -667,7 +688,12 @@ best_assumptions.best2_status <- function(x, ...) {
       } else {
         "No steady drift over the last three looks."
       },
-      "Larsen et al. (2024)"
+      "Larsen et al. (2024)",
+      fix = paste(
+        "Novelty or learning effects may be fading or growing; let the test",
+        "run to its planned size before deciding."
+      ),
+      see = "autoplot(status)"
     )))
   }
   if (!is.null(x$fit)) {
