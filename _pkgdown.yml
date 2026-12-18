@@ -20,6 +20,7 @@ reference:
       - best_estimate
       - best_bayes_factor
       - best_quantile_effects
+      - best_ratio
       - best_frequentist
   - title: Before the test
     desc: Check the metric, choose the ROPE and plan the test.
@@ -37,6 +38,7 @@ reference:
     desc: Check the data and follow the plan look by look.
     contents:
       - best_check_data
+      - best_aggregate
       - best_monitor
       - best_predictive_success
   - title: Checks and reports

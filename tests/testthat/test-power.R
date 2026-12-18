@@ -124,10 +124,12 @@ test_that("a design prior for the difference gives the assurance", {
   skip_on_cran()
   # A prior concentrated at 0.5 must reproduce the power at 0.5, since each
   # simulated test then draws the same true difference and the same noise.
-  fixed <- best_power(n = 60, difference = 0.5, rope = 0.2, n_sims = 6,
+  fixed <- best_power(
+    n = 60, difference = 0.5, rope = 0.2, n_sims = 6,
     seed = 3
   )
-  narrow <- best_power(n = 60, difference = prior_normal(0.5, 1e-6),
+  narrow <- best_power(
+    n = 60, difference = prior_normal(0.5, 1e-6),
     rope = 0.2, n_sims = 6, seed = 3
   )
   expect_equal(narrow$probability, fixed$probability)
