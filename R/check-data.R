@@ -186,11 +186,11 @@ srm_row <- function(counts, shares, arms) {
     share = counts / n, planned = shares
   )
   detail <- paste0(
-    "Sample ratio: ", paste0(arms, " ", format(counts, big.mark = ","),
+    "Sample ratio: ", paste0(
+      arms, " ", format(counts, big.mark = ",", trim = TRUE), " (expected ",
+      format(round(expected), big.mark = ",", trim = TRUE), ")",
       collapse = ", "
-    ), " against ", paste(format(round(expected), big.mark = ","),
-      collapse = ", "
-    ), " expected (", format_p(p, "p"), ").",
+    ), "; ", format_p(p, "p"), ".",
     if (bad) {
       worst <- which.max(abs(counts - expected) / sqrt(expected))
       paste0(

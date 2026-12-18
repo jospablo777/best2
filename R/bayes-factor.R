@@ -194,8 +194,8 @@ print.best2_bayes_factor <- function(x, ...) {
       x$contrast[i], ": BF10 = ", format_ratio(bf)
     )), "\n", sep = "")
     cat(
-      "  With an effect", side, " distributed as ", x$prior[i], " (",
-      scale, "), ", favour, ".\n",
+      "  With effects", side, " spread as ", x$prior[i], " on the ",
+      scale, ", ", favour, ".\n",
       sep = ""
     )
   }
