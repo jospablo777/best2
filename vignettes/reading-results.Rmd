@@ -83,6 +83,8 @@ When interference is likely, the user-level estimate is biased, in either direct
 
 Matched control groups, before-and-after comparisons and staged rollouts by region are useful, but they are not random assignment. best2 estimates the difference between the groups it is given; with random assignment that difference is the effect of the change, and without it the groups can differ for reasons that have nothing to do with the change. Methods for that case rest on assumptions about how units ended up in each group (Imbens & Rubin, 2015, part III), and best2 does not make them. I report such comparisons as differences between groups, not as effects.
 
+One design sits in between. When users can't be split, because a change applies to a whole market at once (prices, dispatch, a ranking that every user shares), the arms can be randomized over time instead: each hour or day, the market runs one version, chosen at random. That is a switchback test. The randomized unit is then the time block, not the user, so I analyse one row per block: `best_aggregate()` with the block as the unit, and the block's outcome per user. Blocks next to each other are not independent, and a change can carry over into the next block, so I leave a short stretch at the start of each block out of its outcome, and I want enough blocks in each arm for the interval to mean something.
+
 ## References
 
 Imbens, G. W., & Rubin, D. B. (2015). *Causal inference for statistics, social, and biomedical sciences: An introduction*. Cambridge University Press. https://doi.org/10.1017/CBO9781139025751
