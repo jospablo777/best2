@@ -216,7 +216,7 @@ Shrinkage is only as good as the record behind it. I keep every finished test, t
 
 ```{r, eval = FALSE}
 best_registry_add("tests.csv", fit, experiment = "new checkout", metric = "minutes")
-past <- best_registry_read("tests.csv", metric_filter = "minutes")
+past <- best_registry_read("tests.csv", metric = "minutes")
 ```
 
 `best_assumptions(shrunk)` checks the record itself: whether it is large enough, whether it was filtered to significant results, and, given which tests shipped, which program ran them and when, whether it holds winners only, pools programs that differ, or has drifted.

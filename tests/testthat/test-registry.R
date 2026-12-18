@@ -17,8 +17,8 @@ test_that("tests are appended and read back with filters", {
   expect_equal(all$experiment, c("a", "b", "c"))
   expect_equal(all$estimate, c(0.2, -0.1, 0.05), tolerance = 0.02)
   expect_equal(all$std_error, rep(0.1, 3), tolerance = 0.05)
-  expect_equal(nrow(best_registry_read(path, metric_filter = "revenue")), 2)
-  expect_equal(best_registry_read(path, program_filter = "app")$experiment, "b")
+  expect_equal(nrow(best_registry_read(path, metric = "revenue")), 2)
+  expect_equal(best_registry_read(path, program = "app")$experiment, "b")
 })
 
 test_that("the registry stores the decision and feeds shrinkage", {

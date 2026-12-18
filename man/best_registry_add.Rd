@@ -15,7 +15,7 @@ best_registry_add(
   date = Sys.Date()
 )
 
-best_registry_read(path, metric_filter = NULL, program_filter = NULL)
+best_registry_read(path, metric = NULL, program = NULL)
 }
 \arguments{
 \item{path}{Path of the CSV file. It is created with a header if it does
@@ -25,16 +25,15 @@ not exist.}
 
 \item{experiment}{Name or identifier of the test.}
 
-\item{metric}{Name of the metric; tests are shrunk metric by metric.}
+\item{metric}{Name of the metric; tests are shrunk metric by metric. In
+\code{best_registry_read()}, optional metric names to keep.}
 
-\item{program}{Optional team or product area.}
+\item{program}{Optional team or product area. In \code{best_registry_read()},
+optional programs to keep.}
 
 \item{decision}{Optional result of \code{\link[=best_decide]{best_decide()}} for \code{fit}.}
 
 \item{date}{Date the test ended. Default today.}
-
-\item{metric_filter, program_filter}{Optional values to keep only the rows
-of one metric or one program.}
 }
 \value{
 \code{best_registry_add()} returns the rows written, invisibly.

@@ -19,8 +19,10 @@
 #'   not exist.
 #' @param fit A fit from [best_fit()] with the Student-t or binomial family.
 #' @param experiment Name or identifier of the test.
-#' @param metric Name of the metric; tests are shrunk metric by metric.
-#' @param program Optional team or product area.
+#' @param metric Name of the metric; tests are shrunk metric by metric. In
+#'   `best_registry_read()`, optional metric names to keep.
+#' @param program Optional team or product area. In `best_registry_read()`,
+#'   optional programs to keep.
 #' @param decision Optional result of [best_decide()] for `fit`.
 #' @param date Date the test ended. Default today.
 #' @returns `best_registry_add()` returns the rows written, invisibly.
@@ -109,11 +111,8 @@ best_registry_add <- function(path,
 }
 
 #' @rdname best_registry_add
-#' @param metric_filter,program_filter Optional values to keep only the rows
-#'   of one metric or one program.
 #' @export
-best_registry_read <- function(path, metric_filter = NULL,
-                               program_filter = NULL) {
+best_registry_read <- function(path, metric = NULL, program = NULL) {
   if (!is.character(path) || length(path) != 1 || !file.exists(path)) {
     best2_abort(
       "{.arg path} must be an existing registry file.",
@@ -121,7 +120,7 @@ best_registry_read <- function(path, metric_filter = NULL,
     )
   }
   out <- tibble::as_tibble(utils::read.csv(path, stringsAsFactors = FALSE))
-  if (!is.null(metric_filter)) out <- out[out$metric %in% metric_filter, ]
-  if (!is.null(program_filter)) out <- out[out$program %in% program_filter, ]
+  if (!is.null(metric)) out <- out[out$metric %in% metric, ]
+  if (!is.null(program)) out <- out[out$program %in% program, ]
   out
 }
