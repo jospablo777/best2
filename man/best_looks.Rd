@@ -126,6 +126,7 @@ procedures for A/B testing: An overview. \emph{arXiv}.
 }
 \seealso{
 Other planning:
+\code{\link[=best_calibrate]{best_calibrate()}},
 \code{\link[=best_design]{best_design()}},
 \code{\link[=best_false_positive_risk]{best_false_positive_risk()}},
 \code{\link[=best_guardrail]{best_guardrail()}},

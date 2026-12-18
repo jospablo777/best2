@@ -31,6 +31,12 @@
   program can follow its quality over time. A low-power alert at one week
   of runtime raised the share of well-powered tests by 10 points at
   Booking.com (Mueller, 2024).
+* `best_calibrate()` checks the predictions of `best_shrink()` against
+  follow-up measurements, such as holdbacks after launch, and widens or
+  narrows every predictive interval so the follow-ups fall inside at the
+  stated level: split-sample conformal calibration (Koenker & Gu, 2026,
+  sec. 11.6; Romano et al., 2019). In the tests, intervals that held 85%
+  of new follow-ups at a 90% level held 90% after calibration.
 * `best_check_interaction()` checks whether a concurrent test changes this
   test's effect: the effect in each arm of the other test, Cochran's Q
   across them, Benjamini-Hochberg across outcomes, a separate flag for

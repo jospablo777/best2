@@ -220,6 +220,7 @@ psychology} (pp. 279-299). Oxford University Press.
 }
 \seealso{
 Other planning:
+\code{\link[=best_calibrate]{best_calibrate()}},
 \code{\link[=best_design]{best_design()}},
 \code{\link[=best_false_positive_risk]{best_false_positive_risk()}},
 \code{\link[=best_guardrail]{best_guardrail()}},

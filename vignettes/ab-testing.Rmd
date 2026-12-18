@@ -243,6 +243,8 @@ sweep
 
 Here the most lenient bar gives the largest expected gain, at the price of about a quarter of the launches doing nothing. Look at the raw gain next to it: the raw estimates of the same launches promise more than twice as much. That gap is the winner's curse, and it is why I plan with the shrunken numbers.
 
+Do the shrunken predictions hold up after launch? When some launched changes were measured again by a holdback group, `best_calibrate(shrunk, holdbacks, lift, se, label = test)` compares each holdback with its predictive interval and widens (or narrows) all the intervals so the holdbacks fall inside at the level I ask for. The guarantee holds in finite samples, whatever the shrinkage model, as long as the new tests are like the ones measured again (Koenker & Gu, 2026, sec. 11.6).
+
 And is a new result believable? `best_decide(fit, history = shrunk)` adds the share of the effects past tests predict that are at least as large as the new estimate. When that share is tiny, I check the implementation, the logging and the sample ratio before I celebrate.
 
 ## References
@@ -250,6 +252,8 @@ And is a new result believable? `best_decide(fit, history = shrunk)` adds the sh
 André, Q. (2022). Outlier exclusion procedures must be blind to the researcher's hypothesis. *Journal of Experimental Psychology: General, 151*(1), 213-223. https://doi.org/10.1037/xge0001069
 
 Azevedo, E. M., Deng, A., Montiel Olea, J. L., & Weyl, E. G. (2019). Empirical Bayes estimation of treatment effects with many A/B tests: An overview. *AEA Papers and Proceedings, 109*, 43-47. https://doi.org/10.1257/pandp.20191003
+
+Koenker, R., & Gu, J. (2026). *Empirical Bayes: Some tools, rules and duals*. Cambridge University Press.
 
 Kohavi, R., Deng, A., & Vermeer, L. (2022). A/B testing intuition busters: Common misunderstandings in online controlled experiments. In *Proceedings of the 28th ACM SIGKDD Conference on Knowledge Discovery and Data Mining* (pp. 3168-3177). https://doi.org/10.1145/3534678.3539160
 
