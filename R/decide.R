@@ -24,9 +24,41 @@
 #' default threshold of 0.95 is `cost_ratio = 19`.
 #'
 #' Neither rule controls the false positive rate when the data are checked
-#' repeatedly; use a plan from `best_looks()` for that. The probabilities are
+#' repeatedly; use a plan from `best_looks()` for that. Deciding again each
+#' time new data arrive, and stopping at the first decision, is peeking: a
+#' posterior probability keeps its meaning under such stopping only when the
+#' prior is the true distribution of effects (Deng, Lu & Chen, 2016), and
+#' with the default or other convenient priors the guarantee breaks down
+#' (de Heide & Grunwald, 2021). The plans of [best_plan()] fix the looks and
+#' their rules in advance and have measured error rates.
+#'
+#' The expected losses are reported to compare the arms, not to stop on:
+#' stopping as soon as the expected loss of shipping is small ships changes
+#' with no effect about half the time under a flat prior, which is a good
+#' rule only if a launch with no effect costs nothing (Spotify Engineering,
+#' 2026). The probabilities are
 #' summaries of the posterior under a stated rule, not evidence that an effect
 #' is exactly zero (Rouder et al., 2018).
+#'
+#' @section Formulas:
+#' Write \eqn{\Delta}{Delta} for the difference (treatment minus reference)
+#' and \eqn{[L, U]} for the ROPE. From the posterior draws,
+#' \deqn{p_{\mathrm{lower}} = P(\Delta < L \mid y), \quad
+#'   p_{\mathrm{inside}} = P(L \le \Delta \le U \mid y), \quad
+#'   p_{\mathrm{higher}} = P(\Delta > U \mid y).}{p_lower = P(Delta < L | y),
+#'   p_inside = P(L <= Delta <= U | y),  p_higher = P(Delta > U | y).}
+#' The `"rope"` rule decides for the zone whose probability exceeds
+#' `threshold` (Schwaferts & Augustin, 2020). With `cost_ratio` \eqn{k},
+#' `threshold` is \eqn{k/(1 + k)}, where acting wrongly costs \eqn{k} and
+#' waiting costs 1 (Koenker & Gu, 2026, sec. 7.1, p. 119). The
+#' `"hdi_rope"` rule decides when the HDI of mass `mass` lies inside one
+#' zone (Kruschke, 2018). When higher is better, the expected losses are
+#' \deqn{\mathrm{loss}_{\mathrm{treatment}} = E[\max(0, -\Delta) \mid y],
+#'   \quad \mathrm{loss}_{\mathrm{reference}} = E[\max(0, \Delta) \mid
+#'   y],}{loss_treatment = E[max(0, -Delta) | y],  loss_reference =
+#'   E[max(0, Delta) | y],}
+#' the expected shortfall of choosing each arm, in outcome units; the signs
+#' swap when lower is better.
 #'
 #' @param fit An object returned by [best_fit()].
 #' @param rope Region of practical equivalence in outcome units, one positive
@@ -50,9 +82,21 @@
 #' estimation. *Advances in Methods and Practices in Psychological Science,
 #' 1*(2), 270-280. \doi{10.1177/2515245918771304}
 #'
+#' Spotify Engineering (2026). Why Spotify is not using Bayesian A/B
+#' testing. <https://engineering.atspotify.com/2026/9/why-spotify-is-not-using-bayesian-a-b-testing/>
+#'
 #' Schwaferts, P., & Augustin, T. (2020). *Bayesian decisions using regions of
 #' practical equivalence (ROPE): Foundations* (Technical Report No. 235).
 #' Department of Statistics, LMU Munich.
+#'
+#' de Heide, R., & Grunwald, P. D. (2021). Why optional stopping can be a
+#' problem for Bayesians. *Psychonomic Bulletin & Review, 28*(3), 795-812.
+#' \doi{10.3758/s13423-020-01803-x}
+#'
+#' Deng, A., Lu, J., & Chen, S. (2016). Continuous monitoring of A/B tests
+#' without pain: Optional stopping in Bayesian testing. In *2016 IEEE
+#' International Conference on Data Science and Advanced Analytics* (pp.
+#' 243-252). \doi{10.1109/DSAA.2016.33}
 #'
 #' Koenker, R., & Gu, J. (2026). *Empirical Bayes: Some tools, rules and
 #' duals*. Cambridge University Press.

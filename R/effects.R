@@ -3,6 +3,36 @@
 #' Summarizes the posterior of several measures of the difference between each
 #' treatment and the reference.
 #'
+#' @section Formulas:
+#' Each metric is computed draw by draw and summarized by its median and
+#' credible interval. With centers \eqn{\mu_r, \mu_t}{mu_r, mu_t}, scales
+#' \eqn{\sigma_r, \sigma_t}{sigma_r, sigma_t}, shared normality
+#' \eqn{\nu}{nu} and \eqn{\Delta = \mu_t - \mu_r}{Delta = mu_t - mu_r}:
+#' \deqn{\mathrm{lift} = 100\,\Delta/\mu_r, \qquad d_{\mathrm{scale}} =
+#'   \Delta \Big/ \sqrt{(\sigma_r^2 + \sigma_t^2)/2}, \qquad d_{\mathrm{sd}}
+#'   = d_{\mathrm{scale}} \sqrt{(\nu - 2)/\nu},}{lift = 100 Delta / mu_r,
+#'   d_scale = Delta / sqrt((sigma_r^2 + sigma_t^2) / 2),
+#'   d_sd = d_scale sqrt((nu - 2) / nu),}
+#' since a t distribution with scale \eqn{\sigma}{sigma} has SD
+#' \eqn{\sigma\sqrt{\nu/(\nu - 2)}}{sigma sqrt(nu / (nu - 2))} for
+#' \eqn{\nu > 2}{nu > 2} (Kruschke, 2013, p. 579, for
+#' \eqn{d_{\mathrm{scale}}}{d_scale}).
+#' The ratio of scales is \eqn{\sigma_t/\sigma_r}{sigma_t / sigma_r}. With
+#' \eqn{F} and \eqn{f} the distribution and density functions of each arm,
+#' \deqn{\mathrm{superiority} = P(Y_t > Y_r) = \int F_r(y)\, f_t(y)\, dy,
+#'   \qquad \mathrm{overlap} = \int \min(f_r(y), f_t(y))\, dy,}{superiority
+#'   = P(Y_t > Y_r) = integral of F_r(y) f_t(y) dy,
+#'   overlap = integral of min(f_r(y), f_t(y)) dy,}
+#' computed on a grid of quantiles of the treatment arm (McGraw & Wong,
+#' 1992). For conversion rates \eqn{p} (treatment) and \eqn{q} (reference),
+#' superiority is \eqn{p(1 - q) + (pq + (1 - p)(1 - q))/2}, ties counted
+#' half (Vargha & Delaney, 2000), overlap is \eqn{\min(p, q) + \min(1 - p,
+#' 1 - q)}{min(p, q) + min(1 - p, 1 - q)} and the odds ratio is
+#' \eqn{[p/(1 - p)] / [q/(1 - q)]}{(p / (1 - p)) / (q / (1 - q))}. For the
+#' lognormal family, with log centers \eqn{m} and log scales \eqn{s},
+#' superiority is \eqn{\Phi\left((m_t - m_r)/\sqrt{s_t^2 +
+#' s_r^2}\right)}{Phi((m_t - m_r) / sqrt(s_t^2 + s_r^2))}.
+#'
 #' @param fit An object returned by [best_fit()].
 #' @param mass Probability covered by the interval.
 #' @param interval `"hdi"` for highest density intervals or `"eti"` for
@@ -38,8 +68,17 @@
 #' incoherent but we can fix it. *Psychological Methods*.
 #' \doi{10.1037/met0000660}
 #'
+#' Kruschke, J. K. (2013). Bayesian estimation supersedes the t test.
+#' *Journal of Experimental Psychology: General, 142*(2), 573-603.
+#' \doi{10.1037/a0029146}
+#'
 #' McGraw, K. O., & Wong, S. P. (1992). A common language effect size statistic.
 #' *Psychological Bulletin, 111*(2), 361-365. \doi{10.1037/0033-2909.111.2.361}
+#'
+#' Vargha, A., & Delaney, H. D. (2000). A critique and improvement of the CL
+#' common language effect size statistics of McGraw and Wong. *Journal of
+#' Educational and Behavioral Statistics, 25*(2), 101-132.
+#' \doi{10.3102/10769986025002101}
 #'
 #' Freedman, D. A. (2008). On regression adjustments in experiments with
 #' several treatments. *The Annals of Applied Statistics, 2*(1), 176-196.

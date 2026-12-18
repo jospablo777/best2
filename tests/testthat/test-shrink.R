@@ -174,3 +174,24 @@ test_that("the certificate chart shows the derivative at or below zero", {
     class = "best2_error_bad_argument"
   )
 })
+
+test_that("launches are expected to gain less than raw estimates say", {
+  experiments <- tibble::tibble(
+    estimate = c(0.5, 0.3, -0.1), mean = c(0.3, 0.2, 0), launch = c(
+      TRUE, TRUE,
+      FALSE
+    )
+  )
+  gain <- expected_gain(experiments, 0.1)
+  expect_equal(gain[["shrunken"]], 0.3)
+  expect_equal(gain[["raw"]], 0.6)
+  past <- nonparametric_past()
+  shrunk <- best_shrink(past$data, lift, se,
+    cost = 0.1,
+    effects = "nonparametric"
+  )
+  if (any(shrunk$experiments$launch)) {
+    expect_lt(shrunk$expected_gain[["shrunken"]], shrunk$expected_gain[["raw"]])
+    expect_output(print(shrunk), "expected total gain")
+  }
+})

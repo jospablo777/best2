@@ -70,6 +70,7 @@ HDI-ROPE, and the Bayes factor. \emph{Psychological Methods, 28}(3), 740-755.
 }
 \seealso{
 Other planning:
+\code{\link[=best_design]{best_design()}},
 \code{\link[=best_guardrail]{best_guardrail()}},
 \code{\link[=best_looks]{best_looks()}},
 \code{\link[=best_monitor]{best_monitor()}},

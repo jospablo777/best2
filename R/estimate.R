@@ -13,6 +13,18 @@
 #' `better = "lower"` a cautious estimate is a smaller reduction, so it is
 #' taken from the upper side of the posterior.
 #'
+#' @section Formulas:
+#' With \eqn{\theta}{theta} the true difference, \eqn{a} the estimate and
+#' \eqn{k} = `overstate`, the loss charges \eqn{k} per unit of overstated
+#' benefit and 1 per unit of understated benefit. When higher is better,
+#' \deqn{L(\theta, a) = k\,(a - \theta)_+ + (\theta - a)_+,}{L(theta, a) =
+#'   k (a - theta)+ + (theta - a)+,}
+#' and the posterior expected loss is smallest at the posterior quantile
+#' \eqn{a = H^{-1}(1/(1 + k))}{a = H^-1(1/(1 + k))}, with \eqn{H} the
+#' posterior distribution
+#' function of \eqn{\theta} (Koenker & Gu, 2026, sec. 2.1.1, p. 19). When
+#' lower is better the roles swap and the quantile is \eqn{k/(1 + k)}.
+#'
 #' @param fit An object returned by [best_fit()].
 #' @param overstate How many times worse it is to overstate the benefit than
 #'   to understate it, a positive number. Default 1.

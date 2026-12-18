@@ -83,3 +83,39 @@ test_that("power with a correlated covariate fits adjusted experiments", {
     class = "best2_error_bad_argument"
   )
 })
+
+test_that("decision errors count wrong signs and exaggeration", {
+  # Gelman & Carlin (2014): Type S among decisive results, exaggeration as
+  # |estimate| / |true difference| among the right ones.
+  decisions <- c("better", "better", "worse", "undecided", "equivalent")
+  results <- lapply(c(0.4, 0.6, -0.5, 0.1, 0), function(e) list(estimate = e))
+  errors <- decision_errors(decisions, results, 0.2, "higher")
+  expect_equal(errors$type_s, 1 / 3)
+  expect_equal(errors$exaggeration, mean(c(0.4, 0.6)) / 0.2)
+  lower <- decision_errors(decisions, results, -0.2, "lower")
+  expect_equal(lower$type_s, 1 / 3)
+  expect_null(decision_errors(decisions, results, 0, "higher"))
+})
+
+test_that("best_power() reports Type S and Type M errors", {
+  skip_on_cran()
+  power <- suppressMessages(best_power(
+    n = 30, difference = 0.3, sd = 1, rope = 0.05, n_sims = 6
+  ))
+  errors <- attr(power, "errors")
+  expect_named(errors, c("type_s", "exaggeration"))
+  expect_output(print(power), "Type S")
+})
+
+test_that("simulated covariates do not reuse the outcome's random stream", {
+  # Regression: the covariate's noise used the outcome's seed, which made the
+  # covariate a linear function of the outcome and froze the sampler.
+  simulate <- simulator(NULL, 0.5, 1, Inf, 1)
+  data <- simulate(1, 200)
+  data <- add_covariates(data, "z", 0.8, 1 + 1 + 104729)
+  within <- stats::cor(
+    data$y[data$g == "reference"],
+    data$z[data$g == "reference"]
+  )
+  expect_lt(abs(within - 0.8), 0.1)
+})

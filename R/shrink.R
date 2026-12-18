@@ -41,6 +41,73 @@
 #' lift. Shrinkage improves the estimates as a group; it does not control the
 #' rate of false positives of any one test (Kruschke & Vanpaemel, 2015).
 #'
+#' @section Formulas:
+#' Experiment \eqn{j = 1, \dots, J}{j = 1, ..., J} reports an estimate
+#' \eqn{x_j} with standard error \eqn{s_j} of its true effect
+#' \eqn{\theta_j}{theta_j}:
+#' \deqn{x_j \mid \theta_j \sim N(\theta_j, s_j^2).}{x_j | theta_j ~
+#'   N(theta_j, s_j^2).}
+#'
+#' *t and normal distributions of effects* (Azevedo et al., 2019). With
+#' \eqn{u} the SD of the estimates, used as the unit of the priors,
+#' \deqn{\theta_j = \mu + \tau\, z_j / \sqrt{w_j}, \quad z_j \sim N(0, 1),
+#'   \quad w_j \sim \mathrm{Gamma}(\nu/2, \nu/2),}{theta_j = mu + tau z_j
+#'   / sqrt(w_j),  z_j ~ N(0, 1),  w_j ~ Gamma(nu/2, nu/2),}
+#' so \eqn{\theta_j}{theta_j} follows a t distribution with location
+#' \eqn{\mu}{mu}, scale \eqn{\tau}{tau} and \eqn{\nu}{nu} degrees of freedom;
+#' the normal distribution fixes \eqn{w_j = 1}. Priors:
+#' \eqn{\mu/u \sim N(0, 1)}{mu/u ~ N(0, 1)}, \eqn{\tau/u}{tau/u} half-normal
+#' with scale 1, and \eqn{\nu \sim \mathrm{Gamma}(2, 0.1)}{nu ~ Gamma(2,
+#' 0.1)} restricted to \eqn{\nu > 1}{nu > 1}. The shrunken estimate is the
+#' posterior mean \eqn{E(\theta_j \mid x)}{E(theta_j | x)}, which also
+#' averages over \eqn{\mu, \tau, \nu}{mu, tau, nu}.
+#'
+#' *Nonparametric distribution* (Kiefer & Wolfowitz, 1956; Koenker & Gu,
+#' 2026, ch. 4 and sec. 12.2). The distribution \eqn{G} of the
+#' \eqn{\theta_j}{theta_j} is fitted on a grid \eqn{t_1 < \dots <
+#' t_m}{t_1 < ... < t_m} (\eqn{m = 300}) spanning the estimates, with masses
+#' \eqn{w_k \ge 0}{w_k >= 0}, by maximizing
+#' \deqn{\ell(w) = \sum_j \log \sum_k w_k\, \phi_{jk}, \quad \phi_{jk} =
+#'   \frac{1}{s_j}\,\phi\left(\frac{x_j - t_k}{s_j}\right), \quad \sum_k w_k
+#'   = 1.}{l(w) = sum_j log sum_k w_k phi_jk,
+#'   phi_jk = phi((x_j - t_k) / s_j) / s_j,  sum_k w_k = 1.}
+#' At the maximum the Gateaux derivative \eqn{D(t_k) = \frac{1}{J}\sum_j
+#' \phi_{jk} / f_j - 1 \le 0}{D(t_k) = mean_j(phi_jk / f_j) - 1 <= 0}, with
+#' \eqn{f_j = \sum_k w_k \phi_{jk}}{f_j = sum_k w_k phi_jk}, for every
+#' \eqn{k}, with equality where \eqn{w_k > 0} (Koenker & Gu, 2026, p. 230);
+#' `autoplot(type = "certificate")` draws it. The posterior of experiment
+#' \eqn{j} puts mass \eqn{w_k \phi_{jk} / f_j}{w_k phi_jk / f_j} on
+#' \eqn{t_k}, and its mean is the shrunken estimate. Intervals use the
+#' masses smoothed by a biweight kernel with bandwidth
+#' \eqn{\max(0.9\, \mathrm{sd}(G), \mathrm{median}(s_j))\, J^{-1/5}}{max(0.9
+#' sd(G), median(s_j)) J^(-1/5)} (Koenker & Gu, 2026, sec. 11.5).
+#'
+#' *Launch rules.* With cost \eqn{c} and \eqn{P_j = P(\theta_j > c \mid
+#' x)}{P_j = P(theta_j > c | x)}, the default launches when
+#' \eqn{E(\theta_j \mid x) > c}{E(theta_j | x) > c}, the Bayes rule for a
+#' loss linear in the effect (Koenker & Gu, 2026, sec. 7.1). With `fdr`,
+#' experiments are taken in decreasing order of \eqn{P_j} for as long as
+#' the estimated share of false launches
+#' \deqn{\widehat{\mathrm{FDR}} = \frac{1}{|S|} \sum_{j \in S} (1 - P_j)}{FDR
+#'   = mean of (1 - P_j) over the launched set S}
+#' stays at or below `fdr` (Koenker & Gu, 2026, prop. 7.4, p. 132).
+#'
+#' *Robust intervals* (Armstrong et al., 2022; Koenker & Gu, 2026, sec.
+#' 11.2). With \eqn{\bar x}{xbar} the mean of the estimates,
+#' \eqn{\mu_2 = \max(\overline{(x_j - \bar x)^2 - s_j^2}, \epsilon)}{mu_2 =
+#' max(mean((x_j - xbar)^2 - s_j^2), eps)} and \eqn{w_j = \mu_2 / (\mu_2 +
+#' s_j^2)}{w_j = mu_2 / (mu_2 + s_j^2)}, the interval is
+#' \deqn{\bar x + w_j (x_j - \bar x) \pm \chi_j\, w_j s_j,}{xbar + w_j (x_j
+#'   - xbar) +/- chi_j w_j s_j,}
+#' where \eqn{\chi_j}{chi_j} is the smallest value whose worst-case
+#' non-coverage \eqn{\rho(s_j^2/\mu_2, \chi_j)}{rho(s_j^2/mu_2, chi_j)} is
+#' 0.05. Here \eqn{r(t, \chi) = \Phi(-\chi - \sqrt t) + \Phi(-\chi + \sqrt
+#' t)}{r(t, chi) = Phi(-chi - sqrt(t)) + Phi(-chi + sqrt(t))} is the
+#' non-coverage for a squared normalized bias \eqn{t}, and
+#' \eqn{\rho(m, \chi)}{rho(m, chi)} is its least concave majorant in
+#' \eqn{t}, evaluated at \eqn{m}: the largest average non-coverage over all
+#' distributions of effects with that second moment.
+#'
 #' @param data A data frame with one row per experiment.
 #' @param estimate,std_error Columns of the estimates and their standard
 #'   errors.
@@ -68,14 +135,17 @@
 #'   `lower` and `upper`, `p_above_cost` and `launch`; a tibble
 #'   `distribution` with the location and scale of the fitted distribution
 #'   of effects (and `nu` for the t); `false_launch_rate`, the estimated
-#'   share of launches that do not beat the cost; and the draws of the
+#'   share of launches that do not beat the cost; `expected_gain`, the sum
+#'   over the launches of the shrunken estimate minus the cost, next to the
+#'   same sum from the raw estimates, which the winner's curse makes larger
+#'   (Koenker & Gu, 2026, sec. 4.4); and the draws of the
 #'   distribution's parameters, or for `"nonparametric"` its points and
 #'   their masses in `population`. `autoplot()` draws the `"forest"` and
 #'   `"shrinkage"` charts.
 #' @references
 #' Johns, M. V., Jr. (1957). Non-parametric empirical Bayes procedures.
 #' *The Annals of Mathematical Statistics, 28*(3), 649-669.
-#' \doi{10.1214/aoms/1177706879}
+#' \doi{10.1214/aoms/1177706877}
 #'
 #' Kiefer, J., & Wolfowitz, J. (1956). Consistency of the maximum
 #' likelihood estimator in the presence of infinitely many incidental
@@ -195,6 +265,7 @@ best_shrink <- function(data,
       cost = cost,
       fdr = fdr,
       false_launch_rate = false_launch_rate(experiments),
+      expected_gain = expected_gain(experiments, cost),
       effects = effects,
       converged = fitted$converged,
       seed = seed
@@ -329,6 +400,22 @@ launch_rule <- function(mean, p_above_cost, cost, fdr) {
   launch
 }
 
+#' Expected total gain of the launch list
+#'
+#' The sum over launched experiments of the shrunken estimate minus the
+#' cost, and the same sum with the raw estimates. The raw sum is larger
+#' because the winners of many tests were partly lucky (the winner's curse,
+#' Koenker & Gu, 2026, sec. 4.4); the gap is how much the raw estimates
+#' overstate what the launches will bring.
+#' @noRd
+expected_gain <- function(experiments, cost) {
+  launched <- experiments$launch
+  c(
+    shrunken = sum(experiments$mean[launched] - cost),
+    raw = sum(experiments$estimate[launched] - cost)
+  )
+}
+
 #' Estimated share of launches whose true effect does not beat the cost
 #' (Koenker & Gu, 2026, p. 121).
 #' @noRd
@@ -407,6 +494,14 @@ print.best2_shrink <- function(x, ...) {
       ""
     }
   )), "\n", sep = "")
+  gain <- x$expected_gain
+  if (!is.null(gain) && any(e$launch)) {
+    cat("  expected total gain of these launches: ",
+      signif(gain[["shrunken"]], 3),
+      " (the raw estimates say ", signif(gain[["raw"]], 3), ")\n",
+      sep = ""
+    )
+  }
   if (!is.na(x$false_launch_rate)) {
     cat("  about ", format_percent(x$false_launch_rate),
       " of these launches would not beat ", format_limit(x$cost), "\n",

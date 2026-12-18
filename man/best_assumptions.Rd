@@ -69,6 +69,9 @@ best_assumptions(plan)
 Koenker, R., & Gu, J. (2026). \emph{Empirical Bayes: Some tools, rules and
 duals}. Cambridge University Press.
 
+Spotify Engineering (2026). Why Spotify is not using Bayesian A/B
+testing. \url{https://engineering.atspotify.com/2026/9/why-spotify-is-not-using-bayesian-a-b-testing/}
+
 Pocock, S. J. (1977). Group sequential methods in the design and analysis
 of clinical trials. \emph{Biometrika, 64}(2), 191-199.
 \doi{10.1093/biomet/64.2.191}

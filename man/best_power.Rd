@@ -64,6 +64,12 @@ al., 2013). With \code{plan}, the plan's covariates and correlation are used.}
 A tibble of class \code{best2_power} with one row per decision:
 \code{decision}, \code{probability} and its interval \code{lower} and \code{upper}. With a
 plan, the attribute \code{rows} holds the expected and largest rows per arm.
+With a nonzero \code{difference}, the attribute \code{errors} holds the Type S
+error rate (the share of "better" or "worse" decisions against the sign
+of the true difference) and the exaggeration ratio (how many times the
+true difference the estimates of the right decisions were), as defined
+by Gelman and Carlin (2014). Exaggeration above 1 means the winners of
+tests this size overstate their effect; see \code{\link[=best_design]{best_design()}}.
 }
 \description{
 Simulates the experiment many times, fits each simulated data set, and
@@ -91,6 +97,10 @@ best_power(n = 200, difference = 0.5, sd = 1, rope = 0.2, n_sims = 20)
 }
 }
 \references{
+Gelman, A., & Carlin, J. (2014). Beyond power calculations: Assessing
+type S (sign) and type M (magnitude) errors. \emph{Perspectives on
+Psychological Science, 9}(6), 641-651. \doi{10.1177/1745691614551642}
+
 Deng, A., Xu, Y., Kohavi, R., & Walker, T. (2013). Improving the
 sensitivity of online controlled experiments by utilizing pre-experiment
 data. In \emph{Proceedings of the Sixth ACM International Conference on Web
@@ -103,6 +113,7 @@ Bayesian perspective. \emph{Psychonomic Bulletin & Review, 25}(1), 178-206.
 }
 \seealso{
 Other planning:
+\code{\link[=best_design]{best_design()}},
 \code{\link[=best_guardrail]{best_guardrail()}},
 \code{\link[=best_looks]{best_looks()}},
 \code{\link[=best_monitor]{best_monitor()}},

@@ -46,6 +46,9 @@
 #' Koenker, R., & Gu, J. (2026). *Empirical Bayes: Some tools, rules and
 #' duals*. Cambridge University Press.
 #'
+#' Spotify Engineering (2026). Why Spotify is not using Bayesian A/B
+#' testing. <https://engineering.atspotify.com/2026/9/why-spotify-is-not-using-bayesian-a-b-testing/>
+#'
 #' Pocock, S. J. (1977). Group sequential methods in the design and analysis
 #' of clinical trials. *Biometrika, 64*(2), 191-199.
 #' \doi{10.1093/biomet/64.2.191}
@@ -744,13 +747,38 @@ best_assumptions.best2_shrink <- function(x, ...) {
       "confirm",
       paste(
         "Shrinkage pulls each estimate toward the others, so the experiments",
-        "should be the same kind of change on the same kind of users.",
-        "Mixing, say, pricing tests with design tests pulls each toward the",
-        "wrong value."
+        "should be the same kind of change, on the same kind of users, on",
+        "one metric. Mixing pricing tests with design tests, or a metric",
+        "that rarely moves with one that moves easily, pulls each toward the",
+        "wrong value; in Spotify's simulations a prior pooled this way did",
+        "worse than no prior."
       ),
-      "Koenker & Gu (2026, sec. 3.1.3)",
-      fix = "Shrink each kind of experiment separately.",
+      "Koenker & Gu (2026, sec. 3.1.3); Spotify Engineering (2026)",
+      fix = "Shrink each metric and each kind of experiment separately.",
       see = "autoplot(shrink, type = \"population\")"
+    ),
+    assumption_row(
+      "The experiments include those that did not ship.",
+      "confirm",
+      paste(
+        "An archive of launched experiments only holds winners, whose",
+        "estimates are too large; the fitted distribution then expects",
+        "effects that are too large."
+      ),
+      "Spotify Engineering (2026)",
+      fix = "Take every finished experiment, launched or not."
+    ),
+    assumption_row(
+      "The experiments are recent enough to resemble the next ones.",
+      "confirm",
+      paste(
+        "Effects change as a product matures, often shrinking with",
+        "diminishing returns; a prior from an older period can be too",
+        "optimistic. Calibrated empirical Bayes priors can need more than",
+        "200 representative experiments."
+      ),
+      "Spotify Engineering (2026)",
+      fix = "Use a recent window of experiments, and refit as new ones finish."
     ),
     shrink_independence_row(x),
     shrink_variation_row(x),

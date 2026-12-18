@@ -1,2 +1,4 @@
 linters: linters_with_defaults(object_usage_linter = NULL)
+# Lines with a URL can't be broken, so they are exempt from the length rule.
+exclude: "# nolint|https?://"
 exclusions: list("R/stanmodels.R", "R/RcppExports.R", "rv", "do_not_commit", "validation")

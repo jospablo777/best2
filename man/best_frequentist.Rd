@@ -61,6 +61,39 @@ otherwise. The Bayesian decision of \code{\link[=best_decide]{best_decide()}} is
 it. With alpha = 0.05 the two rules ask for about the same evidence
 (Campbell & Gustafson, 2024).
 }
+}
+\section{Formulas}{
+
+For arms \eqn{r} (reference) and \eqn{t} (treatment) with \eqn{n_j}
+rows, means \eqn{\bar y_j} and variances \eqn{s_j^2}, Welch's test uses
+\deqn{\hat\Delta = \bar y_t - \bar y_r, \quad SE = \sqrt{s_t^2/n_t +
+  s_r^2/n_r},}{Delta = mean_t - mean_r, SE = sqrt(s_t^2/n_t +
+  s_r^2/n_r),}
+\deqn{df = \frac{(s_t^2/n_t + s_r^2/n_r)^2}{(s_t^2/n_t)^2/(n_t - 1) +
+  (s_r^2/n_r)^2/(n_r - 1)}}{df = (s_t^2/n_t + s_r^2/n_r)^2 /
+  ((s_t^2/n_t)^2/(n_t - 1) + (s_r^2/n_r)^2/(n_r - 1))}
+(Welch, 1947; Lakens, 2017, eqs. 3-4). Yuen's test trims
+\eqn{g_j = \lfloor \gamma n_j \rfloor}{g_j = floor(trim n_j)} values
+from each end, keeping \eqn{h_j = n_j - 2 g_j}; with
+\eqn{s_{wj}^2}{s_wj^2} the winsorized variance,
+\deqn{d_j = \frac{(n_j - 1)\, s_{wj}^2}{h_j (h_j - 1)}, \quad
+  SE = \sqrt{d_t + d_r}, \quad df = \frac{(d_t + d_r)^2}{d_t^2/(h_t - 1)
+  + d_r^2/(h_r - 1)}}{d_j = (n_j - 1) s_wj^2 / (h_j (h_j - 1)), SE =
+  sqrt(d_t + d_r), df = (d_t + d_r)^2 / (d_t^2/(h_t - 1) + d_r^2/(h_r -
+  1))}
+and \eqn{\Delta} the difference of trimmed means (Yuen, 1974, sec. 3).
+For a ROPE \eqn{[L, U]}, TOST computes
+\eqn{t_L = (\hat\Delta - L)/SE}{t_L = (Delta - L)/SE} and
+\eqn{t_U = (\hat\Delta - U)/SE}{t_U = (Delta - U)/SE} and reports
+\eqn{\max(P(T_{df} > t_L), P(T_{df} < t_U))}{max(P(T > t_L), P(T <
+t_U))}, with \eqn{T} a t variable with \eqn{df} degrees of freedom
+(Schuirmann, 1987, p. 660). Conversions use
+\eqn{\hat p_j = x_j/n_j}{p_j = x_j/n_j} and
+\eqn{SE = \sqrt{\sum_j \hat p_j (1 - \hat p_j)/n_j}}{SE = sqrt(sum of
+p_j (1 - p_j)/n_j)} for the interval and the pooled proportion for the
+test of no difference. The CUPED outcome is
+\eqn{y_i - \hat\beta^\top (x_i - \bar x)}{y_i - b'(x_i - mean(x))}, with
+\eqn{\hat\beta}{b} the pooled least-squares slopes (Deng et al., 2013).
 
 Yuen's t approximation is not adequate for very small samples, such as 5
 rows (Yuen, 1974, p. 167, citing Yuen & Dixon, 1973); with fewer than 10
@@ -80,6 +113,7 @@ does, while Welch's test and Lin's regression estimate means. In skewed
 data the two kinds of estimate differ for a reason that has nothing to do
 with Bayesian or classical methods; see \code{vignette("skewed-outcomes")}.
 }
+
 \examples{
 \donttest{
 fit <- best_fit(smart_drug, iq, group, rope = 2, seed = 1)
@@ -89,7 +123,7 @@ best_frequentist(fit, smart_drug)
 \references{
 Campbell, H., & Gustafson, P. (2024). The Bayes factor, HDI-ROPE, and
 frequentist equivalence tests can all be reverse engineered, almost
-exactly, from one another. \emph{Psychological Methods}.
+exactly, from one another. \emph{Psychological Methods, 29}(3), 613-623.
 \doi{10.1037/met0000507}
 
 Deng, A., Xu, Y., Kohavi, R., & Walker, T. (2013). Improving the

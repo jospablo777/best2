@@ -2,6 +2,13 @@
 
 ## Fitting
 
+* Fixed: chains that never moved passed the convergence check, because their
+  R-hat can't be computed and was left out. A parameter that stays constant
+  (other than a fixed `nu`) now fails the check.
+* Fixed: with covariates in the model, the sampler was scaled by the raw
+  spread of each arm; a covariate that explains most of the outcome left it
+  slow or stuck. It is now scaled by the residual spread, and a covariate
+  that predicts the outcome exactly is an error that says so.
 * `best_fit()` fits the Student-t model of Kruschke (2013) to two or more arms.
   The effect is treatment minus reference, in outcome units.
 * Large data are reduced to weighted points: 10^6 rows per arm fit in about
@@ -112,6 +119,11 @@
 
 ## A/B tests
 
+* `best_design()` gives the power, the Type S error rate and the
+  exaggeration ratio of a test for a plausible true difference (Gelman &
+  Carlin, 2014), and `best_power()` reports both errors from its
+  simulations: how often decisive tests point the wrong way and how much
+  the estimates of winners overstate the true difference.
 * CUPED in planning: `best_plan(covariates = , correlation = )` fixes the
   covariates every look adjusts for and counts the gain in the operating
   characteristics, an SD reduced by sqrt(1 - correlation^2) (Deng et al.,
@@ -123,6 +135,10 @@
   Koenker & Gu, 2026), `fdr =` launches the longest list within a target
   share of false launches, the print reports the estimated share of false
   launches, and `autoplot()` adds the `"curve"` and `"population"` charts.
+  The print shows the expected total gain of the launch list, from the
+  shrunken estimates, next to the larger total the raw estimates claim.
+  `best_assumptions()` asks to confirm that the experiments include those
+  that did not ship and are recent, and that one metric is pooled at a time.
   `robust_intervals = TRUE` adds the robust empirical Bayes confidence
   intervals of Armstrong, Kolesar and Plagborg-Moller (2022), which keep 95%
   average coverage for any distribution of effects with the estimated

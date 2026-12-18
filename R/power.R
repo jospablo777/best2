@@ -42,7 +42,17 @@
 #' @returns A tibble of class `best2_power` with one row per decision:
 #'   `decision`, `probability` and its interval `lower` and `upper`. With a
 #'   plan, the attribute `rows` holds the expected and largest rows per arm.
+#'   With a nonzero `difference`, the attribute `errors` holds the Type S
+#'   error rate (the share of "better" or "worse" decisions against the sign
+#'   of the true difference) and the exaggeration ratio (how many times the
+#'   true difference the estimates of the right decisions were), as defined
+#'   by Gelman and Carlin (2014). Exaggeration above 1 means the winners of
+#'   tests this size overstate their effect; see [best_design()].
 #' @references
+#' Gelman, A., & Carlin, J. (2014). Beyond power calculations: Assessing
+#' type S (sign) and type M (magnitude) errors. *Perspectives on
+#' Psychological Science, 9*(6), 641-651. \doi{10.1177/1745691614551642}
+#'
 #' Deng, A., Xu, Y., Kohavi, R., & Walker, T. (2013). Improving the
 #' sensitivity of online controlled experiments by utilizing pre-experiment
 #' data. In *Proceedings of the Sixth ACM International Conference on Web
@@ -141,7 +151,9 @@ best_power <- function(n = NULL,
   one <- function(i, sampler) {
     data <- simulate(i, n)
     if (!is.null(covariates)) {
-      data <- add_covariates(data, covariates, correlation, seed + i)
+      # A stream apart from the one that drew the outcome, so the noise of
+      # the covariate is independent of the outcome's.
+      data <- add_covariates(data, covariates, correlation, seed + i + 104729)
     }
     run_simulated(
       data, i, plan, rope, better, threshold, priors, sampler,
@@ -152,7 +164,13 @@ best_power <- function(n = NULL,
   base <- if (is.null(plan)) sampler else plan$sampler
   results <- map_fits(seq_len(n_sims), one, base)
   decisions <- vapply(results, `[[`, character(1), "decision")
-  summarise_power(decisions, results, plan, n)
+  out <- summarise_power(decisions, results, plan, n)
+  if (is.null(fit) && family != "binomial") {
+    attr(out, "errors") <- decision_errors(
+      decisions, results, difference, better
+    )
+  }
+  out
 }
 
 # Conversions: 0/1 outcomes at the reference rate and at rate + difference.
@@ -218,7 +236,10 @@ run_simulated <- function(data, i, plan, rope, better, threshold, priors,
       sampler = sampler, seed = seed + i
     ))
     decision <- quiet(best_decide(fit, threshold = threshold))$decision
-    return(list(decision = decision, rows = plan_rows(data)))
+    return(list(
+      decision = decision, rows = plan_rows(data),
+      estimate = stats::median(fit$draws$difference)
+    ))
   }
   sim_plan <- plan
   sim_plan$outcome <- "y"
@@ -250,7 +271,10 @@ run_simulated <- function(data, i, plan, rope, better, threshold, priors,
     stop_equivalent = "equivalent",
     "undecided"
   )
-  list(decision = decision, rows = min(status$n))
+  list(
+    decision = decision, rows = min(status$n),
+    estimate = status$estimate[["median"]]
+  )
 }
 
 plan_rows <- function(data) {
@@ -359,6 +383,16 @@ print.best2_power <- function(x, ...) {
     )
     cat(colour(line), "\n", sep = "")
   }
+  errors <- attr(x, "errors", exact = TRUE)
+  if (!is.null(errors) && !is.na(errors$exaggeration)) {
+    cat("\nAmong decisive tests: ", format_percent(errors$type_s),
+      " decided against the sign of the true difference (Type S), and ",
+      "the estimates of the right decisions were ",
+      sprintf("%.2f", errors$exaggeration), " times the true difference ",
+      "(Type M; Gelman & Carlin, 2014).\n",
+      sep = ""
+    )
+  }
   rows <- attr(x, "rows", exact = TRUE)
   if (!is.null(rows)) {
     expected <- format(round(rows[["expected"]]), big.mark = ",")
@@ -394,4 +428,33 @@ add_covariates <- function(data, names, correlation, seed) {
     }
   })
   data
+}
+
+#' Type S and Type M errors of the simulated decisions
+#'
+#' Gelman and Carlin (2014, p. 643) define, for estimates that reach a
+#' decision, the share whose sign is opposite to the true difference (Type
+#' S) and the mean of |estimate| / |true difference| (the exaggeration
+#' ratio, Type M). Here "decisive" means a "better" or "worse" decision,
+#' and the exaggeration is taken over the decisions in the direction of the
+#' true difference. Both are undefined for a true difference of 0.
+#' @noRd
+decision_errors <- function(decisions, results, difference, better) {
+  if (is.null(difference) || difference == 0) {
+    return(NULL)
+  }
+  estimates <- vapply(results, function(r) r$estimate %||% NA_real_, 1)
+  higher <- !identical(better, "lower")
+  says_higher <- (decisions == "better") == higher
+  decisive <- decisions %in% c("better", "worse")
+  wrong <- decisive & (says_higher != (difference > 0))
+  right <- decisive & !wrong
+  list(
+    type_s = if (any(decisive)) mean(wrong[decisive]) else NA_real_,
+    exaggeration = if (any(right)) {
+      mean(abs(estimates[right])) / abs(difference)
+    } else {
+      NA_real_
+    }
+  )
 }

@@ -75,6 +75,7 @@ of clinical trials. \emph{Biometrika, 64}(2), 191-199.
 }
 \seealso{
 Other planning:
+\code{\link[=best_design]{best_design()}},
 \code{\link[=best_guardrail]{best_guardrail()}},
 \code{\link[=best_monitor]{best_monitor()}},
 \code{\link[=best_plan]{best_plan()}},
