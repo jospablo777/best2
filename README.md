@@ -138,8 +138,8 @@ priors are requested (`best_priors("classic")`), and adds:
 | Time for 89 rows | 24.7 s | 0.3 s |
 | One million rows per group | not practical | about 2 s |
 | Groups | two | two or more, ranked, or one against a value |
-| Outcomes | measured | measured, conversions, skewed positive (lognormal), zeros and positive values (hurdle), ratio metrics |
-| Covariates | none | one slope per group, as CUPED does, also for conversions |
+| Outcomes | measured | measured, conversions, counts per unit or per exposure (negative binomial), skewed positive (lognormal), zeros and positive values (hurdle), ratio metrics |
+| Covariates | none | one slope per group, as CUPED does, also for conversions and counts |
 | Decision | HDI and ROPE | ROPE rule with stated costs, HDI rule on request, Bayes factors, several metrics with guardrails, a warning when the same test is decided again |
 | Checks | posterior predictive plot | `best_check()`: convergence, predictive statistics, influence, prior sensitivity, agreement with classical tests; checks of the data, of the metric and of stability over time; shift and PIT charts |
 | Reporting | none | `best_report()` writes the items of the Bayesian analysis reporting guidelines |
