@@ -278,3 +278,27 @@ test_that("a fit with every chain frozen warns without failing", {
     class = "best2_warning_not_converged"
   )
 })
+
+test_that("the covariate gain matches 1 - rho^2", {
+  # Deng et al. (2013, sec. 3.2): a covariate with correlation rho leaves
+  # 1 - rho^2 of the variance of the difference.
+  withr::local_seed(21)
+  n <- 20000
+  arms <- tibble::tibble(arm = 1:2, name = c("a", "b"), n = c(n, n))
+  index <- rep(1:2, each = n)
+  x <- matrix(stats::rnorm(2 * n))
+  rho <- 0.6
+  z <- rho * x[, 1] + sqrt(1 - rho^2) * stats::rnorm(2 * n)
+  gain <- adjustment_gain(z, x, index, arms)
+  expect_equal(gain$variance_ratio, 1 - rho^2, tolerance = 0.05)
+  expect_equal(unname(gain$r2), rep(rho^2, 2), tolerance = 0.05)
+  expect_equal(gain$multiplier, 1 / gain$variance_ratio)
+})
+
+test_that("fits with covariates print and glance their gain", {
+  skip_on_cran()
+  fit <- local_kind_fit("covariates")
+  expect_output(print(fit), "times the rows")
+  expect_true(is.finite(glance(fit)$variance_ratio))
+  expect_lt(glance(fit)$variance_ratio, 1)
+})

@@ -39,6 +39,14 @@ ready for \code{posterior}, \code{bayesplot}, \code{tidybayes} and \code{ggdist}
 calls \code{\link[=best_effects]{best_effects()}}.
 }
 \details{
+With covariates, \code{print()} adds what they bought: the share of the
+outcome variance they explain, the variance of the difference relative to
+no adjustment, and the effective traffic multiplier, its inverse, the
+number of times more rows the test would need without them (Deng et al.,
+2013; Lin, 2013). When adjustment moves the estimate by more than its
+posterior SD, a line says why. \code{glance()} returns the variance ratio as
+\code{variance_ratio}.
+
 Printed digits follow the width of the interval and never go below the
 Monte Carlo standard error of the value, so a refit with another seed does
 not change what is printed.

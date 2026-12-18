@@ -24,7 +24,9 @@ A tibble with one row per contrast and metric:
 \itemize{
 \item \code{difference}: treatment minus reference, in outcome units.
 \item \code{lift_pct}: difference as a percentage of the reference center. \code{NA} when
-more than 1\% of the draws have a reference center of zero or less.
+more than 1\% of the draws have a reference center of zero or less. A
+message says when the center is below 5\% of the spread of the outcome,
+where a small change in the center moves the lift by many points.
 \item \code{d_scale}: difference divided by the root mean square of the two t scales
 (Kruschke, 2013, p. 579). The \code{BEST} package called this effect size.
 \item \code{d_sd}: difference divided by the root mean square of the two standard

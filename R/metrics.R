@@ -19,6 +19,21 @@ metric_table <- list(
       if (mean(x$mu_reference <= 0) > 0.01) {
         return(undefined("the reference center is not clearly above zero"))
       }
+      # A center close to zero next to the spread makes the ratio swing:
+      # a small change in the denominator moves the lift by many points.
+      small <- !is.null(x$sigma_reference) &&
+        stats::median(x$mu_reference) <
+          0.05 * stats::median(pooled_scale(x))
+      if (small) {
+        best2_inform(
+          c(
+            "The reference center is below 5% of the spread of the outcome,
+             so the lift in percent is large and unstable.",
+            "i" = "Read the difference in outcome units instead."
+          ),
+          class = "best2_message_small_reference"
+        )
+      }
       100 * x$difference / x$mu_reference
     }
   ),

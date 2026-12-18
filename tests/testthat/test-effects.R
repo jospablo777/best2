@@ -120,3 +120,16 @@ test_that("each family reports the metrics that apply to it", {
     expect_true(all(e$lower[ok] <= e$median[ok] & e$median[ok] <= e$upper[ok]))
   }
 })
+
+test_that("lift from a reference center near zero comes with a message", {
+  fit <- new_test_fit(difference = 0.01, mu = 0.02, sigma = c(1, 1))
+  expect_message(
+    best_effects(fit, metrics = "lift_pct"),
+    class = "best2_message_small_reference"
+  )
+  wide <- new_test_fit(difference = 1, mu = 10, sigma = c(1, 1))
+  expect_no_message(
+    best_effects(wide, metrics = "lift_pct"),
+    class = "best2_message_small_reference"
+  )
+})

@@ -452,6 +452,9 @@ prepare_data <- function(data, outcome, group, reference, covariates,
       covariate_info$method <- "model"
     }
     covariate_info$x_scaled <- x_scaled
+    covariate_info$gain <- adjustment_gain(
+      (y - scaling$center) / scaling$scale, x_scaled, index, arms
+    )
   }
 
   if (compress_profiles) {
@@ -591,6 +594,45 @@ adjust_two_stage <- function(z, x, index, arms) {
   }
   z_adjusted <- z - rowSums(x * slopes[index, , drop = FALSE])
   list(z = z_adjusted, slopes = slopes)
+}
+
+#' Precision gained by the covariates
+#'
+#' Per arm, the share of the outcome variance explained by least squares on
+#' the covariates (R^2). Per contrast, the variance of the difference in
+#' means after adjustment with each arm's slopes over the variance without
+#' it, sum_k s_res,k^2 / n_k over sum_k s_k^2 / n_k (Lin, 2013, sec. 4.2;
+#' with one covariate of correlation rho in each arm it is 1 - rho^2, Deng
+#' et al., 2013, sec. 3.2). Its inverse is the effective traffic multiplier:
+#' how many times more rows the test would need for the same precision
+#' without the covariates.
+#' @noRd
+adjustment_gain <- function(z, x, index, arms) {
+  residual <- adjust_two_stage(z, x, index, arms)$z
+  k <- nrow(arms)
+  raw <- residual_var <- numeric(k)
+  for (j in seq_len(k)) {
+    rows <- index == j
+    raw[j] <- stats::var(z[rows])
+    # Degrees of freedom: the intercept and one slope per covariate.
+    residual_var[j] <- sum((residual[rows] - mean(residual[rows]))^2) /
+      max(1, sum(rows) - 1 - ncol(x))
+  }
+  n <- arms$n
+  r2 <- pmax(0, 1 - residual_var / raw)
+  ratio <- if (k == 1) {
+    residual_var[1] / raw[1]
+  } else {
+    vapply(seq_len(k - 1), function(j) {
+      (residual_var[1] / n[1] + residual_var[j + 1] / n[j + 1]) /
+        (raw[1] / n[1] + raw[j + 1] / n[j + 1])
+    }, numeric(1))
+  }
+  list(
+    r2 = stats::setNames(r2, arms$name),
+    variance_ratio = ratio,
+    multiplier = 1 / ratio
+  )
 }
 
 slopes_to_outcome_units <- function(slopes, scale, covariate_sd, arms) {

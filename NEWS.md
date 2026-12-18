@@ -135,6 +135,13 @@
   2026, table 2). The print says whether the error rates of a single
   analysis still hold. `options(best2.peeking = FALSE)` turns the check
   off.
+* With covariates, the print of a fit says what they bought: the share of
+  the outcome variance they explain, the variance of the difference against
+  no adjustment, and the effective traffic multiplier (Deng et al., 2013;
+  Lin, 2013). When adjustment moves the estimate by more than its SD, a line
+  says why. `glance()` gains `variance_ratio`.
+* `best_effects()` says when the reference center is below 5% of the
+  spread, where the lift in percent swings with small changes.
 * `best_bayes_factor()` gives the Bayes factor of an effect against no
   effect, with a proper prior on the effect: stopping the first time it
   exceeds 1 / alpha keeps false positives below alpha under any schedule
