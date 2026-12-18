@@ -166,6 +166,7 @@ trustworthy online A/B testing: Addressing five key questions on CUPED.
 }
 \seealso{
 Other checks:
+\code{\link[=best_aa]{best_aa()}},
 \code{\link[=best_assumptions]{best_assumptions()}},
 \code{\link[=best_check]{best_check()}},
 \code{\link[=best_report]{best_report()}},

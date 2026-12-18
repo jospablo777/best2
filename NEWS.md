@@ -84,6 +84,12 @@
 
 ## Checks and reporting
 
+* `best_aa()` runs simulated A/A tests on historical data: random splits
+  of the same rows, checked for a false positive rate at `alpha` and
+  uniform p-values, and names the cause of a failure it finds in the data
+  (one or two dominant values, rare events), as Microsoft and Twitch do
+  before experiments (Mitchell et al., 2020; Sherman & Singh, 2021).
+  `method = "model"` applies best2's own fit and decision to each split.
 * `best_frequentist()` lays classical results next to the posterior: Welch's
   and Yuen's tests, two one-sided tests against the ROPE, two proportions
   for conversions, Lin's regression and Yuen's test on the CUPED-adjusted
