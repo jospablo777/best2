@@ -12,6 +12,7 @@ best_shrink(
   cost = 0,
   effects = c("t", "normal", "nonparametric"),
   fdr = NULL,
+  robust_intervals = FALSE,
   sampler = best_sampler(adapt_delta = 0.95),
   seed = 1
 )
@@ -32,6 +33,15 @@ or \code{"nonparametric"}.}
 \item{fdr}{\code{NULL} (default) launches when the shrunken estimate beats
 \code{cost}. A number between 0 and 1 launches the longest list whose
 estimated share of false launches is at most \code{fdr}.}
+
+\item{robust_intervals}{\code{FALSE} (default) or \code{TRUE} to add robust
+empirical Bayes confidence intervals (Armstrong et al., 2022): columns
+\code{robust_center}, \code{robust_lower} and \code{robust_upper}. They cover the true
+effects 95\% of the time on average over the experiments, for any
+distribution of effects with the estimated spread, and are centred on
+linear (normal) shrinkage toward the mean of the estimates. They are
+frequentist confidence intervals, unlike the credible intervals in
+\code{lower} and \code{upper} (Koenker & Gu, 2026, sec. 11.2).}
 
 \item{sampler}{As in \code{\link[=best_fit]{best_fit()}}. The default takes \code{adapt_delta = 0.95},
 since hierarchical models need small steps where the scale is small.}
@@ -120,6 +130,10 @@ Koenker, R., & Mizera, I. (2014). Convex optimization, shape constraints,
 compound decisions, and empirical Bayes rules. \emph{Journal of the American
 Statistical Association, 109}(506), 674-685.
 \doi{10.1080/01621459.2013.869224}
+
+Armstrong, T. B., Kolesar, M., & Plagborg-Moller, M. (2022). Robust
+empirical Bayes confidence intervals. \emph{Econometrica, 90}(6), 2567-2602.
+\doi{10.3982/ECTA18597}
 
 Azevedo, E. M., Deng, A., Montiel Olea, J. L., & Weyl, E. G. (2019).
 Empirical Bayes estimation of treatment effects with many A/B tests: An

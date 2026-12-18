@@ -48,6 +48,14 @@
 #' @param cost Cost of a launch in the units of the estimates.
 #' @param effects Distribution of true effects: `"t"` (default), `"normal"`
 #'   or `"nonparametric"`.
+#' @param robust_intervals `FALSE` (default) or `TRUE` to add robust
+#'   empirical Bayes confidence intervals (Armstrong et al., 2022): columns
+#'   `robust_center`, `robust_lower` and `robust_upper`. They cover the true
+#'   effects 95% of the time on average over the experiments, for any
+#'   distribution of effects with the estimated spread, and are centred on
+#'   linear (normal) shrinkage toward the mean of the estimates. They are
+#'   frequentist confidence intervals, unlike the credible intervals in
+#'   `lower` and `upper` (Koenker & Gu, 2026, sec. 11.2).
 #' @param fdr `NULL` (default) launches when the shrunken estimate beats
 #'   `cost`. A number between 0 and 1 launches the longest list whose
 #'   estimated share of false launches is at most `fdr`.
@@ -82,6 +90,10 @@
 #' Statistical Association, 109*(506), 674-685.
 #' \doi{10.1080/01621459.2013.869224}
 #'
+#' Armstrong, T. B., Kolesar, M., & Plagborg-Moller, M. (2022). Robust
+#' empirical Bayes confidence intervals. *Econometrica, 90*(6), 2567-2602.
+#' \doi{10.3982/ECTA18597}
+#'
 #' Azevedo, E. M., Deng, A., Montiel Olea, J. L., & Weyl, E. G. (2019).
 #' Empirical Bayes estimation of treatment effects with many A/B tests: An
 #' overview. *AEA Papers and Proceedings, 109*, 43-47.
@@ -110,12 +122,19 @@ best_shrink <- function(data,
                         cost = 0,
                         effects = c("t", "normal", "nonparametric"),
                         fdr = NULL,
+                        robust_intervals = FALSE,
                         sampler = best_sampler(adapt_delta = 0.95),
                         seed = 1) {
   check_data_frame(data)
   effects <- rlang::arg_match(effects)
   check_number(cost, "cost")
   check_fdr(fdr)
+  if (!rlang::is_bool(robust_intervals)) {
+    best2_abort(
+      "{.arg robust_intervals} must be {.code TRUE} or {.code FALSE}.",
+      class = "best2_error_bad_argument"
+    )
+  }
   seed <- check_seed(seed)
   estimate_name <- select_column(data, rlang::enquo(estimate), "estimate")
   se_name <- select_column(data, rlang::enquo(std_error), "std_error")
@@ -159,6 +178,12 @@ best_shrink <- function(data,
     p_above_cost = fitted$p_above_cost,
     launch = launch_rule(fitted$mean, fitted$p_above_cost, cost, fdr)
   )
+  if (robust_intervals) {
+    robust <- ebci_intervals(x, se)
+    experiments$robust_center <- robust$center
+    experiments$robust_lower <- robust$lower
+    experiments$robust_upper <- robust$upper
+  }
   structure(
     list(
       experiments = experiments,
@@ -382,6 +407,12 @@ print.best2_shrink <- function(x, ...) {
       " of these launches would not beat ", format_limit(x$cost), "\n",
       sep = ""
     )
+  }
+  if ("robust_lower" %in% names(e)) {
+    cat(ui_muted(paste(
+      "  robust_*: 95% robust EB confidence intervals (Armstrong et al.,",
+      "2022), centred on linear shrinkage\n"
+    )))
   }
   cat("\n")
   print(e, ...)

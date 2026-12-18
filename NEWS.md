@@ -106,6 +106,10 @@
   Koenker & Gu, 2026), `fdr =` launches the longest list within a target
   share of false launches, the print reports the estimated share of false
   launches, and `autoplot()` adds the `"curve"` and `"population"` charts.
+  `robust_intervals = TRUE` adds the robust empirical Bayes confidence
+  intervals of Armstrong, Kolesar and Plagborg-Moller (2022), which keep 95%
+  average coverage for any distribution of effects with the estimated
+  spread; their critical values match the ebci package.
 * `best_rope()` turns costs, margins, past experiments and the baseline
   spread into candidate ROPEs, each with its meaning and the rows per arm
   needed before equivalence can be decided.
