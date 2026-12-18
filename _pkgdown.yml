@@ -2,3 +2,86 @@ url: https://jospablo777.github.io/best2/
 
 template:
   bootstrap: 5
+
+reference:
+  - title: Fit
+    desc: Estimate the difference between groups.
+    contents:
+      - best_fit
+      - best_sampler
+      - best2_fit-methods
+      - best2_fit-predictions
+  - title: Read the result
+    desc: The size of the effect, the decision, and the questions that come next.
+    contents:
+      - best_effects
+      - best_decide
+      - best_decide_metrics
+      - best_estimate
+      - best_bayes_factor
+      - best_quantile_effects
+      - best_frequentist
+  - title: Before the test
+    desc: Check the metric, choose the ROPE and plan the test.
+    contents:
+      - best_aa
+      - best_metric
+      - best_rope
+      - best_plan
+      - best_looks
+      - best_guardrail
+      - best_power
+      - best_design
+      - best_false_positive_risk
+  - title: During the test
+    desc: Check the data and follow the plan look by look.
+    contents:
+      - best_check_data
+      - best_monitor
+      - best_predictive_success
+  - title: Checks and reports
+    desc: Whether the fit can be trusted and what it assumes.
+    contents:
+      - best_check
+      - best_check_stability
+      - best_assumptions
+      - best_sensitivity
+      - best_report
+  - title: Many tests
+    desc: Learn what effects to expect from past experiments.
+    contents:
+      - best_shrink
+      - as_prior
+  - title: Priors
+    contents:
+      - best_priors
+      - best_prior_guide
+      - prior_distributions
+      - prior_from_beliefs
+      - prior_mixture
+  - title: Charts
+    contents:
+      - autoplot.best2_fit
+      - autoplot.best2_shrink
+      - planning-charts
+      - prior-charts
+      - best_style
+  - title: Data
+    contents:
+      - checkout
+      - smart_drug
+
+articles:
+  - title: Get started
+    navbar: ~
+    contents:
+      - best2
+      - ab-testing
+      - reading-results
+  - title: More
+    navbar: More
+    contents:
+      - skewed-outcomes
+      - priors
+      - model
+      - migrating-from-best
