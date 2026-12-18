@@ -69,7 +69,36 @@ If one idea in ten works, about one significant win in five is false. When a res
 
 Looking at ten metrics and celebrating whichever one moved is the same mistake as peeking. `best_decide_metrics()` makes the rule explicit before the data: ship when a success metric wins and no guardrail gets worse. The success metrics share the error rate; the guardrails need no correction for false positives, because they can only block a ship, but they do need more power, since every one of them has to pass (Schultzberg et al., 2024).
 
-## 5. What a test assumes about people
+## 5. Several arms, and ratios
+
+With more than two arms the question changes from "is B better than A?" to "which one do I ship?". `best_rank()` reads all the arms together: the chance that each is the best, its expected rank, and the chance that it is within the ROPE of the best, which is what I look at when two arms are close and either would do.
+
+```{r}
+set.seed(1)
+layouts <- data.frame(
+  layout = rep(c("A", "B", "C", "D"), each = 300),
+  minutes = rnorm(1200, rep(c(10, 9.6, 9.5, 10.2), each = 300), 2)
+)
+layout_fit <- best_fit(layouts, minutes, layout,
+  reference = "A", rope = 0.2, better = "lower", seed = 1
+)
+best_rank(layout_fit)
+```
+
+Here C is probably the fastest, but B is within the ROPE of the best almost half the time, so if B is cheaper to keep, the data don't argue against it.
+
+Some metrics are ratios: revenue per session, clicks per impression. When the randomized unit is the user and users have many sessions, the sessions are not independent, and treating them as rows understates the uncertainty. I sum each user's numerator and denominator with `best_aggregate()` and compare the ratios with `best_ratio()`, which uses the delta method for the standard error (Deng et al., 2018):
+
+```{r}
+set.seed(2)
+sessions <- data.frame(user = rep(1:4000, times = rpois(4000, 4) + 1))
+sessions$arm <- ifelse(sessions$user %% 2 == 0, "old", "new")
+sessions$revenue <- rexp(nrow(sessions), ifelse(sessions$arm == "new", 0.95, 1))
+users <- best_aggregate(sessions, user, arm, revenue, rows = "sessions")
+best_ratio(users, revenue, sessions, arm, reference = "old", rope = 0.02)
+```
+
+## 6. What a test assumes about people
 
 An A/B test compares two worlds that differ only in the change. That needs each user's outcome to depend only on their own arm: no interference between users, the first part of the stable unit treatment value assumption (Imbens & Rubin, 2015, sec. 1.6.1). Three common ways it fails:
 
@@ -79,13 +108,15 @@ An A/B test compares two worlds that differ only in the change. That needs each 
 
 When interference is likely, the user-level estimate is biased, in either direction. One way to check is to run the same change twice at once, randomized by user and randomized by cluster (groups of connected users), and compare the two estimates; a gap is evidence of interference (Saveski et al., 2017). I fit each design with best2, the cluster design with one row per cluster (`best_aggregate()` builds it), and `best_check_interference()` tests the gap between the two estimates.
 
-## 6. When the arms were not randomized
+## 7. When the arms were not randomized
 
 Matched control groups, before-and-after comparisons and staged rollouts by region are useful, but they are not random assignment. best2 estimates the difference between the groups it is given; with random assignment that difference is the effect of the change, and without it the groups can differ for reasons that have nothing to do with the change. Methods for that case rest on assumptions about how units ended up in each group (Imbens & Rubin, 2015, part III), and best2 does not make them. I report such comparisons as differences between groups, not as effects.
 
 One design sits in between. When users can't be split, because a change applies to a whole market at once (prices, dispatch, a ranking that every user shares), the arms can be randomized over time instead: each hour or day, the market runs one version, chosen at random. That is a switchback test. The randomized unit is then the time block, not the user, so I analyse one row per block: `best_aggregate()` with the block as the unit, and the block's outcome per user. Blocks next to each other are not independent, and a change can carry over into the next block, so I leave a short stretch at the start of each block out of its outcome, and I want enough blocks in each arm for the interval to mean something.
 
 ## References
+
+Deng, A., Knoblich, U., & Lu, J. (2018). Applying the delta method in metric analytics: A practical guide with novel ideas. In *Proceedings of the 24th ACM SIGKDD International Conference on Knowledge Discovery & Data Mining* (pp. 233-242). https://doi.org/10.1145/3219819.3219919
 
 Imbens, G. W., & Rubin, D. B. (2015). *Causal inference for statistics, social, and biomedical sciences: An introduction*. Cambridge University Press. https://doi.org/10.1017/CBO9781139025751
 
