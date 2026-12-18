@@ -187,6 +187,32 @@ print.best2_rope_candidates <- function(x, ...) {
 #'   with probability above the rule (two one-sided rules);
 #' * undecided: the last look decided nothing.
 #'
+#' @section Formulas:
+#' With outcome SD \eqn{\sigma}{sigma}, correlation \eqn{\rho}{rho} with the
+#' covariates (0 without them) and \eqn{n_k} rows per arm at look \eqn{k},
+#' the plan uses
+#' \deqn{\sigma_{\mathrm{adj}} = \sigma\sqrt{1 - \rho^2}, \qquad SE_k =
+#'   \sigma_{\mathrm{adj}}\sqrt{2/n_k}}{sigma_adj = sigma sqrt(1 - rho^2),
+#'   SE_k = sigma_adj sqrt(2 / n_k)}
+#' (Deng et al., 2013, sec. 3.2). For a true difference \eqn{\Delta}{Delta}
+#' each simulated experiment draws the estimates at the looks as running
+#' means of independent increments, so they are correlated as in one
+#' experiment:
+#' \deqn{\hat\Delta_k = \Delta + \sigma_{\mathrm{adj}}\sqrt{2}\,
+#'   \frac{S_k}{n_k}, \qquad S_k - S_{k-1} \sim N(0, n_k - n_{k-1}).}{
+#'   estimate_k = Delta + sigma_adj sqrt(2) S_k / n_k,  S_k - S_(k-1) ~
+#'   N(0, n_k - n_(k-1)).}
+#' With the ROPE \eqn{[L, U]} the probabilities at each look are those of a
+#' normal posterior under a flat prior,
+#' \deqn{P(\Delta > U \mid y) = \Phi\!\left(\frac{\hat\Delta_k - U}{SE_k}
+#'   \right), \qquad P(\Delta < L \mid y) = \Phi\!\left(\frac{L -
+#'   \hat\Delta_k}{SE_k}\right),}{P(Delta > U | y) = Phi((estimate_k - U) /
+#'   SE_k),  P(Delta < L | y) = Phi((L - estimate_k) / SE_k),}
+#' and the actions above compare them with the threshold of the look. The
+#' operating characteristics are the shares of 20,000 experiments ending in
+#' each action, and the expected rows per arm is the mean of \eqn{n_k} at
+#' the look where each stopped.
+#'
 #' @param outcome,group Names of the outcome and group columns.
 #' @param reference The reference arm.
 #' @param rope Region of practical equivalence: one positive number or two

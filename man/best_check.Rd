@@ -59,6 +59,44 @@ superiority} with ties counted half (Vargha & Delaney, 2000), and the
 Without \code{data}, the predictive statistics use the up to 500 values per arm
 stored in the fit.
 }
+\section{Formulas}{
+
+Write \eqn{\Delta}{Delta} for the difference and \eqn{\bar y_k}{ybar_k},
+\eqn{s_k^2}{s_k^2} and \eqn{n_k} for the mean, variance and size of arm
+\eqn{k}.
+
+Centers and means: with \eqn{\tilde\Delta}{med} the posterior median of
+the difference in centers and \eqn{\bar y_2 - \bar y_1}{ybar_2 - ybar_1}
+the difference in raw means, the check warns when
+\deqn{|(\bar y_2 - \bar y_1) - \tilde\Delta| > z_{0.995}
+  \sqrt{\mathrm{Var}(\Delta \mid y) + s_1^2/n_1 + s_2^2/n_2}.}{
+  |ybar_2 - ybar_1 - med| > z_0.995 sqrt(Var(Delta | y) + s_1^2/n_1 +
+  s_2^2/n_2).}
+
+Sample ratio: with planned shares \eqn{\pi_k}{pi_k} and \eqn{N = \sum_k
+n_k}{N = sum of n_k}, Pearson's statistic \eqn{\sum_k (n_k - N\pi_k)^2 /
+(N\pi_k)}{sum_k (n_k - N pi_k)^2 / (N pi_k)} on \eqn{K - 1} degrees of
+freedom, with a warning below p = 0.001.
+
+Predictive statistics: for a statistic \eqn{T} and 200 data sets
+\eqn{y^{\mathrm{rep}}}{y_rep} simulated from posterior draws, \eqn{p =
+P(T(y^{\mathrm{rep}}) \ge T(y))}{p = P(T(y_rep) >= T(y))}; a warning
+below 0.01 or above 0.99 (Gabry et al., 2019).
+
+Frequentist agreement: with \eqn{\hat\Delta_F}{est_F}, \eqn{SE_F} and
+width \eqn{W_F} the classical estimate, standard error and interval
+width, and \eqn{W_B} the HDI width,
+\deqn{\mathrm{gap} = \frac{\tilde\Delta - \hat\Delta_F}{SE_F}, \qquad
+  \mathrm{ratio} = \frac{W_B}{W_F},}{gap = (med - est_F) / SE_F,
+  ratio = W_B / W_F,}
+with a warning when \eqn{|\mathrm{gap}| > 1}{|gap| > 1} or the ratio is
+outside \eqn{[1/1.5, 1.5]}.
+
+Empirical superiority: \eqn{A = P(Y_2 > Y_1) + \frac{1}{2} P(Y_2 =
+Y_1)}{A = P(Y_2 > Y_1) + P(Y_2 = Y_1) / 2} over all pairs of rows from
+the two arms (Vargha & Delaney, 2000).
+}
+
 \examples{
 \donttest{
 fit <- best_fit(checkout, minutes, arm, rope = 0.25, seed = 1)
@@ -86,6 +124,11 @@ Vargha, A., & Delaney, H. D. (2000). A critique and improvement of the CL
 common language effect size statistics of McGraw and Wong. \emph{Journal of
 Educational and Behavioral Statistics, 25}(2), 101-132.
 \doi{10.3102/10769986025002101}
+
+Vehtari, A., Gelman, A., Simpson, D., Carpenter, B., &
+Bürkner, P.-C. (2021). Rank-normalization, folding, and
+localization: An improved R-hat for assessing convergence of MCMC (with
+discussion). \emph{Bayesian Analysis, 16}(2), 667-718. \doi{10.1214/20-BA1221}
 }
 \seealso{
 Other checks:

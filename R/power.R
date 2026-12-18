@@ -18,6 +18,31 @@
 #' Fits run in parallel with `future.apply` when it is installed, following
 #' the user's `future::plan()`.
 #'
+#' @section Formulas:
+#' Without `fit`, each simulated experiment draws \eqn{n} rows per arm,
+#' \deqn{y_{\mathrm{ref}} = \sigma\varepsilon, \qquad y_{\mathrm{trt}} =
+#'   \Delta + \sigma\varepsilon, \qquad \varepsilon \sim t_\nu,}{y_ref =
+#'   sigma e,  y_trt = Delta + sigma e,  e ~ t(nu),}
+#' and with `fit`, \eqn{(\mu_k, \sigma_k, \nu)}{(mu_k, sigma_k, nu)} come
+#' from one posterior draw of the pilot per experiment (Kruschke & Liddell,
+#' 2018, fig. 12, pp. 202-203). With `correlation` \eqn{\rho}{rho}, the
+#' first covariate is \eqn{\rho z_i + \sqrt{1 - \rho^2}\, e_i}{rho z_i +
+#' sqrt(1 - rho^2) e_i}, with \eqn{z_i} the outcome standardized within its
+#' arm and \eqn{e_i \sim N(0, 1)}{e_i ~ N(0, 1)}, so adjusting for it removes
+#' \eqn{\rho^2}{rho^2} of the outcome variance (Deng et al., 2013, sec.
+#' 3.2). If \eqn{k} of \eqn{S} experiments reach a decision, its probability
+#' has the posterior \eqn{\mathrm{Beta}(1 + k, 1 + S - k)}{Beta(1 + k, 1 +
+#' S - k)} under a uniform prior, and the interval is its 95% HDI (Kruschke,
+#' 2013, p. 583). For a true difference \eqn{\Delta \ne 0}{Delta != 0}, let
+#' \eqn{D} be the experiments that decide "better" or "worse" and
+#' \eqn{D^+}{D+} those among them that decide in the direction of
+#' \eqn{\Delta}{Delta}. Then
+#' \deqn{\mathrm{Type\ S} = 1 - \frac{|D^+|}{|D|}, \qquad \mathrm{Type\ M}
+#'   = \frac{1}{|D^+|} \sum_{d \in D^+} \frac{|\hat\Delta_d|}{|\Delta|}}{
+#'   Type S = 1 - |D+| / |D|,  Type M = mean over D+ of |estimate_d| /
+#'   |Delta|}
+#' (Gelman & Carlin, 2014, p. 643).
+#'
 #' @param n Rows per arm. Ignored with `plan`, which sets it.
 #' @param difference True difference, treatment minus reference.
 #' @param sd Scale of the outcome in each arm.
@@ -57,6 +82,10 @@
 #' sensitivity of online controlled experiments by utilizing pre-experiment
 #' data. In *Proceedings of the Sixth ACM International Conference on Web
 #' Search and Data Mining* (pp. 123-132). \doi{10.1145/2433396.2433413}
+#'
+#' Kruschke, J. K. (2013). Bayesian estimation supersedes the *t* test.
+#' *Journal of Experimental Psychology: General, 142*(2), 573-603.
+#' \doi{10.1037/a0029146}
 #'
 #' Kruschke, J. K., & Liddell, T. M. (2018). The Bayesian New Statistics:
 #' Hypothesis testing, estimation, meta-analysis, and power analysis from a
@@ -343,9 +372,9 @@ summarise_power <- function(decisions, results, plan, n) {
   out
 }
 
-# 95% highest density interval of a Beta distribution, as Kruschke and
-# Liddell (2018) report for estimated power. With no or all successes it
-# starts at 0 or ends at 1.
+# 95% highest density interval of a Beta distribution: with a uniform prior
+# on power, its posterior is Beta (Kruschke, 2013, p. 583). With no or all
+# successes it starts at 0 or ends at 1.
 beta_hdi <- function(a, b, mass = 0.95) {
   if (a <= 1) {
     return(c(0, stats::qbeta(mass, a, b)))

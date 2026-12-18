@@ -25,6 +25,27 @@
 #' the posterior probability that the effect is above a value is Phi of the z
 #' statistic, so the two rules coincide.
 #'
+#' @section Formulas:
+#' With \eqn{t \in (0, 1]}{t in (0, 1]} the fraction of the planned sample
+#' and \eqn{\alpha}{alpha} the rate per side, the cumulative error spent is
+#' \deqn{\alpha^*(t) = 2 - 2\Phi\!\left(z_{1-\alpha/2}/\sqrt{t}\right),
+#'   \quad \alpha^*(t) = \alpha \log\{1 + (e - 1)t\}, \quad \alpha^*(t) =
+#'   \alpha t}{alpha*(t) = 2 - 2 Phi(z_(1 - alpha/2) / sqrt(t)),
+#'   alpha*(t) = alpha log(1 + (e - 1) t),  alpha*(t) = alpha t}
+#' for `"obrien-fleming"`, `"pocock"` and `"linear"` (Lan & DeMets, 1983,
+#' sec. 3, p. 661). Under no effect the z statistics at the looks behave as
+#' \eqn{Z_k = B(t_k)/\sqrt{t_k}}{Z_k = B(t_k) / sqrt(t_k)}, with \eqn{B} a
+#' standard Brownian motion. The boundary \eqn{z_k} solves
+#' \deqn{P(Z_1 < z_1, \ldots, Z_{k-1} < z_{k-1}, Z_k \ge z_k) =
+#'   \alpha^*(t_k) - \alpha^*(t_{k-1}),}{P(Z_1 < z_1, ..., Z_(k-1) <
+#'   z_(k-1), Z_k >= z_k) = alpha*(t_k) - alpha*(t_(k-1)),}
+#' computed by numerical integration over the earlier looks (Lan & DeMets,
+#' 1983, sec. 2). `"constant"` uses one \eqn{z} at every look, chosen so the
+#' total is \eqn{\alpha}{alpha} (Pocock, 1977). The posterior rule is
+#' `threshold` \eqn{= \Phi(z_k)}{= Phi(z_k)}: with a flat prior and a normal
+#' likelihood, \eqn{P(\Delta > 0 \mid y) = \Phi(\hat\Delta / SE)}{P(Delta >
+#' 0 | y) = Phi(estimate / SE)}.
+#'
 #' @param n_looks Number of looks, the last one at the full sample.
 #' @param timing Fractions of the full sample at each look, increasing and
 #'   ending at 1. `NULL` spaces `n_looks` looks equally.
