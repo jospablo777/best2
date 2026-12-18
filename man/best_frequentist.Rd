@@ -176,6 +176,7 @@ Other checks:
 \code{\link[=best_assumptions]{best_assumptions()}},
 \code{\link[=best_check]{best_check()}},
 \code{\link[=best_check_data]{best_check_data()}},
+\code{\link[=best_check_interaction]{best_check_interaction()}},
 \code{\link[=best_check_interference]{best_check_interference()}},
 \code{\link[=best_check_overlap]{best_check_overlap()}},
 \code{\link[=best_check_stability]{best_check_stability()}},

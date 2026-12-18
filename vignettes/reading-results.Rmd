@@ -108,6 +108,8 @@ An A/B test compares two worlds that differ only in the change. That needs each 
 
 When interference is likely, the user-level estimate is biased, in either direction. One way to check is to run the same change twice at once, randomized by user and randomized by cluster (groups of connected users), and compare the two estimates; a gap is evidence of interference (Saveski et al., 2017). I fit each design with best2, the cluster design with one row per cluster (`best_aggregate()` builds it), and `best_check_interference()` tests the gap between the two estimates.
 
+Tests can also interfere with each other. Most platforms let a user take part in many tests at once, and one test can change the effect of another: red ad text works on a grey background and disappears on a red one. Such interactions are rarer than people fear. The Microsoft Experimentation Platform compared, for every pair of concurrent tests in four products, each test's effect within the arms of the other; three products showed no interactions, and the fourth showed them in 1 of 50,000 pairs of tests and metrics, none with effects in opposite directions (Jeng, 2023). When I suspect two tests touch the same thing, I run the same check with `best_check_interaction(data, outcome, group, other)`, which also flags the case that would change a decision: significant effects in opposite directions.
+
 ## 7. When the arms were not randomized
 
 Matched control groups, before-and-after comparisons and staged rollouts by region are useful, but they are not random assignment. best2 estimates the difference between the groups it is given; with random assignment that difference is the effect of the change, and without it the groups can differ for reasons that have nothing to do with the change. Methods for that case rest on assumptions about how units ended up in each group (Imbens & Rubin, 2015, part III), and best2 does not make them. I report such comparisons as differences between groups, not as effects.
@@ -119,6 +121,8 @@ One design sits in between. When users can't be split, because a change applies 
 Deng, A., Knoblich, U., & Lu, J. (2018). Applying the delta method in metric analytics: A practical guide with novel ideas. In *Proceedings of the 24th ACM SIGKDD International Conference on Knowledge Discovery & Data Mining* (pp. 233-242). https://doi.org/10.1145/3219819.3219919
 
 Imbens, G. W., & Rubin, D. B. (2015). *Causal inference for statistics, social, and biomedical sciences: An introduction*. Cambridge University Press. https://doi.org/10.1017/CBO9781139025751
+
+Jeng, M. (2023, August 2). *A/B interactions: A call to relax*. Microsoft Research, Experimentation Platform. https://www.microsoft.com/en-us/research/articles/a-b-interactions-a-call-to-relax/
 
 Kohavi, R., Deng, A., & Vermeer, L. (2022). A/B testing intuition busters: Common misunderstandings in online controlled experiments. In *Proceedings of the 28th ACM SIGKDD Conference on Knowledge Discovery and Data Mining* (pp. 3168-3177). https://doi.org/10.1145/3534678.3539160
 

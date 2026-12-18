@@ -51,6 +51,7 @@ reference:
       - best_check
       - best_check_stability
       - best_check_interference
+      - best_check_interaction
       - best_check_overlap
       - best_assumptions
       - best_sensitivity

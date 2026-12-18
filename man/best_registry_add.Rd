@@ -12,7 +12,8 @@ best_registry_add(
   metric,
   program = NA_character_,
   decision = NULL,
-  date = Sys.Date()
+  date = Sys.Date(),
+  quality = NULL
 )
 
 best_registry_read(path, metric = NULL, program = NULL)
@@ -21,7 +22,7 @@ best_registry_read(path, metric = NULL, program = NULL)
 \item{path}{Path of the CSV file. It is created with a header if it does
 not exist.}
 
-\item{fit}{A fit from \code{\link[=best_fit]{best_fit()}} with the Student-t or binomial family.}
+\item{fit}{A fit from \code{\link[=best_fit]{best_fit()}}.}
 
 \item{experiment}{Name or identifier of the test.}
 
@@ -34,13 +35,16 @@ optional programs to keep.}
 \item{decision}{Optional result of \code{\link[=best_decide]{best_decide()}} for \code{fit}.}
 
 \item{date}{Date the test ended. Default today.}
+
+\item{quality}{Optional result of \code{\link[=best_quality]{best_quality()}} for the test; its
+score is stored, so the quality of a program can be followed over time.}
 }
 \value{
 \code{best_registry_add()} returns the rows written, invisibly.
 \code{best_registry_read()} returns a tibble with \code{experiment}, \code{metric},
 \code{program}, \code{date}, \code{contrast}, \code{estimate}, \code{std_error}, \code{n_reference},
 \code{n_treatment}, \code{decision}, \code{rope_lower}, \code{rope_upper}, \code{srm_p},
-\code{family} and \code{version}.
+\code{family}, \code{version} and \code{quality}.
 }
 \description{
 A program learns from its past tests only if it keeps all of them: the
