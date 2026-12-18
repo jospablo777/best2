@@ -67,3 +67,15 @@ ebci_intervals <- function(x, se, alpha = 0.05) {
     shrinkage = w, critical = chi
   )
 }
+
+# References ----------------------------------------------------------------
+#
+# Armstrong, T. B., Kolesar, M., & Plagborg-Moller, M. (2022). Robust
+# empirical Bayes confidence intervals. Econometrica, 90(6), 2567-2602.
+# https://doi.org/10.3982/ECTA18597
+#
+# Koenker, R., & Gu, J. (2026). Empirical Bayes: Some tools, rules and duals.
+# Cambridge University Press.
+#
+# Kolesar, M. (2021). ebci: Robust empirical Bayes confidence intervals (R
+# package version 1.0.0). https://CRAN.R-project.org/package=ebci

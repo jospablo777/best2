@@ -24,6 +24,10 @@
 #'   methods.
 #' @returns A tibble. `as_draws_df()` returns a `draws_df`, and `print()`
 #'   returns its input invisibly.
+#' @references
+#' Lin, W. (2013). Agnostic notes on regression adjustments to experimental
+#' data: Reexamining Freedman's critique. *The Annals of Applied Statistics,
+#' 7*(1), 295-318. \doi{10.1214/12-AOAS583}
 #' @name best2_fit-methods
 #' @family fitting
 #' @examples

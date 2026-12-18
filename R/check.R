@@ -33,7 +33,8 @@
 #'   that misses the data, or a sampler problem. Needs `data`, except for
 #'   conversions.
 #' * With `data`: **influence** of single rows by Pareto-smoothed
-#'   leave-one-out (`loo`, up to 5,000 rows per arm), the **empirical
+#'   leave-one-out (`loo`, up to 5,000 rows per arm; Vehtari et al., 2017,
+#'   2024), the **empirical
 #'   superiority** with ties counted half (Vargha & Delaney, 2000), and the
 #'   **balance** of covariates between arms.
 #'
@@ -105,6 +106,14 @@
 #' `r "B\u00fcrkner"`, P.-C. (2021). Rank-normalization, folding, and
 #' localization: An improved R-hat for assessing convergence of MCMC (with
 #' discussion). *Bayesian Analysis, 16*(2), 667-718. \doi{10.1214/20-BA1221}
+#'
+#' Vehtari, A., Gelman, A., & Gabry, J. (2017). Practical Bayesian model
+#' evaluation using leave-one-out cross-validation and WAIC. *Statistics and
+#' Computing, 27*(5), 1413-1432. \doi{10.1007/s11222-016-9696-4}
+#'
+#' Vehtari, A., Simpson, D., Gelman, A., Yao, Y., & Gabry, J. (2024). Pareto
+#' smoothed importance sampling. *Journal of Machine Learning Research,
+#' 25*(72), 1-58.
 #' @family checks
 #' @export
 #' @examples
@@ -766,3 +775,14 @@ check_frequentist <- function(fit, data) {
   })
   dplyr::bind_rows(rows)
 }
+
+# References ----------------------------------------------------------------
+#
+# Saeilynoja, T., Johnson, A. R., Martin, O. A., & Vehtari, A. (2025).
+# Recommendations for visual predictive checks in Bayesian workflow. Journal
+# of Visualization and Interaction. https://doi.org/10.54337/jovi.v1i1.11478
+#
+# Schmidli, H., Gsteiger, S., Roychoudhury, S., O'Hagan, A., Spiegelhalter,
+# D., & Neuenschwander, B. (2014). Robust meta-analytic-predictive priors in
+# clinical trials with historical control information. Biometrics, 70(4),
+# 1023-1032. https://doi.org/10.1111/biom.12242

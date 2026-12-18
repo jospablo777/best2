@@ -41,6 +41,12 @@ shrunk <- best_shrink(past, estimate, std.error)
 best_priors(effect = as_prior(shrunk))
 }
 }
+\references{
+Schmidli, H., Gsteiger, S., Roychoudhury, S., O'Hagan, A., Spiegelhalter,
+D., & Neuenschwander, B. (2014). Robust meta-analytic-predictive priors in
+clinical trials with historical control information. \emph{Biometrics, 70}(4),
+1023-1032. \doi{10.1111/biom.12242}
+}
 \seealso{
 Other priors:
 \code{\link[=best_prior_guide]{best_prior_guide()}},

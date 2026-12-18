@@ -1,5 +1,19 @@
 # best2 0.0.0.9000
 
+## Documentation
+
+* The vignettes and the README are Quarto documents (`.qmd`), built with
+  the `quarto` vignette engine.
+* Every method is attributed to the study it comes from. The README names
+  the work behind each function and lists the full references; every help
+  page that cites a work lists it under References; and each source file
+  whose comments cite a work ends with its full reference. New attributions
+  include the highest density interval from sorted draws (Chen & Shao,
+  1999), the bootstrap (Efron, 1979), the sup-t band (Montiel Olea &
+  Plagborg-Møller, 2019), Pareto-smoothed leave-one-out (Vehtari et al.,
+  2017, 2024), Kendall's tau (Kendall, 1938) and the trimmed t of Yuen and
+  Dixon (1973).
+
 ## Fitting
 
 * `best_fit(family = "count")` compares mean counts per unit, such as

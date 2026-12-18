@@ -113,6 +113,10 @@ Educational and Behavioral Statistics, 25}(2), 101-132.
 Freedman, D. A. (2008). On regression adjustments in experiments with
 several treatments. \emph{The Annals of Applied Statistics, 2}(1), 176-196.
 \doi{10.1214/07-AOAS143}
+
+Chen, M.-H., & Shao, Q.-M. (1999). Monte Carlo estimation of Bayesian
+credible and HPD intervals. \emph{Journal of Computational and Graphical
+Statistics, 8}(1), 69-92. \doi{10.1080/10618600.1999.10474802}
 }
 \seealso{
 Other effects and decisions:

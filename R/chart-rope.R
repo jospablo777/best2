@@ -65,3 +65,9 @@ draw_rope <- function(ctx) {
     ) +
     theme_best(style)
 }
+
+# References ----------------------------------------------------------------
+#
+# Kruschke, J. K. (2011). Bayesian assessment of null values via parameter
+# estimation and model comparison. Perspectives on Psychological Science,
+# 6(3), 299-312. https://doi.org/10.1177/1745691611406925

@@ -34,7 +34,8 @@ disagree, the arms differ in shape in a way the model can't represent
 (Rousselet et al., 2017).
 }
 \details{
-The data side uses Harrell-Davis deciles with bootstrap intervals up to
+The data side uses Harrell-Davis deciles with bootstrap (Efron, 1979)
+intervals up to
 5,000 rows per arm, and sample deciles with order-statistic intervals
 above that or without \code{data} (from the quantiles the fit keeps). Each
 decile has a pointwise 95\% interval and a simultaneous 95\% band, which
@@ -57,7 +58,8 @@ falls in \eqn{((i - 1)/n, i/n]}{((i - 1) / n, i / n]} (Harrell & Davis,
 s_p}, with \eqn{\hat s_p}{s_p} the bootstrap SD at decile \eqn{p} and
 \eqn{c} the 95th percentile of \eqn{\max_p |d^*_p - \hat d_p| / \hat
 s_p}{max over p of |d*_p - d_p| / s_p} over bootstrap draws (the sup-t
-band); with order statistics, \eqn{c} is the Bonferroni quantile
+band of Montiel Olea & Plagborg-Møller, 2019); with order
+statistics, \eqn{c} is the Bonferroni quantile
 \eqn{z_{1 - 0.025/m}}{z_(1 - 0.025 / m)} for \eqn{m} deciles. A decile
 disagrees with the model when the gap exceeds \eqn{z_{1 -
 0.025/m}}{z_(1 - 0.025 / m)} times the combined standard error.
@@ -77,6 +79,13 @@ Rousselet, G. A., Pernet, C. R., & Wilcox, R. R. (2017). Beyond
 differences in means: Robust graphical methods to compare two groups in
 neuroscience. \emph{European Journal of Neuroscience, 46}(2), 1738-1748.
 \doi{10.1111/ejn.13610}
+
+Efron, B. (1979). Bootstrap methods: Another look at the jackknife. \emph{The
+Annals of Statistics, 7}(1), 1-26. \doi{10.1214/aos/1176344552}
+
+Montiel Olea, J. L., & Plagborg-Møller, M. (2019). Simultaneous
+confidence bands: Theory, implementation, and an application to SVARs.
+\emph{Journal of Applied Econometrics, 34}(1), 1-17. \doi{10.1002/jae.2656}
 }
 \seealso{
 Other effects and decisions:

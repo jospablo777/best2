@@ -610,3 +610,14 @@ print.best2_status <- function(x, ...) {
   }
   invisible(x)
 }
+
+# References ----------------------------------------------------------------
+#
+# Vehtari, A., Gelman, A., Simpson, D., Carpenter, B., & Buerkner, P.-C.
+# (2021). Rank-normalization, folding, and localization: An improved R-hat for
+# assessing convergence of MCMC. Bayesian Analysis, 16(2), 667-718.
+# https://doi.org/10.1214/20-BA1221
+#
+# Zaidi, A., Friedberg, R., Khan, S., Leow, Y.-Y., Soneji, M., Nassif, H., &
+# Mudd, R. (2025). Bayesian predictive probabilities for online
+# experimentation. arXiv. https://doi.org/10.48550/arXiv.2511.06320

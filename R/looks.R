@@ -417,3 +417,9 @@ constant_boundary <- function(k, alpha, sided) {
   }
   stats::uniroot(function(c) total(c) - alpha, c(1, 6), tol = 1e-10)$root
 }
+
+# References ----------------------------------------------------------------
+#
+# Jennison, C., & Turnbull, B. W. (2000). Group sequential methods with
+# applications to clinical trials. Chapman & Hall/CRC.
+# https://doi.org/10.1201/9780367805326

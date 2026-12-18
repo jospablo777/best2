@@ -143,6 +143,10 @@
 #' Zhang, Y., Wan, B., Qin, Y., Ma, J., & Guo, Y. (2026). Ensuring
 #' trustworthy online A/B testing: Addressing five key questions on CUPED.
 #' *arXiv*. \doi{10.48550/arXiv.2606.18750}
+#'
+#' Yuen, K. K., & Dixon, W. J. (1973). The approximate behaviour and
+#' performance of the two-sample trimmed t. *Biometrika, 60*(2), 369-374.
+#' \doi{10.2307/2334550}
 #' @family checks
 #' @export
 #' @examples
@@ -533,3 +537,10 @@ classical_decision <- function(rows, rope, alpha, better) {
     )
   )
 }
+
+# References ----------------------------------------------------------------
+#
+# Deng, A., Knoblich, U., & Lu, J. (2018). Applying the delta method in metric
+# analytics: A practical guide with novel ideas. In Proceedings of the 24th
+# ACM SIGKDD International Conference on Knowledge Discovery & Data Mining
+# (pp. 233-242). https://doi.org/10.1145/3219819.3219919

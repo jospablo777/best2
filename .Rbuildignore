@@ -11,7 +11,7 @@
 ^rv$
 ^\.Rprofile$
 ^CONTRIBUTING\.md$
-^README\.Rmd$
+^README\.qmd$
 ^cran-comments\.md$
 ^\.vscode$
 ^_pkgdown\.yml$
@@ -19,3 +19,6 @@
 ^pkgdown$
 ^tests/testthat/_problems$
 ^tests/testthat/testthat-problems\.rds$
+^\.quarto$
+^vignettes/\.quarto$
+^vignettes/.*_files$

@@ -75,6 +75,10 @@
 #'
 #' Ville, J. (1939). *`r "\u00c9"`tude critique de la notion de
 #' collectif*. Gauthier-Villars.
+#'
+#' Kruschke, J. K. (2013). Bayesian estimation supersedes the *t* test.
+#' *Journal of Experimental Psychology: General, 142*(2), 573-603.
+#' \doi{10.1037/a0029146}
 #' @family effects and decisions
 #' @export
 #' @examples

@@ -278,3 +278,9 @@ compare_counts <- function(x, max_draws = defaults$superiority_draws) {
 contrast_labels <- function(fit) {
   paste(fit$contrasts$treatment, "-", fit$contrasts$reference)
 }
+
+# References ----------------------------------------------------------------
+#
+# McGraw, K. O., & Wong, S. P. (1992). A common language effect size
+# statistic. Psychological Bulletin, 111(2), 361-365.
+# https://doi.org/10.1037/0033-2909.111.2.361

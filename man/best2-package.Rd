@@ -8,6 +8,11 @@
 \description{
 Estimates the difference between two groups with the Student-t model of Kruschke (2013) \doi{10.1037/a0029146}, fitted with 'Stan'. Takes a data frame and returns tidy summaries of the effect in outcome units, with covariate adjustment, effect-size metrics and plots. Reproduces the posterior of the archived 'BEST' package when its priors are requested.
 }
+\references{
+Kruschke, J. K. (2013). Bayesian estimation supersedes the \emph{t} test.
+\emph{Journal of Experimental Psychology: General, 142}(2), 573-603.
+\doi{10.1037/a0029146}
+}
 \seealso{
 Useful links:
 \itemize{

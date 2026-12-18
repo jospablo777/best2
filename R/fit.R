@@ -1231,3 +1231,9 @@ expand_weights <- function(data, quo, call = rlang::caller_env()) {
   }
   data[rep(seq_len(nrow(data)), times = round(w)), , drop = FALSE]
 }
+
+# References ----------------------------------------------------------------
+#
+# Freedman, D. A. (2008). On regression adjustments in experiments with
+# several treatments. The Annals of Applied Statistics, 2(1), 176-196.
+# https://doi.org/10.1214/07-AOAS143

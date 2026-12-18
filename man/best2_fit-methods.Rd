@@ -59,6 +59,11 @@ tidy(fit)
 glance(fit)
 }
 }
+\references{
+Lin, W. (2013). Agnostic notes on regression adjustments to experimental
+data: Reexamining Freedman's critique. \emph{The Annals of Applied Statistics,
+7}(1), 295-318. \doi{10.1214/12-AOAS583}
+}
 \seealso{
 Other fitting:
 \code{\link{best2_fit-predictions}},

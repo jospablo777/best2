@@ -15,6 +15,11 @@
 #' @param style A preset name or an object from [best_style()].
 #' @param ... Not used.
 #' @returns A `ggplot` object.
+#' @references
+#' Larsen, N., Stallrich, J., Sengupta, S., Deng, A., Kohavi, R., & Stevens,
+#' N. T. (2024). Statistical challenges in online controlled experiments: A
+#' review of A/B testing methodology. *The American Statistician, 78*(2),
+#' 135-149. \doi{10.1080/00031305.2023.2257237}
 #' @family charts
 #' @name planning-charts
 #' @examples

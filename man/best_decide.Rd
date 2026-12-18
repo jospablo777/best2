@@ -188,6 +188,12 @@ Rouder, J. N., Haaf, J. M., & Vandekerckhove, J. (2018). Bayesian inference
 for psychology, part IV: Parameter estimation and Bayes factors.
 \emph{Psychonomic Bulletin & Review, 25}(1), 102-113.
 \doi{10.3758/s13423-017-1420-7}
+
+Etz, A., Chávez de la Peña, A. F., Baroja, L.,
+Medriano, K., &
+Vandekerckhove, J. (2024). The HDI + ROPE decision rule is logically
+incoherent but we can fix it. \emph{Psychological Methods}.
+\doi{10.1037/met0000660}
 }
 \seealso{
 Other effects and decisions:
