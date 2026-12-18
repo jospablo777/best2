@@ -245,3 +245,41 @@ test_that("small corpora are flagged", {
   size <- "The corpus is large enough for a calibrated prior."
   expect_equal(checks$status[checks$assumption == size], "warning")
 })
+
+test_that("a fit with planned shares reports the sample ratio", {
+  skip_on_cran()
+  fit <- suppressMessages(best_fit(checkout, minutes, arm,
+    rope = 0.25, allocation = c(0.5, 0.5), seed = 1
+  ))
+  checks <- best_assumptions(fit)
+  random <- "Units were assigned to the arms at random, in the planned shares."
+  row <- checks[checks$assumption == random, ]
+  expect_equal(row$status, "ok")
+  expect_match(row$detail, "p = 1")
+})
+
+test_that("several guardrails in a plan are flagged", {
+  plan <- best_plan(minutes, arm,
+    reference = "old", rope = 0.25, n = 800, sd = 1,
+    guardrails = list(
+      best_guardrail(errors, harm = 0.1),
+      best_guardrail(crashes, harm = 0.05)
+    )
+  )
+  checks <- best_assumptions(plan)
+  several <- "Several guardrails are checked at every look."
+  expect_true(several %in% checks$assumption)
+})
+
+test_that("a t fit of few experiments says the tails rest on the prior", {
+  skip_on_cran()
+  past <- withr::with_seed(9, data.frame(
+    lift = stats::rnorm(12, 0, 0.2), se = 0.1
+  ))
+  shrunk <- suppressWarnings(best_shrink(past, lift, se, effects = "t"))
+  checks <- best_assumptions(shrunk)
+  enough <- "There are enough experiments to fit the tails."
+  tails <- checks[checks$assumption == enough, ]
+  expect_equal(tails$status, "warning")
+  expect_true(any(checks$assumption == "The sampler converged."))
+})
