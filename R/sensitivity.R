@@ -15,6 +15,25 @@
 #'   guidelines of Kruschke (2021) ask. It needs the data. With `future.apply`
 #'   installed, the fits run in parallel under the user's `future::plan()`.
 #'
+#' @section Formulas:
+#' Power-scaling the prior by \eqn{\alpha}{alpha} gives the posterior
+#' \eqn{p_\alpha(\theta \mid y) \propto p(\theta)^\alpha\, p(y \mid
+#' \theta)}{p_alpha(theta | y) proportional to p(theta)^alpha p(y |
+#' theta)}, and likewise for the likelihood (Kallioinen et al., 2024, sec.
+#' 2.1). Pareto-smoothed importance weights \eqn{p(\theta)^{\alpha -
+#' 1}}{p(theta)^(alpha - 1)} on the existing draws (sec. 2.3) give the
+#' weighted ECDF
+#' \eqn{\hat P_\alpha}{P_alpha} of each quantity, and the sensitivity is
+#' \deqn{D_{\mathrm{CJS}} = \frac{\mathrm{CJS_{dist}}(\hat P_1, \hat
+#'   P_{1/(1+\delta)}) + \mathrm{CJS_{dist}}(\hat P_1, \hat
+#'   P_{1+\delta})}{2 \log_2(1 + \delta)},}{D_CJS = (CJS_dist(P_1,
+#'   P_(1/(1 + delta))) + CJS_dist(P_1, P_(1 + delta))) / (2 log2(1 +
+#'   delta)),}
+#' the derivative of the cumulative Jensen-Shannon distance with respect to
+#' \eqn{\log_2 \alpha}{log2(alpha)} at \eqn{\alpha = 1}{alpha = 1}, with
+#' \eqn{\delta = 0.01}{delta = 0.01} (Kallioinen et al., 2024, sec. 2.4,
+#' p. 7). They suggest 0.05 as the threshold (sec. 2.4.4, p. 7).
+#'
 #' @param fit An object returned by [best_fit()].
 #' @param method `"powerscale"` or `"refit"`.
 #' @param data The data used to fit. Required for `"refit"`.
