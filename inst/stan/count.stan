@@ -14,9 +14,13 @@
 // means averaged over the covariates drift from the arm means; best_fit()
 // adjusts counts with the linear model instead (Lin, 2013).
 //
-// The sampler works on eta and log(1 / sqrt(phi)), each relative to an
-// estimate from the data and its standard error, so the posterior has about
-// unit scale and warmup is short.
+// The sampler works on eta relative to an estimate from the data and its
+// standard error, and on the overdispersion 1 / phi through a softplus,
+// 1 / phi = s log(1 + exp(z)), with s the standard error of 1 / phi near
+// Poisson, sqrt(2 / (n m^2)). Near Poisson the likelihood of 1 / phi is
+// close to a half normal of that scale, and the prior gives z an
+// exponential tail; a log map instead met a wall there that made the
+// sampler diverge.
 functions {
   real component_lpdf(real x, real m, real s, real df) {
     if (is_inf(df)) {
@@ -38,29 +42,48 @@ functions {
     return out;
   }
   // Terms of the log pmf that depend on the count and phi only,
-  // log Gamma(y + phi) - log Gamma(phi) - log y!, written as
-  // -log(y + phi) - log B(phi, y + 1), which stays accurate for large phi,
-  // where the model is close to Poisson. They are summed over a table of
+  // log Gamma(y + phi) - log Gamma(phi) - log y!, summed over a table of
   // the distinct counts of each arm, so the special functions are evaluated
-  // once per distinct count and not once per row.
-  real count_terms(vector y, vector n, vector phi) {
-    return dot_product(n, -log(y + phi) - lbeta(phi, y + 1));
+  // once per distinct count and not once per row. Up to `big` they are
+  // written as -log(y + phi) - log B(phi, y + 1). Beyond it, close to
+  // Poisson, the gradient of that form subtracts two digammas near log(phi)
+  // and its rounding grows with phi, so the exact sum
+  // sum_{j < y} log(phi + j) is expanded in 1 / phi:
+  // y log(phi) + y (y - 1) / (2 phi) - (y - 1) y (2 y - 1) / (12 phi^2),
+  // whose next term, about y^4 / (12 phi^3), is below 1e-9 there.
+  real count_terms(vector y, vector n, vector log_factorial, vector phi,
+                   real big) {
+    real out = 0;
+    for (t in 1:num_elements(y)) {
+      if (phi[t] > big) {
+        out += n[t] * (y[t] * log(phi[t]) + y[t] * (y[t] - 1) / (2 * phi[t])
+                       - (y[t] - 1) * y[t] * (2 * y[t] - 1)
+                         / (12 * square(phi[t]))
+                       - log_factorial[t]);
+      } else {
+        out += n[t] * (-log(y[t] + phi[t]) - lbeta(phi[t], y[t] + 1));
+      }
+    }
+    return out;
   }
   // The terms of one arm that involve the mean of each row,
-  // y log m - (y + phi) log(m + phi) + phi log phi, with wy = w .* y.
+  // y log m - (y + phi) log(m + phi) + phi log phi, with wy = w .* y. They
+  // are written as -y log(1 + phi / m) - phi log(1 + m / phi): grouping
+  // them as phi log(m + phi) - phi log phi subtracts two numbers that grow
+  // with phi, and near Poisson (phi in the millions) the rounding left the
+  // sampler with a noisy gradient.
   real mean_terms(vector wy, vector w, vector log_mean, real phi) {
     real log_phi = log(phi);
-    vector[num_elements(w)] log_total = log_mean
-                                        + log1p_exp(log_phi - log_mean);
-    return dot_product(wy, log_mean - log_total)
-           - phi * dot_product(w, log_total)
-           + phi * log_phi * sum(w);
+    return -dot_product(wy, log1p_exp(log_phi - log_mean))
+           - phi * dot_product(w, log1p_exp(log_mean - log_phi));
   }
   // Log likelihood of all rows given the parameters.
   real rows_log_lik(vector table_y, vector table_n, array[] int table_arm,
-                    vector wy, vector w, vector log_exposure, vector eta,
-                    vector phi, array[] int start, array[] int end) {
-    real out = count_terms(table_y, table_n, phi[table_arm]);
+                    vector log_factorial, real big, vector wy, vector w,
+                    vector log_exposure, vector eta, vector phi,
+                    array[] int start, array[] int end) {
+    real out = count_terms(table_y, table_n, log_factorial, phi[table_arm],
+                           big);
     for (k in 1:num_elements(eta)) {
       out += mean_terms(wy[start[k]:end[k]], w[start[k]:end[k]],
                         log_exposure[start[k]:end[k]] + eta[k], phi[k]);
@@ -94,19 +117,21 @@ data {
   int<lower=0, upper=1> prior_only;
   vector[K] eta_hat;
   vector<lower=0>[K] eta_step;
-  vector[K] log_kappa_hat;
-  vector<lower=0>[K] log_kappa_step;
+  vector<lower=0>[K] over_scale;
 }
 transformed data {
   vector[N] wy = w .* y;
+  vector[T] log_factorial = lgamma(table_y + 1);
+  real big = fmax(1e6, 100 * square(1 + max(table_y)));
 }
 parameters {
   vector[K] eta_raw;
-  vector[K] log_kappa_raw;
+  vector[K] over_raw;
 }
 transformed parameters {
   vector[K] eta = eta_hat + eta_step .* eta_raw;
-  vector[K] phi = exp(-2 * (log_kappa_hat + log_kappa_step .* log_kappa_raw));
+  vector[K] overdispersion = over_scale .* log1p_exp(over_raw);
+  vector[K] phi = inv(overdispersion);
   real alpha = mean(eta);
   vector[K - 1] psi_free = eta[2:K] - eta[1];
   // Log prior density, for power-scaling sensitivity.
@@ -117,16 +142,18 @@ transformed parameters {
 }
 model {
   // eta is a linear map of (alpha, psi_free) and of eta_raw, so their
-  // Jacobians are constant. phi = exp(-2 log kappa) adds log(phi) each.
-  target += lprior + sum(log(phi));
+  // Jacobians are constant. phi = 1 / (s softplus(z)) adds
+  // log |dphi / dz| = -2 log(1 / phi) + log(inv_logit(z)) + log(s).
+  target += lprior + sum(-2 * log(overdispersion) + log_inv_logit(over_raw));
   if (!prior_only) {
-    target += rows_log_lik(table_y, table_n, table_arm, wy, w, log_exposure,
-                           eta, phi, start, end);
+    target += rows_log_lik(table_y, table_n, table_arm, log_factorial, big,
+                           wy, w, log_exposure, eta, phi, start, end);
   }
 }
 generated quantities {
   // Mean count per unit of exposure in each arm.
   vector[K] rate = exp(eta);
-  real log_lik = rows_log_lik(table_y, table_n, table_arm, wy, w,
-                              log_exposure, eta, phi, start, end);
+  real log_lik = rows_log_lik(table_y, table_n, table_arm, log_factorial,
+                              big, wy, w, log_exposure, eta, phi, start,
+                              end);
 }

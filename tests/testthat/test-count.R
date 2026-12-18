@@ -282,3 +282,69 @@ test_that("best_sql() aggregates counts by value", {
   query <- best_sql("events", "orders", "arm", family = "count")
   expect_match(query, "GROUP BY \"arm\", \"orders\"", fixed = TRUE)
 })
+
+test_that("power for counts simulates negative binomial arms", {
+  skip_on_cran()
+  power <- best_power(
+    n = 1500, difference = 0.3, rate = 1.2, dispersion = 0.8,
+    rope = 0.05, family = "count", n_sims = 20, seed = 3
+  )
+  expect_s3_class(power, "best2_power")
+  better <- power$probability[power$decision == "better"]
+  expect_gt(better, 0.7)
+  pilot <- local_count_fit()
+  from_pilot <- best_power(
+    n = 200, fit = pilot, rope = 0.05, n_sims = 5, seed = 3
+  )
+  expect_equal(sum(from_pilot$probability), 1)
+  expect_error(
+    best_power(n = 100, difference = 0.1, rope = 0.05, family = "count"),
+    class = "best2_error_bad_argument"
+  )
+  expect_error(
+    best_power(
+      n = 100, difference = 0.1, rate = 1, rope = 0.05,
+      family = "count"
+    ),
+    class = "best2_error_bad_argument"
+  )
+})
+
+test_that("count simulations give the planned means and variance", {
+  simulate <- count_simulator(1.2, 0.3, 0.8, seed = 1)
+  data <- simulate(1, 50000)
+  means <- tapply(data$y, data$g, mean)
+  expect_equal(as.numeric(means), c(1.2, 1.5), tolerance = 0.03)
+  reference <- data$y[data$g == "reference"]
+  expect_equal(stats::var(reference), 1.2 + 1.2^2 / 0.8, tolerance = 0.05)
+  poisson <- count_simulator(2, 0, Inf, seed = 1)(1, 50000)
+  expect_equal(stats::var(poisson$y), 2, tolerance = 0.05)
+})
+
+test_that("a count plan fixes the prior from the baseline and monitors", {
+  skip_on_cran()
+  shop <- order_data(600)
+  baseline <- withr::with_seed(9, stats::rnbinom(2000, mu = 1.2, size = 0.8))
+  plan <- best_plan(orders, arm,
+    reference = "control", rope = 0.05, n = 600,
+    family = "count", baseline = baseline
+  )
+  expect_equal(plan$sd, stats::sd(baseline))
+  expect_equal(plan$priors$center$mean, log(mean(baseline)))
+  expect_false(is.null(plan$operating))
+  printed <- cli::ansi_strip(utils::capture.output(print(plan)))
+  expect_true(any(grepl("log rate ratio", printed, fixed = TRUE)))
+  status <- suppressMessages(best_monitor(plan, shop))
+  expect_equal(status$fit$family, "count")
+  expect_true(status$action %in% c(
+    "ship", "stop_harm", "stop_equivalent", "stop_undecided", "retry"
+  ))
+})
+
+test_that("plans accept covariates for conversions and counts", {
+  plan <- best_plan(converted, arm,
+    reference = "a", rope = 0.01, n = 1000,
+    family = "binomial", covariates = "before", sd = 0.3
+  )
+  expect_equal(plan$covariates, "before")
+})

@@ -13,6 +13,14 @@
 # families. The rate ratio is stored as `rate_ratio`, the log rates as
 # `log_mu_*` and the dispersions as `phi_*`.
 #
+# The posterior mean of each rate is the arm's raw rate, whatever the shape
+# of the counts, but the width of its interval rests on the model's
+# variance. When the counts vary more than the negative binomial allows (a
+# few heavy users), that interval is too narrow: 83% coverage in
+# validation/count-family.R. The draws of each arm's log rate are therefore
+# widened around their mean by sqrt(max(1, observed / model variance)), the
+# sandwich variance of the mean (Mueller, 2013), and never narrowed.
+#
 # Counts with covariates are fitted by best_fit() with the linear model of
 # the count and a slope per arm (Lin, 2013), not here: see count.stan.
 
@@ -55,7 +63,28 @@ fit_count <- function(data, outcome, group, reference, exposure, rope,
   stan_data <- count_stan_data(points, arms, priors, prior_only)
   started <- Sys.time()
   stanfit <- run_count(stan_data, sampler, seed)
-  draws <- count_draws(stanfit, nrow(arms))
+  ratio <- if (prior_only) {
+    rep(1, nrow(arms))
+  } else {
+    count_variance_ratio(stanfit, y, e, index, arms)
+  }
+  draws <- count_draws(stanfit, nrow(arms), sqrt(pmax(ratio, 1)),
+    points = points, stan_data = stan_data
+  )
+  widened <- ratio > 1.1
+  if (any(widened)) {
+    best2_inform(
+      c(
+        "Counts in {.val {arms$name[widened]}} vary more than the negative
+         binomial allows: observed variance {signif(ratio[widened], 2)}
+         times the model's.",
+        "i" = "Intervals of the rates use the observed variance, the
+               sandwich variance of the mean (M\u00fcller, 2013).
+               {.fn best_check} shows the shape of the counts."
+      ),
+      class = "best2_message_count_widened"
+    )
+  }
   diagnostics <- diagnose_fit(draws, stanfit, nrow(arms))
   diagnostics$seconds <- diagnostics$seconds %||%
     as.numeric(Sys.time() - started, units = "secs")
@@ -81,6 +110,7 @@ fit_count <- function(data, outcome, group, reference, exposure, rope,
       ),
       covariates = list(method = "none"),
       scaling = list(center = 0, scale = 1),
+      variance_ratio = stats::setNames(ratio, arms$name),
       rope = rope,
       better = better,
       allocation = allocation,
@@ -171,10 +201,11 @@ count_points <- function(index, y, log_exposure) {
   points[order(points$arm), , drop = FALSE]
 }
 
-# Starting value and step for the sampler in one arm: the log rate and its
-# quasi-Poisson standard error, which carries the overdispersion, and a
-# method-of-moments estimate of 1 / sqrt(phi). With no events in an arm the
-# steps are 1.
+# Starting values and scales for the sampler in one arm: the log rate and
+# its quasi-Poisson standard error, which carries the overdispersion; the
+# scale s of 1 / phi, its standard error near Poisson, sqrt(2 / sum(m^2))
+# from the information n m^2 / 2; and the start of z that gives the
+# method-of-moments estimate of 1 / phi. With no events the scales are 1.
 count_estimates <- function(points, k) {
   p <- points[points$arm == k, , drop = FALSE]
   n <- sum(p$w)
@@ -182,18 +213,21 @@ count_estimates <- function(points, k) {
   if (events == 0) {
     return(list(
       eta = log(0.5 / sum(p$w * exp(p$log_exposure))), eta_step = 1,
-      log_kappa = 0, log_kappa_step = 1
+      over_scale = 1, over_start = 0
     ))
   }
   rate <- events / sum(p$w * exp(p$log_exposure))
   m <- rate * exp(p$log_exposure)
   dispersion <- max(sum(p$w * (p$y - m)^2 / m) / max(n - 1, 1), 1)
-  kappa <- sqrt(max(sum(p$w * ((p$y - m)^2 - m)) / sum(p$w * m^2), 0))
+  over <- max(sum(p$w * ((p$y - m)^2 - m)) / sum(p$w * m^2), 0)
+  scale <- sqrt(2 / sum(p$w * m^2))
+  ratio <- max(over / scale, 0.05)
   list(
     eta = log(rate),
     eta_step = sqrt(dispersion / events),
-    log_kappa = log(max(kappa, 0.1)),
-    log_kappa_step = if (kappa < 0.1) 1 else min(1, max(0.01, 2 / sqrt(n)))
+    over_scale = scale,
+    # The inverse of softplus, log(exp(x) - 1), which is x for large x.
+    over_start = if (ratio > 30) ratio else log(expm1(ratio))
   )
 }
 
@@ -236,25 +270,23 @@ count_stan_data <- function(points, arms, priors, prior_only) {
     prior_only = as.integer(prior_only),
     eta_hat = field("eta"),
     eta_step = field("eta_step"),
-    log_kappa_hat = field("log_kappa"),
-    log_kappa_step = field("log_kappa_step")
+    over_scale = field("over_scale")
   )
+  attr(out, "over_start") <- field("over_start")
   if (prior_only) {
     # The prior is wide: no rescaling.
     out$eta_hat <- as.array(rep(center$mean, k))
     out$eta_step <- as.array(rep(1, k))
-    out$log_kappa_hat <- as.array(rep(0, k))
-    out$log_kappa_step <- as.array(rep(1, k))
+    out$over_scale <- as.array(rep(1, k))
+    attr(out, "over_start") <- as.array(rep(0, k))
   }
   out
 }
 
 run_count <- function(stan_data, sampler, seed) {
+  start <- attr(stan_data, "over_start") %||% as.array(rep(0, stan_data$K))
   inits <- function() {
-    list(
-      eta_raw = as.array(rep(0, stan_data$K)),
-      log_kappa_raw = as.array(rep(0, stan_data$K))
-    )
+    list(eta_raw = as.array(rep(0, stan_data$K)), over_raw = start)
   }
   stanfit <- withCallingHandlers(
     rstan::sampling(
@@ -266,7 +298,7 @@ run_count <- function(stan_data, sampler, seed) {
       cores = resolve_cores(sampler, stan_data$N),
       seed = seed,
       init = inits,
-      pars = c("eta_raw", "log_kappa_raw", "alpha", "psi_free"),
+      pars = c("eta_raw", "over_raw", "overdispersion", "alpha", "psi_free"),
       include = FALSE,
       control = list(adapt_delta = sampler$adapt_delta),
       refresh = 0,
@@ -297,12 +329,39 @@ rate_ratio_name <- function(k, j) {
   if (k == 2) "rate_ratio" else paste0("rate_ratio[", j, "]")
 }
 
-count_draws <- function(stanfit, k) {
+# Ratio of the observed to the model variance of each arm's sum of counts,
+# at the arm's rate r: sum (y - r e)^2 / sum (r e + (r e)^2 / phi). The
+# model variance is linear in 1 / phi, so it takes the posterior mean of
+# 1 / phi; the mean of phi, whose posterior is skewed right, would
+# understate it.
+count_variance_ratio <- function(stanfit, y, e, index, arms) {
+  over <- colMeans(1 / as.matrix(stanfit, pars = "phi"))
+  vapply(seq_len(nrow(arms)), function(k) {
+    rows <- index == k
+    m <- arms$events[k] / arms$exposure[k] * e[rows]
+    model <- sum(m + m^2 * over[k])
+    if (model <= 0) {
+      return(1)
+    }
+    sum((y[rows] - m)^2) / model
+  }, numeric(1))
+}
+
+# Draws named as for the other families. `widen` scales the spread of each
+# arm's log rate around its mean; the log likelihood and the log prior are
+# then recomputed for the widened log rates, so they describe the draws the
+# fit holds.
+count_draws <- function(stanfit, k, widen = rep(1, k), points = NULL,
+                        stan_data = NULL) {
   raw <- posterior::as_draws_df(as.array(stanfit))
   names <- variable_names(k)
   column <- function(name, j) raw[[paste0(name, "[", j, "]")]]
   variables <- list()
-  rates <- lapply(seq_len(k), function(j) column("rate", j))
+  old <- lapply(seq_len(k), function(j) column("eta", j))
+  etas <- lapply(seq_len(k), function(j) {
+    mean(old[[j]]) + widen[j] * (old[[j]] - mean(old[[j]]))
+  })
+  rates <- lapply(etas, exp)
   phis <- lapply(seq_len(k), function(j) column("phi", j))
   for (j in seq_len(k)) {
     variables[[names$mu[j]]] <- rates[[j]]
@@ -313,16 +372,78 @@ count_draws <- function(stanfit, k) {
     variables[[rate_ratio_name(k, j)]] <- rates[[j + 1]] / rates[[1]]
   }
   for (j in seq_len(k)) {
-    variables[[paste0("log_", names$mu[j])]] <- column("eta", j)
+    variables[[paste0("log_", names$mu[j])]] <- etas[[j]]
     variables[[paste0("phi", names$suffix[j])]] <- phis[[j]]
   }
   variables$nu <- rep(Inf, nrow(raw))
   variables$lprior <- raw$lprior
   variables$log_lik <- raw$log_lik
+  if (any(widen != 1) && !is.null(points)) {
+    phis <- lapply(seq_len(k), function(j) column("phi", j))
+    variables$log_lik <- raw$log_lik +
+      count_mean_terms(points, etas, phis) -
+      count_mean_terms(points, old, phis)
+    variables$lprior <- raw$lprior +
+      count_rate_prior(etas, stan_data) - count_rate_prior(old, stan_data)
+  }
   do.call(posterior::draws_df, c(
     variables,
     list(.nchains = posterior::nchains(raw))
   ))
+}
+
+# Sum over the points of the log likelihood terms that involve the mean,
+# -y log(1 + phi / m) - phi log(1 + m / phi), as in count.stan, for each
+# draw of the log rates `etas` and dispersions `phis` (lists by arm).
+count_mean_terms <- function(points, etas, phis) {
+  out <- 0
+  for (j in seq_along(etas)) {
+    rows <- points$arm == j
+    w <- points$w[rows]
+    wy <- w * points$y[rows]
+    offset <- points$log_exposure[rows]
+    out <- out + vapply(seq_along(etas[[j]]), function(i) {
+      log_mean <- etas[[j]][i] + offset
+      log_phi <- log(phis[[j]][i])
+      -sum(wy * log1p_exp(log_phi - log_mean)) -
+        phis[[j]][i] * sum(w * log1p_exp(log_mean - log_phi))
+    }, numeric(1))
+  }
+  out
+}
+
+# log(1 + exp(x)) without overflow for large x.
+log1p_exp <- function(x) {
+  ifelse(x > 0, x + log1p(exp(-x)), log1p(exp(x)))
+}
+
+# Log prior density of the terms that involve the log rates: the mean log
+# rate and the log rate ratios, as in count.stan.
+count_rate_prior <- function(etas, stan_data) {
+  eta <- do.call(cbind, etas)
+  alpha <- rowMeans(eta)
+  out <- stats::dnorm(alpha, stan_data$center_mean, stan_data$center_sd,
+    log = TRUE
+  )
+  parts <- lapply(seq_len(stan_data$effect_components), function(c) {
+    list(
+      dist = if (is.infinite(stan_data$effect_df[c])) "normal" else "student_t",
+      mean = stan_data$effect_mean[c], sd = stan_data$effect_sd[c],
+      df = stan_data$effect_df[c]
+    )
+  })
+  effect <- if (length(parts) == 1) {
+    parts[[1]]
+  } else {
+    list(
+      dist = "mixture", components = parts,
+      weight = stan_data$effect_weight
+    )
+  }
+  for (j in seq_len(ncol(eta))[-1]) {
+    out <- out + log(prior_density(effect, eta[, j] - eta[, 1]))
+  }
+  out
 }
 
 # Mean count and dispersion of each row of `newdata` for each draw: rows of
