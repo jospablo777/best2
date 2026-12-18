@@ -133,6 +133,7 @@ discussion). \emph{Bayesian Analysis, 16}(2), 667-718. \doi{10.1214/20-BA1221}
 \seealso{
 Other checks:
 \code{\link[=best_aa]{best_aa()}},
+\code{\link[=best_aggregate]{best_aggregate()}},
 \code{\link[=best_assumptions]{best_assumptions()}},
 \code{\link[=best_check_data]{best_check_data()}},
 \code{\link[=best_check_stability]{best_check_stability()}},

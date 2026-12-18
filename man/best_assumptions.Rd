@@ -87,6 +87,7 @@ of clinical trials. \emph{Biometrika, 64}(2), 191-199.
 \seealso{
 Other checks:
 \code{\link[=best_aa]{best_aa()}},
+\code{\link[=best_aggregate]{best_aggregate()}},
 \code{\link[=best_check]{best_check()}},
 \code{\link[=best_check_data]{best_check_data()}},
 \code{\link[=best_check_stability]{best_check_stability()}},

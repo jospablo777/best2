@@ -92,6 +92,7 @@ Human Behaviour, 5}, 1282-1291. \doi{10.1038/s41562-021-01177-7}
 \seealso{
 Other checks:
 \code{\link[=best_aa]{best_aa()}},
+\code{\link[=best_aggregate]{best_aggregate()}},
 \code{\link[=best_assumptions]{best_assumptions()}},
 \code{\link[=best_check]{best_check()}},
 \code{\link[=best_check_data]{best_check_data()}},
