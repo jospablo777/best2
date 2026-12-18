@@ -1,5 +1,6 @@
 registry_fit <- function(mean, sd = 0.1) {
-  draws <- withr::with_seed(round(1000 * mean) + 7, stats::rnorm(4000, mean, sd))
+  seed <- round(1000 * mean) + 7
+  draws <- withr::with_seed(seed, stats::rnorm(4000, mean, sd))
   fit <- new_test_fit(difference = draws, n_draws = 4000, rope = c(-0.1, 0.1))
   fit$srm_p <- 0.4
   fit$priors <- best_priors("classic")
