@@ -144,6 +144,11 @@ Lakens, D. (2017). Equivalence tests: A practical primer for t tests,
 correlations, and meta-analyses. \emph{Social Psychological and Personality
 Science, 8}(4), 355-362. \doi{10.1177/1948550617697177}
 
+MacKinnon, J. G., & White, H. (1985). Some heteroskedasticity-consistent
+covariance matrix estimators with improved finite sample properties.
+\emph{Journal of Econometrics, 29}(3), 305-325.
+\doi{10.1016/0304-4076(85)90158-7}
+
 Lin, W. (2013). Agnostic notes on regression adjustments to experimental
 data: Reexamining Freedman's critique. \emph{The Annals of Applied Statistics,
 7}(1), 295-318. \doi{10.1214/12-AOAS583}
@@ -172,6 +177,7 @@ Other checks:
 \code{\link[=best_check]{best_check()}},
 \code{\link[=best_check_data]{best_check_data()}},
 \code{\link[=best_check_interference]{best_check_interference()}},
+\code{\link[=best_check_overlap]{best_check_overlap()}},
 \code{\link[=best_check_stability]{best_check_stability()}},
 \code{\link[=best_metric]{best_metric()}},
 \code{\link[=best_report]{best_report()}},

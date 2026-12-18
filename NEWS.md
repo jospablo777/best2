@@ -98,6 +98,9 @@
 
 ## Checks and reporting
 
+* `best_check_overlap()` checks whether two tests running on the same users
+  interact: the change in one test's effect between the arms of the other,
+  with HC2 standard errors (MacKinnon & White, 1985).
 * `best_check_interference()` tests for interference between units by
   comparing the estimate of a half randomized by unit with that of a half
   randomized by cluster, the design of Saveski et al. (2017).

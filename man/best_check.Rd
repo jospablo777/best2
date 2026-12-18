@@ -137,6 +137,7 @@ Other checks:
 \code{\link[=best_assumptions]{best_assumptions()}},
 \code{\link[=best_check_data]{best_check_data()}},
 \code{\link[=best_check_interference]{best_check_interference()}},
+\code{\link[=best_check_overlap]{best_check_overlap()}},
 \code{\link[=best_check_stability]{best_check_stability()}},
 \code{\link[=best_frequentist]{best_frequentist()}},
 \code{\link[=best_metric]{best_metric()}},
