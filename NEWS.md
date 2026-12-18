@@ -87,9 +87,12 @@
 * `best_frequentist()` lays classical results next to the posterior: Welch's
   and Yuen's tests, two one-sided tests against the ROPE, two proportions
   for conversions, Lin's regression and Yuen's test on the CUPED-adjusted
-  outcome with covariates, and the one-sample versions. The print says what
-  each row estimates: centers (Bayesian, Yuen) or means (Welch, Lin). Read them as a second view of the same data, and as a fallback
-  when the Bayesian fit can't be trusted. Each test matches its reference
+  outcome with covariates, and the one-sample versions. The CUPED outcome
+  uses each arm's own slopes, as the t model does, because one pooled slope
+  can be less precise than no adjustment when the arms differ in size (Lin,
+  2013, sec. 4.2). The print says what each row estimates: centers
+  (Bayesian, Yuen) or means (Welch, Lin). Read them as a second view of the
+  same data, and as a fallback when the Bayesian fit can't be trusted. Each test matches its reference
   implementation (t.test(), prop.test(), WRS2::yuen()).
 * `best_check()` adds a frequentist agreement check: a gap of more than 1
   standard error, or an interval width ratio outside 0.67 to 1.5, points to

@@ -125,6 +125,59 @@ test_that("the CUPED outcome keeps the mean and removes explained variance", {
   )
 })
 
+test_that("the CUPED outcome with arm slopes gives Lin's estimate", {
+  # Lin (2013, sec. 4.2): the difference of means adjusted with each arm's
+  # slopes, centred at the overall mean, is the coefficient of the treatment
+  # in the interacted regression.
+  withr::local_seed(5)
+  n <- 400
+  treated <- seq_len(n) <= 40
+  x <- matrix(stats::rnorm(n * 2), ncol = 2)
+  y <- 1 + x %*% c(0.5, -0.3) + treated * (0.4 + 1.5 * x[, 1]) +
+    stats::rnorm(n)
+  y <- drop(y)
+  adjusted <- cuped_outcome(y, x, treated)
+  lin <- lin_regression(y, treated, x, 0.95)
+  expect_equal(
+    mean(adjusted[treated]) - mean(adjusted[!treated]),
+    lin$estimate,
+    tolerance = 1e-10
+  )
+})
+
+test_that("arm slopes beat a pooled slope with unequal arms", {
+  # Lin (2013, sec. 4.2, remark v): with 90% of rows in one arm and a
+  # treatment that changes the slope, one pooled slope can be worse than no
+  # adjustment, while arm slopes are not.
+  withr::local_seed(6)
+  runs <- replicate(300, {
+    n <- 500
+    treated <- seq_len(n) <= 50
+    x <- stats::rnorm(n)
+    y <- x * ifelse(treated, -2, 1) + stats::rnorm(n, 0, 0.5)
+    pooled <- cuped_outcome(y, matrix(x))
+    arms <- cuped_outcome(y, matrix(x), treated)
+    c(
+      raw = mean(y[treated]) - mean(y[!treated]),
+      pooled = mean(pooled[treated]) - mean(pooled[!treated]),
+      arms = mean(arms[treated]) - mean(arms[!treated])
+    )
+  })
+  spread <- apply(runs, 1, stats::sd)
+  expect_lt(spread[["arms"]], spread[["raw"]])
+  expect_lt(spread[["arms"]], spread[["pooled"]])
+})
+
+test_that("an arm too small for its own slopes uses the pooled ones", {
+  x <- matrix(c(1, 2, 3, 4, 5, 6, 7))
+  y <- c(1, 2, 3, 4, 5, 6, 10)
+  treated <- c(FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, TRUE)
+  expect_equal(
+    cuped_outcome(y, x, treated)[7],
+    cuped_outcome(y, x)[7]
+  )
+})
+
 test_that("p-values print with their label", {
   expect_equal(format_p(0.0001, "p"), "p < 0.001")
   expect_equal(format_p(0.0432, "TOST p"), "TOST p = 0.043")

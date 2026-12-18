@@ -92,8 +92,15 @@ t_U))}, with \eqn{T} a t variable with \eqn{df} degrees of freedom
 \eqn{SE = \sqrt{\sum_j \hat p_j (1 - \hat p_j)/n_j}}{SE = sqrt(sum of
 p_j (1 - p_j)/n_j)} for the interval and the pooled proportion for the
 test of no difference. The CUPED outcome is
-\eqn{y_i - \hat\beta^\top (x_i - \bar x)}{y_i - b'(x_i - mean(x))}, with
-\eqn{\hat\beta}{b} the pooled least-squares slopes (Deng et al., 2013).
+\eqn{y_i - \hat\beta_j^\top (x_i - \bar x)}{y_i - b_j'(x_i - mean(x))},
+with \eqn{\bar x}{mean(x)} the mean over both arms and
+\eqn{\hat\beta_j}{b_j} the least-squares slopes within arm \eqn{j} of
+row \eqn{i}. The difference of its arm means is the interacted estimate
+of Lin (2013, sec. 4.2), which is asymptotically at least as precise as
+the unadjusted difference. One pooled slope (Deng et al., 2013) can be
+less precise than no adjustment, which requires more than three quarters
+of the rows in one arm or a covariate tied to the treatment effect (Lin,
+2013, sec. 4.2, remark v).
 
 Yuen's t approximation is not adequate for very small samples, such as 5
 rows (Yuen, 1974, p. 167, citing Yuen & Dixon, 1973); with fewer than 10

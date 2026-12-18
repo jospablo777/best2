@@ -61,8 +61,15 @@
 #' \eqn{SE = \sqrt{\sum_j \hat p_j (1 - \hat p_j)/n_j}}{SE = sqrt(sum of
 #' p_j (1 - p_j)/n_j)} for the interval and the pooled proportion for the
 #' test of no difference. The CUPED outcome is
-#' \eqn{y_i - \hat\beta^\top (x_i - \bar x)}{y_i - b'(x_i - mean(x))}, with
-#' \eqn{\hat\beta}{b} the pooled least-squares slopes (Deng et al., 2013).
+#' \eqn{y_i - \hat\beta_j^\top (x_i - \bar x)}{y_i - b_j'(x_i - mean(x))},
+#' with \eqn{\bar x}{mean(x)} the mean over both arms and
+#' \eqn{\hat\beta_j}{b_j} the least-squares slopes within arm \eqn{j} of
+#' row \eqn{i}. The difference of its arm means is the interacted estimate
+#' of Lin (2013, sec. 4.2), which is asymptotically at least as precise as
+#' the unadjusted difference. One pooled slope (Deng et al., 2013) can be
+#' less precise than no adjustment, which requires more than three quarters
+#' of the rows in one arm or a covariate tied to the treatment effect (Lin,
+#' 2013, sec. 4.2, remark v).
 #'
 #' Yuen's t approximation is not adequate for very small samples, such as 5
 #' rows (Yuen, 1974, p. 167, citing Yuen & Dixon, 1973); with fewer than 10
@@ -289,10 +296,10 @@ frequentist_contrast <- function(fit, data, k, label, rope, trim, mass,
       y[keep], g[keep] == treatment,
       as.matrix(data[keep, covariates, drop = FALSE]), mass
     )
-    adjusted <- cuped_outcome(
-      y[keep], as.matrix(data[keep, covariates, drop = FALSE])
-    )
     treated <- g[keep] == treatment
+    adjusted <- cuped_outcome(
+      y[keep], as.matrix(data[keep, covariates, drop = FALSE]), treated
+    )
     cuped <- yuen_two(adjusted[!treated], adjusted[treated], trim, mass)
     rows <- c(rows, list(
       with_tost(lin, "Lin regression (HC2)", label, rope),
@@ -422,15 +429,50 @@ lin_regression <- function(y, treated, covariates, mass) {
   )
 }
 
-#' Outcome adjusted for covariates as in CUPED: minus the pooled
-#' least-squares fit of the outcome on the centred covariates (Deng et al.,
-#' 2013). Randomization makes the pooled slopes valid; the variance of their
-#' estimate is left out, as in CUPED.
+#' Outcome adjusted for covariates as in CUPED, with the slopes of each arm
+#'
+#' Subtracts the least-squares fit of the outcome on the covariates, centred
+#' at their mean over both arms, using the slopes estimated within the row's
+#' arm. The difference of the adjusted arm means equals the coefficient of
+#' the interacted regression of Lin (2013, sec. 4.2). A pooled slope (Deng
+#' et al., 2013) can lose precision against no adjustment when arms are
+#' unequal and the treatment changes the slope (Lin, 2013, sec. 4.2, remark
+#' v); Nubank reported this in simulations with a 90/10 split (Nubank
+#' Experimentation Platform team, 2025, lesson 1). An arm with too
+#' few rows for its own slopes uses the pooled ones. The variance of the
+#' slope estimates is left out, as in CUPED.
+#'
+#' Nubank Experimentation Platform team (2025, November 25). 3 lessons from
+#' implementing controlled-experiment using pre-experiment data (CUPED) at
+#' Nubank. *Building Nubank*. <https://building.nubank.com/3-lessons-from-
+#' implementing-controlled-experiment-using-pre-experiment-data-cuped-at-
+#' nubank/>
+#' @param treated Logical vector, `TRUE` for the treatment arm; `NULL` uses
+#'   one pooled slope for all rows.
 #' @noRd
-cuped_outcome <- function(y, covariates) {
+cuped_outcome <- function(y, covariates, treated = NULL) {
   centred <- sweep(covariates, 2, colMeans(covariates))
-  slopes <- stats::lm.fit(cbind(1, centred), y)$coefficients[-1]
-  y - drop(centred %*% slopes)
+  slopes_of <- function(rows) {
+    design <- cbind(1, centred[rows, , drop = FALSE])
+    stats::lm.fit(design, y[rows])$coefficients[-1]
+  }
+  pooled <- slopes_of(rep(TRUE, length(y)))
+  if (is.null(treated)) {
+    return(y - drop(centred %*% pooled))
+  }
+  adjusted <- y
+  for (arm in c(FALSE, TRUE)) {
+    rows <- treated == arm
+    slopes <- pooled
+    if (sum(rows) > ncol(centred) + 1) {
+      own <- slopes_of(rows)
+      if (!anyNA(own)) {
+        slopes <- own
+      }
+    }
+    adjusted[rows] <- y[rows] - drop(centred[rows, , drop = FALSE] %*% slopes)
+  }
+  adjusted
 }
 
 #' Classical decision on the terms of best_decide()
