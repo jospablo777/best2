@@ -48,7 +48,10 @@
 #' @param beta False negative rate the plan aims for, used to report the
 #'   power each metric needs. Default 0.2.
 #' @returns A tibble of class `best2_metric_decision` with one row per
-#'   metric: `metric`, `role`, `probability`, `threshold` and `passes`. The
+#'   metric: `metric`, `role`, `condition`, the posterior `median` and
+#'   interval (`lower`, `upper`) of the difference oriented so that positive
+#'   is better, the `limit` it is tested against, `probability`,
+#'   `threshold` and `passes`. `autoplot()` draws one row per metric. The
 #'   attribute `decision` is `"ship"`, `"don't ship"` or `"invalid"`, and
 #'   `power_per_metric` is the power to plan each metric for.
 #' @references
@@ -137,6 +140,7 @@ best_decide_metrics <- function(fits,
       }
       limit <- if (sign > 0) rope[2] else -rope[1]
       probability <- mean(better > limit)
+      line <- limit
       threshold <- 1 - alpha / n_success
       condition <- paste0("better by more than ", format_limit(limit))
     } else {
@@ -151,12 +155,18 @@ best_decide_metrics <- function(fits,
       }
       probability <- mean(better > -allowed)
       threshold <- 1 - alpha
+      line <- -allowed
       condition <- paste0("no worse than ", format_limit(allowed))
     }
+    interval <- posterior_interval(better)
     tibble::tibble(
       metric = m,
       role = role[[m]],
       condition = condition,
+      median = stats::median(better),
+      lower = interval[1],
+      upper = interval[2],
+      limit = line,
       probability = probability,
       threshold = threshold,
       passes = probability >= threshold,
@@ -226,4 +236,58 @@ blocking_reason <- function(x) {
     ))
   }
   "no success metric is better by more than its ROPE."
+}
+
+#' @export
+autoplot.best2_metric_decision <- function(object,
+                                           style = getOption(
+                                             "best2.style", "modern"
+                                           ),
+                                           ...) {
+  rlang::check_dots_empty()
+  style <- resolve_style(style)
+  data <- tibble::as_tibble(unclass(object))
+  data$result <- ifelse(data$passes, "passes", "fails")
+  # The role and the result are written next to each metric, so they don't
+  # rest on colour alone.
+  labels <- paste0(data$metric, "\n", data$role, ": ", data$result)
+  data$metric <- factor(labels, levels = rev(labels))
+  decision <- attr(object, "decision")
+  ggplot2::ggplot(data, ggplot2::aes(y = .data$metric)) +
+    ggplot2::geom_vline(xintercept = 0, color = style$muted, linewidth = 0.4) +
+    ggplot2::geom_linerange(
+      ggplot2::aes(
+        xmin = .data$lower, xmax = .data$upper,
+        color = .data$result
+      ),
+      linewidth = 1.2
+    ) +
+    ggplot2::geom_point(
+      ggplot2::aes(x = .data$median, color = .data$result),
+      shape = 21, size = 2.8, fill = style$paper, stroke = 1
+    ) +
+    ggplot2::geom_point(
+      ggplot2::aes(x = .data$limit),
+      shape = "|", size = 6, color = style$ink
+    ) +
+    ggplot2::scale_color_manual(
+      values = c(passes = style$treatment, fails = style$reference),
+      name = NULL
+    ) +
+    ggplot2::labs(
+      title = paste0("Decision from ", nrow(data), " metrics: ", decision),
+      subtitle = wrap_text(paste0(
+        "Each row: the difference in that metric, turned so that right is ",
+        "better, with its median (circle) and ", interval_label(),
+        " (bar). Tick: the limit it is tested against, the ROPE for ",
+        "success metrics and the margin for guardrails."
+      )),
+      x = "Difference, right is better (each metric in its own units)",
+      y = NULL,
+      alt = paste0(
+        "Intervals of ", nrow(data), " metrics against their limits; ",
+        "decision: ", decision, "."
+      )
+    ) +
+    theme_best(style)
 }

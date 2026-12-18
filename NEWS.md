@@ -229,7 +229,8 @@
   better by more than its ROPE, with the success metrics sharing `alpha`,
   and every guardrail is no worse than its margin, at `alpha` without
   correction. The print gives the power to plan each metric for,
-  `1 - beta / (G + 1)` with G guardrails, so the decision keeps its power.
+  `1 - beta / (G + 1)` with G guardrails, so the decision keeps its power. `autoplot()` draws each
+  metric's interval against its limit, turned so that right is better.
 * `best_bayes_factor()` gives the Bayes factor of an effect against no
   effect, with a proper prior on the effect: stopping the first time it
   exceeds 1 / alpha keeps false positives below alpha under any schedule

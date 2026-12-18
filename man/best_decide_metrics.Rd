@@ -24,7 +24,10 @@ power each metric needs. Default 0.2.}
 }
 \value{
 A tibble of class \code{best2_metric_decision} with one row per
-metric: \code{metric}, \code{role}, \code{probability}, \code{threshold} and \code{passes}. The
+metric: \code{metric}, \code{role}, \code{condition}, the posterior \code{median} and
+interval (\code{lower}, \code{upper}) of the difference oriented so that positive
+is better, the \code{limit} it is tested against, \code{probability},
+\code{threshold} and \code{passes}. \code{autoplot()} draws one row per metric. The
 attribute \code{decision} is \code{"ship"}, \code{"don't ship"} or \code{"invalid"}, and
 \code{power_per_metric} is the power to plan each metric for.
 }

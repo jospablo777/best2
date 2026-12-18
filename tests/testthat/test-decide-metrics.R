@@ -89,3 +89,19 @@ test_that("best_decide_metrics() rejects incomplete input", {
     class = "best2_error_no_rope"
   )
 })
+
+test_that("the decision chart draws one row per metric", {
+  withr::local_seed(9)
+  fits <- list(
+    revenue = metric_fit(stats::rnorm(2000, 0.5, 0.1)),
+    crashes = metric_fit(stats::rnorm(2000, 0, 0.02), better = "lower")
+  )
+  decision <- best_decide_metrics(fits,
+    role = c(revenue = "success", crashes = "guardrail")
+  )
+  expect_true(all(decision$lower <= decision$median))
+  expect_equal(decision$limit, c(0.1, -0.1))
+  plot <- autoplot(decision)
+  expect_s3_class(plot, "ggplot")
+  expect_match(plot$labels$title, "2 metrics: ship")
+})
