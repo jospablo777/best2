@@ -149,6 +149,9 @@
   percentile passed where the raw metric failed and needed a third of the
   rows. With `n`, each version also gets its minimum detectable effect
   at that size (Kohavi et al., 2022, eq. 1).
+* The monitoring timeline draws nested 50%, 80% and 95% intervals at each
+  look, with the same thickness legend as the effect chart, and writes the
+  action of each look above it (Koenker & Gu, 2026, sec. 6.4, fan plots).
 * At an interim look, `best_monitor()` says how the test is likely to end
   at the planned size, and points out when a decision is unlikely, where
   stopping for futility adds no false positives.

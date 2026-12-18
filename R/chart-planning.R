@@ -135,6 +135,29 @@ draw_looks <- function(looks, style) {
     theme_best(style)
 }
 
+# One row per look and mass, for nested intervals. Statuses saved before
+# the 50% and 80% intervals were kept have the 95% one only.
+timeline_bands <- function(h) {
+  masses <- list(
+    `0.5` = c("lower50", "upper50"),
+    `0.8` = c("lower80", "upper80"), `0.95` = c("lower", "upper")
+  )
+  rows <- lapply(names(masses), function(m) {
+    cols <- masses[[m]]
+    if (!all(cols %in% names(h))) {
+      return(NULL)
+    }
+    out <- data.frame(
+      fraction = h$fraction, action = h$action,
+      lower = h[[cols[1]]], upper = h[[cols[2]]], mass = m
+    )
+    out[!is.na(out$lower), ]
+  })
+  out <- do.call(rbind, rows)
+  out$mass <- factor(out$mass, levels = c("0.5", "0.8", "0.95"))
+  out
+}
+
 draw_timeline <- function(status, style) {
   h <- status$history
   h <- h[!is.na(h$median), ]
@@ -160,16 +183,32 @@ draw_timeline <- function(status, style) {
     ggplot2::geom_hline(yintercept = 0, color = style$ink, linewidth = 0.4) +
     ggplot2::geom_line(color = style$muted, linewidth = 0.5) +
     ggplot2::geom_linerange(
+      data = timeline_bands(h),
       ggplot2::aes(
-        ymin = .data$lower, ymax = .data$upper,
-        color = .data$action
+        x = .data$fraction, ymin = .data$lower, ymax = .data$upper,
+        color = .data$action, linewidth = .data$mass
       ),
-      linewidth = 1.4
+      inherit.aes = FALSE
+    ) +
+    ggplot2::scale_linewidth_manual(
+      name = if (interval_type() == "hdi") {
+        "Highest density intervals (HDI):"
+      } else {
+        "Equal-tailed intervals (ETI):"
+      },
+      values = c(`0.5` = 4.2, `0.8` = 2.2, `0.95` = 0.8),
+      labels = c(`0.5` = "50%", `0.8` = "80%", `0.95` = "95%"),
+      guide = ggplot2::guide_legend(override.aes = list(color = style$ink))
     ) +
     ggplot2::geom_point(
       ggplot2::aes(fill = .data$action),
       shape = 21, size = 3,
       color = style$paper, stroke = 1
+    ) +
+    # The action of each look in words, so it doesn't rest on colour.
+    ggplot2::geom_text(
+      ggplot2::aes(y = .data$upper, label = .data$label),
+      vjust = -0.7, size = 3, color = style$muted
     ) +
     ggplot2::scale_color_manual(values = colors, guide = "none") +
     ggplot2::scale_fill_manual(values = colors, guide = "none") +
@@ -179,8 +218,9 @@ draw_timeline <- function(status, style) {
     ggplot2::labs(
       title = paste0("Look ", last$look, ": ", action_label(last$action)),
       subtitle = wrap_text(paste0(
-        "Difference (", status$names$outcome, ") at each look, median and ",
-        interval_label(), ". Shaded: the ROPE, ",
+        "Difference (", status$names$outcome, ") at each look: median ",
+        "(circle) and nested 50%, 80% and 95% intervals, thicker for the ",
+        "inner ones, coloured by the action taken. Shaded: the ROPE, ",
         format_limit(rope[1]), " to ",
         format_limit(rope[2]), "."
       )),
@@ -191,5 +231,17 @@ draw_timeline <- function(status, style) {
         "gave: ", action_label(last$action), "."
       )
     ) +
-    theme_best(style)
+    theme_best(style) +
+    ggplot2::theme(
+      legend.position = "bottom",
+      legend.justification = "left",
+      legend.title = ggplot2::element_text(
+        color = style$muted, size = ggplot2::rel(0.85)
+      ),
+      legend.text = ggplot2::element_text(
+        color = style$muted, size = ggplot2::rel(0.85)
+      ),
+      legend.key.width = ggplot2::unit(22, "pt"),
+      legend.margin = ggplot2::margin(0, 0, 0, 0)
+    )
 }

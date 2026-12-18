@@ -119,9 +119,13 @@ best_monitor <- function(plan, data, previous = NULL, at = Sys.time(),
     inside = 1 - above - below
   )
   limits <- posterior_interval(difference)
+  inner50 <- posterior_interval(difference, 0.5)
+  inner80 <- posterior_interval(difference, 0.8)
   status$estimate <- c(
     median = stats::median(difference),
-    lower = limits[1], upper = limits[2]
+    lower = limits[1], upper = limits[2],
+    lower50 = inner50[1], upper50 = inner50[2],
+    lower80 = inner80[1], upper80 = inner80[2]
   )
   action <- if (is.null(look$bayes_factor)) {
     look_action(
@@ -399,6 +403,10 @@ finish_status <- function(status, action, previous, plan) {
     median = status$estimate[["median"]] %||% NA_real_,
     lower = status$estimate[["lower"]] %||% NA_real_,
     upper = status$estimate[["upper"]] %||% NA_real_,
+    lower50 = status$estimate[["lower50"]] %||% NA_real_,
+    upper50 = status$estimate[["upper50"]] %||% NA_real_,
+    lower80 = status$estimate[["lower80"]] %||% NA_real_,
+    upper80 = status$estimate[["upper80"]] %||% NA_real_,
     action = action, at = status$at
   )
   status$history <- dplyr::bind_rows(history, row)
