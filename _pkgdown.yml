@@ -23,6 +23,7 @@ reference:
       - best_ratio
       - best_rank
       - best_frequentist
+      - best_summarise
   - title: Before the test
     desc: Check the metric, choose the ROPE and plan the test.
     contents:

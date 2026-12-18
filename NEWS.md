@@ -338,6 +338,8 @@
 
 ## Output
 
+* `best_summarise()` flattens a fit and its decision into one row per
+  contrast, or JSON, for dashboards and scheduled jobs.
 * Fits report the 95% highest density interval (HDI) of Kruschke (2013) by
   default, and every print, chart title and legend names it ("95% HDI").
   `options(best2.interval = "eti")` switches to equal-tailed intervals,

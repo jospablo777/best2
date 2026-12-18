@@ -54,12 +54,13 @@ Suggests:
     future,
     future.apply,
     ggdist,
+    jsonlite,
     knitr,
     loo,
     priorsense,
     rmarkdown,
     testthat (>= 3.0.0),
-    vdiffr,
+    vdiffr
 Config/testthat/edition: 3
 Config/roxygen2/version: 8.1.2
 VignetteBuilder: knitr
