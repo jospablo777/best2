@@ -10,7 +10,11 @@ best_assumptions(x, ...)
 \item{x}{A fit, plan, status, shrinkage result, decision, power result or
 set of priors.}
 
-\item{...}{Not used.}
+\item{...}{For a \code{\link[=best_shrink]{best_shrink()}} result, optional vectors with one value
+per experiment, in the order given to \code{\link[=best_shrink]{best_shrink()}}, that turn
+questions into checks: \code{shipped} (logical: whether it launched),
+\code{time} (when it ended), \code{program} (team or product area) and \code{metric}
+(the metric's name). Not used otherwise.}
 }
 \value{
 A tibble of class \code{best2_assumptions} with \code{assumption},
@@ -68,6 +72,10 @@ best_assumptions(plan)
 \references{
 Koenker, R., & Gu, J. (2026). \emph{Empirical Bayes: Some tools, rules and
 duals}. Cambridge University Press.
+
+Schultzberg, M., & Frånberg, M. (2026). Bayesian inference
+procedures for A/B testing: An overview. \emph{arXiv}.
+\doi{10.48550/arXiv.2608.12949}
 
 Spotify Engineering (2026). Why Spotify is not using Bayesian A/B
 testing. \url{https://engineering.atspotify.com/2026/9/why-spotify-is-not-using-bayesian-a-b-testing/}

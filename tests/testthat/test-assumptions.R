@@ -167,3 +167,87 @@ test_that("covariate fits ask to confirm covariates measured before", {
   a <- best_assumptions(local_kind_fit("covariates"))
   expect_true(any(grepl("before assignment", a$assumption)))
 })
+
+corpus <- function(n = 120, seed = 1, shift = 0) {
+  withr::with_seed(seed, {
+    se <- stats::runif(n, 0.05, 0.2)
+    data.frame(
+      estimate = stats::rnorm(n, 0.02 + shift, 0.1) + stats::rnorm(n, 0, se),
+      std.error = se
+    )
+  })
+}
+
+shrink_of <- function(data) {
+  best_shrink(data, estimate, std.error, effects = "nonparametric")
+}
+
+test_that("the ML normal fit recovers the spread of true effects", {
+  data <- corpus(4000)
+  fit <- normal_ml(data$estimate, data$std.error)
+  expect_equal(fit$m, 0.02, tolerance = 0.2)
+  expect_equal(sqrt(fit$v), 0.1, tolerance = 0.1)
+})
+
+test_that("a clean corpus passes the data checks", {
+  data <- corpus()
+  checks <- best_assumptions(shrink_of(data),
+    shipped = rep(c(TRUE, FALSE), 60),
+    time = seq_len(120),
+    program = rep(c("a", "b"), each = 60),
+    metric = rep("revenue", 120)
+  )
+  rows <- c(
+    "The corpus was not filtered on significance.",
+    "The corpus holds experiments that did not ship.",
+    "One distribution of effects fits every program.",
+    "Effects have not drifted over time.",
+    "Every estimate is on one metric."
+  )
+  expect_true(all(checks$status[checks$assumption %in% rows] == "ok"))
+})
+
+test_that("each failure of the corpus is caught", {
+  data <- corpus(400)
+  significant <- data[abs(data$estimate / data$std.error) > 1.96, ]
+  checks <- best_assumptions(shrink_of(significant))
+  expect_equal(
+    checks$status[checks$assumption ==
+      "The corpus was not filtered on significance."],
+    "warning"
+  )
+  base <- corpus(60)
+  other <- corpus(60, seed = 2, shift = 0.5)
+  both <- rbind(base, other)
+  fitted <- shrink_of(both)
+  checks <- best_assumptions(fitted,
+    shipped = rep(TRUE, 120),
+    time = seq_len(120),
+    program = rep(c("a", "b"), each = 60),
+    metric = rep(c("revenue", "clicks"), 60)
+  )
+  status_of <- function(text) checks$status[checks$assumption == text]
+  expect_equal(
+    status_of("The corpus holds experiments that did not ship."),
+    "warning"
+  )
+  expect_equal(
+    status_of("One distribution of effects fits every program."),
+    "warning"
+  )
+  expect_equal(status_of("Effects have not drifted over time."), "warning")
+  expect_equal(status_of("Every estimate is on one metric."), "warning")
+  expect_error(
+    best_assumptions(fitted, shipped = TRUE),
+    class = "best2_error_bad_argument"
+  )
+})
+
+test_that("small corpora are flagged", {
+  checks <- best_assumptions(shrink_of(corpus(30)))
+  expect_equal(
+    checks$status[checks$assumption ==
+      "The corpus is large enough for a calibrated prior."],
+    "warning"
+  )
+})

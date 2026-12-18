@@ -39,12 +39,20 @@
 #'
 #' @param x A fit, plan, status, shrinkage result, decision, power result or
 #'   set of priors.
-#' @param ... Not used.
+#' @param ... For a [best_shrink()] result, optional vectors with one value
+#'   per experiment, in the order given to [best_shrink()], that turn
+#'   questions into checks: `shipped` (logical: whether it launched),
+#'   `time` (when it ended), `program` (team or product area) and `metric`
+#'   (the metric's name). Not used otherwise.
 #' @returns A tibble of class `best2_assumptions` with `assumption`,
 #'   `status`, `detail`, `fix`, `see` and `source`.
 #' @references
 #' Koenker, R., & Gu, J. (2026). *Empirical Bayes: Some tools, rules and
 #' duals*. Cambridge University Press.
+#'
+#' Schultzberg, M., & `r "Fr\u00e5nberg"`, M. (2026). Bayesian inference
+#' procedures for A/B testing: An overview. *arXiv*.
+#' \doi{10.48550/arXiv.2608.12949}
 #'
 #' Spotify Engineering (2026). Why Spotify is not using Bayesian A/B
 #' testing. <https://engineering.atspotify.com/2026/9/why-spotify-is-not-using-bayesian-a-b-testing/>
@@ -708,9 +716,22 @@ best_assumptions.best2_status <- function(x, ...) {
 # Shrinkage --------------------------------------------------------------------
 
 #' @export
-best_assumptions.best2_shrink <- function(x, ...) {
+best_assumptions.best2_shrink <- function(x, ...,
+                                          shipped = NULL,
+                                          time = NULL,
+                                          program = NULL,
+                                          metric = NULL) {
   rlang::check_dots_empty()
   j <- nrow(x$experiments)
+  for (arg in c("shipped", "time", "program", "metric")) {
+    value <- get(arg)
+    if (!is.null(value) && length(value) != j) {
+      best2_abort(
+        "{.arg {arg}} must have one value per experiment ({j}).",
+        class = "best2_error_bad_argument"
+      )
+    }
+  }
   new_assumptions(list(
     assumption_row(
       "The experiments are independent.",
@@ -780,12 +801,220 @@ best_assumptions.best2_shrink <- function(x, ...) {
       "Spotify Engineering (2026)",
       fix = "Use a recent window of experiments, and refit as new ones finish."
     ),
+    shrink_corpus_row(j),
+    shrink_selection_row(x),
+    if (!is.null(shipped)) shrink_shipped_row(shipped),
+    if (!is.null(program)) shrink_program_row(x, program),
+    if (!is.null(time)) shrink_drift_row(x, time),
+    if (!is.null(metric)) shrink_metric_row(metric),
     shrink_independence_row(x),
     shrink_variation_row(x),
     shrink_shape_row(x),
     shrink_size_row(x, j),
     shrink_convergence_row(x)
   ))
+}
+
+# Normal distribution of effects fitted by maximum likelihood: x_i is
+# N(m, v + se_i^2). For a given v the best m is the precision-weighted
+# mean, so the likelihood is profiled over v alone.
+normal_ml <- function(x, se) {
+  profile <- function(v) {
+    w <- 1 / (v + se^2)
+    m <- sum(w * x) / sum(w)
+    list(
+      m = m, v = v, se_m = sqrt(1 / sum(w)),
+      loglik = sum(stats::dnorm(x, m, sqrt(v + se^2), log = TRUE))
+    )
+  }
+  upper <- max(stats::var(x), max(se^2)) * 10 + 1e-12
+  best <- stats::optimize(
+    function(v) -profile(v)$loglik, c(0, upper),
+    tol = 1e-10 * upper
+  )$minimum
+  profile(best)
+}
+
+# Spotify's simulations found empirical Bayes priors poorly calibrated on
+# small corpora; calibrated priors can need more than 200 representative
+# experiments (Spotify Engineering, 2026).
+shrink_corpus_row <- function(j) {
+  status <- if (j < 50) "warning" else "ok"
+  assumption_row(
+    "The corpus is large enough for a calibrated prior.",
+    status,
+    paste0(
+      j, " experiments.",
+      if (j < 50) {
+        paste(
+          " With fewer than 50 the distribution of effects is mostly",
+          "guessed; read the shrunk estimates as rough."
+        )
+      } else if (j < 200) {
+        " Calibration can need more than 200 representative experiments."
+      } else {
+        ""
+      }
+    ),
+    "Spotify Engineering (2026)",
+    fix = "Add every finished experiment on the metric as it ends."
+  )
+}
+
+# A corpus of significant results only has too many large |z|. Under the
+# fitted normal distribution of effects, x_i is N(m, v + se_i^2), so the
+# expected share of |x_i / se_i| > 1.96 is known; an observed share more
+# than 3 binomial standard errors above it points to selection.
+shrink_selection_row <- function(x) {
+  e <- x$experiments
+  fit <- normal_ml(e$estimate, e$std.error)
+  total <- sqrt(fit$v + e$std.error^2)
+  cut <- 1.96 * e$std.error
+  expected <- mean(
+    stats::pnorm((-cut - fit$m) / total) +
+      stats::pnorm((cut - fit$m) / total, lower.tail = FALSE)
+  )
+  observed <- mean(abs(e$estimate / e$std.error) > 1.96)
+  se <- sqrt(expected * (1 - expected) / nrow(e))
+  selected <- observed > expected + 3 * se
+  assumption_row(
+    "The corpus was not filtered on significance.",
+    if (selected) "warning" else "ok",
+    paste0(
+      format_percent(observed), " of the estimates are significant at 5%; ",
+      "the fitted distribution expects ", format_percent(expected), ".",
+      if (selected) {
+        paste(
+          " An archive of significant results expects effects that are too",
+          "large, and the shrinkage then pulls too little."
+        )
+      } else {
+        ""
+      }
+    ),
+    "Schultzberg & Fr\u00e5nberg (2026)",
+    fix = "Include every finished experiment, significant or not."
+  )
+}
+
+shrink_shipped_row <- function(shipped) {
+  shipped <- as.logical(shipped)
+  share <- mean(shipped, na.rm = TRUE)
+  assumption_row(
+    "The corpus holds experiments that did not ship.",
+    if (share > 0.9) "warning" else "ok",
+    paste0(
+      format_percent(share), " of the experiments shipped.",
+      if (share > 0.9) {
+        paste(
+          " Winners only: their estimates are too large, and a prior fitted",
+          "on them expects effects that are too large."
+        )
+      } else {
+        ""
+      }
+    ),
+    "Schultzberg & Fr\u00e5nberg (2026)",
+    fix = "Take every finished experiment, launched or not."
+  )
+}
+
+# Separate normal distributions per program against one pooled
+# distribution: a likelihood ratio test with 2 (G - 1) degrees of freedom.
+shrink_program_row <- function(x, program) {
+  e <- x$experiments
+  groups <- split(seq_len(nrow(e)), as.character(program))
+  sizes <- lengths(groups)
+  if (length(groups) < 2 || any(sizes < 3)) {
+    return(assumption_row(
+      "One distribution of effects fits every program.",
+      "confirm",
+      "Each program needs 3 or more experiments to compare.",
+      "Schultzberg & Fr\u00e5nberg (2026)"
+    ))
+  }
+  pooled <- normal_ml(e$estimate, e$std.error)$loglik
+  separate <- sum(vapply(groups, function(rows) {
+    normal_ml(e$estimate[rows], e$std.error[rows])$loglik
+  }, numeric(1)))
+  statistic <- 2 * (separate - pooled)
+  p <- stats::pchisq(statistic, 2 * (length(groups) - 1), lower.tail = FALSE)
+  differ <- p < 0.01
+  assumption_row(
+    "One distribution of effects fits every program.",
+    if (differ) "warning" else "ok",
+    paste0(
+      "Likelihood ratio of a distribution per program (", length(groups),
+      ") against one: p = ", signif(p, 2), ".",
+      if (differ) {
+        paste(
+          " The programs differ; one prior pulls each toward the wrong",
+          "value."
+        )
+      } else {
+        ""
+      }
+    ),
+    "Schultzberg & Fr\u00e5nberg (2026)",
+    fix = "Shrink each program separately."
+  )
+}
+
+# Earlier and later halves by time: the means of their fitted
+# distributions, compared in standard errors.
+shrink_drift_row <- function(x, time) {
+  e <- x$experiments
+  order <- order(time)
+  half <- floor(nrow(e) / 2)
+  if (half < 5) {
+    return(assumption_row(
+      "Effects have not drifted over time.",
+      "confirm",
+      "Each half needs 5 or more experiments to compare.",
+      "Spotify Engineering (2026)"
+    ))
+  }
+  early <- order[seq_len(half)]
+  late <- order[-seq_len(half)]
+  a <- normal_ml(e$estimate[early], e$std.error[early])
+  b <- normal_ml(e$estimate[late], e$std.error[late])
+  z <- (b$m - a$m) / sqrt(a$se_m^2 + b$se_m^2)
+  p <- 2 * stats::pnorm(-abs(z))
+  drifted <- p < 0.01
+  assumption_row(
+    "Effects have not drifted over time.",
+    if (drifted) "warning" else "ok",
+    paste0(
+      "Mean effect of the earlier half ", signif(a$m, 3), ", of the later ",
+      "half ", signif(b$m, 3), " (p = ", signif(p, 2), ").",
+      if (drifted) {
+        " A prior from the whole period misjudges the next experiments."
+      } else {
+        ""
+      }
+    ),
+    "Spotify Engineering (2026)",
+    fix = "Use a recent window of experiments, and refit as new ones finish."
+  )
+}
+
+shrink_metric_row <- function(metric) {
+  kinds <- unique(as.character(metric))
+  assumption_row(
+    "Every estimate is on one metric.",
+    if (length(kinds) > 1) "warning" else "ok",
+    if (length(kinds) > 1) {
+      paste0(
+        length(kinds), " metrics are mixed: ",
+        paste(utils::head(kinds, 5), collapse = ", "),
+        ". Effects on different metrics have different distributions."
+      )
+    } else {
+      paste0("All on ", kinds, ".")
+    },
+    "Schultzberg & Fr\u00e5nberg (2026)",
+    fix = "Shrink each metric separately."
+  )
 }
 
 # Effects that grow with the standard error break the shrinkage rule: small

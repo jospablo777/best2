@@ -84,6 +84,13 @@
 
 ## Checks and reporting
 
+* `best_assumptions()` of a `best_shrink()` result tests the corpus from
+  the data: its size, whether it was filtered on significance (the share of
+  significant estimates against what the fitted distribution expects),
+  and, given `shipped`, `program`, `time` or `metric`, whether it holds
+  winners only, pools programs that differ, has drifted, or mixes metrics.
+  Each of these can keep an empirical Bayes prior from being calibrated
+  (Schultzberg & Frånberg, 2026).
 * `best_metric()` tries the usual fixes of a heavy-tailed metric on
   historical data (caps at the 99.9th, 99th and 95th percentiles of all
   rows, and a log scale), checks each with simulated A/A tests, reports the
