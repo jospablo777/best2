@@ -115,6 +115,16 @@ discrete_quantile <- function(posterior, grid, p) {
   })
 }
 
+#' Gateaux derivative of the NPMLE log-likelihood at each grid point:
+#' mean_i(phi_i(t) / f(x_i)) - 1. At the maximum it is at most 0 everywhere
+#' and 0 at the points of mass (Koenker & Gu, 2026, p. 230).
+#' @noRd
+npmle_derivative <- function(fit, x, se) {
+  lik <- npmle_likelihood(x, se, fit$grid)
+  f <- drop(lik %*% fit$mass)
+  drop(crossprod(lik, 1 / f)) / length(x) - 1
+}
+
 #' Atoms of the NPMLE that hold mass, for printing and charts.
 #' @noRd
 npmle_atoms <- function(fit, min_mass = 1e-4) {

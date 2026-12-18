@@ -160,3 +160,17 @@ test_that("the nonparametric curve pulls estimates toward its points", {
   expect_true(all(curve >= 0 & curve <= 3))
   expect_lt(curve[2], 0.5)
 })
+
+test_that("the certificate chart shows the derivative at or below zero", {
+  past <- nonparametric_past()
+  shrunk <- best_shrink(past$data, lift, se, effects = "nonparametric")
+  expect_lte(max(shrunk$npmle$derivative), 1e-6)
+  plot <- autoplot(shrunk, type = "certificate")
+  expect_s3_class(plot, "ggplot")
+  expect_match(plot$labels$title, "reached its maximum")
+  normal <- shrunk
+  normal$effects <- "normal"
+  expect_error(autoplot(normal, type = "certificate"),
+    class = "best2_error_bad_argument"
+  )
+})

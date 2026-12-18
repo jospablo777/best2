@@ -191,6 +191,7 @@ best_shrink <- function(data,
       hyper = fitted$hyper,
       population = fitted$population,
       certificate = fitted$certificate,
+      npmle = fitted$npmle,
       cost = cost,
       fdr = fdr,
       false_launch_rate = false_launch_rate(experiments),
@@ -304,6 +305,10 @@ shrink_nonparametric <- function(x, se, cost) {
     hyper = NULL,
     population = population,
     certificate = fit$certificate,
+    npmle = list(
+      grid = fit$grid, mass = fit$mass,
+      derivative = npmle_derivative(fit, x, se)
+    ),
     converged = fit$converged
   )
 }

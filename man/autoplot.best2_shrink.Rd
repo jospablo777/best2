@@ -6,7 +6,7 @@
 \usage{
 \method{autoplot}{best2_shrink}(
   object,
-  type = c("forest", "shrinkage", "curve", "population"),
+  type = c("forest", "shrinkage", "curve", "population", "certificate"),
   style = getOption("best2.style", "modern"),
   ...
 )
@@ -14,7 +14,8 @@
 \arguments{
 \item{object}{A result of \code{\link[=best_shrink]{best_shrink()}}.}
 
-\item{type}{\code{"forest"}, \code{"shrinkage"}, \code{"curve"} or \code{"population"}.}
+\item{type}{\code{"forest"}, \code{"shrinkage"}, \code{"curve"}, \code{"population"} or
+\code{"certificate"}.}
 
 \item{style}{A preset name or an object from \code{\link[=best_style]{best_style()}}.}
 
@@ -44,6 +45,11 @@ estimates through; the nonparametric fit gives steps toward its points
 distribution of true effects on top. The raw estimates are more spread
 out than the true effects, because each one adds its own noise
 (Koenker & Gu, 2026, Figs. 4.1 and 9.2).
+
+\code{"certificate"}, for \code{effects = "nonparametric"}, checks that the fit
+reached its maximum: the Gateaux derivative of the log-likelihood must stay
+at or below 0 everywhere and touch 0 at the fitted points (Koenker & Gu,
+2026, sec. 12.2, Fig. 12.1).
 }
 \references{
 Koenker, R., & Gu, J. (2026). \emph{Empirical Bayes: Some tools, rules and

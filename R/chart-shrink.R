@@ -22,8 +22,14 @@
 #' out than the true effects, because each one adds its own noise
 #' (Koenker & Gu, 2026, Figs. 4.1 and 9.2).
 #'
+#' `"certificate"`, for `effects = "nonparametric"`, checks that the fit
+#' reached its maximum: the Gateaux derivative of the log-likelihood must stay
+#' at or below 0 everywhere and touch 0 at the fitted points (Koenker & Gu,
+#' 2026, sec. 12.2, Fig. 12.1).
+#'
 #' @param object A result of [best_shrink()].
-#' @param type `"forest"`, `"shrinkage"`, `"curve"` or `"population"`.
+#' @param type `"forest"`, `"shrinkage"`, `"curve"`, `"population"` or
+#'   `"certificate"`.
 #' @param style A preset name or an object from [best_style()].
 #' @param ... Not used.
 #' @returns A `ggplot` object.
@@ -35,7 +41,7 @@
 autoplot.best2_shrink <- function(object,
                                   type = c(
                                     "forest", "shrinkage", "curve",
-                                    "population"
+                                    "population", "certificate"
                                   ),
                                   style = getOption("best2.style", "modern"),
                                   ...) {
@@ -46,7 +52,8 @@ autoplot.best2_shrink <- function(object,
     forest = draw_forest(object, style),
     shrinkage = draw_shrinkage(object, style),
     curve = draw_shrink_curve(object, style),
-    population = draw_population(object, style)
+    population = draw_population(object, style),
+    certificate = draw_certificate(object, style)
   )
 }
 
@@ -258,6 +265,7 @@ draw_population <- function(shrink, style) {
         inherit.aes = FALSE, color = style$treatment, linewidth = 1
       )
     fitted <- paste0(nrow(p), " points of mass (heights proportional to mass)")
+    mark <- "Blue spikes"
   } else {
     d <- shrink$distribution
     nu <- if (identical(shrink$effects, "normal")) Inf else d$median[3]
@@ -275,13 +283,14 @@ draw_population <- function(shrink, style) {
         inherit.aes = FALSE, color = style$treatment, linewidth = 1
       )
     fitted <- paste0("the fitted ", shrink$effects, " density")
+    mark <- "Blue line"
   }
   plot +
     ggplot2::labs(
       title = "Raw estimates are more spread out than the true effects",
       subtitle = wrap_text(paste0(
-        "Histogram: raw estimates of ", nrow(e), " experiments. Line: ",
-        "the distribution of true effects behind them, ", fitted, ". Each ",
+        "Grey bars: raw estimates of ", nrow(e), " experiments. ", mark,
+        ": the distribution of true effects behind them, ", fitted, ". Each ",
         "raw estimate adds its own noise to a true effect."
       )),
       caption = "After Koenker & Gu (2026), Figs. 4.1 and 9.2.",
@@ -290,6 +299,55 @@ draw_population <- function(shrink, style) {
       alt = paste0(
         "Histogram of ", nrow(e), " raw estimates with the fitted ",
         "distribution of true effects."
+      )
+    ) +
+    theme_best(style)
+}
+
+draw_certificate <- function(shrink, style) {
+  if (!identical(shrink$effects, "nonparametric")) {
+    best2_abort(
+      c(
+        "The certificate chart is for {.code effects = \"nonparametric\"}.",
+        "i" = "A {shrink$effects} fit is checked with
+               {.fn best_assumptions} (convergence of the sampler)."
+      ),
+      class = "best2_error_bad_argument"
+    )
+  }
+  curve <- tibble::tibble(
+    effect = shrink$npmle$grid,
+    derivative = shrink$npmle$derivative
+  )
+  points <- shrink$population
+  reached <- isTRUE(shrink$converged)
+  ggplot2::ggplot(curve, ggplot2::aes(.data$effect, .data$derivative)) +
+    ggplot2::geom_hline(yintercept = 0, color = style$muted, linetype = "22") +
+    ggplot2::geom_line(color = style$ink, linewidth = 0.8) +
+    ggplot2::geom_point(
+      data = points,
+      ggplot2::aes(x = .data$effect, y = 0),
+      shape = 21, size = 2.6, fill = style$treatment, color = style$paper,
+      inherit.aes = FALSE
+    ) +
+    ggplot2::labs(
+      title = if (reached) {
+        "The nonparametric fit reached its maximum"
+      } else {
+        "The nonparametric fit stopped short of its maximum"
+      },
+      subtitle = wrap_text(paste0(
+        "Line: the Gateaux derivative of the log-likelihood at each possible ",
+        "effect. At the maximum it stays at or below 0 (dashed line) and ",
+        "touches 0 at the fitted points of mass (dots). Largest value: ",
+        signif(shrink$certificate, 2), "."
+      )),
+      caption = "After Koenker & Gu (2026), Fig. 12.1.",
+      x = "Effect",
+      y = "Gateaux derivative",
+      alt = paste0(
+        "Gateaux derivative of the nonparametric fit, largest value ",
+        signif(shrink$certificate, 2), "."
       )
     ) +
     theme_best(style)
