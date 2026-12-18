@@ -15,6 +15,7 @@ dependencies = [
     "pkgdown",
     "future.apply",
     "roxygen2",
+    "spelling",
     "styler",
     "usethis",
 ]

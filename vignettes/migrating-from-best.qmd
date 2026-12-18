@@ -1,21 +1,17 @@
 ---
 title: "Migrating from BEST"
-output: rmarkdown::html_vignette
 vignette: >
   %\VignetteIndexEntry{Migrating from BEST}
-  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEngine{quarto::html}
   %\VignetteEncoding{UTF-8}
+knitr:
+  opts_chunk:
+    collapse: true
+    comment: "#>"
+    fig.width: 7
+    fig.height: 4
+    dpi: 96
 ---
-
-```{r, include = FALSE}
-knitr::opts_chunk$set(
-  collapse = TRUE,
-  comment = "#>",
-  fig.width = 7,
-  fig.height = 4,
-  dpi = 96
-)
-```
 
 `best2` fits the model of Kruschke (2013) that the `BEST` package made popular, and with `best_priors("classic")` it reproduces `BEST`'s posterior. This vignette maps `BEST` code to `best2` code and explains the places where the two differ on purpose.
 
@@ -74,7 +70,8 @@ In `best2` the ROPE belongs to the fit, not to the plot, because it is part of t
 
 ## Charts in the style of the paper
 
-```{r, fig.height = 6}
+```{r}
+#| fig-height: 6
 autoplot(fit, type = "overview", style = "kruschke")
 ```
 

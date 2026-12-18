@@ -1,21 +1,17 @@
 ---
 title: "Planning and monitoring A/B tests"
-output: rmarkdown::html_vignette
 vignette: >
   %\VignetteIndexEntry{Planning and monitoring A/B tests}
-  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEngine{quarto::html}
   %\VignetteEncoding{UTF-8}
+knitr:
+  opts_chunk:
+    collapse: true
+    comment: "#>"
+    fig.width: 7
+    fig.height: 4
+    dpi: 96
 ---
-
-```{r, include = FALSE}
-knitr::opts_chunk$set(
-  collapse = TRUE,
-  comment = "#>",
-  fig.width = 7,
-  fig.height = 4,
-  dpi = 96
-)
-```
 
 An A/B test is a decision made under a deadline. This vignette follows one test from the choice of the ROPE to the decision, with looks at the data while it runs, and ends with what many past tests say about a new one.
 
@@ -116,7 +112,8 @@ Some assumptions can be checked from the plan: the number of rows between looks,
 
 `best_power()` runs the whole plan on simulated data with the t model, look by look, and counts each decision. With a plan, it also reports the rows the test is expected to use. Each simulation refits the model at every look, so it takes time; with `future.apply` installed it runs in parallel under `future::plan()`.
 
-```{r, eval = FALSE}
+```{r}
+#| eval: false
 best_power(difference = -0.5, sd = sd(baseline), plan = plan, n_sims = 200)
 ```
 
@@ -207,7 +204,8 @@ shrunk <- best_shrink(past, lift, se, label = test, cost = 0.1)
 shrunk
 ```
 
-```{r, fig.height = 7}
+```{r}
+#| fig-height: 7
 autoplot(shrunk)
 ```
 
@@ -224,7 +222,8 @@ quality
 
 The power warning is the one from section 3: at 800 users per page, a saving of twice the ROPE ships only about half the time. The score goes into the registry with the result, so I can follow the quality of the whole program:
 
-```{r, eval = FALSE}
+```{r}
+#| eval: false
 best_registry_add("tests.csv", fit_600,
   experiment = "new checkout", metric = "minutes",
   decision = decision_600, quality = quality

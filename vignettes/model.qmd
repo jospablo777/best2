@@ -1,21 +1,17 @@
 ---
 title: "The model and its validation"
-output: rmarkdown::html_vignette
 vignette: >
   %\VignetteIndexEntry{The model and its validation}
-  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEngine{quarto::html}
   %\VignetteEncoding{UTF-8}
+knitr:
+  opts_chunk:
+    collapse: true
+    comment: "#>"
+    fig.width: 7
+    fig.height: 4
+    dpi: 96
 ---
-
-```{r, include = FALSE}
-knitr::opts_chunk$set(
-  collapse = TRUE,
-  comment = "#>",
-  fig.width = 7,
-  fig.height = 4,
-  dpi = 96
-)
-```
 
 This vignette writes out the model that `best_fit()` samples, the approximations it uses for large data, and the studies that check them. `best_report()` points here for the formal specification. The Stan program is `system.file("stan", "student.stan", package = "best2")`.
 

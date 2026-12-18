@@ -1,21 +1,17 @@
 ---
 title: "Reading the result of a test"
-output: rmarkdown::html_vignette
 vignette: >
   %\VignetteIndexEntry{Reading the result of a test}
-  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEngine{quarto::html}
   %\VignetteEncoding{UTF-8}
+knitr:
+  opts_chunk:
+    collapse: true
+    comment: "#>"
+    fig.width: 7
+    fig.height: 4
+    dpi: 96
 ---
-
-```{r, include = FALSE}
-knitr::opts_chunk$set(
-  collapse = TRUE,
-  comment = "#>",
-  fig.width = 7,
-  fig.height = 4,
-  dpi = 96
-)
-```
 
 The test is over and the fit is in. This vignette is about what I read next, and about the things a single number can't tell me: whether "undecided" means the same as "no difference", why a surprising win deserves suspicion, and what an A/B test quietly assumes about the people in it.
 

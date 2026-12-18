@@ -1,21 +1,17 @@
 ---
 title: "Choosing priors"
-output: rmarkdown::html_vignette
 vignette: >
   %\VignetteIndexEntry{Choosing priors}
-  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEngine{quarto::html}
   %\VignetteEncoding{UTF-8}
+knitr:
+  opts_chunk:
+    collapse: true
+    comment: "#>"
+    fig.width: 7
+    fig.height: 4
+    dpi: 96
 ---
-
-```{r, include = FALSE}
-knitr::opts_chunk$set(
-  collapse = TRUE,
-  comment = "#>",
-  fig.width = 7,
-  fig.height = 4,
-  dpi = 96
-)
-```
 
 A Bayesian analysis combines the data with a prior: a statement of which results were plausible before the data arrived. If you have not used priors before, this vignette tells you what best2 assumes, when to keep it, when to change it, and how to check that the choice didn't decide the result.
 
@@ -65,7 +61,8 @@ The column `worth` holds each option's rows per arm, and the line after the opti
 
 Take an option from the guide by its position, and pass it to `best_fit()` or `best_plan()`:
 
-```{r, eval = FALSE}
+```{r}
+#| eval: false
 fit <- best_fit(checkout, minutes, arm, priors = guide$priors[[2]])
 ```
 
@@ -115,7 +112,8 @@ best_sensitivity(fit)
 
 `best_sensitivity()` weakens and strengthens the prior and measures how much the result moves (Kallioinen et al., 2024). "The data dominate the prior" is what you want to read. With `method = "refit"` it refits under the other priors of the guide, so you can report how the estimate would change:
 
-```{r, eval = FALSE}
+```{r}
+#| eval: false
 best_sensitivity(fit, method = "refit", data = checkout)
 ```
 
