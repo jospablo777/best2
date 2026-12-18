@@ -66,8 +66,8 @@ test_that("every kind of fit gets a report that describes its model", {
     fit <- local_kind_fit(kind)
     report <- suppressMessages(best_report(fit))
     expect_s3_class(report, "best2_report")
-    expect_true(all(c("data", "model", "priors", "results") %in%
-      names(report)), label = kind)
+    sections <- c("data", "model", "priors", "results")
+    expect_true(all(sections %in% names(report)), label = kind)
     if (nzchar(expected[[kind]])) {
       expect_match(report[["model"]], expected[[kind]], label = kind)
     }
