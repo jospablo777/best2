@@ -207,6 +207,7 @@ Other fitting:
 \code{\link{best2_fit-methods}},
 \code{\link{best2_fit-predictions}},
 \code{\link[=best_sampler]{best_sampler()}},
-\code{\link[=best_sql]{best_sql()}}
+\code{\link[=best_sql]{best_sql()}},
+\code{\link[=best_surrogate_index]{best_surrogate_index()}}
 }
 \concept{fitting}

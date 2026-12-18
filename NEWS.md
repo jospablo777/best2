@@ -2,6 +2,10 @@
 
 ## Fitting
 
+* `best_surrogate_index()` predicts a long-term outcome from short-term
+  ones learned on historical data, so a test can estimate an effect on, for
+  example, a year of revenue from its first weeks (Athey et al., 2019); the
+  help states the two assumptions this rests on.
 * `best_sql()` writes the query that aggregates a table in the database to
   counts per arm and value (or successes and trials for conversions), so
   only counts reach R; `best_fit(weights = )` fits them.

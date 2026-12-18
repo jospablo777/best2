@@ -9,6 +9,7 @@ reference:
     contents:
       - best_fit
       - best_sql
+      - best_surrogate_index
       - best_sampler
       - best2_fit-methods
       - best2_fit-predictions
