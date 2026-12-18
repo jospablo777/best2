@@ -212,6 +212,26 @@ autoplot(shrunk)
 
 Noisy estimates near the typical effect move most. The launch rule keeps the tests whose shrunken estimate exceeds the cost of a launch. Shrinkage improves the estimates as a group; it does not control the error rate of any one test.
 
+Shrinkage is only as good as the record behind it. I keep every finished test, the ones that shipped and the ones that didn't, in a registry file; `best_registry_add()` stores each result with the prior of its fit divided out, and `best_registry_read()` gives them back for `best_shrink()`:
+
+```{r, eval = FALSE}
+best_registry_add("tests.csv", fit, experiment = "new checkout", metric = "minutes")
+past <- best_registry_read("tests.csv", metric_filter = "minutes")
+```
+
+`best_assumptions(shrunk)` checks the record itself: whether it is large enough, whether it was filtered to significant results, and, given which tests shipped, which program ran them and when, whether it holds winners only, pools programs that differ, or has drifted.
+
+With the distribution of effects in hand, two more questions get answers. How strict should the launch bar be? `best_threshold_sweep()` shows how the number of launches, their expected total gain and the share of them expected to be false change with the bar:
+
+```{r}
+sweep <- best_threshold_sweep(shrunk)
+sweep
+```
+
+Here the most lenient bar gives the largest expected gain, at the price of about a quarter of the launches doing nothing. Look at the raw gain next to it: the raw estimates of the same launches promise more than twice as much. That gap is the winner's curse, and it is why I plan with the shrunken numbers.
+
+And is a new result believable? `best_decide(fit, history = shrunk)` adds the share of the effects past tests predict that are at least as large as the new estimate. When that share is tiny, I check the implementation, the logging and the sample ratio before I celebrate.
+
 ## References
 
 André, Q. (2022). Outlier exclusion procedures must be blind to the researcher's hypothesis. *Journal of Experimental Psychology: General, 151*(1), 213-223. https://doi.org/10.1037/xge0001069
