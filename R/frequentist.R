@@ -25,7 +25,15 @@
 #' proportions with a Wald interval and the chi-squared test. For the
 #' lognormal and hurdle families, Welch's test of the means. With
 #' covariates, the regression of Lin (2013), with a slope for each arm and
-#' HC2 robust standard errors. With one group, the one-sample versions.
+#' HC2 robust standard errors, for the difference in means, and Yuen's test
+#' on the outcome adjusted as in CUPED (Deng et al., 2013), for the
+#' difference in centers that the t model estimates. With one group, the
+#' one-sample versions.
+#'
+#' Compare like with like: the t model estimates centers, as Yuen's test
+#' does, while Welch's test and Lin's regression estimate means. In skewed
+#' data the two kinds of estimate differ for a reason that has nothing to do
+#' with Bayesian or classical methods; see `vignette("skewed-outcomes")`.
 #'
 #' @param fit An object returned by [best_fit()].
 #' @param data The data the fit was made from. Not needed for conversions,
@@ -40,6 +48,11 @@
 #'   ROPE, `NA` without one). The posterior median and HDI of the fit are in
 #'   the attribute `bayesian`.
 #' @references
+#' Deng, A., Xu, Y., Kohavi, R., & Walker, T. (2013). Improving the
+#' sensitivity of online controlled experiments by utilizing pre-experiment
+#' data. In *Proceedings of the Sixth ACM International Conference on Web
+#' Search and Data Mining* (pp. 123-132). \doi{10.1145/2433396.2433413}
+#'
 #' Lakens, D. (2017). Equivalence tests: A practical primer for t tests,
 #' correlations, and meta-analyses. *Social Psychological and Personality
 #' Science, 8*(4), 355-362. \doi{10.1177/1948550617697177}
@@ -124,7 +137,7 @@ print.best2_frequentist <- function(x, ...) {
     cat(label, "\n", sep = "")
     b <- bayes[bayes$contrast == label, ]
     cat(sprintf(
-      "  %-26s %9s  [%s, %s]\n", paste("Bayesian,", interval_label(mass)),
+      "  %-30s %9s  [%s, %s]\n", paste("Bayesian,", interval_label(mass)),
       format_number(b$median, 3), format_number(b$lower, 3),
       format_number(b$upper, 3)
     ))
@@ -132,14 +145,14 @@ print.best2_frequentist <- function(x, ...) {
     for (i in seq_len(nrow(rows))) {
       r <- rows[i, ]
       cat(sprintf(
-        "  %-26s %9s  [%s, %s]  p = %s%s\n",
+        "  %-30s %9s  [%s, %s]  %s%s\n",
         paste0(r$method, ", ", format_percent(mass), " CI"),
         format_number(r$estimate, 3), format_number(r$lower, 3),
-        format_number(r$upper, 3), format_p(r$p_value),
+        format_number(r$upper, 3), format_p(r$p_value, "p"),
         if (is.na(r$p_equivalence)) {
           ""
         } else {
-          paste0(", TOST p = ", format_p(r$p_equivalence))
+          paste0(", ", format_p(r$p_equivalence, "TOST p"))
         }
       ))
     }
@@ -148,11 +161,15 @@ print.best2_frequentist <- function(x, ...) {
   invisible(x)
 }
 
-format_p <- function(p) {
+format_p <- function(p, label) {
   if (is.na(p)) {
-    return("NA")
+    return(paste(label, "= NA"))
   }
-  if (p < 0.001) "<0.001" else format(signif(p, 2))
+  if (p < 0.001) {
+    paste(label, "< 0.001")
+  } else {
+    paste(label, "=", format(signif(p, 2)))
+  }
 }
 
 #' Classical results for one contrast
@@ -191,8 +208,14 @@ frequentist_contrast <- function(fit, data, k, label, rope, trim, mass,
       y[keep], g[keep] == treatment,
       as.matrix(data[keep, covariates, drop = FALSE]), mass
     )
+    adjusted <- cuped_outcome(
+      y[keep], as.matrix(data[keep, covariates, drop = FALSE])
+    )
+    treated <- g[keep] == treatment
+    cuped <- yuen_two(adjusted[!treated], adjusted[treated], trim, mass)
     rows <- c(rows, list(
-      with_tost(lin, "Lin regression (HC2)", label, rope)
+      with_tost(lin, "Lin regression (HC2)", label, rope),
+      with_tost(cuped, "Yuen trimmed, CUPED", label, rope)
     ))
   }
   dplyr::bind_rows(rows)
@@ -306,4 +329,15 @@ lin_regression <- function(y, treated, covariates, mass) {
     unname(fit$coefficients[2]), sqrt(covariance[2, 2]),
     length(y) - ncol(design), mass
   )
+}
+
+#' Outcome adjusted for covariates as in CUPED: minus the pooled
+#' least-squares fit of the outcome on the centred covariates (Deng et al.,
+#' 2013). Randomization makes the pooled slopes valid; the variance of their
+#' estimate is left out, as in CUPED.
+#' @noRd
+cuped_outcome <- function(y, covariates) {
+  centred <- sweep(covariates, 2, colMeans(covariates))
+  slopes <- stats::lm.fit(cbind(1, centred), y)$coefficients[-1]
+  y - drop(centred %*% slopes)
 }

@@ -54,7 +54,15 @@ For conversions (\code{family = "binomial"}) it is the difference of two
 proportions with a Wald interval and the chi-squared test. For the
 lognormal and hurdle families, Welch's test of the means. With
 covariates, the regression of Lin (2013), with a slope for each arm and
-HC2 robust standard errors. With one group, the one-sample versions.
+HC2 robust standard errors, for the difference in means, and Yuen's test
+on the outcome adjusted as in CUPED (Deng et al., 2013), for the
+difference in centers that the t model estimates. With one group, the
+one-sample versions.
+
+Compare like with like: the t model estimates centers, as Yuen's test
+does, while Welch's test and Lin's regression estimate means. In skewed
+data the two kinds of estimate differ for a reason that has nothing to do
+with Bayesian or classical methods; see \code{vignette("skewed-outcomes")}.
 }
 \examples{
 \donttest{
@@ -63,6 +71,11 @@ best_frequentist(fit, smart_drug)
 }
 }
 \references{
+Deng, A., Xu, Y., Kohavi, R., & Walker, T. (2013). Improving the
+sensitivity of online controlled experiments by utilizing pre-experiment
+data. In \emph{Proceedings of the Sixth ACM International Conference on Web
+Search and Data Mining} (pp. 123-132). \doi{10.1145/2433396.2433413}
+
 Lakens, D. (2017). Equivalence tests: A practical primer for t tests,
 correlations, and meta-analyses. \emph{Social Psychological and Personality
 Science, 8}(4), 355-362. \doi{10.1177/1948550617697177}

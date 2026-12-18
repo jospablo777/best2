@@ -98,7 +98,10 @@ test_that("every kind of fit gets its frequentist counterpart", {
   methods <- list(
     binomial = "Two proportions", lognormal = "Welch t",
     one_group = c("Welch t", "Yuen trimmed"),
-    covariates = c("Welch t", "Yuen trimmed", "Lin regression (HC2)")
+    covariates = c(
+      "Welch t", "Yuen trimmed", "Lin regression (HC2)",
+      "Yuen trimmed, CUPED"
+    )
   )
   for (kind in names(methods)) {
     fit <- local_kind_fit(kind)
@@ -106,4 +109,24 @@ test_that("every kind of fit gets its frequentist counterpart", {
     f <- best_frequentist(fit, data)
     expect_equal(f$method, methods[[kind]], label = kind)
   }
+})
+
+test_that("the CUPED outcome keeps the mean and removes explained variance", {
+  # Deng et al. (2013): adjusting for a covariate with correlation rho
+  # leaves 1 - rho^2 of the variance.
+  withr::local_seed(4)
+  x <- stats::rnorm(5000)
+  y <- 2 + 0.8 * x + stats::rnorm(5000, 0, 0.6)
+  adjusted <- cuped_outcome(y, matrix(x))
+  expect_equal(mean(adjusted), mean(y))
+  rho <- stats::cor(x, y)
+  expect_equal(stats::var(adjusted), (1 - rho^2) * stats::var(y),
+    tolerance = 1e-8
+  )
+})
+
+test_that("p-values print with their label", {
+  expect_equal(format_p(0.0001, "p"), "p < 0.001")
+  expect_equal(format_p(0.0432, "TOST p"), "TOST p = 0.043")
+  expect_equal(format_p(NA, "p"), "p = NA")
 })

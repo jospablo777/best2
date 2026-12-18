@@ -22,7 +22,8 @@
 #' * **Frequentist agreement.** The posterior median and HDI of each
 #'   difference against the matching classical estimate and confidence
 #'   interval from [best_frequentist()]: Yuen's trimmed means for the t
-#'   model, Lin's regression with covariates, Welch's means for the lognormal
+#'   model (on the CUPED-adjusted outcome with covariates), Welch's means for
+#'   the lognormal
 #'   and hurdle families and two proportions for conversions. With weak
 #'   priors and a model that fits, the two stay within 1 standard error of
 #'   the classical estimate and the interval widths within a factor of 1.5;
@@ -631,7 +632,7 @@ check_frequentist <- function(fit, data) {
   } else if (family %in% c("lognormal", "hurdle")) {
     "Welch t"
   } else if (length(fit$names$covariates) > 0) {
-    "Lin regression (HC2)"
+    "Yuen trimmed, CUPED"
   } else {
     "Yuen trimmed"
   }
