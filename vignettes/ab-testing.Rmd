@@ -150,8 +150,12 @@ A status is a list: `status$action` is one of `"continue"`, `"ship"`, `"stop_equ
 `best_decide()` answers one question at one moment: the test is over, what do the data say? If I call it again every morning on growing data and stop when it says "better", I am peeking, and its error rates no longer hold. In the simulations of Schultzberg and Frånberg (2026, table 2), a rule that shipped when the probability of being better passed 95%, checked after every new pair of users with a flat prior, shipped 45% of changes that did nothing. best2 notices when I decide on the same experiment twice with more rows, and warns:
 
 ```{r}
-fit_200 <- best_fit(first, minutes, arm, rope = 0.25, better = "lower", seed = 1)
-fit_600 <- best_fit(third, minutes, arm, rope = 0.25, better = "lower", seed = 1)
+fit_200 <- best_fit(first, minutes, arm,
+  rope = 0.25, better = "lower", seed = 1
+)
+fit_600 <- best_fit(third, minutes, arm,
+  rope = 0.25, better = "lower", seed = 1
+)
 best_decide(fit_200)
 best_decide(fit_600)
 ```
