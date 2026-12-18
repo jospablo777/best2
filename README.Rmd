@@ -15,6 +15,8 @@ knitr::opts_chunk$set(
 
 <!-- badges: start -->
 [![R-CMD-check](https://github.com/jospablo777/best2/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/jospablo777/best2/actions/workflows/R-CMD-check.yaml)
+[![lint](https://github.com/jospablo777/best2/actions/workflows/lint.yaml/badge.svg)](https://github.com/jospablo777/best2/actions/workflows/lint.yaml)
+[![Codecov test coverage](https://codecov.io/gh/jospablo777/best2/graph/badge.svg)](https://app.codecov.io/gh/jospablo777/best2)
 <!-- badges: end -->
 
 best2 estimates how much two groups differ, with the Bayesian model of Kruschke (2013) fitted by Stan. It is made for A/B tests and experiments: it takes a data frame, tells you the size of the difference in the units of your outcome with its uncertainty, says whether the difference is large enough to matter, and draws charts that a reader understands without a statistics course.

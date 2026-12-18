@@ -1,0 +1,33 @@
+# Checks the URLs in the documentation once a week. Remote sites fail for
+# reasons unrelated to the package, so this runs apart from the checks of
+# each push.
+on:
+  schedule:
+    - cron: "0 7 * * 1"
+  workflow_dispatch:
+
+name: links
+
+permissions: read-all
+
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          packages: any::urlchecker
+          dependencies: '"hard"'
+      - name: Check URLs
+        run: |
+          result <- urlchecker::url_check(".")
+          print(result)
+          if (nrow(result) > 0) stop(nrow(result), " URLs failed.")
+        shell: Rscript {0}
