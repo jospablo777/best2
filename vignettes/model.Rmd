@@ -162,6 +162,12 @@ validation("aa-examples")
 validation("conversion-cuped")
 ```
 
+**Covariates for lognormal outcomes.** The same check for spend with a covariate on the log scale: 100 tests of 600 buyers per arm with no difference.
+
+```{r}
+validation("lognormal-covariates")
+```
+
 ## References
 
 Koenker, R., & Gu, J. (2026). *Empirical Bayes: Some tools, rules and duals*. Cambridge University Press.
