@@ -73,15 +73,17 @@ they are 12 times more likely under no effect.</p>
 
 
 <dl><dt id="arg-fit">fit<a class="anchor" aria-label="anchor" href="#arg-fit"></a></dt>
-<dd><p>An object returned by <code><a href="best_fit.html">best_fit()</a></code> with the Student-t or the
-binomial family. For conversions the effect is the log odds ratio,
-whose prior the binomial model sets.</p></dd>
+<dd><p>An object returned by <code><a href="best_fit.html">best_fit()</a></code> with the Student-t,
+binomial or count family. For conversions the effect is the log odds
+ratio, and for counts the log rate ratio, whose priors those models
+set.</p></dd>
 
 
 <dt id="arg-prior">prior<a class="anchor" aria-label="anchor" href="#arg-prior"></a></dt>
 <dd><p>The distribution of effects under the alternative, made
 with <code><a href="prior_distributions.html">prior_normal()</a></code>, <code><a href="prior_distributions.html">prior_student_t()</a></code> or <code><a href="prior_mixture.html">prior_mixture()</a></code>, in
-the units of the difference (the log odds ratio for conversions).
+the units of the difference (the log odds ratio for conversions, the
+log rate ratio for counts).
 <code>NULL</code> (default) uses the effect prior of the fit. Fix it before the
 data, from the size of effects you expect; a prior centred at 0 with
 a scale near the effects that matter is a common choice.</p></dd>

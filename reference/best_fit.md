@@ -17,8 +17,9 @@ best_fit(
   covariates = NULL,
   rope = NULL,
   better = c("higher", "lower"),
-  family = c("student", "binomial", "lognormal", "hurdle"),
+  family = c("student", "binomial", "lognormal", "hurdle", "count"),
   trials = NULL,
+  exposure = NULL,
   allocation = NULL,
   missing_covariate = c("error", "indicator"),
   priors = best_priors(),
@@ -95,12 +96,30 @@ best_fit(
   `"hurdle"` for outcomes with zeros and positive values, such as
   revenue per visitor: the share of positive values (binomial) times the
   mean of the positive values (lognormal). The difference is in means
-  per unit.
+  per unit. With `covariates`, the outcome is fitted as a normal model
+  with a slope per arm, the linear adjustment CUPED applies to revenue
+  metrics, which estimates the difference in means per row for any
+  distribution (Lin, 2013).
+
+  `"count"` for counts of events per unit, such as orders or errors per
+  user: a negative binomial model with its own rate and dispersion in
+  each arm. The difference is in mean counts per unit (or per unit of
+  `exposure`), and the rate ratio is in the draws as `rate_ratio`. With
+  `covariates`, counts are fitted as a normal model of the count with a
+  slope per arm, the linear adjustment CUPED applies to count metrics;
+  it estimates the difference in mean counts whatever their distribution
+  (Lin, 2013).
 
 - trials:
 
   For `family = "binomial"`, a column with the number of tries in each
   row, when `outcome` counts successes. One row per arm is enough.
+
+- exposure:
+
+  For `family = "count"`, a column with the time or number of chances
+  each unit had to produce events, such as sessions or days. Means are
+  then per unit of exposure. `NULL` gives every unit an exposure of 1.
 
 - allocation:
 
@@ -216,6 +235,22 @@ binomial model) and the positive values lognormal, the mean per unit is
 \$\$E\[y \mid k\] = \pi_k \exp(\mu_k + \sigma_k^2/2).\$\$ The two parts
 share no parameter, so they are fitted separately and their draws
 combined.
+
+`family = "count"`. For row \\i\\ in arm \\k\\ with exposure \\e_i\\,
+\$\$y_i \sim \mathrm{NegBinomial}(m_i, \phi_k), \quad m_i = e_i
+\exp(\eta_k + x_i^\top \beta_k), \quad \mathrm{Var}(y_i) = m_i (1 + m_i
+/ \phi_k),\$\$ with \\\eta_k = \alpha + \psi_k - \bar\psi\\ and \\\psi_1
+= 0\\, so \\\psi_k\\ is the log rate ratio, as the log odds ratio is for
+conversions. The priors are \\\alpha \sim N(\log \bar y, 2)\\, with
+\\\bar y\\ the pooled count per unit of exposure, \\\psi_k \sim N(0,
+1)\\, \\\beta_k \sim N(0, 1)\\ per SD of the covariate, and \\\phi_k
+\sim \mathrm{InvGamma}(0.4, 0.3)\\, close to the penalized complexity
+prior of Simpson et al. (2017) for the dispersion. The mean of arm \\k\\
+averages over all units, \$\$\mu_k = e^{\eta_k} \sum_i e_i e^{x_i^\top
+\beta_k} / \sum_i e_i,\$\$ and the difference is \\\mu_k - \mu_1\\. When
+an arm's counts vary more than the model allows, the spread of its log
+rate is widened to the observed variance, the sandwich variance of the
+mean (Müller, 2013); it is never narrowed.
 [`vignette("model")`](https://jospablo777.github.io/best2/articles/model.md)
 gives the sampling parameterization and the approximations for large
 data.
@@ -240,6 +275,15 @@ Deng, A., Xu, Y., Kohavi, R., & Walker, T. (2013). Improving the
 sensitivity of online controlled experiments by utilizing pre-experiment
 data. *WSDM '13*, 123-132.
 [doi:10.1145/2433396.2433413](https://doi.org/10.1145/2433396.2433413)
+
+Müller, U. K. (2013). Risk of Bayesian inference in misspecified models,
+and the sandwich covariance matrix. *Econometrica, 81*(5), 1805-1849.
+[doi:10.3982/ECTA9097](https://doi.org/10.3982/ECTA9097)
+
+Simpson, D., Rue, H., Riebler, A., Martins, T. G., & Sørbye, S. H.
+(2017). Penalising model component complexity: A principled, practical
+approach to constructing priors. *Statistical Science, 32*(1), 1-28.
+[doi:10.1214/16-STS576](https://doi.org/10.1214/16-STS576)
 
 ## See also
 

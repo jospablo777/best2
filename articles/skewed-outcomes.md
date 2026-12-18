@@ -7,9 +7,9 @@ centers. But many outcomes in experiments are not symmetric at all:
 spend, time on a task, counts of events. In this vignette we will look
 at how to tell when the center answers your question, and which family
 to use when it doesn’t. We have `"binomial"` for conversions,
-`"lognormal"` for positive skewed values and `"hurdle"` for values with
-many zeros. At the end, I also cover outcomes with a hard limit and
-ordinal ratings.
+`"lognormal"` for positive skewed values, `"hurdle"` for values with
+many zeros and `"count"` for counts of events. At the end, I also cover
+outcomes with a hard limit and ordinal ratings.
 
 ``` r
 
@@ -248,9 +248,8 @@ quantile(ratio, c(0.025, 0.5, 0.975))
 The typical basket on the new page is about 89% of the old one, while
 the mean basket is probably higher. Which one you report depends on the
 decision you have to make. Before you report either, run
-`best_assumptions(spend_fit, data = buyers)`: it checks that the log of
-each arm is close to symmetric, which is what the lognormal family
-assumes.
+`best_assumptions(spend_fit)`: it checks that the log of each arm is
+close to symmetric, which is what the lognormal family assumes.
 
 When I have each buyer’s spend from before the test, I add its log as a
 covariate:
@@ -309,6 +308,99 @@ fitted as independent. That holds when the chance of buying says nothing
 about how much a buyer spends, so think about whether it holds for your
 product before you trust the split.
 
+With each visitor’s revenue from before the test,
+`best_fit(visits, spend, page, family = "hurdle", covariates = spend_before)`
+fits the linear adjustment CUPED applies to revenue: a normal model of
+the revenue per visit with a slope per arm. You lose the split into
+buyers and baskets, but you keep the difference in means per visit, and
+Lin (2013) shows that this adjustment estimates it whatever the
+distribution of the revenue, zeros and long tail included.
+
+## Counts of events
+
+Orders per user, support tickets, crashes per session: many metrics
+count events. Counts are whole numbers, often zero, and their spread
+grows with their mean. The t model reads a handful of distinct integers
+as an ordinal rating and warns you, and the difference in centers is
+again the wrong number when the business adds up orders. The count
+family fits a negative binomial model in each arm, with the arm’s own
+rate and its own dispersion $`\phi`$, so the variance $`m(1 + m/\phi)`$
+can be much larger than the Poisson variance $`m`$. Counts per user
+almost always need that extra spread; a Poisson model would give
+intervals that are too narrow.
+
+Here I simulate the orders of each user during a test of a new checkout,
+where the true mean goes from 1.2 to 1.32 orders per user:
+
+``` r
+
+set.seed(7)
+checkout <- rep(c("old", "new"), each = 3000)
+users <- tibble::tibble(
+  checkout = factor(checkout, levels = c("old", "new")),
+  orders = rnbinom(6000, mu = ifelse(checkout == "old", 1.2, 1.32), size = 0.8)
+)
+orders_fit <- best_fit(users, orders, checkout, family = "count", seed = 1)
+orders_fit
+#> orders: new minus old
+#> 
+#>   0.099  95% HDI [0.005, 0.188]
+#> 
+#>   new higher with probability 98%
+#> 
+#> old: 3,664 events in 3,000 rows (1.22 per unit), new: 3,963 events in 3,000 rows (1.32 per unit). Negative binomial model; mean counts per unit compared.
+```
+
+The difference is in orders per user, and the rate ratio is in the draws
+and in
+[`best_effects()`](https://jospablo777.github.io/best2/reference/best_effects.md),
+for the team that prefers “10% more orders”. With one rate per arm, the
+posterior of each rate sits at the arm’s mean count, so the estimate
+never drifts from the raw means; what the model adds is the shape around
+them, which sets the width of the interval. When a few heavy users make
+an arm’s counts vary more than the negative binomial allows,
+[`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
+tells you and widens that arm’s interval to the observed variance, so it
+is never too narrow; in my checks this took such a mixture from 83% to
+96% coverage.
+[`best_check()`](https://jospablo777.github.io/best2/reference/best_check.md)
+compares the dispersion and the share of zeros of each arm with the
+model:
+
+``` r
+
+best_check(orders_fit)
+#> ✔ ok      Sampler converged: R-hat at most 1.001, smallest effective sample size 2443.
+#> - skipped Sample ratio: not checked; give allocation to best_fit() to check the assignment.
+#> ✔ ok      Dispersion (old): observed SD is 0.99 times the model's (predictive p = 0.57).
+#> ✔ ok      Zeros (old): 47% observed, 47% predicted (predictive p = 0.45).
+#> ✔ ok      Dispersion (new): observed SD is 0.99 times the model's (predictive p = 0.55).
+#> ✔ ok      Zeros (new): 45% observed, 45% predicted (predictive p = 0.49).
+#> ✔ ok      Prior sensitivity: the data dominate the prior for every parameter.
+#> - skipped Frequentist agreement: not checked; give data to best_check() to compare with classical estimates.
+#> 
+#> ✔ No problems found.
+```
+
+When the units had different chances to produce events (days in the
+test, sessions), give that column as `exposure`, and the rates become
+events per day or per session. The classical check then uses the delta
+method for a ratio of sums (Deng et al., 2018).
+
+With covariates, such as each user’s orders in the month before the
+test, the count family switches to the linear adjustment CUPED uses for
+count metrics: a normal model of the count with a slope per arm. I chose
+this on purpose. A negative binomial regression averaged over the
+covariates estimates the arm means only when its log-linear mean model
+is right; when it isn’t, its score weights the residuals by
+$`1/(1 + m/\phi)`$, and the averaged means drift from the arm means. In
+my checks with 200,000 users per arm and a mean that grew linearly with
+past orders, the averaged means came out 13% above the true ones. The
+linear adjustment estimates the difference in means whatever the
+distribution of the counts (Lin, 2013), and with thousands of users per
+arm, the usual size of these tests, its normal approximation is
+accurate.
+
 ## Bounds
 
 Scores on a 0 to 100 scale, response times above a physical minimum and
@@ -341,9 +433,17 @@ metric models can get the effects on such data wrong, even their sign
 
 ## References
 
+Deng, A., Knoblich, U., & Lu, J. (2018). Applying the delta method in
+metric analytics: A practical guide with novel ideas. *KDD ’18*,
+233-242. <https://doi.org/10.1145/3219819.3219919>
+
 Gronau, Q. F., Raj K. N., A., & Wagenmakers, E.-J. (2021). Informed
 Bayesian inference for the A/B test. *Journal of Statistical Software,
 100*(17), 1-39. <https://doi.org/10.18637/jss.v100.i17>
+
+Lin, W. (2013). Agnostic notes on regression adjustments to experimental
+data: Reexamining Freedman’s critique. *The Annals of Applied
+Statistics, 7*(1), 295-318. <https://doi.org/10.1214/12-AOAS583>
 
 Liddell, T. M., & Kruschke, J. K. (2018). Analyzing ordinal data with
 metric models: What could possibly go wrong? *Journal of Experimental

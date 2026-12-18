@@ -60,6 +60,12 @@ A tibble with one row per contrast and metric:
 
 - `overlap`: area shared by the two fitted distributions.
 
+- `odds_ratio` (conversions): odds of the treatment over odds of the
+  reference.
+
+- `rate_ratio` (counts): mean count of the treatment over that of the
+  reference.
+
 With covariates, the scales are residual scales, so the last four
 metrics compare values at equal covariate values, and a row
 `difference_unadjusted` gives the difference without covariates

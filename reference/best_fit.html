@@ -70,8 +70,9 @@ minus reference, in the units of the outcome.</p>
 <span>  covariates <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  rope <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  better <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"higher"</span>, <span class="st">"lower"</span><span class="op">)</span>,</span>
-<span>  family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"student"</span>, <span class="st">"binomial"</span>, <span class="st">"lognormal"</span>, <span class="st">"hurdle"</span><span class="op">)</span>,</span>
+<span>  family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"student"</span>, <span class="st">"binomial"</span>, <span class="st">"lognormal"</span>, <span class="st">"hurdle"</span>, <span class="st">"count"</span><span class="op">)</span>,</span>
 <span>  trials <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  exposure <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  allocation <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  missing_covariate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"error"</span>, <span class="st">"indicator"</span><span class="op">)</span>,</span>
 <span>  priors <span class="op">=</span> <span class="fu"><a href="best_priors.html">best_priors</a></span><span class="op">(</span><span class="op">)</span>,</span>
@@ -145,12 +146,31 @@ the covariates of all units, so the difference stays a difference in
 means over the population of the test.</p>
 <p><code>"hurdle"</code> for outcomes with zeros and positive values, such as revenue
 per visitor: the share of positive values (binomial) times the mean of
-the positive values (lognormal). The difference is in means per unit.</p></dd>
+the positive values (lognormal). The difference is in means per unit.
+With <code>covariates</code>, the outcome is fitted as a normal model with a slope
+per arm, the linear adjustment CUPED applies to revenue metrics, which
+estimates the difference in means per row for any distribution (Lin,
+2013).</p>
+<p><code>"count"</code> for counts of events per unit, such as orders or errors per
+user: a negative binomial model with its own rate and dispersion in
+each arm. The difference is in mean counts per unit (or per unit of
+<code>exposure</code>), and the rate ratio is in the draws as <code>rate_ratio</code>. With
+<code>covariates</code>, counts are fitted as a normal model of the count with a
+slope per arm, the linear adjustment CUPED applies to count metrics; it
+estimates the difference in mean counts whatever their distribution
+(Lin, 2013).</p></dd>
 
 
 <dt id="arg-trials">trials<a class="anchor" aria-label="anchor" href="#arg-trials"></a></dt>
 <dd><p>For <code>family = "binomial"</code>, a column with the number of tries
 in each row, when <code>outcome</code> counts successes. One row per arm is enough.</p></dd>
+
+
+<dt id="arg-exposure">exposure<a class="anchor" aria-label="anchor" href="#arg-exposure"></a></dt>
+<dd><p>For <code>family = "count"</code>, a column with the time or number
+of chances each unit had to produce events, such as sessions or days.
+Means are then per unit of exposure. <code>NULL</code> gives every unit an
+exposure of 1.</p></dd>
 
 
 <dt id="arg-allocation">allocation<a class="anchor" aria-label="anchor" href="#arg-allocation"></a></dt>
@@ -259,8 +279,28 @@ and <code>ratio_medians</code> is \(\exp(\mu_2 - \mu_1)\).</p>
 is
 $$E[y \mid k] = \pi_k \exp(\mu_k + \sigma_k^2/2).$$
 The two parts share no parameter, so they are fitted separately and their
-draws combined. <code><a href="../articles/model.html">vignette("model")</a></code> gives the sampling parameterization
-and the approximations for large data.</p>
+draws combined.</p>
+<p><code>family = "count"</code>. For row \(i\) in arm \(k\) with exposure
+\(e_i\),
+$$y_i \sim \mathrm{NegBinomial}(m_i, \phi_k), \quad m_i = e_i
+  \exp(\eta_k + x_i^\top \beta_k), \quad \mathrm{Var}(y_i) = m_i (1 +
+  m_i / \phi_k),$$
+with \(\eta_k = \alpha + \psi_k - \bar\psi\) and \(\psi_1 = 0\), so \(\psi_k\) is
+the log rate ratio, as the log odds ratio is for conversions. The priors
+are \(\alpha \sim N(\log \bar y, 2)\), with
+\(\bar y\) the pooled count per unit of exposure,
+\(\psi_k \sim N(0, 1)\), \(\beta_k \sim N(0,
+1)\) per SD of the covariate, and
+\(\phi_k \sim \mathrm{InvGamma}(0.4, 0.3)\), close to the penalized complexity prior of Simpson et al. (2017)
+for the dispersion. The mean of arm \(k\) averages over all units,
+$$\mu_k = e^{\eta_k} \sum_i e_i e^{x_i^\top \beta_k} / \sum_i
+  e_i,$$
+and the difference is \(\mu_k - \mu_1\). When an arm's
+counts vary more than the model allows, the spread of its log rate is
+widened to the observed variance, the sandwich variance of the mean
+(Müller, 2013); it is never narrowed.
+<code><a href="../articles/model.html">vignette("model")</a></code> gives the sampling parameterization and the
+approximations for large data.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
@@ -276,6 +316,13 @@ data: Reexamining Freedman's critique. <em>The Annals of Applied Statistics,
 <p>Deng, A., Xu, Y., Kohavi, R., &amp; Walker, T. (2013). Improving the sensitivity
 of online controlled experiments by utilizing pre-experiment data.
 <em>WSDM '13</em>, 123-132. <a href="https://doi.org/10.1145/2433396.2433413" class="external-link">doi:10.1145/2433396.2433413</a></p>
+<p>Müller, U. K. (2013). Risk of Bayesian inference in misspecified
+models, and the sandwich covariance matrix. <em>Econometrica, 81</em>(5),
+1805-1849. <a href="https://doi.org/10.3982/ECTA9097" class="external-link">doi:10.3982/ECTA9097</a></p>
+<p>Simpson, D., Rue, H., Riebler, A., Martins, T. G., &amp; Sørbye,
+S. H. (2017). Penalising model component complexity: A principled,
+practical approach to constructing priors. <em>Statistical Science, 32</em>(1),
+1-28. <a href="https://doi.org/10.1214/16-STS576" class="external-link">doi:10.1214/16-STS576</a></p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

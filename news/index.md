@@ -4,48 +4,118 @@
 
 ### Fitting
 
+- `best_fit(family = "count")` compares mean counts per unit, such as
+  orders or errors per user, with a negative binomial model: each arm
+  has its own rate and dispersion, so counts may vary more than a
+  Poisson model allows. `exposure` gives rates per session or per day.
+  Rows are merged by distinct count, so a million rows per arm fit in
+  under a second. The draws hold `rate_ratio`;
+  [`best_check()`](https://jospablo777.github.io/best2/reference/best_check.md)
+  compares the dispersion and the share of zeros of each arm with the
+  model, and
+  [`best_bayes_factor()`](https://jospablo777.github.io/best2/reference/best_bayes_factor.md)
+  works on the log rate ratio. When an arm’s counts vary more than the
+  negative binomial allows, such as with a few heavy users, its interval
+  uses the observed variance (the sandwich variance; Müller, 2013): in
+  `validation/count-family.R` that took a mixture with heavy users from
+  83% to 96% coverage. With covariates, counts take the linear
+  adjustment CUPED uses, which holds whatever their distribution (Lin,
+  2013): a negative binomial regression averaged over the covariates
+  drifts from the arm means when its mean model is wrong.
+
+- `best_fit(family = "hurdle", covariates = )` fits revenue per visit
+  with the linear adjustment, as for conversions and counts; it used to
+  refuse covariates.
+
+- [`best_assumptions()`](https://jospablo777.github.io/best2/reference/best_assumptions.md)
+  asks lognormal fits with covariates to confirm that the spread of the
+  log outcome does not change with the covariates; when it grows, the
+  means come out 3% to 4% low in `validation/lognormal-spread.R`.
+
+- [`best_quality()`](https://jospablo777.github.io/best2/reference/best_quality.md)
+  scores an experiment at its design, execution and decision from the
+  plan, the fit and the decision: a plan fixed before the data, power
+  for effects twice the ROPE limit, false ships, the arm sizes,
+  convergence, a ROPE unchanged since the plan, and decisions taken once
+  or at planned looks. `best_registry_add(quality = )` stores the score,
+  so a program can follow its quality over time. A low-power alert at
+  one week of runtime raised the share of well-powered tests by 10
+  points at Booking.com (Mueller, 2024).
+
+- [`best_check_interaction()`](https://jospablo777.github.io/best2/reference/best_check_interaction.md)
+  checks whether a concurrent test changes this test’s effect: the
+  effect in each arm of the other test, Cochran’s Q across them,
+  Benjamini-Hochberg across outcomes, a separate flag for significant
+  effects in opposite directions, and a test that the two assignments
+  are independent. Microsoft found such interactions in 1 of 50,000
+  pairs of tests and metrics in one product and none in three others
+  (Jeng, 2023).
+
+- Fixed:
+  [`best_registry_add()`](https://jospablo777.github.io/best2/reference/best_registry_add.md)
+  divided the log-scale effect prior of lognormal and hurdle fits out of
+  a difference in outcome units. Only the Student-t prior sits on the
+  difference, so only it is divided out.
+
+- Fixed: `best_sensitivity(method = "refit")` tried the classic priors
+  on conversion fits, which refuse them, and refitted lognormal and
+  hurdle fits as Student-t fits. Each family now gets alternatives on
+  its own scale.
+
 - [`best_surrogate_index()`](https://jospablo777.github.io/best2/reference/best_surrogate_index.md)
   predicts a long-term outcome from short-term ones learned on
   historical data, so a test can estimate an effect on, for example, a
   year of revenue from its first weeks (Athey et al., 2019); the help
   states the two assumptions this rests on.
+
 - [`best_sql()`](https://jospablo777.github.io/best2/reference/best_sql.md)
   writes the query that aggregates a table in the database to counts per
   arm and value (or successes and trials for conversions), so only
   counts reach R; `best_fit(weights = )` fits them.
+
 - `best_fit(weights = )` takes a column of counts, for tables aggregated
   by value in a database: each row stands for that many units.
+
 - Fixed: chains that never moved passed the convergence check, because
   their R-hat can’t be computed and was left out. A parameter that stays
   constant (other than a fixed `nu`) now fails the check.
+
 - Fixed: with covariates in the model, the sampler was scaled by the raw
   spread of each arm; a covariate that explains most of the outcome left
   it slow or stuck. It is now scaled by the residual spread, and a
   covariate that predicts the outcome exactly is an error that says so.
+
 - [`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
   fits the Student-t model of Kruschke (2013) to two or more arms. The
   effect is treatment minus reference, in outcome units.
+
 - Large data are reduced to weighted points: 10^6 rows per arm fit in
   about two seconds, and the fit object stays under 1 MB. Each arm is
   sorted once, and the data checks, robust estimates, stored quantiles
   and compression read that copy.
+
 - [`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
   refuses an arm where one value holds 45% of the rows or more (90% of
   nu / (1 + nu) for the smallest nu of the prior). There the t
   likelihood has no maximum and the scale collapses onto that value.
+
 - Covariates get one slope per arm, centred at the mean over all arms
   (Lin, 2013). Above 1,000 rows per arm the slopes are estimated first
   by least squares (Deng et al., 2013).
   `missing_covariate = "indicator"` keeps rows with missing covariate
   values.
+
 - New arguments `rope`, `better` and `allocation` (sample ratio mismatch
   check). `seed = NULL` stores the drawn seed in the fit.
+
 - [`best_sampler()`](https://jospablo777.github.io/best2/reference/best_sampler.md)
   holds the sampler settings. `cores = "auto"` runs chains in parallel
   when the data are large enough to gain from it.
+
 - Convergence is checked with rank-normalized R-hat below 1.01 and bulk
   and tail effective sample sizes of at least 400 (Vehtari et al.,
   2021). Warnings name the quantity that failed and the fix.
+
 - Input errors are raised before sampling, with a class for each
   problem. Checks report ordinal outcomes, point masses at the edge of
   the range, ties and sample ratio mismatch.

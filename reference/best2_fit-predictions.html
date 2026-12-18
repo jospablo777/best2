@@ -83,8 +83,10 @@ data had, ordered by arm with the reference first.</p>
 
 
 <dt id="arg-newdata">newdata<a class="anchor" aria-label="anchor" href="#arg-newdata"></a></dt>
-<dd><p>A data frame with the group column, and the covariates when
-the fit has them. Required by <code><a href="https://mc-stan.org/rstantools/reference/log_lik.html" class="external-link">log_lik()</a></code>.</p></dd>
+<dd><p>A data frame with the group column, and the covariates or
+the exposure column when the fit has them. Required by <code><a href="https://mc-stan.org/rstantools/reference/log_lik.html" class="external-link">log_lik()</a></code>.
+For counts, predictions are negative binomial draws for each row, at
+its exposure.</p></dd>
 
 
 <dt id="arg-ndraws">ndraws<a class="anchor" aria-label="anchor" href="#arg-ndraws"></a></dt>

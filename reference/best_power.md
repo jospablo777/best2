@@ -18,8 +18,9 @@ best_power(
   nu = Inf,
   rope = NULL,
   better = c("higher", "lower"),
-  family = c("student", "binomial"),
+  family = c("student", "binomial", "count"),
   rate = NULL,
+  dispersion = NULL,
   correlation = NULL,
   fit = NULL,
   plan = NULL,
@@ -65,13 +66,20 @@ best_power(
 
 - family:
 
-  `"student"` or `"binomial"` for conversion rates. With a plan, the
-  plan's family.
+  `"student"`, `"binomial"` for conversion rates, or `"count"` for
+  counts of events per unit. With a plan, the plan's family.
 
 - rate:
 
   For conversion rates, the rate of the reference arm; the treatment
-  converts at `rate + difference`.
+  converts at `rate + difference`. For counts, the mean count of the
+  reference arm; the treatment's mean is `rate + difference`.
+
+- dispersion:
+
+  For counts, the dispersion `phi` of the negative binomial: the
+  variance of a count with mean `m` is `m + m^2 / phi`. `Inf` simulates
+  Poisson counts. A pilot fit of the count family (`fit`) holds its own.
 
 - correlation:
 

@@ -12,7 +12,9 @@ one row. Analyse a per-unit total, such as revenue per user, with
 analyse a ratio over events, such as revenue per session, with
 [`best_ratio()`](https://jospablo777.github.io/best2/reference/best_ratio.md),
 giving it the summed outcome and the count of rows (Deng et al., 2018,
-sec. 3).
+sec. 3). A summed count of events, such as errors, goes to
+`best_fit(family = "count", exposure = rows)`, which compares events per
+session.
 
 ## Usage
 
@@ -69,11 +71,13 @@ Other checks:
 [`best_assumptions()`](https://jospablo777.github.io/best2/reference/best_assumptions.md),
 [`best_check()`](https://jospablo777.github.io/best2/reference/best_check.md),
 [`best_check_data()`](https://jospablo777.github.io/best2/reference/best_check_data.md),
+[`best_check_interaction()`](https://jospablo777.github.io/best2/reference/best_check_interaction.md),
 [`best_check_interference()`](https://jospablo777.github.io/best2/reference/best_check_interference.md),
 [`best_check_overlap()`](https://jospablo777.github.io/best2/reference/best_check_overlap.md),
 [`best_check_stability()`](https://jospablo777.github.io/best2/reference/best_check_stability.md),
 [`best_frequentist()`](https://jospablo777.github.io/best2/reference/best_frequentist.md),
 [`best_metric()`](https://jospablo777.github.io/best2/reference/best_metric.md),
+[`best_quality()`](https://jospablo777.github.io/best2/reference/best_quality.md),
 [`best_report()`](https://jospablo777.github.io/best2/reference/best_report.md),
 [`best_sensitivity()`](https://jospablo777.github.io/best2/reference/best_sensitivity.md)
 

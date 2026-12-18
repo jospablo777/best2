@@ -18,7 +18,7 @@ best_plan(
   rope,
   n,
   better = c("higher", "lower"),
-  family = c("student", "binomial"),
+  family = c("student", "binomial", "count"),
   looks = NULL,
   threshold = defaults$decision_threshold,
   baseline = NULL,
@@ -61,10 +61,14 @@ best_plan(
 
 - family:
 
-  `"student"` or `"binomial"` for conversion rates, as in
+  `"student"`, `"binomial"` for conversion rates, or `"count"` for
+  counts of events per unit, as in
   [`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md).
   For conversion rates, `baseline` holds 0/1 outcomes from before the
-  experiment and the ROPE is in proportions.
+  experiment and the ROPE is in proportions. For counts, `baseline`
+  holds counts from before the experiment: their SD sets the operating
+  characteristics, and their mean fixes the centre of the prior on the
+  log rate for every look.
 
 - looks:
 

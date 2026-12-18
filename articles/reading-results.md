@@ -203,6 +203,20 @@ builds it), and
 [`best_check_interference()`](https://jospablo777.github.io/best2/reference/best_check_interference.md)
 tests the gap between the two estimates.
 
+Tests can also interfere with each other. Most platforms let a user take
+part in many tests at once, and one test can change the effect of
+another: red ad text works on a grey background and disappears on a red
+one. Such interactions are rarer than people fear. The Microsoft
+Experimentation Platform compared, for every pair of concurrent tests in
+four products, each test’s effect within the arms of the other; three
+products showed no interactions, and the fourth showed them in 1 of
+50,000 pairs of tests and metrics, none with effects in opposite
+directions (Jeng, 2023). When I suspect two tests touch the same thing,
+I run the same check with
+`best_check_interaction(data, outcome, group, other)`, which also flags
+the case that would change a decision: significant effects in opposite
+directions.
+
 ## 7. When the arms were not randomized
 
 Matched control groups, before-and-after comparisons and staged rollouts
@@ -238,6 +252,10 @@ Data Mining* (pp. 233-242). <https://doi.org/10.1145/3219819.3219919>
 Imbens, G. W., & Rubin, D. B. (2015). *Causal inference for statistics,
 social, and biomedical sciences: An introduction*. Cambridge University
 Press. <https://doi.org/10.1017/CBO9781139025751>
+
+Jeng, M. (2023, August 2). *A/B interactions: A call to relax*.
+Microsoft Research, Experimentation Platform.
+<https://www.microsoft.com/en-us/research/articles/a-b-interactions-a-call-to-relax/>
 
 Kohavi, R., Deng, A., & Vermeer, L. (2022). A/B testing intuition
 busters: Common misunderstandings in online controlled experiments. In

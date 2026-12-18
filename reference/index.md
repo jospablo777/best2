@@ -95,6 +95,8 @@ Whether the fit can be trusted and what it assumes.
   : Check that the effect is stable over the test
 - [`best_check_interference()`](https://jospablo777.github.io/best2/reference/best_check_interference.md)
   : Test for interference between units
+- [`best_check_interaction()`](https://jospablo777.github.io/best2/reference/best_check_interaction.md)
+  : Check whether a concurrent test changes this test's effect
 - [`best_check_overlap()`](https://jospablo777.github.io/best2/reference/best_check_overlap.md)
   : Check whether two concurrent tests interact
 - [`best_assumptions()`](https://jospablo777.github.io/best2/reference/best_assumptions.md)
@@ -103,6 +105,8 @@ Whether the fit can be trusted and what it assumes.
   : Sensitivity of the result to the priors
 - [`best_report()`](https://jospablo777.github.io/best2/reference/best_report.md)
   : Write up a fit for a paper or a report
+- [`best_quality()`](https://jospablo777.github.io/best2/reference/best_quality.md)
+  : Score the quality of an experiment
 
 ## Many tests
 

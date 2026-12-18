@@ -76,10 +76,12 @@ Other checks:
 [`best_assumptions()`](https://jospablo777.github.io/best2/reference/best_assumptions.md),
 [`best_check()`](https://jospablo777.github.io/best2/reference/best_check.md),
 [`best_check_data()`](https://jospablo777.github.io/best2/reference/best_check_data.md),
+[`best_check_interaction()`](https://jospablo777.github.io/best2/reference/best_check_interaction.md),
 [`best_check_overlap()`](https://jospablo777.github.io/best2/reference/best_check_overlap.md),
 [`best_check_stability()`](https://jospablo777.github.io/best2/reference/best_check_stability.md),
 [`best_frequentist()`](https://jospablo777.github.io/best2/reference/best_frequentist.md),
 [`best_metric()`](https://jospablo777.github.io/best2/reference/best_metric.md),
+[`best_quality()`](https://jospablo777.github.io/best2/reference/best_quality.md),
 [`best_report()`](https://jospablo777.github.io/best2/reference/best_report.md),
 [`best_sensitivity()`](https://jospablo777.github.io/best2/reference/best_sensitivity.md)
 

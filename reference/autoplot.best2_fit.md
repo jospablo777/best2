@@ -40,8 +40,9 @@ plot(x, ...)
 
   For `"effect"`, `"dots"` and `"exceedance"`: `"difference"`,
   `"lift_pct"`, `"d_scale"`, `"d_sd"`, `"scale_ratio"` or
-  `"superiority"`. The ROPE of the fit applies only to `"difference"`;
-  for other metrics give `rope` in the units of that metric.
+  `"superiority"`; `"odds_ratio"` for conversions and `"rate_ratio"` for
+  counts. The ROPE of the fit applies only to `"difference"`; for other
+  metrics give `rope` in the units of that metric.
 
 - rope:
 

@@ -186,7 +186,7 @@ glance(adjusted)
 #> # A tibble: 1 × 10
 #>    nobs n_arms n_points n_draws rhat_max ess_min divergences seconds converged
 #>   <int>  <int>    <int>   <int>    <dbl>   <dbl>       <int>   <dbl> <lgl>    
-#> 1  1600      2     1600    4000     1.00   2865.           0    34.4 TRUE     
+#> 1  1600      2     1600    4000     1.00   2865.           0    29.9 TRUE     
 #> # ℹ 1 more variable: variance_ratio <dbl>
 ```
 

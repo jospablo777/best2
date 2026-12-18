@@ -20,7 +20,8 @@ best_registry_add(
   metric,
   program = NA_character_,
   decision = NULL,
-  date = Sys.Date()
+  date = Sys.Date(),
+  quality = NULL
 )
 
 best_registry_read(path, metric = NULL, program = NULL)
@@ -36,8 +37,7 @@ best_registry_read(path, metric = NULL, program = NULL)
 - fit:
 
   A fit from
-  [`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
-  with the Student-t or binomial family.
+  [`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md).
 
 - experiment:
 
@@ -63,13 +63,20 @@ best_registry_read(path, metric = NULL, program = NULL)
 
   Date the test ended. Default today.
 
+- quality:
+
+  Optional result of
+  [`best_quality()`](https://jospablo777.github.io/best2/reference/best_quality.md)
+  for the test; its score is stored, so the quality of a program can be
+  followed over time.
+
 ## Value
 
 `best_registry_add()` returns the rows written, invisibly.
 `best_registry_read()` returns a tibble with `experiment`, `metric`,
 `program`, `date`, `contrast`, `estimate`, `std_error`, `n_reference`,
-`n_treatment`, `decision`, `rope_lower`, `rope_upper`, `srm_p`, `family`
-and `version`.
+`n_treatment`, `decision`, `rope_lower`, `rope_upper`, `srm_p`,
+`family`, `version` and `quality`.
 
 ## Details
 
@@ -110,12 +117,12 @@ path <- tempfile(fileext = ".csv")
 fit <- best_fit(checkout, minutes, arm, rope = 0.25, seed = 1)
 best_registry_add(path, fit, experiment = "new checkout", metric = "minutes")
 best_registry_read(path)
-#> # A tibble: 1 × 15
+#> # A tibble: 1 × 16
 #>   experiment   metric  program date      contrast estimate std_error n_reference
 #>   <chr>        <chr>   <lgl>   <chr>     <chr>       <dbl>     <dbl>       <int>
 #> 1 new checkout minutes NA      2026-12-… new - o…   -0.429     0.115         800
-#> # ℹ 7 more variables: n_treatment <int>, decision <lgl>, rope_lower <dbl>,
-#> #   rope_upper <dbl>, srm_p <lgl>, family <chr>, version <chr>
+#> # ℹ 8 more variables: n_treatment <int>, decision <lgl>, rope_lower <dbl>,
+#> #   rope_upper <dbl>, srm_p <lgl>, family <chr>, version <chr>, quality <lgl>
 unlink(path)
 # }
 ```

@@ -21,8 +21,9 @@ best_bayes_factor(
 
   An object returned by
   [`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
-  with the Student-t or the binomial family. For conversions the effect
-  is the log odds ratio, whose prior the binomial model sets.
+  with the Student-t, binomial or count family. For conversions the
+  effect is the log odds ratio, and for counts the log rate ratio, whose
+  priors those models set.
 
 - prior:
 
@@ -31,10 +32,11 @@ best_bayes_factor(
   [`prior_student_t()`](https://jospablo777.github.io/best2/reference/prior_distributions.md)
   or
   [`prior_mixture()`](https://jospablo777.github.io/best2/reference/prior_mixture.md),
-  in the units of the difference (the log odds ratio for conversions).
-  `NULL` (default) uses the effect prior of the fit. Fix it before the
-  data, from the size of effects you expect; a prior centred at 0 with a
-  scale near the effects that matter is a common choice.
+  in the units of the difference (the log odds ratio for conversions,
+  the log rate ratio for counts). `NULL` (default) uses the effect prior
+  of the fit. Fix it before the data, from the size of effects you
+  expect; a prior centred at 0 with a scale near the effects that matter
+  is a common choice.
 
 - direction:
 

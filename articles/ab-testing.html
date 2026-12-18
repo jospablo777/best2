@@ -279,7 +279,7 @@ scheduled.</p>
 <span><span class="co">#&gt; <span style="color: #00BB00;">5 hold, 0 need attention, 2 for you to confirm</span></span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; <span style="color: #0000BB;">? confirm</span> <span style="font-weight: bold;">The plan, the ROPE and the rules were fixed before the data.</span></span></span>
-<span><span class="co">#&gt; <span style="color: #555555;">          Plan created 2026-12-18 15:50:10 UTC. Changing them after seeing</span></span></span>
+<span><span class="co">#&gt; <span style="color: #555555;">          Plan created 2026-12-18 17:55:30 UTC. Changing them after seeing</span></span></span>
 <span><span class="co">#&gt; <span style="color: #555555;">          results voids the error rates.</span></span></span>
 <span><span class="co">#&gt; <span style="color: #0000BB;">? confirm</span> <span style="font-weight: bold;">Every row adds the same information: the outcome's spread and the effect stay the same over the experiment.</span></span></span>
 <span><span class="co">#&gt; <span style="color: #555555;">          Novelty or learning effects change the effect with time. The status</span></span></span>
@@ -397,7 +397,7 @@ decide on the same experiment twice with more rows, and warns:</p>
 <span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>   </span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> new - old rope       -<span style="color: #BB0000;">0.25</span>       0.25   0.990   0.010<span style="text-decoration: underline;">2</span>        0 better  </span></span>
 <span><span class="co">#&gt; <span style="color: #949494;"># ℹ 2 more variables: loss_treatment &lt;dbl&gt;, loss_reference &lt;dbl&gt;</span></span></span>
-<span><span class="fu"><a href="../reference/best_decide.html">best_decide</a></span><span class="op">(</span><span class="va">fit_600</span><span class="op">)</span></span>
+<span><span class="va">decision_600</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/best_decide.html">best_decide</a></span><span class="op">(</span><span class="va">fit_600</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Warning: This experiment was decided before with 400 rows; it now has 1,200.</span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Deciding again as data arrive inflates false positives: under a flat prior,</span></span>
 <span><span class="co">#&gt;   P(B &gt; A) &gt; 0.95 checked after every pair of rows declared 45% of changes with</span></span>
@@ -405,6 +405,7 @@ decide on the same experiment twice with more rows, and warns:</p>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Plan the looks with `best_plan()` and `best_looks()`, and follow them with</span></span>
 <span><span class="co">#&gt;   `best_monitor()`.</span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Turn this check off with `options(best2.peeking = FALSE)`.</span></span>
+<span><span class="va">decision_600</span></span>
 <span><span class="co">#&gt; <span style="color: #00BB00;">✔ new is lower than old by more than 0.25 (probability &gt;99%).</span></span></span>
 <span><span class="co">#&gt; <span style="color: #555555;">Decided 2 times on growing data: the error rates of a single analysis no longer hold. Plan looks with best_plan().</span></span></span>
 <span><span class="co">#&gt; </span></span>
@@ -532,9 +533,63 @@ error rate of any one test.</p>
 finished test, the ones that shipped and the ones that didn’t, in a
 registry file; <code><a href="../reference/best_registry_add.html">best_registry_add()</a></code> stores each result with
 the prior of its fit divided out, and <code><a href="../reference/best_registry_add.html">best_registry_read()</a></code>
-gives them back for <code><a href="../reference/best_shrink.html">best_shrink()</a></code>:</p>
+gives them back for <code><a href="../reference/best_shrink.html">best_shrink()</a></code>.</p>
+<p>Before a test goes into the registry, I score it.
+<code><a href="../reference/best_quality.html">best_quality()</a></code> reads the plan, the fit and the decision,
+and checks each stage: was there a plan before the data, did it have the
+power to find effects that matter, did the arms keep their shares, did
+the decision use the planned rule, and was the test decided once or only
+at planned looks. Booking.com treats this kind of quality as the main
+measure of its experimentation platform, and in a test on its own
+process, telling experimenters after a week that their test was
+underpowered raised the share of well-powered tests by 10 points
+(Mueller, 2024):</p>
 <div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/best_registry_add.html">best_registry_add</a></span><span class="op">(</span><span class="st">"tests.csv"</span>, <span class="va">fit</span>, experiment <span class="op">=</span> <span class="st">"new checkout"</span>, metric <span class="op">=</span> <span class="st">"minutes"</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">quality</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/best_quality.html">best_quality</a></span><span class="op">(</span><span class="va">plan</span>, <span class="va">fit_600</span>, <span class="va">decision_600</span><span class="op">)</span></span>
+<span><span class="va">quality</span></span>
+<span><span class="co">#&gt; <span style="color: #D78700;">Quality score 88%: 7 of 8 checks ok, 3 for you to confirm.</span></span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; <span style="font-weight: bold;">Design</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">✔ ok     </span> A plan was fixed before the data</span></span>
+<span><span class="co">#&gt; <span style="color: #555555;">          Plan a328a937, created 2026-12-18 17:55:30 UTC, with ROPE [-0.25,</span></span></span>
+<span><span class="co">#&gt; <span style="color: #555555;">          0.25] and 4 looks.</span></span></span>
+<span><span class="co">#&gt; <span style="color: #D78700;">! warn   </span> Power for effects that matter</span></span>
+<span><span class="co">#&gt; <span style="color: #555555;">          Ships an effect of -0.5 (twice the ROPE limit) with probability</span></span></span>
+<span><span class="co">#&gt; <span style="color: #555555;">          52%, below 80%. Plan more rows, use covariates, or accept that a</span></span></span>
+<span><span class="co">#&gt; <span style="color: #555555;">          real effect of this size will often go undetected.</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">✔ ok     </span> False ships with no effect</span></span>
+<span><span class="co">#&gt; <span style="color: #555555;">          With no effect the plan ships in &lt;1% of tests.</span></span></span>
+<span><span class="co">#&gt; <span style="color: #0000BB;">? confirm</span> Guardrail metrics named</span></span>
+<span><span class="co">#&gt; <span style="color: #555555;">          No guardrails in the plan; confirm that no metric must be</span></span></span>
+<span><span class="co">#&gt; <span style="color: #555555;">          protected.</span></span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; <span style="font-weight: bold;">Execution</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">✔ ok     </span> The fit follows the plan</span></span>
+<span><span class="co">#&gt; <span style="color: #555555;">          Same outcome, arms and ROPE as the plan.</span></span></span>
+<span><span class="co">#&gt; <span style="color: #0000BB;">? confirm</span> Planned size reached</span></span>
+<span><span class="co">#&gt; <span style="color: #555555;">          Smallest arm 600 of 800 planned rows. Confirm that the test stopped</span></span></span>
+<span><span class="co">#&gt; <span style="color: #555555;">          at a planned look (best_monitor()).</span></span></span>
+<span><span class="co">#&gt; <span style="color: #0000BB;">? confirm</span> Arm sizes match the assignment</span></span>
+<span><span class="co">#&gt; <span style="color: #555555;">          Give allocation to best_fit() to test the arm sizes.</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">✔ ok     </span> The sampler converged</span></span>
+<span><span class="co">#&gt; <span style="color: #555555;">          R-hat below 1.01 and enough effective draws.</span></span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; <span style="font-weight: bold;">Decision</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">✔ ok     </span> Decided once, or at planned looks</span></span>
+<span><span class="co">#&gt; <span style="color: #555555;">          Decided 2 times, as the plan's looks allow.</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">✔ ok     </span> The decision used the planned rule</span></span>
+<span><span class="co">#&gt; <span style="color: #555555;">          Same ROPE and threshold as the plan.</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">✔ ok     </span> The result can be trusted</span></span>
+<span><span class="co">#&gt; <span style="color: #555555;">          No sample ratio mismatch voided the decision.</span></span></span></code></pre></div>
+<p>The power warning is the one from section 3: at 800 users per page, a
+saving of twice the ROPE ships only about half the time. The score goes
+into the registry with the result, so I can follow the quality of the
+whole program:</p>
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/best_registry_add.html">best_registry_add</a></span><span class="op">(</span><span class="st">"tests.csv"</span>, <span class="va">fit_600</span>,</span>
+<span>  experiment <span class="op">=</span> <span class="st">"new checkout"</span>, metric <span class="op">=</span> <span class="st">"minutes"</span>,</span>
+<span>  decision <span class="op">=</span> <span class="va">decision_600</span>, quality <span class="op">=</span> <span class="va">quality</span></span>
+<span><span class="op">)</span></span>
 <span><span class="va">past</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/best_registry_add.html">best_registry_read</a></span><span class="op">(</span><span class="st">"tests.csv"</span>, metric <span class="op">=</span> <span class="st">"minutes"</span><span class="op">)</span></span></code></pre></div>
 <p><code>best_assumptions(shrunk)</code> checks the record itself:
 whether it is large enough, whether it was filtered to significant
@@ -546,7 +601,7 @@ answers. How strict should the launch bar be?
 <code><a href="../reference/best_threshold_sweep.html">best_threshold_sweep()</a></code> shows how the number of launches,
 their expected total gain and the share of them expected to be false
 change with the bar:</p>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sweep</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/best_threshold_sweep.html">best_threshold_sweep</a></span><span class="op">(</span><span class="va">shrunk</span><span class="op">)</span></span>
 <span><span class="va">sweep</span></span>
 <span><span class="co">#&gt; <span style="font-weight: bold;">Launch bars across 40 past tests</span></span></span>
@@ -588,13 +643,15 @@ Bayesian estimation. <em>Advances in Methods and Practices in
 Psychological Science, 1</em>(2), 270-280. <a href="https://doi.org/10.1177/2515245918771304" class="external-link uri">https://doi.org/10.1177/2515245918771304</a></p>
 <p>Lan, K. K. G., &amp; DeMets, D. L. (1983). Discrete sequential
 boundaries for clinical trials. <em>Biometrika, 70</em>(3), 659-663. <a href="https://doi.org/10.1093/biomet/70.3.659" class="external-link uri">https://doi.org/10.1093/biomet/70.3.659</a></p>
-<p>Mitchell, C., Drake, A., Litz, J., &amp; Vaz, G. (2020, October 21).
-p-Values for your p-values: Validating metric trustworthiness by
-simulated A/A tests. <em>Microsoft Research blog</em>. <a href="https://www.microsoft.com/en-us/research/articles/p-values-for-your-p-values-validating-metric-trustworthiness-by-simulated-a-a-tests/" class="external-link uri">https://www.microsoft.com/en-us/research/articles/p-values-for-your-p-values-validating-metric-trustworthiness-by-simulated-a-a-tests/</a></p>
 <p>Larsen, N., Stallrich, J., Sengupta, S., Deng, A., Kohavi, R., &amp;
 Stevens, N. T. (2024). Statistical challenges in online controlled
 experiments: A review of A/B testing methodology. <em>The American
 Statistician, 78</em>(2), 135-149. <a href="https://doi.org/10.1080/00031305.2023.2257237" class="external-link uri">https://doi.org/10.1080/00031305.2023.2257237</a></p>
+<p>Mitchell, C., Drake, A., Litz, J., &amp; Vaz, G. (2020, October 21).
+p-Values for your p-values: Validating metric trustworthiness by
+simulated A/A tests. <em>Microsoft Research blog</em>. <a href="https://www.microsoft.com/en-us/research/articles/p-values-for-your-p-values-validating-metric-trustworthiness-by-simulated-a-a-tests/" class="external-link uri">https://www.microsoft.com/en-us/research/articles/p-values-for-your-p-values-validating-metric-trustworthiness-by-simulated-a-a-tests/</a></p>
+<p>Mueller, M. J. I. (2024). <em>Meta-experiments: Improving
+experimentation through experimentation</em>. arXiv. <a href="https://doi.org/10.48550/arXiv.2406.16629" class="external-link uri">https://doi.org/10.48550/arXiv.2406.16629</a></p>
 <p>Schultzberg, M., &amp; Frånberg, M. (2026). Bayesian inference
 procedures for A/B testing: An overview. <em>arXiv</em>. <a href="https://doi.org/10.48550/arXiv.2608.12949" class="external-link uri">https://doi.org/10.48550/arXiv.2608.12949</a></p>
 <p>Sherman, J., &amp; Singh, J. (2021, November 4). Simulated

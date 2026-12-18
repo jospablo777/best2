@@ -5,10 +5,11 @@ A test with millions of users doesn't need millions of rows in R.
 that only counts come out: for a measured outcome, each distinct value
 per arm with its count, for
 [`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
-with `weights = n`; for conversions, the successes and the trials per
-arm, for `best_fit(family = "binomial", trials = trials)`. Rounding the
-outcome first (`digits`) keeps the number of distinct values small;
-best2 fits distinct values with their counts exactly, as
+with `weights = n` (also with `family = "count"`, where the values are
+counts); for conversions, the successes and the trials per arm, for
+`best_fit(family = "binomial", trials = trials)`. Rounding the outcome
+first (`digits`) keeps the number of distinct values small; best2 fits
+distinct values with their counts exactly, as
 [`vignette("model")`](https://jospablo777.github.io/best2/articles/model.md)
 explains.
 
@@ -19,7 +20,7 @@ best_sql(
   table,
   outcome,
   group,
-  family = c("student", "binomial"),
+  family = c("student", "count", "binomial"),
   digits = NULL,
   where = NULL
 )
@@ -37,8 +38,8 @@ best_sql(
 
 - family:
 
-  `"student"` (default) for a measured outcome, or `"binomial"` for a
-  0/1 conversion column.
+  `"student"` (default) for a measured outcome, `"count"` for counts of
+  events per unit, or `"binomial"` for a 0/1 conversion column.
 
 - digits:
 

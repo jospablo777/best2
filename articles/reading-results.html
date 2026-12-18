@@ -257,6 +257,19 @@ users), and compare the two estimates; a gap is evidence of interference
 with one row per cluster (<code><a href="../reference/best_aggregate.html">best_aggregate()</a></code> builds it), and
 <code><a href="../reference/best_check_interference.html">best_check_interference()</a></code> tests the gap between the two
 estimates.</p>
+<p>Tests can also interfere with each other. Most platforms let a user
+take part in many tests at once, and one test can change the effect of
+another: red ad text works on a grey background and disappears on a red
+one. Such interactions are rarer than people fear. The Microsoft
+Experimentation Platform compared, for every pair of concurrent tests in
+four products, each test’s effect within the arms of the other; three
+products showed no interactions, and the fourth showed them in 1 of
+50,000 pairs of tests and metrics, none with effects in opposite
+directions (Jeng, 2023). When I suspect two tests touch the same thing,
+I run the same check with
+<code>best_check_interaction(data, outcome, group, other)</code>, which
+also flags the case that would change a decision: significant effects in
+opposite directions.</p>
 </div>
 <div class="section level2">
 <h2 id="when-the-arms-were-not-randomized">7. When the arms were not randomized<a class="anchor" aria-label="anchor" href="#when-the-arms-were-not-randomized"></a>
@@ -292,6 +305,8 @@ Knowledge Discovery &amp; Data Mining</em> (pp. 233-242). <a href="https://doi.
 <p>Imbens, G. W., &amp; Rubin, D. B. (2015). <em>Causal inference for
 statistics, social, and biomedical sciences: An introduction</em>.
 Cambridge University Press. <a href="https://doi.org/10.1017/CBO9781139025751" class="external-link uri">https://doi.org/10.1017/CBO9781139025751</a></p>
+<p>Jeng, M. (2023, August 2). <em>A/B interactions: A call to
+relax</em>. Microsoft Research, Experimentation Platform. <a href="https://www.microsoft.com/en-us/research/articles/a-b-interactions-a-call-to-relax/" class="external-link uri">https://www.microsoft.com/en-us/research/articles/a-b-interactions-a-call-to-relax/</a></p>
 <p>Kohavi, R., Deng, A., &amp; Vermeer, L. (2022). A/B testing intuition
 busters: Common misunderstandings in online controlled experiments. In
 <em>Proceedings of the 28th ACM SIGKDD Conference on Knowledge Discovery

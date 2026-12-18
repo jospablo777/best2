@@ -80,7 +80,8 @@ contrast, and <code>best_registry_read()</code> reads them back, ready for
 <span>  <span class="va">metric</span>,</span>
 <span>  program <span class="op">=</span> <span class="cn">NA_character_</span>,</span>
 <span>  decision <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  date <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Sys.time.html" class="external-link">Sys.Date</a></span><span class="op">(</span><span class="op">)</span></span>
+<span>  date <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Sys.time.html" class="external-link">Sys.Date</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  quality <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">best_registry_read</span><span class="op">(</span><span class="va">path</span>, metric <span class="op">=</span> <span class="cn">NULL</span>, program <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
@@ -96,7 +97,7 @@ not exist.</p></dd>
 
 
 <dt id="arg-fit">fit<a class="anchor" aria-label="anchor" href="#arg-fit"></a></dt>
-<dd><p>A fit from <code><a href="best_fit.html">best_fit()</a></code> with the Student-t or binomial family.</p></dd>
+<dd><p>A fit from <code><a href="best_fit.html">best_fit()</a></code>.</p></dd>
 
 
 <dt id="arg-experiment">experiment<a class="anchor" aria-label="anchor" href="#arg-experiment"></a></dt>
@@ -120,6 +121,11 @@ optional programs to keep.</p></dd>
 <dt id="arg-date">date<a class="anchor" aria-label="anchor" href="#arg-date"></a></dt>
 <dd><p>Date the test ended. Default today.</p></dd>
 
+
+<dt id="arg-quality">quality<a class="anchor" aria-label="anchor" href="#arg-quality"></a></dt>
+<dd><p>Optional result of <code><a href="best_quality.html">best_quality()</a></code> for the test; its
+score is stored, so the quality of a program can be followed over time.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -127,7 +133,7 @@ optional programs to keep.</p></dd>
 <code>best_registry_read()</code> returns a tibble with <code>experiment</code>, <code>metric</code>,
 <code>program</code>, <code>date</code>, <code>contrast</code>, <code>estimate</code>, <code>std_error</code>, <code>n_reference</code>,
 <code>n_treatment</code>, <code>decision</code>, <code>rope_lower</code>, <code>rope_upper</code>, <code>srm_p</code>,
-<code>family</code> and <code>version</code>.</p>
+<code>family</code>, <code>version</code> and <code>quality</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -166,12 +172,12 @@ procedures for A/B testing: An overview. <em>arXiv</em>.
 <span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="best_fit.html">best_fit</a></span><span class="op">(</span><span class="va">checkout</span>, <span class="va">minutes</span>, <span class="va">arm</span>, rope <span class="op">=</span> <span class="fl">0.25</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">best_registry_add</span><span class="op">(</span><span class="va">path</span>, <span class="va">fit</span>, experiment <span class="op">=</span> <span class="st">"new checkout"</span>, metric <span class="op">=</span> <span class="st">"minutes"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">best_registry_read</span><span class="op">(</span><span class="va">path</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 1 × 15</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 1 × 16</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   experiment   metric  program date      contrast estimate std_error n_reference</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>        <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;lgl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>       <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>       <span style="color: #949494; font-style: italic;">&lt;int&gt;</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> new checkout minutes <span style="color: #BB0000;">NA</span>      2026-12-… new - o…   -<span style="color: #BB0000;">0.429</span>     0.115         800</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 7 more variables: n_treatment &lt;int&gt;, decision &lt;lgl&gt;, rope_lower &lt;dbl&gt;,</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   rope_upper &lt;dbl&gt;, srm_p &lt;lgl&gt;, family &lt;chr&gt;, version &lt;chr&gt;</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 8 more variables: n_treatment &lt;int&gt;, decision &lt;lgl&gt;, rope_lower &lt;dbl&gt;,</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   rope_upper &lt;dbl&gt;, srm_p &lt;lgl&gt;, family &lt;chr&gt;, version &lt;chr&gt;, quality &lt;lgl&gt;</span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/unlink.html" class="external-link">unlink</a></span><span class="op">(</span><span class="va">path</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>

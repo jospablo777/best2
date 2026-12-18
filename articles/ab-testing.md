@@ -239,7 +239,7 @@ best_assumptions(plan)
 #> 5 hold, 0 need attention, 2 for you to confirm
 #> 
 #> ? confirm The plan, the ROPE and the rules were fixed before the data.
-#>           Plan created 2026-12-18 15:50:10 UTC. Changing them after seeing
+#>           Plan created 2026-12-18 17:55:30 UTC. Changing them after seeing
 #>           results voids the error rates.
 #> ? confirm Every row adds the same information: the outcome's spread and the effect stay the same over the experiment.
 #>           Novelty or learning effects change the effect with time. The status
@@ -369,7 +369,7 @@ best_decide(fit_200)
 #>   <chr>     <chr>      <dbl>      <dbl>   <dbl>    <dbl>    <dbl> <chr>   
 #> 1 new - old rope       -0.25       0.25   0.990   0.0102        0 better  
 #> # ℹ 2 more variables: loss_treatment <dbl>, loss_reference <dbl>
-best_decide(fit_600)
+decision_600 <- best_decide(fit_600)
 #> Warning: This experiment was decided before with 400 rows; it now has 1,200.
 #> ℹ Deciding again as data arrive inflates false positives: under a flat prior,
 #>   P(B > A) > 0.95 checked after every pair of rows declared 45% of changes with
@@ -377,6 +377,7 @@ best_decide(fit_600)
 #> ℹ Plan the looks with `best_plan()` and `best_looks()`, and follow them with
 #>   `best_monitor()`.
 #> ℹ Turn this check off with `options(best2.peeking = FALSE)`.
+decision_600
 #> ✔ new is lower than old by more than 0.25 (probability >99%).
 #> Decided 2 times on growing data: the error rates of a single analysis no longer hold. Plan looks with best_plan().
 #> 
@@ -528,11 +529,70 @@ file;
 stores each result with the prior of its fit divided out, and
 [`best_registry_read()`](https://jospablo777.github.io/best2/reference/best_registry_add.md)
 gives them back for
-[`best_shrink()`](https://jospablo777.github.io/best2/reference/best_shrink.md):
+[`best_shrink()`](https://jospablo777.github.io/best2/reference/best_shrink.md).
+
+Before a test goes into the registry, I score it.
+[`best_quality()`](https://jospablo777.github.io/best2/reference/best_quality.md)
+reads the plan, the fit and the decision, and checks each stage: was
+there a plan before the data, did it have the power to find effects that
+matter, did the arms keep their shares, did the decision use the planned
+rule, and was the test decided once or only at planned looks.
+Booking.com treats this kind of quality as the main measure of its
+experimentation platform, and in a test on its own process, telling
+experimenters after a week that their test was underpowered raised the
+share of well-powered tests by 10 points (Mueller, 2024):
 
 ``` r
 
-best_registry_add("tests.csv", fit, experiment = "new checkout", metric = "minutes")
+quality <- best_quality(plan, fit_600, decision_600)
+quality
+#> Quality score 88%: 7 of 8 checks ok, 3 for you to confirm.
+#> 
+#> Design
+#> ✔ ok      A plan was fixed before the data
+#>           Plan a328a937, created 2026-12-18 17:55:30 UTC, with ROPE [-0.25,
+#>           0.25] and 4 looks.
+#> ! warn    Power for effects that matter
+#>           Ships an effect of -0.5 (twice the ROPE limit) with probability
+#>           52%, below 80%. Plan more rows, use covariates, or accept that a
+#>           real effect of this size will often go undetected.
+#> ✔ ok      False ships with no effect
+#>           With no effect the plan ships in <1% of tests.
+#> ? confirm Guardrail metrics named
+#>           No guardrails in the plan; confirm that no metric must be
+#>           protected.
+#> 
+#> Execution
+#> ✔ ok      The fit follows the plan
+#>           Same outcome, arms and ROPE as the plan.
+#> ? confirm Planned size reached
+#>           Smallest arm 600 of 800 planned rows. Confirm that the test stopped
+#>           at a planned look (best_monitor()).
+#> ? confirm Arm sizes match the assignment
+#>           Give allocation to best_fit() to test the arm sizes.
+#> ✔ ok      The sampler converged
+#>           R-hat below 1.01 and enough effective draws.
+#> 
+#> Decision
+#> ✔ ok      Decided once, or at planned looks
+#>           Decided 2 times, as the plan's looks allow.
+#> ✔ ok      The decision used the planned rule
+#>           Same ROPE and threshold as the plan.
+#> ✔ ok      The result can be trusted
+#>           No sample ratio mismatch voided the decision.
+```
+
+The power warning is the one from section 3: at 800 users per page, a
+saving of twice the ROPE ships only about half the time. The score goes
+into the registry with the result, so I can follow the quality of the
+whole program:
+
+``` r
+
+best_registry_add("tests.csv", fit_600,
+  experiment = "new checkout", metric = "minutes",
+  decision = decision_600, quality = quality
+)
 past <- best_registry_read("tests.csv", metric = "minutes")
 ```
 
@@ -599,16 +659,20 @@ Lan, K. K. G., & DeMets, D. L. (1983). Discrete sequential boundaries
 for clinical trials. *Biometrika, 70*(3), 659-663.
 <https://doi.org/10.1093/biomet/70.3.659>
 
-Mitchell, C., Drake, A., Litz, J., & Vaz, G. (2020, October 21).
-p-Values for your p-values: Validating metric trustworthiness by
-simulated A/A tests. *Microsoft Research blog*.
-<https://www.microsoft.com/en-us/research/articles/p-values-for-your-p-values-validating-metric-trustworthiness-by-simulated-a-a-tests/>
-
 Larsen, N., Stallrich, J., Sengupta, S., Deng, A., Kohavi, R., &
 Stevens, N. T. (2024). Statistical challenges in online controlled
 experiments: A review of A/B testing methodology. *The American
 Statistician, 78*(2), 135-149.
 <https://doi.org/10.1080/00031305.2023.2257237>
+
+Mitchell, C., Drake, A., Litz, J., & Vaz, G. (2020, October 21).
+p-Values for your p-values: Validating metric trustworthiness by
+simulated A/A tests. *Microsoft Research blog*.
+<https://www.microsoft.com/en-us/research/articles/p-values-for-your-p-values-validating-metric-trustworthiness-by-simulated-a-a-tests/>
+
+Mueller, M. J. I. (2024). *Meta-experiments: Improving experimentation
+through experimentation*. arXiv.
+<https://doi.org/10.48550/arXiv.2406.16629>
 
 Schultzberg, M., & Frånberg, M. (2026). Bayesian inference procedures
 for A/B testing: An overview. *arXiv*.

@@ -191,6 +191,82 @@ refuses or flags data the t model can’t describe:
   [`best_assumptions()`](https://jospablo777.github.io/best2/reference/best_assumptions.md)
   asks you to confirm the assignment.
 
+## Counts
+
+`family = "count"` has its own Stan program, `count.stan`. For row *i*
+of arm *k* with exposure $`e_i`$ (1 when none is given),
+
+``` math
+y_i \sim \text{NegBinomial}(m_i, \phi_k), \qquad m_i = e_i\, e^{\eta_k}, \qquad
+\operatorname{Var}(y_i) = m_i\left(1 + \frac{m_i}{\phi_k}\right).
+```
+
+The log rates are $`\eta_k = \alpha + \psi_k - \bar\psi`$ with
+$`\psi_1 = 0`$, so $`\psi_k`$ is the log rate ratio of arm *k* against
+the reference and $`\alpha`$ the mean log rate, as the log odds are
+built for conversions (Gronau et al., 2021). The priors are
+$`\alpha \sim N(\log \bar y, 2)`$, with $`\bar y`$ the pooled count per
+unit of exposure, $`\psi_k \sim N(0, 1)`$, and
+$`\phi_k \sim \text{InvGamma}(0.4, 0.3)`$, which approximates the
+penalized complexity prior on the dispersion (Simpson et al., 2017) as
+the Stan prior choice recommendations give it. `best_priors(effect = )`
+replaces the prior on $`\psi_k`$ and `best_priors(center = )` the one on
+$`\alpha`$.
+
+Rows with the same arm, count and exposure merge into one point with a
+weight. The log likelihood splits into terms that depend only on the
+count and $`\phi_k`$,
+$`\log\Gamma(y + \phi) - \log\Gamma(\phi) - \log y!`$, summed once per
+distinct count of each arm, and terms that involve the mean,
+$`y \log m - (y + \phi)\log(m + \phi) + \phi \log \phi`$, summed over
+points. The first are written as
+$`-\log(y + \phi) - \log B(\phi, y + 1)`$, and, once $`\phi`$ passes
+$`\max(10^6, 100(1 + \max y)^2)`$, as the expansion
+$`y \log\phi + y(y-1)/(2\phi) - (y-1)y(2y-1)/(12\phi^2)`$ of the exact
+sum $`\sum_{j<y}\log(\phi + j)`$; the second are written as
+$`-y\log(1 + \phi/m) - \phi\log(1 + m/\phi)`$. Both choices keep the
+gradient accurate near Poisson, where $`\phi`$ runs into the millions
+and the plain forms subtract large numbers.
+
+Sampling works on $`\eta_k`$, measured from the log of the arm’s rate in
+steps of its quasi-Poisson standard error, and on the overdispersion
+$`1/\phi_k = s_k \log(1 + e^{z_k})`$, with
+$`s_k = \sqrt{2/\sum_i m_i^2}`$ the standard error of $`1/\phi`$ near
+Poisson. With a log map of $`\phi`$ and the plain forms above, most fits
+to Poisson data had divergent transitions; with this map and the forms
+above, 40 such fits had none.
+
+With one rate per arm, the score of $`\eta_k`$ is zero where
+$`e^{\eta_k}`$ equals the arm’s count per unit of exposure, so the
+posterior of each rate is centred on the arm’s raw rate whatever the
+shape of the counts. The shape sets the width:
+$`\operatorname{Var}(\bar y) = m(1 + m/\phi)/n`$. When the counts vary
+more than that, for example with a few heavy users, the interval is too
+narrow, so the draws of each arm’s log rate are widened around their
+mean by $`\sqrt{\max(1, r_k)}`$, with
+$`r_k = \sum_i (y_i - \hat r e_i)^2 / \sum_i (\hat r e_i + (\hat r e_i)^2 \bar\alpha_k)`$
+the ratio of the observed to the model variance and $`\bar\alpha_k`$ the
+posterior mean of $`1/\phi_k`$. For one rate this is the sandwich
+variance of the mean (Müller, 2013). The interval is never narrowed, so
+counts with fewer large values than the model expects (many structural
+zeros) keep a conservative interval.
+[`best_check()`](https://jospablo777.github.io/best2/reference/best_check.md)
+compares each arm’s sample variance with the model’s, using the normal
+approximation to the sample variance with mean
+$`\kappa_2 = m + m^2/\phi`$ and variance $`(\kappa_4 + 2\kappa_2^2)/n`$,
+and its number of zeros with
+$`\text{Binomial}(n, (\phi/(m + \phi))^\phi)`$, both averaged over the
+posterior (Gelman et al., 1996).
+
+Covariates are not part of this model. A negative binomial regression
+averaged over the covariates matches the arm means only when its mean
+model holds, because its score weights residuals by
+$`1/(1 + m_i/\phi)`$; a Poisson regression would match them, but ignores
+the extra spread. Counts with covariates are fitted with the linear
+model of the previous sections with $`\nu = \infty`$, whose difference
+estimates the difference in mean counts for any distribution of the
+counts (Lin, 2013).
+
 ## Validation
 
 The studies live in `validation/` in the source repository. Summaries
@@ -437,10 +513,101 @@ validation("lognormal-covariates")
 #> 1   100     0.93 0.02179449          0.6817597
 ```
 
+When the spread of the log outcome grows with the covariate, the
+lognormal model with one log scale per arm puts each mean 3% to 4% low,
+at 50,000 buyers per arm;
+[`best_assumptions()`](https://jospablo777.github.io/best2/reference/best_assumptions.md)
+asks you to confirm that the spread does not change with the covariates.
+
+``` r
+
+validation("lognormal-spread")
+#>   arm true_mean sample_mean fitted_mean relative_error
+#> 1 old  2.602686    2.628166    2.516748    -0.03301910
+#> 2 new  2.862955    2.845037    2.756869    -0.03705463
+```
+
+**Counts.** 200 tests per scenario of the count family: negative
+binomial data with 30 and 2,000 units per arm, Poisson data, counts with
+40% extra zeros, a mixture where one unit in ten has fifteen times the
+mean, and counts over an exposure. The table gives the coverage of the
+95% interval of the difference in means, the coverage of the Welch
+interval (the delta method with exposure), the width of the Bayesian
+interval over the classical one, how often the shape checks of
+[`best_check()`](https://jospablo777.github.io/best2/reference/best_check.md)
+warned, and how often an arm’s interval was widened by more than 10% of
+its variance. Before the widening the mixture covered 83%; it now covers
+at its level. Extra zeros make the model overstate the variance, so that
+interval is conservative.
+
+``` r
+
+validation("count-family")
+#>        scenario tests coverage classical_coverage      mc_se median_width_ratio
+#> 1      nb_small   200    0.955              0.945 0.01541104          1.0755301
+#> 2      nb_large   200    0.945              0.940 0.01541104          1.0067695
+#> 3       poisson   200    0.955              0.955 0.01541104          1.0124851
+#> 4   extra_zeros   200    0.990              0.930 0.01541104          1.2087160
+#> 5 heavy_mixture   200    0.960              0.965 0.01541104          1.0063434
+#> 6      exposure   200    0.970              0.970 0.01541104          0.9976414
+#>   flagged widened converged median_seconds
+#> 1   0.000   0.135         1      0.2286630
+#> 2   0.000   0.000         1      0.3397475
+#> 3   0.005   0.000         1      0.2625203
+#> 4   0.050   0.000         1      0.3034436
+#> 5   1.000   1.000         1      0.6477336
+#> 6   0.000   0.010         1      0.5009630
+```
+
+**Covariates for counts and for revenue with zeros.** With a mean that
+grows linearly with past orders, a negative binomial regression averaged
+over the covariate overstates the arm means by 13%, while the averaged
+Poisson regression and the arm means agree; the linear adjustment that
+[`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
+uses covers at its level with intervals about 0.86 times as wide. For
+revenue per visitor with zeros, where past revenue correlates about 0.49
+with revenue, the linear adjustment covers at its level with intervals
+0.87 times as wide as the unadjusted linear model, close to
+$`\sqrt{1 - 0.49^2}`$, and 0.90 times as wide as the hurdle model.
+
+``` r
+
+validation("count-covariates")
+#>                                   check         value
+#> 1 averaged negative binomial regression  1.302635e-01
+#> 2           averaged Poisson regression -3.804515e-07
+#> 3                             arm means  0.000000e+00
+#> 4           coverage, linear adjustment  9.400000e-01
+#> 5          coverage, without covariates  9.300000e-01
+#> 6                    median width ratio  8.582194e-01
+#>                            detail
+#> 1 difference 0.1400, truth 0.1201
+#> 2 difference 0.1186, truth 0.1201
+#> 3 difference 0.1188, truth 0.1201
+#> 4          200 tests, MC SE 0.015
+#> 5          200 tests, MC SE 0.015
+#> 6          200 tests, MC SE 0.015
+validation("hurdle-covariates")
+#>   tests coverage      mc_se median_correlation width_vs_linear width_vs_hurdle
+#> 1   200    0.955 0.01541104          0.4887114       0.8675662       0.8962657
+```
+
 ## References
+
+Gelman, A., Meng, X.-L., & Stern, H. (1996). Posterior predictive
+assessment of model fitness via realized discrepancies. *Statistica
+Sinica, 6*(4), 733-807.
+
+Gronau, Q. F., Raj K. N., A., & Wagenmakers, E.-J. (2021). Informed
+Bayesian inference for the A/B test. *Journal of Statistical Software,
+100*(17), 1-39. <https://doi.org/10.18637/jss.v100.i17>
 
 Koenker, R., & Gu, J. (2026). *Empirical Bayes: Some tools, rules and
 duals*. Cambridge University Press.
+
+Müller, U. K. (2013). Risk of Bayesian inference in misspecified models,
+and the sandwich covariance matrix. *Econometrica, 81*(5), 1805-1849.
+<https://doi.org/10.3982/ECTA9097>
 
 Robbins, H., & Zhang, C.-H. (1989). Estimating the superiority of a drug
 to a placebo when all and only those patients at risk are treated with
@@ -464,6 +631,15 @@ Social Psychology, 79*, 328-348.
 Lin, W. (2013). Agnostic notes on regression adjustments to experimental
 data: Reexamining Freedman’s critique. *The Annals of Applied
 Statistics, 7*(1), 295-318. <https://doi.org/10.1214/12-AOAS583>
+
+Simpson, D., Rue, H., Riebler, A., Martins, T. G., & Sørbye, S. H.
+(2017). Penalising model component complexity: A principled, practical
+approach to constructing priors. *Statistical Science, 32*(1), 1-28.
+<https://doi.org/10.1214/16-STS576>
+
+Stan Development Team. Prior choice recommendations, section “Prior for
+the shape parameter in negative-binomial distribution”.
+<https://github.com/stan-dev/stan/wiki/Prior-Choice-Recommendations>
 
 Säilynoja, T., Johnson, A. R., Martin, O. A., & Vehtari, A. (2025).
 Recommendations for visual predictive checks in Bayesian workflow.

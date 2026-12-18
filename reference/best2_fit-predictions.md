@@ -33,9 +33,11 @@ prior_summary(object, ...)
 
 - newdata:
 
-  A data frame with the group column, and the covariates when the fit
-  has them. Required by
+  A data frame with the group column, and the covariates or the exposure
+  column when the fit has them. Required by
   [`log_lik()`](https://mc-stan.org/rstantools/reference/log_lik.html).
+  For counts, predictions are negative binomial draws for each row, at
+  its exposure.
 
 - ndraws:
 

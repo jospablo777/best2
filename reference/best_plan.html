@@ -71,7 +71,7 @@ the seed. Decisions fixed before the data keep their error rates
 <span>  <span class="va">rope</span>,</span>
 <span>  <span class="va">n</span>,</span>
 <span>  better <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"higher"</span>, <span class="st">"lower"</span><span class="op">)</span>,</span>
-<span>  family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"student"</span>, <span class="st">"binomial"</span><span class="op">)</span>,</span>
+<span>  family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"student"</span>, <span class="st">"binomial"</span>, <span class="st">"count"</span><span class="op">)</span>,</span>
 <span>  looks <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  threshold <span class="op">=</span> <span class="va">defaults</span><span class="op">$</span><span class="va">decision_threshold</span>,</span>
 <span>  baseline <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -113,9 +113,13 @@ limits, in outcome units. A <code><a href="best_rope.html">best_rope()</a></code
 
 
 <dt id="arg-family">family<a class="anchor" aria-label="anchor" href="#arg-family"></a></dt>
-<dd><p><code>"student"</code> or <code>"binomial"</code> for conversion rates, as in
-<code><a href="best_fit.html">best_fit()</a></code>. For conversion rates, <code>baseline</code> holds 0/1 outcomes from
-before the experiment and the ROPE is in proportions.</p></dd>
+<dd><p><code>"student"</code>, <code>"binomial"</code> for conversion rates, or
+<code>"count"</code> for counts of events per unit, as in <code><a href="best_fit.html">best_fit()</a></code>. For
+conversion rates, <code>baseline</code> holds 0/1 outcomes from before the
+experiment and the ROPE is in proportions. For counts, <code>baseline</code> holds
+counts from before the experiment: their SD sets the operating
+characteristics, and their mean fixes the centre of the prior on the
+log rate for every look.</p></dd>
 
 
 <dt id="arg-looks">looks<a class="anchor" aria-label="anchor" href="#arg-looks"></a></dt>

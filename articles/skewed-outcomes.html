@@ -79,9 +79,9 @@ in experiments are not symmetric at all: spend, time on a task, counts
 of events. In this vignette we will look at how to tell when the center
 answers your question, and which family to use when it doesn’t. We have
 <code>"binomial"</code> for conversions, <code>"lognormal"</code> for
-positive skewed values and <code>"hurdle"</code> for values with many
-zeros. At the end, I also cover outcomes with a hard limit and ordinal
-ratings.</p>
+positive skewed values, <code>"hurdle"</code> for values with many zeros
+and <code>"count"</code> for counts of events. At the end, I also cover
+outcomes with a hard limit and ordinal ratings.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/jospablo777/best2" class="external-link">best2</a></span><span class="op">)</span></span></code></pre></div>
 <div class="section level2">
@@ -286,9 +286,9 @@ have the ratio of medians,
 <p>The typical basket on the new page is about 89% of the old one, while
 the mean basket is probably higher. Which one you report depends on the
 decision you have to make. Before you report either, run
-<code>best_assumptions(spend_fit, data = buyers)</code>: it checks that
-the log of each arm is close to symmetric, which is what the lognormal
-family assumes.</p>
+<code>best_assumptions(spend_fit)</code>: it checks that the log of each
+arm is close to symmetric, which is what the lognormal family
+assumes.</p>
 <p>When I have each buyer’s spend from before the test, I add its log as
 a covariate:
 <code>best_fit(buyers, spend, page, family = "lognormal", covariates = log_spend_before)</code>.
@@ -338,6 +338,89 @@ change in the mean basket is small and uncertain. One caveat: the two
 parts are fitted as independent. That holds when the chance of buying
 says nothing about how much a buyer spends, so think about whether it
 holds for your product before you trust the split.</p>
+<p>With each visitor’s revenue from before the test,
+<code>best_fit(visits, spend, page, family = "hurdle", covariates = spend_before)</code>
+fits the linear adjustment CUPED applies to revenue: a normal model of
+the revenue per visit with a slope per arm. You lose the split into
+buyers and baskets, but you keep the difference in means per visit, and
+Lin (2013) shows that this adjustment estimates it whatever the
+distribution of the revenue, zeros and long tail included.</p>
+</div>
+<div class="section level2">
+<h2 id="counts-of-events">Counts of events<a class="anchor" aria-label="anchor" href="#counts-of-events"></a>
+</h2>
+<p>Orders per user, support tickets, crashes per session: many metrics
+count events. Counts are whole numbers, often zero, and their spread
+grows with their mean. The t model reads a handful of distinct integers
+as an ordinal rating and warns you, and the difference in centers is
+again the wrong number when the business adds up orders. The count
+family fits a negative binomial model in each arm, with the arm’s own
+rate and its own dispersion
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϕ</mi><annotation encoding="application/x-tex">\phi</annotation></semantics></math>,
+so the variance
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><mi>m</mi><mi>/</mi><mi>ϕ</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">m(1 + m/\phi)</annotation></semantics></math>
+can be much larger than the Poisson variance
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>m</mi><annotation encoding="application/x-tex">m</annotation></semantics></math>.
+Counts per user almost always need that extra spread; a Poisson model
+would give intervals that are too narrow.</p>
+<p>Here I simulate the orders of each user during a test of a new
+checkout, where the true mean goes from 1.2 to 1.32 orders per user:</p>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">7</span><span class="op">)</span></span>
+<span><span class="va">checkout</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"old"</span>, <span class="st">"new"</span><span class="op">)</span>, each <span class="op">=</span> <span class="fl">3000</span><span class="op">)</span></span>
+<span><span class="va">users</span> <span class="op">&lt;-</span> <span class="fu">tibble</span><span class="fu">::</span><span class="fu"><a href="https://tibble.tidyverse.org/reference/tibble.html" class="external-link">tibble</a></span><span class="op">(</span></span>
+<span>  checkout <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">checkout</span>, levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"old"</span>, <span class="st">"new"</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  orders <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/NegBinomial.html" class="external-link">rnbinom</a></span><span class="op">(</span><span class="fl">6000</span>, mu <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">checkout</span> <span class="op">==</span> <span class="st">"old"</span>, <span class="fl">1.2</span>, <span class="fl">1.32</span><span class="op">)</span>, size <span class="op">=</span> <span class="fl">0.8</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">orders_fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/best_fit.html">best_fit</a></span><span class="op">(</span><span class="va">users</span>, <span class="va">orders</span>, <span class="va">checkout</span>, family <span class="op">=</span> <span class="st">"count"</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="va">orders_fit</span></span>
+<span><span class="co">#&gt; <span style="font-weight: bold;">orders: new minus old</span></span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;   <span style="font-weight: bold;">0.099</span>  95% HDI [0.005, 0.188]</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;   new higher with probability 98%</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; <span style="color: #555555;">old: 3,664 events in 3,000 rows (1.22 per unit), new: 3,963 events in 3,000 rows (1.32 per unit). Negative binomial model; mean counts per unit compared.</span></span></span></code></pre></div>
+<p>The difference is in orders per user, and the rate ratio is in the
+draws and in <code><a href="../reference/best_effects.html">best_effects()</a></code>, for the team that prefers “10%
+more orders”. With one rate per arm, the posterior of each rate sits at
+the arm’s mean count, so the estimate never drifts from the raw means;
+what the model adds is the shape around them, which sets the width of
+the interval. When a few heavy users make an arm’s counts vary more than
+the negative binomial allows, <code><a href="../reference/best_fit.html">best_fit()</a></code> tells you and
+widens that arm’s interval to the observed variance, so it is never too
+narrow; in my checks this took such a mixture from 83% to 96% coverage.
+<code><a href="../reference/best_check.html">best_check()</a></code> compares the dispersion and the share of zeros
+of each arm with the model:</p>
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/best_check.html">best_check</a></span><span class="op">(</span><span class="va">orders_fit</span><span class="op">)</span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">✔ ok     </span> Sampler converged: R-hat at most 1.001, smallest effective sample size 2443.</span></span>
+<span><span class="co">#&gt; <span style="color: #555555;">- skipped</span> Sample ratio: not checked; give allocation to best_fit() to check the assignment.</span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">✔ ok     </span> Dispersion (old): observed SD is 0.99 times the model's (predictive p = 0.57).</span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">✔ ok     </span> Zeros (old): 47% observed, 47% predicted (predictive p = 0.45).</span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">✔ ok     </span> Dispersion (new): observed SD is 0.99 times the model's (predictive p = 0.55).</span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">✔ ok     </span> Zeros (new): 45% observed, 45% predicted (predictive p = 0.49).</span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">✔ ok     </span> Prior sensitivity: the data dominate the prior for every parameter.</span></span>
+<span><span class="co">#&gt; <span style="color: #555555;">- skipped</span> Frequentist agreement: not checked; give data to best_check() to compare with classical estimates.</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">✔ No problems found.</span></span></span></code></pre></div>
+<p>When the units had different chances to produce events (days in the
+test, sessions), give that column as <code>exposure</code>, and the
+rates become events per day or per session. The classical check then
+uses the delta method for a ratio of sums (Deng et al., 2018).</p>
+<p>With covariates, such as each user’s orders in the month before the
+test, the count family switches to the linear adjustment CUPED uses for
+count metrics: a normal model of the count with a slope per arm. I chose
+this on purpose. A negative binomial regression averaged over the
+covariates estimates the arm means only when its log-linear mean model
+is right; when it isn’t, its score weights the residuals by
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><mi>m</mi><mi>/</mi><mi>ϕ</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">1/(1 + m/\phi)</annotation></semantics></math>,
+and the averaged means drift from the arm means. In my checks with
+200,000 users per arm and a mean that grew linearly with past orders,
+the averaged means came out 13% above the true ones. The linear
+adjustment estimates the difference in means whatever the distribution
+of the counts (Lin, 2013), and with thousands of users per arm, the
+usual size of these tests, its normal approximation is accurate.</p>
 </div>
 <div class="section level2">
 <h2 id="bounds">Bounds<a class="anchor" aria-label="anchor" href="#bounds"></a>
@@ -372,9 +455,15 @@ Kruschke, 2018). Use an ordinal model for them.</p>
 <div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>
+<p>Deng, A., Knoblich, U., &amp; Lu, J. (2018). Applying the delta
+method in metric analytics: A practical guide with novel ideas. <em>KDD
+’18</em>, 233-242. <a href="https://doi.org/10.1145/3219819.3219919" class="external-link uri">https://doi.org/10.1145/3219819.3219919</a></p>
 <p>Gronau, Q. F., Raj K. N., A., &amp; Wagenmakers, E.-J. (2021).
 Informed Bayesian inference for the A/B test. <em>Journal of Statistical
 Software, 100</em>(17), 1-39. <a href="https://doi.org/10.18637/jss.v100.i17" class="external-link uri">https://doi.org/10.18637/jss.v100.i17</a></p>
+<p>Lin, W. (2013). Agnostic notes on regression adjustments to
+experimental data: Reexamining Freedman’s critique. <em>The Annals of
+Applied Statistics, 7</em>(1), 295-318. <a href="https://doi.org/10.1214/12-AOAS583" class="external-link uri">https://doi.org/10.1214/12-AOAS583</a></p>
 <p>Liddell, T. M., &amp; Kruschke, J. K. (2018). Analyzing ordinal data
 with metric models: What could possibly go wrong? <em>Journal of
 Experimental Social Psychology, 79</em>, 328-348. <a href="https://doi.org/10.1016/j.jesp.2018.08.009" class="external-link uri">https://doi.org/10.1016/j.jesp.2018.08.009</a></p>
