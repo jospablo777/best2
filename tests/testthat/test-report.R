@@ -125,3 +125,43 @@ test_that("the report states the plan the test followed", {
     class = "best2_error_bad_argument"
   )
 })
+
+test_that("the report writes either kind of sensitivity result", {
+  skip_on_cran()
+  fit <- local_example_fit()
+  refit <- structure(
+    tibble::tibble(
+      prior = c("default", "skeptical"), median = c(1, 0.9),
+      lower = c(0, -0.1), upper = c(2, 1.9), p_inside = c(0.1, NA),
+      converged = c(TRUE, FALSE)
+    ),
+    method = "refit",
+    class = c("best2_sensitivity", "tbl_df", "tbl", "data.frame")
+  )
+  text <- suppressMessages(best_report(fit, sensitivity = refit))
+  expect_match(text[["sensitivity"]], "repeated under other priors")
+  expect_match(text[["sensitivity"]], "did not converge")
+  scaled <- structure(
+    tibble::tibble(
+      variable = c("difference", "nu"), prior = c(0.01, 0.2),
+      likelihood = c(0.2, 0.1), diagnosis = c("", "prior-data conflict")
+    ),
+    method = "powerscale",
+    class = c("best2_sensitivity", "tbl_df", "tbl", "data.frame")
+  )
+  text <- suppressMessages(best_report(fit, sensitivity = scaled))
+  expect_match(text[["sensitivity"]], "the prior matters for nu")
+})
+
+test_that("the report says when the likelihood used weighted points", {
+  skip_on_cran()
+  big <- withr::with_seed(5, data.frame(
+    g = rep(c("a", "b"), each = 3000),
+    y = round(c(stats::rnorm(3000, 10), stats::rnorm(3000, 10.2)), 1)
+  ))
+  fit <- suppressMessages(suppressWarnings(
+    best_fit(big, y, g, reference = "a", seed = 1)
+  ))
+  text <- suppressMessages(best_report(fit))
+  expect_match(text[["model"]], "weighted points")
+})
