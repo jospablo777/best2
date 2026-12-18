@@ -219,9 +219,13 @@ print.best2_rope_candidates <- function(x, ...) {
 #'   limits, in outcome units. A [best_rope()] row also records its origin.
 #' @param n Planned rows per arm at the last look.
 #' @param better `"higher"` or `"lower"`: which direction is an improvement.
-#' @param family `"student"` or `"binomial"` for conversion rates, as in
-#'   [best_fit()]. For conversion rates, `baseline` holds 0/1 outcomes from
-#'   before the experiment and the ROPE is in proportions.
+#' @param family `"student"`, `"binomial"` for conversion rates, or
+#'   `"count"` for counts of events per unit, as in [best_fit()]. For
+#'   conversion rates, `baseline` holds 0/1 outcomes from before the
+#'   experiment and the ROPE is in proportions. For counts, `baseline` holds
+#'   counts from before the experiment: their SD sets the operating
+#'   characteristics, and their mean fixes the centre of the prior on the
+#'   log rate for every look.
 #' @param looks Interim looks from [best_looks()]. `NULL` plans one look at
 #'   the end, with rule `threshold`.
 #' @param threshold Posterior probability a decision needs in a plan without
@@ -273,7 +277,7 @@ best_plan <- function(outcome,
                       rope,
                       n,
                       better = c("higher", "lower"),
-                      family = c("student", "binomial"),
+                      family = c("student", "binomial", "count"),
                       looks = NULL,
                       threshold = defaults$decision_threshold,
                       baseline = NULL,
@@ -335,6 +339,14 @@ best_plan <- function(outcome,
   if (family == "binomial" && !is.null(baseline)) {
     rate <- mean(baseline)
     sd <- sd %||% sqrt(rate * (1 - rate))
+  }
+  # Counts: the SD of the baseline counts, and the prior on the mean log
+  # rate centred at their rate, so it does not move between looks.
+  if (family == "count" && !is.null(baseline)) {
+    sd <- sd %||% stats::sd(baseline)
+    if (is.null(priors$center) && mean(baseline) > 0) {
+      priors$center <- prior_normal(log(mean(baseline)), 2)
+    }
   }
   sd <- sd %||% scaling$scale
   if (!is.null(sd)) check_number(sd, "sd", min = 0)
@@ -491,12 +503,14 @@ print.best2_plan <- function(x, ...) {
       paste0(g$outcome, " (harm ", format_limit(g$harm), ")")
     }, character(1)), collapse = ", "), "\n", sep = "")
   }
-  prior <- if (identical(x$family, "binomial")) {
+  prior <- if ((x$family %||% "student") %in% c("binomial", "count")) {
     effect <- resolve_prior(x$priors$effect %||% prior_normal(0, 1), 1)
     limits <- exp(prior_quantile(effect, c(0.025, 0.975)))
+    kind <- if (x$family == "binomial") "odds" else "rate"
     paste0(
-      "log odds ratio ", format(effect), ": 95% of odds ratios between ",
-      signif(limits[1], 2), " and ", signif(limits[2], 2), "."
+      "log ", kind, " ratio ", format(effect), ": 95% of ", kind,
+      " ratios between ", signif(limits[1], 2), " and ",
+      signif(limits[2], 2), "."
     )
   } else {
     describe_priors(x$priors, x$scaling$scale %||% x$sd)[["difference"]]
@@ -671,7 +685,7 @@ check_plan_covariates <- function(covariates, correlation,
         call = call
       )
     }
-    if (family != "student") {
+    if (!family %in% c("student", "binomial", "count")) {
       best2_abort(
         "Covariates are not available yet for the {family} family.",
         class = "best2_error_bad_argument",

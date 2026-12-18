@@ -88,11 +88,9 @@ test_that("plan covariates are checked", {
     ),
     class = "best2_error_bad_argument"
   )
+  # Families outside the plan's choices keep refusing covariates.
   expect_error(
-    best_plan(converted, arm,
-      reference = "old", rope = 0.01, n = 800, family = "binomial",
-      sd = 0.3, covariates = "before"
-    ),
+    check_plan_covariates("before", NULL, "lognormal"),
     class = "best2_error_bad_argument"
   )
 })

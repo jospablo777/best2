@@ -171,10 +171,11 @@ best_monitor <- function(plan, data, previous = NULL, at = Sys.time(),
 
 # Normal approximation of the likelihood of the difference from the fit's
 # draws. For the t model the fit's effect prior is divided out; for
-# conversions, whose prior is on the log odds ratio, the draws are used as
-# they are, which the data dominate at the sizes of A/B tests.
+# conversions and counts, whose priors are on the log odds or log rate
+# ratio, the draws are used as they are, which the data dominate at the
+# sizes of A/B tests.
 monitor_likelihood <- function(fit, difference) {
-  unweighted <- identical(fit$family, "binomial") ||
+  unweighted <- !identical(fit$family %||% "student", "student") ||
     identical(fit$priors$preset, "classic")
   fitted <- if (unweighted) {
     NULL

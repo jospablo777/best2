@@ -216,7 +216,10 @@ are \eqn{\alpha \sim N(\log \bar y, 2)}{alpha ~ N(log mean(y), 2)}, with
 for the dispersion. The mean of arm \eqn{k} averages over all units,
 \deqn{\mu_k = e^{\eta_k} \sum_i e_i e^{x_i^\top \beta_k} / \sum_i
   e_i,}{mu_k = exp(eta_k) sum_i e_i exp(x_i' beta_k) / sum_i e_i,}
-and the difference is \eqn{\mu_k - \mu_1}{mu_k - mu_1}.
+and the difference is \eqn{\mu_k - \mu_1}{mu_k - mu_1}. When an arm's
+counts vary more than the model allows, the spread of its log rate is
+widened to the observed variance, the sandwich variance of the mean
+(Müller, 2013); it is never narrowed.
 \code{vignette("model")} gives the sampling parameterization and the
 approximations for large data.
 }
@@ -244,6 +247,10 @@ data: Reexamining Freedman's critique. \emph{The Annals of Applied Statistics,
 Deng, A., Xu, Y., Kohavi, R., & Walker, T. (2013). Improving the sensitivity
 of online controlled experiments by utilizing pre-experiment data.
 \emph{WSDM '13}, 123-132. \doi{10.1145/2433396.2433413}
+
+Müller, U. K. (2013). Risk of Bayesian inference in misspecified
+models, and the sandwich covariance matrix. \emph{Econometrica, 81}(5),
+1805-1849. \doi{10.3982/ECTA9097}
 
 Simpson, D., Rue, H., Riebler, A., Martins, T. G., & Sørbye,
 S. H. (2017). Penalising model component complexity: A principled,

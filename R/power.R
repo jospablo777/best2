@@ -64,10 +64,16 @@
 #' @param nu Normality of the outcome; `Inf` simulates normal data.
 #' @param rope Region of practical equivalence. With `plan`, the plan's.
 #' @param better `"higher"` or `"lower"`.
-#' @param family `"student"` or `"binomial"` for conversion rates. With a
-#'   plan, the plan's family.
+#' @param family `"student"`, `"binomial"` for conversion rates, or
+#'   `"count"` for counts of events per unit. With a plan, the plan's
+#'   family.
 #' @param rate For conversion rates, the rate of the reference arm; the
-#'   treatment converts at `rate + difference`.
+#'   treatment converts at `rate + difference`. For counts, the mean count
+#'   of the reference arm; the treatment's mean is `rate + difference`.
+#' @param dispersion For counts, the dispersion `phi` of the negative
+#'   binomial: the variance of a count with mean `m` is `m + m^2 / phi`.
+#'   `Inf` simulates Poisson counts. A pilot fit of the count family
+#'   (`fit`) holds its own.
 #' @param correlation Correlation between the outcome and a covariate
 #'   measured before the test, from 0 up to 1. Each simulated experiment gets
 #'   such a covariate and is analysed adjusted for it, as with CUPED (Deng et
@@ -127,8 +133,9 @@ best_power <- function(n = NULL,
                        nu = Inf,
                        rope = NULL,
                        better = c("higher", "lower"),
-                       family = c("student", "binomial"),
+                       family = c("student", "binomial", "count"),
                        rate = NULL,
+                       dispersion = NULL,
                        correlation = NULL,
                        fit = NULL,
                        plan = NULL,
@@ -172,6 +179,9 @@ best_power <- function(n = NULL,
     if (nrow(fit$arms) != 2) {
       check_two_arms(fit)
     }
+    if (identical(fit$family, "count")) {
+      family <- "count"
+    }
   } else {
     if (is.null(difference)) {
       best2_abort(
@@ -199,10 +209,32 @@ best_power <- function(n = NULL,
     } else {
       check_number(difference, "difference")
     }
-    check_number(sd, "sd", min = 0)
-    check_number(nu, "nu", min = 1, allow_infinite = TRUE)
+    if (family != "count") {
+      check_number(sd, "sd", min = 0)
+      check_number(nu, "nu", min = 1, allow_infinite = TRUE)
+    }
   }
-  if (family == "binomial") {
+  if (family == "count") {
+    simulate <- if (is.null(fit)) {
+      valid <- is.numeric(rate) && length(rate) == 1 && !is.na(rate) &&
+        rate > 0 && rate + difference > 0
+      if (!isTRUE(valid)) {
+        best2_abort(
+          c(
+            "Counts need {.arg rate}, the mean count of the reference arm,
+             with {.arg rate} and {.code rate + difference} above 0.",
+            "i" = "For example {.code rate = 1.2, difference = 0.1,
+                   dispersion = 0.8}."
+          ),
+          class = "best2_error_bad_argument"
+        )
+      }
+      check_number(dispersion, "dispersion", min = 0, allow_infinite = TRUE)
+      count_simulator(rate, difference, dispersion, seed)
+    } else {
+      count_fit_simulator(fit, seed)
+    }
+  } else if (family == "binomial") {
     valid_rate <- is.numeric(rate) && length(rate) == 1 &&
       rate > 0 && rate < 1 &&
       rate + difference > 0 && rate + difference < 1
@@ -252,6 +284,48 @@ binomial_simulator <- function(rate, difference, seed) {
       data.frame(
         g = rep(c("reference", "treatment"), each = n),
         y = c(stats::rbinom(n, 1, rate), stats::rbinom(n, 1, rate + difference))
+      )
+    })
+  }
+}
+
+# Counts: negative binomial arms with means rate and rate + difference and
+# dispersion phi (Poisson when phi is infinite).
+count_simulator <- function(rate, difference, dispersion, seed) {
+  draw <- function(n, m) {
+    if (is.infinite(dispersion)) {
+      stats::rpois(n, m)
+    } else {
+      stats::rnbinom(n, mu = m, size = dispersion)
+    }
+  }
+  function(i, n) {
+    with_package_seed(seed + i, {
+      data.frame(
+        g = rep(c("reference", "treatment"), each = n),
+        y = c(draw(n, rate), draw(n, rate + difference))
+      )
+    })
+  }
+}
+
+# Counts from a pilot fit of the count family: each simulated experiment
+# takes the rates and dispersions of one posterior draw.
+count_fit_simulator <- function(fit, seed) {
+  draws <- fit$draws
+  function(i, n) {
+    with_package_seed(seed + i, {
+      d <- sample.int(posterior::ndraws(draws), 1)
+      data.frame(
+        g = rep(c("reference", "treatment"), each = n),
+        y = c(
+          stats::rnbinom(n,
+            mu = draws$mu_reference[d], size = draws$phi_reference[d]
+          ),
+          stats::rnbinom(n,
+            mu = draws$mu_treatment[d], size = draws$phi_treatment[d]
+          )
+        )
       )
     })
   }

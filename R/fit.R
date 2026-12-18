@@ -83,7 +83,10 @@
 #' for the dispersion. The mean of arm \eqn{k} averages over all units,
 #' \deqn{\mu_k = e^{\eta_k} \sum_i e_i e^{x_i^\top \beta_k} / \sum_i
 #'   e_i,}{mu_k = exp(eta_k) sum_i e_i exp(x_i' beta_k) / sum_i e_i,}
-#' and the difference is \eqn{\mu_k - \mu_1}{mu_k - mu_1}.
+#' and the difference is \eqn{\mu_k - \mu_1}{mu_k - mu_1}. When an arm's
+#' counts vary more than the model allows, the spread of its log rate is
+#' widened to the observed variance, the sandwich variance of the mean
+#' (`r "M\u00fcller"`, 2013); it is never narrowed.
 #' `vignette("model")` gives the sampling parameterization and the
 #' approximations for large data.
 #'
@@ -184,6 +187,10 @@
 #' of online controlled experiments by utilizing pre-experiment data.
 #' *WSDM '13*, 123-132. \doi{10.1145/2433396.2433413}
 #'
+#' `r "M\u00fcller"`, U. K. (2013). Risk of Bayesian inference in misspecified
+#' models, and the sandwich covariance matrix. *Econometrica, 81*(5),
+#' 1805-1849. \doi{10.3982/ECTA9097}
+#'
 #' Simpson, D., Rue, H., Riebler, A., Martins, T. G., & `r "S\u00f8rbye"`,
 #' S. H. (2017). Penalising model component complexity: A principled,
 #' practical approach to constructing priors. *Statistical Science, 32*(1),
@@ -238,6 +245,15 @@ best_fit <- function(data,
   seed <- check_seed(seed)
   scaling <- check_scaling(scaling)
   family <- rlang::arg_match(family)
+  # The selection is evaluated, not inspected: a caller that passes
+  # `covariates = if (none) NULL else all_of(names)` must count as having
+  # covariates only when the selection holds columns.
+  covariate_names <- names(tidyselect::eval_select(
+    rlang::enquo(covariates),
+    data,
+    error_call = rlang::current_env()
+  ))
+  has_covariates <- length(covariate_names) > 0
   exposure_quo <- rlang::enquo(exposure)
   if (!rlang::quo_is_null(exposure_quo) && family != "count") {
     best2_abort(
@@ -264,7 +280,7 @@ best_fit <- function(data,
       select_column(data, exposure_quo, "exposure")
     }
     check_counts(data[[outcome_name]], outcome_name)
-    if (!rlang::quo_is_null(rlang::enquo(covariates))) {
+    if (has_covariates) {
       if (!is.null(exposure_name)) {
         best2_abort(
           c(
@@ -287,7 +303,7 @@ best_fit <- function(data,
         class = "best2_message_linear_count"
       )
       return(fit_linear(
-        data, outcome_name, group_name, reference, {{ covariates }}, rope,
+        data, outcome_name, group_name, reference, covariate_names, rope,
         better, allocation, missing_covariate, priors, sampler, prior_only,
         seed, scaling
       ))
@@ -301,7 +317,6 @@ best_fit <- function(data,
   if (family %in% c("lognormal", "hurdle")) {
     group_quo <- rlang::enquo(group)
     no_group <- rlang::quo_is_missing(group_quo)
-    has_covariates <- !rlang::quo_is_null(rlang::enquo(covariates))
     if (no_group) {
       best2_abort(
         "The {family} family needs a {.arg group}.",
@@ -330,15 +345,12 @@ best_fit <- function(data,
         class = "best2_message_linear_hurdle"
       )
       return(fit_linear(
-        data, outcome_name, group_name, reference, {{ covariates }}, rope,
+        data, outcome_name, group_name, reference, covariate_names, rope,
         better, allocation, missing_covariate, priors, sampler, prior_only,
         seed, scaling
       ))
     }
     if (family == "lognormal") {
-      covariate_names <- names(tidyselect::eval_select(
-        rlang::enquo(covariates), data
-      ))
       return(fit_lognormal(
         data, outcome_name, group_name, reference, rope, better,
         allocation, priors, sampler, prior_only, seed,
@@ -367,7 +379,7 @@ best_fit <- function(data,
     } else {
       select_column(data, trials_quo, "trials")
     }
-    if (!rlang::quo_is_null(rlang::enquo(covariates))) {
+    if (has_covariates) {
       if (!is.null(trials_name)) {
         best2_abort(
           c(
@@ -400,7 +412,7 @@ best_fit <- function(data,
       )
       return(fit_linear(
         data, outcome_name, select_column(data, group_quo, "group"),
-        reference, {{ covariates }}, rope, better, allocation,
+        reference, covariate_names, rope, better, allocation,
         missing_covariate, priors, sampler, prior_only, seed, scaling
       ))
     }
@@ -422,7 +434,7 @@ best_fit <- function(data,
   }
   if (one_group) {
     reference <- check_reference_value(reference)
-    if (!rlang::quo_is_null(rlang::enquo(covariates))) {
+    if (has_covariates) {
       best2_abort(
         c(
           "{.arg covariates} need a {.arg group}.",
@@ -433,12 +445,6 @@ best_fit <- function(data,
       )
     }
   }
-  covariate_names <- names(tidyselect::eval_select(
-    rlang::enquo(covariates),
-    data,
-    error_call = rlang::current_env()
-  ))
-
   prepared <- prepare_data(
     data,
     outcome = outcome_name,
@@ -500,8 +506,8 @@ fit_linear <- function(data, outcome, group, reference, covariates, rope,
     list(best2.linear_adjustment = TRUE),
     best_fit(
       data, !!rlang::sym(outcome), !!rlang::sym(group),
-      reference = reference, covariates = {{ covariates }}, rope = rope,
-      better = better, allocation = allocation,
+      reference = reference, covariates = tidyselect::all_of(covariates),
+      rope = rope, better = better, allocation = allocation,
       missing_covariate = missing_covariate, priors = normal,
       sampler = sampler, prior_only = prior_only, seed = seed,
       scaling = scaling
