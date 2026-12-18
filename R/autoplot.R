@@ -492,3 +492,20 @@ short_name <- function(x, width = 15) {
   wrapped[too_long] <- paste0(substr(x[too_long], 1, width - 1), "\u2026")
   unname(wrapped)
 }
+
+#' Words for the reference marks of a chart of the difference
+#'
+#' Names the vertical line at the comparison value and the grey ROPE band,
+#' so every mark of the chart is explained in its subtitle.
+#' @noRd
+reference_marks <- function(ctx, line = "Black line", band = "grey band") {
+  what <- if (ctx$one_group) "the comparison value" else "no difference"
+  text <- paste0(line, ": ", what, " (", format(ctx$comparison), ").")
+  if (!is.null(ctx$rope)) {
+    text <- paste0(
+      text, " ", capitalize(band), ": too small to matter (the ROPE, ",
+      format_limit(ctx$rope[1]), " to ", format_limit(ctx$rope[2]), ")."
+    )
+  }
+  text
+}

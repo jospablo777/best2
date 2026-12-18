@@ -155,7 +155,14 @@ draw_shift <- function(ctx) {
   subtitle <- paste0(
     "Difference between ", ctx$treatment, " and ", ctx$reference,
     " at each decile of the data (points with 95% confidence intervals) and ",
-    "as the t model implies (band: 95% equal-tailed credible interval). ",
+    "as the t model implies (blue band: 95% equal-tailed credible ",
+    "interval). ",
+    if (!is.null(ctx$rope)) {
+      paste0(
+        "Grey band: too small to matter (the ROPE, ",
+        format_limit(ctx$rope[1]), " to ", format_limit(ctx$rope[2]), "). "
+      )
+    },
     if (any(table$disagree)) {
       paste0("The data depart from the model at ", deciles, ". ")
     } else {

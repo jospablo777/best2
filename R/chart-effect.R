@@ -113,10 +113,10 @@ draw_effect <- function(ctx) {
     ggplot2::coord_cartesian(xlim = data$view$limits) +
     ggplot2::labs(
       title = chart_title(ctx),
-      subtitle = paste(
+      subtitle = wrap_text(paste(
         "Posterior of the difference: taller where the difference is more",
-        "likely."
-      ),
+        "likely.", reference_marks(ctx)
+      )),
       x = ctx$axis_label,
       y = NULL,
       alt = alt_text(ctx, "Density of the posterior")

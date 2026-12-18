@@ -117,7 +117,8 @@ draw_pit <- function(ctx) {
   bad_k <- sum(data$k_hat > 0.7)
   subtitle <- paste0(
     "Leave-one-out probability integral transform, as the difference from ",
-    "a uniform ECDF. Outside the 95% band the data are not distributed as ",
+    "a uniform ECDF. Grey: the 95% simultaneous band; outside it the data ",
+    "are not distributed as ",
     "predicted: above it, values are lower than predicted; below it, higher.",
     if (bad_k > 0) {
       paste0(

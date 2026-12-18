@@ -85,7 +85,8 @@ draw_dots <- function(ctx) {
     ggplot2::labs(
       title = title,
       subtitle = wrap_text(paste0(
-        "Each dot is a ", 100 / n, "% chance. ", chart_title(ctx), "."
+        "Each dot is a ", 100 / n, "% chance. ", chart_title(ctx), ". ",
+        reference_marks(ctx)
       )),
       x = ctx$axis_label,
       y = NULL,
