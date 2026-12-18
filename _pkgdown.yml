@@ -21,6 +21,7 @@ reference:
       - best_bayes_factor
       - best_quantile_effects
       - best_ratio
+      - best_rank
       - best_frequentist
   - title: Before the test
     desc: Check the metric, choose the ROPE and plan the test.

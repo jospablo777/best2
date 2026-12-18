@@ -64,6 +64,7 @@ Other effects and decisions:
 \code{\link[=best_decide_metrics]{best_decide_metrics()}},
 \code{\link[=best_effects]{best_effects()}},
 \code{\link[=best_quantile_effects]{best_quantile_effects()}},
+\code{\link[=best_rank]{best_rank()}},
 \code{\link[=best_ratio]{best_ratio()}}
 }
 \concept{effects and decisions}
