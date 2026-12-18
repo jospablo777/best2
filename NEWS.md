@@ -57,6 +57,10 @@
 * New charts: `"prior_predictive"` (data the priors expect), `"shift"`
   (difference at each decile against the model) and `"pit"` (LOO-PIT ECDF with
   simultaneous bands).
+* Charts use the first installed of Inter, IBM Plex Sans, Source Sans 3,
+  Roboto, Avenir Next, Segoe UI, Helvetica Neue, Noto Sans and Arial, or the
+  family in `options(best2.font = )`. The family is registered for the PDF and
+  PostScript devices, so `ggsave()` works with every device.
 * New vignettes: `vignette("model")`, `vignette("skewed-outcomes")` and
   `vignette("migrating-from-best")`. Validation summaries ship in
   `inst/validation/`.

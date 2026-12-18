@@ -11,7 +11,7 @@ best_style(
   color_treatment = NULL,
   color_rope = NULL,
   base_size = NULL,
-  base_family = ""
+  base_family = NULL
 )
 }
 \arguments{
@@ -26,7 +26,14 @@ that favour each of them.}
 
 \item{base_size}{Base font size in points.}
 
-\item{base_family}{Font family. \code{""} uses the system sans-serif font.}
+\item{base_family}{Font family. \code{NULL} (the default) takes
+\code{getOption("best2.font")} when set, or else the first installed of Inter,
+IBM Plex Sans, Source Sans 3, Roboto, Avenir Next, Segoe UI, Helvetica
+Neue, Noto Sans and Arial. \code{""} uses the device's sans-serif font.
+
+A named family is also registered for the PDF and PostScript devices,
+which draw it with the metrics of Helvetica; on screen and in PNG, SVG and
+Cairo files the font itself is used.}
 }
 \value{
 An object of class \code{best2_style}.

@@ -35,6 +35,7 @@ Imports:
     tibble,
     tidyselect,
     stats,
+    systemfonts,
     utils,
     withr
 LinkingTo: 

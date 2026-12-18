@@ -171,3 +171,24 @@ test_that("prior draws respect the classic bounds", {
   expect_true(all(draws$sigma >= scale / 1000 & draws$sigma <= 1000 * scale))
   expect_true(all(draws$nu >= 1))
 })
+
+test_that("the chart font follows the option and draws on PDF devices", {
+  fonts <- grDevices::ps.options()$fonts
+  withr::defer(grDevices::ps.options(fonts = fonts))
+  withr::local_options(best2.font = "")
+  expect_equal(best_style()$base_family, "")
+  withr::local_options(best2.font = "Best2 Test Sans")
+  style <- best_style()
+  expect_equal(style$base_family, "Best2 Test Sans")
+  expect_true("Best2 Test Sans" %in% names(grDevices::pdfFonts()))
+  file <- withr::local_tempfile(fileext = ".pdf")
+  plot <- autoplot(local_snapshot_fit(), style = style)
+  expect_no_error(ggplot2::ggsave(file, plot, device = grDevices::pdf,
+                                  width = 6, height = 4))
+  expect_error(best_style(base_family = 1), class = "best2_error_bad_argument")
+})
+
+test_that("the default font is installed or the device font", {
+  family <- default_font()
+  expect_true(family == "" || family %in% modern_fonts)
+})

@@ -15,7 +15,14 @@
 #'   that favour each of them.
 #' @param color_rope Colour of values too small to matter.
 #' @param base_size Base font size in points.
-#' @param base_family Font family. `""` uses the system sans-serif font.
+#' @param base_family Font family. `NULL` (the default) takes
+#'   `getOption("best2.font")` when set, or else the first installed of Inter,
+#'   IBM Plex Sans, Source Sans 3, Roboto, Avenir Next, Segoe UI, Helvetica
+#'   Neue, Noto Sans and Arial. `""` uses the device's sans-serif font.
+#'
+#'   A named family is also registered for the PDF and PostScript devices,
+#'   which draw it with the metrics of Helvetica; on screen and in PNG, SVG and
+#'   Cairo files the font itself is used.
 #' @returns An object of class `best2_style`.
 #' @family charts
 #' @export
@@ -29,7 +36,7 @@ best_style <- function(preset = c("modern", "kruschke"),
                        color_treatment = NULL,
                        color_rope = NULL,
                        base_size = NULL,
-                       base_family = "") {
+                       base_family = NULL) {
   preset <- rlang::arg_match(preset)
   mode <- rlang::arg_match(mode)
   tokens <- style_tokens(preset, mode)
@@ -37,7 +44,7 @@ best_style <- function(preset = c("modern", "kruschke"),
   tokens$treatment <- color_treatment %||% tokens$treatment
   tokens$rope <- color_rope %||% tokens$rope
   tokens$base_size <- base_size %||% tokens$base_size
-  tokens$base_family <- base_family
+  tokens$base_family <- resolve_font(base_family)
   for (name in c("reference", "treatment", "rope")) {
     check_color(tokens[[name]], paste0("color_", name))
   }
@@ -46,6 +53,68 @@ best_style <- function(preset = c("modern", "kruschke"),
     c(list(preset = preset, mode = mode), tokens),
     class = "best2_style"
   )
+}
+
+# Fonts -----------------------------------------------------------------------
+
+# Sans-serif families drawn for screens, in order of preference. Each has
+# tabular figures, so numbers in labels line up.
+modern_fonts <- c(
+  "Inter", "IBM Plex Sans", "Source Sans 3", "Roboto", "Avenir Next",
+  "Segoe UI", "Helvetica Neue", "Noto Sans", "Arial"
+)
+
+font_cache <- new.env(parent = emptyenv())
+
+resolve_font <- function(family) {
+  family <- family %||% getOption("best2.font") %||% default_font()
+  if (!is.character(family) || length(family) != 1 || is.na(family)) {
+    best2_abort(
+      "{.arg base_family} must be one font family name, or {.code \"\"}.",
+      class = "best2_error_bad_argument"
+    )
+  }
+  register_font(family)
+  family
+}
+
+# The first installed family of `modern_fonts`, looked up once per session.
+default_font <- function() {
+  if (is.null(font_cache$default)) {
+    installed <- tryCatch(
+      unique(systemfonts::system_fonts()$family),
+      error = function(e) character()
+    )
+    found <- modern_fonts[modern_fonts %in% installed]
+    font_cache$default <- if (length(found) > 0) found[[1]] else ""
+  }
+  font_cache$default
+}
+
+# The PDF and PostScript devices only draw families in their own databases,
+# and stop with "invalid font type" otherwise. A family is added there with
+# the metrics of Helvetica, and to the Windows database on Windows. Families
+# already known are left as they are.
+register_font <- function(family) {
+  if (!nzchar(family) || family %in% names(grDevices::pdfFonts())) {
+    return(invisible())
+  }
+  helvetica <- stats::setNames(grDevices::pdfFonts("Helvetica"), family)
+  do.call(grDevices::pdfFonts, helvetica)
+  if (!family %in% names(grDevices::postscriptFonts())) {
+    do.call(grDevices::postscriptFonts, helvetica)
+  }
+  # postscript() embeds only the families listed when the device opens.
+  fonts <- grDevices::ps.options()$fonts
+  if (!family %in% fonts) {
+    grDevices::ps.options(fonts = c(fonts, family))
+  }
+  on_windows <- .Platform$OS.type == "windows"
+  if (on_windows && !family %in% names(grDevices::windowsFonts())) {
+    windows <- stats::setNames(list(grDevices::windowsFont(family)), family)
+    do.call(grDevices::windowsFonts, windows)
+  }
+  invisible()
 }
 
 # Colour tokens of the two style presets.
