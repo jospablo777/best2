@@ -94,6 +94,11 @@
 
 ## A/B tests
 
+* Shrinkage: `best_shrink(effects = "nonparametric")` fits the distribution
+  of true effects without assuming its shape (Kiefer & Wolfowitz, 1956;
+  Koenker & Gu, 2026), `fdr =` launches the longest list within a target
+  share of false launches, the print reports the estimated share of false
+  launches, and `autoplot()` adds the `"curve"` and `"population"` charts.
 * `best_rope()` turns costs, margins, past experiments and the baseline
   spread into candidate ROPEs, each with its meaning and the rows per arm
   needed before equivalence can be decided.
@@ -147,6 +152,11 @@
 
 ## Output
 
+* The arms keep one pair of colours in light and dark mode, checked for
+  contrast and colour blindness on white and near-black pages.
+  `best_style(background = "transparent")` draws charts without a
+  background, for pages of any colour. The README shows each chart in the
+  version that matches the reader's light or dark theme.
 * Console output uses colour with a symbol and a word for each meaning: green
   for good or done, amber for warnings, red for harm and errors, blue for
   what you must confirm, grey for details. Colour turns off where it isn't

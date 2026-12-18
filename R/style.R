@@ -5,15 +5,25 @@
 #' `autoplot(fit, style = )`, or for the session with
 #' `options(best2.style = best_style("kruschke"))`.
 #'
-#' The modern colours of treatment and reference keep a contrast of at least
-#' 3:1 with the background and stay distinct under simulated protanopia,
-#' deuteranopia and tritanopia, on light and dark backgrounds.
+#' The modern preset uses the same colours for the arms in light and dark
+#' mode, so an arm keeps its colour wherever the chart is shown. Both keep a
+#' contrast of at least 3:1 with a white page and with a near-black one
+#' (#0d1117), and stay distinct under simulated protanopia, deuteranopia and
+#' tritanopia (OKLab distance above 26 on both). Text, axes and grid take
+#' their own colours in each mode, since no grey reads well on both.
+#'
+#' With `background = "transparent"` the chart has no background of its own
+#' and takes the colour of the page it is placed on. Save it with
+#' `ggplot2::ggsave(bg = "transparent")` to a format with transparency, such
+#' as PNG or SVG, and pick the `mode` that matches the page.
 #'
 #' @param preset `"modern"` or `"kruschke"`, the style of Kruschke (2013).
 #' @param mode `"light"` or `"dark"` background, for the modern preset.
 #' @param color_reference,color_treatment Colours of the arms, and of the zones
 #'   that favour each of them.
 #' @param color_rope Colour of values too small to matter.
+#' @param background `"paper"` (default) fills the chart with the colour of
+#'   the mode; `"transparent"` leaves it empty.
 #' @param base_size Base font size in points.
 #' @param base_family Font family. `NULL` (the default) takes
 #'   `getOption("best2.font")` when set, or else the first installed of Inter,
@@ -29,17 +39,25 @@
 #' @examples
 #' best_style()
 #' best_style("modern", mode = "dark")
+#' best_style("modern", mode = "dark", background = "transparent")
 #' best_style(color_treatment = "#6a3fb5", base_size = 14)
 best_style <- function(preset = c("modern", "kruschke"),
                        mode = c("light", "dark"),
                        color_reference = NULL,
                        color_treatment = NULL,
                        color_rope = NULL,
+                       background = c("paper", "transparent"),
                        base_size = NULL,
                        base_family = NULL) {
   preset <- rlang::arg_match(preset)
   mode <- rlang::arg_match(mode)
+  background <- rlang::arg_match(background)
   tokens <- style_tokens(preset, mode)
+  tokens$background <- if (background == "transparent") {
+    "transparent"
+  } else {
+    tokens$paper
+  }
   tokens$reference <- color_reference %||% tokens$reference
   tokens$treatment <- color_treatment %||% tokens$treatment
   tokens$rope <- color_rope %||% tokens$rope
@@ -126,15 +144,18 @@ style_tokens <- function(preset, mode) {
       paper = "#ffffff", grid = NA, base_size = 11
     ))
   }
+  # One pair of arm colours for both modes, checked against a white and a
+  # near-black (#0d1117) page: contrast of at least 3:1 and OKLab distances
+  # above 26 under simulated colour blindness.
   if (mode == "dark") {
     return(list(
-      reference = "#e8743a", treatment = "#4a97f0", rope = "#8f8e88",
-      band = "#2c2c2a", ink = "#f2f1ed", muted = "#b4b3ad",
-      paper = "#1a1a19", grid = "#2a2a28", base_size = 12
+      reference = "#e06c2c", treatment = "#3b8ae8", rope = "#8f8e88",
+      band = "#262a30", ink = "#f2f1ed", muted = "#b4b3ad",
+      paper = "#16181c", grid = "#262a30", base_size = 12
     ))
   }
   list(
-    reference = "#d9601a", treatment = "#257de0", rope = "#8f8e88",
+    reference = "#e06c2c", treatment = "#3b8ae8", rope = "#8f8e88",
     band = "#e9e8e4", ink = "#1f1f1f", muted = "#6b6b68",
     paper = "#ffffff", grid = "#efeeea", base_size = 12
   )
@@ -220,11 +241,11 @@ theme_best <- function(style) {
       plot.title.position = "plot",
       plot.caption.position = "plot",
       plot.background = ggplot2::element_rect(
-        fill = style$paper,
+        fill = style$background %||% style$paper,
         color = NA
       ),
       panel.background = ggplot2::element_rect(
-        fill = style$paper,
+        fill = style$background %||% style$paper,
         color = NA
       ),
       plot.margin = ggplot2::margin(12, 14, 8, 12),

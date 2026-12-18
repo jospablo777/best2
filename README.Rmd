@@ -9,6 +9,30 @@ knitr::opts_chunk$set(
   fig.path = "man/figures/README-",
   dpi = 120
 )
+
+# Each chart is saved twice with a transparent background, with the text
+# colours of a light and of a dark page, and shown with <picture> so GitHub
+# picks the one that matches the reader's theme.
+readme_figure <- function(make_plot, name, width, height, alt) {
+  paths <- c(
+    light = paste0("man/figures/README-", name, "-light.png"),
+    dark = paste0("man/figures/README-", name, "-dark.png")
+  )
+  for (mode in names(paths)) {
+    style <- best2::best_style(mode = mode, background = "transparent")
+    ggplot2::ggsave(
+      paths[[mode]], make_plot(style),
+      width = width, height = height, dpi = 120, bg = "transparent"
+    )
+  }
+  knitr::asis_output(paste0(
+    "<picture>\n",
+    "  <source media=\"(prefers-color-scheme: dark)\" srcset=\"",
+    paths[["dark"]], "\">\n",
+    "  <img src=\"", paths[["light"]], "\" alt=\"", alt, "\" width=\"100%\">\n",
+    "</picture>\n"
+  ))
+}
 ```
 
 # best2
@@ -53,8 +77,17 @@ The checkout time in the week before the test is a covariate: it narrows the int
 best_decide(fit)
 ```
 
-```{r overview, fig.width = 9, fig.height = 7, fig.alt = "Overview of the effect of the new checkout page"}
+```{r overview, eval = FALSE}
 autoplot(fit, type = "overview")
+```
+
+```{r overview-figure, echo = FALSE}
+readme_figure(
+  function(style) autoplot(fit, type = "overview", style = style),
+  "overview",
+  width = 9, height = 7,
+  alt = "Overview of the effect of the new checkout page"
+)
 ```
 
 `best_effects()` gives the percent lift, standardized effect sizes and the probability that a random user of one page is faster than a random user of the other. `autoplot()` draws eleven charts; `type = "dots"` shows the result as 20 equally likely outcomes, which most readers estimate more precisely than a density.

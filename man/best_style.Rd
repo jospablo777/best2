@@ -10,6 +10,7 @@ best_style(
   color_reference = NULL,
   color_treatment = NULL,
   color_rope = NULL,
+  background = c("paper", "transparent"),
   base_size = NULL,
   base_family = NULL
 )
@@ -23,6 +24,9 @@ best_style(
 that favour each of them.}
 
 \item{color_rope}{Colour of values too small to matter.}
+
+\item{background}{\code{"paper"} (default) fills the chart with the colour of
+the mode; \code{"transparent"} leaves it empty.}
 
 \item{base_size}{Base font size in points.}
 
@@ -45,13 +49,22 @@ preset; named arguments change parts of it. Set a style for one chart with
 \code{options(best2.style = best_style("kruschke"))}.
 }
 \details{
-The modern colours of treatment and reference keep a contrast of at least
-3:1 with the background and stay distinct under simulated protanopia,
-deuteranopia and tritanopia, on light and dark backgrounds.
+The modern preset uses the same colours for the arms in light and dark
+mode, so an arm keeps its colour wherever the chart is shown. Both keep a
+contrast of at least 3:1 with a white page and with a near-black one
+(#0d1117), and stay distinct under simulated protanopia, deuteranopia and
+tritanopia (OKLab distance above 26 on both). Text, axes and grid take
+their own colours in each mode, since no grey reads well on both.
+
+With \code{background = "transparent"} the chart has no background of its own
+and takes the colour of the page it is placed on. Save it with
+\code{ggplot2::ggsave(bg = "transparent")} to a format with transparency, such
+as PNG or SVG, and pick the \code{mode} that matches the page.
 }
 \examples{
 best_style()
 best_style("modern", mode = "dark")
+best_style("modern", mode = "dark", background = "transparent")
 best_style(color_treatment = "#6a3fb5", base_size = 14)
 }
 \seealso{

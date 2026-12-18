@@ -76,7 +76,10 @@ best_decide(fit)
 autoplot(fit, type = "overview")
 ```
 
-<img src="man/figures/README-overview-1.png" alt="Overview of the effect of the new checkout page"  />
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="man/figures/README-overview-dark.png">
+<img src="man/figures/README-overview-light.png" alt="Overview of the effect of the new checkout page" width="100%">
+</picture>
 
 `best_effects()` gives the percent lift, standardized effect sizes and
 the probability that a random user of one page is faster than a random
