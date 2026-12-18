@@ -11,7 +11,11 @@ best_decide(
   rope = fit$rope,
   rule = c("rope", "hdi_rope"),
   threshold = defaults$decision_threshold,
-  mass = 0.95
+  mass = 0.95,
+  cost_ratio = NULL,
+  ignore_srm = FALSE,
+  history = NULL,
+  planned_n = NULL
 )
 ```
 
@@ -41,15 +45,49 @@ best_decide(
 
   Probability of the highest density interval with `rule = "hdi_rope"`.
 
+- cost_ratio:
+
+  Optional. How many times worse a wrong decision is than no decision, a
+  number of at least 1. It sets `threshold` to
+  `cost_ratio / (1 + cost_ratio)`; give one or the other.
+
+- ignore_srm:
+
+  If `FALSE` (default), a fit whose arm sizes failed the sample ratio
+  check (`allocation` in
+  [`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md),
+  p below 0.001) gets the decision `"invalid"`. A broken assignment
+  biases every estimate, so the cause comes first (Fabijan et al.,
+  2019). Set `TRUE` only once the cause is known and harmless.
+
+- history:
+
+  Optional result of
+  [`best_shrink()`](https://jospablo777.github.io/best2/reference/best_shrink.md)
+  from past tests of the same metric, in the units of the difference.
+  The decision then gains `p_as_large`, the share of the effects of new
+  tests, as the past ones predict them, at least as large as this
+  estimate; below 1% the print asks to check the implementation, the
+  logging and the sample ratio before acting, since surprising results
+  need stronger evidence (Kohavi et al., 2022, sec. 3).
+
+- planned_n:
+
+  Optional planned rows per arm. When the smaller arm holds less than
+  90% of it, the decision warns that this is an early look, where a rule
+  meant for one analysis at the planned size has no error rate
+  (Schultzberg & Frånberg, 2026).
+
 ## Value
 
 A tibble of class `best2_decision` with one row per contrast: the ROPE,
 the probability below, inside and above it, the decision (`"better"`,
-`"worse"`, `"equivalent"` or `"undecided"`, from the side of the
-treatment, using `better` from
+`"worse"`, `"equivalent"`, `"undecided"` or `"invalid"`, from the side
+of the treatment, using `better` from
 [`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)),
 a sentence stating it, and the expected loss of choosing each arm in
-outcome units.
+outcome units. The attribute `looks` counts earlier decisions on the
+same experiment with fewer rows in this session.
 
 ## Details
 
@@ -70,12 +108,55 @@ Two rules are available:
   Its answer can change with the scale on which the interval is
   computed.
 
+`cost_ratio` states the stakes directly: how many times worse a wrong
+decision is than no decision. A decision then needs a posterior
+probability of `cost_ratio / (1 + cost_ratio)`, the Bayes rule for two
+actions with those costs (Koenker & Gu, 2026, sec. 7.1, p. 119). The
+default threshold of 0.95 is `cost_ratio = 19`.
+
 Neither rule controls the false positive rate when the data are checked
 repeatedly; use a plan from
 [`best_looks()`](https://jospablo777.github.io/best2/reference/best_looks.md)
-for that. The probabilities are summaries of the posterior under a
-stated rule, not evidence that an effect is exactly zero (Rouder et al.,
-2018).
+for that. Deciding again each time new data arrive, and stopping at the
+first decision, is peeking: a posterior probability keeps its meaning
+under such stopping only when the prior is the true distribution of
+effects (Deng, Lu & Chen, 2016), and with the default or other
+convenient priors the guarantee breaks down (de Heide & Grunwald, 2021).
+The plans of
+[`best_plan()`](https://jospablo777.github.io/best2/reference/best_plan.md)
+fix the looks and their rules in advance and have measured error rates.
+
+The expected losses are reported to compare the arms, not to stop on:
+stopping as soon as the expected loss of shipping is small ships changes
+with no effect about half the time under a flat prior, which is a good
+rule only if a launch with no effect costs nothing (Spotify Engineering,
+2026). In the simulations of Schultzberg and Frånberg (2026, table 2),
+with a check after every pair of rows up to 5,000 per arm and no effect,
+a flat-prior rule P(B \> A) \> 0.95 declared B the winner 45% of the
+time and expected-loss stopping 50%; stopping on a Bayes factor with a
+proper prior kept the rate at 3.9%. A call of `best_decide()` on an
+experiment decided before with fewer rows warns about it.
+
+The probabilities are summaries of the posterior under a stated rule,
+not evidence that an effect is exactly zero (Rouder et al., 2018).
+
+## Formulas
+
+Write \\\Delta\\ for the difference (treatment minus reference) and
+\\\[L, U\]\\ for the ROPE. From the posterior draws,
+\$\$p\_{\mathrm{lower}} = P(\Delta \< L \mid y), \quad
+p\_{\mathrm{inside}} = P(L \le \Delta \le U \mid y), \quad
+p\_{\mathrm{higher}} = P(\Delta \> U \mid y).\$\$ The `"rope"` rule
+decides for the zone whose probability exceeds `threshold` (Schwaferts &
+Augustin, 2020). With `cost_ratio` \\k\\, `threshold` is \\k/(1 + k)\\,
+where acting wrongly costs \\k\\ and waiting costs 1 (Koenker & Gu,
+2026, sec. 7.1, p. 119). The `"hdi_rope"` rule decides when the HDI of
+mass `mass` lies inside one zone (Kruschke, 2018). When higher is
+better, the expected losses are \$\$\mathrm{loss}\_{\mathrm{treatment}}
+= E\[\max(0, -\Delta) \mid y\], \quad
+\mathrm{loss}\_{\mathrm{reference}} = E\[\max(0, \Delta) \mid y\],\$\$
+the expected shortfall of choosing each arm, in outcome units; the signs
+swap when lower is better.
 
 ## References
 
@@ -84,9 +165,43 @@ Bayesian estimation. *Advances in Methods and Practices in Psychological
 Science, 1*(2), 270-280.
 [doi:10.1177/2515245918771304](https://doi.org/10.1177/2515245918771304)
 
+Spotify Engineering (2026). Why Spotify is not using Bayesian A/B
+testing.
+<https://engineering.atspotify.com/2026/9/why-spotify-is-not-using-bayesian-a-b-testing/>
+
+Kohavi, R., Deng, A., & Vermeer, L. (2022). A/B testing intuition
+busters: Common misunderstandings in online controlled experiments. In
+*Proceedings of the 28th ACM SIGKDD Conference on Knowledge Discovery
+and Data Mining* (pp. 3168-3177).
+[doi:10.1145/3534678.3539160](https://doi.org/10.1145/3534678.3539160)
+
+Schultzberg, M., & Frånberg, M. (2026). Bayesian inference procedures
+for A/B testing: An overview. *arXiv*.
+[doi:10.48550/arXiv.2608.12949](https://doi.org/10.48550/arXiv.2608.12949)
+
+Fabijan, A., Gupchup, J., Gupta, S., Omhover, J., Qin, W., Vermeer, L.,
+& Dmitriev, P. (2019). Diagnosing sample ratio mismatch in online
+controlled experiments: A taxonomy and rules of thumb for practitioners.
+In *Proceedings of the 25th ACM SIGKDD International Conference on
+Knowledge Discovery & Data Mining* (pp. 2156-2164).
+[doi:10.1145/3292500.3330722](https://doi.org/10.1145/3292500.3330722)
+
 Schwaferts, P., & Augustin, T. (2020). *Bayesian decisions using regions
 of practical equivalence (ROPE): Foundations* (Technical Report No.
 235). Department of Statistics, LMU Munich.
+
+de Heide, R., & Grunwald, P. D. (2021). Why optional stopping can be a
+problem for Bayesians. *Psychonomic Bulletin & Review, 28*(3), 795-812.
+[doi:10.3758/s13423-020-01803-x](https://doi.org/10.3758/s13423-020-01803-x)
+
+Deng, A., Lu, J., & Chen, S. (2016). Continuous monitoring of A/B tests
+without pain: Optional stopping in Bayesian testing. In *2016 IEEE
+International Conference on Data Science and Advanced Analytics* (pp.
+243-252).
+[doi:10.1109/DSAA.2016.33](https://doi.org/10.1109/DSAA.2016.33)
+
+Koenker, R., & Gu, J. (2026). *Empirical Bayes: Some tools, rules and
+duals*. Cambridge University Press.
 
 Rouder, J. N., Haaf, J. M., & Vandekerckhove, J. (2018). Bayesian
 inference for psychology, part IV: Parameter estimation and Bayes
@@ -96,7 +211,14 @@ factors. *Psychonomic Bulletin & Review, 25*(1), 102-113.
 ## See also
 
 Other effects and decisions:
-[`best_effects()`](https://jospablo777.github.io/best2/reference/best_effects.md)
+[`best_bayes_factor()`](https://jospablo777.github.io/best2/reference/best_bayes_factor.md),
+[`best_decide_metrics()`](https://jospablo777.github.io/best2/reference/best_decide_metrics.md),
+[`best_effects()`](https://jospablo777.github.io/best2/reference/best_effects.md),
+[`best_estimate()`](https://jospablo777.github.io/best2/reference/best_estimate.md),
+[`best_quantile_effects()`](https://jospablo777.github.io/best2/reference/best_quantile_effects.md),
+[`best_rank()`](https://jospablo777.github.io/best2/reference/best_rank.md),
+[`best_ratio()`](https://jospablo777.github.io/best2/reference/best_ratio.md),
+[`best_summarise()`](https://jospablo777.github.io/best2/reference/best_summarise.md)
 
 ## Examples
 
@@ -105,6 +227,7 @@ Other effects and decisions:
 fit <- best_fit(smart_drug, iq, group, rope = 2, seed = 1)
 best_decide(fit)
 #> = drug and placebo are practically equivalent: the difference is within -2 and 2 (probability 99%).
+#> A single analysis at the planned size. Deciding again as data arrive needs a plan: best_plan() and best_monitor().
 #> 
 #> # A tibble: 1 × 10
 #>   contrast       rule  rope_lower rope_upper p_lower p_inside p_higher decision 
@@ -113,14 +236,25 @@ best_decide(fit)
 #> # ℹ 2 more variables: loss_treatment <dbl>, loss_reference <dbl>
 best_decide(fit, rope = 0.5)
 #> For drug - placebo, practical equivalence can't be shown with this much data.
-#> ℹ The 95% interval is wider than the ROPE. It would need about 139 rows per arm
-#>   at this spread; there are 47.
+#> ℹ The 95% HDI is wider than the ROPE. It would need about 137 rows per arm at
+#>   this spread; there are 47.
 #> ! Undecided: no zone reaches 95% (below <1%, inside 12%, above 88%).
+#> A single analysis at the planned size. Deciding again as data arrive needs a plan: best_plan() and best_monitor().
 #> 
 #> # A tibble: 1 × 10
 #>   contrast       rule  rope_lower rope_upper p_lower p_inside p_higher decision 
 #>   <chr>          <chr>      <dbl>      <dbl>   <dbl>    <dbl>    <dbl> <chr>    
 #> 1 drug - placebo rope        -0.5        0.5   0.001    0.116    0.883 undecided
+#> # ℹ 2 more variables: loss_treatment <dbl>, loss_reference <dbl>
+# A wrong launch costs 4 times as much as waiting: threshold 0.8.
+best_decide(fit, cost_ratio = 4)
+#> = drug and placebo are practically equivalent: the difference is within -2 and 2 (probability 99%).
+#> A single analysis at the planned size. Deciding again as data arrive needs a plan: best_plan() and best_monitor().
+#> 
+#> # A tibble: 1 × 10
+#>   contrast       rule  rope_lower rope_upper p_lower p_inside p_higher decision 
+#>   <chr>          <chr>      <dbl>      <dbl>   <dbl>    <dbl>    <dbl> <chr>    
+#> 1 drug - placebo rope          -2          2       0    0.986   0.0135 equivale…
 #> # ℹ 2 more variables: loss_treatment <dbl>, loss_reference <dbl>
 # }
 ```

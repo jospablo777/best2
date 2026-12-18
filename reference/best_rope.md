@@ -83,12 +83,17 @@ TOST, HDI-ROPE, and the Bayes factor. *Psychological Methods, 28*(3),
 ## See also
 
 Other planning:
+[`best_design()`](https://jospablo777.github.io/best2/reference/best_design.md),
+[`best_false_positive_risk()`](https://jospablo777.github.io/best2/reference/best_false_positive_risk.md),
 [`best_guardrail()`](https://jospablo777.github.io/best2/reference/best_guardrail.md),
 [`best_looks()`](https://jospablo777.github.io/best2/reference/best_looks.md),
 [`best_monitor()`](https://jospablo777.github.io/best2/reference/best_monitor.md),
 [`best_plan()`](https://jospablo777.github.io/best2/reference/best_plan.md),
 [`best_power()`](https://jospablo777.github.io/best2/reference/best_power.md),
-[`best_shrink()`](https://jospablo777.github.io/best2/reference/best_shrink.md)
+[`best_predictive_success()`](https://jospablo777.github.io/best2/reference/best_predictive_success.md),
+[`best_registry_add()`](https://jospablo777.github.io/best2/reference/best_registry_add.md),
+[`best_shrink()`](https://jospablo777.github.io/best2/reference/best_shrink.md),
+[`best_threshold_sweep()`](https://jospablo777.github.io/best2/reference/best_threshold_sweep.md)
 
 ## Examples
 

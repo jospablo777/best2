@@ -1,7 +1,8 @@
 # From question to chart
 
-This vignette follows one analysis: a team changed its checkout page and
-wants to know whether people finish faster.
+In this vignette I follow one analysis from start to end, the way I run
+them myself: a team changed its checkout page and wants to know whether
+people finish faster.
 
 ``` r
 
@@ -20,10 +21,11 @@ head(checkout)
 
 ## 1. Decide what matters before looking
 
-A difference of a few seconds does not justify the cost of the change.
-The team decides, before seeing the results, that differences within a
-quarter of a minute are too small to matter. That range is the *region
-of practical equivalence*, or ROPE. Shorter times are better.
+I always start here, before touching the data. A difference of a few
+seconds does not justify the cost of the change, so the team decides,
+before seeing the results, that differences within a quarter of a minute
+are too small to matter. That range is the *region of practical
+equivalence*, or ROPE. Shorter times are better.
 
 The ROPE is set in the units of the outcome. It must come from what the
 difference means for the product, not from the spread of the data you
@@ -44,7 +46,8 @@ reference with `reference = "old"`.
 
 The model gives each arm its own center and spread and uses t
 distributions, so the few very slow sessions in the data do not pull the
-estimate.
+estimate. This is the part of the model of Kruschke (2013) I like most:
+I don’t have to remove outliers by hand and then defend the choice.
 
 ## 3. Read the result
 
@@ -53,7 +56,7 @@ estimate.
 fit
 #> minutes: new minus old
 #> 
-#>   -0.43  95% interval [-0.65, -0.21]
+#>   -0.43  95% HDI [-0.66, -0.22]
 #> 
 #>   new lower with probability >99%
 #>   Inside +/-0.25 (too small to matter): 6%
@@ -63,11 +66,14 @@ fit
 #> old: 800 rows, new: 800 rows. Student-t model, default priors.
 ```
 
-The first number is the estimate of the difference in minutes, with its
-95% interval: the range that holds the difference with 95% probability
-given the data and the model. The lines below say how likely it is that
-the difference is too small to matter, and how likely it is that it goes
-either way by more than that.
+The first number is what I read first: the estimate of the difference in
+minutes, with its 95% highest density interval (HDI): the narrowest
+range that holds the difference with 95% probability given the data and
+the model. It is a Bayesian credible interval, not a confidence
+interval. `options(best2.interval = "eti")` reports the equal-tailed
+interval instead, from the 2.5% to the 97.5% posterior quantile. The
+lines below say how likely it is that the difference is too small to
+matter, and how likely it is that it goes either way by more than that.
 
 ## 4. Decide
 
@@ -75,6 +81,7 @@ either way by more than that.
 
 best_decide(fit)
 #> ! Undecided: no zone reaches 95% (below 94%, inside 6%, above <1%).
+#> A single analysis at the planned size. Deciding again as data arrive needs a plan: best_plan() and best_monitor().
 #> 
 #> # A tibble: 1 × 10
 #>   contrast  rule  rope_lower rope_upper p_lower p_inside p_higher decision 
@@ -83,11 +90,11 @@ best_decide(fit)
 #> # ℹ 2 more variables: loss_treatment <dbl>, loss_reference <dbl>
 ```
 
-The default rule decides when more than 95% of the posterior lies in one
-zone. With that threshold the rule decides only when the same decision
-would follow for any ratio of the costs of the two possible errors
-between 1/19 and 19 (Schwaferts & Augustin, 2020). When no zone reaches
-95% the answer is “undecided”, and
+I let the decision rule speak before I do. The default rule decides when
+more than 95% of the posterior lies in one zone. With that threshold the
+rule decides only when the same decision would follow for any ratio of
+the costs of the two possible errors between 1/19 and 19 (Schwaferts &
+Augustin, 2020). When no zone reaches 95% the answer is “undecided”, and
 [`best_decide()`](https://jospablo777.github.io/best2/reference/best_decide.md)
 says whether more data could change that.
 
@@ -128,9 +135,10 @@ adjusted <- best_fit(
 adjusted
 #> minutes: new minus old, adjusted for minutes_before
 #> 
-#>   -0.38  95% interval [-0.49, -0.27]
+#>   -0.38  95% HDI [-0.49, -0.27]
 #> 
-#>   Without covariates: -0.43 [-0.65, -0.21]
+#>   Without covariates: -0.43 [-0.66, -0.22]
+#>   Covariates explain 36% of the outcome variance: the difference has 70% of its unadjusted variance, worth 1.44 times the rows.
 #> 
 #>   new lower with probability >99%
 #>   Inside +/-0.25 (too small to matter): 1%
@@ -148,17 +156,21 @@ effect of the adjustment is visible (Freedman, 2008).
 ``` r
 
 best_effects(adjusted)
+#> HDI limits of transformed metrics depend on their scale; equal-tailed limits
+#> don't (Etz et al., 2024).
+#> ℹ Use `interval = "eti"` for ratios and percentages.
+#> This message is displayed once per session.
 #> # A tibble: 8 × 5
 #>   contrast  metric                median  lower  upper
 #>   <chr>     <chr>                  <dbl>  <dbl>  <dbl>
-#> 1 new - old difference            -0.380 -0.490 -0.270
-#> 2 new - old lift_pct              -5.96  -7.63  -4.26 
-#> 3 new - old d_scale               -0.418 -0.540 -0.294
-#> 4 new - old d_sd                  -0.245 -0.324 -0.171
-#> 5 new - old scale_ratio            1.03   0.939  1.13 
-#> 6 new - old superiority            0.404  0.377  0.433
-#> 7 new - old overlap                0.845  0.802  0.891
-#> 8 new - old difference_unadjusted -0.430 -0.651 -0.205
+#> 1 new - old difference            -0.379 -0.493 -0.271
+#> 2 new - old lift_pct              -5.95  -7.68  -4.30 
+#> 3 new - old d_scale               -0.417 -0.542 -0.297
+#> 4 new - old d_sd                  -0.245 -0.325 -0.172
+#> 5 new - old scale_ratio            1.03   0.941  1.13 
+#> 6 new - old superiority            0.405  0.381  0.436
+#> 7 new - old overlap                0.847  0.808  0.895
+#> 8 new - old difference_unadjusted -0.430 -0.660 -0.217
 ```
 
 `lift_pct` is the difference as a percentage of the reference center.
@@ -171,10 +183,11 @@ chance they are faster.
 ``` r
 
 glance(adjusted)
-#> # A tibble: 1 × 9
+#> # A tibble: 1 × 10
 #>    nobs n_arms n_points n_draws rhat_max ess_min divergences seconds converged
 #>   <int>  <int>    <int>   <int>    <dbl>   <dbl>       <int>   <dbl> <lgl>    
-#> 1  1600      2     1600    4000     1.00   2603.           0    19.2 TRUE
+#> 1  1600      2     1600    4000     1.00   2865.           0    20.1 TRUE     
+#> # ℹ 1 more variable: variance_ratio <dbl>
 ```
 
 `converged` reports whether every parameter passed the convergence rules
@@ -191,11 +204,78 @@ autoplot(adjusted, type = "predictive")
 ![Data of each arm and the model's
 predictions](best2_files/figure-html/unnamed-chunk-11-1.png)
 
+## 9. Compare with classical results
+
+Many readers will ask for the p-value, and that’s fine.
+[`best_frequentist()`](https://jospablo777.github.io/best2/reference/best_frequentist.md)
+puts the classical results next to the posterior: Welch’s t test, Yuen’s
+test of trimmed means (the closest classical match to the centers of the
+t model), and two one-sided tests against the ROPE.
+
+``` r
+
+best_frequentist(adjusted, checkout)
+#> Frequentist results next to the Bayesian ones
+#> A second view of the same data, not independent confirmation.
+#> 
+#> new - old
+#>   Bayesian, 95% HDI                 -0.379  [-0.493, -0.271]  decision: better
+#>   Welch t, 95% CI                   -0.213  [-0.582, 0.155]  p = 0.26, TOST p = 0.42  decision: undecided
+#>   Yuen trimmed, 95% CI              -0.415  [-0.654, -0.177]  p < 0.001, TOST p = 0.91  decision: undecided
+#>   Lin regression (HC2), 95% CI      -0.176  [-0.483, 0.132]  p = 0.26, TOST p = 0.32  decision: undecided
+#>   Yuen trimmed, CUPED, 95% CI       -0.364  [-0.483, -0.245]  p < 0.001, TOST p = 0.97  decision: better
+#> 
+#> TOST p below 0.05 means the 90% CI lies inside the ROPE (Schuirmann, 1987).
+#> 
+```
+
+Read each row by what it estimates. The Bayesian fit and Yuen’s test
+estimate the difference in centers, the typical checkout time; for this
+adjusted fit the row to compare is Yuen’s test on the CUPED-adjusted
+outcome, and the two are close. Welch’s test and Lin’s regression
+estimate the difference in means, which is smaller here, because
+checkout times have a long right tail and a few very slow checkouts pull
+the means. That gap is about the question (centers or means), not about
+Bayesian against classical methods;
+[`vignette("skewed-outcomes")`](https://jospablo777.github.io/best2/articles/skewed-outcomes.md)
+shows how to choose, and `family = "lognormal"` gives a Bayesian
+estimate of the means.
+
+When both kinds of method estimate the same thing, they should agree:
+Campbell and Gustafson (2024) show that the HDI and ROPE rule and
+frequentist equivalence tests can be reverse engineered from one another
+almost exactly. So I read the classical results as a second view of the
+same data, not as a second experiment that confirms the first. Their
+real use is as a diagnostic. `best_check(adjusted, data = checkout)`
+compares the Bayesian estimate with its matching classical one and warns
+when they drift apart by more than one standard error, which in the
+package’s simulations happened in fewer than 1% of fits where the model
+was right. When it warns, look at the prior and at the predictive checks
+first, since a prior that dominates or a model that misses the tails are
+the usual causes.
+
+One thing I recommend against: picking the Bayesian or the classical
+answer after seeing which one you like. Decide which rule makes the call
+before the test starts (the plan in
+[`vignette("ab-testing")`](https://jospablo777.github.io/best2/articles/ab-testing.md)
+does this), and report the other one as context.
+
+## Where to go next
+
+For a real A/B test I do more before and after this analysis: I check
+the metric with simulated A/A tests, plan the size and the looks, and
+check the data before reading any effect.
+[`vignette("ab-testing")`](https://jospablo777.github.io/best2/articles/ab-testing.md)
+walks through that, and
+[`vignette("reading-results")`](https://jospablo777.github.io/best2/articles/reading-results.md)
+covers what the verdicts mean and what a test assumes about the people
+in it.
+
 ## References
 
 Campbell, H., & Gustafson, P. (2024). The Bayes factor, HDI-ROPE, and
 frequentist equivalence tests can all be reverse engineered, almost
-exactly, from one another. *Psychological Methods*.
+exactly, from one another. *Psychological Methods, 29*(3), 613-623.
 <https://doi.org/10.1037/met0000507>
 
 Freedman, D. A. (2008). On regression adjustments in experiments with

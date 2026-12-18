@@ -81,6 +81,21 @@ ship more often than planned;
 [`best_assumptions()`](https://jospablo777.github.io/best2/reference/best_assumptions.md)
 warns about it.
 
+## Formulas
+
+With guess \\g\\, surprise \\d\\ and probability \\q\\,
+`prior_from_beliefs()` returns \$\$N\\\left(g,
+\frac{d}{z\_{(1+q)/2}}\right) \quad \mathrm{or} \quad t_3\\\left(g,
+\frac{d}{t\_{3,(1+q)/2}}\right),\$\$ with \\z_p\\ and \\t\_{3,p}\\ the
+\\p\\ quantiles of the standard normal and of the t with 3 degrees of
+freedom, so the prior has probability \\q\\ within \\g \pm d\\. For
+values \\v_j\\ with probabilities \\q_j\\, `prior_from_quantiles()`
+finds \$\$(\hat m, \hat s) = \arg\min\_{m, s} \sum_j
+\left(F\\\left(\frac{v_j - m}{s}\right) - q_j\right)^2,\$\$ with \\F\\
+the normal or \\t_3\\ distribution function (Gronau et al., 2021). With
+`unit = "percent"`, values are first multiplied by
+`abs(baseline_mean) / 100`.
+
 ## References
 
 Gronau, Q. F., Raj K. N., A., & Wagenmakers, E.-J. (2021). Informed

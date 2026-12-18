@@ -28,10 +28,14 @@ spread of the outcome, so the data decide. Most analyses should keep it."></head
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
-    <li><a class="dropdown-item" href="../articles/migrating-from-best.html">Migrating from BEST</a></li>
-    <li><a class="dropdown-item" href="../articles/model.html">The model and its validation</a></li>
-    <li><a class="dropdown-item" href="../articles/priors.html">Choosing priors</a></li>
+    <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
+    <li><a class="dropdown-item" href="../articles/priors.html">Choosing priors</a></li>
+    <li><a class="dropdown-item" href="../articles/model.html">The model and its validation</a></li>
+    <li><a class="dropdown-item" href="../articles/migrating-from-best.html">Migrating from BEST</a></li>
+    <li><a class="dropdown-item" href="../articles/automation.html">Running tests from a scheduled job</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -149,6 +153,25 @@ strong evidence first. Fewer false positives, less power.</p></li>
 package's study of plans with interim looks, a prior centred at twice the
 ROPE raised false positives from the planned 2.5% to 17%, and from 5% to
 30% with one look (<code>validation/plans.R</code>).</p>
+    </div>
+    <div class="section level2">
+    <h2 id="formulas">Formulas<a class="anchor" aria-label="anchor" href="#formulas"></a></h2>
+
+
+<p>A prior \(p(\delta)\) on the difference counts as
+$$n_{\mathrm{prior}} = 2\sigma^2 \left(-\frac{d^2}{d\delta^2} \log
+  p(\delta)\right)_{\delta = \hat\delta}$$
+rows per arm, with \(\hat\delta\) the mode of the prior and
+\(\sigma\) the outcome SD: the curvature of the log prior
+matched to the information \(n/(2\sigma^2)\) that a
+difference of means with \(n\) rows per arm carries (Morita et al.,
+2008). For a normal prior with SD \(\tau\) it is
+\(2\sigma^2/\tau^2\), so the default
+(\(\tau = \sigma\)) counts as 2 rows. The prior from past
+experiments is the mixture
+$$p(\delta) = 0.8\, g(\delta) + 0.2\, N(\delta \mid 0, \sigma),$$
+with \(g\) the predictive distribution of a new effect from
+<code><a href="best_shrink.html">best_shrink()</a></code> (Schmidli et al., 2014).</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>

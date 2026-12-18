@@ -53,12 +53,34 @@ prior_fixed(value)
 
 An object of class `best2_prior`.
 
+## Formulas
+
+The densities, with \\\phi\\ the standard normal density and \\\Gamma\\
+the gamma function, are \$\$\mathrm{normal:}\\
+\frac{1}{\mathrm{sd}}\\\phi\\\left(\frac{x -
+\mathrm{mean}}{\mathrm{sd}}\right), \qquad \mathrm{Student\\ t:}\\
+\frac{\Gamma(\frac{\nu+1}{2})}{\Gamma(\frac{\nu}{2})\sqrt{\nu\pi}\\
+\mathrm{scale}} \left(1 + \frac{z^2}{\nu}\right)^{-\frac{\nu+1}{2}},\$\$
+with \\z = (x - \mathrm{location})/\mathrm{scale}\\ and \\\nu\\ = `df`;
+\$\$\mathrm{exponential:}\\ \frac{1}{\mathrm{mean}}
+\exp\\\left(-\frac{x - \mathrm{lower}}{\mathrm{mean}}\right),\\ x \ge
+\mathrm{lower}; \qquad \mathrm{gamma:}\\ \frac{f\_\Gamma(x)}{1 -
+F\_\Gamma(\mathrm{lower})},\\ x \ge \mathrm{lower},\$\$ where
+\\f\_\Gamma\\ and \\F\_\Gamma\\ are the density and distribution
+function of the gamma with `shape` and `rate`. The default prior on
+\\\nu\\, `prior_exponential(mean = 29, lower = 1)`, is that of Kruschke
+(2013, appendix A, p. 597).
+
 ## References
 
 Azevedo, E. M., Deng, A., Montiel Olea, J. L., & Weyl, E. G. (2019).
 Empirical Bayes estimation of treatment effects with many A/B tests: An
 overview. *AEA Papers and Proceedings, 109*, 43-47.
 [doi:10.1257/pandp.20191003](https://doi.org/10.1257/pandp.20191003)
+
+Kruschke, J. K. (2013). Bayesian estimation supersedes the *t* test.
+*Journal of Experimental Psychology: General, 142*(2), 573-603.
+[doi:10.1037/a0029146](https://doi.org/10.1037/a0029146)
 
 ## Examples
 

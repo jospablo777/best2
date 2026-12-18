@@ -25,7 +25,8 @@ best_fit(
   sampler = best_sampler(),
   prior_only = FALSE,
   seed = NULL,
-  scaling = NULL
+  scaling = NULL,
+  weights = NULL
 )
 ```
 
@@ -77,7 +78,10 @@ best_fit(
   0/1 or logical per row, or a count of successes with `trials`, and the
   model is the logistic model of Gronau et al. (2021). The difference is
   then in proportions (0.01 is one percentage point), and the ROPE is in
-  the same units.
+  the same units. With `covariates`, conversions are fitted as a normal
+  model of the 0/1 outcome with a slope per arm, the linear adjustment
+  CUPED applies to conversion metrics; it estimates the difference in
+  proportions and suits large tests (Lin, 2013).
 
   `"lognormal"` for positive, right-skewed outcomes such as spend per
   buyer or time on task: log(y) is normal in each arm, and the
@@ -137,6 +141,14 @@ best_fit(
   [`best_monitor()`](https://jospablo777.github.io/best2/reference/best_monitor.md)
   passes the values of its plan.
 
+- weights:
+
+  Optional column of whole-number counts: how many units each row stands
+  for, as in a table aggregated by value (`GROUP BY arm, value` with
+  `COUNT(*)`). Each row is counted that many times. The fit holds the
+  expanded data in memory while it prepares them, as it would the raw
+  rows.
+
 ## Value
 
 An object of class `best2_fit`. Use
@@ -168,11 +180,53 @@ cannot lose precision against no adjustment (Lin, 2013). When an arm has
 more than 1,000 rows, the slopes are estimated first by least squares
 and the adjusted outcome is fitted, as in CUPED (Deng et al., 2013).
 
+## Formulas
+
+`family = "student"`. For row \\i\\ in arm \\k\\, with covariates
+\\x_i\\ centred at their mean over all arms, \$\$y_i \sim t\_\nu(\mu_k +
+x_i^\top \beta_k, \sigma_k),\$\$ and the difference is \\\delta_k =
+\mu_k - \mu_1\\, with arm 1 the reference (Kruschke, 2013, pp. 574-575).
+With \\m\\ and \\s\\ the mean and SD of the outcome over all arms, the
+default priors are \$\$\mu_1 \sim N(m, s), \quad \delta_k \sim N(0, s),
+\quad \sigma_k \sim N^+(0, s), \quad \nu - 1 \sim
+\mathrm{Exponential}(1/29),\$\$ and \\\beta_k \sim N(0, 1)\\ in SDs of
+the outcome per SD of the covariate. The prior on \\\nu\\ is that of
+Kruschke (2013, appendix A, p. 597); see
+[`best_priors()`](https://jospablo777.github.io/best2/reference/best_priors.md)
+for the others.
+
+`family = "binomial"`. With \\x_k\\ successes in \\n_k\\ trials, \\x_k
+\sim \mathrm{Binomial}(n_k, p_k)\\ and, for two arms,
+\$\$\mathrm{logit}\\ p_1 = \beta - \psi/2, \quad \mathrm{logit}\\ p_2 =
+\beta + \psi/2, \quad \beta \sim N(0, 1), \quad \psi \sim N(0, 1),\$\$
+so \\\psi\\ is the log odds ratio (Gronau et al., 2021). The difference
+is \\p_2 - p_1\\. `best_priors("independent")` gives each \\p_k\\ a
+Beta(1, 1) prior.
+
+`family = "lognormal"`. \\\log y_i \sim N(\mu_k, \sigma_k)\\, the
+student model with \\\nu = \infty\\ on the log scale. The difference
+compares the means \$\$E\[y \mid k\] = \exp(\mu_k + \sigma_k^2/2),\$\$
+and `ratio_medians` is \\\exp(\mu_2 - \mu_1)\\.
+
+`family = "hurdle"`. With \\\pi_k\\ the share of positive values (the
+binomial model) and the positive values lognormal, the mean per unit is
+\$\$E\[y \mid k\] = \pi_k \exp(\mu_k + \sigma_k^2/2).\$\$ The two parts
+share no parameter, so they are fitted separately and their draws
+combined.
+[`vignette("model")`](https://jospablo777.github.io/best2/articles/model.md)
+gives the sampling parameterization and the approximations for large
+data.
+
 ## References
 
 Kruschke, J. K. (2013). Bayesian estimation supersedes the *t* test.
 *Journal of Experimental Psychology: General, 142*(2), 573-603.
 [doi:10.1037/a0029146](https://doi.org/10.1037/a0029146)
+
+Gronau, Q. F., Raj K. N., A., & Wagenmakers, E.-J. (2021). Informed
+Bayesian inference for the A/B test. *Journal of Statistical Software,
+100*(17), 1-39.
+[doi:10.18637/jss.v100.i17](https://doi.org/10.18637/jss.v100.i17)
 
 Lin, W. (2013). Agnostic notes on regression adjustments to experimental
 data: Reexamining Freedman's critique. *The Annals of Applied
@@ -189,7 +243,9 @@ data. *WSDM '13*, 123-132.
 Other fitting:
 [`best2_fit-methods`](https://jospablo777.github.io/best2/reference/best2_fit-methods.md),
 [`best2_fit-predictions`](https://jospablo777.github.io/best2/reference/best2_fit-predictions.md),
-[`best_sampler()`](https://jospablo777.github.io/best2/reference/best_sampler.md)
+[`best_sampler()`](https://jospablo777.github.io/best2/reference/best_sampler.md),
+[`best_sql()`](https://jospablo777.github.io/best2/reference/best_sql.md),
+[`best_surrogate_index()`](https://jospablo777.github.io/best2/reference/best_surrogate_index.md)
 
 ## Examples
 
@@ -199,7 +255,7 @@ fit <- best_fit(smart_drug, iq, group, rope = 2, seed = 1)
 fit
 #> iq: drug minus placebo
 #> 
-#>   1.01  95% interval [0.15, 1.87]
+#>   1.01  95% HDI [0.19, 1.89]
 #> 
 #>   drug higher with probability 99%
 #>   Inside +/-2 (too small to matter): 99%
@@ -214,12 +270,12 @@ best_effects(fit)
 #> # A tibble: 7 × 5
 #>   contrast       metric      median   lower  upper
 #>   <chr>          <chr>        <dbl>   <dbl>  <dbl>
-#> 1 drug - placebo difference   1.01   0.155   1.87 
-#> 2 drug - placebo lift_pct     1.00   0.154   1.86 
-#> 3 drug - placebo d_scale      0.622  0.0879  1.24 
+#> 1 drug - placebo difference   1.01   0.191   1.89 
+#> 2 drug - placebo lift_pct     1.00   0.189   1.89 
+#> 3 drug - placebo d_scale      0.622  0.0946  1.25 
 #> 4 drug - placebo d_sd        NA     NA      NA    
-#> 5 drug - placebo scale_ratio  1.96   1.16    3.15 
-#> 6 drug - placebo superiority  0.624  0.520   0.721
+#> 5 drug - placebo scale_ratio  1.96   1.06    2.99 
+#> 6 drug - placebo superiority  0.624  0.521   0.722
 #> 7 drug - placebo overlap      0.659  0.514   0.832
 # }
 ```

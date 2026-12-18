@@ -34,10 +34,14 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
-    <li><a class="dropdown-item" href="../articles/migrating-from-best.html">Migrating from BEST</a></li>
-    <li><a class="dropdown-item" href="../articles/model.html">The model and its validation</a></li>
-    <li><a class="dropdown-item" href="../articles/priors.html">Choosing priors</a></li>
+    <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
+    <li><a class="dropdown-item" href="../articles/priors.html">Choosing priors</a></li>
+    <li><a class="dropdown-item" href="../articles/model.html">The model and its validation</a></li>
+    <li><a class="dropdown-item" href="../articles/migrating-from-best.html">Migrating from BEST</a></li>
+    <li><a class="dropdown-item" href="../articles/automation.html">Running tests from a scheduled job</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -145,7 +149,7 @@ arm:</p>
 <span><span class="va">bought_fit</span></span>
 <span><span class="co">#&gt; <span style="font-weight: bold;">bought: new minus old</span></span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   <span style="font-weight: bold;">3.5 points</span>  95% interval [1.7, 5.4]</span></span>
+<span><span class="co">#&gt;   <span style="font-weight: bold;">3.5 points</span>  95% HDI [1.7, 5.3]</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   new higher with probability &gt;99%</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -168,7 +172,7 @@ remember.</p>
 <span><span class="va">fit</span></span>
 <span><span class="co">#&gt; <span style="font-weight: bold;">spend: new minus old</span></span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   <span style="font-weight: bold;">-5.2</span>  95% interval [-7.4, -3.1]</span></span>
+<span><span class="co">#&gt;   <span style="font-weight: bold;">-5.2</span>  95% HDI [-7.3, -3.0]</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   new higher with probability &lt;1%</span></span>
 <span><span class="co">#&gt; <span style="color: #555555;">  Inside +/-2 (too small to matter): &lt;1%</span></span></span>
@@ -208,6 +212,7 @@ warns you when they disagree by more than the uncertainty of both:</p>
 <span><span class="co">#&gt; <span style="color: #D78700;">! warn   </span> Predictive 5% quantile of new: observed 6.16, &lt;1% of simulated data sets are larger. The model does not reproduce it.</span></span>
 <span><span class="co">#&gt; <span style="color: #D78700;">! warn   </span> Predictive 95% quantile of new: observed 194, &lt;1% of simulated data sets are larger. The model does not reproduce it.</span></span>
 <span><span class="co">#&gt; <span style="color: #00BB00;">✔ ok     </span> Prior sensitivity: the data dominate the prior for every parameter.</span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">✔ ok     </span> Frequentist agreement (new - old): Bayesian -5.2 [-7.27, -3.02], Yuen trimmed -4.42 [-7.4, -1.45]; gap -0.51 SE, interval width ratio 0.71.</span></span>
 <span><span class="co">#&gt; <span style="color: #00BB00;">✔ ok     </span> Influence: no single row dominates the fit (all Pareto k below 0.7).</span></span>
 <span><span class="co">#&gt; <span style="color: #00BB00;">✔ ok     </span> Superiority: observed 0.462 (ties counted half), model 0.456.</span></span>
 <span><span class="co">#&gt; <span style="color: #555555;">- skipped</span> Balance: no covariates to compare.</span></span>
@@ -261,7 +266,7 @@ stakeholders will ask for:</p>
 <span><span class="va">spend_fit</span></span>
 <span><span class="co">#&gt; <span style="font-weight: bold;">spend: new minus old</span></span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   <span style="font-weight: bold;">0.7</span>  95% interval [-4.1, 5.6]</span></span>
+<span><span class="co">#&gt;   <span style="font-weight: bold;">0.7</span>  95% HDI [-3.9, 5.7]</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   new higher with probability 61%</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -299,7 +304,7 @@ zeros included:</p>
 <span><span class="va">revenue_fit</span></span>
 <span><span class="co">#&gt; <span style="font-weight: bold;">spend: new minus old</span></span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   <span style="font-weight: bold;">2.2</span>  95% interval [0.4, 4.2]</span></span>
+<span><span class="co">#&gt;   <span style="font-weight: bold;">2.2</span>  95% HDI [0.4, 4.1]</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   new higher with probability &gt;99%</span></span>
 <span><span class="co">#&gt; </span></span>

@@ -119,6 +119,22 @@ the package's study of plans with interim looks, a prior centred at
 twice the ROPE raised false positives from the planned 2.5% to 17%, and
 from 5% to 30% with one look (`validation/plans.R`).
 
+## Formulas
+
+A prior \\p(\delta)\\ on the difference counts as
+\$\$n\_{\mathrm{prior}} = 2\sigma^2 \left(-\frac{d^2}{d\delta^2} \log
+p(\delta)\right)\_{\delta = \hat\delta}\$\$ rows per arm, with
+\\\hat\delta\\ the mode of the prior and \\\sigma\\ the outcome SD: the
+curvature of the log prior matched to the information \\n/(2\sigma^2)\\
+that a difference of means with \\n\\ rows per arm carries (Morita et
+al., 2008). For a normal prior with SD \\\tau\\ it is
+\\2\sigma^2/\tau^2\\, so the default (\\\tau = \sigma\\) counts as 2
+rows. The prior from past experiments is the mixture \$\$p(\delta) =
+0.8\\ g(\delta) + 0.2\\ N(\delta \mid 0, \sigma),\$\$ with \\g\\ the
+predictive distribution of a new effect from
+[`best_shrink()`](https://jospablo777.github.io/best2/reference/best_shrink.md)
+(Schmidli et al., 2014).
+
 ## References
 
 Azevedo, E. M., Deng, A., Montiel Olea, J. L., & Weyl, E. G. (2019).

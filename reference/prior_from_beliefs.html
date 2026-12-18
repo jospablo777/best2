@@ -22,10 +22,14 @@ of the outcome or as a percent of the baseline mean:"></head><body>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
-    <li><a class="dropdown-item" href="../articles/migrating-from-best.html">Migrating from BEST</a></li>
-    <li><a class="dropdown-item" href="../articles/model.html">The model and its validation</a></li>
-    <li><a class="dropdown-item" href="../articles/priors.html">Choosing priors</a></li>
+    <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
+    <li><a class="dropdown-item" href="../articles/priors.html">Choosing priors</a></li>
+    <li><a class="dropdown-item" href="../articles/model.html">The model and its validation</a></li>
+    <li><a class="dropdown-item" href="../articles/migrating-from-best.html">Migrating from BEST</a></li>
+    <li><a class="dropdown-item" href="../articles/automation.html">Running tests from a scheduled job</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -125,6 +129,24 @@ fairly sure of the range, but a larger difference would not be
 impossible. Prefer it when unsure.</p>
 <p>A prior centred away from no difference makes plans with error rates ship
 more often than planned; <code><a href="best_assumptions.html">best_assumptions()</a></code> warns about it.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="formulas">Formulas<a class="anchor" aria-label="anchor" href="#formulas"></a></h2>
+
+
+<p>With guess \(g\), surprise \(d\) and probability \(q\),
+<code>prior_from_beliefs()</code> returns
+$$N\!\left(g, \frac{d}{z_{(1+q)/2}}\right) \quad \mathrm{or} \quad
+  t_3\!\left(g, \frac{d}{t_{3,(1+q)/2}}\right),$$
+with \(z_p\) and \(t_{3,p}\) the \(p\) quantiles of the
+standard normal and of the t with 3 degrees of freedom, so the prior has
+probability \(q\) within \(g \pm d\). For values \(v_j\)
+with probabilities \(q_j\), <code>prior_from_quantiles()</code> finds
+$$(\hat m, \hat s) = \arg\min_{m, s} \sum_j \left(F\!\left(\frac{v_j -
+  m}{s}\right) - q_j\right)^2,$$
+with \(F\) the normal or \(t_3\) distribution function (Gronau
+et al., 2021). With <code>unit = "percent"</code>, values are first multiplied by
+<code>abs(baseline_mean) / 100</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>

@@ -26,10 +26,14 @@ minus reference, in the units of the outcome."></head><body>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
-    <li><a class="dropdown-item" href="../articles/migrating-from-best.html">Migrating from BEST</a></li>
-    <li><a class="dropdown-item" href="../articles/model.html">The model and its validation</a></li>
-    <li><a class="dropdown-item" href="../articles/priors.html">Choosing priors</a></li>
+    <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
+    <li><a class="dropdown-item" href="../articles/priors.html">Choosing priors</a></li>
+    <li><a class="dropdown-item" href="../articles/model.html">The model and its validation</a></li>
+    <li><a class="dropdown-item" href="../articles/migrating-from-best.html">Migrating from BEST</a></li>
+    <li><a class="dropdown-item" href="../articles/automation.html">Running tests from a scheduled job</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -74,7 +78,8 @@ minus reference, in the units of the outcome.</p>
 <span>  sampler <span class="op">=</span> <span class="fu"><a href="best_sampler.html">best_sampler</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  prior_only <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  seed <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  scaling <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  scaling <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  weights <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -127,7 +132,10 @@ Student-t model of Kruschke (2013). <code>"binomial"</code> for conversion rates
 the outcome is 0/1 or logical per row, or a count of successes with
 <code>trials</code>, and the model is the logistic model of Gronau et al. (2021).
 The difference is then in proportions (0.01 is one percentage point),
-and the ROPE is in the same units.</p>
+and the ROPE is in the same units. With <code>covariates</code>, conversions are
+fitted as a normal model of the 0/1 outcome with a slope per arm, the
+linear adjustment CUPED applies to conversion metrics; it estimates the
+difference in proportions and suits large tests (Lin, 2013).</p>
 <p><code>"lognormal"</code> for positive, right-skewed outcomes such as spend per
 buyer or time on task: log(y) is normal in each arm, and the difference
 is the difference in means, exp(mu + sigma^2 / 2), in outcome units. The
@@ -179,6 +187,13 @@ set on that scale. <code>NULL</code> takes the mean and SD of the data. Fix it w
 the same experiment is fitted again as data arrive, so the prior does not
 move between looks; <code><a href="best_monitor.html">best_monitor()</a></code> passes the values of its plan.</p></dd>
 
+
+<dt id="arg-weights">weights<a class="anchor" aria-label="anchor" href="#arg-weights"></a></dt>
+<dd><p>Optional column of whole-number counts: how many units
+each row stands for, as in a table aggregated by value (<code>GROUP BY arm, value</code> with <code>COUNT(*)</code>). Each row is counted that many times. The fit
+holds the expanded data in memory while it prepares them, as it would
+the raw rows.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -210,10 +225,48 @@ lose precision against no adjustment (Lin, 2013). When an arm has more than
 adjusted outcome is fitted, as in CUPED (Deng et al., 2013).</p>
     </div>
     <div class="section level2">
+    <h2 id="formulas">Formulas<a class="anchor" aria-label="anchor" href="#formulas"></a></h2>
+
+
+<p><code>family = "student"</code>. For row \(i\) in arm \(k\), with covariates
+\(x_i\) centred at their mean over all arms,
+$$y_i \sim t_\nu(\mu_k + x_i^\top \beta_k, \sigma_k),$$
+and the difference is \(\delta_k = \mu_k - \mu_1\), with arm 1 the reference (Kruschke, 2013, pp. 574-575). With \(m\)
+and \(s\) the mean and SD of the outcome over all arms, the default
+priors are
+$$\mu_1 \sim N(m, s), \quad \delta_k \sim N(0, s), \quad \sigma_k
+  \sim N^+(0, s), \quad \nu - 1 \sim \mathrm{Exponential}(1/29),$$
+and \(\beta_k \sim N(0, 1)\) in SDs of the outcome
+per SD of the covariate. The prior on \(\nu\) is that of Kruschke (2013,
+appendix A, p. 597); see <code><a href="best_priors.html">best_priors()</a></code> for the others.</p>
+<p><code>family = "binomial"</code>. With \(x_k\) successes in \(n_k\) trials,
+\(x_k \sim \mathrm{Binomial}(n_k, p_k)\) and,
+for two arms,
+$$\mathrm{logit}\, p_1 = \beta - \psi/2, \quad \mathrm{logit}\, p_2 =
+  \beta + \psi/2, \quad \beta \sim N(0, 1), \quad \psi \sim N(0, 1),$$
+so \(\psi\) is the log odds ratio (Gronau et al., 2021). The
+difference is \(p_2 - p_1\). <code>best_priors("independent")</code> gives each
+\(p_k\) a Beta(1, 1) prior.</p>
+<p><code>family = "lognormal"</code>. \(\log y_i \sim N(\mu_k, \sigma_k)\), the student model with \(\nu = \infty\)
+on the log scale. The difference compares the means
+$$E[y \mid k] = \exp(\mu_k + \sigma_k^2/2),$$
+and <code>ratio_medians</code> is \(\exp(\mu_2 - \mu_1)\).</p>
+<p><code>family = "hurdle"</code>. With \(\pi_k\) the share of positive values
+(the binomial model) and the positive values lognormal, the mean per unit
+is
+$$E[y \mid k] = \pi_k \exp(\mu_k + \sigma_k^2/2).$$
+The two parts share no parameter, so they are fitted separately and their
+draws combined. <code><a href="../articles/model.html">vignette("model")</a></code> gives the sampling parameterization
+and the approximations for large data.</p>
+    </div>
+    <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>Kruschke, J. K. (2013). Bayesian estimation supersedes the <em>t</em> test.
 <em>Journal of Experimental Psychology: General, 142</em>(2), 573-603.
 <a href="https://doi.org/10.1037/a0029146" class="external-link">doi:10.1037/a0029146</a></p>
+<p>Gronau, Q. F., Raj K. N., A., &amp; Wagenmakers, E.-J. (2021). Informed
+Bayesian inference for the A/B test. <em>Journal of Statistical Software,
+100</em>(17), 1-39. <a href="https://doi.org/10.18637/jss.v100.i17" class="external-link">doi:10.18637/jss.v100.i17</a></p>
 <p>Lin, W. (2013). Agnostic notes on regression adjustments to experimental
 data: Reexamining Freedman's critique. <em>The Annals of Applied Statistics,
 7</em>(1), 295-318. <a href="https://doi.org/10.1214/12-AOAS583" class="external-link">doi:10.1214/12-AOAS583</a></p>
@@ -226,7 +279,9 @@ of online controlled experiments by utilizing pre-experiment data.
     <div class="dont-index"><p>Other fitting:
 <code><a href="best2_fit-methods.html">best2_fit-methods</a></code>,
 <code><a href="best2_fit-predictions.html">best2_fit-predictions</a></code>,
-<code><a href="best_sampler.html">best_sampler()</a></code></p></div>
+<code><a href="best_sampler.html">best_sampler()</a></code>,
+<code><a href="best_sql.html">best_sql()</a></code>,
+<code><a href="best_surrogate_index.html">best_surrogate_index()</a></code></p></div>
     </div>
 
     <div class="section level2">
@@ -236,7 +291,7 @@ of online controlled experiments by utilizing pre-experiment data.
 <span class="r-in"><span><span class="va">fit</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">iq: drug minus placebo</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="font-weight: bold;">1.01</span>  95% interval [0.15, 1.87]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="font-weight: bold;">1.01</span>  95% HDI [0.19, 1.89]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   drug higher with probability 99%</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555; font-weight: bold;">  Inside +/-2 (too small to matter): 99%</span></span>
@@ -251,12 +306,12 @@ of online controlled experiments by utilizing pre-experiment data.
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 7 × 5</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   contrast       metric      median   lower  upper</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>        <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> drug - placebo difference   1.01   0.155   1.87 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> drug - placebo lift_pct     1.00   0.154   1.86 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">3</span> drug - placebo d_scale      0.622  0.087<span style="text-decoration: underline;">9</span>  1.24 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> drug - placebo difference   1.01   0.191   1.89 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> drug - placebo lift_pct     1.00   0.189   1.89 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">3</span> drug - placebo d_scale      0.622  0.094<span style="text-decoration: underline;">6</span>  1.25 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">4</span> drug - placebo d_sd        <span style="color: #BB0000;">NA</span>     <span style="color: #BB0000;">NA</span>      <span style="color: #BB0000;">NA</span>    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">5</span> drug - placebo scale_ratio  1.96   1.16    3.15 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">6</span> drug - placebo superiority  0.624  0.520   0.721</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">5</span> drug - placebo scale_ratio  1.96   1.06    2.99 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">6</span> drug - placebo superiority  0.624  0.521   0.722</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">7</span> drug - placebo overlap      0.659  0.514   0.832</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>

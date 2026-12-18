@@ -20,10 +20,14 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
-    <li><a class="dropdown-item" href="../articles/migrating-from-best.html">Migrating from BEST</a></li>
-    <li><a class="dropdown-item" href="../articles/model.html">The model and its validation</a></li>
-    <li><a class="dropdown-item" href="../articles/priors.html">Choosing priors</a></li>
+    <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
+    <li><a class="dropdown-item" href="../articles/priors.html">Choosing priors</a></li>
+    <li><a class="dropdown-item" href="../articles/model.html">The model and its validation</a></li>
+    <li><a class="dropdown-item" href="../articles/migrating-from-best.html">Migrating from BEST</a></li>
+    <li><a class="dropdown-item" href="../articles/automation.html">Running tests from a scheduled job</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -104,6 +108,25 @@ guidelines of Kruschke (2021) ask. It needs the data. With <code>future.apply</c
 installed, the fits run in parallel under the user's <code><a href="https://future.futureverse.org/reference/plan.html" class="external-link">future::plan()</a></code>.</p></li>
 </ul></div>
     <div class="section level2">
+    <h2 id="formulas">Formulas<a class="anchor" aria-label="anchor" href="#formulas"></a></h2>
+
+
+<p>Power-scaling the prior by \(\alpha\) gives the posterior
+\(p_\alpha(\theta \mid y) \propto p(\theta)^\alpha\, p(y \mid
+\theta)\), and likewise for the likelihood (Kallioinen et al., 2024, sec.
+2.1). Pareto-smoothed importance weights \(p(\theta)^{\alpha -
+1}\) on the existing draws (sec. 2.3) give the
+weighted ECDF
+\(\hat P_\alpha\) of each quantity, and the sensitivity is
+$$D_{\mathrm{CJS}} = \frac{\mathrm{CJS_{dist}}(\hat P_1, \hat
+  P_{1/(1+\delta)}) + \mathrm{CJS_{dist}}(\hat P_1, \hat
+  P_{1+\delta})}{2 \log_2(1 + \delta)},$$
+the derivative of the cumulative Jensen-Shannon distance with respect to
+\(\log_2 \alpha\) at \(\alpha = 1\), with
+\(\delta = 0.01\) (Kallioinen et al., 2024, sec. 2.4,
+p. 7). They suggest 0.05 as the threshold (sec. 2.4.4, p. 7).</p>
+    </div>
+    <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>Kallioinen, N., Paananen, T., Bürkner, P.-C., &amp; Vehtari, A.
 (2024).
@@ -116,8 +139,16 @@ Human Behaviour, 5</em>, 1282-1291. <a href="https://doi.org/10.1038/s41562-021-
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p>Other checks:
+<code><a href="best_aa.html">best_aa()</a></code>,
+<code><a href="best_aggregate.html">best_aggregate()</a></code>,
 <code><a href="best_assumptions.html">best_assumptions()</a></code>,
 <code><a href="best_check.html">best_check()</a></code>,
+<code><a href="best_check_data.html">best_check_data()</a></code>,
+<code><a href="best_check_interference.html">best_check_interference()</a></code>,
+<code><a href="best_check_overlap.html">best_check_overlap()</a></code>,
+<code><a href="best_check_stability.html">best_check_stability()</a></code>,
+<code><a href="best_frequentist.html">best_frequentist()</a></code>,
+<code><a href="best_metric.html">best_metric()</a></code>,
 <code><a href="best_report.html">best_report()</a></code></p></div>
     </div>
 
@@ -146,12 +177,12 @@ Human Behaviour, 5</em>, 1282-1291. <a href="https://doi.org/10.1038/s41562-021-
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 6 × 8</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   prior                 median   lower upper p_lower p_inside p_higher converged</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                  <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;lgl&gt;</span>    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> default                1.01   0.155   1.87 0          0.986   0.013<span style="text-decoration: underline;">5</span> TRUE     </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> classic (Kruschke, 2…  1.02   0.139   1.90 0          0.984   0.016<span style="text-decoration: underline;">5</span> TRUE     </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">3</span> normal likelihood      1.50  -<span style="color: #BB0000;">0.427</span>   3.36 0.000<span style="text-decoration: underline;">25</span>    0.696   0.304  TRUE     </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">4</span> nu above 2.5 (finite…  0.970  0.028<span style="text-decoration: underline;">4</span>  1.90 0          0.984   0.016<span style="text-decoration: underline;">2</span> TRUE     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> default                1.01   0.191   1.89 0          0.986   0.013<span style="text-decoration: underline;">5</span> TRUE     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> classic (Kruschke, 2…  1.02   0.161   1.91 0          0.984   0.016<span style="text-decoration: underline;">5</span> TRUE     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">3</span> normal likelihood      1.50  -<span style="color: #BB0000;">0.398</span>   3.37 0.000<span style="text-decoration: underline;">25</span>    0.696   0.304  TRUE     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">4</span> nu above 2.5 (finite…  0.970  0.026<span style="text-decoration: underline;">3</span>  1.89 0          0.984   0.016<span style="text-decoration: underline;">2</span> TRUE     </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">5</span> effect prior half as…  0.997  0.126   1.82 0          0.990   0.010<span style="text-decoration: underline;">2</span> TRUE     </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">6</span> effect prior twice a…  1.03   0.144   1.90 0          0.986   0.014<span style="text-decoration: underline;">5</span> TRUE     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">6</span> effect prior twice a…  1.03   0.185   1.93 0          0.986   0.014<span style="text-decoration: underline;">5</span> TRUE     </span>
 <span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">refits</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="best_sensitivity-1.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span><span class="co"># }</span></span></span>

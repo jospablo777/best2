@@ -23,11 +23,14 @@ best_plan(
   threshold = defaults$decision_threshold,
   baseline = NULL,
   sd = NULL,
+  covariates = NULL,
+  correlation = NULL,
   allocation = NULL,
   guardrails = NULL,
   priors = best_priors(),
   sampler = best_sampler(),
-  seed = 1
+  seed = 1,
+  cap = NULL
 )
 ```
 
@@ -84,6 +87,22 @@ best_plan(
 
   Outcome SD, when `baseline` is not available.
 
+- covariates:
+
+  Names of columns measured before assignment, such as the outcome in
+  the weeks before the test, to adjust every look for, as in
+  [`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
+  (CUPED). They are fixed in the plan, since covariates chosen after
+  seeing the data can bias the result.
+
+- correlation:
+
+  Expected correlation between the outcome and the covariates, from 0 up
+  to 1, for example the correlation between two past weeks of the
+  outcome for the same users. Adjustment shrinks the SD of the outcome
+  by `sqrt(1 - correlation^2)` (Deng et al., 2013), and the operating
+  characteristics use that SD. `NULL` (default) counts no gain.
+
 - allocation:
 
   Planned share of each arm, for the sample ratio check.
@@ -101,6 +120,17 @@ best_plan(
 - seed:
 
   Seed for every fit of the plan.
+
+- cap:
+
+  Limits fixed before the test that every value of the outcome is capped
+  at in each look: one number (the upper limit), two numbers (lower and
+  upper, `NA` for none), or the result of
+  [`best_metric()`](https://jospablo777.github.io/best2/reference/best_metric.md),
+  whose recommended version is used. `baseline` is capped the same way.
+  Fixed in the plan, the cap can't be chosen after seeing the result,
+  which raised false positives to 43% when done arm by arm (André,
+  2022).
 
 ## Value
 
@@ -127,15 +157,47 @@ At each look the actions are:
 
 - undecided: the last look decided nothing.
 
+## Formulas
+
+With outcome SD \\\sigma\\, correlation \\\rho\\ with the covariates (0
+without them) and \\n_k\\ rows per arm at look \\k\\, the plan uses
+\$\$\sigma\_{\mathrm{adj}} = \sigma\sqrt{1 - \rho^2}, \qquad SE_k =
+\sigma\_{\mathrm{adj}}\sqrt{2/n_k}\$\$ (Deng et al., 2013, sec. 3.2).
+For a true difference \\\Delta\\ each simulated experiment draws the
+estimates at the looks as running means of independent increments, so
+they are correlated as in one experiment: \$\$\hat\Delta_k = \Delta +
+\sigma\_{\mathrm{adj}}\sqrt{2}\\ \frac{S_k}{n_k}, \qquad S_k - S\_{k-1}
+\sim N(0, n_k - n\_{k-1}).\$\$ With the ROPE \\\[L, U\]\\ the
+probabilities at each look are those of a normal posterior under a flat
+prior, \$\$P(\Delta \> U \mid y) = \Phi\\\left(\frac{\hat\Delta_k -
+U}{SE_k} \right), \qquad P(\Delta \< L \mid y) = \Phi\\\left(\frac{L -
+\hat\Delta_k}{SE_k}\right),\$\$ and the actions above compare them with
+the threshold of the look. The operating characteristics are the shares
+of 20,000 experiments ending in each action, and the expected rows per
+arm is the mean of \\n_k\\ at the look where each stopped.
+
+## References
+
+Deng, A., Xu, Y., Kohavi, R., & Walker, T. (2013). Improving the
+sensitivity of online controlled experiments by utilizing pre-experiment
+data. In *Proceedings of the Sixth ACM International Conference on Web
+Search and Data Mining* (pp. 123-132).
+[doi:10.1145/2433396.2433413](https://doi.org/10.1145/2433396.2433413)
+
 ## See also
 
 Other planning:
+[`best_design()`](https://jospablo777.github.io/best2/reference/best_design.md),
+[`best_false_positive_risk()`](https://jospablo777.github.io/best2/reference/best_false_positive_risk.md),
 [`best_guardrail()`](https://jospablo777.github.io/best2/reference/best_guardrail.md),
 [`best_looks()`](https://jospablo777.github.io/best2/reference/best_looks.md),
 [`best_monitor()`](https://jospablo777.github.io/best2/reference/best_monitor.md),
 [`best_power()`](https://jospablo777.github.io/best2/reference/best_power.md),
+[`best_predictive_success()`](https://jospablo777.github.io/best2/reference/best_predictive_success.md),
+[`best_registry_add()`](https://jospablo777.github.io/best2/reference/best_registry_add.md),
 [`best_rope()`](https://jospablo777.github.io/best2/reference/best_rope.md),
-[`best_shrink()`](https://jospablo777.github.io/best2/reference/best_shrink.md)
+[`best_shrink()`](https://jospablo777.github.io/best2/reference/best_shrink.md),
+[`best_threshold_sweep()`](https://jospablo777.github.io/best2/reference/best_threshold_sweep.md)
 
 ## Examples
 
@@ -151,7 +213,7 @@ plan
 #>   Rows per arm at the last look: 800
 #>   4 looks (O'Brien-Fleming spending, two-sided, alpha 0.05): rules 0.9999+, 0.9985, 0.9908, 0.9780
 #>   Prior on the difference: 95% of the prior lies between -4.8 and 4.8, centred on no difference. It counts as about 2 rows per arm of data.
-#>   Seed 1, plan 86229ad4
+#>   Seed 1, plan 3797f389
 #> 
 #> What the plan does, from 20,000 simulated experiments:
 #>  difference  ship  harm equivalent undecided rows per arm

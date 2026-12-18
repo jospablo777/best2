@@ -26,10 +26,14 @@ options(best2.style = best_style(&quot;kruschke&quot;))."></head><body>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
-    <li><a class="dropdown-item" href="../articles/migrating-from-best.html">Migrating from BEST</a></li>
-    <li><a class="dropdown-item" href="../articles/model.html">The model and its validation</a></li>
-    <li><a class="dropdown-item" href="../articles/priors.html">Choosing priors</a></li>
+    <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
+    <li><a class="dropdown-item" href="../articles/priors.html">Choosing priors</a></li>
+    <li><a class="dropdown-item" href="../articles/model.html">The model and its validation</a></li>
+    <li><a class="dropdown-item" href="../articles/migrating-from-best.html">Migrating from BEST</a></li>
+    <li><a class="dropdown-item" href="../articles/automation.html">Running tests from a scheduled job</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -63,6 +67,7 @@ preset; named arguments change parts of it. Set a style for one chart with
 <span>  color_reference <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  color_treatment <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  color_rope <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  background <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"paper"</span>, <span class="st">"transparent"</span><span class="op">)</span>,</span>
 <span>  base_size <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  base_family <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
@@ -89,6 +94,11 @@ that favour each of them.</p></dd>
 <dd><p>Colour of values too small to matter.</p></dd>
 
 
+<dt id="arg-background">background<a class="anchor" aria-label="anchor" href="#arg-background"></a></dt>
+<dd><p><code>"paper"</code> (default) fills the chart with the colour of
+the mode; <code>"transparent"</code> leaves it empty.</p></dd>
+
+
 <dt id="arg-base-size">base_size<a class="anchor" aria-label="anchor" href="#arg-base-size"></a></dt>
 <dd><p>Base font size in points.</p></dd>
 
@@ -109,9 +119,16 @@ Cairo files the font itself is used.</p></dd>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>The modern colours of treatment and reference keep a contrast of at least
-3:1 with the background and stay distinct under simulated protanopia,
-deuteranopia and tritanopia, on light and dark backgrounds.</p>
+    <p>The modern preset uses the same colours for the arms in light and dark
+mode, so an arm keeps its colour wherever the chart is shown. Both keep a
+contrast of at least 3:1 with a white page and with a near-black one
+(#0d1117), and stay distinct under simulated protanopia, deuteranopia and
+tritanopia (OKLab distance above 26 on both). Text, axes and grid take
+their own colours in each mode, since no grey reads well on both.</p>
+<p>With <code>background = "transparent"</code> the chart has no background of its own
+and takes the colour of the page it is placed on. Save it with
+<code>ggplot2::ggsave(bg = "transparent")</code> to a format with transparency, such
+as PNG or SVG, and pick the <code>mode</code> that matches the page.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -125,15 +142,19 @@ deuteranopia and tritanopia, on light and dark backgrounds.</p>
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu">best_style</span><span class="op">(</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> &lt;best2_style&gt; modern (light)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   reference: #d9601a, treatment: #257de0, too small to matter: #8f8e88</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   reference: #e06c2c, treatment: #3b8ae8, too small to matter: #8f8e88</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   base size: 12</span>
 <span class="r-in"><span><span class="fu">best_style</span><span class="op">(</span><span class="st">"modern"</span>, mode <span class="op">=</span> <span class="st">"dark"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> &lt;best2_style&gt; modern (dark)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   reference: #e8743a, treatment: #4a97f0, too small to matter: #8f8e88</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   reference: #e06c2c, treatment: #3b8ae8, too small to matter: #8f8e88</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   base size: 12</span>
+<span class="r-in"><span><span class="fu">best_style</span><span class="op">(</span><span class="st">"modern"</span>, mode <span class="op">=</span> <span class="st">"dark"</span>, background <span class="op">=</span> <span class="st">"transparent"</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;best2_style&gt; modern (dark)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   reference: #e06c2c, treatment: #3b8ae8, too small to matter: #8f8e88</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   base size: 12</span>
 <span class="r-in"><span><span class="fu">best_style</span><span class="op">(</span>color_treatment <span class="op">=</span> <span class="st">"#6a3fb5"</span>, base_size <span class="op">=</span> <span class="fl">14</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> &lt;best2_style&gt; modern (light)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   reference: #d9601a, treatment: #6a3fb5, too small to matter: #8f8e88</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   reference: #e06c2c, treatment: #6a3fb5, too small to matter: #8f8e88</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   base size: 14</span>
 </code></pre></div>
     </div>

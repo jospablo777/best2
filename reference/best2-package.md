@@ -13,6 +13,8 @@ Useful links:
 
 - <https://github.com/jospablo777/best2>
 
+- <https://jospablo777.github.io/best2/>
+
 - Report bugs at <https://github.com/jospablo777/best2/issues>
 
 ## Author

@@ -28,10 +28,14 @@ the seed. Decisions fixed before the data keep their error rates
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
-    <li><a class="dropdown-item" href="../articles/migrating-from-best.html">Migrating from BEST</a></li>
-    <li><a class="dropdown-item" href="../articles/model.html">The model and its validation</a></li>
-    <li><a class="dropdown-item" href="../articles/priors.html">Choosing priors</a></li>
+    <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
+    <li><a class="dropdown-item" href="../articles/priors.html">Choosing priors</a></li>
+    <li><a class="dropdown-item" href="../articles/model.html">The model and its validation</a></li>
+    <li><a class="dropdown-item" href="../articles/migrating-from-best.html">Migrating from BEST</a></li>
+    <li><a class="dropdown-item" href="../articles/automation.html">Running tests from a scheduled job</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -72,11 +76,14 @@ the seed. Decisions fixed before the data keep their error rates
 <span>  threshold <span class="op">=</span> <span class="va">defaults</span><span class="op">$</span><span class="va">decision_threshold</span>,</span>
 <span>  baseline <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  sd <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  covariates <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  correlation <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  allocation <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  guardrails <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  priors <span class="op">=</span> <span class="fu"><a href="best_priors.html">best_priors</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  sampler <span class="op">=</span> <span class="fu"><a href="best_sampler.html">best_sampler</a></span><span class="op">(</span><span class="op">)</span>,</span>
-<span>  seed <span class="op">=</span> <span class="fl">1</span></span>
+<span>  seed <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>  cap <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -131,6 +138,22 @@ operating characteristics.</p></dd>
 <dd><p>Outcome SD, when <code>baseline</code> is not available.</p></dd>
 
 
+<dt id="arg-covariates">covariates<a class="anchor" aria-label="anchor" href="#arg-covariates"></a></dt>
+<dd><p>Names of columns measured before assignment, such as the
+outcome in the weeks before the test, to adjust every look for, as in
+<code><a href="best_fit.html">best_fit()</a></code> (CUPED). They are fixed in the plan, since covariates chosen
+after seeing the data can bias the result.</p></dd>
+
+
+<dt id="arg-correlation">correlation<a class="anchor" aria-label="anchor" href="#arg-correlation"></a></dt>
+<dd><p>Expected correlation between the outcome and the
+covariates, from 0 up to 1, for example the correlation between two
+past weeks of the outcome for the same users. Adjustment shrinks the SD
+of the outcome by <code>sqrt(1 - correlation^2)</code> (Deng et al., 2013), and
+the operating characteristics use that SD. <code>NULL</code> (default) counts no
+gain.</p></dd>
+
+
 <dt id="arg-allocation">allocation<a class="anchor" aria-label="anchor" href="#arg-allocation"></a></dt>
 <dd><p>Planned share of each arm, for the sample ratio check.</p></dd>
 
@@ -146,6 +169,16 @@ operating characteristics.</p></dd>
 
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
 <dd><p>Seed for every fit of the plan.</p></dd>
+
+
+<dt id="arg-cap">cap<a class="anchor" aria-label="anchor" href="#arg-cap"></a></dt>
+<dd><p>Limits fixed before the test that every value of the outcome
+is capped at in each look: one number (the upper limit), two numbers
+(lower and upper, <code>NA</code> for none), or the result of <code><a href="best_metric.html">best_metric()</a></code>,
+whose recommended version is used. <code>baseline</code> is capped the same way.
+Fixed in the plan, the cap can't be chosen after seeing the result,
+which raised false positives to 43% when done arm by arm
+(André, 2022).</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -168,14 +201,51 @@ with probability above the rule (two one-sided rules);</p></li>
 <li><p>undecided: the last look decided nothing.</p></li>
 </ul></div>
     <div class="section level2">
+    <h2 id="formulas">Formulas<a class="anchor" aria-label="anchor" href="#formulas"></a></h2>
+
+
+<p>With outcome SD \(\sigma\), correlation \(\rho\) with the
+covariates (0 without them) and \(n_k\) rows per arm at look \(k\),
+the plan uses
+$$\sigma_{\mathrm{adj}} = \sigma\sqrt{1 - \rho^2}, \qquad SE_k =
+  \sigma_{\mathrm{adj}}\sqrt{2/n_k}$$
+(Deng et al., 2013, sec. 3.2). For a true difference \(\Delta\)
+each simulated experiment draws the estimates at the looks as running
+means of independent increments, so they are correlated as in one
+experiment:
+$$\hat\Delta_k = \Delta + \sigma_{\mathrm{adj}}\sqrt{2}\,
+  \frac{S_k}{n_k}, \qquad S_k - S_{k-1} \sim N(0, n_k - n_{k-1}).$$
+With the ROPE \([L, U]\) the probabilities at each look are those of a
+normal posterior under a flat prior,
+$$P(\Delta &gt; U \mid y) = \Phi\!\left(\frac{\hat\Delta_k - U}{SE_k}
+  \right), \qquad P(\Delta &lt; L \mid y) = \Phi\!\left(\frac{L -
+  \hat\Delta_k}{SE_k}\right),$$
+and the actions above compare them with the threshold of the look. The
+operating characteristics are the shares of 20,000 experiments ending in
+each action, and the expected rows per arm is the mean of \(n_k\) at
+the look where each stopped.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
+    <p>Deng, A., Xu, Y., Kohavi, R., &amp; Walker, T. (2013). Improving the
+sensitivity of online controlled experiments by utilizing pre-experiment
+data. In <em>Proceedings of the Sixth ACM International Conference on Web
+Search and Data Mining</em> (pp. 123-132). <a href="https://doi.org/10.1145/2433396.2433413" class="external-link">doi:10.1145/2433396.2433413</a></p>
+    </div>
+    <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p>Other planning:
+<code><a href="best_design.html">best_design()</a></code>,
+<code><a href="best_false_positive_risk.html">best_false_positive_risk()</a></code>,
 <code><a href="best_guardrail.html">best_guardrail()</a></code>,
 <code><a href="best_looks.html">best_looks()</a></code>,
 <code><a href="best_monitor.html">best_monitor()</a></code>,
 <code><a href="best_power.html">best_power()</a></code>,
+<code><a href="best_predictive_success.html">best_predictive_success()</a></code>,
+<code><a href="best_registry_add.html">best_registry_add()</a></code>,
 <code><a href="best_rope.html">best_rope()</a></code>,
-<code><a href="best_shrink.html">best_shrink()</a></code></p></div>
+<code><a href="best_shrink.html">best_shrink()</a></code>,
+<code><a href="best_threshold_sweep.html">best_threshold_sweep()</a></code></p></div>
     </div>
 
     <div class="section level2">
@@ -191,7 +261,7 @@ with probability above the rule (two one-sided rules);</p></li>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Rows per arm at the last look: 800</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   4 looks (O'Brien-Fleming spending, two-sided, alpha 0.05): rules 0.9999+, 0.9985, 0.9908, 0.9780</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Prior on the difference: 95% of the prior lies between -4.8 and 4.8, centred on no difference. It counts as about 2 rows per arm of data.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">  Seed 1, plan 86229ad4</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">  Seed 1, plan 3797f389</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> What the plan does, from 20,000 simulated experiments:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  difference  ship  harm equivalent undecided rows per arm</span>

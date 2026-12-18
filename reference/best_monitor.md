@@ -79,12 +79,17 @@ Statistician, 78*(2), 135-149.
 ## See also
 
 Other planning:
+[`best_design()`](https://jospablo777.github.io/best2/reference/best_design.md),
+[`best_false_positive_risk()`](https://jospablo777.github.io/best2/reference/best_false_positive_risk.md),
 [`best_guardrail()`](https://jospablo777.github.io/best2/reference/best_guardrail.md),
 [`best_looks()`](https://jospablo777.github.io/best2/reference/best_looks.md),
 [`best_plan()`](https://jospablo777.github.io/best2/reference/best_plan.md),
 [`best_power()`](https://jospablo777.github.io/best2/reference/best_power.md),
+[`best_predictive_success()`](https://jospablo777.github.io/best2/reference/best_predictive_success.md),
+[`best_registry_add()`](https://jospablo777.github.io/best2/reference/best_registry_add.md),
 [`best_rope()`](https://jospablo777.github.io/best2/reference/best_rope.md),
-[`best_shrink()`](https://jospablo777.github.io/best2/reference/best_shrink.md)
+[`best_shrink()`](https://jospablo777.github.io/best2/reference/best_shrink.md),
+[`best_threshold_sweep()`](https://jospablo777.github.io/best2/reference/best_threshold_sweep.md)
 
 ## Examples
 
@@ -101,9 +106,11 @@ status
 #> Action: → continue
 #> 
 #> Look 1 at 25% of the planned rows (200 in the smallest arm). A decision at this
-#> look needs a probability above 99.99%+. Continue: the probability that new is
+#> look needs a probability above 99.99%. Continue: the probability that new is
 #> better by more than the ROPE is 99.12%. Next planned look at 50% (400 rows per
-#> arm).
+#> arm). If it runs to the planned size, the test is likely to end better with
+#> probability 94.51%, worse <0.01%, equivalent <0.01% and undecided 5.49% (Zaidi
+#> et al., 2025).
 status <- best_monitor(plan, checkout[c(1:400, 801:1200), ], status)
 autoplot(status)
 

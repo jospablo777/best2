@@ -34,10 +34,14 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
-    <li><a class="dropdown-item" href="../articles/migrating-from-best.html">Migrating from BEST</a></li>
-    <li><a class="dropdown-item" href="../articles/model.html">The model and its validation</a></li>
-    <li><a class="dropdown-item" href="../articles/priors.html">Choosing priors</a></li>
+    <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
+    <li><a class="dropdown-item" href="../articles/priors.html">Choosing priors</a></li>
+    <li><a class="dropdown-item" href="../articles/model.html">The model and its validation</a></li>
+    <li><a class="dropdown-item" href="../articles/migrating-from-best.html">Migrating from BEST</a></li>
+    <li><a class="dropdown-item" href="../articles/automation.html">Running tests from a scheduled job</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -74,8 +78,11 @@ which results were plausible before the data arrived. If you have not
 used priors before, this vignette tells you what best2 assumes, when to
 keep it, when to change it, and how to check that the choice didn’t
 decide the result.</p>
-<p>The short answer: keep the default. It lets the data decide, and the
-package’s checks tell you when that is not the case.</p>
+<p>My short answer: keep the default. It lets the data decide, and the
+package’s checks tell you when that is not the case. In my own work I
+change it in two situations only: when I have many past experiments on
+the same metric, and when a small study needs a stated range of
+plausible effects to keep its estimates sane.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/jospablo777/best2" class="external-link">best2</a></span><span class="op">)</span></span></code></pre></div>
 <div class="section level2">
@@ -363,10 +370,22 @@ range or use the classic priors, and compare with
 <code>best_assumptions(fit)</code> warns when the prior is heavy next to
 the data. A heavier-tailed default was tested and didn’t help: the pull
 comes from the prior’s scale, not its tails.</p>
+<p>Why do the intervals miss the large differences more often? A 95%
+credible interval covers the truth 95% of the time on average over the
+differences the prior expects. For one fixed difference far from the
+prior’s center, its frequentist coverage is lower, and for differences
+near the center it is higher; Koenker and Gu (2026, sec. 11.2, Fig.
+11.1) show this for a normal prior. With enough data the prior stops
+mattering and the two kinds of coverage meet. In small samples, if you
+need the frequentist guarantee for every possible difference,
+<code><a href="../reference/best_frequentist.html">best_frequentist()</a></code> gives the classical intervals next to
+the posterior.</p>
 </div>
 <div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>
+<p>Koenker, R., &amp; Gu, J. (2026). <em>Empirical Bayes: Some tools,
+rules and duals</em>. Cambridge University Press.</p>
 <p>Azevedo, E. M., Deng, A., Montiel Olea, J. L., &amp; Weyl, E. G.
 (2019). Empirical Bayes estimation of treatment effects with many A/B
 tests: An overview. <em>AEA Papers and Proceedings, 109</em>, 43-47. <a href="https://doi.org/10.1257/pandp.20191003" class="external-link uri">https://doi.org/10.1257/pandp.20191003</a></p>

@@ -6,7 +6,7 @@ each treatment and the reference.
 ## Usage
 
 ``` r
-best_effects(fit, mass = 0.95, interval = c("eti", "hdi"), metrics = NULL)
+best_effects(fit, mass = 0.95, interval = interval_type(), metrics = NULL)
 ```
 
 ## Arguments
@@ -22,9 +22,10 @@ best_effects(fit, mass = 0.95, interval = c("eti", "hdi"), metrics = NULL)
 
 - interval:
 
-  `"eti"` for equal-tailed intervals or `"hdi"` for highest density
-  intervals. Equal-tailed limits keep their meaning when a metric is
-  transformed, and HDI limits do not (Etz et al., 2024).
+  `"hdi"` for highest density intervals or `"eti"` for equal-tailed
+  intervals. The default comes from `getOption("best2.interval")`, which
+  is `"hdi"` unless set. Equal-tailed limits keep their meaning when a
+  metric is transformed, and HDI limits do not (Etz et al., 2024).
 
 - metrics:
 
@@ -38,7 +39,9 @@ A tibble with one row per contrast and metric:
 
 - `lift_pct`: difference as a percentage of the reference center. `NA`
   when more than 1% of the draws have a reference center of zero or
-  less.
+  less. A message says when the center is below 5% of the spread of the
+  outcome, where a small change in the center moves the lift by many
+  points.
 
 - `d_scale`: difference divided by the root mean square of the two t
   scales (Kruschke, 2013, p. 579). The `BEST` package called this effect
@@ -62,6 +65,28 @@ metrics compare values at equal covariate values, and a row
 `difference_unadjusted` gives the difference without covariates
 (Freedman, 2008).
 
+## Formulas
+
+Each metric is computed draw by draw and summarized by its median and
+credible interval. With centers \\\mu_r, \mu_t\\, scales \\\sigma_r,
+\sigma_t\\, shared normality \\\nu\\ and \\\Delta = \mu_t - \mu_r\\:
+\$\$\mathrm{lift} = 100\\\Delta/\mu_r, \qquad d\_{\mathrm{scale}} =
+\Delta \Big/ \sqrt{(\sigma_r^2 + \sigma_t^2)/2}, \qquad d\_{\mathrm{sd}}
+= d\_{\mathrm{scale}} \sqrt{(\nu - 2)/\nu},\$\$ since a t distribution
+with scale \\\sigma\\ has SD \\\sigma\sqrt{\nu/(\nu - 2)}\\ for \\\nu \>
+2\\ (Kruschke, 2013, p. 579, for \\d\_{\mathrm{scale}}\\). The ratio of
+scales is \\\sigma_t/\sigma_r\\. With \\F\\ and \\f\\ the distribution
+and density functions of each arm, \$\$\mathrm{superiority} = P(Y_t \>
+Y_r) = \int F_r(y)\\ f_t(y)\\ dy, \qquad \mathrm{overlap} = \int
+\min(f_r(y), f_t(y))\\ dy,\$\$ computed on a grid of quantiles of the
+treatment arm (McGraw & Wong, 1992). For conversion rates \\p\\
+(treatment) and \\q\\ (reference), superiority is \\p(1 - q) + (pq +
+(1 - p)(1 - q))/2\\, ties counted half (Vargha & Delaney, 2000), overlap
+is \\\min(p, q) + \min(1 - p, 1 - q)\\ and the odds ratio is \\\[p/(1 -
+p)\] / \[q/(1 - q)\]\\. For the lognormal family, with log centers \\m\\
+and log scales \\s\\, superiority is \\\Phi\left((m_t -
+m_r)/\sqrt{s_t^2 + s_r^2}\right)\\.
+
 ## References
 
 Etz, A., Chávez de la Peña, A. F., Baroja, L., Medriano, K., &
@@ -69,9 +94,18 @@ Vandekerckhove, J. (2024). The HDI + ROPE decision rule is logically
 incoherent but we can fix it. *Psychological Methods*.
 [doi:10.1037/met0000660](https://doi.org/10.1037/met0000660)
 
+Kruschke, J. K. (2013). Bayesian estimation supersedes the t test.
+*Journal of Experimental Psychology: General, 142*(2), 573-603.
+[doi:10.1037/a0029146](https://doi.org/10.1037/a0029146)
+
 McGraw, K. O., & Wong, S. P. (1992). A common language effect size
 statistic. *Psychological Bulletin, 111*(2), 361-365.
 [doi:10.1037/0033-2909.111.2.361](https://doi.org/10.1037/0033-2909.111.2.361)
+
+Vargha, A., & Delaney, H. D. (2000). A critique and improvement of the
+CL common language effect size statistics of McGraw and Wong. *Journal
+of Educational and Behavioral Statistics, 25*(2), 101-132.
+[doi:10.3102/10769986025002101](https://doi.org/10.3102/10769986025002101)
 
 Freedman, D. A. (2008). On regression adjustments in experiments with
 several treatments. *The Annals of Applied Statistics, 2*(1), 176-196.
@@ -80,7 +114,14 @@ several treatments. *The Annals of Applied Statistics, 2*(1), 176-196.
 ## See also
 
 Other effects and decisions:
-[`best_decide()`](https://jospablo777.github.io/best2/reference/best_decide.md)
+[`best_bayes_factor()`](https://jospablo777.github.io/best2/reference/best_bayes_factor.md),
+[`best_decide()`](https://jospablo777.github.io/best2/reference/best_decide.md),
+[`best_decide_metrics()`](https://jospablo777.github.io/best2/reference/best_decide_metrics.md),
+[`best_estimate()`](https://jospablo777.github.io/best2/reference/best_estimate.md),
+[`best_quantile_effects()`](https://jospablo777.github.io/best2/reference/best_quantile_effects.md),
+[`best_rank()`](https://jospablo777.github.io/best2/reference/best_rank.md),
+[`best_ratio()`](https://jospablo777.github.io/best2/reference/best_ratio.md),
+[`best_summarise()`](https://jospablo777.github.io/best2/reference/best_summarise.md)
 
 ## Examples
 
@@ -88,24 +129,28 @@ Other effects and decisions:
 # \donttest{
 fit <- best_fit(smart_drug, iq, group, seed = 1)
 best_effects(fit)
+#> HDI limits of transformed metrics depend on their scale; equal-tailed limits
+#> don't (Etz et al., 2024).
+#> ℹ Use `interval = "eti"` for ratios and percentages.
+#> This message is displayed once per session.
 #> d_sd is `NA`.
 #> ℹ 71% of the draws have nu of 2 or less, where the standard deviation is
 #>   infinite.
 #> # A tibble: 7 × 5
 #>   contrast       metric      median   lower  upper
 #>   <chr>          <chr>        <dbl>   <dbl>  <dbl>
-#> 1 drug - placebo difference   1.01   0.155   1.87 
-#> 2 drug - placebo lift_pct     1.00   0.154   1.86 
-#> 3 drug - placebo d_scale      0.622  0.0879  1.24 
+#> 1 drug - placebo difference   1.01   0.191   1.89 
+#> 2 drug - placebo lift_pct     1.00   0.189   1.89 
+#> 3 drug - placebo d_scale      0.622  0.0946  1.25 
 #> 4 drug - placebo d_sd        NA     NA      NA    
-#> 5 drug - placebo scale_ratio  1.96   1.16    3.15 
-#> 6 drug - placebo superiority  0.624  0.520   0.721
+#> 5 drug - placebo scale_ratio  1.96   1.06    2.99 
+#> 6 drug - placebo superiority  0.624  0.521   0.722
 #> 7 drug - placebo overlap      0.659  0.514   0.832
 best_effects(fit, metrics = c("difference", "superiority"))
 #> # A tibble: 2 × 5
 #>   contrast       metric      median lower upper
 #>   <chr>          <chr>        <dbl> <dbl> <dbl>
-#> 1 drug - placebo difference   1.01  0.155 1.87 
-#> 2 drug - placebo superiority  0.624 0.520 0.721
+#> 1 drug - placebo difference   1.01  0.191 1.89 
+#> 2 drug - placebo superiority  0.624 0.521 0.722
 # }
 ```

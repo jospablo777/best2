@@ -90,7 +90,7 @@ bought_fit <- best_fit(visits, bought, page, family = "binomial", seed = 1)
 bought_fit
 #> bought: new minus old
 #> 
-#>   3.5 points  95% interval [1.7, 5.4]
+#>   3.5 points  95% HDI [1.7, 5.3]
 #> 
 #>   new higher with probability >99%
 #> 
@@ -116,7 +116,7 @@ fit <- best_fit(buyers, spend, page, rope = 2, seed = 1)
 fit
 #> spend: new minus old
 #> 
-#>   -5.2  95% interval [-7.4, -3.1]
+#>   -5.2  95% HDI [-7.3, -3.0]
 #> 
 #>   new higher with probability <1%
 #>   Inside +/-2 (too small to matter): <1%
@@ -166,6 +166,7 @@ checks
 #> ! warn    Predictive 5% quantile of new: observed 6.16, <1% of simulated data sets are larger. The model does not reproduce it.
 #> ! warn    Predictive 95% quantile of new: observed 194, <1% of simulated data sets are larger. The model does not reproduce it.
 #> ✔ ok      Prior sensitivity: the data dominate the prior for every parameter.
+#> ✔ ok      Frequentist agreement (new - old): Bayesian -5.2 [-7.27, -3.02], Yuen trimmed -4.42 [-7.4, -1.45]; gap -0.51 SE, interval width ratio 0.71.
 #> ✔ ok      Influence: no single row dominates the fit (all Pareto k below 0.7).
 #> ✔ ok      Superiority: observed 0.462 (ties counted half), model 0.456.
 #> - skipped Balance: no covariates to compare.
@@ -222,7 +223,7 @@ spend_fit <- best_fit(buyers, spend, page, family = "lognormal", seed = 1)
 spend_fit
 #> spend: new minus old
 #> 
-#>   0.7  95% interval [-4.1, 5.6]
+#>   0.7  95% HDI [-3.9, 5.7]
 #> 
 #>   new higher with probability 61%
 #> 
@@ -266,7 +267,7 @@ revenue_fit <- best_fit(visits, spend, page, family = "hurdle", seed = 1)
 revenue_fit
 #> spend: new minus old
 #> 
-#>   2.2  95% interval [0.4, 4.2]
+#>   2.2  95% HDI [0.4, 4.1]
 #> 
 #>   new higher with probability >99%
 #> 

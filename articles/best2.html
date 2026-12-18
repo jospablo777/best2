@@ -34,10 +34,14 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
-    <li><a class="dropdown-item" href="../articles/migrating-from-best.html">Migrating from BEST</a></li>
-    <li><a class="dropdown-item" href="../articles/model.html">The model and its validation</a></li>
-    <li><a class="dropdown-item" href="../articles/priors.html">Choosing priors</a></li>
+    <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
+    <li><a class="dropdown-item" href="../articles/priors.html">Choosing priors</a></li>
+    <li><a class="dropdown-item" href="../articles/model.html">The model and its validation</a></li>
+    <li><a class="dropdown-item" href="../articles/migrating-from-best.html">Migrating from BEST</a></li>
+    <li><a class="dropdown-item" href="../articles/automation.html">Running tests from a scheduled job</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -69,8 +73,9 @@
 
     
     
-<p>This vignette follows one analysis: a team changed its checkout page
-and wants to know whether people finish faster.</p>
+<p>In this vignette I follow one analysis from start to end, the way I
+run them myself: a team changed its checkout page and wants to know
+whether people finish faster.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/jospablo777/best2" class="external-link">best2</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">checkout</span><span class="op">)</span></span>
@@ -86,11 +91,11 @@ and wants to know whether people finish faster.</p>
 <div class="section level2">
 <h2 id="decide-what-matters-before-looking">1. Decide what matters before looking<a class="anchor" aria-label="anchor" href="#decide-what-matters-before-looking"></a>
 </h2>
-<p>A difference of a few seconds does not justify the cost of the
-change. The team decides, before seeing the results, that differences
-within a quarter of a minute are too small to matter. That range is the
-<em>region of practical equivalence</em>, or ROPE. Shorter times are
-better.</p>
+<p>I always start here, before touching the data. A difference of a few
+seconds does not justify the cost of the change, so the team decides,
+before seeing the results, that differences within a quarter of a minute
+are too small to matter. That range is the <em>region of practical
+equivalence</em>, or ROPE. Shorter times are better.</p>
 <p>The ROPE is set in the units of the outcome. It must come from what
 the difference means for the product, not from the spread of the data
 you are about to analyse; a ROPE derived from the observed standard
@@ -108,7 +113,8 @@ With a character column you name the reference with
 <code>reference = "old"</code>.</p>
 <p>The model gives each arm its own center and spread and uses t
 distributions, so the few very slow sessions in the data do not pull the
-estimate.</p>
+estimate. This is the part of the model of Kruschke (2013) I like most:
+I don’t have to remove outliers by hand and then defend the choice.</p>
 </div>
 <div class="section level2">
 <h2 id="read-the-result">3. Read the result<a class="anchor" aria-label="anchor" href="#read-the-result"></a>
@@ -117,7 +123,7 @@ estimate.</p>
 <code class="sourceCode R"><span><span class="va">fit</span></span>
 <span><span class="co">#&gt; <span style="font-weight: bold;">minutes: new minus old</span></span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   <span style="font-weight: bold;">-0.43</span>  95% interval [-0.65, -0.21]</span></span>
+<span><span class="co">#&gt;   <span style="font-weight: bold;">-0.43</span>  95% HDI [-0.66, -0.22]</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   new lower with probability &gt;99%</span></span>
 <span><span class="co">#&gt; <span style="color: #555555;">  Inside +/-0.25 (too small to matter): 6%</span></span></span>
@@ -125,11 +131,15 @@ estimate.</p>
 <span><span class="co">#&gt; <span style="color: #00BB00; font-weight: bold;">  Lower by more than 0.25: 94%</span></span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; <span style="color: #555555;">old: 800 rows, new: 800 rows. Student-t model, default priors.</span></span></span></code></pre></div>
-<p>The first number is the estimate of the difference in minutes, with
-its 95% interval: the range that holds the difference with 95%
-probability given the data and the model. The lines below say how likely
-it is that the difference is too small to matter, and how likely it is
-that it goes either way by more than that.</p>
+<p>The first number is what I read first: the estimate of the difference
+in minutes, with its 95% highest density interval (HDI): the narrowest
+range that holds the difference with 95% probability given the data and
+the model. It is a Bayesian credible interval, not a confidence
+interval. <code>options(best2.interval = "eti")</code> reports the
+equal-tailed interval instead, from the 2.5% to the 97.5% posterior
+quantile. The lines below say how likely it is that the difference is
+too small to matter, and how likely it is that it goes either way by
+more than that.</p>
 </div>
 <div class="section level2">
 <h2 id="decide">4. Decide<a class="anchor" aria-label="anchor" href="#decide"></a>
@@ -137,18 +147,20 @@ that it goes either way by more than that.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/best_decide.html">best_decide</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="color: #D78700;">! Undecided: no zone reaches 95% (below 94%, inside 6%, above &lt;1%).</span></span></span>
+<span><span class="co">#&gt; <span style="color: #555555;">A single analysis at the planned size. Deciding again as data arrive needs a plan: best_plan() and best_monitor().</span></span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 1 × 10</span></span></span>
 <span><span class="co">#&gt;   contrast  rule  rope_lower rope_upper p_lower p_inside p_higher decision </span></span>
 <span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    </span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> new - old rope       -<span style="color: #BB0000;">0.25</span>       0.25   0.938   0.061<span style="text-decoration: underline;">5</span>        0 undecided</span></span>
 <span><span class="co">#&gt; <span style="color: #949494;"># ℹ 2 more variables: loss_treatment &lt;dbl&gt;, loss_reference &lt;dbl&gt;</span></span></span></code></pre></div>
-<p>The default rule decides when more than 95% of the posterior lies in
-one zone. With that threshold the rule decides only when the same
-decision would follow for any ratio of the costs of the two possible
-errors between 1/19 and 19 (Schwaferts &amp; Augustin, 2020). When no
-zone reaches 95% the answer is “undecided”, and
-<code><a href="../reference/best_decide.html">best_decide()</a></code> says whether more data could change that.</p>
+<p>I let the decision rule speak before I do. The default rule decides
+when more than 95% of the posterior lies in one zone. With that
+threshold the rule decides only when the same decision would follow for
+any ratio of the costs of the two possible errors between 1/19 and 19
+(Schwaferts &amp; Augustin, 2020). When no zone reaches 95% the answer
+is “undecided”, and <code><a href="../reference/best_decide.html">best_decide()</a></code> says whether more data
+could change that.</p>
 </div>
 <div class="section level2">
 <h2 id="show-it">5. Show it<a class="anchor" aria-label="anchor" href="#show-it"></a>
@@ -178,9 +190,10 @@ assignment.</p>
 <span><span class="va">adjusted</span></span>
 <span><span class="co">#&gt; <span style="font-weight: bold;">minutes: new minus old, adjusted for minutes_before</span></span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   <span style="font-weight: bold;">-0.38</span>  95% interval [-0.49, -0.27]</span></span>
+<span><span class="co">#&gt;   <span style="font-weight: bold;">-0.38</span>  95% HDI [-0.49, -0.27]</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   Without covariates: -0.43 [-0.65, -0.21]</span></span>
+<span><span class="co">#&gt;   Without covariates: -0.43 [-0.66, -0.22]</span></span>
+<span><span class="co">#&gt; <span style="color: #555555;">  Covariates explain 36% of the outcome variance: the difference has 70% of its unadjusted variance, worth 1.44 times the rows.</span></span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   new lower with probability &gt;99%</span></span>
 <span><span class="co">#&gt; <span style="color: #555555;">  Inside +/-0.25 (too small to matter): 1%</span></span></span>
@@ -196,17 +209,21 @@ the effect of the adjustment is visible (Freedman, 2008).</p>
 </h2>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/best_effects.html">best_effects</a></span><span class="op">(</span><span class="va">adjusted</span><span class="op">)</span></span>
+<span><span class="co">#&gt; HDI limits of transformed metrics depend on their scale; equal-tailed limits</span></span>
+<span><span class="co">#&gt; don't (Etz et al., 2024).</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Use `interval = "eti"` for ratios and percentages.</span></span>
+<span><span class="co">#&gt; <span style="color: #555555;">This message is displayed once per session.</span></span></span>
 <span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 8 × 5</span></span></span>
 <span><span class="co">#&gt;   contrast  metric                median  lower  upper</span></span>
 <span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                  <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> new - old difference            -<span style="color: #BB0000;">0.380</span> -<span style="color: #BB0000;">0.490</span> -<span style="color: #BB0000;">0.270</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> new - old lift_pct              -<span style="color: #BB0000;">5.96</span>  -<span style="color: #BB0000;">7.63</span>  -<span style="color: #BB0000;">4.26</span> </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> new - old d_scale               -<span style="color: #BB0000;">0.418</span> -<span style="color: #BB0000;">0.540</span> -<span style="color: #BB0000;">0.294</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">4</span> new - old d_sd                  -<span style="color: #BB0000;">0.245</span> -<span style="color: #BB0000;">0.324</span> -<span style="color: #BB0000;">0.171</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">5</span> new - old scale_ratio            1.03   0.939  1.13 </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">6</span> new - old superiority            0.404  0.377  0.433</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">7</span> new - old overlap                0.845  0.802  0.891</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">8</span> new - old difference_unadjusted -<span style="color: #BB0000;">0.430</span> -<span style="color: #BB0000;">0.651</span> -<span style="color: #BB0000;">0.205</span></span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> new - old difference            -<span style="color: #BB0000;">0.379</span> -<span style="color: #BB0000;">0.493</span> -<span style="color: #BB0000;">0.271</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> new - old lift_pct              -<span style="color: #BB0000;">5.95</span>  -<span style="color: #BB0000;">7.68</span>  -<span style="color: #BB0000;">4.30</span> </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> new - old d_scale               -<span style="color: #BB0000;">0.417</span> -<span style="color: #BB0000;">0.542</span> -<span style="color: #BB0000;">0.297</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">4</span> new - old d_sd                  -<span style="color: #BB0000;">0.245</span> -<span style="color: #BB0000;">0.325</span> -<span style="color: #BB0000;">0.172</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">5</span> new - old scale_ratio            1.03   0.941  1.13 </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">6</span> new - old superiority            0.405  0.381  0.436</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">7</span> new - old overlap                0.847  0.808  0.895</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">8</span> new - old difference_unadjusted -<span style="color: #BB0000;">0.430</span> -<span style="color: #BB0000;">0.660</span> -<span style="color: #BB0000;">0.217</span></span></span></code></pre></div>
 <p><code>lift_pct</code> is the difference as a percentage of the
 reference center. <code>superiority</code> is the probability that a
 random user of the new page takes longer than a random user of the old
@@ -217,10 +234,11 @@ one; one minus it is the chance they are faster.</p>
 </h2>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="va">adjusted</span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 1 × 9</span></span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 1 × 10</span></span></span>
 <span><span class="co">#&gt;    nobs n_arms n_points n_draws rhat_max ess_min divergences seconds converged</span></span>
 <span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>       <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;lgl&gt;</span>    </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span>  <span style="text-decoration: underline;">1</span>600      2     <span style="text-decoration: underline;">1</span>600    <span style="text-decoration: underline;">4</span>000     1.00   <span style="text-decoration: underline;">2</span>603.           0    19.2 TRUE</span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span>  <span style="text-decoration: underline;">1</span>600      2     <span style="text-decoration: underline;">1</span>600    <span style="text-decoration: underline;">4</span>000     1.00   <span style="text-decoration: underline;">2</span>865.           0    20.1 TRUE     </span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># ℹ 1 more variable: variance_ratio &lt;dbl&gt;</span></span></span></code></pre></div>
 <p><code>converged</code> reports whether every parameter passed the
 convergence rules (R-hat below 1.01, effective sample sizes of at least
 400). When a check fails, <code><a href="../reference/best_fit.html">best_fit()</a></code> warns, names the
@@ -230,11 +248,73 @@ parameter and suggests the fix.</p>
 <p><img src="best2_files/figure-html/unnamed-chunk-11-1.png" class="r-plt" alt="Data of each arm and the model's predictions" width="672"></p>
 </div>
 <div class="section level2">
+<h2 id="compare-with-classical-results">9. Compare with classical results<a class="anchor" aria-label="anchor" href="#compare-with-classical-results"></a>
+</h2>
+<p>Many readers will ask for the p-value, and that’s fine.
+<code><a href="../reference/best_frequentist.html">best_frequentist()</a></code> puts the classical results next to the
+posterior: Welch’s t test, Yuen’s test of trimmed means (the closest
+classical match to the centers of the t model), and two one-sided tests
+against the ROPE.</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/best_frequentist.html">best_frequentist</a></span><span class="op">(</span><span class="va">adjusted</span>, <span class="va">checkout</span><span class="op">)</span></span>
+<span><span class="co">#&gt; <span style="font-weight: bold;">Frequentist results next to the Bayesian ones</span></span></span>
+<span><span class="co">#&gt; <span style="color: #555555;">A second view of the same data, not independent confirmation.</span></span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; new - old</span></span>
+<span><span class="co">#&gt;   Bayesian, 95% HDI                 -0.379  [-0.493, -0.271]  decision: better</span></span>
+<span><span class="co">#&gt;   Welch t, 95% CI                   -0.213  [-0.582, 0.155]  p = 0.26, TOST p = 0.42  decision: undecided</span></span>
+<span><span class="co">#&gt;   Yuen trimmed, 95% CI              -0.415  [-0.654, -0.177]  p &lt; 0.001, TOST p = 0.91  decision: undecided</span></span>
+<span><span class="co">#&gt;   Lin regression (HC2), 95% CI      -0.176  [-0.483, 0.132]  p = 0.26, TOST p = 0.32  decision: undecided</span></span>
+<span><span class="co">#&gt;   Yuen trimmed, CUPED, 95% CI       -0.364  [-0.483, -0.245]  p &lt; 0.001, TOST p = 0.97  decision: better</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; <span style="color: #555555;">TOST p below 0.05 means the 90% CI lies inside the ROPE (Schuirmann, 1987).</span></span></span>
+<span><span class="co"><span style="color: #555555;">#&gt; </span></span></span></code></pre></div>
+<p>Read each row by what it estimates. The Bayesian fit and Yuen’s test
+estimate the difference in centers, the typical checkout time; for this
+adjusted fit the row to compare is Yuen’s test on the CUPED-adjusted
+outcome, and the two are close. Welch’s test and Lin’s regression
+estimate the difference in means, which is smaller here, because
+checkout times have a long right tail and a few very slow checkouts pull
+the means. That gap is about the question (centers or means), not about
+Bayesian against classical methods;
+<code><a href="../articles/skewed-outcomes.html">vignette("skewed-outcomes")</a></code> shows how to choose, and
+<code>family = "lognormal"</code> gives a Bayesian estimate of the
+means.</p>
+<p>When both kinds of method estimate the same thing, they should agree:
+Campbell and Gustafson (2024) show that the HDI and ROPE rule and
+frequentist equivalence tests can be reverse engineered from one another
+almost exactly. So I read the classical results as a second view of the
+same data, not as a second experiment that confirms the first. Their
+real use is as a diagnostic.
+<code>best_check(adjusted, data = checkout)</code> compares the Bayesian
+estimate with its matching classical one and warns when they drift apart
+by more than one standard error, which in the package’s simulations
+happened in fewer than 1% of fits where the model was right. When it
+warns, look at the prior and at the predictive checks first, since a
+prior that dominates or a model that misses the tails are the usual
+causes.</p>
+<p>One thing I recommend against: picking the Bayesian or the classical
+answer after seeing which one you like. Decide which rule makes the call
+before the test starts (the plan in <code><a href="../articles/ab-testing.html">vignette("ab-testing")</a></code>
+does this), and report the other one as context.</p>
+</div>
+<div class="section level2">
+<h2 id="where-to-go-next">Where to go next<a class="anchor" aria-label="anchor" href="#where-to-go-next"></a>
+</h2>
+<p>For a real A/B test I do more before and after this analysis: I check
+the metric with simulated A/A tests, plan the size and the looks, and
+check the data before reading any effect.
+<code><a href="../articles/ab-testing.html">vignette("ab-testing")</a></code> walks through that, and
+<code><a href="../articles/reading-results.html">vignette("reading-results")</a></code> covers what the verdicts mean
+and what a test assumes about the people in it.</p>
+</div>
+<div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>
 <p>Campbell, H., &amp; Gustafson, P. (2024). The Bayes factor, HDI-ROPE,
 and frequentist equivalence tests can all be reverse engineered, almost
-exactly, from one another. <em>Psychological Methods</em>. <a href="https://doi.org/10.1037/met0000507" class="external-link uri">https://doi.org/10.1037/met0000507</a></p>
+exactly, from one another. <em>Psychological Methods, 29</em>(3),
+613-623. <a href="https://doi.org/10.1037/met0000507" class="external-link uri">https://doi.org/10.1037/met0000507</a></p>
 <p>Freedman, D. A. (2008). On regression adjustments in experiments with
 several treatments. <em>The Annals of Applied Statistics, 2</em>(1),
 176-196. <a href="https://doi.org/10.1214/07-AOAS143" class="external-link uri">https://doi.org/10.1214/07-AOAS143</a></p>

@@ -90,7 +90,9 @@ for assessing convergence of MCMC. *Bayesian Analysis, 16*(2), 667-718.
 Other fitting:
 [`best2_fit-methods`](https://jospablo777.github.io/best2/reference/best2_fit-methods.md),
 [`best2_fit-predictions`](https://jospablo777.github.io/best2/reference/best2_fit-predictions.md),
-[`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
+[`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md),
+[`best_sql()`](https://jospablo777.github.io/best2/reference/best_sql.md),
+[`best_surrogate_index()`](https://jospablo777.github.io/best2/reference/best_surrogate_index.md)
 
 ## Examples
 

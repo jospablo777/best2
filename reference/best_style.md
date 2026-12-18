@@ -14,6 +14,7 @@ best_style(
   color_reference = NULL,
   color_treatment = NULL,
   color_rope = NULL,
+  background = c("paper", "transparent"),
   base_size = NULL,
   base_family = NULL
 )
@@ -37,6 +38,11 @@ best_style(
 
   Colour of values too small to matter.
 
+- background:
+
+  `"paper"` (default) fills the chart with the colour of the mode;
+  `"transparent"` leaves it empty.
+
 - base_size:
 
   Base font size in points.
@@ -58,9 +64,17 @@ An object of class `best2_style`.
 
 ## Details
 
-The modern colours of treatment and reference keep a contrast of at
-least 3:1 with the background and stay distinct under simulated
-protanopia, deuteranopia and tritanopia, on light and dark backgrounds.
+The modern preset uses the same colours for the arms in light and dark
+mode, so an arm keeps its colour wherever the chart is shown. Both keep
+a contrast of at least 3:1 with a white page and with a near-black one
+(#0d1117), and stay distinct under simulated protanopia, deuteranopia
+and tritanopia (OKLab distance above 26 on both). Text, axes and grid
+take their own colours in each mode, since no grey reads well on both.
+
+With `background = "transparent"` the chart has no background of its own
+and takes the colour of the page it is placed on. Save it with
+`ggplot2::ggsave(bg = "transparent")` to a format with transparency,
+such as PNG or SVG, and pick the `mode` that matches the page.
 
 ## See also
 
@@ -74,14 +88,18 @@ Other charts:
 ``` r
 best_style()
 #> <best2_style> modern (light)
-#>   reference: #d9601a, treatment: #257de0, too small to matter: #8f8e88
+#>   reference: #e06c2c, treatment: #3b8ae8, too small to matter: #8f8e88
 #>   base size: 12
 best_style("modern", mode = "dark")
 #> <best2_style> modern (dark)
-#>   reference: #e8743a, treatment: #4a97f0, too small to matter: #8f8e88
+#>   reference: #e06c2c, treatment: #3b8ae8, too small to matter: #8f8e88
+#>   base size: 12
+best_style("modern", mode = "dark", background = "transparent")
+#> <best2_style> modern (dark)
+#>   reference: #e06c2c, treatment: #3b8ae8, too small to matter: #8f8e88
 #>   base size: 12
 best_style(color_treatment = "#6a3fb5", base_size = 14)
 #> <best2_style> modern (light)
-#>   reference: #d9601a, treatment: #6a3fb5, too small to matter: #8f8e88
+#>   reference: #e06c2c, treatment: #6a3fb5, too small to matter: #8f8e88
 #>   base size: 14
 ```

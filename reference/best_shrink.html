@@ -36,10 +36,14 @@ large ones (Azevedo et al., 2019, p. 44)."></head><body>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
-    <li><a class="dropdown-item" href="../articles/migrating-from-best.html">Migrating from BEST</a></li>
-    <li><a class="dropdown-item" href="../articles/model.html">The model and its validation</a></li>
-    <li><a class="dropdown-item" href="../articles/priors.html">Choosing priors</a></li>
+    <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
+    <li><a class="dropdown-item" href="../articles/priors.html">Choosing priors</a></li>
+    <li><a class="dropdown-item" href="../articles/model.html">The model and its validation</a></li>
+    <li><a class="dropdown-item" href="../articles/migrating-from-best.html">Migrating from BEST</a></li>
+    <li><a class="dropdown-item" href="../articles/automation.html">Running tests from a scheduled job</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -78,7 +82,9 @@ large ones (Azevedo et al., 2019, p. 44).</p>
 <span>  <span class="va">std_error</span>,</span>
 <span>  label <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  cost <span class="op">=</span> <span class="fl">0</span>,</span>
-<span>  effects <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"t"</span>, <span class="st">"normal"</span><span class="op">)</span>,</span>
+<span>  effects <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"t"</span>, <span class="st">"normal"</span>, <span class="st">"nonparametric"</span><span class="op">)</span>,</span>
+<span>  fdr <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  robust_intervals <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  sampler <span class="op">=</span> <span class="fu"><a href="best_sampler.html">best_sampler</a></span><span class="op">(</span>adapt_delta <span class="op">=</span> <span class="fl">0.95</span><span class="op">)</span>,</span>
 <span>  seed <span class="op">=</span> <span class="fl">1</span></span>
 <span><span class="op">)</span></span></code></pre></div>
@@ -106,7 +112,25 @@ errors.</p></dd>
 
 
 <dt id="arg-effects">effects<a class="anchor" aria-label="anchor" href="#arg-effects"></a></dt>
-<dd><p><code>"t"</code> (default) or <code>"normal"</code> distribution of true effects.</p></dd>
+<dd><p>Distribution of true effects: <code>"t"</code> (default), <code>"normal"</code>
+or <code>"nonparametric"</code>.</p></dd>
+
+
+<dt id="arg-fdr">fdr<a class="anchor" aria-label="anchor" href="#arg-fdr"></a></dt>
+<dd><p><code>NULL</code> (default) launches when the shrunken estimate beats
+<code>cost</code>. A number between 0 and 1 launches the longest list whose
+estimated share of false launches is at most <code>fdr</code>.</p></dd>
+
+
+<dt id="arg-robust-intervals">robust_intervals<a class="anchor" aria-label="anchor" href="#arg-robust-intervals"></a></dt>
+<dd><p><code>FALSE</code> (default) or <code>TRUE</code> to add robust
+empirical Bayes confidence intervals (Armstrong et al., 2022): columns
+<code>robust_center</code>, <code>robust_lower</code> and <code>robust_upper</code>. They cover the true
+effects 95% of the time on average over the experiments, for any
+distribution of effects with the estimated spread, and are centred on
+linear (normal) shrinkage toward the mean of the estimates. They are
+frequentist confidence intervals, unlike the credible intervals in
+<code>lower</code> and <code>upper</code> (Koenker &amp; Gu, 2026, sec. 11.2).</p></dd>
 
 
 <dt id="arg-sampler">sampler<a class="anchor" aria-label="anchor" href="#arg-sampler"></a></dt>
@@ -115,7 +139,8 @@ since hierarchical models need small steps where the scale is small.</p></dd>
 
 
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
-<dd><p>Seed of the fit.</p></dd>
+<dd><p>Seed of the fit. Not used by <code>"nonparametric"</code>, which has no
+random step.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -123,22 +148,124 @@ since hierarchical models need small steps where the scale is small.</p></dd>
     <p>An object of class <code>best2_shrink</code>: a tibble <code>experiments</code> with
 <code>label</code>, <code>estimate</code>, <code>std.error</code>, the shrunken <code>mean</code>, its 95% interval
 <code>lower</code> and <code>upper</code>, <code>p_above_cost</code> and <code>launch</code>; a tibble
-<code>distribution</code> with the location, scale and <code>nu</code> of the fitted
-distribution of effects; and the draws. <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> draws the
-<code>"forest"</code> and <code>"shrinkage"</code> charts.</p>
+<code>distribution</code> with the location and scale of the fitted distribution
+of effects (and <code>nu</code> for the t); <code>false_launch_rate</code>, the estimated
+share of launches that do not beat the cost; <code>expected_gain</code>, the sum
+over the launches of the shrunken estimate minus the cost, next to the
+same sum from the raw estimates, which the winner's curse makes larger
+(Koenker &amp; Gu, 2026, sec. 4.4); and the draws of the
+distribution's parameters, or for <code>"nonparametric"</code> its points and
+their masses in <code>population</code>. <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> draws the <code>"forest"</code> and
+<code>"shrinkage"</code> charts.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>With <code>cost</code>, each experiment gets a launch rule: launch when the shrunken
-estimate exceeds the cost of the change.</p>
+estimate exceeds the cost of the change. That rule minimizes the expected
+loss when gains and losses count by their size (Johns, 1957; Koenker &amp;
+Gu, 2026, sec. 7.1). With <code>fdr</code>, the launch list is instead the longest
+list, taken in order of the posterior probability that the effect beats
+the cost, whose estimated share of false launches stays at or below
+<code>fdr</code> (Koenker &amp; Gu, 2026, prop. 7.4). Either way the print reports the
+estimated share of launches whose true effect does not beat the cost:
+the mean of 1 - P(effect &gt; cost) over the launched experiments (Koenker
+&amp; Gu, 2026, p. 121).</p>
+<p><code>effects = "nonparametric"</code> makes no assumption about the shape of the
+distribution of true effects. It is fitted by nonparametric maximum
+likelihood (Kiefer &amp; Wolfowitz, 1956), which finds a discrete
+distribution with a few points; each estimate is pulled toward the points
+near it. It adapts to effects that cluster or are skewed, where the t and
+normal shapes pull estimates toward the wrong value (Koenker &amp; Gu, 2026,
+ch. 4). The points are a device for the estimates, not groups of
+experiments: read the shrunken estimates, not the points (Koenker &amp; Gu,
+2026, sec. 5.3). Shrunken estimates and probabilities come from the
+points; intervals come from the points smoothed with a biweight kernel,
+since intervals from a few points can miss the estimate they surround
+(Koenker &amp; Gu, 2026, sec. 11.5). The fit is a plug-in estimate, so its
+intervals leave out the uncertainty about the distribution itself. It
+needs many experiments; use it with 50 or more.</p>
 <p>The estimates must not be shrunk already: take them from tests analysed
 one at a time with flat or weak priors, on a common scale such as percent
 lift. Shrinkage improves the estimates as a group; it does not control the
 rate of false positives of any one test (Kruschke &amp; Vanpaemel, 2015).</p>
     </div>
     <div class="section level2">
+    <h2 id="formulas">Formulas<a class="anchor" aria-label="anchor" href="#formulas"></a></h2>
+
+
+<p>Experiment \(j = 1, \dots, J\) reports an estimate
+\(x_j\) with standard error \(s_j\) of its true effect
+\(\theta_j\):
+$$x_j \mid \theta_j \sim N(\theta_j, s_j^2).$$</p>
+<p><em>t and normal distributions of effects</em> (Azevedo et al., 2019). With
+\(u\) the SD of the estimates, used as the unit of the priors,
+$$\theta_j = \mu + \tau\, z_j / \sqrt{w_j}, \quad z_j \sim N(0, 1),
+  \quad w_j \sim \mathrm{Gamma}(\nu/2, \nu/2),$$
+so \(\theta_j\) follows a t distribution with location
+\(\mu\), scale \(\tau\) and \(\nu\) degrees of freedom;
+the normal distribution fixes \(w_j = 1\). Priors:
+\(\mu/u \sim N(0, 1)\), \(\tau/u\) half-normal
+with scale 1, and \(\nu \sim \mathrm{Gamma}(2, 0.1)\) restricted to \(\nu &gt; 1\). The shrunken estimate is the
+posterior mean \(E(\theta_j \mid x)\), which also
+averages over \(\mu, \tau, \nu\).</p>
+<p><em>Nonparametric distribution</em> (Kiefer &amp; Wolfowitz, 1956; Koenker &amp; Gu,
+2026, ch. 4 and sec. 12.2). The distribution \(G\) of the
+\(\theta_j\) is fitted on a grid \(t_1 &lt; \dots &lt;
+t_m\) (\(m = 300\)) spanning the estimates, with masses
+\(w_k \ge 0\), by maximizing
+$$\ell(w) = \sum_j \log \sum_k w_k\, \phi_{jk}, \quad \phi_{jk} =
+  \frac{1}{s_j}\,\phi\left(\frac{x_j - t_k}{s_j}\right), \quad \sum_k w_k
+  = 1.$$
+At the maximum the Gateaux derivative \(D(t_k) = \frac{1}{J}\sum_j
+\phi_{jk} / f_j - 1 \le 0\), with
+\(f_j = \sum_k w_k \phi_{jk}\), for every
+\(k\), with equality where \(w_k &gt; 0\) (Koenker &amp; Gu, 2026, p. 230);
+<code>autoplot(type = "certificate")</code> draws it. The posterior of experiment
+\(j\) puts mass \(w_k \phi_{jk} / f_j\) on
+\(t_k\), and its mean is the shrunken estimate. Intervals use the
+masses smoothed by a biweight kernel with bandwidth
+\(\max(0.9\, \mathrm{sd}(G), \mathrm{median}(s_j))\, J^{-1/5}\) (Koenker &amp; Gu, 2026, sec. 11.5).</p>
+<p><em>Launch rules.</em> With cost \(c\) and \(P_j = P(\theta_j &gt; c \mid
+x)\), the default launches when
+\(E(\theta_j \mid x) &gt; c\), the Bayes rule for a
+loss linear in the effect (Koenker &amp; Gu, 2026, sec. 7.1). With <code>fdr</code>,
+experiments are taken in decreasing order of \(P_j\) for as long as
+the estimated share of false launches
+$$\widehat{\mathrm{FDR}} = \frac{1}{|S|} \sum_{j \in S} (1 - P_j)$$
+stays at or below <code>fdr</code> (Koenker &amp; Gu, 2026, prop. 7.4, p. 132).</p>
+<p><em>Robust intervals</em> (Armstrong et al., 2022; Koenker &amp; Gu, 2026, sec.
+11.2). With \(\bar x\) the mean of the estimates,
+\(\mu_2 = \max(\overline{(x_j - \bar x)^2 - s_j^2}, \epsilon)\) and \(w_j = \mu_2 / (\mu_2 +
+s_j^2)\), the interval is
+$$\bar x + w_j (x_j - \bar x) \pm \chi_j\, w_j s_j,$$
+where \(\chi_j\) is the smallest value whose worst-case
+non-coverage \(\rho(s_j^2/\mu_2, \chi_j)\) is
+0.05. Here \(r(t, \chi) = \Phi(-\chi - \sqrt t) + \Phi(-\chi + \sqrt
+t)\) is the
+non-coverage for a squared normalized bias \(t\), and
+\(\rho(m, \chi)\) is its least concave majorant in
+\(t\), evaluated at \(m\): the largest average non-coverage over all
+distributions of effects with that second moment.</p>
+    </div>
+    <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
-    <p>Azevedo, E. M., Deng, A., Montiel Olea, J. L., &amp; Weyl, E. G. (2019).
+    <p>Johns, M. V., Jr. (1957). Non-parametric empirical Bayes procedures.
+<em>The Annals of Mathematical Statistics, 28</em>(3), 649-669.
+<a href="https://doi.org/10.1214/aoms/1177706877" class="external-link">doi:10.1214/aoms/1177706877</a></p>
+<p>Kiefer, J., &amp; Wolfowitz, J. (1956). Consistency of the maximum
+likelihood estimator in the presence of infinitely many incidental
+parameters. <em>The Annals of Mathematical Statistics, 27</em>(4), 887-906.
+<a href="https://doi.org/10.1214/aoms/1177728066" class="external-link">doi:10.1214/aoms/1177728066</a></p>
+<p>Koenker, R., &amp; Gu, J. (2026). <em>Empirical Bayes: Some tools, rules and
+duals</em>. Cambridge University Press.</p>
+<p>Koenker, R., &amp; Mizera, I. (2014). Convex optimization, shape constraints,
+compound decisions, and empirical Bayes rules. <em>Journal of the American
+Statistical Association, 109</em>(506), 674-685.
+<a href="https://doi.org/10.1080/01621459.2013.869224" class="external-link">doi:10.1080/01621459.2013.869224</a></p>
+<p>Armstrong, T. B., Kolesar, M., &amp; Plagborg-Moller, M. (2022). Robust
+empirical Bayes confidence intervals. <em>Econometrica, 90</em>(6), 2567-2602.
+<a href="https://doi.org/10.3982/ECTA18597" class="external-link">doi:10.3982/ECTA18597</a></p>
+<p>Azevedo, E. M., Deng, A., Montiel Olea, J. L., &amp; Weyl, E. G. (2019).
 Empirical Bayes estimation of treatment effects with many A/B tests: An
 overview. <em>AEA Papers and Proceedings, 109</em>, 43-47.
 <a href="https://doi.org/10.1257/pandp.20191003" class="external-link">doi:10.1257/pandp.20191003</a></p>
@@ -151,12 +278,17 @@ psychology</em> (pp. 279-299). Oxford University Press.
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p>Other planning:
+<code><a href="best_design.html">best_design()</a></code>,
+<code><a href="best_false_positive_risk.html">best_false_positive_risk()</a></code>,
 <code><a href="best_guardrail.html">best_guardrail()</a></code>,
 <code><a href="best_looks.html">best_looks()</a></code>,
 <code><a href="best_monitor.html">best_monitor()</a></code>,
 <code><a href="best_plan.html">best_plan()</a></code>,
 <code><a href="best_power.html">best_power()</a></code>,
-<code><a href="best_rope.html">best_rope()</a></code></p></div>
+<code><a href="best_predictive_success.html">best_predictive_success()</a></code>,
+<code><a href="best_registry_add.html">best_registry_add()</a></code>,
+<code><a href="best_rope.html">best_rope()</a></code>,
+<code><a href="best_threshold_sweep.html">best_threshold_sweep()</a></code></p></div>
     </div>
 
     <div class="section level2">
@@ -171,6 +303,8 @@ psychology</em> (pp. 279-299). Oxford University Press.
 <span class="r-out co"><span class="r-pr">#&gt;</span>   typical effect 0.0439, scale 0.153, nu 1.51</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   estimates moved a median 66% of the way to the typical effect</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">  launch rule (shrunken estimate above 0.1): 9 of 40 (1, 12, 14, 16, 19, 25, 27, 28, 39)</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   expected total gain of these launches: 2.1 (the raw estimates say 4.66)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   about 27% of these launches would not beat 0.1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 40 × 8</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    label estimate std.error     mean  lower upper p_above_cost launch</span>

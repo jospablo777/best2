@@ -48,7 +48,7 @@ fit <- best_fit(data, iq, group, reference = "placebo", rope = 2, seed = 1)
 fit
 #> iq: drug minus placebo
 #> 
-#>   1.01  95% interval [0.15, 1.87]
+#>   1.01  95% HDI [0.19, 1.89]
 #> 
 #>   drug higher with probability 99%
 #>   Inside +/-2 (too small to matter): 99%

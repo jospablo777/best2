@@ -40,12 +40,12 @@ fit <- best_fit(checkout, minutes, arm, rope = 0.25, better = "lower")
 fit
 #> minutes: new minus old
 #> 
-#>   -0.42  95% interval [-0.65, -0.21]
+#>   -0.42  95% HDI [-0.64, -0.18]
 #> 
 #>   new lower with probability >99%
-#>   Inside +/-0.25 (too small to matter): 6%
+#>   Inside +/-0.25 (too small to matter): 7%
 #>   Higher by more than 0.25: <1%
-#>   Lower by more than 0.25: 94%
+#>   Lower by more than 0.25: 93%
 #> 
 #> old: 800 rows, new: 800 rows. Student-t model, default priors.
 # }

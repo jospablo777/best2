@@ -34,10 +34,14 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
-    <li><a class="dropdown-item" href="../articles/migrating-from-best.html">Migrating from BEST</a></li>
-    <li><a class="dropdown-item" href="../articles/model.html">The model and its validation</a></li>
-    <li><a class="dropdown-item" href="../articles/priors.html">Choosing priors</a></li>
+    <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
+    <li><a class="dropdown-item" href="../articles/priors.html">Choosing priors</a></li>
+    <li><a class="dropdown-item" href="../articles/model.html">The model and its validation</a></li>
+    <li><a class="dropdown-item" href="../articles/migrating-from-best.html">Migrating from BEST</a></li>
+    <li><a class="dropdown-item" href="../articles/automation.html">Running tests from a scheduled job</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -282,6 +286,14 @@ metric models can misstate effects on ordinal data, even their sign
 (Liddell &amp; Kruschke, 2018).</li>
 <li>Many tied values between the arms get a message, because the
 probability of superiority computed by the model counts no ties.</li>
+<li>The arms must come from random assignment. When groups are formed by
+a cutoff on a noisy measurement before the test (for example, “users who
+spent little last month get the coupon”), part of the difference
+afterwards is regression to the mean, and adjusting for that measurement
+as a covariate does not remove it (Robbins &amp; Zhang, 1989; Koenker
+&amp; Gu, 2026, sec. 4.6). <code><a href="../reference/best_fit.html">best_fit()</a></code> can’t detect this
+from the data; <code><a href="../reference/best_assumptions.html">best_assumptions()</a></code> asks you to confirm the
+assignment.</li>
 </ul>
 </div>
 <div class="section level2">
@@ -391,10 +403,118 @@ three quarters of the units are treated.</p>
 <span><span class="co">#&gt;   coverage_unadjusted coverage_adjusted</span></span>
 <span><span class="co">#&gt; 1                   1                 1</span></span>
 <span><span class="co">#&gt; 2                   1                 1</span></span></code></pre></div>
+<p><strong>Decision guards.</strong>
+<code>validation/decision-guards.R</code> checks the safeguards added
+from the industry literature. With no effect and a look after every pair
+of rows up to 1,000 per arm, a flat-prior rule P(B &gt; A) &gt; 0.95
+declares a winner in about 40% of tests, while stopping on a Bayes
+factor above 10 stays under its 5% bound (Schultzberg &amp; Frånberg,
+2026, report 45% and 3.9% up to 5,000 pairs).
+<code><a href="../reference/best_false_positive_risk.html">best_false_positive_risk()</a></code> reproduces table 2 of Kohavi et
+al. (2022). With three arms, centring the classical covariate adjustment
+on the two compared arms gives about 26% false positives where the mean
+over all arms gives 2.5% (Zhang et al., 2026, sec. 6). Bayes factors
+from fitted draws stay within 0.15 on the log scale of the closed form
+applied to Welch’s estimate.</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu">validation</span><span class="op">(</span><span class="st">"decision-guards"</span><span class="op">)</span></span>
+<span><span class="co">#&gt;                      check                                          setting</span></span>
+<span><span class="co">#&gt; 1        optional stopping flat prior, P(B &gt; A) &gt; 0.95, every pair to 1,000</span></span>
+<span><span class="co">#&gt; 2        optional stopping           Bayes factor &gt; 10, normal prior SD 0.2</span></span>
+<span><span class="co">#&gt; 3      false positive risk                                success rate 0.33</span></span>
+<span><span class="co">#&gt; 4      false positive risk                                 success rate 0.2</span></span>
+<span><span class="co">#&gt; 5      false positive risk                                success rate 0.15</span></span>
+<span><span class="co">#&gt; 6      false positive risk                                 success rate 0.1</span></span>
+<span><span class="co">#&gt; 7      false positive risk                                success rate 0.08</span></span>
+<span><span class="co">#&gt; 8          three-arm CUPED          false positives, centre of the two arms</span></span>
+<span><span class="co">#&gt; 9          three-arm CUPED              false positives, centre of all arms</span></span>
+<span><span class="co">#&gt; 10         three-arm CUPED           SD of estimate, centre of the two arms</span></span>
+<span><span class="co">#&gt; 11         three-arm CUPED               SD of estimate, centre of all arms</span></span>
+<span><span class="co">#&gt; 12 Bayes factor from a fit                                       data set 1</span></span>
+<span><span class="co">#&gt; 13 Bayes factor from a fit                                       data set 2</span></span>
+<span><span class="co">#&gt; 14 Bayes factor from a fit                                       data set 3</span></span>
+<span><span class="co">#&gt; 15 Bayes factor from a fit                                       data set 4</span></span>
+<span><span class="co">#&gt; 16 Bayes factor from a fit                                       data set 5</span></span>
+<span><span class="co">#&gt; 17 Bayes factor from a fit                                       data set 6</span></span>
+<span><span class="co">#&gt; 18 Bayes factor from a fit                                       data set 7</span></span>
+<span><span class="co">#&gt; 19 Bayes factor from a fit                                       data set 8</span></span>
+<span><span class="co">#&gt; 20 Bayes factor from a fit                                       data set 9</span></span>
+<span><span class="co">#&gt; 21 Bayes factor from a fit                                      data set 10</span></span>
+<span><span class="co">#&gt; 22 Bayes factor from a fit                                      data set 11</span></span>
+<span><span class="co">#&gt; 23 Bayes factor from a fit                                      data set 12</span></span>
+<span><span class="co">#&gt; 24 Bayes factor from a fit                                      data set 13</span></span>
+<span><span class="co">#&gt; 25 Bayes factor from a fit                                      data set 14</span></span>
+<span><span class="co">#&gt; 26 Bayes factor from a fit                                      data set 15</span></span>
+<span><span class="co">#&gt; 27 Bayes factor from a fit                                      data set 16</span></span>
+<span><span class="co">#&gt; 28 Bayes factor from a fit                                      data set 17</span></span>
+<span><span class="co">#&gt; 29 Bayes factor from a fit                                      data set 18</span></span>
+<span><span class="co">#&gt; 30 Bayes factor from a fit                                      data set 19</span></span>
+<span><span class="co">#&gt; 31 Bayes factor from a fit                                      data set 20</span></span>
+<span><span class="co">#&gt;           value        mcse                           reference</span></span>
+<span><span class="co">#&gt; 1   0.407000000 0.010985240      0.453 to 5,000 pairs (table 2)</span></span>
+<span><span class="co">#&gt; 2   0.036000000 0.004165573         0.039 (table 2); bound 0.05</span></span>
+<span><span class="co">#&gt; 3   0.059661621          NA                               0.059</span></span>
+<span><span class="co">#&gt; 4   0.111111111          NA                               0.111</span></span>
+<span><span class="co">#&gt; 5   0.150442478          NA                                0.15</span></span>
+<span><span class="co">#&gt; 6   0.219512195          NA                                0.22</span></span>
+<span><span class="co">#&gt; 7   0.264367816          NA                               0.264</span></span>
+<span><span class="co">#&gt; 8   0.255500000 0.009752429              inflated (theorem 6.2)</span></span>
+<span><span class="co">#&gt; 9   0.025000000 0.003491060                        at most 0.05</span></span>
+<span><span class="co">#&gt; 10  0.053382826          NA                                &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; 11  0.026740959          NA                                &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; 12 -0.024215831          NA log BF10 minus closed form on Welch</span></span>
+<span><span class="co">#&gt; 13 -0.036870952          NA log BF10 minus closed form on Welch</span></span>
+<span><span class="co">#&gt; 14  0.035344869          NA log BF10 minus closed form on Welch</span></span>
+<span><span class="co">#&gt; 15  0.014565678          NA log BF10 minus closed form on Welch</span></span>
+<span><span class="co">#&gt; 16 -0.038830243          NA log BF10 minus closed form on Welch</span></span>
+<span><span class="co">#&gt; 17 -0.037409834          NA log BF10 minus closed form on Welch</span></span>
+<span><span class="co">#&gt; 18  0.082190930          NA log BF10 minus closed form on Welch</span></span>
+<span><span class="co">#&gt; 19  0.015082591          NA log BF10 minus closed form on Welch</span></span>
+<span><span class="co">#&gt; 20 -0.016812976          NA log BF10 minus closed form on Welch</span></span>
+<span><span class="co">#&gt; 21 -0.018482194          NA log BF10 minus closed form on Welch</span></span>
+<span><span class="co">#&gt; 22 -0.060214932          NA log BF10 minus closed form on Welch</span></span>
+<span><span class="co">#&gt; 23 -0.004733623          NA log BF10 minus closed form on Welch</span></span>
+<span><span class="co">#&gt; 24  0.053238819          NA log BF10 minus closed form on Welch</span></span>
+<span><span class="co">#&gt; 25  0.004354274          NA log BF10 minus closed form on Welch</span></span>
+<span><span class="co">#&gt; 26  0.012566291          NA log BF10 minus closed form on Welch</span></span>
+<span><span class="co">#&gt; 27 -0.003174994          NA log BF10 minus closed form on Welch</span></span>
+<span><span class="co">#&gt; 28 -0.058232417          NA log BF10 minus closed form on Welch</span></span>
+<span><span class="co">#&gt; 29 -0.145145707          NA log BF10 minus closed form on Welch</span></span>
+<span><span class="co">#&gt; 30  0.003980418          NA log BF10 minus closed form on Welch</span></span>
+<span><span class="co">#&gt; 31  0.007777515          NA log BF10 minus closed form on Welch</span></span></code></pre></div>
+<p><strong>Simulated A/A tests.</strong> <code><a href="../reference/best_aa.html">best_aa()</a></code> on the
+package data and on revenue with a heavy tail, before and after capping
+at the 99.9th percentile; 1,000 random splits each.</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu">validation</span><span class="op">(</span><span class="st">"aa-examples"</span><span class="op">)</span></span>
+<span><span class="co">#&gt;                                       data  rows false_positive_rate</span></span>
+<span><span class="co">#&gt; 1                  checkout$minutes_before  1600               0.048</span></span>
+<span><span class="co">#&gt; 2                            smart_drug$iq    89               0.059</span></span>
+<span><span class="co">#&gt; 3       revenue, 90% zeros, lognormal tail 10000               0.017</span></span>
+<span><span class="co">#&gt; 4 same revenue capped at 99.9th percentile 10000               0.048</span></span>
+<span><span class="co">#&gt;     binomial_p uniformity_p     causes</span></span>
+<span><span class="co">#&gt; 1 8.278299e-01 5.534297e-02           </span></span>
+<span><span class="co">#&gt; 2 1.911981e-01 1.516168e-02 two_values</span></span>
+<span><span class="co">#&gt; 3 6.081246e-08 1.528623e-10  one_value</span></span>
+<span><span class="co">#&gt; 4 8.278299e-01 4.664387e-01</span></span></code></pre></div>
+<p><strong>Covariates for conversions.</strong> With no difference and a
+strong pre-period covariate, the 95% interval of the linear adjustment
+for conversions covers zero at its level, and it is narrower than the
+unadjusted one.</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu">validation</span><span class="op">(</span><span class="st">"conversion-cuped"</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   tests coverage      mc_se median_width_ratio</span></span>
+<span><span class="co">#&gt; 1   200    0.955 0.01541104          0.8775546</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>
+<p>Koenker, R., &amp; Gu, J. (2026). <em>Empirical Bayes: Some tools,
+rules and duals</em>. Cambridge University Press.</p>
+<p>Robbins, H., &amp; Zhang, C.-H. (1989). Estimating the superiority of
+a drug to a placebo when all and only those patients at risk are treated
+with the drug. <em>Proceedings of the National Academy of Sciences,
+86</em>, 3003-3005.</p>
 <p>Gabry, J., Simpson, D., Vehtari, A., Betancourt, M., &amp; Gelman, A.
 (2019). Visualization in Bayesian workflow. <em>Journal of the Royal
 Statistical Society: Series A, 182</em>(2), 389-402. <a href="https://doi.org/10.1111/rssa.12378" class="external-link uri">https://doi.org/10.1111/rssa.12378</a></p>
@@ -417,6 +537,15 @@ simulation-based calibration</em>. arXiv. <a href="https://arxiv.org/abs/1804.06
 P.-C. (2021). Rank-normalization, folding, and localization: An improved
 R-hat for assessing convergence of MCMC. <em>Bayesian Analysis,
 16</em>(2), 667-718. <a href="https://doi.org/10.1214/20-BA1221" class="external-link uri">https://doi.org/10.1214/20-BA1221</a></p>
+<p>Kohavi, R., Deng, A., &amp; Vermeer, L. (2022). A/B testing intuition
+busters: Common misunderstandings in online controlled experiments. In
+<em>Proceedings of the 28th ACM SIGKDD Conference on Knowledge Discovery
+and Data Mining</em> (pp. 3168-3177). <a href="https://doi.org/10.1145/3534678.3539160" class="external-link uri">https://doi.org/10.1145/3534678.3539160</a></p>
+<p>Schultzberg, M., &amp; Frånberg, M. (2026). Bayesian inference
+procedures for A/B testing: An overview. <em>arXiv</em>. <a href="https://doi.org/10.48550/arXiv.2608.12949" class="external-link uri">https://doi.org/10.48550/arXiv.2608.12949</a></p>
+<p>Zhang, Y., Wan, B., Qin, Y., Ma, J., &amp; Guo, Y. (2026). Ensuring
+trustworthy online A/B testing: Addressing five key questions on CUPED.
+<em>arXiv</em>. <a href="https://doi.org/10.48550/arXiv.2606.18750" class="external-link uri">https://doi.org/10.48550/arXiv.2606.18750</a></p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

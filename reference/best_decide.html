@@ -22,10 +22,14 @@ equivalence (ROPE), the differences too small to matter."></head><body>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
-    <li><a class="dropdown-item" href="../articles/migrating-from-best.html">Migrating from BEST</a></li>
-    <li><a class="dropdown-item" href="../articles/model.html">The model and its validation</a></li>
-    <li><a class="dropdown-item" href="../articles/priors.html">Choosing priors</a></li>
+    <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
+    <li><a class="dropdown-item" href="../articles/priors.html">Choosing priors</a></li>
+    <li><a class="dropdown-item" href="../articles/model.html">The model and its validation</a></li>
+    <li><a class="dropdown-item" href="../articles/migrating-from-best.html">Migrating from BEST</a></li>
+    <li><a class="dropdown-item" href="../articles/automation.html">Running tests from a scheduled job</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -56,7 +60,11 @@ equivalence (ROPE), the differences too small to matter.</p>
 <span>  rope <span class="op">=</span> <span class="va">fit</span><span class="op">$</span><span class="va">rope</span>,</span>
 <span>  rule <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"rope"</span>, <span class="st">"hdi_rope"</span><span class="op">)</span>,</span>
 <span>  threshold <span class="op">=</span> <span class="va">defaults</span><span class="op">$</span><span class="va">decision_threshold</span>,</span>
-<span>  mass <span class="op">=</span> <span class="fl">0.95</span></span>
+<span>  mass <span class="op">=</span> <span class="fl">0.95</span>,</span>
+<span>  cost_ratio <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  ignore_srm <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  history <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  planned_n <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -87,14 +95,47 @@ before looking at the results.</p></dd>
 <dd><p>Probability of the highest density interval with
 <code>rule = "hdi_rope"</code>.</p></dd>
 
+
+<dt id="arg-cost-ratio">cost_ratio<a class="anchor" aria-label="anchor" href="#arg-cost-ratio"></a></dt>
+<dd><p>Optional. How many times worse a wrong decision is than
+no decision, a number of at least 1. It sets <code>threshold</code> to
+<code>cost_ratio / (1 + cost_ratio)</code>; give one or the other.</p></dd>
+
+
+<dt id="arg-ignore-srm">ignore_srm<a class="anchor" aria-label="anchor" href="#arg-ignore-srm"></a></dt>
+<dd><p>If <code>FALSE</code> (default), a fit whose arm sizes failed the
+sample ratio check (<code>allocation</code> in <code><a href="best_fit.html">best_fit()</a></code>, p below 0.001) gets
+the decision <code>"invalid"</code>. A broken assignment biases every estimate, so
+the cause comes first (Fabijan et al., 2019). Set <code>TRUE</code> only once the
+cause is known and harmless.</p></dd>
+
+
+<dt id="arg-history">history<a class="anchor" aria-label="anchor" href="#arg-history"></a></dt>
+<dd><p>Optional result of <code><a href="best_shrink.html">best_shrink()</a></code> from past tests of the
+same metric, in the units of the difference. The decision then gains
+<code>p_as_large</code>, the share of the effects of new tests, as the past ones
+predict them, at least as large as this estimate; below 1% the print
+asks to check the implementation, the logging and the sample ratio
+before acting, since surprising results need stronger evidence
+(Kohavi et al., 2022, sec. 3).</p></dd>
+
+
+<dt id="arg-planned-n">planned_n<a class="anchor" aria-label="anchor" href="#arg-planned-n"></a></dt>
+<dd><p>Optional planned rows per arm. When the smaller arm
+holds less than 90% of it, the decision warns that this is an early
+look, where a rule meant for one analysis at the planned size has no
+error rate (Schultzberg &amp; Frånberg, 2026).</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A tibble of class <code>best2_decision</code> with one row per contrast: the
 ROPE, the probability below, inside and above it, the decision
-(<code>"better"</code>, <code>"worse"</code>, <code>"equivalent"</code> or <code>"undecided"</code>, from the side of
-the treatment, using <code>better</code> from <code><a href="best_fit.html">best_fit()</a></code>), a sentence stating it,
-and the expected loss of choosing each arm in outcome units.</p>
+(<code>"better"</code>, <code>"worse"</code>, <code>"equivalent"</code>, <code>"undecided"</code> or <code>"invalid"</code>,
+from the side of the treatment, using <code>better</code> from <code><a href="best_fit.html">best_fit()</a></code>), a
+sentence stating it, and the expected loss of choosing each arm in
+outcome units. The attribute <code>looks</code> counts earlier decisions on the
+same experiment with fewer rows in this session.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -109,19 +150,86 @@ scale of the effect (Etz et al., 2024).</p></li>
 <li><p><code>"hdi_rope"</code> is the rule of Kruschke (2018): decide when the highest
 density interval with probability <code>mass</code> lies entirely in one zone. Its
 answer can change with the scale on which the interval is computed.</p></li>
-</ul><p>Neither rule controls the false positive rate when the data are checked
-repeatedly; use a plan from <code><a href="best_looks.html">best_looks()</a></code> for that. The probabilities are
-summaries of the posterior under a stated rule, not evidence that an effect
-is exactly zero (Rouder et al., 2018).</p>
+</ul><p><code>cost_ratio</code> states the stakes directly: how many times worse a wrong
+decision is than no decision. A decision then needs a posterior
+probability of <code>cost_ratio / (1 + cost_ratio)</code>, the Bayes rule for two
+actions with those costs (Koenker &amp; Gu, 2026, sec. 7.1, p. 119). The
+default threshold of 0.95 is <code>cost_ratio = 19</code>.</p>
+<p>Neither rule controls the false positive rate when the data are checked
+repeatedly; use a plan from <code><a href="best_looks.html">best_looks()</a></code> for that. Deciding again each
+time new data arrive, and stopping at the first decision, is peeking: a
+posterior probability keeps its meaning under such stopping only when the
+prior is the true distribution of effects (Deng, Lu &amp; Chen, 2016), and
+with the default or other convenient priors the guarantee breaks down
+(de Heide &amp; Grunwald, 2021). The plans of <code><a href="best_plan.html">best_plan()</a></code> fix the looks and
+their rules in advance and have measured error rates.</p>
+<p>The expected losses are reported to compare the arms, not to stop on:
+stopping as soon as the expected loss of shipping is small ships changes
+with no effect about half the time under a flat prior, which is a good
+rule only if a launch with no effect costs nothing (Spotify Engineering,
+2026). In the simulations of Schultzberg and Frånberg
+(2026, table 2), with a check after every pair of rows up to 5,000 per
+arm and no effect, a flat-prior rule P(B &gt; A) &gt; 0.95 declared B the
+winner 45% of the time and expected-loss stopping 50%; stopping on a
+Bayes factor with a proper prior kept the rate at 3.9%. A call of
+<code>best_decide()</code> on an experiment decided before with fewer rows warns
+about it.</p>
+<p>The probabilities are summaries of the posterior under a stated rule,
+not evidence that an effect is exactly zero (Rouder et al., 2018).</p>
+    </div>
+    <div class="section level2">
+    <h2 id="formulas">Formulas<a class="anchor" aria-label="anchor" href="#formulas"></a></h2>
+
+
+<p>Write \(\Delta\) for the difference (treatment minus reference)
+and \([L, U]\) for the ROPE. From the posterior draws,
+$$p_{\mathrm{lower}} = P(\Delta &lt; L \mid y), \quad
+  p_{\mathrm{inside}} = P(L \le \Delta \le U \mid y), \quad
+  p_{\mathrm{higher}} = P(\Delta &gt; U \mid y).$$
+The <code>"rope"</code> rule decides for the zone whose probability exceeds
+<code>threshold</code> (Schwaferts &amp; Augustin, 2020). With <code>cost_ratio</code> \(k\),
+<code>threshold</code> is \(k/(1 + k)\), where acting wrongly costs \(k\) and
+waiting costs 1 (Koenker &amp; Gu, 2026, sec. 7.1, p. 119). The
+<code>"hdi_rope"</code> rule decides when the HDI of mass <code>mass</code> lies inside one
+zone (Kruschke, 2018). When higher is better, the expected losses are
+$$\mathrm{loss}_{\mathrm{treatment}} = E[\max(0, -\Delta) \mid y],
+  \quad \mathrm{loss}_{\mathrm{reference}} = E[\max(0, \Delta) \mid
+  y],$$
+the expected shortfall of choosing each arm, in outcome units; the signs
+swap when lower is better.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>Kruschke, J. K. (2018). Rejecting or accepting parameter values in Bayesian
 estimation. <em>Advances in Methods and Practices in Psychological Science,
 1</em>(2), 270-280. <a href="https://doi.org/10.1177/2515245918771304" class="external-link">doi:10.1177/2515245918771304</a></p>
+<p>Spotify Engineering (2026). Why Spotify is not using Bayesian A/B
+testing. <a href="https://engineering.atspotify.com/2026/9/why-spotify-is-not-using-bayesian-a-b-testing/" class="external-link">https://engineering.atspotify.com/2026/9/why-spotify-is-not-using-bayesian-a-b-testing/</a></p>
+<p>Kohavi, R., Deng, A., &amp; Vermeer, L. (2022). A/B testing intuition
+busters: Common misunderstandings in online controlled experiments. In
+<em>Proceedings of the 28th ACM SIGKDD Conference on Knowledge Discovery and
+Data Mining</em> (pp. 3168-3177). <a href="https://doi.org/10.1145/3534678.3539160" class="external-link">doi:10.1145/3534678.3539160</a></p>
+<p>Schultzberg, M., &amp; Frånberg, M. (2026). Bayesian inference
+procedures for A/B testing: An overview. <em>arXiv</em>.
+<a href="https://doi.org/10.48550/arXiv.2608.12949" class="external-link">doi:10.48550/arXiv.2608.12949</a></p>
+<p>Fabijan, A., Gupchup, J., Gupta, S., Omhover, J., Qin, W., Vermeer, L., &amp;
+Dmitriev, P. (2019). Diagnosing sample ratio mismatch in online
+controlled experiments: A taxonomy and rules of thumb for practitioners.
+In <em>Proceedings of the 25th ACM SIGKDD International Conference on
+Knowledge Discovery &amp; Data Mining</em> (pp. 2156-2164).
+<a href="https://doi.org/10.1145/3292500.3330722" class="external-link">doi:10.1145/3292500.3330722</a></p>
 <p>Schwaferts, P., &amp; Augustin, T. (2020). <em>Bayesian decisions using regions of
 practical equivalence (ROPE): Foundations</em> (Technical Report No. 235).
 Department of Statistics, LMU Munich.</p>
+<p>de Heide, R., &amp; Grunwald, P. D. (2021). Why optional stopping can be a
+problem for Bayesians. <em>Psychonomic Bulletin &amp; Review, 28</em>(3), 795-812.
+<a href="https://doi.org/10.3758/s13423-020-01803-x" class="external-link">doi:10.3758/s13423-020-01803-x</a></p>
+<p>Deng, A., Lu, J., &amp; Chen, S. (2016). Continuous monitoring of A/B tests
+without pain: Optional stopping in Bayesian testing. In <em>2016 IEEE
+International Conference on Data Science and Advanced Analytics</em> (pp.
+243-252). <a href="https://doi.org/10.1109/DSAA.2016.33" class="external-link">doi:10.1109/DSAA.2016.33</a></p>
+<p>Koenker, R., &amp; Gu, J. (2026). <em>Empirical Bayes: Some tools, rules and
+duals</em>. Cambridge University Press.</p>
 <p>Rouder, J. N., Haaf, J. M., &amp; Vandekerckhove, J. (2018). Bayesian inference
 for psychology, part IV: Parameter estimation and Bayes factors.
 <em>Psychonomic Bulletin &amp; Review, 25</em>(1), 102-113.
@@ -130,7 +238,14 @@ for psychology, part IV: Parameter estimation and Bayes factors.
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p>Other effects and decisions:
-<code><a href="best_effects.html">best_effects()</a></code></p></div>
+<code><a href="best_bayes_factor.html">best_bayes_factor()</a></code>,
+<code><a href="best_decide_metrics.html">best_decide_metrics()</a></code>,
+<code><a href="best_effects.html">best_effects()</a></code>,
+<code><a href="best_estimate.html">best_estimate()</a></code>,
+<code><a href="best_quantile_effects.html">best_quantile_effects()</a></code>,
+<code><a href="best_rank.html">best_rank()</a></code>,
+<code><a href="best_ratio.html">best_ratio()</a></code>,
+<code><a href="best_summarise.html">best_summarise()</a></code></p></div>
     </div>
 
     <div class="section level2">
@@ -139,6 +254,7 @@ for psychology, part IV: Parameter estimation and Bayes factors.
 <span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="best_fit.html">best_fit</a></span><span class="op">(</span><span class="va">smart_drug</span>, <span class="va">iq</span>, <span class="va">group</span>, rope <span class="op">=</span> <span class="fl">2</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">best_decide</span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">= drug and placebo are practically equivalent: the difference is within -2 and 2 (probability 99%).</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">A single analysis at the planned size. Deciding again as data arrive needs a plan: best_plan() and best_monitor().</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 1 × 10</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   contrast       rule  rope_lower rope_upper p_lower p_inside p_higher decision </span>
@@ -147,14 +263,25 @@ for psychology, part IV: Parameter estimation and Bayes factors.
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 2 more variables: loss_treatment &lt;dbl&gt;, loss_reference &lt;dbl&gt;</span></span>
 <span class="r-in"><span><span class="fu">best_decide</span><span class="op">(</span><span class="va">fit</span>, rope <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> For drug - placebo, practical equivalence can't be shown with this much data.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> The 95% interval is wider than the ROPE. It would need about 139 rows per arm</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   at this spread; there are 47.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> The 95% HDI is wider than the ROPE. It would need about 137 rows per arm at</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   this spread; there are 47.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #D78700;">! Undecided: no zone reaches 95% (below &lt;1%, inside 12%, above 88%).</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">A single analysis at the planned size. Deciding again as data arrive needs a plan: best_plan() and best_monitor().</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 1 × 10</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   contrast       rule  rope_lower rope_upper p_lower p_inside p_higher decision </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> drug - placebo rope        -<span style="color: #BB0000;">0.5</span>        0.5   0.001    0.116    0.883 undecided</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 2 more variables: loss_treatment &lt;dbl&gt;, loss_reference &lt;dbl&gt;</span></span>
+<span class="r-in"><span><span class="co"># A wrong launch costs 4 times as much as waiting: threshold 0.8.</span></span></span>
+<span class="r-in"><span><span class="fu">best_decide</span><span class="op">(</span><span class="va">fit</span>, cost_ratio <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">= drug and placebo are practically equivalent: the difference is within -2 and 2 (probability 99%).</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">A single analysis at the planned size. Deciding again as data arrive needs a plan: best_plan() and best_monitor().</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 1 × 10</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   contrast       rule  rope_lower rope_upper p_lower p_inside p_higher decision </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> drug - placebo rope          -<span style="color: #BB0000;">2</span>          2       0    0.986   0.013<span style="text-decoration: underline;">5</span> equivale…</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 2 more variables: loss_treatment &lt;dbl&gt;, loss_reference &lt;dbl&gt;</span></span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>

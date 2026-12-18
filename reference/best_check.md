@@ -51,6 +51,21 @@ A tibble of class `best2_check` with columns `check`, `arm`, `status`,
 - **Prior sensitivity.** Power-scaling of the prior and likelihood, with
   `priorsense` (Kallioinen et al., 2024).
 
+- **Frequentist agreement.** The posterior median and HDI of each
+  difference against the matching classical estimate and confidence
+  interval from
+  [`best_frequentist()`](https://jospablo777.github.io/best2/reference/best_frequentist.md):
+  Yuen's trimmed means for the t model (on the CUPED-adjusted outcome
+  with covariates), Welch's means for the lognormal and hurdle families
+  and two proportions for conversions. With weak priors and a model that
+  fits, the two stay within 1 standard error of the classical estimate
+  and the interval widths within a factor of 1.5; in the package's
+  simulations (validation/frequentist-agreement.R) 99% of fits stayed
+  within 0.9 standard errors and widths 0.72 to 1.41 times the classical
+  ones. A larger gap points to a prior that dominates, a model that
+  misses the data, or a sampler problem. Needs `data`, except for
+  conversions.
+
 - With `data`: **influence** of single rows by Pareto-smoothed
   leave-one-out (`loo`, up to 5,000 rows per arm), the **empirical
   superiority** with ties counted half (Vargha & Delaney, 2000), and the
@@ -58,6 +73,36 @@ A tibble of class `best2_check` with columns `check`, `arm`, `status`,
 
 Without `data`, the predictive statistics use the up to 500 values per
 arm stored in the fit.
+
+## Formulas
+
+Write \\\Delta\\ for the difference and \\\bar y_k\\, \\s_k^2\\ and
+\\n_k\\ for the mean, variance and size of arm \\k\\.
+
+Centers and means: with \\\tilde\Delta\\ the posterior median of the
+difference in centers and \\\bar y_2 - \bar y_1\\ the difference in raw
+means, the check warns when \$\$\|(\bar y_2 - \bar y_1) - \tilde\Delta\|
+\> z\_{0.995} \sqrt{\mathrm{Var}(\Delta \mid y) + s_1^2/n_1 +
+s_2^2/n_2}.\$\$
+
+Sample ratio: with planned shares \\\pi_k\\ and \\N = \sum_k n_k\\,
+Pearson's statistic \\\sum_k (n_k - N\pi_k)^2 / (N\pi_k)\\ on \\K - 1\\
+degrees of freedom, with a warning below p = 0.001.
+
+Predictive statistics: for a statistic \\T\\ and 200 data sets
+\\y^{\mathrm{rep}}\\ simulated from posterior draws, \\p =
+P(T(y^{\mathrm{rep}}) \ge T(y))\\; a warning below 0.01 or above 0.99
+(Gabry et al., 2019).
+
+Frequentist agreement: with \\\hat\Delta_F\\, \\SE_F\\ and width \\W_F\\
+the classical estimate, standard error and interval width, and \\W_B\\
+the HDI width, \$\$\mathrm{gap} = \frac{\tilde\Delta -
+\hat\Delta_F}{SE_F}, \qquad \mathrm{ratio} = \frac{W_B}{W_F},\$\$ with a
+warning when \\\|\mathrm{gap}\| \> 1\\ or the ratio is outside
+\\\[1/1.5, 1.5\]\\.
+
+Empirical superiority: \\A = P(Y_2 \> Y_1) + \frac{1}{2} P(Y_2 = Y_1)\\
+over all pairs of rows from the two arms (Vargha & Delaney, 2000).
 
 ## References
 
@@ -82,10 +127,24 @@ CL common language effect size statistics of McGraw and Wong. *Journal
 of Educational and Behavioral Statistics, 25*(2), 101-132.
 [doi:10.3102/10769986025002101](https://doi.org/10.3102/10769986025002101)
 
+Vehtari, A., Gelman, A., Simpson, D., Carpenter, B., & Bürkner, P.-C.
+(2021). Rank-normalization, folding, and localization: An improved R-hat
+for assessing convergence of MCMC (with discussion). *Bayesian Analysis,
+16*(2), 667-718.
+[doi:10.1214/20-BA1221](https://doi.org/10.1214/20-BA1221)
+
 ## See also
 
 Other checks:
+[`best_aa()`](https://jospablo777.github.io/best2/reference/best_aa.md),
+[`best_aggregate()`](https://jospablo777.github.io/best2/reference/best_aggregate.md),
 [`best_assumptions()`](https://jospablo777.github.io/best2/reference/best_assumptions.md),
+[`best_check_data()`](https://jospablo777.github.io/best2/reference/best_check_data.md),
+[`best_check_interference()`](https://jospablo777.github.io/best2/reference/best_check_interference.md),
+[`best_check_overlap()`](https://jospablo777.github.io/best2/reference/best_check_overlap.md),
+[`best_check_stability()`](https://jospablo777.github.io/best2/reference/best_check_stability.md),
+[`best_frequentist()`](https://jospablo777.github.io/best2/reference/best_frequentist.md),
+[`best_metric()`](https://jospablo777.github.io/best2/reference/best_metric.md),
 [`best_report()`](https://jospablo777.github.io/best2/reference/best_report.md),
 [`best_sensitivity()`](https://jospablo777.github.io/best2/reference/best_sensitivity.md)
 
@@ -105,6 +164,7 @@ best_check(fit)
 #> ! warn    Predictive 5% quantile of new: observed 2.67, <1% of simulated data sets are larger. The model does not reproduce it.
 #> ✔ ok      Predictive 95% quantile of new: observed 11.1, 1% of simulated data sets are larger.
 #> ✔ ok      Prior sensitivity: the data dominate the prior for every parameter.
+#> - skipped Frequentist agreement: not checked; give data to best_check() to compare with classical estimates.
 #> 
 #> ! 3 checks need attention.
 best_check(fit, data = checkout)
@@ -118,6 +178,7 @@ best_check(fit, data = checkout)
 #> ! warn    Predictive 5% quantile of new: observed 2.6, <1% of simulated data sets are larger. The model does not reproduce it.
 #> ! warn    Predictive 95% quantile of new: observed 11.1, <1% of simulated data sets are larger. The model does not reproduce it.
 #> ✔ ok      Prior sensitivity: the data dominate the prior for every parameter.
+#> ✔ ok      Frequentist agreement (new - old): Bayesian -0.43 [-0.66, -0.217], Yuen trimmed -0.415 [-0.654, -0.177]; gap -0.12 SE, interval width ratio 0.93.
 #> ✔ ok      Influence: no single row dominates the fit (all Pareto k below 0.7).
 #> ✔ ok      Superiority: observed 0.451 (ties counted half), model 0.448.
 #> - skipped Balance: no covariates to compare.

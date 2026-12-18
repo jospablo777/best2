@@ -56,7 +56,9 @@ returns the priors of the fit.
 Other fitting:
 [`best2_fit-methods`](https://jospablo777.github.io/best2/reference/best2_fit-methods.md),
 [`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md),
-[`best_sampler()`](https://jospablo777.github.io/best2/reference/best_sampler.md)
+[`best_sampler()`](https://jospablo777.github.io/best2/reference/best_sampler.md),
+[`best_sql()`](https://jospablo777.github.io/best2/reference/best_sql.md),
+[`best_surrogate_index()`](https://jospablo777.github.io/best2/reference/best_surrogate_index.md)
 
 ## Examples
 

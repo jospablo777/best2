@@ -30,10 +30,14 @@ experiment stays at alpha (Pocock, 1977)."></head><body>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
-    <li><a class="dropdown-item" href="../articles/migrating-from-best.html">Migrating from BEST</a></li>
-    <li><a class="dropdown-item" href="../articles/model.html">The model and its validation</a></li>
-    <li><a class="dropdown-item" href="../articles/priors.html">Choosing priors</a></li>
+    <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
+    <li><a class="dropdown-item" href="../articles/priors.html">Choosing priors</a></li>
+    <li><a class="dropdown-item" href="../articles/model.html">The model and its validation</a></li>
+    <li><a class="dropdown-item" href="../articles/migrating-from-best.html">Migrating from BEST</a></li>
+    <li><a class="dropdown-item" href="../articles/automation.html">Running tests from a scheduled job</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -66,9 +70,10 @@ experiment stays at <code>alpha</code> (Pocock, 1977).</p>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">best_looks</span><span class="op">(</span></span>
 <span>  n_looks <span class="op">=</span> <span class="fl">5</span>,</span>
 <span>  timing <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"obrien-fleming"</span>, <span class="st">"pocock"</span>, <span class="st">"linear"</span>, <span class="st">"constant"</span><span class="op">)</span>,</span>
+<span>  type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"obrien-fleming"</span>, <span class="st">"pocock"</span>, <span class="st">"linear"</span>, <span class="st">"constant"</span>, <span class="st">"bayes_factor"</span><span class="op">)</span>,</span>
 <span>  alpha <span class="op">=</span> <span class="fl">0.05</span>,</span>
-<span>  sided <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"two"</span>, <span class="st">"one"</span><span class="op">)</span></span>
+<span>  sided <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"two"</span>, <span class="st">"one"</span><span class="op">)</span>,</span>
+<span>  prior <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -99,12 +104,20 @@ or <code>"constant"</code>.</p></dd>
 <code>alpha / 2</code> on each side; <code>"one"</code> stops only in the direction of
 <code>better</code>, with all of <code>alpha</code> on that side.</p></dd>
 
+
+<dt id="arg-prior">prior<a class="anchor" aria-label="anchor" href="#arg-prior"></a></dt>
+<dd><p>For <code>type = "bayes_factor"</code>, the distribution of effects
+under the alternative, a normal prior from <code><a href="prior_distributions.html">prior_normal()</a></code> centred at
+0, in outcome units. <code>NULL</code> lets <code><a href="best_plan.html">best_plan()</a></code> set it from the ROPE.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A tibble of class <code>best2_looks</code> with one row per look: <code>look</code>,
 <code>fraction</code>, <code>z</code>, <code>threshold</code>, <code>alpha_spent</code> (cumulative, per side) and
-<code>alpha_look</code> (spent at that look, per side).</p>
+<code>alpha_look</code> (spent at that look, per side). For <code>"bayes_factor"</code>,
+<code>z</code> and the spent columns are <code>NA</code> and <code>bayes_factor</code> holds the
+Bayes factor a stop needs.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -118,10 +131,45 @@ rule is stricter.</p></li>
 <li><p><code>"linear"</code> spends in proportion to the sample.</p></li>
 <li><p><code>"constant"</code> is Pocock's original design: the same rule at every look.
 The looks must be equally spaced and happen as planned.</p></li>
+<li><p><code>"bayes_factor"</code> ships when the Bayes factor of an effect beyond the
+ROPE limit on the better side, against an effect exactly at that limit,
+passes <code>1 / alpha</code> (<code>2 / alpha</code> for two-sided plans, <code>alpha / 2</code> on
+each side), and stops for harm on the same rule on the worse side.
+With the effect on the limit, the Bayes factor is a nonnegative
+martingale, so by Ville's inequality a false ship has probability below
+the level however often and whenever the data are checked: looks need
+no schedule, and more can be added (Schultzberg &amp; Frånberg,
+2026, sec. 3.2.1). In their simulations against no effect, with a
+check after every pair of rows, Bayes factor stopping gave 3.9% false
+positives at <code>alpha</code> = 0.05 (table 2). <code>prior</code> is the half-normal
+distribution of the excess beyond the limit under the alternative,
+fixed before the data; by default its SD is twice the upper ROPE
+limit. Practical equivalence is judged at the last look only.</p></li>
 </ul><p>The rule at each look is returned as a z boundary and as the posterior
 probability a decision must exceed, <code>threshold</code> = Phi(z). With a flat prior
 the posterior probability that the effect is above a value is Phi of the z
 statistic, so the two rules coincide.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="formulas">Formulas<a class="anchor" aria-label="anchor" href="#formulas"></a></h2>
+
+
+<p>With \(t \in (0, 1]\) the fraction of the planned sample
+and \(\alpha\) the rate per side, the cumulative error spent is
+$$\alpha^*(t) = 2 - 2\Phi\!\left(z_{1-\alpha/2}/\sqrt{t}\right),
+  \quad \alpha^*(t) = \alpha \log\{1 + (e - 1)t\}, \quad \alpha^*(t) =
+  \alpha t$$
+for <code>"obrien-fleming"</code>, <code>"pocock"</code> and <code>"linear"</code> (Lan &amp; DeMets, 1983,
+sec. 3, p. 661). Under no effect the z statistics at the looks behave as
+\(Z_k = B(t_k)/\sqrt{t_k}\), with \(B\) a
+standard Brownian motion. The boundary \(z_k\) solves
+$$P(Z_1 &lt; z_1, \ldots, Z_{k-1} &lt; z_{k-1}, Z_k \ge z_k) =
+  \alpha^*(t_k) - \alpha^*(t_{k-1}),$$
+computed by numerical integration over the earlier looks (Lan &amp; DeMets,
+1983, sec. 2). <code>"constant"</code> uses one \(z\) at every look, chosen so the
+total is \(\alpha\) (Pocock, 1977). The posterior rule is
+<code>threshold</code> \(= \Phi(z_k)\): with a flat prior and a normal
+likelihood, \(P(\Delta &gt; 0 \mid y) = \Phi(\hat\Delta / SE)\).</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
@@ -131,16 +179,24 @@ clinical trials. <em>Biometrika, 70</em>(3), 659-663.
 <p>Pocock, S. J. (1977). Group sequential methods in the design and analysis
 of clinical trials. <em>Biometrika, 64</em>(2), 191-199.
 <a href="https://doi.org/10.1093/biomet/64.2.191" class="external-link">doi:10.1093/biomet/64.2.191</a></p>
+<p>Schultzberg, M., &amp; Frånberg, M. (2026). Bayesian inference
+procedures for A/B testing: An overview. <em>arXiv</em>.
+<a href="https://doi.org/10.48550/arXiv.2608.12949" class="external-link">doi:10.48550/arXiv.2608.12949</a></p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p>Other planning:
+<code><a href="best_design.html">best_design()</a></code>,
+<code><a href="best_false_positive_risk.html">best_false_positive_risk()</a></code>,
 <code><a href="best_guardrail.html">best_guardrail()</a></code>,
 <code><a href="best_monitor.html">best_monitor()</a></code>,
 <code><a href="best_plan.html">best_plan()</a></code>,
 <code><a href="best_power.html">best_power()</a></code>,
+<code><a href="best_predictive_success.html">best_predictive_success()</a></code>,
+<code><a href="best_registry_add.html">best_registry_add()</a></code>,
 <code><a href="best_rope.html">best_rope()</a></code>,
-<code><a href="best_shrink.html">best_shrink()</a></code></p></div>
+<code><a href="best_shrink.html">best_shrink()</a></code>,
+<code><a href="best_threshold_sweep.html">best_threshold_sweep()</a></code></p></div>
     </div>
 
     <div class="section level2">
@@ -166,6 +222,16 @@ of clinical trials. <em>Biometrika, 64</em>(2), 191-199.
 <span class="r-out co"><span class="r-pr">#&gt;</span>     3     1.00 P &gt; 0.9721 1.91       0.050</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">Stop at a look when the posterior probability of the decision passes the rule.</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Check as often as you like: a Bayes factor rule</span></span></span>
+<span class="r-in"><span><span class="fu">best_looks</span><span class="op">(</span><span class="fl">10</span>, type <span class="op">=</span> <span class="st">"bayes_factor"</span>, prior <span class="op">=</span> <span class="fu"><a href="prior_distributions.html">prior_normal</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">0.5</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">10 looks, Bayes factor, two-sided, alpha 0.05</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Ship when the Bayes factor of an effect beyond the ROPE limit against one at the limit passes 40, at any of the 10 looks or more.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Excess beyond the limit under the alternative: half of Normal(0, 0.5).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">False positives stay below alpha however often the data are checked (Ville's inequality).</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 </code></pre></div>
     </div>

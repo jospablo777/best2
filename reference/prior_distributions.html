@@ -30,10 +30,14 @@ through when the data show one, as the effects of many A/B tests behave
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
-    <li><a class="dropdown-item" href="../articles/migrating-from-best.html">Migrating from BEST</a></li>
-    <li><a class="dropdown-item" href="../articles/model.html">The model and its validation</a></li>
-    <li><a class="dropdown-item" href="../articles/priors.html">Choosing priors</a></li>
+    <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
+    <li><a class="dropdown-item" href="../articles/priors.html">Choosing priors</a></li>
+    <li><a class="dropdown-item" href="../articles/model.html">The model and its validation</a></li>
+    <li><a class="dropdown-item" href="../articles/migrating-from-best.html">Migrating from BEST</a></li>
+    <li><a class="dropdown-item" href="../articles/automation.html">Running tests from a scheduled job</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -107,11 +111,34 @@ for <code>nu</code>.</p></dd>
     <p>An object of class <code>best2_prior</code>.</p>
     </div>
     <div class="section level2">
+    <h2 id="formulas">Formulas<a class="anchor" aria-label="anchor" href="#formulas"></a></h2>
+
+
+<p>The densities, with \(\phi\) the standard normal density and
+\(\Gamma\) the gamma function, are
+$$\mathrm{normal:}\ \frac{1}{\mathrm{sd}}\,\phi\!\left(\frac{x -
+  \mathrm{mean}}{\mathrm{sd}}\right), \qquad \mathrm{Student\ t:}\
+  \frac{\Gamma(\frac{\nu+1}{2})}{\Gamma(\frac{\nu}{2})\sqrt{\nu\pi}\,
+  \mathrm{scale}} \left(1 + \frac{z^2}{\nu}\right)^{-\frac{\nu+1}{2}},$$
+with \(z = (x - \mathrm{location})/\mathrm{scale}\) and \(\nu\) = <code>df</code>;
+$$\mathrm{exponential:}\ \frac{1}{\mathrm{mean}}
+  \exp\!\left(-\frac{x - \mathrm{lower}}{\mathrm{mean}}\right),\ x \ge
+  \mathrm{lower}; \qquad \mathrm{gamma:}\ \frac{f_\Gamma(x)}{1 -
+  F_\Gamma(\mathrm{lower})},\ x \ge \mathrm{lower},$$
+where \(f_\Gamma\) and \(F_\Gamma\) are the density and
+distribution function of the gamma with <code>shape</code> and <code>rate</code>. The default
+prior on \(\nu\), <code>prior_exponential(mean = 29, lower = 1)</code>, is
+that of Kruschke (2013, appendix A, p. 597).</p>
+    </div>
+    <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>Azevedo, E. M., Deng, A., Montiel Olea, J. L., &amp; Weyl, E. G. (2019).
 Empirical Bayes estimation of treatment effects with many A/B tests: An
 overview. <em>AEA Papers and Proceedings, 109</em>, 43-47.
 <a href="https://doi.org/10.1257/pandp.20191003" class="external-link">doi:10.1257/pandp.20191003</a></p>
+<p>Kruschke, J. K. (2013). Bayesian estimation supersedes the <em>t</em> test.
+<em>Journal of Experimental Psychology: General, 142</em>(2), 573-603.
+<a href="https://doi.org/10.1037/a0029146" class="external-link">doi:10.1037/a0029146</a></p>
     </div>
 
     <div class="section level2">

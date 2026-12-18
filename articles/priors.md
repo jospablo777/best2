@@ -6,8 +6,11 @@ priors before, this vignette tells you what best2 assumes, when to keep
 it, when to change it, and how to check that the choice didn’t decide
 the result.
 
-The short answer: keep the default. It lets the data decide, and the
-package’s checks tell you when that is not the case.
+My short answer: keep the default. It lets the data decide, and the
+package’s checks tell you when that is not the case. In my own work I
+change it in two situations only: when I have many past experiments on
+the same metric, and when a small study needs a stated range of
+plausible effects to keep its estimates sane.
 
 ``` r
 
@@ -334,7 +337,21 @@ range or use the classic priors, and compare with
 the prior is heavy next to the data. A heavier-tailed default was tested
 and didn’t help: the pull comes from the prior’s scale, not its tails.
 
+Why do the intervals miss the large differences more often? A 95%
+credible interval covers the truth 95% of the time on average over the
+differences the prior expects. For one fixed difference far from the
+prior’s center, its frequentist coverage is lower, and for differences
+near the center it is higher; Koenker and Gu (2026, sec. 11.2, Fig.
+11.1) show this for a normal prior. With enough data the prior stops
+mattering and the two kinds of coverage meet. In small samples, if you
+need the frequentist guarantee for every possible difference,
+[`best_frequentist()`](https://jospablo777.github.io/best2/reference/best_frequentist.md)
+gives the classical intervals next to the posterior.
+
 ## References
+
+Koenker, R., & Gu, J. (2026). *Empirical Bayes: Some tools, rules and
+duals*. Cambridge University Press.
 
 Azevedo, E. M., Deng, A., Montiel Olea, J. L., & Weyl, E. G. (2019).
 Empirical Bayes estimation of treatment effects with many A/B tests: An

@@ -180,6 +180,16 @@ refuses or flags data the t model can’t describe:
   & Kruschke, 2018).
 - Many tied values between the arms get a message, because the
   probability of superiority computed by the model counts no ties.
+- The arms must come from random assignment. When groups are formed by a
+  cutoff on a noisy measurement before the test (for example, “users who
+  spent little last month get the coupon”), part of the difference
+  afterwards is regression to the mean, and adjusting for that
+  measurement as a covariate does not remove it (Robbins & Zhang, 1989;
+  Koenker & Gu, 2026, sec. 4.6).
+  [`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
+  can’t detect this from the data;
+  [`best_assumptions()`](https://jospablo777.github.io/best2/reference/best_assumptions.md)
+  asks you to confirm the assignment.
 
 ## Validation
 
@@ -302,7 +312,129 @@ validation("covariates")
 #> 2                   1                 1
 ```
 
+**Decision guards.** `validation/decision-guards.R` checks the
+safeguards added from the industry literature. With no effect and a look
+after every pair of rows up to 1,000 per arm, a flat-prior rule P(B \>
+A) \> 0.95 declares a winner in about 40% of tests, while stopping on a
+Bayes factor above 10 stays under its 5% bound (Schultzberg & Frånberg,
+2026, report 45% and 3.9% up to 5,000 pairs).
+[`best_false_positive_risk()`](https://jospablo777.github.io/best2/reference/best_false_positive_risk.md)
+reproduces table 2 of Kohavi et al. (2022). With three arms, centring
+the classical covariate adjustment on the two compared arms gives about
+26% false positives where the mean over all arms gives 2.5% (Zhang et
+al., 2026, sec. 6). Bayes factors from fitted draws stay within 0.15 on
+the log scale of the closed form applied to Welch’s estimate.
+
+``` r
+
+validation("decision-guards")
+#>                      check                                          setting
+#> 1        optional stopping flat prior, P(B > A) > 0.95, every pair to 1,000
+#> 2        optional stopping           Bayes factor > 10, normal prior SD 0.2
+#> 3      false positive risk                                success rate 0.33
+#> 4      false positive risk                                 success rate 0.2
+#> 5      false positive risk                                success rate 0.15
+#> 6      false positive risk                                 success rate 0.1
+#> 7      false positive risk                                success rate 0.08
+#> 8          three-arm CUPED          false positives, centre of the two arms
+#> 9          three-arm CUPED              false positives, centre of all arms
+#> 10         three-arm CUPED           SD of estimate, centre of the two arms
+#> 11         three-arm CUPED               SD of estimate, centre of all arms
+#> 12 Bayes factor from a fit                                       data set 1
+#> 13 Bayes factor from a fit                                       data set 2
+#> 14 Bayes factor from a fit                                       data set 3
+#> 15 Bayes factor from a fit                                       data set 4
+#> 16 Bayes factor from a fit                                       data set 5
+#> 17 Bayes factor from a fit                                       data set 6
+#> 18 Bayes factor from a fit                                       data set 7
+#> 19 Bayes factor from a fit                                       data set 8
+#> 20 Bayes factor from a fit                                       data set 9
+#> 21 Bayes factor from a fit                                      data set 10
+#> 22 Bayes factor from a fit                                      data set 11
+#> 23 Bayes factor from a fit                                      data set 12
+#> 24 Bayes factor from a fit                                      data set 13
+#> 25 Bayes factor from a fit                                      data set 14
+#> 26 Bayes factor from a fit                                      data set 15
+#> 27 Bayes factor from a fit                                      data set 16
+#> 28 Bayes factor from a fit                                      data set 17
+#> 29 Bayes factor from a fit                                      data set 18
+#> 30 Bayes factor from a fit                                      data set 19
+#> 31 Bayes factor from a fit                                      data set 20
+#>           value        mcse                           reference
+#> 1   0.407000000 0.010985240      0.453 to 5,000 pairs (table 2)
+#> 2   0.036000000 0.004165573         0.039 (table 2); bound 0.05
+#> 3   0.059661621          NA                               0.059
+#> 4   0.111111111          NA                               0.111
+#> 5   0.150442478          NA                                0.15
+#> 6   0.219512195          NA                                0.22
+#> 7   0.264367816          NA                               0.264
+#> 8   0.255500000 0.009752429              inflated (theorem 6.2)
+#> 9   0.025000000 0.003491060                        at most 0.05
+#> 10  0.053382826          NA                                <NA>
+#> 11  0.026740959          NA                                <NA>
+#> 12 -0.024215831          NA log BF10 minus closed form on Welch
+#> 13 -0.036870952          NA log BF10 minus closed form on Welch
+#> 14  0.035344869          NA log BF10 minus closed form on Welch
+#> 15  0.014565678          NA log BF10 minus closed form on Welch
+#> 16 -0.038830243          NA log BF10 minus closed form on Welch
+#> 17 -0.037409834          NA log BF10 minus closed form on Welch
+#> 18  0.082190930          NA log BF10 minus closed form on Welch
+#> 19  0.015082591          NA log BF10 minus closed form on Welch
+#> 20 -0.016812976          NA log BF10 minus closed form on Welch
+#> 21 -0.018482194          NA log BF10 minus closed form on Welch
+#> 22 -0.060214932          NA log BF10 minus closed form on Welch
+#> 23 -0.004733623          NA log BF10 minus closed form on Welch
+#> 24  0.053238819          NA log BF10 minus closed form on Welch
+#> 25  0.004354274          NA log BF10 minus closed form on Welch
+#> 26  0.012566291          NA log BF10 minus closed form on Welch
+#> 27 -0.003174994          NA log BF10 minus closed form on Welch
+#> 28 -0.058232417          NA log BF10 minus closed form on Welch
+#> 29 -0.145145707          NA log BF10 minus closed form on Welch
+#> 30  0.003980418          NA log BF10 minus closed form on Welch
+#> 31  0.007777515          NA log BF10 minus closed form on Welch
+```
+
+**Simulated A/A tests.**
+[`best_aa()`](https://jospablo777.github.io/best2/reference/best_aa.md)
+on the package data and on revenue with a heavy tail, before and after
+capping at the 99.9th percentile; 1,000 random splits each.
+
+``` r
+
+validation("aa-examples")
+#>                                       data  rows false_positive_rate
+#> 1                  checkout$minutes_before  1600               0.048
+#> 2                            smart_drug$iq    89               0.059
+#> 3       revenue, 90% zeros, lognormal tail 10000               0.017
+#> 4 same revenue capped at 99.9th percentile 10000               0.048
+#>     binomial_p uniformity_p     causes
+#> 1 8.278299e-01 5.534297e-02           
+#> 2 1.911981e-01 1.516168e-02 two_values
+#> 3 6.081246e-08 1.528623e-10  one_value
+#> 4 8.278299e-01 4.664387e-01
+```
+
+**Covariates for conversions.** With no difference and a strong
+pre-period covariate, the 95% interval of the linear adjustment for
+conversions covers zero at its level, and it is narrower than the
+unadjusted one.
+
+``` r
+
+validation("conversion-cuped")
+#>   tests coverage      mc_se median_width_ratio
+#> 1   200    0.955 0.01541104          0.8775546
+```
+
 ## References
+
+Koenker, R., & Gu, J. (2026). *Empirical Bayes: Some tools, rules and
+duals*. Cambridge University Press.
+
+Robbins, H., & Zhang, C.-H. (1989). Estimating the superiority of a drug
+to a placebo when all and only those patients at risk are treated with
+the drug. *Proceedings of the National Academy of Sciences, 86*,
+3003-3005.
 
 Gabry, J., Simpson, D., Vehtari, A., Betancourt, M., & Gelman, A.
 (2019). Visualization in Bayesian workflow. *Journal of the Royal
@@ -335,3 +467,17 @@ Vehtari, A., Gelman, A., Simpson, D., Carpenter, B., & Bürkner, P.-C.
 (2021). Rank-normalization, folding, and localization: An improved R-hat
 for assessing convergence of MCMC. *Bayesian Analysis, 16*(2), 667-718.
 <https://doi.org/10.1214/20-BA1221>
+
+Kohavi, R., Deng, A., & Vermeer, L. (2022). A/B testing intuition
+busters: Common misunderstandings in online controlled experiments. In
+*Proceedings of the 28th ACM SIGKDD Conference on Knowledge Discovery
+and Data Mining* (pp. 3168-3177).
+<https://doi.org/10.1145/3534678.3539160>
+
+Schultzberg, M., & Frånberg, M. (2026). Bayesian inference procedures
+for A/B testing: An overview. *arXiv*.
+<https://doi.org/10.48550/arXiv.2608.12949>
+
+Zhang, Y., Wan, B., Qin, Y., Ma, J., & Guo, Y. (2026). Ensuring
+trustworthy online A/B testing: Addressing five key questions on CUPED.
+*arXiv*. <https://doi.org/10.48550/arXiv.2606.18750>

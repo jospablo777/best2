@@ -20,6 +20,7 @@ best_power(
   better = c("higher", "lower"),
   family = c("student", "binomial"),
   rate = NULL,
+  correlation = NULL,
   fit = NULL,
   plan = NULL,
   n_sims = 200,
@@ -38,7 +39,13 @@ best_power(
 
 - difference:
 
-  True difference, treatment minus reference.
+  True difference, treatment minus reference. Or a design prior for it,
+  such as `prior_normal(0.5, 0.2)`: each simulated test then draws its
+  own true difference, and the shares become the assurance, the chance
+  of each decision averaged over what is believed about the effect
+  before the test (O'Hagan et al., 2005). The design prior describes the
+  effect; the analysis prior, `priors`, is the one the fits use, and the
+  two need not match.
 
 - sd:
 
@@ -65,6 +72,13 @@ best_power(
 
   For conversion rates, the rate of the reference arm; the treatment
   converts at `rate + difference`.
+
+- correlation:
+
+  Correlation between the outcome and a covariate measured before the
+  test, from 0 up to 1. Each simulated experiment gets such a covariate
+  and is analysed adjusted for it, as with CUPED (Deng et al., 2013).
+  With `plan`, the plan's covariates and correlation are used.
 
 - fit:
 
@@ -100,7 +114,14 @@ best_power(
 
 A tibble of class `best2_power` with one row per decision: `decision`,
 `probability` and its interval `lower` and `upper`. With a plan, the
-attribute `rows` holds the expected and largest rows per arm.
+attribute `rows` holds the expected and largest rows per arm. With a
+nonzero `difference`, the attribute `errors` holds the Type S error rate
+(the share of "better" or "worse" decisions against the sign of the true
+difference) and the exaggeration ratio (how many times the true
+difference the estimates of the right decisions were), as defined by
+Gelman and Carlin (2014). Exaggeration above 1 means the winners of
+tests this size overstate their effect; see
+[`best_design()`](https://jospablo777.github.io/best2/reference/best_design.md).
 
 ## Details
 
@@ -113,11 +134,64 @@ look by look with
 and the result includes the expected and the largest number of rows per
 arm.
 
+Power belongs before the experiment. Computed afterwards from the
+observed difference, it is a function of the p-value alone, \\1 - \beta
+= \Phi(z\_{1 - p/2} - z\_{1 - \alpha/2})\\, so it says nothing the
+result did not, and in an experiment planned with 3% power a p-value of
+0.009 turns into a "post-hoc power" of 74% (Kohavi et al., 2022, sec.
+5). A pilot is a different case: its posterior, passed as `fit`, carries
+the uncertainty of the effect into the power of the next experiment.
+
 Fits run in parallel with `future.apply` when it is installed, following
 the user's
 [`future::plan()`](https://future.futureverse.org/reference/plan.html).
 
+## Formulas
+
+Without `fit`, each simulated experiment draws \\n\\ rows per arm,
+\$\$y\_{\mathrm{ref}} = \sigma\varepsilon, \qquad y\_{\mathrm{trt}} =
+\Delta + \sigma\varepsilon, \qquad \varepsilon \sim t\_\nu,\$\$ and with
+`fit`, \\(\mu_k, \sigma_k, \nu)\\ come from one posterior draw of the
+pilot per experiment (Kruschke & Liddell, 2018, fig. 12, pp. 202-203).
+With `correlation` \\\rho\\, the first covariate is \\\rho z_i +
+\sqrt{1 - \rho^2}\\ e_i\\, with \\z_i\\ the outcome standardized within
+its arm and \\e_i \sim N(0, 1)\\, so adjusting for it removes \\\rho^2\\
+of the outcome variance (Deng et al., 2013, sec. 3.2). If \\k\\ of \\S\\
+experiments reach a decision, its probability has the posterior
+\\\mathrm{Beta}(1 + k, 1 + S - k)\\ under a uniform prior, and the
+interval is its 95% HDI (Kruschke, 2013, p. 583). For a true difference
+\\\Delta \ne 0\\, let \\D\\ be the experiments that decide "better" or
+"worse" and \\D^+\\ those among them that decide in the direction of
+\\\Delta\\. Then \$\$\mathrm{Type\\ S} = 1 - \frac{\|D^+\|}{\|D\|},
+\qquad \mathrm{Type\\ M} = \frac{1}{\|D^+\|} \sum\_{d \in D^+}
+\frac{\|\hat\Delta_d\|}{\|\Delta\|}\$\$ (Gelman & Carlin, 2014, p. 643).
+
 ## References
+
+Gelman, A., & Carlin, J. (2014). Beyond power calculations: Assessing
+type S (sign) and type M (magnitude) errors. *Perspectives on
+Psychological Science, 9*(6), 641-651.
+[doi:10.1177/1745691614551642](https://doi.org/10.1177/1745691614551642)
+
+Deng, A., Xu, Y., Kohavi, R., & Walker, T. (2013). Improving the
+sensitivity of online controlled experiments by utilizing pre-experiment
+data. In *Proceedings of the Sixth ACM International Conference on Web
+Search and Data Mining* (pp. 123-132).
+[doi:10.1145/2433396.2433413](https://doi.org/10.1145/2433396.2433413)
+
+O'Hagan, A., Stevens, J. W., & Campbell, M. J. (2005). Assurance in
+clinical trial design. *Pharmaceutical Statistics, 4*(3), 187-201.
+[doi:10.1002/pst.175](https://doi.org/10.1002/pst.175)
+
+Kohavi, R., Deng, A., & Vermeer, L. (2022). A/B testing intuition
+busters: Common misunderstandings in online controlled experiments. In
+*Proceedings of the 28th ACM SIGKDD Conference on Knowledge Discovery
+and Data Mining* (pp. 3168-3177).
+[doi:10.1145/3534678.3539160](https://doi.org/10.1145/3534678.3539160)
+
+Kruschke, J. K. (2013). Bayesian estimation supersedes the *t* test.
+*Journal of Experimental Psychology: General, 142*(2), 573-603.
+[doi:10.1037/a0029146](https://doi.org/10.1037/a0029146)
 
 Kruschke, J. K., & Liddell, T. M. (2018). The Bayesian New Statistics:
 Hypothesis testing, estimation, meta-analysis, and power analysis from a
@@ -127,12 +201,17 @@ Bayesian perspective. *Psychonomic Bulletin & Review, 25*(1), 178-206.
 ## See also
 
 Other planning:
+[`best_design()`](https://jospablo777.github.io/best2/reference/best_design.md),
+[`best_false_positive_risk()`](https://jospablo777.github.io/best2/reference/best_false_positive_risk.md),
 [`best_guardrail()`](https://jospablo777.github.io/best2/reference/best_guardrail.md),
 [`best_looks()`](https://jospablo777.github.io/best2/reference/best_looks.md),
 [`best_monitor()`](https://jospablo777.github.io/best2/reference/best_monitor.md),
 [`best_plan()`](https://jospablo777.github.io/best2/reference/best_plan.md),
+[`best_predictive_success()`](https://jospablo777.github.io/best2/reference/best_predictive_success.md),
+[`best_registry_add()`](https://jospablo777.github.io/best2/reference/best_registry_add.md),
 [`best_rope()`](https://jospablo777.github.io/best2/reference/best_rope.md),
-[`best_shrink()`](https://jospablo777.github.io/best2/reference/best_shrink.md)
+[`best_shrink()`](https://jospablo777.github.io/best2/reference/best_shrink.md),
+[`best_threshold_sweep()`](https://jospablo777.github.io/best2/reference/best_threshold_sweep.md)
 
 ## Examples
 
@@ -143,9 +222,11 @@ best_power(n = 200, difference = 0.5, sd = 1, rope = 0.2, n_sims = 20)
 #> ℹ Set `future::plan(future::multisession)` to run the fits in parallel.
 #> Chance of each decision, from 20 simulated experiments
 #> 
-#>   better        85%  (95% interval 66% to 96%)
-#>   equivalent    <1%  (95% interval <1% to 13%)
-#>   undecided     15%  (95% interval 4% to 34%)
-#>   worse         <1%  (95% interval <1% to 13%)
+#>   better        85%  (95% HDI 66% to 96%)
+#>   equivalent    <1%  (95% HDI <1% to 13%)
+#>   undecided     15%  (95% HDI 4% to 34%)
+#>   worse         <1%  (95% HDI <1% to 13%)
+#> 
+#> Among decisive tests: <1% decided against the sign of the true difference (Type S), and the estimates of the right decisions were 1.06 times the true difference (Type M; Gelman & Carlin, 2014).
 # }
 ```

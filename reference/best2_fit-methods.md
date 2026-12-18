@@ -57,6 +57,15 @@ returns its input invisibly.
 
 ## Details
 
+With covariates, [`print()`](https://rdrr.io/r/base/print.html) adds
+what they bought: the share of the outcome variance they explain, the
+variance of the difference relative to no adjustment, and the effective
+traffic multiplier, its inverse, the number of times more rows the test
+would need without them (Deng et al., 2013; Lin, 2013). When adjustment
+moves the estimate by more than its posterior SD, a line says why.
+[`glance()`](https://generics.r-lib.org/reference/glance.html) returns
+the variance ratio as `variance_ratio`.
+
 Printed digits follow the width of the interval and never go below the
 Monte Carlo standard error of the value, so a refit with another seed
 does not change what is printed.
@@ -66,7 +75,9 @@ does not change what is printed.
 Other fitting:
 [`best2_fit-predictions`](https://jospablo777.github.io/best2/reference/best2_fit-predictions.md),
 [`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md),
-[`best_sampler()`](https://jospablo777.github.io/best2/reference/best_sampler.md)
+[`best_sampler()`](https://jospablo777.github.io/best2/reference/best_sampler.md),
+[`best_sql()`](https://jospablo777.github.io/best2/reference/best_sql.md),
+[`best_surrogate_index()`](https://jospablo777.github.io/best2/reference/best_surrogate_index.md)
 
 ## Examples
 
@@ -76,7 +87,7 @@ fit <- best_fit(smart_drug, iq, group, rope = 2, seed = 1)
 fit
 #> iq: drug minus placebo
 #> 
-#>   1.01  95% interval [0.15, 1.87]
+#>   1.01  95% HDI [0.19, 1.89]
 #> 
 #>   drug higher with probability 99%
 #>   Inside +/-2 (too small to matter): 99%
@@ -95,9 +106,10 @@ tidy(fit)
 #> 5 difference          1.01     0.435    0.155      1.87  1.00    4118.    2628.
 #> 6 nu                  1.75     0.465    1.15       2.92  1.00    2219.    1253.
 glance(fit)
-#> # A tibble: 1 × 9
+#> # A tibble: 1 × 10
 #>    nobs n_arms n_points n_draws rhat_max ess_min divergences seconds converged
 #>   <int>  <int>    <int>   <int>    <dbl>   <dbl>       <int>   <dbl> <lgl>    
-#> 1    89      2       89    4000     1.00   1253.           0   0.296 TRUE     
+#> 1    89      2       89    4000     1.00   1253.           0   0.228 TRUE     
+#> # ℹ 1 more variable: variance_ratio <dbl>
 # }
 ```

@@ -62,6 +62,21 @@ draws the `"refit"` result.
   `future.apply` installed, the fits run in parallel under the user's
   [`future::plan()`](https://future.futureverse.org/reference/plan.html).
 
+## Formulas
+
+Power-scaling the prior by \\\alpha\\ gives the posterior
+\\p\_\alpha(\theta \mid y) \propto p(\theta)^\alpha\\ p(y \mid
+\theta)\\, and likewise for the likelihood (Kallioinen et al., 2024,
+sec. 2.1). Pareto-smoothed importance weights \\p(\theta)^{\alpha - 1}\\
+on the existing draws (sec. 2.3) give the weighted ECDF \\\hat
+P\_\alpha\\ of each quantity, and the sensitivity is
+\$\$D\_{\mathrm{CJS}} = \frac{\mathrm{CJS\_{dist}}(\hat P_1, \hat
+P\_{1/(1+\delta)}) + \mathrm{CJS\_{dist}}(\hat P_1, \hat
+P\_{1+\delta})}{2 \log_2(1 + \delta)},\$\$ the derivative of the
+cumulative Jensen-Shannon distance with respect to \\\log_2 \alpha\\ at
+\\\alpha = 1\\, with \\\delta = 0.01\\ (Kallioinen et al., 2024, sec.
+2.4, p. 7). They suggest 0.05 as the threshold (sec. 2.4.4, p. 7).
+
 ## References
 
 Kallioinen, N., Paananen, T., Bürkner, P.-C., & Vehtari, A. (2024).
@@ -76,8 +91,16 @@ Human Behaviour, 5*, 1282-1291.
 ## See also
 
 Other checks:
+[`best_aa()`](https://jospablo777.github.io/best2/reference/best_aa.md),
+[`best_aggregate()`](https://jospablo777.github.io/best2/reference/best_aggregate.md),
 [`best_assumptions()`](https://jospablo777.github.io/best2/reference/best_assumptions.md),
 [`best_check()`](https://jospablo777.github.io/best2/reference/best_check.md),
+[`best_check_data()`](https://jospablo777.github.io/best2/reference/best_check_data.md),
+[`best_check_interference()`](https://jospablo777.github.io/best2/reference/best_check_interference.md),
+[`best_check_overlap()`](https://jospablo777.github.io/best2/reference/best_check_overlap.md),
+[`best_check_stability()`](https://jospablo777.github.io/best2/reference/best_check_stability.md),
+[`best_frequentist()`](https://jospablo777.github.io/best2/reference/best_frequentist.md),
+[`best_metric()`](https://jospablo777.github.io/best2/reference/best_metric.md),
 [`best_report()`](https://jospablo777.github.io/best2/reference/best_report.md)
 
 ## Examples
@@ -106,12 +129,12 @@ refits
 #> # A tibble: 6 × 8
 #>   prior                 median   lower upper p_lower p_inside p_higher converged
 #>   <chr>                  <dbl>   <dbl> <dbl>   <dbl>    <dbl>    <dbl> <lgl>    
-#> 1 default                1.01   0.155   1.87 0          0.986   0.0135 TRUE     
-#> 2 classic (Kruschke, 2…  1.02   0.139   1.90 0          0.984   0.0165 TRUE     
-#> 3 normal likelihood      1.50  -0.427   3.36 0.00025    0.696   0.304  TRUE     
-#> 4 nu above 2.5 (finite…  0.970  0.0284  1.90 0          0.984   0.0162 TRUE     
+#> 1 default                1.01   0.191   1.89 0          0.986   0.0135 TRUE     
+#> 2 classic (Kruschke, 2…  1.02   0.161   1.91 0          0.984   0.0165 TRUE     
+#> 3 normal likelihood      1.50  -0.398   3.37 0.00025    0.696   0.304  TRUE     
+#> 4 nu above 2.5 (finite…  0.970  0.0263  1.89 0          0.984   0.0162 TRUE     
 #> 5 effect prior half as…  0.997  0.126   1.82 0          0.990   0.0102 TRUE     
-#> 6 effect prior twice a…  1.03   0.144   1.90 0          0.986   0.0145 TRUE     
+#> 6 effect prior twice a…  1.03   0.185   1.93 0          0.986   0.0145 TRUE     
 autoplot(refits)
 
 # }

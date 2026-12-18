@@ -15,7 +15,8 @@ best_report(
   decision = NULL,
   sensitivity = NULL,
   check = NULL,
-  mass = 0.95
+  mass = 0.95,
+  plan = NULL
 )
 ```
 
@@ -47,6 +48,16 @@ best_report(
 - mass:
 
   Probability mass of the reported intervals.
+
+- plan:
+
+  The plan from
+  [`best_plan()`](https://jospablo777.github.io/best2/reference/best_plan.md)
+  the test followed, or `NULL`. With it, the report says when the plan
+  was fixed (its time and hash), what it set in advance, whether the
+  data reached the planned size, and the error rates of the plan from
+  its simulations: the facts a reader needs to see that the analysis was
+  not chosen after the data.
 
 ## Value
 
@@ -83,8 +94,16 @@ Editors on statistical inference through estimation. *Physical Therapy,
 ## See also
 
 Other checks:
+[`best_aa()`](https://jospablo777.github.io/best2/reference/best_aa.md),
+[`best_aggregate()`](https://jospablo777.github.io/best2/reference/best_aggregate.md),
 [`best_assumptions()`](https://jospablo777.github.io/best2/reference/best_assumptions.md),
 [`best_check()`](https://jospablo777.github.io/best2/reference/best_check.md),
+[`best_check_data()`](https://jospablo777.github.io/best2/reference/best_check_data.md),
+[`best_check_interference()`](https://jospablo777.github.io/best2/reference/best_check_interference.md),
+[`best_check_overlap()`](https://jospablo777.github.io/best2/reference/best_check_overlap.md),
+[`best_check_stability()`](https://jospablo777.github.io/best2/reference/best_check_stability.md),
+[`best_frequentist()`](https://jospablo777.github.io/best2/reference/best_frequentist.md),
+[`best_metric()`](https://jospablo777.github.io/best2/reference/best_metric.md),
 [`best_sensitivity()`](https://jospablo777.github.io/best2/reference/best_sensitivity.md)
 
 ## Examples
@@ -116,7 +135,7 @@ best_report(fit, decision = best_decide(fit))
 #> transitions.
 #> 
 #> Posterior median and 95% equal-tailed interval of the difference (in units of
-#> iq), drug - placebo: median 1.01 [0.15, 1.87].
+#> iq), drug - placebo: median 1.01 [0.19, 1.89].
 #> 
 #> The region of practical equivalence (ROPE) was [-2, 2] in units of iq, given to
 #> the analysis as the smallest difference that matters. The decision rule picks
