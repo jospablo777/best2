@@ -159,6 +159,10 @@
   in a CSV file, one row per contrast, with the estimate and standard error
   freed of the fit's prior, ready for `best_shrink()`. Keeping the nulls and
   the losers too is what makes a prior from past tests honest.
+* `autoplot(shrink, type = "compare", other = )` plots the shrunken
+  estimates of two fits of the same experiments against each other, to see
+  where the choice of distribution changes the answer (Koenker & Gu, 2026,
+  Fig. 4.6).
 * `best_threshold_sweep()` shows, for a set of past tests fitted by
   `best_shrink()`, how the launch bar trades the number of launches and
   their expected total gain against the share expected to be false

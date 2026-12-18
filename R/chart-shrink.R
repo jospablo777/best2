@@ -27,9 +27,17 @@
 #' at or below 0 everywhere and touch 0 at the fitted points (Koenker & Gu,
 #' 2026, sec. 12.2, Fig. 12.1).
 #'
+#' `"compare"` plots the shrunken estimates of `object` against those of
+#' `other`, a second fit of the same experiments with another distribution
+#' of effects, around the diagonal. Experiments far from it are those where
+#' the choice of distribution changes the answer; their labels are shown
+#' (Koenker & Gu, 2026, Fig. 4.6, p. 70).
+#'
 #' @param object A result of [best_shrink()].
-#' @param type `"forest"`, `"shrinkage"`, `"curve"`, `"population"` or
-#'   `"certificate"`.
+#' @param type `"forest"`, `"shrinkage"`, `"curve"`, `"population"`,
+#'   `"certificate"` or `"compare"`.
+#' @param other For `type = "compare"`, another [best_shrink()] result for
+#'   the same experiments.
 #' @param style A preset name or an object from [best_style()].
 #' @param ... Not used.
 #' @returns A `ggplot` object.
@@ -41,9 +49,10 @@
 autoplot.best2_shrink <- function(object,
                                   type = c(
                                     "forest", "shrinkage", "curve",
-                                    "population", "certificate"
+                                    "population", "certificate", "compare"
                                   ),
                                   style = getOption("best2.style", "modern"),
+                                  other = NULL,
                                   ...) {
   rlang::check_dots_empty()
   type <- rlang::arg_match(type)
@@ -53,8 +62,61 @@ autoplot.best2_shrink <- function(object,
     shrinkage = draw_shrinkage(object, style),
     curve = draw_shrink_curve(object, style),
     population = draw_population(object, style),
-    certificate = draw_certificate(object, style)
+    certificate = draw_certificate(object, style),
+    compare = draw_shrink_compare(object, other, style)
   )
+}
+
+draw_shrink_compare <- function(object, other, style) {
+  check_class(other, "best2_shrink", "best_shrink")
+  a <- object$experiments
+  b <- other$experiments
+  same <- !is.null(other) && nrow(a) == nrow(b) &&
+    isTRUE(all.equal(a$estimate, b$estimate))
+  if (!same) {
+    best2_abort(
+      c(
+        "{.arg other} must be a {.fn best_shrink} fit of the same
+         experiments.",
+        "i" = "Fit them again with another {.arg effects}, for example
+               {.code effects = \"nonparametric\"}."
+      ),
+      class = "best2_error_bad_argument"
+    )
+  }
+  data <- tibble::tibble(label = a$label, x = a$mean, y = b$mean)
+  data$gap <- abs(data$y - data$x)
+  largest <- order(data$gap, decreasing = TRUE)[seq_len(min(5, nrow(data)))]
+  shown <- data[largest, ]
+  name_of <- function(fit) paste("Shrunken estimate,", fit$effects, "effects")
+  ggplot2::ggplot(data, ggplot2::aes(.data$x, .data$y)) +
+    ggplot2::geom_abline(
+      slope = 1, intercept = 0, color = style$muted,
+      linetype = "22"
+    ) +
+    ggplot2::geom_point(
+      shape = 21, size = 2.4, fill = style$treatment, color = style$paper,
+      stroke = 0.6
+    ) +
+    ggplot2::geom_text(
+      data = shown, ggplot2::aes(label = .data$label),
+      vjust = -0.8, size = 3, color = style$ink, check_overlap = TRUE
+    ) +
+    ggplot2::coord_equal() +
+    ggplot2::labs(
+      title = "Where the choice of distribution changes the answer",
+      subtitle = wrap_text(paste0(
+        "Each point is an experiment; on the dashed line both fits agree. ",
+        "Labelled: the largest gaps."
+      ), width = 60),
+      x = name_of(object),
+      y = name_of(other),
+      alt = paste0(
+        "Shrunken estimates of ", nrow(data), " experiments under two ",
+        "distributions of effects."
+      )
+    ) +
+    theme_best(style)
 }
 
 draw_forest <- function(shrink, style) {

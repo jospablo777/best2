@@ -195,3 +195,25 @@ test_that("launches are expected to gain less than raw estimates say", {
     expect_output(print(shrunk), "expected total gain")
   }
 })
+
+test_that("two fits of the same experiments can be compared", {
+  skip_on_cran()
+  past <- withr::with_seed(8, data.frame(
+    id = paste("test", 1:40),
+    lift = 0.2 * stats::rt(40, 2) + stats::rnorm(40, 0, 0.3), se = 0.3
+  ))
+  flexible <- best_shrink(past, lift, se, label = id,
+    effects = "nonparametric"
+  )
+  # The chart is checked here, not the sampler of the normal fit.
+  normal <- suppressWarnings(
+    best_shrink(past, lift, se, label = id, effects = "normal")
+  )
+  plot <- autoplot(normal, type = "compare", other = flexible)
+  expect_s3_class(plot, "ggplot")
+  expect_match(plot$labels$x, "normal effects")
+  other <- best_shrink(past[1:20, ], lift, se, effects = "nonparametric")
+  expect_error(autoplot(normal, type = "compare", other = other),
+    class = "best2_error_bad_argument"
+  )
+})

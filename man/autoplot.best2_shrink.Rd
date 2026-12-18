@@ -6,18 +6,22 @@
 \usage{
 \method{autoplot}{best2_shrink}(
   object,
-  type = c("forest", "shrinkage", "curve", "population", "certificate"),
+  type = c("forest", "shrinkage", "curve", "population", "certificate", "compare"),
   style = getOption("best2.style", "modern"),
+  other = NULL,
   ...
 )
 }
 \arguments{
 \item{object}{A result of \code{\link[=best_shrink]{best_shrink()}}.}
 
-\item{type}{\code{"forest"}, \code{"shrinkage"}, \code{"curve"}, \code{"population"} or
-\code{"certificate"}.}
+\item{type}{\code{"forest"}, \code{"shrinkage"}, \code{"curve"}, \code{"population"},
+\code{"certificate"} or \code{"compare"}.}
 
 \item{style}{A preset name or an object from \code{\link[=best_style]{best_style()}}.}
+
+\item{other}{For \code{type = "compare"}, another \code{\link[=best_shrink]{best_shrink()}} result for
+the same experiments.}
 
 \item{...}{Not used.}
 }
@@ -50,6 +54,12 @@ out than the true effects, because each one adds its own noise
 reached its maximum: the Gateaux derivative of the log-likelihood must stay
 at or below 0 everywhere and touch 0 at the fitted points (Koenker & Gu,
 2026, sec. 12.2, Fig. 12.1).
+
+\code{"compare"} plots the shrunken estimates of \code{object} against those of
+\code{other}, a second fit of the same experiments with another distribution
+of effects, around the diagonal. Experiments far from it are those where
+the choice of distribution changes the answer; their labels are shown
+(Koenker & Gu, 2026, Fig. 4.6, p. 70).
 }
 \references{
 Koenker, R., & Gu, J. (2026). \emph{Empirical Bayes: Some tools, rules and
