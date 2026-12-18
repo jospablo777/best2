@@ -44,8 +44,8 @@ test_that("best_shrink() adds robust intervals on request", {
     robust_intervals = TRUE
   )
   e <- shrunk$experiments
-  expect_true(all(c("robust_center", "robust_lower", "robust_upper") %in%
-    names(e)))
+  added <- c("robust_center", "robust_lower", "robust_upper")
+  expect_true(all(added %in% names(e)))
   ordered <- e$robust_lower < e$robust_center &
     e$robust_center < e$robust_upper
   expect_true(all(ordered))
