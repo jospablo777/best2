@@ -108,6 +108,7 @@ The default sampler runs 4 chains of 1,000 draws after 1,000 warm-up iterations.
 - When one value holds a share $m/n$ of an arm, the likelihood grows like $\sigma^{\nu(n - m) - m}$ as $\sigma \to 0$. It has no maximum once $m/n > \nu/(1 + \nu)$, which is 50% for the smallest $\nu$ the default prior allows. `best_fit()` stops at 90% of that share (45% by default), and reports smaller masses at the edge of the range (Säilynoja et al., 2025).
 - Outcomes with 11 or fewer distinct values get a warning, since metric models can misstate effects on ordinal data, even their sign (Liddell & Kruschke, 2018).
 - Many tied values between the arms get a message, because the probability of superiority computed by the model counts no ties.
+- The arms must come from random assignment. When groups are formed by a cutoff on a noisy measurement before the test (for example, "users who spent little last month get the coupon"), part of the difference afterwards is regression to the mean, and adjusting for that measurement as a covariate does not remove it (Robbins & Zhang, 1989; Koenker & Gu, 2026, sec. 4.6). `best_fit()` can't detect this from the data; `best_assumptions()` asks you to confirm the assignment.
 
 ## Validation
 
@@ -144,6 +145,10 @@ validation("covariates")
 ```
 
 ## References
+
+Koenker, R., & Gu, J. (2026). *Empirical Bayes: Some tools, rules and duals*. Cambridge University Press.
+
+Robbins, H., & Zhang, C.-H. (1989). Estimating the superiority of a drug to a placebo when all and only those patients at risk are treated with the drug. *Proceedings of the National Academy of Sciences, 86*, 3003-3005.
 
 Gabry, J., Simpson, D., Vehtari, A., Betancourt, M., & Gelman, A. (2019). Visualization in Bayesian workflow. *Journal of the Royal Statistical Society: Series A, 182*(2), 389-402. https://doi.org/10.1111/rssa.12378
 

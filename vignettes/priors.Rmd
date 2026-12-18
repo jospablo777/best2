@@ -148,7 +148,11 @@ For differences up to 1 SD the default is the more accurate choice: smaller erro
 
 So: with fewer than about 20 rows per arm, ask whether differences of 2 SD or more are possible. If they are, give the guide your plausible range or use the classic priors, and compare with `best_sensitivity(method = "refit")`. `best_assumptions(fit)` warns when the prior is heavy next to the data. A heavier-tailed default was tested and didn't help: the pull comes from the prior's scale, not its tails.
 
+Why do the intervals miss the large differences more often? A 95% credible interval covers the truth 95% of the time on average over the differences the prior expects. For one fixed difference far from the prior's center, its frequentist coverage is lower, and for differences near the center it is higher; Koenker and Gu (2026, sec. 11.2, Fig. 11.1) show this for a normal prior. With enough data the prior stops mattering and the two kinds of coverage meet. In small samples, if you need the frequentist guarantee for every possible difference, `best_frequentist()` gives the classical intervals next to the posterior.
+
 ## References
+
+Koenker, R., & Gu, J. (2026). *Empirical Bayes: Some tools, rules and duals*. Cambridge University Press.
 
 Azevedo, E. M., Deng, A., Montiel Olea, J. L., & Weyl, E. G. (2019). Empirical Bayes estimation of treatment effects with many A/B tests: An overview. *AEA Papers and Proceedings, 109*, 43-47. https://doi.org/10.1257/pandp.20191003
 

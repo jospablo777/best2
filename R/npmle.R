@@ -13,11 +13,15 @@
 #' parameter.
 #'
 #' EM converges sublinearly and smears each atom over nearby grid points
-#' (Koenker & Gu, 2026, p. 235), so the problem is solved as Koenker & Mizera
-#' (2014) do, with an interior point method: Newton steps on
-#' sum(log f(x_i)) - n sum(w) + mu sum(log w), with the barrier weight mu
-#' driven to zero. Without the constraint sum(w) = 1, its maximum has
-#' sum(w) = 1 anyway (Koenker & Mizera, 2014). The result is checked with the
+#' (Koenker & Gu, 2026, p. 235); Koenker & Mizera (2014, pp. 677-678) found
+#' EM, even accelerated with SQUAREM, far slower than interior point methods,
+#' which they applied to the dual problem with commercial solvers. best2
+#' uses an interior point (log-barrier) method on the primal problem in base
+#' R: Newton steps on sum(log f(x_i)) - n sum(w) + mu sum(log w), with the
+#' barrier weight mu driven to zero. Without the constraint sum(w) = 1 the
+#' maximum still has sum(w) = 1: at the optimum each w_j times the mean of
+#' phi_ij / f(x_i) equals w_j, and summing over j gives sum(w) = 1. The
+#' result is checked with the
 #' certificate of Koenker & Gu (2026, p. 230): the Gateaux derivative
 #' D(t) = mean_i(phi_i(t) / f(x_i)) - 1 is at most 0 for every t at the
 #' maximum, and 0 at the atoms.
