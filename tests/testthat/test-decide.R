@@ -197,3 +197,13 @@ test_that("a result far beyond past effects is called surprising", {
     class = "best2_error_bad_argument"
   )
 })
+
+test_that("a decision before the planned size warns of an early look", {
+  rm(list = ls(look_log), envir = look_log)
+  withr::defer(rm(list = ls(look_log), envir = look_log))
+  fit <- constructed_fit(0, 0.03, 0.97)
+  expect_warning(best_decide(fit, planned_n = 200),
+    class = "best2_warning_early_look"
+  )
+  expect_no_warning(best_decide(fit, planned_n = 50))
+})

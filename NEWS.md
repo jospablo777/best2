@@ -217,6 +217,9 @@
 * `best_decide()` returns `"invalid"` when the arm sizes failed the sample
   ratio check, since a broken assignment biases every estimate (Fabijan et
   al., 2019); `ignore_srm = TRUE` overrides it once the cause is known.
+* `best_decide(planned_n = )` warns when the smaller arm holds less than
+  90% of the planned size: an early look under a rule meant for one
+  analysis.
 * `best_decide(history = )` takes a `best_shrink()` result from past tests
   and adds `p_as_large`, the share of the effects past tests predict that
   are at least as large as this one; below 1% the print asks to check the

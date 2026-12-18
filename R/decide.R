@@ -79,6 +79,10 @@
 #'   `cost_ratio / (1 + cost_ratio)`; give one or the other.
 #' @param mass Probability of the highest density interval with
 #'   `rule = "hdi_rope"`.
+#' @param planned_n Optional planned rows per arm. When the smaller arm
+#'   holds less than 90% of it, the decision warns that this is an early
+#'   look, where a rule meant for one analysis at the planned size has no
+#'   error rate (Schultzberg & `r "Fr\u00e5nberg"`, 2026).
 #' @param history Optional result of [best_shrink()] from past tests of the
 #'   same metric, in the units of the difference. The decision then gains
 #'   `p_as_large`, the share of the effects of new tests, as the past ones
@@ -155,7 +159,7 @@
 best_decide <- function(fit, rope = fit$rope, rule = c("rope", "hdi_rope"),
                         threshold = defaults$decision_threshold,
                         mass = 0.95, cost_ratio = NULL, ignore_srm = FALSE,
-                        history = NULL) {
+                        history = NULL, planned_n = NULL) {
   check_fit(fit)
   if (!is.null(cost_ratio)) {
     if (!missing(threshold)) {
@@ -197,6 +201,22 @@ best_decide <- function(fit, rope = fit$rope, rule = c("rope", "hdi_rope"),
     decide_contrast(fit, difference, labels[k], k, rope, rule, threshold, mass)
   })
   out <- dplyr::bind_rows(rows)
+  if (!is.null(planned_n)) {
+    check_count(planned_n, "planned_n")
+    reached <- min(fit$arms$n)
+    if (reached < 0.9 * planned_n) {
+      best2_warn(
+        c(
+          "This is an early look: {format(reached, big.mark = ',')} rows in
+           the smaller arm of the {format(planned_n, big.mark = ',')}
+           planned.",
+          "i" = "A rule meant for one analysis at the planned size has no
+                 error rate before it; plan looks with {.fn best_looks}."
+        ),
+        class = "best2_warning_early_look"
+      )
+    }
+  }
   if (!is.null(history)) {
     check_class(history, "best2_shrink", "best_shrink")
     out$p_as_large <- vapply(seq_along(labels), function(k) {

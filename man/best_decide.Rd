@@ -12,7 +12,8 @@ best_decide(
   mass = 0.95,
   cost_ratio = NULL,
   ignore_srm = FALSE,
-  history = NULL
+  history = NULL,
+  planned_n = NULL
 )
 }
 \arguments{
@@ -47,6 +48,11 @@ predict them, at least as large as this estimate; below 1\% the print
 asks to check the implementation, the logging and the sample ratio
 before acting, since surprising results need stronger evidence
 (Kohavi et al., 2022, sec. 3).}
+
+\item{planned_n}{Optional planned rows per arm. When the smaller arm
+holds less than 90\% of it, the decision warns that this is an early
+look, where a rule meant for one analysis at the planned size has no
+error rate (Schultzberg & Frånberg, 2026).}
 }
 \value{
 A tibble of class \code{best2_decision} with one row per contrast: the
