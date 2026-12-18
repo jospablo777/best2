@@ -54,3 +54,30 @@ test_that("only refits can be drawn", {
     class = "best2_error_unsupported"
   )
 })
+
+test_that("sensitivity prints say when the prior matters", {
+  steady <- structure(
+    tibble::tibble(prior = "a", median = c(1, 1.01), lower = 0, upper = 2),
+    method = "refit", class = c(
+      "best2_sensitivity", "tbl_df", "tbl",
+      "data.frame"
+    )
+  )
+  expect_output(print(steady), "barely moves")
+  moving <- steady
+  moving$median <- c(1, 2)
+  expect_output(print(moving), "moves by 1")
+  scaled <- structure(
+    tibble::tibble(
+      variable = c("difference", "nu"), prior = c(0.01, 0.2),
+      likelihood = c(0.2, 0.1)
+    ),
+    method = "powerscale", class = c(
+      "best2_sensitivity", "tbl_df", "tbl",
+      "data.frame"
+    )
+  )
+  expect_output(print(scaled), "The prior matters for nu")
+  scaled$prior <- c(0.01, 0.01)
+  expect_output(print(scaled), "The data dominate")
+})

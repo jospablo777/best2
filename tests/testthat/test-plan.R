@@ -128,3 +128,33 @@ test_that("a plan fixes the cap from numbers or best_metric()", {
   )
   expect_equal(apply_cap(c(-10, 0, 10), c(-1, 5)), c(-1, 0, 5))
 })
+
+test_that("ROPE candidates print whether the plan can decide equivalence", {
+  baseline <- withr::with_seed(1, stats::rnorm(500, 10, 2))
+  big <- best_rope(baseline, cost = 0.5, n = 10000)
+  expect_output(print(big), "the plan has 10,000")
+  small <- best_rope(baseline, cost = 0.5, n = 20)
+  expect_output(print(small), "only a difference beyond the ROPE")
+  none <- best_rope(baseline, cost = 0.5)
+  expect_output(print(none), "Deciding equivalence needs at least")
+})
+
+test_that("a plan prints its guardrails and a conversion prior", {
+  plan <- best_plan(minutes, arm,
+    reference = "old", rope = 0.25, n = 800, sd = 1,
+    guardrails = list(best_guardrail(errors, harm = 0.1))
+  )
+  expect_output(print(plan), "Guardrails: errors")
+  conversion <- best_plan(converted, arm,
+    reference = "old", rope = 0.01, n = 5000, family = "binomial",
+    baseline = rep(c(0, 1), c(950, 50))
+  )
+  expect_output(print(conversion), "log odds ratio")
+  expect_error(
+    best_plan(minutes, arm,
+      reference = "old", rope = 0.25, n = 800,
+      covariates = 3, correlation = 0.5
+    ),
+    class = "best2_error_bad_argument"
+  )
+})

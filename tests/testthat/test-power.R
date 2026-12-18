@@ -139,3 +139,22 @@ test_that("a design prior for the difference gives the assurance", {
     class = "best2_error_bad_argument"
   )
 })
+
+test_that("power runs a plan look by look", {
+  skip_on_cran()
+  plan <- best_plan(y, g,
+    reference = "reference", rope = 0.2, n = 60, sd = 1,
+    looks = best_looks(2), seed = 1
+  )
+  power <- best_power(difference = 0.5, sd = 1, plan = plan, n_sims = 3)
+  expect_s3_class(power, "best2_power")
+  rows <- attr(power, "rows")
+  expect_equal(rows[["planned"]], 60)
+  expect_true(rows[["expected"]] <= 60)
+  expect_output(print(power), "Rows per arm")
+})
+
+test_that("a long power run says how long it will take", {
+  expect_message(inform_power_time(5000, NULL), class = "best2_message_time")
+  expect_silent(inform_power_time(1, NULL))
+})

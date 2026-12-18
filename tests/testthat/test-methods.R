@@ -76,3 +76,19 @@ test_that("conversion prints use percentage points", {
   expect_true(any(grepl("points", out)))
   expect_true(any(grepl("of 400", out)))
 })
+
+test_that("predictions use the covariates of new data", {
+  skip_on_cran()
+  fit <- local_kind_fit("covariates")
+  data <- fit_cache[["data_covariates"]]
+  newdata <- data[c(1, 2, nrow(data)), ]
+  epred <- posterior_epred(fit, newdata = newdata, ndraws = 50)
+  expect_equal(dim(epred), c(50, 3))
+  predicted <- posterior_predict(fit, newdata = newdata, ndraws = 50)
+  expect_equal(dim(predicted), c(50, 3))
+  covariate <- fit$names$covariates[1]
+  without <- newdata[, setdiff(names(newdata), covariate)]
+  expect_error(posterior_epred(fit, newdata = without),
+    class = "best2_error_missing_column"
+  )
+})
