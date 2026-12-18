@@ -191,7 +191,10 @@ best_frequentist <- function(fit, data = NULL, rope = fit$rope, trim = 0.2,
   bayes_decision <- if (is.null(rope)) {
     rep(NA_character_, length(labels))
   } else {
-    suppressMessages(best_decide(fit, rope = rope))$decision
+    withr::with_options(
+      list(best2.peeking = FALSE),
+      suppressMessages(best_decide(fit, rope = rope))$decision
+    )
   }
   attr(out, "bayesian") <- dplyr::bind_rows(lapply(seq_along(labels), \(k) {
     difference <- contrast_draws(fit, k)$difference

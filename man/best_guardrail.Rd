@@ -28,6 +28,7 @@ best_guardrail(errors, harm = 0.5, better = "lower")
 \seealso{
 Other planning:
 \code{\link[=best_design]{best_design()}},
+\code{\link[=best_false_positive_risk]{best_false_positive_risk()}},
 \code{\link[=best_looks]{best_looks()}},
 \code{\link[=best_monitor]{best_monitor()}},
 \code{\link[=best_plan]{best_plan()}},

@@ -261,3 +261,20 @@ test_that("chains that never move fail the convergence check", {
   failed <- diagnostics$failed$variable
   expect_true(all(c("mu_reference", "difference") %in% failed))
 })
+
+test_that("a fit with every chain frozen warns without failing", {
+  draws <- posterior::draws_df(
+    mu_reference = rep(1, 400), mu_treatment = rep(2, 400),
+    sigma_reference = rep(1, 400), sigma_treatment = rep(1, 400),
+    difference = rep(1, 400), nu = rep(30, 400)
+  )
+  fit <- list(
+    diagnostics = diagnose_fit(draws, NULL, 2),
+    sampler = best_sampler()
+  )
+  expect_warning(
+    warn_diagnostics(fit),
+    "never change",
+    class = "best2_warning_not_converged"
+  )
+})

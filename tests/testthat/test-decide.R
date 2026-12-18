@@ -126,3 +126,55 @@ test_that("decisions work for every kind of fit", {
     expect_equal(d$p_lower + d$p_inside + d$p_higher, 1, tolerance = 1e-8)
   }
 })
+
+test_that("a failed sample ratio check makes the decision invalid", {
+  fit <- constructed_fit(0, 0.03, 0.97)
+  fit$srm_p <- 1e-6
+  decision <- best_decide(fit)
+  expect_equal(decision$decision, "invalid")
+  expect_match(decision$statement, "allocation")
+  expect_equal(best_decide(fit, ignore_srm = TRUE)$decision, "better")
+  fit$srm_p <- 0.2
+  expect_equal(best_decide(fit)$decision, "better")
+})
+
+test_that("deciding again with more rows warns about peeking", {
+  rm(list = ls(look_log), envir = look_log)
+  withr::defer(rm(list = ls(look_log), envir = look_log))
+  first <- constructed_fit(0, 0.03, 0.97)
+  expect_no_warning(best_decide(first))
+  # The same fit again is a repeat, not a new look.
+  expect_no_warning(best_decide(first))
+  later <- first
+  later$arms$n <- c(80L, 80L)
+  expect_warning(
+    decision <- best_decide(later),
+    class = "best2_warning_peeking"
+  )
+  expect_equal(attr(decision, "looks"), 1L)
+  expect_output(print(decision), "Decided 2 times")
+  other <- later
+  other$names$outcome <- "revenue"
+  expect_no_warning(best_decide(other))
+})
+
+test_that("the peeking check can be turned off", {
+  rm(list = ls(look_log), envir = look_log)
+  withr::defer(rm(list = ls(look_log), envir = look_log))
+  withr::local_options(best2.peeking = FALSE)
+  first <- constructed_fit(0, 0.03, 0.97)
+  best_decide(first)
+  later <- first
+  later$arms$n <- c(80L, 80L)
+  expect_no_warning(decision <- best_decide(later))
+  expect_equal(attr(decision, "looks"), 0L)
+})
+
+test_that("a single decision says what its error rates assume", {
+  rm(list = ls(look_log), envir = look_log)
+  withr::defer(rm(list = ls(look_log), envir = look_log))
+  expect_output(
+    print(best_decide(constructed_fit(0, 0.03, 0.97))),
+    "single analysis at the planned size"
+  )
+})

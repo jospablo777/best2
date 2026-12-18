@@ -264,7 +264,10 @@ run_simulated <- function(data, i, plan, rope, better, threshold, priors,
       better = better, priors = priors,
       sampler = sampler, seed = seed + i
     ))
-    decision <- quiet(best_decide(fit, threshold = threshold))$decision
+    decision <- withr::with_options(
+      list(best2.peeking = FALSE),
+      quiet(best_decide(fit, threshold = threshold))$decision
+    )
     return(list(
       decision = decision, rows = plan_rows(data),
       estimate = stats::median(fit$draws$difference)

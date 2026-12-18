@@ -36,9 +36,16 @@
 #' stopping as soon as the expected loss of shipping is small ships changes
 #' with no effect about half the time under a flat prior, which is a good
 #' rule only if a launch with no effect costs nothing (Spotify Engineering,
-#' 2026). The probabilities are
-#' summaries of the posterior under a stated rule, not evidence that an effect
-#' is exactly zero (Rouder et al., 2018).
+#' 2026). In the simulations of Schultzberg and `r "Fr\u00e5nberg"`
+#' (2026, table 2), with a check after every pair of rows up to 5,000 per
+#' arm and no effect, a flat-prior rule P(B > A) > 0.95 declared B the
+#' winner 45% of the time and expected-loss stopping 50%; stopping on a
+#' Bayes factor with a proper prior kept the rate at 3.9%. A call of
+#' `best_decide()` on an experiment decided before with fewer rows warns
+#' about it.
+#'
+#' The probabilities are summaries of the posterior under a stated rule,
+#' not evidence that an effect is exactly zero (Rouder et al., 2018).
 #'
 #' @section Formulas:
 #' Write \eqn{\Delta}{Delta} for the difference (treatment minus reference)
@@ -72,11 +79,18 @@
 #'   `cost_ratio / (1 + cost_ratio)`; give one or the other.
 #' @param mass Probability of the highest density interval with
 #'   `rule = "hdi_rope"`.
+#' @param ignore_srm If `FALSE` (default), a fit whose arm sizes failed the
+#'   sample ratio check (`allocation` in [best_fit()], p below 0.001) gets
+#'   the decision `"invalid"`. A broken assignment biases every estimate, so
+#'   the cause comes first (Fabijan et al., 2019). Set `TRUE` only once the
+#'   cause is known and harmless.
 #' @returns A tibble of class `best2_decision` with one row per contrast: the
 #'   ROPE, the probability below, inside and above it, the decision
-#'   (`"better"`, `"worse"`, `"equivalent"` or `"undecided"`, from the side of
-#'   the treatment, using `better` from [best_fit()]), a sentence stating it,
-#'   and the expected loss of choosing each arm in outcome units.
+#'   (`"better"`, `"worse"`, `"equivalent"`, `"undecided"` or `"invalid"`,
+#'   from the side of the treatment, using `better` from [best_fit()]), a
+#'   sentence stating it, and the expected loss of choosing each arm in
+#'   outcome units. The attribute `looks` counts earlier decisions on the
+#'   same experiment with fewer rows in this session.
 #' @references
 #' Kruschke, J. K. (2018). Rejecting or accepting parameter values in Bayesian
 #' estimation. *Advances in Methods and Practices in Psychological Science,
@@ -84,6 +98,17 @@
 #'
 #' Spotify Engineering (2026). Why Spotify is not using Bayesian A/B
 #' testing. <https://engineering.atspotify.com/2026/9/why-spotify-is-not-using-bayesian-a-b-testing/>
+#'
+#' Schultzberg, M., & `r "Fr\u00e5nberg"`, M. (2026). Bayesian inference
+#' procedures for A/B testing: An overview. *arXiv*.
+#' \doi{10.48550/arXiv.2608.12949}
+#'
+#' Fabijan, A., Gupchup, J., Gupta, S., Omhover, J., Qin, W., Vermeer, L., &
+#' Dmitriev, P. (2019). Diagnosing sample ratio mismatch in online
+#' controlled experiments: A taxonomy and rules of thumb for practitioners.
+#' In *Proceedings of the 25th ACM SIGKDD International Conference on
+#' Knowledge Discovery & Data Mining* (pp. 2156-2164).
+#' \doi{10.1145/3292500.3330722}
 #'
 #' Schwaferts, P., & Augustin, T. (2020). *Bayesian decisions using regions of
 #' practical equivalence (ROPE): Foundations* (Technical Report No. 235).
@@ -117,7 +142,7 @@
 #' }
 best_decide <- function(fit, rope = fit$rope, rule = c("rope", "hdi_rope"),
                         threshold = defaults$decision_threshold,
-                        mass = 0.95, cost_ratio = NULL) {
+                        mass = 0.95, cost_ratio = NULL, ignore_srm = FALSE) {
   check_fit(fit)
   if (!is.null(cost_ratio)) {
     if (!missing(threshold)) {
@@ -159,10 +184,71 @@ best_decide <- function(fit, rope = fit$rope, rule = c("rope", "hdi_rope"),
     decide_contrast(fit, difference, labels[k], k, rope, rule, threshold, mass)
   })
   out <- dplyr::bind_rows(rows)
+  if (!isTRUE(ignore_srm) && srm_failed(fit)) {
+    out$decision <- "invalid"
+    out$statement <- paste0(
+      "Invalid: the arm sizes don't match the planned allocation (p = ",
+      signif(fit$srm_p, 2), "), so the assignment is suspect and no effect ",
+      "can be trusted. Find the cause before reading the result."
+    )
+  }
   attr(out, "threshold") <- threshold
   attr(out, "mass") <- mass
+  attr(out, "looks") <- record_look(fit)
   class(out) <- c("best2_decision", class(out))
   out
+}
+
+srm_failed <- function(fit) {
+  p <- fit$srm_p %||% NA_real_
+  !is.na(p) && p < defaults$srm_p
+}
+
+# Decisions made in this session, by experiment: the outcome, group, arms,
+# family and covariates name an experiment, and the rows per arm tell a later
+# look from a repeat of the same one.
+look_log <- new.env(parent = emptyenv())
+
+#' Record a decision and warn when the same experiment was decided before
+#' with fewer rows, which is peeking (Deng et al., 2016; de Heide &
+#' Grunwald, 2021). Returns the number of earlier looks with fewer rows.
+#' @noRd
+record_look <- function(fit) {
+  if (!isTRUE(getOption("best2.peeking", TRUE))) {
+    return(0L)
+  }
+  key <- rlang::hash(list(
+    fit$names$outcome, fit$names$group, fit$arms$name, fit$family,
+    fit$names$covariates
+  ))
+  n <- fit$arms$n
+  seen <- look_log[[key]] %||% list()
+  earlier <- Filter(function(m) {
+    length(m) == length(n) && all(m <= n) && any(m < n)
+  }, seen)
+  if (!any(vapply(seen, identical, logical(1), n))) {
+    look_log[[key]] <- c(seen, list(n))
+  }
+  if (length(earlier) > 0) {
+    previous <- max(vapply(earlier, sum, numeric(1)))
+    best2_warn(
+      c(
+        "This experiment was decided before with
+         {format(previous, big.mark = ',')} rows; it now has
+         {format(sum(n), big.mark = ',')}.",
+        "i" = "Deciding again as data arrive inflates false positives: under
+               a flat prior, P(B > A) > 0.95 checked after every pair of rows
+               declared 45% of changes with no effect as wins (Schultzberg &
+               Fr\u00e5nberg, 2026, table 2).",
+        "i" = "Plan the looks with {.fn best_plan} and {.fn best_looks}, and
+               follow them with {.fn best_monitor}.",
+        "i" = "Turn this check off with {.code options(best2.peeking =
+               FALSE)}."
+      ),
+      class = "best2_warning_peeking"
+    )
+  }
+  length(earlier)
 }
 
 decide_contrast <- function(fit, difference, label, k, rope, rule, threshold,
@@ -331,10 +417,23 @@ print.best2_decision <- function(x, ...) {
       better = ui_good(paste(cli::symbol$tick, s)),
       worse = ui_bad(paste(cli::symbol$cross, s)),
       equivalent = ui_strong(paste("=", s)),
+      invalid = ui_bad(paste("!", s)),
       ui_warn(paste("!", s))
     )
   }, character(1))
-  cat(paste0(marked, collapse = "\n"), "\n\n", sep = "")
+  cat(paste0(marked, collapse = "\n"), "\n", sep = "")
+  looks <- attr(x, "looks", exact = TRUE) %||% 0L
+  cat(ui_muted(if (looks > 0) {
+    paste0(
+      "Decided ", looks + 1, " times on growing data: the error rates of a ",
+      "single analysis no longer hold. Plan looks with best_plan()."
+    )
+  } else {
+    paste0(
+      "A single analysis at the planned size. Deciding again as data ",
+      "arrive needs a plan: best_plan() and best_monitor()."
+    )
+  }), "\n\n", sep = "")
   print(tibble::as_tibble(unclass(x)[setdiff(names(x), "statement")]), ...)
   invisible(x)
 }

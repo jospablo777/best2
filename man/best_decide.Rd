@@ -10,7 +10,8 @@ best_decide(
   rule = c("rope", "hdi_rope"),
   threshold = defaults$decision_threshold,
   mass = 0.95,
-  cost_ratio = NULL
+  cost_ratio = NULL,
+  ignore_srm = FALSE
 )
 }
 \arguments{
@@ -31,13 +32,21 @@ before looking at the results.}
 \item{cost_ratio}{Optional. How many times worse a wrong decision is than
 no decision, a number of at least 1. It sets \code{threshold} to
 \code{cost_ratio / (1 + cost_ratio)}; give one or the other.}
+
+\item{ignore_srm}{If \code{FALSE} (default), a fit whose arm sizes failed the
+sample ratio check (\code{allocation} in \code{\link[=best_fit]{best_fit()}}, p below 0.001) gets
+the decision \code{"invalid"}. A broken assignment biases every estimate, so
+the cause comes first (Fabijan et al., 2019). Set \code{TRUE} only once the
+cause is known and harmless.}
 }
 \value{
 A tibble of class \code{best2_decision} with one row per contrast: the
 ROPE, the probability below, inside and above it, the decision
-(\code{"better"}, \code{"worse"}, \code{"equivalent"} or \code{"undecided"}, from the side of
-the treatment, using \code{better} from \code{\link[=best_fit]{best_fit()}}), a sentence stating it,
-and the expected loss of choosing each arm in outcome units.
+(\code{"better"}, \code{"worse"}, \code{"equivalent"}, \code{"undecided"} or \code{"invalid"},
+from the side of the treatment, using \code{better} from \code{\link[=best_fit]{best_fit()}}), a
+sentence stating it, and the expected loss of choosing each arm in
+outcome units. The attribute \code{looks} counts earlier decisions on the
+same experiment with fewer rows in this session.
 }
 \description{
 Compares each treatment with the reference against the region of practical
@@ -78,9 +87,16 @@ The expected losses are reported to compare the arms, not to stop on:
 stopping as soon as the expected loss of shipping is small ships changes
 with no effect about half the time under a flat prior, which is a good
 rule only if a launch with no effect costs nothing (Spotify Engineering,
-2026). The probabilities are
-summaries of the posterior under a stated rule, not evidence that an effect
-is exactly zero (Rouder et al., 2018).
+2026). In the simulations of Schultzberg and Frånberg
+(2026, table 2), with a check after every pair of rows up to 5,000 per
+arm and no effect, a flat-prior rule P(B > A) > 0.95 declared B the
+winner 45\% of the time and expected-loss stopping 50\%; stopping on a
+Bayes factor with a proper prior kept the rate at 3.9\%. A call of
+\code{best_decide()} on an experiment decided before with fewer rows warns
+about it.
+
+The probabilities are summaries of the posterior under a stated rule,
+not evidence that an effect is exactly zero (Rouder et al., 2018).
 }
 \section{Formulas}{
 
@@ -121,6 +137,17 @@ estimation. \emph{Advances in Methods and Practices in Psychological Science,
 Spotify Engineering (2026). Why Spotify is not using Bayesian A/B
 testing. \url{https://engineering.atspotify.com/2026/9/why-spotify-is-not-using-bayesian-a-b-testing/}
 
+Schultzberg, M., & Frånberg, M. (2026). Bayesian inference
+procedures for A/B testing: An overview. \emph{arXiv}.
+\doi{10.48550/arXiv.2608.12949}
+
+Fabijan, A., Gupchup, J., Gupta, S., Omhover, J., Qin, W., Vermeer, L., &
+Dmitriev, P. (2019). Diagnosing sample ratio mismatch in online
+controlled experiments: A taxonomy and rules of thumb for practitioners.
+In \emph{Proceedings of the 25th ACM SIGKDD International Conference on
+Knowledge Discovery & Data Mining} (pp. 2156-2164).
+\doi{10.1145/3292500.3330722}
+
 Schwaferts, P., & Augustin, T. (2020). \emph{Bayesian decisions using regions of
 practical equivalence (ROPE): Foundations} (Technical Report No. 235).
 Department of Statistics, LMU Munich.
@@ -144,6 +171,7 @@ for psychology, part IV: Parameter estimation and Bayes factors.
 }
 \seealso{
 Other effects and decisions:
+\code{\link[=best_bayes_factor]{best_bayes_factor()}},
 \code{\link[=best_effects]{best_effects()}},
 \code{\link[=best_estimate]{best_estimate()}}
 }

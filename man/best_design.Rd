@@ -75,6 +75,7 @@ Psychological Science, 9}(6), 641-651. \doi{10.1177/1745691614551642}
 }
 \seealso{
 Other planning:
+\code{\link[=best_false_positive_risk]{best_false_positive_risk()}},
 \code{\link[=best_guardrail]{best_guardrail()}},
 \code{\link[=best_looks]{best_looks()}},
 \code{\link[=best_monitor]{best_monitor()}},

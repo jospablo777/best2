@@ -35,6 +35,8 @@ condition_classes <- c(
   # Warnings about the data
   best2_warning_ordinal = "best2_warning_data",
   best2_warning_srm = "best2_warning_data",
+  best2_warning_peeking = "best2_warning_data",
+  best2_warning_bf_weights = "best2_warning_data",
   best2_warning_few_rows_per_covariate = "best2_warning_data",
   best2_warning_skew = "best2_warning_data",
   best2_warning_influential = "best2_warning_data",

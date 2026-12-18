@@ -711,9 +711,16 @@ diagnose_fit <- function(draws, stanfit, k_arms) {
     function(v) length(unique(utils::head(draws[[v]], 50))) > 1,
     logical(1)
   )
-  table <- draws |>
-    posterior::subset_draws(variable = checked[varies]) |>
-    posterior::summarise_draws("rhat", "ess_bulk", "ess_tail")
+  table <- if (any(varies)) {
+    draws |>
+      posterior::subset_draws(variable = checked[varies]) |>
+      posterior::summarise_draws("rhat", "ess_bulk", "ess_tail")
+  } else {
+    tibble::tibble(
+      variable = character(), rhat = numeric(), ess_bulk = numeric(),
+      ess_tail = numeric()
+    )
+  }
   # Only a fixed nu may stay constant. Any other parameter that never moves
   # means chains that did not move, and its R-hat can't be computed, so it
   # counts as a failure instead of being left out.
@@ -756,15 +763,17 @@ warn_diagnostics <- function(fit) {
     failed <- diagnostics$failed
     worst <- failed[1, ]
     bullets <- c(
-      if (worst$rhat >= defaults$rhat_max) {
+      if (is.na(worst$rhat)) {
+        c("x" = "Its draws never change, so the chains did not move.")
+      } else if (worst$rhat >= defaults$rhat_max) {
         c("x" = "R-hat is {round(worst$rhat, 3)} (must be below
                  {defaults$rhat_max}).")
       },
-      if (worst$ess_bulk < defaults$ess_min) {
+      if (!is.na(worst$rhat) && worst$ess_bulk < defaults$ess_min) {
         c("x" = "Bulk ESS is {round(worst$ess_bulk)} (must be at least
                  {defaults$ess_min}).")
       },
-      if (worst$ess_tail < defaults$ess_min) {
+      if (!is.na(worst$rhat) && worst$ess_tail < defaults$ess_min) {
         c("x" = "Tail ESS is {round(worst$ess_tail)} (must be at least
                  {defaults$ess_min}).")
       }

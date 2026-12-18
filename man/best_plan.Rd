@@ -147,6 +147,7 @@ Search and Data Mining} (pp. 123-132). \doi{10.1145/2433396.2433413}
 \seealso{
 Other planning:
 \code{\link[=best_design]{best_design()}},
+\code{\link[=best_false_positive_risk]{best_false_positive_risk()}},
 \code{\link[=best_guardrail]{best_guardrail()}},
 \code{\link[=best_looks]{best_looks()}},
 \code{\link[=best_monitor]{best_monitor()}},

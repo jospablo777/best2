@@ -125,6 +125,26 @@
 
 ## A/B tests
 
+* `best_decide()` returns `"invalid"` when the arm sizes failed the sample
+  ratio check, since a broken assignment biases every estimate (Fabijan et
+  al., 2019); `ignore_srm = TRUE` overrides it once the cause is known.
+* `best_decide()` warns when the same experiment was decided before with
+  fewer rows in the session: deciding again as data arrive is peeking, and
+  a flat-prior rule P(B > A) > 0.95 checked after every pair of rows
+  declared 45% of changes with no effect as wins (Schultzberg & Frånberg,
+  2026, table 2). The print says whether the error rates of a single
+  analysis still hold. `options(best2.peeking = FALSE)` turns the check
+  off.
+* `best_bayes_factor()` gives the Bayes factor of an effect against no
+  effect, with a proper prior on the effect: stopping the first time it
+  exceeds 1 / alpha keeps false positives below alpha under any schedule
+  of looks (Ville's inequality; Schultzberg & Frånberg, 2026, sec. 3.2.1).
+  The likelihood comes from the fit's draws with its prior divided out;
+  classic priors are refused (Lindley, 1957).
+* `best_false_positive_risk()` gives the probability that a significant
+  win is a false positive, from the level, the power and the share of
+  ideas that work (Kohavi et al., 2022): about 22% at a success rate of
+  10%.
 * `best_design()` gives the power, the Type S error rate and the
   exaggeration ratio of a test for a plausible true difference (Gelman &
   Carlin, 2014), and `best_power()` reports both errors from its
