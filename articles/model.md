@@ -1,0 +1,337 @@
+# The model and its validation
+
+This vignette writes out the model that
+[`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
+samples, the approximations it uses for large data, and the studies that
+check them.
+[`best_report()`](https://jospablo777.github.io/best2/reference/best_report.md)
+points here for the formal specification. The Stan program is
+`system.file("stan", "student.stan", package = "best2")`.
+
+``` r
+
+library(best2)
+```
+
+## Likelihood
+
+Each arm *k* has a center $`\mu_k`$ and a scale $`\sigma_k`$. All arms
+share the normality parameter $`\nu`$. For row *i* in arm *k*,
+
+``` math
+y_i \sim t_\nu\!\left(\mu_k + x_i^\top \beta_k,\ \sigma_k\right),
+```
+
+where $`x_i`$ holds the covariates, centred at their mean over all arms,
+and $`\beta_k`$ is a slope vector for each arm (Lin, 2013). Without
+covariates the second term is absent. Arm 1 is the reference, and the
+quantities of interest are the differences $`\delta_k = \mu_k - \mu_1`$.
+The scales and $`\nu`$ are ancillary.
+
+The t distribution with small $`\nu`$ gives outliers little weight, so
+the centers follow the bulk of the data (Kruschke, 2013). As $`\nu`$
+grows the model becomes the normal model, and
+`best_priors(nu = prior_fixed(Inf))` fixes it there. The center is the
+location of a symmetric distribution, and in skewed data it differs from
+the mean.
+[`best_check()`](https://jospablo777.github.io/best2/reference/best_check.md)
+compares the difference in centers with the difference in raw means;
+[`vignette("skewed-outcomes")`](https://jospablo777.github.io/best2/articles/skewed-outcomes.md)
+covers that case.
+
+With one group (`best_fit(data, outcome, reference = value)`), the model
+has one center and one scale, and the quantity of interest is
+$`\mu - \text{value}`$.
+
+## Priors
+
+The outcome is standardized before sampling with its mean $`m`$ and
+standard deviation $`s`$ over all arms. The default priors, in outcome
+units, are
+
+``` math
+\mu_1 \sim N(m, s), \quad \delta_k \sim N(0, s), \quad
+\sigma_k \sim N^+(0, s), \quad \nu - 1 \sim \text{Exponential}(1/29),
+```
+
+with $`\beta_k \sim N(0, 1)`$ in standard deviations of the outcome per
+standard deviation of the covariate. The prior on $`\nu`$ is the one of
+Kruschke (2013). The prior on the difference is placed on $`\delta_k`$
+directly, so it can be set from what is known about effects with
+`best_priors(effect = prior_normal(0, 2))`. With one group, the center’s
+prior is centred on the comparison value.
+
+`best_priors("classic")` reproduces the priors of Kruschke (2013): each
+center $`N(m, 1000 s)`$ and each scale uniform between $`s/1000`$ and
+$`1000 s`$. They are flat over any plausible value. The prior predictive
+chart shows what each set of priors expects before seeing data (Gabry et
+al., 2019):
+
+``` r
+
+fit <- best_fit(smart_drug, iq, group, rope = 2, seed = 1)
+autoplot(fit, type = "prior_predictive")
+```
+
+![](model_files/figure-html/unnamed-chunk-3-1.png)
+
+``` r
+
+classic <- best_fit(
+  smart_drug, iq, group,
+  rope = 2, seed = 1, priors = best_priors("classic")
+)
+autoplot(classic, type = "prior_predictive")
+```
+
+![](model_files/figure-html/unnamed-chunk-4-1.png)
+
+The classic priors put most simulated values hundreds of points from any
+IQ score. With these data the two sets give the same estimate, and
+power-scaling finds that the data dominate the default priors:
+
+``` r
+
+best_sensitivity(fit)
+#> Power-scaling sensitivity (Kallioinen et al., 2024). Values of 0.05 or more matter.
+#> ✔ The data dominate the prior.
+#> 
+#> # A tibble: 6 × 4
+#>   variable          prior likelihood diagnosis    
+#>   <chr>             <dbl>      <dbl> <chr>        
+#> 1 mu_reference    0.00217     0.0891 data dominate
+#> 2 mu_treatment    0.00306     0.0947 data dominate
+#> 3 sigma_reference 0.00434     0.179  data dominate
+#> 4 sigma_treatment 0.00982     0.164  data dominate
+#> 5 difference      0.00351     0.0907 data dominate
+#> 6 nu              0.00949     0.222  data dominate
+```
+
+## Parameterization
+
+Sampling works on unit-scale parameters measured from robust estimates
+of each arm. With $`\hat m_k`$ the median, $`\hat s_k`$ the median
+absolute deviation and $`n_k`$ the size of arm *k*,
+
+``` math
+\mu_k = \hat m_k + \frac{\hat s_k}{\sqrt{n_k}}\, \tilde\mu_k, \qquad
+\sigma_k = \hat s_k \exp\!\left(\frac{\tilde\sigma_k}{\sqrt{2 n_k}}\right).
+```
+
+The steps $`\hat s_k/\sqrt{n_k}`$ and $`1/\sqrt{2n_k}`$ are the
+approximate posterior standard deviations of the center and the log
+scale, so $`\tilde\mu_k`$ and $`\tilde\sigma_k`$ have posterior standard
+deviations near 1 whatever the size of the data. The target includes the
+Jacobian $`\sum_k \log \sigma_k`$ of the map to $`\log \sigma_k`$. With
+`prior_only = TRUE` both steps are 1.
+
+## Weighted points
+
+The likelihood of a large arm is computed from a few hundred points.
+Each point *j* has a value $`\bar y_j`$, a count $`w_j`$ and a sum of
+squares $`S_j`$ of the rows it holds around $`\bar y_j`$. Arms are
+summarized in three ways:
+
+1.  Up to 1,000 rows, every row is a point.
+2.  Above that, an arm with at most 500 distinct values keeps each value
+    with its count, and the likelihood is exact.
+3.  Otherwise the rows go into 200 bins of equal width on
+    $`\operatorname{asinh}((y - \hat m)/\hat s)`$, narrow near the
+    median and wide in the tails, where the log density changes slowly.
+
+For a bin, the log density is expanded to second order around the bin
+mean. With $`z_j = (\bar y_j - \mu)/\sigma`$ and
+$`q_j = 1 + z_j^2/\nu`$,
+
+``` math
+\sum_{i \in j} \log t_\nu(y_i) \approx
+w_j \log t_\nu(\bar y_j) - \frac{(\nu + 1)\, S_j}{2 \nu \sigma^2} \cdot \frac{2 - q_j}{q_j^2}.
+```
+
+The first-order term vanishes because the deviations sum to zero within
+a bin. For the normal model the expansion is exact.
+`best_sampler(max_points = Inf)` turns compression off. Covariates are
+kept exact up to 1,000 rows per arm. Beyond that, the slopes are
+estimated by least squares, and the residualized outcome is compressed.
+
+## Sampling and convergence
+
+The default sampler runs 4 chains of 1,000 draws after 1,000 warm-up
+iterations. A fit converges when, for every parameter, the
+rank-normalized $`\hat R`$ is below 1.01 and the bulk and tail effective
+sample sizes are at least 400 (Vehtari et al., 2021). Printed numbers
+keep two significant digits of the half-width of the interval and never
+more digits than the Monte Carlo standard error supports.
+
+## Where the model does not apply
+
+[`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
+refuses or flags data the t model can’t describe:
+
+- When one value holds a share $`m/n`$ of an arm, the likelihood grows
+  like $`\sigma^{\nu(n - m) - m}`$ as $`\sigma \to 0`$. It has no
+  maximum once $`m/n > \nu/(1 + \nu)`$, which is 50% for the smallest
+  $`\nu`$ the default prior allows.
+  [`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
+  stops at 90% of that share (45% by default), and reports smaller
+  masses at the edge of the range (Säilynoja et al., 2025).
+- Outcomes with 11 or fewer distinct values get a warning, since metric
+  models can misstate effects on ordinal data, even their sign (Liddell
+  & Kruschke, 2018).
+- Many tied values between the arms get a message, because the
+  probability of superiority computed by the model counts no ties.
+
+## Validation
+
+The studies live in `validation/` in the source repository. Summaries
+ship with the package.
+
+``` r
+
+validation <- function(name) {
+  utils::read.csv(system.file("validation", paste0(name, ".csv"),
+    package = "best2"
+  ))
+}
+```
+
+**Compression.** Every scenario is fitted twice, with all rows and with
+weighted points, on the same data. The table gives the largest
+difference in the mean and the 2.5% and 97.5% quantiles of the
+difference, the two scales and $`\nu`$, in posterior standard deviations
+of the full fit. A comparison passes below 5% of a posterior SD, or
+within 3.66 combined Monte Carlo standard errors, the Bonferroni limit
+for the 384 comparisons of the study.
+
+``` r
+
+compression <- validation("compression")
+compression[, c(
+  "shape", "nu", "ratio", "n", "points", "worst_relative",
+  "failed", "comparisons", "time_compressed", "time_full"
+)]
+#>    shape   nu ratio     n points worst_relative failed comparisons
+#> 1      t  1.2     1  2000    275     0.07314646      0          12
+#> 2      t  2.0     1  2000    291     0.05627355      0          12
+#> 3      t  4.0     1  2000    338     0.07915535      0          12
+#> 4      t 30.0     1  2000    365     0.10754865      0          12
+#> 5      t  1.2     3  2000    276     0.12531557      0          12
+#> 6      t  2.0     3  2000    272     0.08604432      0          12
+#> 7      t  4.0     3  2000    316     0.07159920      0          12
+#> 8      t 30.0     3  2000    367     0.04151037      0          12
+#> 9      t  1.2    10  2000    236     0.08363073      0          12
+#> 10     t  2.0    10  2000    275     0.06079863      0          12
+#> 11     t  4.0    10  2000    303     0.08583319      0          12
+#> 12     t 30.0    10  2000    362     0.14442044      0          12
+#> 13     t  1.2     1 10000    293     0.04290124      0          12
+#> 14     t  2.0     1 10000    332     0.09625251      0          12
+#> 15     t  4.0     1 10000    335     0.08818844      0          12
+#> 16     t 30.0     1 10000    380     0.07478518      0          12
+#> 17     t  1.2     3 10000    311     0.08040845      0          12
+#> 18     t  2.0     3 10000    311     0.04861101      0          12
+#> 19     t  4.0     3 10000    319     0.05314910      0          12
+#> 20     t 30.0     3 10000    381     0.08380949      0          12
+#> 21     t  1.2    10 10000    300     0.10450234      0          12
+#> 22     t  2.0    10 10000    312     0.07862087      0          12
+#> 23     t  4.0    10 10000    358     0.05344871      0          12
+#> 24     t 30.0    10 10000    391     0.14177795      0          12
+#>    time_compressed time_full
+#> 1        0.9819329  2.479937
+#> 2        1.0208211  2.546186
+#> 3        1.1725140  2.544698
+#> 4        1.0588369  2.006886
+#> 5        0.8920941  2.428706
+#> 6        0.9526889  2.572148
+#> 7        1.0788651  2.656765
+#> 8        1.1094429  2.324132
+#> 9        0.9395921  2.301121
+#> 10       0.9384360  2.519825
+#> 11       1.1161580  2.640793
+#> 12       1.1471682  2.298072
+#> 13       0.9978759 11.130000
+#> 14       1.3460000 14.760211
+#> 15       1.3150520 14.818915
+#> 16       1.2691112 11.636630
+#> 17       0.9761088 11.464370
+#> 18       1.2732120 14.548101
+#> 19       1.3020921 13.930133
+#> 20       1.2164700 12.315612
+#> 21       1.0928190 10.898360
+#> 22       1.2306039 14.116970
+#> 23       1.4215379 14.365579
+#> 24       1.2567611 10.326049
+```
+
+**Simulation-based calibration** (Talts et al., 2018). In each of 500
+simulations, parameters are drawn from the prior, two arms of 50 rows
+are simulated from them, and the rank of each true value among 99
+thinned draws is recorded. Ranks are uniform when the model code and the
+sampler recover the posterior. With 50 rows every row is a point, so
+this study checks the model and the compression study checks the
+approximation. The table gives the chi-square test of uniformity over 10
+bins for each quantity.
+
+``` r
+
+validation("sbc")
+#>          variable chisq    p_value min_bin max_bin
+#> 1      difference 15.64 0.07479067      35      60
+#> 2    mu_reference 18.28 0.03206055      33      65
+#> 3              nu  7.80 0.55442044      40      62
+#> 4 sigma_reference 12.92 0.16625972      37      62
+#> 5 sigma_treatment  4.56 0.87085594      44      60
+```
+
+**Covariates under unequal allocation.** The population of Lin (2013,
+p. 304) is randomized many times. The table gives the standard
+deviation, times 1,000, of the estimates across randomizations, for the
+unadjusted model, the model with a slope per arm, and least squares with
+one common slope or with interactions, and the coverage of the 95%
+intervals for the finite-population effect. Per-arm slopes match least
+squares with interactions, and a common slope loses precision when three
+quarters of the units are treated.
+
+``` r
+
+validation("covariates")
+#>   p_treated sd_unadjusted sd_adjusted sd_ols_common sd_ols_interact
+#> 1      0.50      52.80905    47.55864      47.82146        47.56406
+#> 2      0.75      93.88138    83.26134     181.87107        83.51695
+#>   coverage_unadjusted coverage_adjusted
+#> 1                   1                 1
+#> 2                   1                 1
+```
+
+## References
+
+Gabry, J., Simpson, D., Vehtari, A., Betancourt, M., & Gelman, A.
+(2019). Visualization in Bayesian workflow. *Journal of the Royal
+Statistical Society: Series A, 182*(2), 389-402.
+<https://doi.org/10.1111/rssa.12378>
+
+Kruschke, J. K. (2013). Bayesian estimation supersedes the *t* test.
+*Journal of Experimental Psychology: General, 142*(2), 573-603.
+<https://doi.org/10.1037/a0029146>
+
+Liddell, T. M., & Kruschke, J. K. (2018). Analyzing ordinal data with
+metric models: What could possibly go wrong? *Journal of Experimental
+Social Psychology, 79*, 328-348.
+<https://doi.org/10.1016/j.jesp.2018.08.009>
+
+Lin, W. (2013). Agnostic notes on regression adjustments to experimental
+data: Reexamining Freedman’s critique. *The Annals of Applied
+Statistics, 7*(1), 295-318. <https://doi.org/10.1214/12-AOAS583>
+
+Säilynoja, T., Johnson, A. R., Martin, O. A., & Vehtari, A. (2025).
+Recommendations for visual predictive checks in Bayesian workflow.
+*Journal of Visualization and Interaction*.
+<https://doi.org/10.54337/jovi.v1i1.11478>
+
+Talts, S., Betancourt, M., Simpson, D., Vehtari, A., & Gelman, A.
+(2018). *Validating Bayesian inference algorithms with simulation-based
+calibration*. arXiv. <https://arxiv.org/abs/1804.06788>
+
+Vehtari, A., Gelman, A., Simpson, D., Carpenter, B., & Bürkner, P.-C.
+(2021). Rank-normalization, folding, and localization: An improved R-hat
+for assessing convergence of MCMC. *Bayesian Analysis, 16*(2), 667-718.
+<https://doi.org/10.1214/20-BA1221>

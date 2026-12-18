@@ -1,0 +1,14 @@
+pandoc: 3.8.3
+pkgdown: 2.2.1
+pkgdown_sha: ~
+articles:
+  ab-testing: ab-testing.html
+  best2: best2.html
+  migrating-from-best: migrating-from-best.html
+  model: model.html
+  priors: priors.html
+  skewed-outcomes: skewed-outcomes.html
+last_built: 2026-12-18T07:13Z
+urls:
+  reference: https://jospablo777.github.io/best2/reference
+  article: https://jospablo777.github.io/best2/articles

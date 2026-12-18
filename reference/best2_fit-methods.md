@@ -1,0 +1,103 @@
+# Summaries of a fit
+
+[`print()`](https://rdrr.io/r/base/print.html) shows the estimate, its
+interval and the probabilities that matter for a decision.
+[`tidy()`](https://generics.r-lib.org/reference/tidy.html) returns one
+row per parameter,
+[`glance()`](https://generics.r-lib.org/reference/glance.html) one row
+per fit, and
+[`as_draws_df()`](https://mc-stan.org/posterior/reference/draws_df.html)
+the posterior draws in outcome units, ready for `posterior`,
+`bayesplot`, `tidybayes` and `ggdist`.
+[`summary()`](https://rdrr.io/r/base/summary.html) calls
+[`best_effects()`](https://jospablo777.github.io/best2/reference/best_effects.md).
+
+## Usage
+
+``` r
+# S3 method for class 'best2_fit'
+print(x, ...)
+
+# S3 method for class 'best2_fit'
+summary(object, ...)
+
+# S3 method for class 'best2_fit'
+tidy(x, conf.level = 0.95, ...)
+
+# S3 method for class 'best2_fit'
+glance(x, ...)
+
+# S3 method for class 'best2_fit'
+as_draws_df(x, ...)
+```
+
+## Arguments
+
+- x, object:
+
+  An object returned by
+  [`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md).
+
+- ...:
+
+  Passed from [`summary()`](https://rdrr.io/r/base/summary.html) to
+  [`best_effects()`](https://jospablo777.github.io/best2/reference/best_effects.md).
+  Unused in the other methods.
+
+- conf.level:
+
+  Probability covered by the equal-tailed interval.
+
+## Value
+
+A tibble.
+[`as_draws_df()`](https://mc-stan.org/posterior/reference/draws_df.html)
+returns a `draws_df`, and [`print()`](https://rdrr.io/r/base/print.html)
+returns its input invisibly.
+
+## Details
+
+Printed digits follow the width of the interval and never go below the
+Monte Carlo standard error of the value, so a refit with another seed
+does not change what is printed.
+
+## See also
+
+Other fitting:
+[`best2_fit-predictions`](https://jospablo777.github.io/best2/reference/best2_fit-predictions.md),
+[`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md),
+[`best_sampler()`](https://jospablo777.github.io/best2/reference/best_sampler.md)
+
+## Examples
+
+``` r
+# \donttest{
+fit <- best_fit(smart_drug, iq, group, rope = 2, seed = 1)
+fit
+#> iq: drug minus placebo
+#> 
+#>   1.01  95% interval [0.15, 1.87]
+#> 
+#>   drug higher with probability 99%
+#>   Inside +/-2 (too small to matter): 99%
+#>   Higher by more than 2: 1%
+#>   Lower by more than 2: <1%
+#> 
+#> placebo: 42 rows, drug: 47 rows. Student-t model, default priors.
+tidy(fit)
+#> # A tibble: 6 × 8
+#>   term            estimate std.error conf.low conf.high  rhat ess_bulk ess_tail
+#>   <chr>              <dbl>     <dbl>    <dbl>     <dbl> <dbl>    <dbl>    <dbl>
+#> 1 mu_reference      101.       0.208  100.       101.    1.00    4361.    2762.
+#> 2 mu_treatment      102.       0.385  101.       102.    1.00    3870.    2833.
+#> 3 sigma_reference     1.03     0.204    0.708      1.50  1.00    3799.    3062.
+#> 4 sigma_treatment     2.02     0.424    1.33       2.99  1.00    2776.    2588.
+#> 5 difference          1.01     0.435    0.155      1.87  1.00    4118.    2628.
+#> 6 nu                  1.75     0.465    1.15       2.92  1.00    2219.    1253.
+glance(fit)
+#> # A tibble: 1 × 9
+#>    nobs n_arms n_points n_draws rhat_max ess_min divergences seconds converged
+#>   <int>  <int>    <int>   <int>    <dbl>   <dbl>       <int>   <dbl> <lgl>    
+#> 1    89      2       89    4000     1.00   1253.           0   0.296 TRUE     
+# }
+```
