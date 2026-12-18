@@ -25,7 +25,8 @@
 \item{type}{The chart, from the table in the Charts section.}
 
 \item{metric}{For \code{"effect"}, \code{"dots"} and \code{"exceedance"}: \code{"difference"},
-\code{"lift_pct"}, \code{"d_scale"}, \code{"d_sd"}, \code{"scale_ratio"} or \code{"superiority"}.
+\code{"lift_pct"}, \code{"d_scale"}, \code{"d_sd"}, \code{"scale_ratio"} or \code{"superiority"};
+\code{"odds_ratio"} for conversions and \code{"rate_ratio"} for counts.
 The ROPE of the fit applies only to \code{"difference"}; for other metrics give
 \code{rope} in the units of that metric.}
 

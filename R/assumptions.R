@@ -147,6 +147,9 @@ fit_assumptions <- function(fit) {
   if ((fit$family %||% "student") %in% c("lognormal", "hurdle")) {
     return(skewed_assumptions(fit))
   }
+  if (identical(fit$family, "count")) {
+    return(count_assumptions(fit))
+  }
   arms <- fit$arms
   rows <- list(
     assumption_row(
@@ -1374,6 +1377,94 @@ binomial_assumptions <- function(fit) {
   )
 }
 
+# Count fits: one row per unit, and counts as variable and as often zero as
+# the negative binomial says, which the interval widths rest on.
+count_assumptions <- function(fit) {
+  shape <- count_shape(fit)
+  if (is.null(shape)) {
+    dispersion <- assumption_row(
+      "Counts vary as the negative binomial says: variance m (1 + m / phi).",
+      "confirm",
+      "Not checked for fits with exposure, whose units differ in mean."
+    )
+    zeros <- NULL
+  } else {
+    off <- function(p) p < 0.005 | p > 0.995
+    wide <- off(shape$dispersion_p)
+    dispersion <- assumption_row(
+      "Counts vary as the negative binomial says: variance m (1 + m / phi).",
+      if (any(wide)) "warning" else "ok",
+      paste0(
+        "Observed SD over model SD: ",
+        paste0(shape$arm, " ", sprintf("%.2f", shape$sd_ratio),
+          collapse = ", "
+        ), " (predictive ",
+        paste(vapply(shape$dispersion_p, format_p, character(1), label = "p"),
+          collapse = ", "
+        ), ").",
+        if (any(wide)) {
+          paste(
+            " The interval widths rest on the model's variance; compare",
+            "with best_frequentist(), whose Welch interval uses the observed",
+            "variance."
+          )
+        } else {
+          ""
+        }
+      ),
+      "Gelman, Meng & Stern (1996)"
+    )
+    many <- off(shape$zeros_p)
+    zeros <- assumption_row(
+      "Zeros are as common as the negative binomial predicts.",
+      if (any(many)) "warning" else "ok",
+      paste0(
+        "Share of zeros observed against predicted: ",
+        paste0(
+          shape$arm, " ", format_percent(shape$zeros_observed), " vs ",
+          format_percent(shape$zeros_expected),
+          collapse = ", "
+        ), ".",
+        if (any(many)) {
+          paste(
+            " More zeros than the model allows suggest two kinds of units,",
+            "such as users who never buy; the mean is still the arm's mean,",
+            "but read the shape-based metrics (superiority, overlap) with",
+            "care."
+          )
+        } else {
+          ""
+        }
+      ),
+      "Gelman, Meng & Stern (1996)"
+    )
+  }
+  list(
+    assumption_row(
+      "Rows are independent: each unit appears once.",
+      "confirm",
+      paste(
+        "Count events per unit, such as orders per user over the test.",
+        "Rows per event or per visit make the intervals too narrow."
+      )
+    ),
+    assumption_allocation(fit),
+    dispersion,
+    zeros,
+    assumption_row(
+      "Units in one arm don't change the outcomes of the other arm.",
+      "confirm",
+      paste(
+        "Shared resources, markets or social contact between arms bias the",
+        "difference (interference)."
+      ),
+      "Larsen et al. (2024)"
+    ),
+    assumption_convergence(fit),
+    assumption_prior(fit)
+  )
+}
+
 # Lognormal and hurdle fits: the log of the positive values should be close
 # to normal in each arm. The stored quantiles are on the log scale.
 skewed_assumptions <- function(fit) {
@@ -1410,6 +1501,19 @@ skewed_assumptions <- function(fit) {
       )
     )
   }
+  spread <- if (length(fit$names$covariates) > 0) {
+    assumption_row(
+      "The spread of the log outcome is the same at every covariate value.",
+      "confirm",
+      paste(
+        "Each arm's mean averages exp(mu + x b + sigma^2 / 2) over the units",
+        "with one sigma. If the spread grows with a covariate, the means come",
+        "out low: 3% to 4% in validation/lognormal-spread.R, where the log SD",
+        "rose by 0.4 per SD of the covariate. Plot the residuals of log(y) on",
+        "each covariate, or compare with the fit without covariates."
+      )
+    )
+  }
   list(
     assumption_row(
       "Rows are independent: each unit appears once.",
@@ -1421,6 +1525,7 @@ skewed_assumptions <- function(fit) {
     ),
     assumption_allocation(fit),
     log_shape,
+    spread,
     assumption_row(
       "Units in one arm don't change the outcomes of the other arm.",
       "confirm",

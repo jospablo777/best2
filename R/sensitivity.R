@@ -152,8 +152,42 @@ powerscale_table <- function(fit) {
 # Refits -----------------------------------------------------------------------
 
 default_alternatives <- function(fit, data) {
+  family <- fit$family %||% "student"
+  if (family %in% c("binomial", "count")) {
+    # The effect prior is on the log odds or log rate ratio, Normal(0, 1).
+    scale <- fit$priors$effect$sd %||% 1
+    out <- list(
+      "default" = best_priors(),
+      "effect prior half as wide" = best_priors(
+        effect = prior_normal(0, 0.5 * scale)
+      ),
+      "effect prior twice as wide" = best_priors(
+        effect = prior_normal(0, 2 * scale)
+      )
+    )
+    if (family == "binomial") {
+      out[["independent Beta(1, 1)"]] <- best_priors("independent")
+    }
+    return(out)
+  }
   sd_y <- stats::sd(data[[fit$names$outcome]])
   base <- fit$priors
+  if (family %in% c("lognormal", "hurdle")) {
+    # Fitted on the log scale, where the t likelihood and the classic
+    # priors are not used.
+    sd_log <- stats::sd(log(data[[fit$names$outcome]][
+      data[[fit$names$outcome]] > 0
+    ]))
+    return(list(
+      "default" = best_priors(),
+      "effect prior half as wide" = best_priors(
+        effect = prior_normal(0, 0.5 * sd_log)
+      ),
+      "effect prior twice as wide" = best_priors(
+        effect = prior_normal(0, 2 * sd_log)
+      )
+    ))
+  }
   list(
     "default" = best_priors(),
     "classic (Kruschke, 2013)" = best_priors("classic"),
@@ -215,6 +249,26 @@ refit_with <- function(fit, data, priors, sampler = fit$sampler) {
   settings <- fit$settings
   group <- fit$names$group
   covariates <- fit$names$covariates
+  if ((fit$family %||% "student") %in% c("lognormal", "hurdle")) {
+    return(best_fit(
+      data, !!rlang::sym(fit$names$outcome), !!rlang::sym(group),
+      reference = fit$arms$name[1], family = fit$family,
+      covariates = tidyselect::all_of(covariates),
+      rope = fit$rope, better = fit$better,
+      priors = priors, sampler = sampler, seed = fit$seed
+    ))
+  }
+  if (identical(fit$family, "count")) {
+    exposure <- fit$names$exposure
+    exposure <- if (is.null(exposure)) NULL else rlang::sym(exposure)
+    return(best_fit(
+      data, !!rlang::sym(fit$names$outcome), !!rlang::sym(group),
+      reference = fit$arms$name[1], family = "count",
+      exposure = !!exposure,
+      rope = fit$rope, better = fit$better,
+      priors = priors, sampler = sampler, seed = fit$seed
+    ))
+  }
   if (identical(fit$family, "binomial")) {
     trials <- fit$names$trials
     trials <- if (is.null(trials)) NULL else rlang::sym(trials)

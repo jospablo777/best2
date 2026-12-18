@@ -47,12 +47,14 @@
 #' (Schultzberg & `r "Fr\u00e5nberg"`, 2026, sec. 3.2.1, eq. 5; Ville,
 #' 1939).
 #'
-#' @param fit An object returned by [best_fit()] with the Student-t or the
-#'   binomial family. For conversions the effect is the log odds ratio,
-#'   whose prior the binomial model sets.
+#' @param fit An object returned by [best_fit()] with the Student-t,
+#'   binomial or count family. For conversions the effect is the log odds
+#'   ratio, and for counts the log rate ratio, whose priors those models
+#'   set.
 #' @param prior The distribution of effects under the alternative, made
 #'   with [prior_normal()], [prior_student_t()] or [prior_mixture()], in
-#'   the units of the difference (the log odds ratio for conversions).
+#'   the units of the difference (the log odds ratio for conversions, the
+#'   log rate ratio for counts).
 #'   `NULL` (default) uses the effect prior of the fit. Fix it before the
 #'   data, from the size of effects you expect; a prior centred at 0 with
 #'   a scale near the effects that matter is a common choice.
@@ -91,7 +93,8 @@ best_bayes_factor <- function(fit,
   if (family %in% c("lognormal", "hurdle")) {
     best2_abort(
       c(
-        "{.fn best_bayes_factor} needs the Student-t or binomial family.",
+        "{.fn best_bayes_factor} needs the Student-t, binomial or count
+         family.",
         "i" = "The {family} family fits the difference in means through a
                transformation, so the fit holds no prior on it."
       ),
@@ -120,7 +123,9 @@ best_bayes_factor <- function(fit,
       )
     }
   }
-  binomial <- family == "binomial"
+  # Conversions and counts carry their effect prior on the log odds ratio and
+  # the log rate ratio.
+  binomial <- family %in% c("binomial", "count")
   fitted_prior <- if (classic) {
     NULL
   } else if (binomial) {
@@ -143,8 +148,10 @@ best_bayes_factor <- function(fit,
   )
   labels <- contrast_labels(fit)
   rows <- lapply(seq_along(labels), function(k) {
-    draws <- if (binomial) {
+    draws <- if (family == "binomial") {
       fit$draws[[log_odds_name(nrow(fit$arms), k)]]
+    } else if (family == "count") {
+      log(fit$draws[[rate_ratio_name(nrow(fit$arms), k)]])
     } else {
       contrast_draws(fit, k)$difference
     }
@@ -164,7 +171,11 @@ best_bayes_factor <- function(fit,
     )
   })
   out <- dplyr::bind_rows(rows)
-  attr(out, "scale") <- if (binomial) "log odds ratio" else "difference"
+  attr(out, "scale") <- switch(family,
+    binomial = "log odds ratio",
+    count = "log rate ratio",
+    "difference"
+  )
   class(out) <- c("best2_bayes_factor", class(out))
   out
 }

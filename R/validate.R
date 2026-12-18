@@ -77,9 +77,8 @@ check_outcome <- function(x, name, call = rlang::caller_env()) {
     best2_abort(
       c(
         "{.var {name}} must be numeric, not logical.",
-        "i" = "Conversion outcomes need the conversion family, planned for a
-               later version. To analyse them as numbers now, use
-               {.code as.numeric({name})}?"
+        "i" = "For conversions use {.code family = \"binomial\"}; to
+               analyse them as numbers, use {.code as.numeric({name})}?"
       ),
       class = "best2_error_outcome_type",
       call = call
@@ -355,7 +354,7 @@ build_covariates <- function(data, names) {
 # Data checks ------------------------------------------------------------------
 
 check_ordinal <- function(y, outcome, profiles = NULL) {
-  if (isTRUE(getOption("best2.linear_probability"))) {
+  if (isTRUE(getOption("best2.linear_adjustment"))) {
     return(invisible())
   }
   many <- !is.null(profiles) && any(vapply(
@@ -381,9 +380,8 @@ check_ordinal <- function(y, outcome, profiles = NULL) {
         "i" = "Metric models can misestimate effects on ordinal data, even
                their sign (Liddell & Kruschke, 2018).",
         "i" = "If it counts events, such as orders per user, it is not a
-               rating: the t model estimates its center, and the difference
-               in means is in {.fn best_frequentist} (Welch) or, per
-               session, {.fn best_ratio}.",
+               rating: use {.code family = \"count\"}, which compares mean
+               counts.",
         "i" = "Treat the result with care, or use an ordinal model?"
       ),
       class = "best2_warning_ordinal"
@@ -404,7 +402,7 @@ check_point_mass <- function(profiles, arms, outcome, nu_lower = 1,
                              call = rlang::caller_env()) {
   # The collapse guarded against is the t model's; the normal model of a
   # 0/1 outcome keeps a positive scale.
-  if (isTRUE(getOption("best2.linear_probability"))) {
+  if (isTRUE(getOption("best2.linear_adjustment"))) {
     return(invisible())
   }
   reported <- FALSE
@@ -487,7 +485,7 @@ tie_share_sorted <- function(a, b) {
 # The share of tied pairs is at most the largest share of one value in either
 # arm, so the exact count is needed only when both arms have a large tie.
 check_ties <- function(profiles) {
-  if (isTRUE(getOption("best2.linear_probability"))) {
+  if (isTRUE(getOption("best2.linear_adjustment"))) {
     return(invisible())
   }
   bound <- min(vapply(profiles, function(p) p$top_count / p$n, numeric(1)))
@@ -578,9 +576,10 @@ check_rows_per_covariate <- function(arms, p) {
 
 # 0/1 or logical outcomes are conversions; the t model can't describe them.
 check_binary <- function(y, outcome, call = rlang::caller_env()) {
-  # Conversions with covariates take the normal model on purpose; best_fit()
-  # sets this option around that call only.
-  if (isTRUE(getOption("best2.linear_probability"))) {
+  # Conversions, counts and values with zeros take the normal model on
+  # purpose when they have covariates; best_fit() sets this option around
+  # that call only.
+  if (isTRUE(getOption("best2.linear_adjustment"))) {
     return(invisible())
   }
   observed <- y[!is.na(y)]

@@ -119,11 +119,29 @@ test_that("lognormal fits take covariates and keep the difference in means", {
   }
   expect_lt(width(adjusted), width(plain))
   expect_null(adjusted$unadjusted)
-  expect_error(
-    best_fit(data, spend, arm,
-      reference = "old", family = "hurdle", covariates = before
+})
+
+test_that("values with zeros and covariates use the linear adjustment", {
+  skip_on_cran()
+  visits <- spend_data(1500)
+  visits$before <- withr::with_seed(3, stats::rnorm(nrow(visits))) +
+    log1p(visits$spend)
+  expect_message(
+    fit <- best_fit(visits, spend, page,
+      family = "hurdle", covariates = before, seed = 1
     ),
-    class = "best2_error_unsupported"
+    class = "best2_message_linear_hurdle"
+  )
+  expect_true(is.infinite(fit$priors$nu$value))
+  limits <- stats::quantile(fit$draws$difference, c(0.025, 0.975))
+  plain <- fit$unadjusted[[1]]
+  plain_limits <- stats::quantile(plain, c(0.025, 0.975))
+  expect_lt(diff(limits), diff(plain_limits))
+  negative <- visits
+  negative$spend[1] <- -1
+  expect_error(
+    best_fit(negative, spend, page, family = "hurdle", covariates = before),
+    class = "best2_error_outcome_type"
   )
 })
 

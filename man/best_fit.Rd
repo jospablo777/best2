@@ -13,8 +13,9 @@ best_fit(
   covariates = NULL,
   rope = NULL,
   better = c("higher", "lower"),
-  family = c("student", "binomial", "lognormal", "hurdle"),
+  family = c("student", "binomial", "lognormal", "hurdle", "count"),
   trials = NULL,
+  exposure = NULL,
   allocation = NULL,
   missing_covariate = c("error", "indicator"),
   priors = best_priors(),
@@ -69,10 +70,28 @@ means over the population of the test.
 
 \code{"hurdle"} for outcomes with zeros and positive values, such as revenue
 per visitor: the share of positive values (binomial) times the mean of
-the positive values (lognormal). The difference is in means per unit.}
+the positive values (lognormal). The difference is in means per unit.
+With \code{covariates}, the outcome is fitted as a normal model with a slope
+per arm, the linear adjustment CUPED applies to revenue metrics, which
+estimates the difference in means per row for any distribution (Lin,
+2013).
+
+\code{"count"} for counts of events per unit, such as orders or errors per
+user: a negative binomial model with its own rate and dispersion in
+each arm. The difference is in mean counts per unit (or per unit of
+\code{exposure}), and the rate ratio is in the draws as \code{rate_ratio}. With
+\code{covariates}, counts are fitted as a normal model of the count with a
+slope per arm, the linear adjustment CUPED applies to count metrics; it
+estimates the difference in mean counts whatever their distribution
+(Lin, 2013).}
 
 \item{trials}{For \code{family = "binomial"}, a column with the number of tries
 in each row, when \code{outcome} counts successes. One row per arm is enough.}
+
+\item{exposure}{For \code{family = "count"}, a column with the time or number
+of chances each unit had to produce events, such as sessions or days.
+Means are then per unit of exposure. \code{NULL} gives every unit an
+exposure of 1.}
 
 \item{allocation}{Planned share of each arm, used to check that the arm sizes
 match the assignment (a sample ratio mismatch check). With two arms, one
@@ -177,8 +196,29 @@ is
 \deqn{E[y \mid k] = \pi_k \exp(\mu_k + \sigma_k^2/2).}{E[y | k] = pi_k
   exp(mu_k + sigma_k^2 / 2).}
 The two parts share no parameter, so they are fitted separately and their
-draws combined. \code{vignette("model")} gives the sampling parameterization
-and the approximations for large data.
+draws combined.
+
+\code{family = "count"}. For row \eqn{i} in arm \eqn{k} with exposure
+\eqn{e_i},
+\deqn{y_i \sim \mathrm{NegBinomial}(m_i, \phi_k), \quad m_i = e_i
+  \exp(\eta_k + x_i^\top \beta_k), \quad \mathrm{Var}(y_i) = m_i (1 +
+  m_i / \phi_k),}{y_i ~ NegBinomial(m_i, phi_k), m_i = e_i exp(eta_k +
+  x_i' beta_k), Var(y_i) = m_i (1 + m_i / phi_k),}
+with \eqn{\eta_k = \alpha + \psi_k - \bar\psi}{eta_k = alpha + psi_k -
+mean(psi)} and \eqn{\psi_1 = 0}{psi_1 = 0}, so \eqn{\psi_k}{psi_k} is
+the log rate ratio, as the log odds ratio is for conversions. The priors
+are \eqn{\alpha \sim N(\log \bar y, 2)}{alpha ~ N(log mean(y), 2)}, with
+\eqn{\bar y}{mean(y)} the pooled count per unit of exposure,
+\eqn{\psi_k \sim N(0, 1)}{psi_k ~ N(0, 1)}, \eqn{\beta_k \sim N(0,
+1)}{beta_k ~ N(0, 1)} per SD of the covariate, and
+\eqn{\phi_k \sim \mathrm{InvGamma}(0.4, 0.3)}{phi_k ~ InvGamma(0.4,
+0.3)}, close to the penalized complexity prior of Simpson et al. (2017)
+for the dispersion. The mean of arm \eqn{k} averages over all units,
+\deqn{\mu_k = e^{\eta_k} \sum_i e_i e^{x_i^\top \beta_k} / \sum_i
+  e_i,}{mu_k = exp(eta_k) sum_i e_i exp(x_i' beta_k) / sum_i e_i,}
+and the difference is \eqn{\mu_k - \mu_1}{mu_k - mu_1}.
+\code{vignette("model")} gives the sampling parameterization and the
+approximations for large data.
 }
 
 \examples{
@@ -204,6 +244,11 @@ data: Reexamining Freedman's critique. \emph{The Annals of Applied Statistics,
 Deng, A., Xu, Y., Kohavi, R., & Walker, T. (2013). Improving the sensitivity
 of online controlled experiments by utilizing pre-experiment data.
 \emph{WSDM '13}, 123-132. \doi{10.1145/2433396.2433413}
+
+Simpson, D., Rue, H., Riebler, A., Martins, T. G., & Sørbye,
+S. H. (2017). Penalising model component complexity: A principled,
+practical approach to constructing priors. \emph{Statistical Science, 32}(1),
+1-28. \doi{10.1214/16-STS576}
 }
 \seealso{
 Other fitting:

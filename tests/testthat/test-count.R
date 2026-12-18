@@ -1,0 +1,284 @@
+order_data <- function(n = 1500, rates = c(1.2, 1.32), size = 0.8,
+                       zeros = 0) {
+  withr::with_seed(7, {
+    shop <- data.frame(
+      arm = factor(rep(c("control", "new"), each = n),
+        levels = c("control", "new")
+      )
+    )
+    mu <- rates[as.integer(shop$arm)]
+    shop$orders <- stats::rnbinom(2 * n, mu = mu, size = size)
+    shop$orders[stats::runif(2 * n) < zeros] <- 0
+    shop$days <- sample(1:14, 2 * n, replace = TRUE)
+    shop$errors <- stats::rnbinom(2 * n, mu = 0.1 * shop$days, size = 2)
+    shop$pre <- stats::rnbinom(2 * n, mu = 2, size = 1)
+    shop
+  })
+}
+
+count_fit_cache <- new.env()
+
+local_count_fit <- function() {
+  if (is.null(count_fit_cache$fit)) {
+    count_fit_cache$fit <- best_fit(order_data(), orders, arm,
+      family = "count", rope = 0.05, seed = 1
+    )
+  }
+  count_fit_cache$fit
+}
+
+test_that("the count family compares mean counts", {
+  skip_on_cran()
+  shop <- order_data()
+  fit <- local_count_fit()
+  expect_equal(fit$family, "count")
+  expect_true(fit$diagnostics$converged)
+  # With one rate per arm the posterior mean of the rate sits at the arm
+  # mean: the negative binomial score for the log rate is zero there.
+  means <- tapply(shop$orders, shop$arm, mean)
+  expect_equal(stats::median(fit$draws$mu_reference), means[["control"]],
+    tolerance = 0.01
+  )
+  expect_equal(stats::median(fit$draws$mu_treatment), means[["new"]],
+    tolerance = 0.01
+  )
+  limits <- stats::quantile(fit$draws$difference, c(0.025, 0.975))
+  expect_true(limits[1] < 0.12 && 0.12 < limits[2])
+  expect_equal(
+    fit$draws$rate_ratio,
+    fit$draws$mu_treatment / fit$draws$mu_reference
+  )
+  # The dispersion is recovered: size 0.8 in both arms.
+  expect_equal(stats::median(fit$draws$phi_reference), 0.8, tolerance = 0.15)
+  expect_equal(fit$arms$events, as.numeric(tapply(shop$orders, shop$arm, sum)))
+})
+
+test_that("the count likelihood matches dnbinom row by row", {
+  skip_on_cran()
+  shop <- order_data(400)
+  fit <- best_fit(shop, errors, arm,
+    family = "count", exposure = days,
+    seed = 2
+  )
+  draws <- fit$draws
+  for (i in c(1, 500, 2000)) {
+    mean <- ifelse(shop$arm == "control",
+      draws$mu_reference[i], draws$mu_treatment[i]
+    ) * shop$days
+    size <- ifelse(shop$arm == "control",
+      draws$phi_reference[i], draws$phi_treatment[i]
+    )
+    expected <- sum(stats::dnbinom(shop$errors,
+      size = size, mu = mean,
+      log = TRUE
+    ))
+    expect_equal(draws$log_lik[i], expected, tolerance = 1e-6)
+  }
+  # log_lik() with the data gives the same total for each draw.
+  pointwise <- log_lik(fit, shop, ndraws = 5)
+  expect_equal(dim(pointwise), c(5, nrow(shop)))
+  rows <- round(seq(1, posterior::ndraws(draws), length.out = 5))
+  expect_equal(rowSums(pointwise), draws$log_lik[rows], tolerance = 1e-6)
+})
+
+test_that("the negative binomial cumulants match simulation", {
+  m <- 1.7
+  phi <- 0.9
+  y <- withr::with_seed(3, stats::rnbinom(2e6, mu = m, size = phi))
+  q <- m / (m + phi)
+  k2 <- m + m^2 / phi
+  k4 <- phi * q * (1 + 4 * q + q^2) / (1 - q)^4
+  centred <- y - mean(y)
+  expect_equal(stats::var(y), k2, tolerance = 0.01)
+  # Fourth cumulant: fourth central moment minus three squared variances.
+  expect_equal(mean(centred^4) - 3 * stats::var(y)^2, k4, tolerance = 0.05)
+})
+
+test_that("superiority and overlap of two count arms match simulation", {
+  x <- list(
+    difference = rep(0.4, 3), mu_reference = rep(1.2, 3),
+    mu_treatment = rep(1.6, 3), phi_reference = rep(0.8, 3),
+    phi_treatment = rep(2, 3)
+  )
+  exact <- compare_counts(x)
+  withr::with_seed(4, {
+    a <- stats::rnbinom(1e6, mu = 1.2, size = 0.8)
+    b <- stats::rnbinom(1e6, mu = 1.6, size = 2)
+  })
+  simulated <- mean(b > a) + 0.5 * mean(b == a)
+  expect_equal(exact$superiority[1], simulated, tolerance = 0.005)
+  support <- 0:200
+  overlap <- sum(pmin(
+    stats::dnbinom(support, mu = 1.2, size = 0.8),
+    stats::dnbinom(support, mu = 1.6, size = 2)
+  ))
+  expect_equal(exact$overlap[1], overlap, tolerance = 1e-8)
+})
+
+test_that("count fits report effects, checks and assumptions", {
+  skip_on_cran()
+  shop <- order_data()
+  fit <- local_count_fit()
+  effects <- best_effects(fit)
+  wanted <- c("rate_ratio", "superiority", "overlap")
+  expect_true(all(wanted %in% effects$metric))
+  expect_false("odds_ratio" %in% effects$metric)
+  checks <- best_check(fit, shop)
+  expect_true(all(c("count_dispersion", "count_zeros") %in% checks$check))
+  expect_true(all(checks$status[checks$check %in% c(
+    "count_dispersion", "count_zeros"
+  )] == "ok"))
+  frequentist <- checks[checks$check == "frequentist_agreement", ]
+  expect_equal(frequentist$status, "ok")
+  assumptions <- best_assumptions(fit)
+  expect_true(any(grepl("negative binomial", assumptions$assumption)))
+  footer <- format_footer(fit)
+  expect_match(footer, "1,873 events in 1,500 rows (1.25 per unit)",
+    fixed = TRUE
+  )
+  expect_match(footer, "Negative binomial model", fixed = TRUE)
+  report <- format(best_report(fit))
+  expect_true(any(grepl("negative binomial", report)))
+  expect_true(any(grepl("Simpson et al. \\(2017\\)", report)))
+})
+
+test_that("extra zeros are flagged by the shape checks", {
+  skip_on_cran()
+  shop <- order_data(n = 3000, rates = c(4, 4), size = 3, zeros = 0.4)
+  fit <- best_fit(shop, orders, arm, family = "count", seed = 1)
+  checks <- best_check(fit)
+  flagged <- checks$status[checks$check %in% c(
+    "count_zeros", "count_dispersion"
+  )]
+  expect_true(any(flagged == "warning"))
+})
+
+test_that("the Bayes factor of counts is on the log rate ratio", {
+  skip_on_cran()
+  fit <- local_count_fit()
+  bf <- best_bayes_factor(fit)
+  expect_equal(attr(bf, "scale"), "log rate ratio")
+  expect_equal(bf$estimate, mean(log(fit$draws$rate_ratio)), tolerance = 0.05)
+  expect_true(is.finite(bf$log_bf10))
+})
+
+test_that("exposure gives rates per unit of exposure", {
+  skip_on_cran()
+  shop <- order_data(800)
+  fit <- best_fit(shop, errors, arm,
+    family = "count", exposure = days,
+    seed = 1
+  )
+  limits <- stats::quantile(fit$draws$mu_reference, c(0.005, 0.995))
+  expect_true(limits[1] < 0.1 && 0.1 < limits[2])
+  classical <- best_frequentist(fit, shop)
+  expect_true("Delta method ratio" %in% classical$method)
+  expect_error(posterior_epred(fit), class = "best2_error_bad_argument")
+  expected <- posterior_epred(fit, shop[1:3, ], ndraws = 4)
+  expect_equal(
+    expected[, 1],
+    fit$draws$mu_reference[round(seq(1, 4000, length.out = 4))] *
+      shop$days[1]
+  )
+  yrep <- posterior_predict(fit, shop[1:3, ], ndraws = 4)
+  expect_equal(dim(yrep), c(4, 3))
+  expect_true(all(yrep == round(yrep) & yrep >= 0))
+  checks <- best_check(fit)
+  expect_equal(checks$status[checks$check == "count_shape"], "skipped")
+})
+
+test_that("counts with covariates use the linear adjustment", {
+  skip_on_cran()
+  shop <- order_data(600)
+  expect_message(
+    fit <- best_fit(shop, orders, arm,
+      family = "count", covariates = pre,
+      seed = 1
+    ),
+    class = "best2_message_linear_count"
+  )
+  expect_equal(fit$family %||% "student", "student")
+  expect_equal(fit$names$covariates, "pre")
+  expect_error(
+    best_fit(shop, errors, arm,
+      family = "count", covariates = pre,
+      exposure = days
+    ),
+    class = "best2_error_unsupported"
+  )
+})
+
+test_that("three count arms index the rate ratios", {
+  skip_on_cran()
+  shop <- order_data(300)
+  shop$arm <- factor(rep(c("a", "b", "c"), length.out = nrow(shop)))
+  fit <- best_fit(shop, orders, arm, family = "count", seed = 1)
+  variables <- posterior::variables(fit$draws)
+  wanted <- c("rate_ratio[1]", "rate_ratio[2]", "phi[3]")
+  expect_true(all(wanted %in% variables))
+  expect_equal(nrow(best_effects(fit, metrics = "rate_ratio")), 2)
+})
+
+test_that("count inputs are checked", {
+  shop <- order_data(50)
+  bad <- shop
+  bad$orders[1] <- -1
+  expect_error(best_fit(bad, orders, arm, family = "count"),
+    class = "best2_error_outcome_type"
+  )
+  bad$orders[1] <- 0.5
+  expect_error(best_fit(bad, orders, arm, family = "count"),
+    class = "best2_error_outcome_type"
+  )
+  bad$orders <- 0
+  expect_error(best_fit(bad, orders, arm, family = "count"),
+    class = "best2_error_outcome_type"
+  )
+  bad$orders <- shop$orders > 0
+  expect_error(best_fit(bad, orders, arm, family = "count"),
+    class = "best2_error_outcome_type"
+  )
+  bad <- shop
+  bad$days[2] <- 0
+  expect_error(best_fit(bad, errors, arm, family = "count", exposure = days),
+    class = "best2_error_bad_argument"
+  )
+  expect_error(best_fit(shop, orders, arm, exposure = days),
+    class = "best2_error_bad_argument"
+  )
+  expect_error(best_fit(shop, orders, family = "count"),
+    class = "best2_error_unsupported"
+  )
+  expect_error(
+    best_fit(shop, orders, arm,
+      family = "count",
+      priors = best_priors("classic")
+    ),
+    class = "best2_error_bad_argument"
+  )
+})
+
+test_that("count fits sample the prior alone", {
+  skip_on_cran()
+  fit <- best_fit(order_data(100), orders, arm,
+    family = "count", prior_only = TRUE, seed = 1
+  )
+  # The prior on the log rate ratio is Normal(0, 1).
+  expect_equal(stats::sd(log(fit$draws$rate_ratio)), 1, tolerance = 0.1)
+})
+
+test_that("refits for sensitivity keep the family's own priors", {
+  fit <- new_test_fit()
+  fit$family <- "binomial"
+  alternatives <- default_alternatives(fit, data.frame(y = c(0, 1)))
+  expect_false(any(grepl("classic", names(alternatives))))
+  expect_true("independent Beta(1, 1)" %in% names(alternatives))
+  fit$family <- "count"
+  alternatives <- default_alternatives(fit, data.frame(y = 1:3))
+  expect_equal(alternatives[[3]]$effect$sd, 2)
+})
+
+test_that("best_sql() aggregates counts by value", {
+  query <- best_sql("events", "orders", "arm", family = "count")
+  expect_match(query, "GROUP BY \"arm\", \"orders\"", fixed = TRUE)
+})

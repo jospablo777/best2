@@ -11,13 +11,15 @@ best_bayes_factor(
 )
 }
 \arguments{
-\item{fit}{An object returned by \code{\link[=best_fit]{best_fit()}} with the Student-t or the
-binomial family. For conversions the effect is the log odds ratio,
-whose prior the binomial model sets.}
+\item{fit}{An object returned by \code{\link[=best_fit]{best_fit()}} with the Student-t,
+binomial or count family. For conversions the effect is the log odds
+ratio, and for counts the log rate ratio, whose priors those models
+set.}
 
 \item{prior}{The distribution of effects under the alternative, made
 with \code{\link[=prior_normal]{prior_normal()}}, \code{\link[=prior_student_t]{prior_student_t()}} or \code{\link[=prior_mixture]{prior_mixture()}}, in
-the units of the difference (the log odds ratio for conversions).
+the units of the difference (the log odds ratio for conversions, the
+log rate ratio for counts).
 \code{NULL} (default) uses the effect prior of the fit. Fix it before the
 data, from the size of effects you expect; a prior centred at 0 with
 a scale near the effects that matter is a common choice.}
