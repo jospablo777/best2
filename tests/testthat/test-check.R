@@ -103,3 +103,38 @@ test_that("checks with data report the balance of each covariate", {
   expect_true(nrow(balance) >= 1)
   expect_true(all(balance$status %in% c("ok", "warning")))
 })
+
+test_that("an extreme row under a normal model is flagged as influential", {
+  skip_on_cran()
+  skip_if_not_installed("loo")
+  data <- withr::with_seed(15, data.frame(
+    g = rep(c("a", "b"), each = 40),
+    y = c(stats::rnorm(40), stats::rnorm(39), 25)
+  ))
+  normal <- best_priors(nu = prior_fixed(Inf))
+  fit <- suppressMessages(suppressWarnings(
+    best_fit(data, y, g, reference = "a", priors = normal, seed = 1)
+  ))
+  expect_warning(
+    row <- check_influence(fit, data),
+    class = "best2_warning_influential"
+  )
+  expect_equal(row$status, "warning")
+  expect_match(row$detail, "row")
+})
+
+test_that("influence is skipped above 5,000 rows per arm", {
+  skip_on_cran()
+  skip_if_not_installed("loo")
+  big <- withr::with_seed(16, data.frame(
+    g = rep(c("a", "b"), each = 5001),
+    y = round(stats::rnorm(10002), 1)
+  ))
+  fit <- suppressMessages(suppressWarnings(
+    best_fit(big, y, g, reference = "a", seed = 1)
+  ))
+  expect_message(row <- check_influence(fit, big),
+    class = "best2_message_loo_skipped"
+  )
+  expect_equal(row$status, "skipped")
+})
