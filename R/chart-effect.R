@@ -86,15 +86,20 @@ draw_effect <- function(ctx) {
       x = ctx$median, y = -0.07,
       shape = 21, size = 3.4, stroke = 1, fill = style$paper, color = style$ink
     ) +
+    interval_key(data$intervals, ctx$median, data$view$limits, style) +
     ggplot2::scale_fill_manual(values = colors) +
     ggplot2::scale_y_continuous(
-      breaks = NULL, limits = c(-0.12, 1.38),
+      breaks = NULL, limits = c(-0.24, 1.38),
       expand = ggplot2::expansion(0)
     ) +
     ggplot2::coord_cartesian(xlim = data$view$limits) +
     ggplot2::labs(
       title = chart_title(ctx),
-      subtitle = "Posterior of the difference. Bars: 50, 80 and 95% intervals.",
+      subtitle = wrap_text(paste(
+        "Posterior of the difference: taller where the difference is more",
+        "likely. Dot: the median. Thick, medium and thin bars: the middle 50%,",
+        "80% and 95% of the posterior (equal-tailed intervals)."
+      )),
       x = ctx$axis_label,
       y = NULL,
       alt = alt_text(ctx, "Density of the posterior")
@@ -183,4 +188,38 @@ room_for_labels <- function(limits, ctx, p) {
     limits[1] <- rope[1] - 0.25 * span
   }
   limits
+}
+
+#' Labels that name the parts of the interval bar
+#'
+#' The bar reads without the subtitle: "median" under the dot, "80%" under
+#' the left end of the 80% bar, "95%" under the right end of the 95% bar,
+#' and "50%" on a second row under the right end of the 50% bar. On a normal
+#' posterior the labels of the first row are 1.3 and 2 SD apart. A label is
+#' left out only when it would touch a neighbour on its row; the subtitle
+#' always names every part.
+#' @noRd
+interval_key <- function(intervals, median, limits, style) {
+  span <- diff(limits)
+  at <- function(mass, side) intervals[[side]][intervals$mass == mass]
+  key <- tibble::tibble(
+    x = c(at(0.8, "lower"), median, at(0.95, "upper"), at(0.5, "upper")),
+    y = c(-0.13, -0.13, -0.13, -0.205),
+    label = c("80%", "median", "95%", "50%")
+  )
+  # Labels on one row need about 6% of the axis between their centres.
+  first <- key$y == key$y[1]
+  crowded <- function(i) {
+    others <- setdiff(which(first), i)
+    any(abs(key$x[i] - key$x[others]) < 0.06 * span)
+  }
+  keep <- rep(TRUE, nrow(key))
+  keep[1] <- !crowded(1)
+  keep[3] <- !crowded(3) || !keep[1]
+  key <- key[keep & key$x >= limits[1] & key$x <= limits[2], ]
+  ggplot2::geom_text(
+    data = key,
+    ggplot2::aes(x = .data$x, y = .data$y, label = .data$label),
+    vjust = 0.5, size = 2.8, color = style$muted, inherit.aes = FALSE
+  )
 }
