@@ -92,6 +92,9 @@
   cap to fix in the plan. On revenue with 90% zeros, the cap at the 99.9th
   percentile passed where the raw metric failed and needed a third of the
   rows.
+* `best_plan(cap = )` fixes the limits the outcome is capped at, as numbers
+  or from `best_metric()`; `best_monitor()` caps every row at each look and
+  the baseline is capped the same way.
 * `best_aa()` runs simulated A/A tests on historical data: random splits
   of the same rows, checked for a false positive rate at `alpha` and
   uniform p-values, and names the cause of a failure it finds in the data

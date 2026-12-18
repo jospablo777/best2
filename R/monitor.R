@@ -93,6 +93,9 @@ best_monitor <- function(plan, data, previous = NULL, at = Sys.time(),
     return(finish_status(status, "stop_srm", previous, plan))
   }
 
+  if (!is.null(plan$cap)) {
+    data[[plan$outcome]] <- apply_cap(data[[plan$outcome]], plan$cap)
+  }
   fit <- best_fit(
     data, !!rlang::sym(plan$outcome), !!rlang::sym(plan$group),
     reference = plan$reference, rope = plan$rope, better = plan$better,

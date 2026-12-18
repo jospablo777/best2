@@ -245,6 +245,13 @@ print.best2_rope_candidates <- function(x, ...) {
 #'   [best_guardrail()].
 #' @param priors,sampler As in [best_fit()].
 #' @param seed Seed for every fit of the plan.
+#' @param cap Limits fixed before the test that every value of the outcome
+#'   is capped at in each look: one number (the upper limit), two numbers
+#'   (lower and upper, `NA` for none), or the result of [best_metric()],
+#'   whose recommended version is used. `baseline` is capped the same way.
+#'   Fixed in the plan, the cap can't be chosen after seeing the result,
+#'   which raised false positives to 43% when done arm by arm
+#'   (`r "Andr\u00e9"`, 2022).
 #' @returns An object of class `best2_plan`.
 #' @references
 #' Deng, A., Xu, Y., Kohavi, R., & Walker, T. (2013). Improving the
@@ -277,8 +284,10 @@ best_plan <- function(outcome,
                       guardrails = NULL,
                       priors = best_priors(),
                       sampler = best_sampler(),
-                      seed = 1) {
+                      seed = 1,
+                      cap = NULL) {
   outcome <- rlang::as_name(rlang::ensym(outcome))
+  cap <- check_cap(cap)
   group <- rlang::as_name(rlang::ensym(group))
   better <- rlang::arg_match(better)
   family <- rlang::arg_match(family)
@@ -317,7 +326,7 @@ best_plan <- function(outcome,
   }
   if (!is.null(baseline)) {
     check_outcome(baseline, "baseline")
-    baseline <- as.numeric(baseline)
+    baseline <- apply_cap(as.numeric(baseline), cap)
   }
   scaling <- if (!is.null(baseline) && family == "student") {
     list(center = mean(baseline), scale = stats::sd(baseline))
@@ -356,7 +365,7 @@ best_plan <- function(outcome,
     scaling = scaling, sd = sd, covariates = covariates,
     correlation = correlation, allocation = allocation,
     guardrails = guardrails, priors = priors, sampler = sampler,
-    seed = seed,
+    seed = seed, cap = cap,
     version = as.character(utils::packageVersion("best2")),
     created = format(Sys.time(), "%Y-%m-%d %H:%M:%S %Z")
   )
@@ -445,6 +454,14 @@ print.best2_plan <- function(x, ...) {
         "; no correlation given, so the operating characteristics count no gain"
       },
       "\n",
+      sep = ""
+    )
+  }
+  if (!is.null(x$cap)) {
+    cat("  Outcome capped",
+      if (!is.na(x$cap[1])) paste0(" below at ", format(x$cap[1])),
+      if (!is.na(x$cap[2])) paste0(" above at ", format(x$cap[2])),
+      " in every look\n",
       sep = ""
     )
   }
@@ -678,4 +695,52 @@ check_plan_covariates <- function(covariates, correlation,
     }
   }
   invisible()
+}
+
+#' Limits to cap an outcome at, from numbers or a best_metric() result
+#' @noRd
+check_cap <- function(cap, call = rlang::caller_env()) {
+  if (is.null(cap)) {
+    return(NULL)
+  }
+  if (inherits(cap, "best2_metric")) {
+    chosen <- cap[cap$recommended, ]
+    if (nrow(chosen) == 0) {
+      best2_abort(
+        "No version of the metric passed in {.arg cap}, so none can be used.",
+        class = "best2_error_bad_argument",
+        call = call
+      )
+    }
+    if (is.na(chosen$upper) && is.na(chosen$lower)) {
+      return(NULL)
+    }
+    return(c(chosen$lower, chosen$upper))
+  }
+  if (is.numeric(cap) && length(cap) == 1) {
+    cap <- c(NA_real_, cap)
+  }
+  ok <- is.numeric(cap) && length(cap) == 2 && !all(is.na(cap)) &&
+    (anyNA(cap) || cap[1] < cap[2])
+  if (!ok) {
+    best2_abort(
+      c(
+        "{.arg cap} must be an upper limit, two limits, or a
+         {.fn best_metric} result.",
+        "i" = "For example {.code cap = 640} or {.code cap = c(-50, 50)}."
+      ),
+      class = "best2_error_bad_argument",
+      call = call
+    )
+  }
+  cap
+}
+
+apply_cap <- function(y, cap) {
+  if (is.null(cap)) {
+    return(y)
+  }
+  if (!is.na(cap[2])) y <- pmin(y, cap[2])
+  if (!is.na(cap[1])) y <- pmax(y, cap[1])
+  y
 }

@@ -22,7 +22,8 @@ best_plan(
   guardrails = NULL,
   priors = best_priors(),
   sampler = best_sampler(),
-  seed = 1
+  seed = 1,
+  cap = NULL
 )
 }
 \arguments{
@@ -73,6 +74,14 @@ gain.}
 \item{priors, sampler}{As in \code{\link[=best_fit]{best_fit()}}.}
 
 \item{seed}{Seed for every fit of the plan.}
+
+\item{cap}{Limits fixed before the test that every value of the outcome
+is capped at in each look: one number (the upper limit), two numbers
+(lower and upper, \code{NA} for none), or the result of \code{\link[=best_metric]{best_metric()}},
+whose recommended version is used. \code{baseline} is capped the same way.
+Fixed in the plan, the cap can't be chosen after seeing the result,
+which raised false positives to 43\% when done arm by arm
+(André, 2022).}
 }
 \value{
 An object of class \code{best2_plan}.

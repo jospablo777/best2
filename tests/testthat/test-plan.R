@@ -106,3 +106,25 @@ test_that("monitoring adjusts each look for the planned covariates", {
   status <- suppressMessages(best_monitor(plan, checkout))
   expect_equal(status$fit$names$covariates, "minutes_before")
 })
+
+test_that("a plan fixes the cap from numbers or best_metric()", {
+  plan <- best_plan(minutes, arm,
+    reference = "old", rope = 0.25, n = 800, sd = 1, cap = 30
+  )
+  expect_equal(plan$cap, c(NA, 30))
+  expect_output(print(plan), "capped above at 30")
+  tail <- withr::with_seed(1, stats::rlnorm(100, 3, 1.5))
+  metric <- best_metric(data.frame(y = c(rep(0, 900), tail)), y, seed = 1)
+  from_metric <- best_plan(minutes, arm,
+    reference = "old", rope = 0.25, n = 800, sd = 1, cap = metric
+  )
+  expect_equal(from_metric$cap[2], metric$upper[metric$recommended])
+  expect_error(
+    best_plan(minutes, arm,
+      reference = "old", rope = 0.25, n = 800,
+      cap = c(5, 1)
+    ),
+    class = "best2_error_bad_argument"
+  )
+  expect_equal(apply_cap(c(-10, 0, 10), c(-1, 5)), c(-1, 0, 5))
+})
