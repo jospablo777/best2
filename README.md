@@ -10,7 +10,7 @@ coverage](https://codecov.io/gh/jospablo777/best2/graph/badge.svg)](https://app.
 <!-- badges: end -->
 
 best2 estimates how much two groups differ, with the Bayesian model of
-Kruschke (2013) fitted by Stan. It is made for A/B tests and
+Kruschke (2013) fitted by Stan. I built it for A/B tests and
 experiments: it takes a data frame, tells you the size of the difference
 in the units of your outcome with its uncertainty, says whether the
 difference is large enough to matter, and draws charts that a reader
@@ -18,6 +18,10 @@ understands without a statistics course.
 
 The model uses a t distribution for each group, so a few extreme values
 do not distort the result, and it gives each group its own spread.
+Around it, best2 carries the checks that make an A/B result trustworthy:
+the metric before the test, the data before the effect, the plan before
+the looks, and the classical tests next to the posterior for anyone who
+wants a second view.
 
 ## Installation
 
@@ -133,13 +137,14 @@ priors are requested (`best_priors("classic")`), and adds:
 | Sampler | JAGS, a separate installation | Stan, compiled with the package |
 | Time for 89 rows | 24.7 s | 0.3 s |
 | One million rows per group | not practical | about 2 s |
-| Groups | two | two or more, or one against a value |
-| Covariates | none | one slope per group (CUPED for large data) |
+| Groups | two | two or more, ranked, or one against a value |
+| Outcomes | measured | measured, conversions, skewed positive (lognormal), zeros and positive values (hurdle), ratio metrics |
+| Covariates | none | one slope per group, as CUPED does, also for conversions |
 | Decision | HDI and ROPE | ROPE rule with stated costs, HDI rule on request, Bayes factors, several metrics with guardrails, a warning when the same test is decided again |
 | Checks | posterior predictive plot | `best_check()`: convergence, predictive statistics, influence, prior sensitivity, agreement with classical tests; checks of the data, of the metric and of stability over time; shift and PIT charts |
 | Reporting | none | `best_report()` writes the items of the Bayesian analysis reporting guidelines |
 | Planning | power by simulation | ROPE candidates, plans with interim looks or looks at any time, CUPED, monitoring with actions, power with looks, predictive probability of success, shrinkage across tests |
-| Output | lists and base graphics | tibbles, `broom` methods, `ggplot2` charts |
+| Output | lists and base graphics | tibbles, `broom` methods, `ggplot2` charts, JSON for pipelines, SQL that aggregates in the database, a registry of results |
 
 ## Learn more
 
@@ -149,6 +154,9 @@ priors are requested (`best_priors("classic")`), and adds:
 - `vignette("reading-results")` reads a result: what each verdict means,
   surprising wins, many metrics, interference.
 - `vignette("skewed-outcomes")` covers skewed data, zeros and bounds.
+- `vignette("priors")` says what the default prior believes and when to
+  change it.
+- `vignette("automation")` runs tests from a scheduled job.
 - `vignette("migrating-from-best")` maps `BEST` code to best2.
 - `vignette("model")` writes out the model and its validation.
 - `?best_fit`, `?best_decide` and `?autoplot.best2_fit` document every
