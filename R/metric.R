@@ -44,11 +44,19 @@
 #'   0.99 and 0.95.
 #' @param log Try `log(1 + y)`. `NULL` (default) tries it when every value
 #'   is zero or more.
+#' @param n Optional planned rows per arm. With it, each version gets its
+#'   minimum detectable effect at that size, the smallest true difference a
+#'   test at level `alpha` finds with probability `power`:
+#'   \eqn{(z_{1-\alpha/2} + z_{power})\, s \sqrt{2/n}}{(z_(1 - alpha/2) +
+#'   z_power) s sqrt(2 / n)} for SD \eqn{s} (Kohavi et al., 2022, sec. 4,
+#'   eq. 1), in the version's units and as a share of its mean.
+#' @param power Power for the minimum detectable effect. Default 0.8.
 #' @returns A tibble of class `best2_metric` with one row per candidate:
 #'   `candidate`, `lower` and `upper` (the cap limits, `NA` when none),
 #'   `mean_shift` (change of the mean as a share of the raw mean),
 #'   `rows_relative`, `false_positive_rate`, `binomial_p`, `uniformity_p`,
-#'   `causes`, `passes` and `recommended`.
+#'   `causes`, `passes`, `mde` and `mde_relative` (with `n`) and
+#'   `recommended`.
 #' @references
 #' `r "Andr\u00e9"`, Q. (2022). Outlier exclusion procedures must be blind to
 #' the researcher's hypothesis. *Journal of Experimental Psychology:
@@ -78,7 +86,9 @@ best_metric <- function(data,
                         log = NULL,
                         n_sims = 200,
                         alpha = 0.05,
-                        seed = NULL) {
+                        seed = NULL,
+                        n = NULL,
+                        power = 0.8) {
   check_data_frame(data)
   outcome <- names(tidyselect::eval_select(
     rlang::enquo(outcome), data,
@@ -102,6 +112,8 @@ best_metric <- function(data,
     )
   }
   caps <- sort(unique(caps), decreasing = TRUE)
+  if (!is.null(n)) check_count(n, "n")
+  check_mass(power, "power")
   seed <- check_seed(seed)
   log <- log %||% all(y >= 0)
   if (isTRUE(log) && any(y < 0)) {
@@ -153,10 +165,25 @@ best_metric <- function(data,
       uniformity_p = aa$uniformity_p,
       causes = paste(aa$causes$cause, collapse = ", "),
       passes = aa$binomial_p >= 0.01 && aa$uniformity_p >= 0.01 &&
-        !any(aa$causes$cause %in% c("one_value", "two_values"))
+        !any(aa$causes$cause %in% c("one_value", "two_values")),
+      mde = if (is.null(n)) {
+        NA_real_
+      } else {
+        (stats::qnorm(1 - alpha / 2) + stats::qnorm(power)) *
+          stats::sd(cand$y) * sqrt(2 / n)
+      }
     )
   })
   out <- dplyr::bind_rows(rows)
+  out$mde_relative <- if (is.null(n)) {
+    NA_real_
+  } else {
+    means <- vapply(candidates, function(cand) mean(cand$y), numeric(1))
+    keep <- vapply(candidates, function(cand) stats::sd(cand$y) > 0, logical(1))
+    shares <- out$mde / abs(means[keep])
+    shares[out$candidate == "log(1 + y)"] <- NA_real_
+    shares
+  }
   first <- which(out$passes)[1]
   out$recommended <- seq_len(nrow(out)) == (first %||% 0)
   attr(out, "outcome") <- outcome
@@ -184,9 +211,17 @@ print.best2_metric <- function(x, ...) {
         }
       )
     }
+    detects <- if (is.na(x$mde_relative[i])) {
+      ""
+    } else {
+      paste0(
+        ", detects ", sprintf("%.1f%%", 100 * x$mde_relative[i]),
+        " of the mean"
+      )
+    }
     line <- paste0(
       x$candidate[i], ": ", format_percent(x$false_positive_rate[i]),
-      " false positives", gain
+      " false positives", gain, detects
     )
     mark <- if (x$passes[i]) {
       ui_good(paste(cli::symbol$tick, line))

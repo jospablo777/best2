@@ -137,7 +137,8 @@
   mean, and recommends the least aggressive version that passes, with the
   cap to fix in the plan. On revenue with 90% zeros, the cap at the 99.9th
   percentile passed where the raw metric failed and needed a third of the
-  rows.
+  rows. With `n`, each version also gets its minimum detectable effect
+  at that size (Kohavi et al., 2022, eq. 1).
 * At an interim look, `best_monitor()` says how the test is likely to end
   at the planned size, and points out when a decision is unlikely, where
   stopping for futility adds no false positives.

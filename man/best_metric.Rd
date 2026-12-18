@@ -11,7 +11,9 @@ best_metric(
   log = NULL,
   n_sims = 200,
   alpha = 0.05,
-  seed = NULL
+  seed = NULL,
+  n = NULL,
+  power = 0.8
 )
 }
 \arguments{
@@ -31,13 +33,23 @@ is zero or more.}
 \item{alpha}{Significance level of the classical test. Default 0.05.}
 
 \item{seed}{Integer seed for the splits.}
+
+\item{n}{Optional planned rows per arm. With it, each version gets its
+minimum detectable effect at that size, the smallest true difference a
+test at level \code{alpha} finds with probability \code{power}:
+\eqn{(z_{1-\alpha/2} + z_{power})\, s \sqrt{2/n}}{(z_(1 - alpha/2) +
+z_power) s sqrt(2 / n)} for SD \eqn{s} (Kohavi et al., 2022, sec. 4,
+eq. 1), in the version's units and as a share of its mean.}
+
+\item{power}{Power for the minimum detectable effect. Default 0.8.}
 }
 \value{
 A tibble of class \code{best2_metric} with one row per candidate:
 \code{candidate}, \code{lower} and \code{upper} (the cap limits, \code{NA} when none),
 \code{mean_shift} (change of the mean as a share of the raw mean),
 \code{rows_relative}, \code{false_positive_rate}, \code{binomial_p}, \code{uniformity_p},
-\code{causes}, \code{passes} and \code{recommended}.
+\code{causes}, \code{passes}, \code{mde} and \code{mde_relative} (with \code{n}) and
+\code{recommended}.
 }
 \description{
 Heavy tails make a metric both untrustworthy and insensitive: a few

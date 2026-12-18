@@ -50,3 +50,17 @@ test_that("best_metric() rejects bad caps", {
     class = "best2_error_bad_argument"
   )
 })
+
+test_that("with a planned size each version gets its detectable effect", {
+  m <- best_metric(heavy_revenue(), revenue, seed = 1, n = 5000)
+  raw <- m[m$candidate == "raw", ]
+  y <- heavy_revenue()$revenue
+  expected <- (stats::qnorm(0.975) + stats::qnorm(0.8)) * stats::sd(y) *
+    sqrt(2 / 5000)
+  expect_equal(raw$mde, expected)
+  expect_equal(raw$mde_relative, expected / mean(y))
+  capped <- m[m$recommended, ]
+  expect_lt(capped$mde_relative, raw$mde_relative)
+  expect_true(is.na(m$mde_relative[m$candidate == "log(1 + y)"]))
+  expect_output(print(m), "detects")
+})
