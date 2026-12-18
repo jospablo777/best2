@@ -1,10 +1,11 @@
 #' Boundaries for interim looks
 #'
 #' Looking at a running experiment and stopping when the result looks good
-#' raises the rate of false positives: with a 95% rule checked at 5 looks it
-#' is about 14% (Pocock, 1977). A group sequential plan spends the error rate
-#' across the looks, so the rule at each look is stricter than 95% and the
-#' rate over the whole experiment stays at `alpha`.
+#' raises the rate of false positives: a two-sided 95% rule checked at 5
+#' equally spaced looks gives 14.2%, by the same integration that sets the
+#' boundaries here. A group sequential plan spends the error rate across the
+#' looks, so the rule at each look is stricter and the rate over the whole
+#' experiment stays at `alpha` (Pocock, 1977).
 #'
 #' The spending function (Lan & DeMets, 1983) fixes how much of `alpha` is
 #' spent by each fraction of the planned sample. Because it depends on the
@@ -101,11 +102,10 @@ print.best2_looks <- function(x, ...) {
   type <- attr(x, "type")
   sided <- attr(x, "sided")
   name <- looks_name(type)
-  cat(
+  cat(ui_strong(paste0(
     nrow(x), " looks, ", name, ", ", sided, "-sided, alpha ",
-    format(attr(x, "alpha")), "\n\n",
-    sep = ""
-  )
+    format(attr(x, "alpha"))
+  )), "\n\n", sep = "")
   shown <- data.frame(
     look = x$look,
     fraction = format(round(x$fraction, 3)),
@@ -115,10 +115,10 @@ print.best2_looks <- function(x, ...) {
     check.names = FALSE
   )
   print(shown, row.names = FALSE)
-  cat(
+  cat(ui_muted(paste(
     "\nStop at a look when the posterior probability of the decision passes",
     "the rule.\n"
-  )
+  )))
   invisible(x)
 }
 

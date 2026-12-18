@@ -44,11 +44,12 @@ distribution of effects; and the draws. \code{autoplot()} draws the
 The experiment that looks best among many is partly lucky, so its estimate
 is too large: the winner's curse. Fitting the distribution of true effects
 across experiments and pulling each estimate toward it corrects this
-(Azevedo et al., 2019). Effects of product changes are fat-tailed, so the
-default distribution is a t: small estimates are pulled hard toward the
-typical effect, large ones barely, because a large true effect is rare but
-not impossible. A normal distribution pulls every estimate by the same
-share and can bias the large ones (Azevedo et al., 2019, p. 44).
+(Azevedo et al., 2019). Effects of experiments at Bing, Facebook and eBay
+were fat-tailed (p. 44), so the default distribution is a t: small
+estimates are pulled hard toward the typical effect, large ones barely,
+because a large true effect is rare but not impossible. A normal
+distribution pulls every estimate by the same share and can bias the
+large ones (Azevedo et al., 2019, p. 44).
 }
 \details{
 With \code{cost}, each experiment gets a launch rule: launch when the shrunken

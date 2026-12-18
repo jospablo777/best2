@@ -43,10 +43,12 @@ Two rules are available:
 \itemize{
 \item \code{"rope"} (default) decides when more than \code{threshold} of the posterior lies
 in one zone: below the ROPE, inside it, or above it. With a threshold of
-0.95 this is the decision that minimizes expected loss when the cost of the
-two errors differs by less than a factor of 19 (Schwaferts & Augustin,
-2020). The probabilities do not depend on the scale of the effect (Etz et
-al., 2024).
+0.95 it acts only when the same action has the smaller expected loss for
+every ratio of the costs of the two errors between 1/19 and 19, and
+withholds the decision otherwise (Schwaferts & Augustin, 2020, section
+3.3, where the zones are inside and outside the ROPE; best2 applies the
+rule to each of the three zones). The probabilities do not depend on the
+scale of the effect (Etz et al., 2024).
 \item \code{"hdi_rope"} is the rule of Kruschke (2018): decide when the highest
 density interval with probability \code{mass} lies entirely in one zone. Its
 answer can change with the scale on which the interval is computed.

@@ -35,18 +35,18 @@ print.best2_fit <- function(x, ...) {
     print_many_arms(x)
     return(invisible(x))
   }
-  cat(format_header(x), "\n\n", sep = "")
+  cat(ui_strong(format_header(x)), "\n\n", sep = "")
   if (!x$diagnostics$converged) {
-    cli::cat_line(
-      "  The sampler did not converge. Refit with ",
+    cli::cat_line(ui_warn(paste0(
+      "  ! The sampler did not converge. Refit with ",
       "`sampler = best_sampler(\"precise\")` before reading these numbers.\n"
-    )
+    )))
   }
   difference <- x$draws$difference
   limits <- stats::quantile(difference, c(0.025, 0.975), names = FALSE)
   digits <- choose_digits(difference, limits)
   cat(
-    "  ", format_number(stats::median(difference), digits),
+    "  ", ui_strong(format_number(stats::median(difference), digits)),
     "  95% interval [", format_number(limits[1], digits), ", ",
     format_number(limits[2], digits), "]\n\n",
     sep = ""
@@ -62,7 +62,7 @@ print.best2_fit <- function(x, ...) {
     )
   }
   cat(format_probabilities(x, difference, digits), sep = "\n")
-  cat("\n", format_footer(x), "\n", sep = "")
+  cat("\n", ui_muted(format_footer(x)), "\n", sep = "")
   invisible(x)
 }
 
@@ -114,8 +114,7 @@ format_probabilities <- function(x, difference, digits) {
     } else {
       paste0("[", format_limit(rope[1]), ", ", format_limit(rope[2]), "]")
     }
-    lines <- c(
-      lines,
+    zones <- c(
       paste0(
         "  Inside ", region, " (too small to matter): ",
         format_percent(inside)
@@ -129,6 +128,19 @@ format_probabilities <- function(x, difference, digits) {
         format_percent(below)
       )
     )
+    # Colour each zone by what it means for the treatment; the most probable
+    # zone in bold.
+    meaning <- c(
+      "neutral",
+      if (x$better == "higher") "favour" else "against",
+      if (x$better == "higher") "against" else "favour"
+    )
+    top <- which.max(c(inside, above, below))
+    zones <- vapply(seq_along(zones), function(i) {
+      z <- ui_direction(zones[i], meaning[i])
+      if (i == top) ui_strong(z) else z
+    }, character(1))
+    lines <- c(lines, zones)
   }
   lines
 }

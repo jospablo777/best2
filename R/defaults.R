@@ -6,7 +6,7 @@ defaults <- list(
   rhat_max = 1.01,
   ess_min = 400,
 
-  # Decisions: ROPE-only rule at 95% (Schwaferts & Augustin, 2020, p. 9)
+  # Decisions: ROPE-only rule at 95% (Schwaferts & Augustin, 2020, sec. 3.3)
   decision_threshold = 0.95,
   # A decision probability within this many Monte Carlo standard errors of
   # its threshold is reported as unstable.

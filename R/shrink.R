@@ -3,11 +3,12 @@
 #' The experiment that looks best among many is partly lucky, so its estimate
 #' is too large: the winner's curse. Fitting the distribution of true effects
 #' across experiments and pulling each estimate toward it corrects this
-#' (Azevedo et al., 2019). Effects of product changes are fat-tailed, so the
-#' default distribution is a t: small estimates are pulled hard toward the
-#' typical effect, large ones barely, because a large true effect is rare but
-#' not impossible. A normal distribution pulls every estimate by the same
-#' share and can bias the large ones (Azevedo et al., 2019, p. 44).
+#' (Azevedo et al., 2019). Effects of experiments at Bing, Facebook and eBay
+#' were fat-tailed (p. 44), so the default distribution is a t: small
+#' estimates are pulled hard toward the typical effect, large ones barely,
+#' because a large true effect is rare but not impossible. A normal
+#' distribution pulls every estimate by the same share and can bias the
+#' large ones (Azevedo et al., 2019, p. 44).
 #'
 #' With `cost`, each experiment gets a launch rule: launch when the shrunken
 #' estimate exceeds the cost of the change.
@@ -168,10 +169,9 @@ best_shrink <- function(data,
 print.best2_shrink <- function(x, ...) {
   e <- x$experiments
   d <- x$distribution
-  cat(nrow(e), " experiments, ", x$effects,
-    " distribution of true effects\n",
-    sep = ""
-  )
+  cat(ui_strong(paste0(
+    nrow(e), " experiments, ", x$effects, " distribution of true effects"
+  )), "\n", sep = "")
   digits <- function(v) signif(v, 3)
   cat("  typical effect ", digits(d$median[1]), ", scale ",
     digits(d$median[2]),
@@ -187,15 +187,15 @@ print.best2_shrink <- function(x, ...) {
     sep = ""
   )
   launch <- e$label[e$launch]
-  cat("  launch rule (shrunken estimate above ", format_limit(x$cost), "): ",
+  cat(ui_good(paste0(
+    "  launch rule (shrunken estimate above ", format_limit(x$cost), "): ",
     length(launch), " of ", nrow(e),
     if (length(launch) > 0 && length(launch) <= 10) {
       paste0(" (", paste(launch, collapse = ", "), ")")
     } else {
       ""
-    }, "\n\n",
-    sep = ""
-  )
+    }
+  )), "\n\n", sep = "")
   print(e, ...)
   invisible(x)
 }
@@ -204,7 +204,7 @@ print.best2_shrink <- function(x, ...) {
 # the posterior predictive of a new experiment.
 effect_quantile <- function(shrink, p) {
   h <- shrink$hyper
-  new <- withr::with_seed(shrink$seed, {
+  new <- with_package_seed(shrink$seed, {
     t <- ifelse(is.infinite(h$nu), stats::rnorm(nrow(h)),
       stats::rt(nrow(h), pmax(h$nu, 1))
     )

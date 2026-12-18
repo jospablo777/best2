@@ -39,13 +39,15 @@ shipping only when it gains more than that (Azevedo et al., 2019).
 middle half of the distribution of true effects fitted by
 \code{\link[=best_shrink]{best_shrink()}}, so half of past ideas moved the metric by less.
 \item The fallback, 0.1 baseline SD, is a convention for when nothing else is
-known (Kruschke, 2018, p. 7).
+known (Kruschke, 2018, p. 276).
 }
 
-With \code{n}, each candidate gets the rows per arm needed for a 95\% interval to
-fit inside it, n = 2 (1.96 s / m)^2 for a half-width m (Linde et al.,
-2023). A ROPE the experiment can't decide is flagged; the ROPE is never
-derived from n.
+Each candidate gets the smallest number of rows per arm at which a 95\%
+interval centred on zero fits inside it, n = 2 (1.96 s / m)^2 for a
+half-width m and baseline SD s. Below it, equivalence can't be decided at
+all, as Linde et al. (2023) found for small samples; with a true difference
+other than zero, more rows are needed. With \code{n}, a ROPE the experiment
+can't decide is flagged; the ROPE is never derived from n.
 }
 \examples{
 baseline <- checkout$minutes_before
@@ -60,6 +62,11 @@ overview. \emph{AEA Papers and Proceedings, 109}, 43-47.
 Kruschke, J. K. (2018). Rejecting or accepting parameter values in Bayesian
 estimation. \emph{Advances in Methods and Practices in Psychological Science,
 1}(2), 270-280. \doi{10.1177/2515245918771304}
+
+Linde, M., Tendeiro, J. N., Selker, R., Wagenmakers, E.-J., & van
+Ravenzwaaij, D. (2023). Decisions about equivalence: A comparison of TOST,
+HDI-ROPE, and the Bayes factor. \emph{Psychological Methods, 28}(3), 740-755.
+\doi{10.1037/met0000402}
 }
 \seealso{
 Other planning:

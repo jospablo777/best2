@@ -64,3 +64,70 @@
 * New vignettes: `vignette("model")`, `vignette("skewed-outcomes")` and
   `vignette("migrating-from-best")`. Validation summaries ship in
   `inst/validation/`.
+
+## A/B tests
+
+* `best_rope()` turns costs, margins, past experiments and the baseline
+  spread into candidate ROPEs, each with its meaning and the rows per arm
+  needed before equivalence can be decided.
+* `best_looks()` computes boundaries for interim looks from O'Brien-Fleming,
+  Pocock or linear spending functions (Lan & DeMets, 1983), or Pocock's
+  constant boundary. It reproduces Table 1 of Pocock (1977) to four decimals.
+* `best_plan()` fixes the ROPE, size, looks, guardrails (`best_guardrail()`),
+  priors, scale and seed before the data, and reports how often the plan
+  ships, stops or ends undecided.
+* `best_monitor()` applies a plan at each look: it tests the arm shares,
+  refits with the scale fixed by the plan, and returns an action with an
+  explanation and the history of all looks. `autoplot()` draws the timeline.
+* `best_power()` gives the chance of each decision, from a difference or a
+  pilot fit, with or without a plan, with highest density intervals.
+* `best_shrink()` fits a t distribution of true effects across past
+  experiments and gives shrunken estimates and a launch rule (Azevedo et al.,
+  2019), with forest and shrinkage charts.
+* `best_assumptions()` lists the assumptions of a fit, plan, look or
+  shrinkage result, checks those the object can show and marks the rest to
+  confirm.
+* `best_fit()` gains `scaling`, so repeated fits of one experiment keep the
+  scale of their priors.
+* `vignette("ab-testing")` follows a test from the ROPE to the decision.
+
+## Priors made plain
+
+* Printing priors says what they believe in words, and in outcome units with
+  `print(priors, scale = )`: the range that holds 95% of the prior on the
+  difference, the spread of each arm, and the share of the prior on heavy
+  tails and on nearly normal data.
+* `best_prior_guide()` lists the sensible priors for an analysis or a plan
+  (default, plausible range, past experiments, skeptical, classic), with what
+  each believes, when to use it and what it costs, and marks the recommended
+  one. `autoplot()` draws them together; `autoplot()` of `best_priors()`
+  draws one with the ROPE.
+* `prior_student_t()` gives a heavy-tailed prior on the effect.
+  `prior_from_beliefs()` builds a prior from a best guess and a surprise
+  threshold, in outcome units or percent, and `prior_from_quantiles()` from
+  stated quantiles (Gronau et al., 2021).
+* `prior_mixture()` mixes an informative prior with the default, and
+  `as_prior()` turns a `best_shrink()` result into a robust prior for the
+  next test: the predictive distribution of a new effect mixed with 20% of
+  the default (Schmidli et al., 2014). `best_check()` reports how much
+  weight the informative part keeps after the data, and warns on conflict.
+* Every prior reports how many rows per arm of data it counts as (Morita et
+  al., 2008); the default counts as about 2.
+* `best_assumptions()` of a plan warns when the prior on the difference is
+  not centred at no difference.
+* `best_report()` says when the analyst chose the prior on the difference.
+* `vignette("priors")` explains priors for readers new to Bayesian methods.
+
+## Output
+
+* Console output uses colour with a symbol and a word for each meaning: green
+  for good or done, amber for warnings, red for harm and errors, blue for
+  what you must confirm, grey for details. Colour turns off where it isn't
+  supported.
+* `best_power()` and `best_sensitivity(method = "refit")` no longer hang with
+  a parallel `future::plan()`: fits in parallel workers sample on one core.
+  Results are the same in parallel and in sequence.
+* `best_monitor(sampler = )` reruns a look that returned `"retry"` with more
+  draws; a retried look is replaced on the same data and kept once new rows
+  arrive.
+

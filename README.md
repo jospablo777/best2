@@ -63,7 +63,7 @@ next to it.
 
 ``` r
 best_decide(fit)
-#> new is lower than old by more than 0.25 (probability 99%).
+#> ✔ new is lower than old by more than 0.25 (probability 99%).
 #> 
 #> # A tibble: 1 × 10
 #>   contrast  rule  rope_lower rope_upper p_lower p_inside p_higher decision
@@ -100,11 +100,13 @@ priors are requested (`best_priors("classic")`), and adds:
 | Decision | HDI and ROPE | ROPE rule with stated costs; HDI rule on request |
 | Checks | posterior predictive plot | `best_check()`: convergence, predictive statistics, influence, prior sensitivity, sample ratio mismatch; shift and PIT charts |
 | Reporting | none | `best_report()` writes the items of the Bayesian analysis reporting guidelines |
+| Planning | power by simulation | ROPE candidates, plans with interim looks, monitoring with actions, power with looks, shrinkage across tests |
 | Output | lists and base graphics | tibbles, `broom` methods, `ggplot2` charts |
 
 ## Learn more
 
 - `vignette("best2")` walks through one analysis from question to chart.
+- `vignette("ab-testing")` plans, monitors and decides an A/B test.
 - `vignette("skewed-outcomes")` covers skewed data, zeros and bounds.
 - `vignette("migrating-from-best")` maps `BEST` code to best2.
 - `vignette("model")` writes out the model and its validation.

@@ -54,7 +54,7 @@ The first number is the estimate of the difference in minutes, with its 95% inte
 best_decide(fit)
 ```
 
-The default rule decides when more than 95% of the posterior lies in one zone. That threshold corresponds to treating the two possible errors as costing within a factor of 19 of each other (Schwaferts & Augustin, 2020). When no zone reaches 95% the answer is "undecided", and `best_decide()` says whether more data could change that.
+The default rule decides when more than 95% of the posterior lies in one zone. With that threshold the rule decides only when the same decision would follow for any ratio of the costs of the two possible errors between 1/19 and 19 (Schwaferts & Augustin, 2020). When no zone reaches 95% the answer is "undecided", and `best_decide()` says whether more data could change that.
 
 ## 5. Show it
 

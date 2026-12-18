@@ -1,0 +1,146 @@
+---
+title: "Planning and monitoring A/B tests"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Planning and monitoring A/B tests}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 7,
+  fig.height = 4,
+  dpi = 96
+)
+```
+
+An A/B test is a decision made under a deadline. This vignette follows one test from the choice of the ROPE to the decision, with looks at the data while it runs, and ends with what many past tests say about a new one.
+
+```{r}
+library(best2)
+```
+
+The `checkout` data hold 800 users per page, with the minutes each took to finish a purchase and the same measure from the month before the test.
+
+## 1. Choose the ROPE
+
+The region of practical equivalence holds the differences too small to act on. It comes from what the difference means for the business and is fixed before any data arrive (Kruschke, 2018). `best_rope()` turns what is known into candidates, each with its meaning:
+
+```{r}
+baseline <- checkout$minutes_before
+best_rope(baseline, cost = 0.25, margin = 0.05, n = 800)
+```
+
+Here a change has to save at least a quarter of a minute to pay for itself, so the team takes ±0.25. The rows line says whether the planned 800 users per page can ever show that the pages are equivalent; a ROPE is never chosen to fit the sample size.
+
+## 2. Plan the test
+
+The plan fixes everything that decides the result: the ROPE, the size, the looks and their rules, and the scale of the priors, taken from the month before so it doesn't move with the data.
+
+```{r}
+plan <- best_plan(
+  minutes, arm,
+  reference = "old", rope = 0.25, n = 800, better = "lower",
+  looks = best_looks(4), baseline = baseline,
+  allocation = c(0.5, 0.5)
+)
+plan
+```
+
+Checking the data at every look and stopping on a good result raises the rate of false positives. The plan spends that rate across the four looks with O'Brien-Fleming spending (Lan & DeMets, 1983): the first look needs overwhelming evidence, and the last is close to a test without looks.
+
+```{r}
+autoplot(plan)
+```
+
+The table under the plan comes from 20,000 simulated tests under the normal approximation. For each true difference it gives how often the test ships, stops for harm, stops as equivalent or ends undecided, and the rows per page it uses on average. With a difference on a ROPE limit the test ships in about 2.5% of tests, the error rate spent on that side. At 800 users per page and this spread, a difference of twice the ROPE leads to shipping only about half the time; `best_power()` below says how much a larger test would gain.
+
+## 3. Check what the plan assumes
+
+```{r}
+best_assumptions(plan)
+```
+
+Some assumptions can be checked from the plan: the number of rows between looks, the weight of the prior at the first look, the fixed scale. Others only the team can confirm, such as fixing the plan before seeing data.
+
+## 4. Power
+
+`best_power()` runs the whole plan on simulated data with the t model, look by look, and counts each decision. With a plan, it also reports the rows the test is expected to use. Each simulation refits the model at every look, so it takes time; with `future.apply` installed it runs in parallel under `future::plan()`.
+
+```{r, eval = FALSE}
+best_power(difference = -0.5, sd = sd(baseline), plan = plan, n_sims = 200)
+```
+
+## 5. Look at the running test
+
+Each look passes all rows so far and the previous status. The first look comes after 200 users per page:
+
+```{r}
+first <- checkout[c(1:200, 801:1000), ]
+status <- best_monitor(plan, first)
+status
+```
+
+The arm sizes are tested against the planned allocation before the effect is read, because a broken assignment biases every estimate (Larsen et al., 2024). Two more looks:
+
+```{r}
+second <- checkout[c(1:400, 801:1200), ]
+status <- best_monitor(plan, second, previous = status)
+third <- checkout[c(1:600, 801:1400), ]
+status <- best_monitor(plan, third, previous = status)
+status
+autoplot(status)
+```
+
+The timeline shows the estimate at each look. An estimate that drifts across looks points to effects that change with time, such as novelty; the status warns about it.
+
+A status is a list: `status$action` is one of `"continue"`, `"ship"`, `"stop_equivalent"`, `"stop_harm"`, `"stop_srm"`, `"stop_undecided"` or `"retry"`, ready for a scheduler, and `status$explanation` says the same in words. `"retry"` means the fit can't be trusted, because it did not converge or a probability sits within Monte Carlo error of the rule.
+
+## 6. Error rates of the t model
+
+The rules come from the normal distribution. With the t model, heavy-tailed data and interim looks, they hold approximately. The package's validation study measures how often each plan ships when the true difference lies on the ROPE limit, where shipping is a false positive, with three priors on the difference:
+
+```{r}
+rates <- utils::read.csv(system.file(
+  "validation", "plans.csv",
+  package = "best2"
+))
+rates[, c("plan", "prior", "target", "ship", "lower", "upper")]
+```
+
+`target` is the rate the rules aim for, and `lower` and `upper` bound the measured rate from 600 simulated tests. With the default prior every plan stays at or near its target; the skeptical prior never ships at the ROPE limit, at a cost in power. A prior centred at twice the ROPE ships six to seven times as often as planned, because the rules assume that the data, not the prior, decide. `vignette("priors")` explains how to choose a prior.
+
+## 7. Many tests
+
+A team that runs many tests learns what effects to expect. The winner of a single test is partly lucky, so its estimate is too large. `best_shrink()` fits the distribution of true effects across past tests and pulls each estimate toward it (Azevedo et al., 2019):
+
+```{r}
+set.seed(1)
+true <- 0.2 * rt(40, 2)
+past <- data.frame(
+  test = paste("test", 1:40),
+  lift = true + rnorm(40, 0, 0.3),
+  se = 0.3
+)
+shrunk <- best_shrink(past, lift, se, label = test, cost = 0.1)
+shrunk
+```
+
+```{r, fig.height = 7}
+autoplot(shrunk)
+```
+
+Noisy estimates near the typical effect move most. The launch rule keeps the tests whose shrunken estimate exceeds the cost of a launch. Shrinkage improves the estimates as a group; it does not control the error rate of any one test.
+
+## References
+
+Azevedo, E. M., Deng, A., Montiel Olea, J. L., & Weyl, E. G. (2019). Empirical Bayes estimation of treatment effects with many A/B tests: An overview. *AEA Papers and Proceedings, 109*, 43-47. https://doi.org/10.1257/pandp.20191003
+
+Kruschke, J. K. (2018). Rejecting or accepting parameter values in Bayesian estimation. *Advances in Methods and Practices in Psychological Science, 1*(2), 270-280. https://doi.org/10.1177/2515245918771304
+
+Lan, K. K. G., & DeMets, D. L. (1983). Discrete sequential boundaries for clinical trials. *Biometrika, 70*(3), 659-663. https://doi.org/10.1093/biomet/70.3.659
+
+Larsen, N., Stallrich, J., Sengupta, S., Deng, A., Kohavi, R., & Stevens, N. T. (2024). Statistical challenges in online controlled experiments: A review of A/B testing methodology. *The American Statistician, 78*(2), 135-149. https://doi.org/10.1080/00031305.2023.2257237

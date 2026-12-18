@@ -34,10 +34,11 @@ A tibble of class \code{best2_looks} with one row per look: \code{look},
 }
 \description{
 Looking at a running experiment and stopping when the result looks good
-raises the rate of false positives: with a 95\% rule checked at 5 looks it
-is about 14\% (Pocock, 1977). A group sequential plan spends the error rate
-across the looks, so the rule at each look is stricter than 95\% and the
-rate over the whole experiment stays at \code{alpha}.
+raises the rate of false positives: a two-sided 95\% rule checked at 5
+equally spaced looks gives 14.2\%, by the same integration that sets the
+boundaries here. A group sequential plan spends the error rate across the
+looks, so the rule at each look is stricter and the rate over the whole
+experiment stays at \code{alpha} (Pocock, 1977).
 }
 \details{
 The spending function (Lan & DeMets, 1983) fixes how much of \code{alpha} is

@@ -13,12 +13,14 @@
 #'   middle half of the distribution of true effects fitted by
 #'   [best_shrink()], so half of past ideas moved the metric by less.
 #' * The fallback, 0.1 baseline SD, is a convention for when nothing else is
-#'   known (Kruschke, 2018, p. 7).
+#'   known (Kruschke, 2018, p. 276).
 #'
-#' With `n`, each candidate gets the rows per arm needed for a 95% interval to
-#' fit inside it, n = 2 (1.96 s / m)^2 for a half-width m (Linde et al.,
-#' 2023). A ROPE the experiment can't decide is flagged; the ROPE is never
-#' derived from n.
+#' Each candidate gets the smallest number of rows per arm at which a 95%
+#' interval centred on zero fits inside it, n = 2 (1.96 s / m)^2 for a
+#' half-width m and baseline SD s. Below it, equivalence can't be decided at
+#' all, as Linde et al. (2023) found for small samples; with a true difference
+#' other than zero, more rows are needed. With `n`, a ROPE the experiment
+#' can't decide is flagged; the ROPE is never derived from n.
 #'
 #' @param baseline Outcome values from before the experiment, for the mean
 #'   and SD.
@@ -38,6 +40,11 @@
 #' Kruschke, J. K. (2018). Rejecting or accepting parameter values in Bayesian
 #' estimation. *Advances in Methods and Practices in Psychological Science,
 #' 1*(2), 270-280. \doi{10.1177/2515245918771304}
+#'
+#' Linde, M., Tendeiro, J. N., Selker, R., Wagenmakers, E.-J., & van
+#' Ravenzwaaij, D. (2023). Decisions about equivalence: A comparison of TOST,
+#' HDI-ROPE, and the Bayes factor. *Psychological Methods, 28*(3), 740-755.
+#' \doi{10.1037/met0000402}
 #' @family planning
 #' @export
 #' @examples
@@ -119,34 +126,38 @@ best_rope <- function(baseline = NULL,
 #' @export
 print.best2_rope_candidates <- function(x, ...) {
   n <- attr(x, "planned_rows", exact = TRUE)
-  cat("Candidate ROPEs\n\n")
+  cat(ui_strong("Candidate ROPEs"), "\n\n", sep = "")
   for (i in seq_len(nrow(x))) {
-    cat(sprintf(
-      "%-9s +/-%s  %s\n", x$source[i], format_limit(x$upper[i]),
-      x$meaning[i]
-    ))
+    cat(
+      ui_strong(sprintf("%-9s +/-%s", x$source[i], format_limit(x$upper[i]))),
+      "  ", x$meaning[i], "\n",
+      sep = ""
+    )
     if (!is.na(x$n_needed[i])) {
       enough <- !is.null(n) && n >= x$n_needed[i]
-      cat(sprintf(
-        "%-9s %s\n", "",
-        paste0(
-          "Deciding equivalence needs about ",
-          format(x$n_needed[i], big.mark = ","), " rows per arm",
-          if (is.null(n)) {
-            "."
-          } else if (enough) {
-            paste0("; the plan has ", format(n, big.mark = ","), ".")
-          } else {
-            paste0(
-              "; the plan has ", format(n, big.mark = ","),
-              ", so only a difference beyond the ROPE can be decided."
-            )
-          }
-        )
-      ))
+      needs <- paste0(
+        "Deciding equivalence needs at least ",
+        format(x$n_needed[i], big.mark = ","), " rows per arm"
+      )
+      line <- if (is.null(n)) {
+        ui_muted(paste0(needs, "."))
+      } else if (enough) {
+        ui_good(paste0(
+          cli::symbol$tick, " ", needs, "; the plan has ",
+          format(n, big.mark = ","), "."
+        ))
+      } else {
+        ui_warn(paste0(
+          "! ", needs, "; the plan has ", format(n, big.mark = ","),
+          ", so only a difference beyond the ROPE can be decided."
+        ))
+      }
+      cat(strrep(" ", 10), line, "\n", sep = "")
     }
   }
-  cat("\nChoose one before the data arrive and give it to best_plan().\n")
+  cat(ui_muted(paste(
+    "\nChoose one before the data arrive and give it to best_plan()."
+  )), "\n", sep = "")
   invisible(x)
 }
 
@@ -343,9 +354,9 @@ plan_rule <- function(looks, threshold) {
 #' @export
 print.best2_plan <- function(x, ...) {
   unit <- x$outcome
-  cat("Plan for ", unit, ": ", x$group, " against ", x$reference, "\n",
-    sep = ""
-  )
+  cat(ui_strong(paste0(
+    "Plan for ", unit, ": ", x$group, " against ", x$reference
+  )), "\n", sep = "")
   cat("  ROPE: ", format_limit(x$rope[1]), " to ", format_limit(x$rope[2]),
     " (", x$better, " is better)", if (!is.null(x$origin)) {
       paste0("; ", x$origin)
@@ -361,7 +372,7 @@ print.best2_plan <- function(x, ...) {
       sep = ""
     )
   } else {
-    cat("  ", nrow(rule), " looks (", attr(x$looks, "type"), ", ",
+    cat("  ", nrow(rule), " looks (", looks_name(attr(x$looks, "type")), ", ",
       rule$sided[1], "-sided, alpha ", attr(x$looks, "alpha"), "): rules ",
       paste(format_threshold(rule$threshold), collapse = ", "), "\n",
       sep = ""
@@ -372,7 +383,11 @@ print.best2_plan <- function(x, ...) {
       paste0(g$outcome, " (harm ", format_limit(g$harm), ")")
     }, character(1)), collapse = ", "), "\n", sep = "")
   }
-  cat("  Seed ", x$seed, ", plan ", substr(x$hash, 1, 8), "\n", sep = "")
+  prior <- describe_priors(x$priors, x$scaling$scale %||% x$sd)
+  cat("  Prior on the difference: ", prior[["difference"]], "\n", sep = "")
+  cat(ui_muted(paste0(
+    "  Seed ", x$seed, ", plan ", substr(x$hash, 1, 8), "\n"
+  )))
   if (!is.null(x$operating)) {
     cat("\nWhat the plan does, from 20,000 simulated experiments:\n")
     o <- x$operating
@@ -388,6 +403,10 @@ print.best2_plan <- function(x, ...) {
     )
     print(shown, row.names = FALSE)
   }
+  cat(ui_muted(paste(
+    "\nbest_assumptions(plan) lists what the plan assumes;",
+    "best_power(plan = plan) checks it with the t model.\n"
+  )))
   invisible(x)
 }
 
@@ -422,7 +441,7 @@ operating_characteristics <- function(plan, n_paths = 20000) {
   n_look <- pmax(2, round(plan$n * fractions))
   se <- plan$sd * sqrt(2 / n_look)
   equivalence <- diff(rope) > 0
-  rows <- withr::with_seed(plan$seed, lapply(effects, function(delta) {
+  rows <- with_package_seed(plan$seed, lapply(effects, function(delta) {
     # Cumulative estimates at each look: running means of independent
     # increments, so the estimates are correlated as in one experiment.
     added <- diff(c(0, n_look))
