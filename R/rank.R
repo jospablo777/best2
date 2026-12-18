@@ -103,8 +103,8 @@ best_rank <- function(fit, rope = fit$rope, fdr = NULL, capacity = NULL) {
     rep(NA_real_, k)
   } else {
     width <- if (sign > 0) rope[2] else -rope[1]
-    c(NA_real_, colMeans((oriented[, -1, drop = FALSE] - oriented[, 1]) >
-      width))
+    gain <- oriented[, -1, drop = FALSE] - oriented[, 1]
+    c(NA_real_, colMeans(gain > width))
   }
   out <- tibble::tibble(
     arm = arms$name,
