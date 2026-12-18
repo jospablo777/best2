@@ -126,3 +126,14 @@ test_that("Bayes factor plans look at any time and report the factor", {
     tolerance = 0.05
   )
 })
+
+test_that("an interim look says how the test is likely to end", {
+  skip_on_cran()
+  plan <- checkout_plan()
+  s1 <- best_monitor(plan, first_rows(200))
+  p <- s1$predictive
+  expect_equal(p$better + p$worse + p$equivalent + p$undecided, 1)
+  expect_match(s1$explanation, "If it runs to the planned size")
+  last <- best_monitor(plan, checkout, s1)
+  expect_null(last$predictive)
+})

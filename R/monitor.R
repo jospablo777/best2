@@ -146,6 +146,18 @@ best_monitor <- function(plan, data, previous = NULL, at = Sys.time(),
     action <- "retry"
   }
   status$guardrails <- check_guardrails(plan, data, look$threshold)
+  # How the test is likely to end at the planned size, under the rule of
+  # the last look (Zaidi et al., 2025). Bayes factor plans end on another
+  # rule, so they are left out.
+  predictable <- !look$final && is.null(look$bayes_factor) &&
+    max(fit$arms$n) < plan$n
+  if (predictable) {
+    final_rule <- plan$rule$threshold[nrow(plan$rule)]
+    status$predictive <- best_predictive_success(
+      fit,
+      n = plan$n, threshold = final_rule, rope = rope
+    )[1, ]
+  }
   overridden <- c("continue", "ship", "stop_equivalent", "stop_undecided")
   if (action %in% overridden && any(status$guardrails$harmed)) {
     action <- "stop_harm"
@@ -484,7 +496,28 @@ explain_status <- function(status, plan) {
       next_look(plan, status$fraction)
     )
   )
-  paste(where, rule, sentence)
+  running <- !is.null(status$predictive) && status$action == "continue"
+  ending <- if (running) {
+    p <- status$predictive
+    paste0(
+      " If it runs to the planned size, the test is likely to end better ",
+      "with probability ", format_probability(p$better), ", worse ",
+      format_probability(p$worse), ", equivalent ",
+      format_probability(p$equivalent), " and undecided ",
+      format_probability(p$undecided), " (Zaidi et al., 2025).",
+      if (p$better + p$worse + p$equivalent < 0.1) {
+        paste(
+          " A decision is unlikely: stopping now for futility adds no",
+          "false positives."
+        )
+      } else {
+        ""
+      }
+    )
+  } else {
+    ""
+  }
+  paste0(paste(where, rule, sentence), ending)
 }
 
 # Probabilities next to rules need more digits than format_percent() gives.

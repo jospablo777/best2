@@ -48,9 +48,10 @@ fit <- best_fit(
 fit
 #> minutes: new minus old, adjusted for minutes_before
 #> 
-#>   -0.38  95% HDI [-0.49, -0.26]
+#>   -0.38  95% HDI [-0.49, -0.27]
 #> 
 #>   Without covariates: -0.43 [-0.65, -0.22]
+#>   Covariates explain 36% of the outcome variance: the difference has 70% of its unadjusted variance, worth 1.44 times the rows.
 #> 
 #>   new lower with probability >99%
 #>   Inside +/-0.25 (too small to matter): 1%
@@ -67,11 +68,12 @@ next to it.
 ``` r
 best_decide(fit)
 #> ✔ new is lower than old by more than 0.25 (probability 99%).
+#> A single analysis at the planned size. Deciding again as data arrive needs a plan: best_plan() and best_monitor().
 #> 
 #> # A tibble: 1 × 10
 #>   contrast  rule  rope_lower rope_upper p_lower p_inside p_higher decision
 #>   <chr>     <chr>      <dbl>      <dbl>   <dbl>    <dbl>    <dbl> <chr>   
-#> 1 new - old rope       -0.25       0.25   0.986   0.0142        0 better  
+#> 1 new - old rope       -0.25       0.25   0.987   0.0127        0 better  
 #> # ℹ 2 more variables: loss_treatment <dbl>, loss_reference <dbl>
 ```
 
@@ -90,6 +92,30 @@ user of the other. `autoplot()` draws eleven charts; `type = "dots"`
 shows the result as 20 equally likely outcomes, which most readers
 estimate more precisely than a density.
 
+## Before, during and after a test
+
+I wrote best2 to cover a test from start to end, with the checks I want
+at each step:
+
+- **Before:** `best_aa()` runs simulated A/A tests on your historical
+  data to see if the metric behaves when nothing changes, and
+  `best_metric()` tries caps and a log scale on a heavy-tailed metric
+  and recommends the least aggressive version that passes. `best_plan()`
+  fixes the ROPE, the size, the looks, the cap and the priors, and
+  reports the error rates of the plan.
+- **During:** `best_check_data()` tests the arm sizes, units that
+  switched arms and covariate balance before any effect is read.
+  `best_monitor()` applies the plan at each look, with spending
+  boundaries or a Bayes factor rule that allows looks at any time.
+  `best_predictive_success()` says how the test is likely to end.
+- **After:** `best_decide()` for one metric and `best_decide_metrics()`
+  for success metrics and guardrails; `best_check()` and
+  `best_check_stability()` for the fit and for effects that fade;
+  `best_frequentist()` for the classical tests next to the posterior;
+  `best_bayes_factor()`, `best_quantile_effects()` and
+  `best_false_positive_risk()` for the questions that come next;
+  `best_shrink()` across many past tests.
+
 ## Compared with BEST
 
 best2 succeeds the `BEST` package by John Kruschke and Mike Meredith,
@@ -103,16 +129,19 @@ priors are requested (`best_priors("classic")`), and adds:
 | One million rows per group | not practical | about 2 s |
 | Groups | two | two or more, or one against a value |
 | Covariates | none | one slope per group (CUPED for large data) |
-| Decision | HDI and ROPE | ROPE rule with stated costs; HDI rule on request |
-| Checks | posterior predictive plot | `best_check()`: convergence, predictive statistics, influence, prior sensitivity, sample ratio mismatch; shift and PIT charts |
+| Decision | HDI and ROPE | ROPE rule with stated costs, HDI rule on request, Bayes factors, several metrics with guardrails, a warning when the same test is decided again |
+| Checks | posterior predictive plot | `best_check()`: convergence, predictive statistics, influence, prior sensitivity, agreement with classical tests; checks of the data, of the metric and of stability over time; shift and PIT charts |
 | Reporting | none | `best_report()` writes the items of the Bayesian analysis reporting guidelines |
-| Planning | power by simulation | ROPE candidates, plans with interim looks, monitoring with actions, power with looks, shrinkage across tests |
+| Planning | power by simulation | ROPE candidates, plans with interim looks or looks at any time, CUPED, monitoring with actions, power with looks, predictive probability of success, shrinkage across tests |
 | Output | lists and base graphics | tibbles, `broom` methods, `ggplot2` charts |
 
 ## Learn more
 
 - `vignette("best2")` walks through one analysis from question to chart.
-- `vignette("ab-testing")` plans, monitors and decides an A/B test.
+- `vignette("ab-testing")` checks the metric, plans, monitors and
+  decides an A/B test.
+- `vignette("reading-results")` reads a result: what each verdict means,
+  surprising wins, many metrics, interference.
 - `vignette("skewed-outcomes")` covers skewed data, zeros and bounds.
 - `vignette("migrating-from-best")` maps `BEST` code to best2.
 - `vignette("model")` writes out the model and its validation.

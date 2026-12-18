@@ -112,6 +112,9 @@
   cap to fix in the plan. On revenue with 90% zeros, the cap at the 99.9th
   percentile passed where the raw metric failed and needed a third of the
   rows.
+* At an interim look, `best_monitor()` says how the test is likely to end
+  at the planned size, and points out when a decision is unlikely, where
+  stopping for futility adds no false positives.
 * `best_predictive_success()` gives the probability that the analysis at
   the planned size will decide better, worse, equivalent or nothing, from
   an interim fit: the predictive probability of success of Zaidi et al.
