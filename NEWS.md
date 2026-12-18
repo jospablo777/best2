@@ -92,6 +92,10 @@
 
 ## Checks and reporting
 
+* `best_aggregate()` turns event data into one row per randomized unit,
+  with each outcome summed and the rows counted, ready for `best_fit()` or,
+  as numerator and denominator, for `best_ratio()`; a unit found in two
+  arms is an error.
 * `best_report(plan = )` adds a paragraph on the plan the test followed:
   when it was fixed and its hash, the ROPE, the size and the looks, whether
   the data reached the planned size, and the plan's simulated rates of
@@ -104,7 +108,9 @@
   sample ratio over all arms with observed and expected counts, by segment
   and by day with Benjamini-Hochberg adjustment (Fabijan et al., 2019),
   units found in more than one arm or with repeated rows, and the balance
-  of covariates measured before assignment.
+  of covariates measured before assignment. With `trigger`, it checks that
+  the share of units reaching the changed part of the product is the same
+  in every arm, and the sample ratio among the triggered units.
 * `best_assumptions()` of a `best_shrink()` result tests the corpus from
   the data: its size, whether it was filtered on significance (the share of
   significant estimates against what the fitted distribution expects),
@@ -186,6 +192,11 @@
 * `best_decide()` returns `"invalid"` when the arm sizes failed the sample
   ratio check, since a broken assignment biases every estimate (Fabijan et
   al., 2019); `ignore_srm = TRUE` overrides it once the cause is known.
+* `best_decide(history = )` takes a `best_shrink()` result from past tests
+  and adds `p_as_large`, the share of the effects past tests predict that
+  are at least as large as this one; below 1% the print asks to check the
+  implementation, the logging and the sample ratio before acting (Kohavi et
+  al., 2022, sec. 3).
 * `best_decide()` warns when the same experiment was decided before with
   fewer rows in the session: deciding again as data arrive is peeking, and
   a flat-prior rule P(B > A) > 0.95 checked after every pair of rows

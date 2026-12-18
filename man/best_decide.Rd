@@ -11,7 +11,8 @@ best_decide(
   threshold = defaults$decision_threshold,
   mass = 0.95,
   cost_ratio = NULL,
-  ignore_srm = FALSE
+  ignore_srm = FALSE,
+  history = NULL
 )
 }
 \arguments{
@@ -38,6 +39,14 @@ sample ratio check (\code{allocation} in \code{\link[=best_fit]{best_fit()}}, p 
 the decision \code{"invalid"}. A broken assignment biases every estimate, so
 the cause comes first (Fabijan et al., 2019). Set \code{TRUE} only once the
 cause is known and harmless.}
+
+\item{history}{Optional result of \code{\link[=best_shrink]{best_shrink()}} from past tests of the
+same metric, in the units of the difference. The decision then gains
+\code{p_as_large}, the share of the effects of new tests, as the past ones
+predict them, at least as large as this estimate; below 1\% the print
+asks to check the implementation, the logging and the sample ratio
+before acting, since surprising results need stronger evidence
+(Kohavi et al., 2022, sec. 3).}
 }
 \value{
 A tibble of class \code{best2_decision} with one row per contrast: the
@@ -136,6 +145,11 @@ estimation. \emph{Advances in Methods and Practices in Psychological Science,
 
 Spotify Engineering (2026). Why Spotify is not using Bayesian A/B
 testing. \url{https://engineering.atspotify.com/2026/9/why-spotify-is-not-using-bayesian-a-b-testing/}
+
+Kohavi, R., Deng, A., & Vermeer, L. (2022). A/B testing intuition
+busters: Common misunderstandings in online controlled experiments. In
+\emph{Proceedings of the 28th ACM SIGKDD Conference on Knowledge Discovery and
+Data Mining} (pp. 3168-3177). \doi{10.1145/3534678.3539160}
 
 Schultzberg, M., & Frånberg, M. (2026). Bayesian inference
 procedures for A/B testing: An overview. \emph{arXiv}.

@@ -178,3 +178,22 @@ test_that("a single decision says what its error rates assume", {
     "single analysis at the planned size"
   )
 })
+
+test_that("a result far beyond past effects is called surprising", {
+  skip_on_cran()
+  past <- withr::with_seed(5, data.frame(
+    estimate = stats::rnorm(60, 0, 0.1), std.error = 0.05
+  ))
+  history <- best_shrink(past, estimate, std.error, effects = "nonparametric")
+  rm(list = ls(look_log), envir = look_log)
+  withr::defer(rm(list = ls(look_log), envir = look_log))
+  big <- constructed_fit(0, 0.03, 0.97)
+  decision <- best_decide(big, history = history)
+  expect_lt(decision$p_as_large, 0.01)
+  expect_output(print(decision), "Surprising")
+  ordinary <- new_test_fit(difference = 0.05, n_draws = 100, rope = 0.5)
+  expect_gt(best_decide(ordinary, history = history)$p_as_large, 0.1)
+  expect_error(best_decide(big, history = list()),
+    class = "best2_error_bad_argument"
+  )
+})

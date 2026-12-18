@@ -79,6 +79,13 @@
 #'   `cost_ratio / (1 + cost_ratio)`; give one or the other.
 #' @param mass Probability of the highest density interval with
 #'   `rule = "hdi_rope"`.
+#' @param history Optional result of [best_shrink()] from past tests of the
+#'   same metric, in the units of the difference. The decision then gains
+#'   `p_as_large`, the share of the effects of new tests, as the past ones
+#'   predict them, at least as large as this estimate; below 1% the print
+#'   asks to check the implementation, the logging and the sample ratio
+#'   before acting, since surprising results need stronger evidence
+#'   (Kohavi et al., 2022, sec. 3).
 #' @param ignore_srm If `FALSE` (default), a fit whose arm sizes failed the
 #'   sample ratio check (`allocation` in [best_fit()], p below 0.001) gets
 #'   the decision `"invalid"`. A broken assignment biases every estimate, so
@@ -98,6 +105,11 @@
 #'
 #' Spotify Engineering (2026). Why Spotify is not using Bayesian A/B
 #' testing. <https://engineering.atspotify.com/2026/9/why-spotify-is-not-using-bayesian-a-b-testing/>
+#'
+#' Kohavi, R., Deng, A., & Vermeer, L. (2022). A/B testing intuition
+#' busters: Common misunderstandings in online controlled experiments. In
+#' *Proceedings of the 28th ACM SIGKDD Conference on Knowledge Discovery and
+#' Data Mining* (pp. 3168-3177). \doi{10.1145/3534678.3539160}
 #'
 #' Schultzberg, M., & `r "Fr\u00e5nberg"`, M. (2026). Bayesian inference
 #' procedures for A/B testing: An overview. *arXiv*.
@@ -142,7 +154,8 @@
 #' }
 best_decide <- function(fit, rope = fit$rope, rule = c("rope", "hdi_rope"),
                         threshold = defaults$decision_threshold,
-                        mass = 0.95, cost_ratio = NULL, ignore_srm = FALSE) {
+                        mass = 0.95, cost_ratio = NULL, ignore_srm = FALSE,
+                        history = NULL) {
   check_fit(fit)
   if (!is.null(cost_ratio)) {
     if (!missing(threshold)) {
@@ -184,6 +197,12 @@ best_decide <- function(fit, rope = fit$rope, rule = c("rope", "hdi_rope"),
     decide_contrast(fit, difference, labels[k], k, rope, rule, threshold, mass)
   })
   out <- dplyr::bind_rows(rows)
+  if (!is.null(history)) {
+    check_class(history, "best2_shrink", "best_shrink")
+    out$p_as_large <- vapply(seq_along(labels), function(k) {
+      surprise_share(contrast_draws(fit, k)$difference, history)
+    }, numeric(1))
+  }
   if (!isTRUE(ignore_srm) && srm_failed(fit)) {
     out$decision <- "invalid"
     out$statement <- paste0(
@@ -197,6 +216,16 @@ best_decide <- function(fit, rope = fit$rope, rule = c("rope", "hdi_rope"),
   attr(out, "looks") <- record_look(fit)
   class(out) <- c("best2_decision", class(out))
   out
+}
+
+# Share of the effects of new tests, as the past tests of `history`
+# predict them, at least as far from zero as this estimate in its
+# direction (Kohavi et al., 2022, sec. 3: surprising results need stronger
+# evidence).
+surprise_share <- function(difference, history) {
+  estimate <- stats::median(difference)
+  past <- new_effects(history)
+  if (estimate >= 0) mean(past >= estimate) else mean(past <= estimate)
 }
 
 srm_failed <- function(fit) {
@@ -422,6 +451,16 @@ print.best2_decision <- function(x, ...) {
     )
   }, character(1))
   cat(paste0(marked, collapse = "\n"), "\n", sep = "")
+  if ("p_as_large" %in% names(x)) {
+    rare <- which(x$p_as_large < 0.01)
+    for (i in rare) {
+      cat(ui_warn(paste0(
+        "! Surprising: ", format_percent(x$p_as_large[i]), " of the effects ",
+        "past tests predict are this large (", x$contrast[i], "). Check the ",
+        "implementation, the logging and the sample ratio before acting."
+      )), "\n", sep = "")
+    }
+  }
   looks <- attr(x, "looks", exact = TRUE) %||% 0L
   cat(ui_muted(if (looks > 0) {
     paste0(
