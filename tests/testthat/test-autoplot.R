@@ -198,3 +198,20 @@ test_that("the default font is installed or the device font", {
   family <- default_font()
   expect_true(family == "" || family %in% modern_fonts)
 })
+
+test_that("other families draw their charts and explain the refused ones", {
+  skip_on_cran()
+  for (kind in c("binomial", "lognormal", "hurdle")) {
+    fit <- local_kind_fit(kind)
+    for (type in c("effect", "dots", "exceedance", "rope")) {
+      expect_s3_class(autoplot(fit, type = type), "ggplot")
+    }
+    expect_error(autoplot(fit, type = "groups"),
+      class = "best2_error_unsupported"
+    )
+  }
+  expect_s3_class(autoplot(local_kind_fit("binomial"),
+    type = "effect",
+    metric = "odds_ratio"
+  ), "ggplot")
+})

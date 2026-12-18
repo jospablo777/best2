@@ -53,3 +53,26 @@ test_that("predictions have one column per row", {
   expect_error(log_lik(fit), class = "best2_error_bad_argument")
   expect_s3_class(prior_summary(fit), "best2_priors")
 })
+
+test_that("every kind of fit prints its estimate, interval and footer", {
+  skip_on_cran()
+  footers <- c(
+    binomial = "Logistic model", lognormal = "Lognormal model",
+    hurdle = "Hurdle model", one_group = "", covariates = "Without covariates",
+    classic = "classic"
+  )
+  for (kind in names(footers)) {
+    out <- paste(capture.output(print(local_kind_fit(kind))), collapse = "\n")
+    expect_match(out, "95% HDI", label = kind)
+    if (nzchar(footers[[kind]])) {
+      expect_match(out, footers[[kind]], label = kind)
+    }
+  }
+})
+
+test_that("conversion prints use percentage points", {
+  skip_on_cran()
+  out <- capture.output(print(local_kind_fit("binomial")))
+  expect_true(any(grepl("points", out)))
+  expect_true(any(grepl("of 400", out)))
+})

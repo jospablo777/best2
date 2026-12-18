@@ -145,3 +145,25 @@ test_that("decisions, power results and priors list their assumptions", {
   ))
   expect_equal(mixed$status[grepl("contradicts", mixed$assumption)], "ok")
 })
+
+test_that("every kind of fit lists its assumptions", {
+  skip_on_cran()
+  for (kind in c(
+    "binomial", "lognormal", "hurdle", "one_group", "covariates",
+    "classic"
+  )) {
+    a <- best_assumptions(local_kind_fit(kind))
+    expect_s3_class(a, "best2_assumptions")
+    expect_true(all(a$status %in% c("ok", "warning", "confirm")), label = kind)
+    expect_true(any(grepl("independent|counts once", a$assumption)),
+      label = kind
+    )
+    expect_output(print(a), "hold")
+  }
+})
+
+test_that("covariate fits ask to confirm covariates measured before", {
+  skip_on_cran()
+  a <- best_assumptions(local_kind_fit("covariates"))
+  expect_true(any(grepl("before assignment", a$assumption)))
+})

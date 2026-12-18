@@ -51,3 +51,58 @@ test_that("the report prints as wrapped paragraphs", {
   )[[1]]
   expect_true(all(nchar(lines) <= 60 | grepl("https://", lines)))
 })
+
+test_that("every kind of fit gets a report that describes its model", {
+  skip_on_cran()
+  expected <- list(
+    binomial = "binomial",
+    lognormal = "log of the outcome",
+    hurdle = "two parts",
+    one_group = "",
+    covariates = "",
+    classic = ""
+  )
+  for (kind in names(expected)) {
+    fit <- local_kind_fit(kind)
+    report <- suppressMessages(best_report(fit))
+    expect_s3_class(report, "best2_report")
+    expect_true(all(c("data", "model", "priors", "results") %in%
+      names(report)), label = kind)
+    if (nzchar(expected[[kind]])) {
+      expect_match(report[["model"]], expected[[kind]], label = kind)
+    }
+    expect_match(report[["references"]], "References:")
+    expect_output(print(report))
+  }
+})
+
+test_that("a conversion report cites Gronau et al. and states the prior", {
+  skip_on_cran()
+  report <- suppressMessages(best_report(local_kind_fit("binomial")))
+  expect_match(report[["references"]], "Gronau")
+  expect_match(report[["priors"]], "odds ratio")
+})
+
+test_that("sensitivity and checks enter the report", {
+  skip_on_cran()
+  fit <- local_example_fit()
+  sensitivity <- suppressMessages(best_sensitivity(fit))
+  check <- suppressMessages(suppressWarnings(best_check(fit)))
+  report <- suppressMessages(best_report(fit,
+    sensitivity = sensitivity,
+    check = check
+  ))
+  expect_true(all(c("sensitivity", "check") %in% names(report)))
+  expect_error(best_report(fit, sensitivity = "no"),
+    class = "best2_error_bad_argument"
+  )
+  expect_error(best_report(fit, check = 1),
+    class = "best2_error_bad_argument"
+  )
+})
+
+test_that("the report states the interval it reports", {
+  fit <- local_example_fit()
+  report <- suppressMessages(best_report(fit, mass = 0.9))
+  expect_match(report[["results"]], "90%")
+})

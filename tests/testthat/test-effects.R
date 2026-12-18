@@ -106,3 +106,17 @@ test_that("the print names the interval it shows", {
   withr::local_options(best2.interval = "eti")
   expect_output(print(fit), "95% ETI")
 })
+
+test_that("each family reports the metrics that apply to it", {
+  skip_on_cran()
+  binomial <- suppressMessages(best_effects(local_kind_fit("binomial")))
+  expect_true("odds_ratio" %in% binomial$metric)
+  lognormal <- suppressMessages(best_effects(local_kind_fit("lognormal")))
+  expect_false("odds_ratio" %in% lognormal$metric)
+  hurdle <- suppressMessages(best_effects(local_kind_fit("hurdle")))
+  expect_true(is.na(hurdle$median[hurdle$metric == "overlap"]))
+  for (e in list(binomial, lognormal, hurdle)) {
+    ok <- !is.na(e$median)
+    expect_true(all(e$lower[ok] <= e$median[ok] & e$median[ok] <= e$upper[ok]))
+  }
+})

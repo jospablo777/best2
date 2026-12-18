@@ -116,3 +116,52 @@ local_snapshot_fit <- function() {
   }
   fit_cache$snapshot
 }
+
+# Small fits of each kind of model, built once per session, for the tests of
+# their branches in reports, checks, prints and charts.
+local_kind_fit <- function(kind) {
+  key <- paste0("kind_", kind)
+  if (is.null(fit_cache[[key]])) {
+    quick <- best_sampler(chains = 2, iter = 1000, warmup = 500)
+    quiet <- function(expr) suppressMessages(suppressWarnings(expr))
+    withr::local_seed(7)
+    spend <- data.frame(
+      arm = rep(c("old", "new"), each = 300),
+      y = c(stats::rlnorm(300, 3, 0.8), stats::rlnorm(300, 3.1, 0.8))
+    )
+    zeros <- spend
+    zeros$y[stats::runif(600) < 0.6] <- 0
+    fit_cache[[key]] <- quiet(switch(kind,
+      binomial = best_fit(
+        data.frame(
+          arm = rep(c("old", "new"), each = 400),
+          bought = c(stats::runif(400) < 0.2, stats::runif(400) < 0.25)
+        ),
+        bought, arm,
+        reference = "old", family = "binomial", rope = 0.01,
+        seed = 1,
+        sampler = quick
+      ),
+      lognormal = best_fit(spend, y, arm,
+        reference = "old", family = "lognormal", rope = 1,
+        seed = 1, sampler = quick
+      ),
+      hurdle = best_fit(zeros, y, arm,
+        reference = "old", family = "hurdle", rope = 1, seed = 1,
+        sampler = quick
+      ),
+      one_group = best_fit(data.frame(y = stats::rnorm(40, 0.3)), y,
+        reference = 0, rope = 0.1, seed = 1, sampler = quick
+      ),
+      covariates = best_fit(checkout[c(1:200, 801:1000), ], minutes, arm,
+        covariates = minutes_before, rope = 0.25, better = "lower",
+        seed = 1, sampler = quick
+      ),
+      classic = best_fit(smart_drug, iq, group,
+        priors = best_priors("classic"), rope = 2, seed = 1,
+        sampler = quick
+      )
+    ))
+  }
+  fit_cache[[key]]
+}

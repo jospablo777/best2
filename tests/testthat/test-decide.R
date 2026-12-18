@@ -112,3 +112,17 @@ test_that("cost_ratio sets the threshold to k / (1 + k)", {
     class = "best2_error_bad_argument"
   )
 })
+
+test_that("decisions work for every kind of fit", {
+  skip_on_cran()
+  for (kind in c(
+    "binomial", "lognormal", "hurdle", "one_group", "covariates",
+    "classic"
+  )) {
+    d <- suppressMessages(best_decide(local_kind_fit(kind)))
+    expect_s3_class(d, "best2_decision")
+    expect_true(d$decision[1] %in%
+      c("better", "worse", "equivalent", "undecided"), label = kind)
+    expect_equal(d$p_lower + d$p_inside + d$p_higher, 1, tolerance = 1e-8)
+  }
+})
