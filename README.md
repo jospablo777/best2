@@ -104,7 +104,8 @@ at each step:
   fixes the ROPE, the size, the looks, the cap and the priors, and
   reports the error rates of the plan.
 - **During:** `best_check_data()` tests the arm sizes, units that
-  switched arms and covariate balance before any effect is read.
+  switched arms, triggered units and covariate balance before any effect
+  is read; `best_aggregate()` turns event logs into one row per user.
   `best_monitor()` applies the plan at each look, with spending
   boundaries or a Bayes factor rule that allows looks at any time.
   `best_predictive_success()` says how the test is likely to end.
@@ -112,9 +113,14 @@ at each step:
   for success metrics and guardrails; `best_check()` and
   `best_check_stability()` for the fit and for effects that fade;
   `best_frequentist()` for the classical tests next to the posterior;
+  `best_ratio()` for ratio metrics such as revenue per session;
   `best_bayes_factor()`, `best_quantile_effects()` and
   `best_false_positive_risk()` for the questions that come next;
-  `best_shrink()` across many past tests.
+  `best_check_interference()` and `best_check_overlap()` for users who
+  affect each other and tests that run together.
+- **Across tests:** `best_registry_add()` keeps every result,
+  `best_shrink()` learns what effects to expect, and
+  `best_threshold_sweep()` shows how strict the launch bar should be.
 
 ## Compared with BEST
 
