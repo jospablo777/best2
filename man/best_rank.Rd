@@ -24,9 +24,9 @@ such as the number of variants a team can maintain.}
 A tibble of class \code{best2_rank} with one row per arm: \code{arm},
 \code{median} (center), \code{p_best}, \code{expected_rank}, \code{p_near_best} and
 \code{p_beats_reference} (\code{NA} without a ROPE), and with \code{fdr} or
-\code{capacity}, \code{selected}; sorted by expected rank. The attribute \code{pairwise} is the
-matrix of probabilities that the arm of the row beats the arm of the
-column.
+\code{capacity}, \code{selected}; sorted by expected rank. The attribute
+\code{pairwise} is the matrix of probabilities that the arm of the row beats
+the arm of the column.
 }
 \description{
 With three or more arms the question is often which one to ship, not

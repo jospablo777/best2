@@ -37,9 +37,9 @@
 #' @returns A tibble of class `best2_rank` with one row per arm: `arm`,
 #'   `median` (center), `p_best`, `expected_rank`, `p_near_best` and
 #'   `p_beats_reference` (`NA` without a ROPE), and with `fdr` or
-#'   `capacity`, `selected`; sorted by expected rank. The attribute `pairwise` is the
-#'   matrix of probabilities that the arm of the row beats the arm of the
-#'   column.
+#'   `capacity`, `selected`; sorted by expected rank. The attribute
+#'   `pairwise` is the matrix of probabilities that the arm of the row beats
+#'   the arm of the column.
 #' @references
 #' Koenker, R., & Gu, J. (2026). *Empirical Bayes: Some tools, rules and
 #' duals*. Cambridge University Press.
