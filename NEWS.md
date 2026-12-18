@@ -2,6 +2,9 @@
 
 ## Fitting
 
+* `best_sql()` writes the query that aggregates a table in the database to
+  counts per arm and value (or successes and trials for conversions), so
+  only counts reach R; `best_fit(weights = )` fits them.
 * `best_fit(weights = )` takes a column of counts, for tables aggregated
   by value in a database: each row stands for that many units.
 * Fixed: chains that never moved passed the convergence check, because their

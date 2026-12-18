@@ -8,6 +8,7 @@ reference:
     desc: Estimate the difference between groups.
     contents:
       - best_fit
+      - best_sql
       - best_sampler
       - best2_fit-methods
       - best2_fit-predictions

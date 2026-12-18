@@ -47,6 +47,7 @@ dim(yrep)
 Other fitting:
 \code{\link{best2_fit-methods}},
 \code{\link[=best_fit]{best_fit()}},
-\code{\link[=best_sampler]{best_sampler()}}
+\code{\link[=best_sampler]{best_sampler()}},
+\code{\link[=best_sql]{best_sql()}}
 }
 \concept{fitting}
