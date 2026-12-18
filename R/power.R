@@ -15,6 +15,15 @@
 #' by look with [best_monitor()], and the result includes the expected and
 #' the largest number of rows per arm.
 #'
+#' Power belongs before the experiment. Computed afterwards from the
+#' observed difference, it is a function of the p-value alone, \eqn{1 -
+#' \beta = \Phi(z_{1 - p/2} - z_{1 - \alpha/2})}{1 - beta = Phi(z_(1 -
+#' p/2) - z_(1 - alpha/2))}, so it says nothing the result did not, and in
+#' an experiment planned with 3% power a p-value of 0.009 turns into a
+#' "post-hoc power" of 74% (Kohavi et al., 2022, sec. 5). A pilot is a
+#' different case: its posterior, passed as `fit`, carries the uncertainty
+#' of the effect into the power of the next experiment.
+#'
 #' Fits run in parallel with `future.apply` when it is installed, following
 #' the user's `future::plan()`.
 #'
@@ -82,6 +91,11 @@
 #' sensitivity of online controlled experiments by utilizing pre-experiment
 #' data. In *Proceedings of the Sixth ACM International Conference on Web
 #' Search and Data Mining* (pp. 123-132). \doi{10.1145/2433396.2433413}
+#'
+#' Kohavi, R., Deng, A., & Vermeer, L. (2022). A/B testing intuition
+#' busters: Common misunderstandings in online controlled experiments. In
+#' *Proceedings of the 28th ACM SIGKDD Conference on Knowledge Discovery and
+#' Data Mining* (pp. 3168-3177). \doi{10.1145/3534678.3539160}
 #'
 #' Kruschke, J. K. (2013). Bayesian estimation supersedes the *t* test.
 #' *Journal of Experimental Psychology: General, 142*(2), 573-603.

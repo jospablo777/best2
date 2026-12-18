@@ -71,7 +71,10 @@ p-values take few distinct values.
 
 Capping extreme values, a log scale, or the Student-t model of
 \code{\link[=best_fit]{best_fit()}}, which gives outliers little weight, are the usual fixes;
-run \code{best_aa()} again on the changed metric. \code{method = "model"} runs
+run \code{best_aa()} again on the changed metric. Cap at a percentile of all
+rows together, fixed before the test, never within each arm: removing
+outliers arm by arm gave false positive rates up to 43\% (André,
+2022, cited by Kohavi et al., 2022, sec. 6). \code{method = "model"} runs
 best2's own fit and \code{\link[=best_decide]{best_decide()}} on each split, which checks the rate
 of false decisions of the rule you will use.
 }
@@ -110,6 +113,15 @@ Mitchell, C., Drake, A., Litz, J., & Vaz, G. (2020, October 21).
 p-Values for your p-values: Validating metric trustworthiness by
 simulated A/A tests. \emph{Microsoft Research blog, Experimentation Platform}.
 \url{https://www.microsoft.com/en-us/research/articles/p-values-for-your-p-values-validating-metric-trustworthiness-by-simulated-a-a-tests/}
+
+André, Q. (2022). Outlier exclusion procedures must be blind to
+the researcher's hypothesis. \emph{Journal of Experimental Psychology:
+General, 151}(1), 213-223. \doi{10.1037/xge0001069}
+
+Kohavi, R., Deng, A., & Vermeer, L. (2022). A/B testing intuition
+busters: Common misunderstandings in online controlled experiments. In
+\emph{Proceedings of the 28th ACM SIGKDD Conference on Knowledge Discovery and
+Data Mining} (pp. 3168-3177). \doi{10.1145/3534678.3539160}
 
 Sherman, J., & Singh, J. (2021, November 4). Simulated bootstrapped A/A
 tests. \emph{Twitch blog}.
