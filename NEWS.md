@@ -73,6 +73,10 @@ versions.
 * `best_fit(family = "mean")` and `best_ratio()` warn when one arm is too small
   for values with a long tail. In a rollout to 10% of the users the small arm
   looked worse in 13% to 25% of the tests without a difference, instead of 5%.
+* Fixed: `best_check(fit, data)` and the predictions with `newdata` failed for
+  a fit of one group.
+* `posterior_predict()` and `best_quantile_effects()` refuse fits that compare
+  means with a normal model, which doesn't describe single values.
 * Fixed: `best_assumptions()` missed a value that repeats, such as zeros, in
   arms with fewer than 1,000 rows.
 

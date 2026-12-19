@@ -291,7 +291,11 @@ frequentist_contrast <- function(fit, data, k, label, rope, trim, mass,
     reference <- fit$arms$reference_value[1] %||% 0
     return(dplyr::bind_rows(
       with_tost(welch_one(y, reference, mass), "Welch t", label, rope),
-      with_tost(yuen_one(y, reference, trim, mass), "Yuen trimmed", label, rope)
+      if (!means_only(fit)) {
+        with_tost(
+          yuen_one(y, reference, trim, mass), "Yuen trimmed", label, rope
+        )
+      }
     ))
   }
   g <- as.character(data[[fit$names$group]])

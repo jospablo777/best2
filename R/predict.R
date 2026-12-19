@@ -49,6 +49,16 @@ rstantools::prior_summary
 #' @export
 posterior_predict.best2_fit <- function(object, newdata = NULL, ndraws = NULL,
                                         ...) {
+  if (means_only(object)) {
+    best2_abort(
+      c(
+        "This fit compares means; its normal model doesn't describe single
+         values, so it can't predict them.",
+        "i" = "{.fn posterior_epred} gives the mean of each row's arm."
+      ),
+      class = "best2_error_unsupported"
+    )
+  }
   if (identical(object$family, "survival")) {
     return(survival_predict(object, newdata, ndraws))
   }
@@ -207,7 +217,20 @@ prediction_rows <- function(object, newdata, ndraws,
     x <- NULL
   } else {
     check_data_frame(newdata)
-    index <- match(as.character(newdata[[object$names$group]]), arms$name)
+    group <- object$names$group
+    if (!is.null(group) && !group %in% names(newdata)) {
+      best2_abort(
+        "{.arg newdata} lacks the column {.var {group}} with the arms.",
+        class = "best2_error_missing_column",
+        call = call
+      )
+    }
+    # One group has no column of arms: every row belongs to it.
+    index <- if (is.null(group)) {
+      rep(1L, nrow(newdata))
+    } else {
+      match(as.character(newdata[[group]]), arms$name)
+    }
     if (anyNA(index)) {
       best2_abort(
         c(
