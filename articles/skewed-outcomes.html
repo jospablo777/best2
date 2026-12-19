@@ -5,19 +5,26 @@
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <title>Skewed outcomes, point masses and bounds • best2</title>
-<script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<!-- favicons --><link rel="icon" type="image/png" sizes="96x96" href="../favicon-96x96.png">
+<link rel="icon" type="”image/svg+xml”" href="../favicon.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
+<link rel="icon" sizes="any" href="../favicon.ico">
+<link rel="manifest" href="../site.webmanifest">
+<script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><script src="skewed-outcomes_files/libs/quarto-html/popper.min.js"></script><script src="skewed-outcomes_files/libs/quarto-html/tippy.umd.min.js"></script><link href="skewed-outcomes_files/libs/quarto-html/tippy.css" rel="stylesheet">
 <link href="skewed-outcomes_files/libs/quarto-html/light-border.css" rel="stylesheet">
-<!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Skewed outcomes, point masses and bounds">
+<!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet">
+<script src="../extra.js"></script><meta property="og:title" content="Skewed outcomes, point masses and bounds">
+<meta property="og:image" content="https://jospablo777.github.io/best2/logo.png">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
-    <nav class="navbar navbar-expand-lg fixed-top bg-light" data-bs-theme="light" aria-label="Site navigation"><div class="container">
+    <nav class="navbar navbar-expand-lg fixed-top " aria-label="Site navigation"><div class="container">
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
@@ -54,6 +61,14 @@
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json">
 </form></li>
 <li class="nav-item"><a class="external-link nav-link" href="https://github.com/jospablo777/best2/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-lightswitch" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="Light switch"><span class="fa fa-sun"></span></button>
+  <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdown-lightswitch">
+<li><button class="dropdown-item" data-bs-theme-value="light"><span class="fa fa-sun"></span> Light</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="dark"><span class="fa fa-moon"></span> Dark</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="auto"><span class="fa fa-adjust"></span> Auto</button></li>
+  </ul>
+</li>
       </ul>
 </div>
 
@@ -62,8 +77,7 @@
 </nav><div class="container template-quarto">
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
-
-      <h1>Skewed outcomes, point masses and bounds</h1>
+      <img src="../logo.png" class="logo" alt=""><h1>Skewed outcomes, point masses and bounds</h1>
 
 
 
@@ -77,14 +91,14 @@
 
 
 
-    <p>By default, <code><a href="../reference/best_fit.html">best_fit()</a></code> describes each arm with a symmetric t distribution and compares their centers. But many outcomes in experiments are not symmetric at all: spend, time on a task, counts of events. In this vignette we will look at how to tell when the center answers your question, and which family to use when it doesn’t. We have <code>"binomial"</code> for conversions, <code>"lognormal"</code> for positive skewed values, <code>"hurdle"</code> for values with many zeros and <code>"count"</code> for counts of events. At the end, I also cover outcomes with a hard limit and ordinal ratings.</p>
+    <p>By default, <code><a href="../reference/best_fit.html">best_fit()</a></code> describes each arm with a symmetric t distribution and compares their centers. But many outcomes in experiments are not symmetric at all: spend, time on a task, counts of events. In this vignette we will look at how to tell when the center answers your question, and which family to use when it doesn’t. We have <code>"binomial"</code> for conversions, <code>"lognormal"</code> for positive skewed values, <code>"hurdle"</code> for values with many zeros and <code>"count"</code> for counts of events. At the end, we also cover outcomes with a hard limit and ordinal ratings.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/jospablo777/best2" class="external-link">best2</a></span><span class="op">)</span></span></code></pre></div>
 </div>
 <section class="level2"><h2 id="an-example-spend-per-visit">An example: spend per visit<a class="anchor" aria-label="anchor" href="#an-example-spend-per-visit"></a>
 </h2>
-<p>Imagine that you work for an online shop, and the team wants to test a new product page. Each visit either ends in a purchase or doesn’t, and a purchase has a basket value. I simulated the data below so that the new page lowers the typical basket but makes very large baskets more frequent. Since we know the truth, we can check every answer against it.</p>
+<p>Imagine that you work for an online shop, and the team wants to test a new product page. Each visit either ends in a purchase or doesn’t, and a purchase has a basket value. We simulated the data below so that the new page lowers the typical basket but makes very large baskets more frequent. Since we know the truth, we can check every answer against it.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42</span><span class="op">)</span></span>
@@ -230,7 +244,7 @@
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; old: 1,501 rows, new: 1,675 rows. Lognormal model; means compared.</span></span></code></pre></div>
 </div>
-<p>I simulated the data with a mean basket of 54.8 on the old page and 60.4 on the new one, a difference of 5.6. In this sample the raw means differ by only 2.1, and the interval covers both values. The new page has the smaller log center and the larger log scale, so its mean can be higher while its typical basket is smaller. For the typical basket we have the ratio of medians, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>μ</mi><mi>t</mi></msub><mo>−</mo><msub><mi>μ</mi><mi>r</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\exp(\mu_t - \mu_r)</annotation></semantics></math>:</p>
+<p>We simulated the data with a mean basket of 54.8 on the old page and 60.4 on the new one, a difference of 5.6. In this sample the raw means differ by only 2.1, and the interval covers both values. The new page has the smaller log center and the larger log scale, so its mean can be higher while its typical basket is smaller. For the typical basket we have the ratio of medians, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>μ</mi><mi>t</mi></msub><mo>−</mo><msub><mi>μ</mi><mi>r</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\exp(\mu_t - \mu_r)</annotation></semantics></math>:</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ratio</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://mc-stan.org/posterior/reference/draws_df.html" class="external-link">as_draws_df</a></span><span class="op">(</span><span class="va">spend_fit</span><span class="op">)</span><span class="op">$</span><span class="va">ratio_medians</span></span>
@@ -239,7 +253,7 @@
 <span><span class="co">#&gt; 0.8297181 0.8863762 0.9470625</span></span></code></pre></div>
 </div>
 <p>The typical basket on the new page is about 89% of the old one, while the mean basket is probably higher. Which one you report depends on the decision you have to make. Before you report either, run <code>best_assumptions(spend_fit)</code>: it checks that the log of each arm is close to symmetric, which is what the lognormal family assumes.</p>
-<p>When I have each buyer’s spend from before the test, I add its log as a covariate: <code>best_fit(buyers, spend, page, family = "lognormal", covariates = log_spend_before)</code>. The slopes are on the log scale, one per arm, so the interval narrows as it does with CUPED. The difference stays a difference in means: each arm’s mean is averaged over the covariates of every buyer in the test. The mean at the average buyer would be lower on a skewed outcome.</p>
+<p>When we have each buyer’s spend from before the test, we add its log as a covariate: <code>best_fit(buyers, spend, page, family = "lognormal", covariates = log_spend_before)</code>. The slopes are on the log scale, one per arm, so the interval narrows as it does with CUPED. The difference stays a difference in means: each arm’s mean is averaged over the covariates of every buyer in the test. The mean at the average buyer would be lower on a skewed outcome.</p>
 </section><section class="level2"><h2 id="revenue-per-visit">Revenue per visit<a class="anchor" aria-label="anchor" href="#revenue-per-visit"></a>
 </h2>
 <p>Revenue per visit mixes our two questions, because a visit brings nothing unless it ends in a purchase. The hurdle family fits both parts at once: the share of rows above zero gets the binomial model, and the positive values get the lognormal model. The mean per row is the share times the mean of the positive values. This time we fit all the visits, zeros included:</p>
@@ -274,7 +288,7 @@
 </section><section class="level2"><h2 id="counts-of-events">Counts of events<a class="anchor" aria-label="anchor" href="#counts-of-events"></a>
 </h2>
 <p>Orders per user, support tickets, crashes per session: many metrics count events. Counts are whole numbers, often zero, and their spread grows with their mean. The t model reads a handful of distinct integers as an ordinal rating and warns you, and the difference in centers is again the wrong number when the business adds up orders. The count family fits a negative binomial model in each arm, with the arm’s own rate and its own dispersion <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϕ</mi><annotation encoding="application/x-tex">\phi</annotation></semantics></math>, so the variance <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><mi>m</mi><mi>/</mi><mi>ϕ</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">m(1 + m/\phi)</annotation></semantics></math> can be much larger than the Poisson variance <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>m</mi><annotation encoding="application/x-tex">m</annotation></semantics></math>. Counts per user almost always need that extra spread; a Poisson model would give intervals that are too narrow.</p>
-<p>Here I simulate the orders of each user during a test of a new checkout, where the true mean goes from 1.2 to 1.32 orders per user:</p>
+<p>Here we simulate the orders of each user during a test of a new checkout, where the true mean goes from 1.2 to 1.32 orders per user:</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">7</span><span class="op">)</span></span>
@@ -293,7 +307,7 @@
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; old: 3,664 events in 3,000 rows (1.22 per unit), new: 3,963 events in 3,000 rows (1.32 per unit). Negative binomial model; mean counts per unit compared.</span></span></code></pre></div>
 </div>
-<p>The difference is in orders per user, and the rate ratio is in the draws and in <code><a href="../reference/best_effects.html">best_effects()</a></code>, for the team that prefers “10% more orders”. With one rate per arm, the posterior of each rate sits at the arm’s mean count, so the estimate never drifts from the raw means; what the model adds is the shape around them, which sets the width of the interval. When a few heavy users make an arm’s counts vary more than the negative binomial allows, <code><a href="../reference/best_fit.html">best_fit()</a></code> tells you and widens that arm’s interval to the observed variance, so it is never too narrow; in my checks this took such a mixture from 83% to 96% coverage. <code><a href="../reference/best_check.html">best_check()</a></code> compares the dispersion and the share of zeros of each arm with the model:</p>
+<p>The difference is in orders per user, and the rate ratio is in the draws and in <code><a href="../reference/best_effects.html">best_effects()</a></code>, for the team that prefers “10% more orders”. With one rate per arm, the posterior of each rate sits at the arm’s mean count, so the estimate never drifts from the raw means; what the model adds is the shape around them, which sets the width of the interval. When a few heavy users make an arm’s counts vary more than the negative binomial allows, <code><a href="../reference/best_fit.html">best_fit()</a></code> tells you and widens that arm’s interval to the observed variance, so it is never too narrow; in our checks this took such a mixture from 83% to 96% coverage. <code><a href="../reference/best_check.html">best_check()</a></code> compares the dispersion and the share of zeros of each arm with the model:</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/best_check.html">best_check</a></span><span class="op">(</span><span class="va">orders_fit</span><span class="op">)</span></span>
@@ -309,7 +323,7 @@
 <span><span class="co">#&gt; ✔ No problems found.</span></span></code></pre></div>
 </div>
 <p>When the units had different chances to produce events (days in the test, sessions), give that column as <code>exposure</code>, and the rates become events per day or per session. The classical check then uses the delta method for a ratio of sums (Deng et al., 2018).</p>
-<p>With covariates, such as each user’s orders in the month before the test, the count family switches to the linear adjustment CUPED uses for count metrics: a normal model of the count with a slope per arm. I chose this on purpose. A negative binomial regression averaged over the covariates estimates the arm means only when its log-linear mean model is right; when it isn’t, its score weights the residuals by <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><mi>m</mi><mi>/</mi><mi>ϕ</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">1/(1 + m/\phi)</annotation></semantics></math>, and the averaged means drift from the arm means. In my checks with 200,000 users per arm and a mean that grew linearly with past orders, the averaged means came out 13% above the true ones. The linear adjustment estimates the difference in means whatever the distribution of the counts (Lin, 2013), and with thousands of users per arm, the usual size of these tests, its normal approximation is accurate.</p>
+<p>With covariates, such as each user’s orders in the month before the test, the count family switches to the linear adjustment CUPED uses for count metrics: a normal model of the count with a slope per arm. We chose this on purpose. A negative binomial regression averaged over the covariates estimates the arm means only when its log-linear mean model is right; when it isn’t, its score weights the residuals by <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><mi>m</mi><mi>/</mi><mi>ϕ</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">1/(1 + m/\phi)</annotation></semantics></math>, and the averaged means drift from the arm means. In our checks with 200,000 users per arm and a mean that grew linearly with past orders, the averaged means came out 13% above the true ones. The linear adjustment estimates the difference in means whatever the distribution of the counts (Lin, 2013), and with thousands of users per arm, the usual size of these tests, its normal approximation is accurate.</p>
 </section><section class="level2"><h2 id="bounds">Bounds<a class="anchor" aria-label="anchor" href="#bounds"></a>
 </h2>
 <p>Scores on a 0 to 100 scale, response times above a physical minimum and similar outcomes have hard limits. Far from the limits the t model works well, but near a limit its predictions spill past it. Two checks will show you this:</p>
@@ -317,7 +331,7 @@
 <li>the predictive 5% or 95% quantile in <code><a href="../reference/best_check.html">best_check()</a></code> falls outside the simulated range;</li>
 <li>the PIT chart, <code>autoplot(fit, type = "pit", data = ...)</code>, leaves its band, because no observed value lies beyond the limit where the model puts part of its predictions.</li>
 </ul>
-<p>When these checks fail at a bound, I recommend one of two things. Report the difference in centers with that caveat, or transform the outcome before fitting (the logarithm for positive values, the logit for proportions). For positive values, the lognormal family above does the transformation for you and still reports the difference in the original units.</p>
+<p>When these checks fail at a bound, we recommend one of two things. Report the difference in centers with that caveat, or transform the outcome before fitting (the logarithm for positive values, the logit for proportions). For positive values, the lognormal family above does the transformation for you and still reports the difference in the original units.</p>
 </section><section class="level2"><h2 id="ordinal-outcomes">Ordinal outcomes<a class="anchor" aria-label="anchor" href="#ordinal-outcomes"></a>
 </h2>
 <p>Ratings on a scale of a few points are ordered categories, and the distances between them are unknown. <code><a href="../reference/best_fit.html">best_fit()</a></code> warns you when the outcome has 11 or fewer distinct values, because metric models can get the effects on such data wrong, even their sign (Liddell &amp; Kruschke, 2018). Use an ordinal model for them.</p>
@@ -480,7 +494,7 @@
 
 
     <footer><div class="pkgdown-footer-left">
-  <p>Developed by José Pablo Barrantes-Villalobos.</p>
+  <p>Developed by José Pablo Barrantes and Little Mai.</p>
 </div>
 
 <div class="pkgdown-footer-right">

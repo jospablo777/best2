@@ -5,19 +5,26 @@
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <title>Running tests from a scheduled job • best2</title>
-<script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<!-- favicons --><link rel="icon" type="image/png" sizes="96x96" href="../favicon-96x96.png">
+<link rel="icon" type="”image/svg+xml”" href="../favicon.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
+<link rel="icon" sizes="any" href="../favicon.ico">
+<link rel="manifest" href="../site.webmanifest">
+<script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><script src="automation_files/libs/quarto-html/popper.min.js"></script><script src="automation_files/libs/quarto-html/tippy.umd.min.js"></script><link href="automation_files/libs/quarto-html/tippy.css" rel="stylesheet">
 <link href="automation_files/libs/quarto-html/light-border.css" rel="stylesheet">
-<!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Running tests from a scheduled job">
+<!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet">
+<script src="../extra.js"></script><meta property="og:title" content="Running tests from a scheduled job">
+<meta property="og:image" content="https://jospablo777.github.io/best2/logo.png">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
-    <nav class="navbar navbar-expand-lg fixed-top bg-light" data-bs-theme="light" aria-label="Site navigation"><div class="container">
+    <nav class="navbar navbar-expand-lg fixed-top " aria-label="Site navigation"><div class="container">
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
@@ -54,6 +61,14 @@
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json">
 </form></li>
 <li class="nav-item"><a class="external-link nav-link" href="https://github.com/jospablo777/best2/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-lightswitch" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="Light switch"><span class="fa fa-sun"></span></button>
+  <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdown-lightswitch">
+<li><button class="dropdown-item" data-bs-theme-value="light"><span class="fa fa-sun"></span> Light</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="dark"><span class="fa fa-moon"></span> Dark</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="auto"><span class="fa fa-adjust"></span> Auto</button></li>
+  </ul>
+</li>
       </ul>
 </div>
 
@@ -62,8 +77,7 @@
 </nav><div class="container template-quarto">
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
-
-      <h1>Running tests from a scheduled job</h1>
+      <img src="../logo.png" class="logo" alt=""><h1>Running tests from a scheduled job</h1>
 
 
 
@@ -77,7 +91,7 @@
 
 
 
-    <p>Once a team runs more than a few tests, nobody wants to open R every morning to look at each one. I set best2 up so that a scheduled job does the reading and a person only steps in when the job says so. This vignette is the skeleton I use: one plan saved before the test, one look per run of the job, one row of results for the dashboard, and one line in the registry when the test ends.</p>
+    <p>Once a team runs more than a few tests, nobody wants to open R every morning to look at each one. We set best2 up so that a scheduled job does the reading and a person only steps in when the job says so. This vignette is the skeleton we use: one plan saved before the test, one look per run of the job, one row of results for the dashboard, and one line in the registry when the test ends.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/jospablo777/best2" class="external-link">best2</a></span><span class="op">)</span></span></code></pre></div>
@@ -153,9 +167,9 @@
 <span><span class="op">)</span></span></code></pre></div>
 </div>
 <p>Once a metric has a few dozen tests, the registry feeds <code><a href="../reference/best_shrink.html">best_shrink()</a></code>, and <code>best_decide(history = )</code> says when a new result is surprising next to the past ones. <code><a href="../articles/ab-testing.html">vignette("ab-testing")</a></code> shows those steps.</p>
-</section><section class="level2"><h2 id="what-i-dont-automate">What I don’t automate<a class="anchor" aria-label="anchor" href="#what-i-dont-automate"></a>
+</section><section class="level2"><h2 id="what-we-dont-automate">What we don’t automate<a class="anchor" aria-label="anchor" href="#what-we-dont-automate"></a>
 </h2>
-<p>Two things stay with a person: choosing the ROPE, which comes from what a difference is worth to the business, and acting on a surprising result. When a test reports a win far beyond anything the past tests predict, I want someone to check the implementation, the logging and the sample ratio before the change ships.</p>
+<p>Two things stay with a person: choosing the ROPE, which comes from what a difference is worth to the business, and acting on a surprising result. When a test reports a win far beyond anything the past tests predict, we want someone to check the implementation, the logging and the sample ratio before the change ships.</p>
 </section><script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {
       var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
@@ -308,7 +322,7 @@
 
 
     <footer><div class="pkgdown-footer-left">
-  <p>Developed by José Pablo Barrantes-Villalobos.</p>
+  <p>Developed by José Pablo Barrantes and Little Mai.</p>
 </div>
 
 <div class="pkgdown-footer-right">

@@ -10,7 +10,7 @@ treating their five days as a churn time is wrong too. They are
 *censored*: we know their time is at least five days.
 
 The survival family handles censoring, and compares the arms by the
-quantity I find easiest to explain: the mean time without the event up
+quantity we find easiest to explain: the mean time without the event up
 to a horizon, the restricted mean survival time (Royston & Parmar,
 2013).
 
@@ -21,10 +21,10 @@ library(best2)
 
 ## An example: churn after a new onboarding
 
-I simulated a test of a new onboarding flow. Users joined over the test,
-so each was followed for a different time, between 10 and 60 days. The
-new flow makes users stay a little longer: the mean time to churn goes
-from 32 to 40 days.
+We simulated a test of a new onboarding flow. Users joined over the
+test, so each was followed for a different time, between 10 and 60 days.
+The new flow makes users stay a little longer: the mean time to churn
+goes from 32 to 40 days.
 
 ``` r
 
@@ -49,7 +49,7 @@ head(users)
 
 `days` is the time each user was seen, and `churned` says whether that
 time ended in a churn (`TRUE`) or whether the user was still active when
-the data were taken (`FALSE`). I tell
+the data were taken (`FALSE`). We tell
 [`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
 which column is which, and the horizon of the comparison, here the first
 30 days:
@@ -77,8 +77,8 @@ Over their first 30 days, users of the new onboarding stay active about
 a day and a half longer on average. The simulation’s true gain over
 those 30 days is 1.64 days, smaller than the 8-day gap in mean time to
 churn, because the horizon cuts off the long lives where most of that
-gap sits. I chose the ROPE of half a day before looking at the data. The
-chart shows where the gain comes from:
+gap sits. We chose the ROPE of half a day before looking at the data.
+The chart shows where the gain comes from:
 
 ``` r
 
@@ -98,7 +98,7 @@ as `survival_difference`, for the team that reports “30-day retention”.
 
 ## Why the hazard ratio is left out
 
-Survival analysis usually reports a hazard ratio, and I left it out on
+Survival analysis usually reports a hazard ratio, and we left it out on
 purpose. Users differ in how likely they are to churn, and the ones most
 likely to churn leave first. As the test goes on, the users who remain
 are the sturdier ones, so the hazard of the whole arm bends down even
@@ -160,7 +160,7 @@ best_assumptions(retention_fit)
   date is too early.
 - **The horizon is fixed before the data.** The restricted mean depends
   on the horizon, and a horizon chosen after seeing the curves can make
-  any gap look large. I pick it from the decision: “30-day retention”
+  any gap look large. We pick it from the decision: “30-day retention”
   because that is the number the business tracks.
 
 The model behind the fit is a piecewise constant hazard, cut at

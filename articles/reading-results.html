@@ -5,19 +5,26 @@
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <title>Reading the result of a test • best2</title>
-<script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<!-- favicons --><link rel="icon" type="image/png" sizes="96x96" href="../favicon-96x96.png">
+<link rel="icon" type="”image/svg+xml”" href="../favicon.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
+<link rel="icon" sizes="any" href="../favicon.ico">
+<link rel="manifest" href="../site.webmanifest">
+<script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><script src="reading-results_files/libs/quarto-html/popper.min.js"></script><script src="reading-results_files/libs/quarto-html/tippy.umd.min.js"></script><link href="reading-results_files/libs/quarto-html/tippy.css" rel="stylesheet">
 <link href="reading-results_files/libs/quarto-html/light-border.css" rel="stylesheet">
-<!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Reading the result of a test">
+<!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet">
+<script src="../extra.js"></script><meta property="og:title" content="Reading the result of a test">
+<meta property="og:image" content="https://jospablo777.github.io/best2/logo.png">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
-    <nav class="navbar navbar-expand-lg fixed-top bg-light" data-bs-theme="light" aria-label="Site navigation"><div class="container">
+    <nav class="navbar navbar-expand-lg fixed-top " aria-label="Site navigation"><div class="container">
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
@@ -54,6 +61,14 @@
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json">
 </form></li>
 <li class="nav-item"><a class="external-link nav-link" href="https://github.com/jospablo777/best2/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-lightswitch" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="Light switch"><span class="fa fa-sun"></span></button>
+  <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdown-lightswitch">
+<li><button class="dropdown-item" data-bs-theme-value="light"><span class="fa fa-sun"></span> Light</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="dark"><span class="fa fa-moon"></span> Dark</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="auto"><span class="fa fa-adjust"></span> Auto</button></li>
+  </ul>
+</li>
       </ul>
 </div>
 
@@ -62,8 +77,7 @@
 </nav><div class="container template-quarto">
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
-
-      <h1>Reading the result of a test</h1>
+      <img src="../logo.png" class="logo" alt=""><h1>Reading the result of a test</h1>
 
 
 
@@ -77,7 +91,7 @@
 
 
 
-    <p>The test is over and the fit is in. This vignette is about what I read next, and about the things a single number can’t tell me: whether “undecided” means the same as “no difference”, why a surprising win deserves suspicion, and what an A/B test quietly assumes about the people in it.</p>
+    <p>The test is over and the fit is in. This vignette is about what we read next, and about the things a single number can’t tell us: whether “undecided” means the same as “no difference”, why a surprising win deserves suspicion, and what an A/B test quietly assumes about the people in it.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/jospablo777/best2" class="external-link">best2</a></span><span class="op">)</span></span>
@@ -112,7 +126,7 @@
 <li>
 <strong>invalid</strong>: the arm sizes don’t match the planned allocation, so the assignment is suspect and no effect is read.</li>
 </ul>
-<p>I find it useful to say “undecided” out loud in meetings. “No significant difference” gets heard as “no difference”, and those are very different claims.</p>
+<p>We find it useful to say “undecided” out loud in meetings. “No significant difference” gets heard as “no difference”, and those are very different claims.</p>
 </section><section class="level2"><h2 id="where-in-the-distribution-it-acted">2. Where in the distribution it acted<a class="anchor" aria-label="anchor" href="#where-in-the-distribution-it-acted"></a>
 </h2>
 <p>A difference in centers says how the typical user moved. <code><a href="../reference/best_quantile_effects.html">best_quantile_effects()</a></code> shows the difference at each decile, from the data and from the model:</p>
@@ -133,10 +147,10 @@
 <span><span class="co">#&gt; 8   0.8     -0.274     -0.836   0.287    -0.422 FALSE   </span></span>
 <span><span class="co">#&gt; 9   0.9     -0.288     -1.11    0.537    -0.409 FALSE</span></span></code></pre></div>
 </div>
-<p>The band covers all deciles at once, so I read it when asking which part of the distribution moved. When a decile disagrees with the model, the arms differ in shape and the t model’s single shift misses it; <code>autoplot(fit, type = "shift")</code> draws the same comparison.</p>
+<p>The band covers all deciles at once, so we read it when asking which part of the distribution moved. When a decile disagrees with the model, the arms differ in shape and the t model’s single shift misses it; <code>autoplot(fit, type = "shift")</code> draws the same comparison.</p>
 </section><section class="level2"><h2 id="surprising-results-need-more-evidence">3. Surprising results need more evidence<a class="anchor" aria-label="anchor" href="#surprising-results-need-more-evidence"></a>
 </h2>
-<p>The share of significant results at the 5% level that are false is not 5%. How often it is wrong depends on how many of the ideas I test really work. Kohavi et al. (2022, sec. 3) put it plainly: surprising results require strong evidence. With the success rates reported in their table 2:</p>
+<p>The share of significant results at the 5% level that are false is not 5%. How often it is wrong depends on how many of the ideas we test really work. Kohavi et al. (2022, sec. 3) put it plainly: surprising results require strong evidence. With the success rates reported in their table 2:</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/best_false_positive_risk.html">best_false_positive_risk</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.33</span>, <span class="fl">0.15</span>, <span class="fl">0.10</span>, <span class="fl">0.08</span><span class="op">)</span><span class="op">)</span></span>
@@ -148,13 +162,13 @@
 <span><span class="co">#&gt; 3         0.1   0.05   0.8              0.220 </span></span>
 <span><span class="co">#&gt; 4         0.08  0.05   0.8              0.264</span></span></code></pre></div>
 </div>
-<p>If one idea in ten works, about one significant win in five is false. When a result looks too good, I ask for a replication, a stricter level, or a prior built from past tests with <code><a href="../reference/best_shrink.html">best_shrink()</a></code>, which pulls lucky winners back toward what is typical.</p>
+<p>If one idea in ten works, about one significant win in five is false. When a result looks too good, we ask for a replication, a stricter level, or a prior built from past tests with <code><a href="../reference/best_shrink.html">best_shrink()</a></code>, which pulls lucky winners back toward what is typical.</p>
 </section><section class="level2"><h2 id="many-metrics">4. Many metrics<a class="anchor" aria-label="anchor" href="#many-metrics"></a>
 </h2>
 <p>Looking at ten metrics and celebrating whichever one moved is the same mistake as peeking. <code><a href="../reference/best_decide_metrics.html">best_decide_metrics()</a></code> makes the rule explicit before the data: ship when a success metric wins and no guardrail gets worse. The success metrics share the error rate; the guardrails need no correction for false positives, because they can only block a ship, but they do need more power, since every one of them has to pass (Schultzberg et al., 2024).</p>
 </section><section class="level2"><h2 id="several-arms-and-ratios">5. Several arms, and ratios<a class="anchor" aria-label="anchor" href="#several-arms-and-ratios"></a>
 </h2>
-<p>With more than two arms the question changes from “is B better than A?” to “which one do I ship?”. <code><a href="../reference/best_rank.html">best_rank()</a></code> reads all the arms together: the chance that each is the best, its expected rank, and the chance that it is within the ROPE of the best, which is what I look at when two arms are close and either would do.</p>
+<p>With more than two arms the question changes from “is B better than A?” to “which one do we ship?”. <code><a href="../reference/best_rank.html">best_rank()</a></code> reads all the arms together: the chance that each is the best, its expected rank, and the chance that it is within the ROPE of the best, which is what we look at when two arms are close and either would do.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
@@ -174,7 +188,7 @@
 <span><span class="co">#&gt;   D          best &lt;1%, expected rank 3.6, within the ROPE of the best &lt;1%</span></span></code></pre></div>
 </div>
 <p>Here C is probably the fastest, but B is within the ROPE of the best almost half the time, so if B is cheaper to keep, the data don’t argue against it.</p>
-<p>Some metrics are ratios: revenue per session, clicks per impression. When the randomized unit is the user and users have many sessions, the sessions are not independent, and treating them as rows understates the uncertainty. I sum each user’s numerator and denominator with <code><a href="../reference/best_aggregate.html">best_aggregate()</a></code> and compare the ratios with <code><a href="../reference/best_ratio.html">best_ratio()</a></code>, which uses the delta method for the standard error (Deng et al., 2018):</p>
+<p>Some metrics are ratios: revenue per session, clicks per impression. When the randomized unit is the user and users have many sessions, the sessions are not independent, and treating them as rows understates the uncertainty. We sum each user’s numerator and denominator with <code><a href="../reference/best_aggregate.html">best_aggregate()</a></code> and compare the ratios with <code><a href="../reference/best_ratio.html">best_ratio()</a></code>, which uses the delta method for the standard error (Deng et al., 2018):</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">2</span><span class="op">)</span></span>
@@ -197,12 +211,12 @@
 <li>In a marketplace, buyers in one arm compete with buyers in the other for the same items, so one arm’s gain can be the other’s loss.</li>
 <li>A shared budget, a shared server or a shared inventory couples the arms.</li>
 </ul>
-<p>When interference is likely, the user-level estimate is biased, in either direction. One way to check is to run the same change twice at once, randomized by user and randomized by cluster (groups of connected users), and compare the two estimates; a gap is evidence of interference (Saveski et al., 2017). I fit each design with best2, the cluster design with one row per cluster (<code><a href="../reference/best_aggregate.html">best_aggregate()</a></code> builds it), and <code><a href="../reference/best_check_interference.html">best_check_interference()</a></code> tests the gap between the two estimates.</p>
-<p>Tests can also interfere with each other. Most platforms let a user take part in many tests at once, and one test can change the effect of another: red ad text works on a grey background and disappears on a red one. Such interactions are rarer than people fear. The Microsoft Experimentation Platform compared, for every pair of concurrent tests in four products, each test’s effect within the arms of the other; three products showed no interactions, and the fourth showed them in 1 of 50,000 pairs of tests and metrics, none with effects in opposite directions (Jeng, 2023). When I suspect two tests touch the same thing, I run the same check with <code>best_check_interaction(data, outcome, group, other)</code>, which also flags the case that would change a decision: significant effects in opposite directions.</p>
+<p>When interference is likely, the user-level estimate is biased, in either direction. One way to check is to run the same change twice at once, randomized by user and randomized by cluster (groups of connected users), and compare the two estimates; a gap is evidence of interference (Saveski et al., 2017). We fit each design with best2, the cluster design with one row per cluster (<code><a href="../reference/best_aggregate.html">best_aggregate()</a></code> builds it), and <code><a href="../reference/best_check_interference.html">best_check_interference()</a></code> tests the gap between the two estimates.</p>
+<p>Tests can also interfere with each other. Most platforms let a user take part in many tests at once, and one test can change the effect of another: red ad text works on a grey background and disappears on a red one. Such interactions are rarer than people fear. The Microsoft Experimentation Platform compared, for every pair of concurrent tests in four products, each test’s effect within the arms of the other; three products showed no interactions, and the fourth showed them in 1 of 50,000 pairs of tests and metrics, none with effects in opposite directions (Jeng, 2023). When we suspect two tests touch the same thing, we run the same check with <code>best_check_interaction(data, outcome, group, other)</code>, which also flags the case that would change a decision: significant effects in opposite directions.</p>
 </section><section class="level2"><h2 id="when-the-arms-were-not-randomized">7. When the arms were not randomized<a class="anchor" aria-label="anchor" href="#when-the-arms-were-not-randomized"></a>
 </h2>
-<p>Matched control groups, before-and-after comparisons and staged rollouts by region are useful, but they are not random assignment. best2 estimates the difference between the groups it is given; with random assignment that difference is the effect of the change, and without it the groups can differ for reasons that have nothing to do with the change. Methods for that case rest on assumptions about how units ended up in each group (Imbens &amp; Rubin, 2015, part III), and best2 does not make them. I report such comparisons as differences between groups and keep the word effect for randomized tests.</p>
-<p>One design sits in between. When users can’t be split, because a change applies to a whole market at once (prices, dispatch, a ranking that every user shares), the arms can be randomized over time instead: each hour or day, the market runs one version, chosen at random. That is a switchback test. The randomized unit is then the time block, so I analyse one row per block: <code><a href="../reference/best_aggregate.html">best_aggregate()</a></code> with the block as the unit, and the block’s outcome per user. Blocks next to each other are not independent, and a change can carry over into the next block, so I leave a short stretch at the start of each block out of its outcome, and I want enough blocks in each arm for the interval to mean something.</p>
+<p>Matched control groups, before-and-after comparisons and staged rollouts by region are useful, but they are not random assignment. best2 estimates the difference between the groups it is given; with random assignment that difference is the effect of the change, and without it the groups can differ for reasons that have nothing to do with the change. Methods for that case rest on assumptions about how units ended up in each group (Imbens &amp; Rubin, 2015, part III), and best2 does not make them. We report such comparisons as differences between groups and keep the word effect for randomized tests.</p>
+<p>One design sits in between. When users can’t be split, because a change applies to a whole market at once (prices, dispatch, a ranking that every user shares), the arms can be randomized over time instead: each hour or day, the market runs one version, chosen at random. That is a switchback test. The randomized unit is then the time block, so we analyse one row per block: <code><a href="../reference/best_aggregate.html">best_aggregate()</a></code> with the block as the unit, and the block’s outcome per user. Blocks next to each other are not independent, and a change can carry over into the next block, so we leave a short stretch at the start of each block out of its outcome, and we want enough blocks in each arm for the interval to mean something.</p>
 </section><section class="level2"><h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>
 <p>Deng, A., Knoblich, U., &amp; Lu, J. (2018). Applying the delta method in metric analytics: A practical guide with novel ideas. In <em>Proceedings of the 24th ACM SIGKDD International Conference on Knowledge Discovery &amp; Data Mining</em> (pp. 233-242). https://doi.org/10.1145/3219819.3219919</p>
@@ -364,7 +378,7 @@
 
 
     <footer><div class="pkgdown-footer-left">
-  <p>Developed by José Pablo Barrantes-Villalobos.</p>
+  <p>Developed by José Pablo Barrantes and Little Mai.</p>
 </div>
 
 <div class="pkgdown-footer-right">

@@ -5,19 +5,26 @@
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <title>From question to chart • best2</title>
-<script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<!-- favicons --><link rel="icon" type="image/png" sizes="96x96" href="../favicon-96x96.png">
+<link rel="icon" type="”image/svg+xml”" href="../favicon.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
+<link rel="icon" sizes="any" href="../favicon.ico">
+<link rel="manifest" href="../site.webmanifest">
+<script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><script src="best2_files/libs/quarto-html/popper.min.js"></script><script src="best2_files/libs/quarto-html/tippy.umd.min.js"></script><link href="best2_files/libs/quarto-html/tippy.css" rel="stylesheet">
 <link href="best2_files/libs/quarto-html/light-border.css" rel="stylesheet">
-<!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="From question to chart">
+<!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet">
+<script src="../extra.js"></script><meta property="og:title" content="From question to chart">
+<meta property="og:image" content="https://jospablo777.github.io/best2/logo.png">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
-    <nav class="navbar navbar-expand-lg fixed-top bg-light" data-bs-theme="light" aria-label="Site navigation"><div class="container">
+    <nav class="navbar navbar-expand-lg fixed-top " aria-label="Site navigation"><div class="container">
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
@@ -54,6 +61,14 @@
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json">
 </form></li>
 <li class="nav-item"><a class="external-link nav-link" href="https://github.com/jospablo777/best2/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-lightswitch" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="Light switch"><span class="fa fa-sun"></span></button>
+  <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdown-lightswitch">
+<li><button class="dropdown-item" data-bs-theme-value="light"><span class="fa fa-sun"></span> Light</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="dark"><span class="fa fa-moon"></span> Dark</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="auto"><span class="fa fa-adjust"></span> Auto</button></li>
+  </ul>
+</li>
       </ul>
 </div>
 
@@ -62,8 +77,7 @@
 </nav><div class="container template-quarto">
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
-
-      <h1>From question to chart</h1>
+      <img src="../logo.png" class="logo" alt=""><h1>From question to chart</h1>
 
 
 
@@ -77,7 +91,8 @@
 
 
 
-    <p>In this vignette I follow one analysis from start to end, the way I run them myself: a team changed its checkout page and wants to know whether people finish faster. best2 runs on Linux, macOS and Windows; the README lists what each needs to install it.</p>
+    <p>best2 compares groups, wherever they come from: two versions of a page, a drug and a placebo, two ways of teaching a class. It is an alternative to hypothesis tests based on p-values: it gives the size of the difference, the probability that it goes one way, and the probability that it is too small to matter, and it draws them.</p>
+<p>In this vignette we follow one analysis from start to end, the way we run them ourselves: a team changed its checkout page and wants to know whether people finish faster. The steps are the same for any two groups, and section 10 repeats them with data from a study. best2 runs on Linux, macOS and Windows; the README lists what each needs to install it.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/jospablo777/best2" class="external-link">best2</a></span><span class="op">)</span></span>
@@ -94,7 +109,7 @@
 </div>
 <section class="level2"><h2 id="decide-what-matters-before-looking">1. Decide what matters before looking<a class="anchor" aria-label="anchor" href="#decide-what-matters-before-looking"></a>
 </h2>
-<p>I always start here, before touching the data. A difference of a few seconds does not justify the cost of the change, so the team decides, before seeing the results, that differences within a quarter of a minute are too small to matter. That range is the <em>region of practical equivalence</em>, or ROPE. Shorter times are better.</p>
+<p>We always start here, before touching the data. A difference of a few seconds does not justify the cost of the change, so the team decides, before seeing the results, that differences within a quarter of a minute are too small to matter. That range is the <em>region of practical equivalence</em>, or ROPE. Shorter times are better.</p>
 <p>The ROPE is set in the units of the outcome. It must come from what the difference means for the product, before you look at the spread of the data you are about to analyse; a ROPE derived from the observed standard deviation changes the error rates of the decision (Campbell &amp; Gustafson, 2024).</p>
 </section><section class="level2"><h2 id="fit">2. Fit<a class="anchor" aria-label="anchor" href="#fit"></a>
 </h2>
@@ -103,7 +118,7 @@
 <code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/best_fit.html">best_fit</a></span><span class="op">(</span><span class="va">checkout</span>, <span class="va">minutes</span>, <span class="va">arm</span>, rope <span class="op">=</span> <span class="fl">0.25</span>, better <span class="op">=</span> <span class="st">"lower"</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
 </div>
 <p><code>arm</code> is a factor whose first level, <code>old</code>, is the reference, so the effect is <code>new</code> minus <code>old</code>. With a character column you name the reference with <code>reference = "old"</code>.</p>
-<p>The model gives each arm its own center and spread and uses t distributions, so the few very slow sessions in the data do not pull the estimate. This is the part of the model of Kruschke (2013) I like most: I don’t have to remove outliers by hand and then defend the choice.</p>
+<p>The model gives each arm its own center and spread and uses t distributions, so the few very slow sessions in the data do not pull the estimate. This is the part of the model of Kruschke (2013) we like most: we don’t have to remove outliers by hand and then defend the choice.</p>
 </section><section class="level2"><h2 id="read-the-result">3. Read the result<a class="anchor" aria-label="anchor" href="#read-the-result"></a>
 </h2>
 <div class="cell">
@@ -120,7 +135,7 @@
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; old: 800 rows, new: 800 rows. Student-t model, default priors.</span></span></code></pre></div>
 </div>
-<p>The first number is what I read first: the estimate of the difference in minutes, with its 95% highest density interval (HDI): the narrowest range that holds the difference with 95% probability given the data and the model. It is a Bayesian credible interval; the confidence intervals of classical tests come later in this vignette. <code>options(best2.interval = "eti")</code> reports the equal-tailed interval instead, from the 2.5% to the 97.5% posterior quantile. The lines below say how likely it is that the difference is too small to matter, and how likely it is that it goes either way by more than that.</p>
+<p>The first number is what we read first: the estimate of the difference in minutes, with its 95% highest density interval (HDI): the narrowest range that holds the difference with 95% probability given the data and the model. It is a Bayesian credible interval; the confidence intervals of classical tests come later in this vignette. <code>options(best2.interval = "eti")</code> reports the equal-tailed interval instead, from the 2.5% to the 97.5% posterior quantile. The lines below say how likely it is that the difference is too small to matter, and how likely it is that it goes either way by more than that.</p>
 </section><section class="level2"><h2 id="decide">4. Decide<a class="anchor" aria-label="anchor" href="#decide"></a>
 </h2>
 <div class="cell">
@@ -135,7 +150,7 @@
 <span><span class="co">#&gt; 1 new - old rope       -0.25       0.25   0.938   0.0615        0 undecided</span></span>
 <span><span class="co">#&gt; # ℹ 2 more variables: loss_treatment &lt;dbl&gt;, loss_reference &lt;dbl&gt;</span></span></code></pre></div>
 </div>
-<p>I let the decision rule speak before I do. The default rule decides when more than 95% of the posterior lies in one zone. With that threshold the rule decides only when the same decision would follow for any ratio of the costs of the two possible errors between 1/19 and 19 (Schwaferts &amp; Augustin, 2020). When no zone reaches 95% the answer is “undecided”, and <code><a href="../reference/best_decide.html">best_decide()</a></code> says whether more data could change that.</p>
+<p>We let the decision rule speak before we do. The default rule decides when more than 95% of the posterior lies in one zone. With that threshold the rule decides only when the same decision would follow for any ratio of the costs of the two possible errors between 1/19 and 19 (Schwaferts &amp; Augustin, 2020). When no zone reaches 95% the answer is “undecided”, and <code><a href="../reference/best_decide.html">best_decide()</a></code> says whether more data could change that.</p>
 </section><section class="level2"><h2 id="show-it">5. Show it<a class="anchor" aria-label="anchor" href="#show-it"></a>
 </h2>
 <div class="cell">
@@ -221,7 +236,7 @@
 <span><span class="co">#&gt; # A tibble: 1 × 10</span></span>
 <span><span class="co">#&gt;    nobs n_arms n_points n_draws rhat_max ess_min divergences seconds converged</span></span>
 <span><span class="co">#&gt;   &lt;int&gt;  &lt;int&gt;    &lt;int&gt;   &lt;int&gt;    &lt;dbl&gt;   &lt;dbl&gt;       &lt;int&gt;   &lt;dbl&gt; &lt;lgl&gt;    </span></span>
-<span><span class="co">#&gt; 1  1600      2     1600    4000     1.00   2865.           0    28.2 TRUE     </span></span>
+<span><span class="co">#&gt; 1  1600      2     1600    4000     1.00   2865.           0    18.9 TRUE     </span></span>
 <span><span class="co">#&gt; # ℹ 1 more variable: variance_ratio &lt;dbl&gt;</span></span></code></pre></div>
 </div>
 <p><code>converged</code> reports whether every parameter passed the convergence rules (R-hat below 1.01, effective sample sizes of at least 400). When a check fails, <code><a href="../reference/best_fit.html">best_fit()</a></code> warns, names the parameter and suggests the fix.</p>
@@ -255,11 +270,41 @@
 <span><span class="co">#&gt; TOST p below 0.05 means the 90% CI lies inside the ROPE (Schuirmann, 1987).</span></span></code></pre></div>
 </div>
 <p>Read each row by what it estimates. The Bayesian fit and Yuen’s test estimate the difference in centers, the typical checkout time; for this adjusted fit the row to compare is Yuen’s test on the CUPED-adjusted outcome, and the two are close. Welch’s test and Lin’s regression estimate the difference in means, which is smaller here, because checkout times have a long right tail and a few very slow checkouts pull the means. That gap comes from the question (centers or means), and both kinds of method show it; <code><a href="../articles/skewed-outcomes.html">vignette("skewed-outcomes")</a></code> shows how to choose, and <code>family = "lognormal"</code> gives a Bayesian estimate of the means.</p>
-<p>When both kinds of method estimate the same thing, they should agree: Campbell and Gustafson (2024) show that the HDI and ROPE rule and frequentist equivalence tests can be reverse engineered from one another almost exactly. So I read the classical results as a second view of the same data; they can’t confirm the first one the way a new experiment would. Their real use is as a diagnostic. <code>best_check(adjusted, data = checkout)</code> compares the Bayesian estimate with its matching classical one and warns when they drift apart by more than one standard error, which in the package’s simulations happened in fewer than 1% of fits where the model was right. When it warns, look at the prior and at the predictive checks first, since a prior that dominates or a model that misses the tails are the usual causes.</p>
-<p>One thing I recommend against: picking the Bayesian or the classical answer after seeing which one you like. Decide which rule makes the call before the test starts (the plan in <code><a href="../articles/ab-testing.html">vignette("ab-testing")</a></code> does this), and report the other one as context.</p>
+<p>When both kinds of method estimate the same thing, they should agree: Campbell and Gustafson (2024) show that the HDI and ROPE rule and frequentist equivalence tests can be reverse engineered from one another almost exactly. So we read the classical results as a second view of the same data; they can’t confirm the first one the way a new experiment would. Their real use is as a diagnostic. <code>best_check(adjusted, data = checkout)</code> compares the Bayesian estimate with its matching classical one and warns when they drift apart by more than one standard error, which in the package’s simulations happened in fewer than 1% of fits where the model was right. When it warns, look at the prior and at the predictive checks first, since a prior that dominates or a model that misses the tails are the usual causes.</p>
+<p>One thing we recommend against: picking the Bayesian or the classical answer after seeing which one you like. Decide which rule makes the call before the test starts (the plan in <code><a href="../articles/ab-testing.html">vignette("ab-testing")</a></code> does this), and report the other one as context.</p>
+</section><section class="level2"><h2 id="the-same-steps-for-a-study">10. The same steps for a study<a class="anchor" aria-label="anchor" href="#the-same-steps-for-a-study"></a>
+</h2>
+<p>Nothing above needs a product or a website. <code>smart_drug</code> holds the fictitious IQ scores of 47 people who took a drug and 42 who took a placebo, the example of Kruschke (2013). Before looking, we take differences under one IQ point as too small to matter:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb13"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">iq_fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/best_fit.html">best_fit</a></span><span class="op">(</span><span class="va">smart_drug</span>, <span class="va">iq</span>, <span class="va">group</span>, rope <span class="op">=</span> <span class="fl">1</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="va">iq_fit</span></span>
+<span><span class="co">#&gt; iq: drug minus placebo</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;   1.01  95% HDI [0.19, 1.89]</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;   drug higher with probability 99%</span></span>
+<span><span class="co">#&gt;   Inside +/-1 (too small to matter): 49%</span></span>
+<span><span class="co">#&gt;   Higher by more than 1: 51%</span></span>
+<span><span class="co">#&gt;   Lower by more than 1: &lt;1%</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; placebo: 42 rows, drug: 47 rows. Student-t model, default priors.</span></span></code></pre></div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">iq_fit</span>, type <span class="op">=</span> <span class="st">"estimation"</span><span class="op">)</span></span></code></pre></div>
+<div class="cell-output-display">
+<div>
+<figure><p><img src="best2_files/figure-html/unnamed-chunk-14-1.png" alt="IQ scores of both groups next to the posterior of their difference" width="768"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>On the left, each dot is a person and each line the center of a group. On the right, the posterior of the difference, on the same scale and enlarged. The drug group scores higher with 99% probability, and the difference is about one point. Whether one point matters is still open, since about half of the posterior lies inside the ROPE.</p>
+<p>Welch’s <em>t</em> test gives p = 0.11 for the same data, and many reports would end there with “no significant difference”. The size of the difference and what we still don’t know about it are more useful to whoever plans the next study.</p>
 </section><section class="level2"><h2 id="where-to-go-next">Where to go next<a class="anchor" aria-label="anchor" href="#where-to-go-next"></a>
 </h2>
-<p>For a real A/B test I do more before and after this analysis: I check the metric with simulated A/A tests, plan the size and the looks, and check the data before reading any effect. <code><a href="../articles/ab-testing.html">vignette("ab-testing")</a></code> walks through that, and <code><a href="../articles/reading-results.html">vignette("reading-results")</a></code> covers what the verdicts mean and what a test assumes about the people in it.</p>
+<p>For a real A/B test we do more before and after this analysis: we check the metric with simulated A/A tests, plan the size and the looks, and check the data before reading any effect. <code><a href="../articles/ab-testing.html">vignette("ab-testing")</a></code> walks through that, and <code><a href="../articles/reading-results.html">vignette("reading-results")</a></code> covers what the verdicts mean and what a test assumes about the people in it.</p>
 </section><section class="level2"><h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>
 <p>Campbell, H., &amp; Gustafson, P. (2024). The Bayes factor, HDI-ROPE, and frequentist equivalence tests can all be reverse engineered, almost exactly, from one another. <em>Psychological Methods, 29</em>(3), 613-623. <a href="https://doi.org/10.1037/met0000507" class="external-link uri">https://doi.org/10.1037/met0000507</a></p>
@@ -418,7 +463,7 @@
 
 
     <footer><div class="pkgdown-footer-left">
-  <p>Developed by José Pablo Barrantes-Villalobos.</p>
+  <p>Developed by José Pablo Barrantes and Little Mai.</p>
 </div>
 
 <div class="pkgdown-footer-right">

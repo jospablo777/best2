@@ -2,20 +2,20 @@
 
 ## Authors
 
-- **José Pablo Barrantes-Villalobos**. Author, maintainer.
+- **José Pablo Barrantes**. Author, maintainer.
 
 ## Citation
 
 Source:
 [`inst/CITATION`](https://github.com/jospablo777/best2/blob/main/inst/CITATION)
 
-Barrantes-Villalobos J (2026). *best2: Bayesian Estimation for Two-Group
+Barrantes JP (2026). *best2: Bayesian Estimation for Two-Group
 Comparisons and A/B Tests*. R package version 0.0.0.9000,
 <https://github.com/jospablo777/best2>.
 
     @Manual{best2,
       title = {best2: Bayesian Estimation for Two-Group Comparisons and A/B Tests},
-      author = {José Pablo Barrantes-Villalobos},
+      author = {José Pablo Barrantes},
       year = {2026},
       note = {R package version 0.0.0.9000},
       url = {https://github.com/jospablo777/best2},

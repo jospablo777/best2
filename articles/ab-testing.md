@@ -16,10 +16,10 @@ test.
 
 ## 1. Before the test: check the metric
 
-Before I plan anything, I want to know that the metric behaves when
-nothing changes. The cheapest way I know is to take data from before the
-test, split them at random into two fake arms many times, and run the
-test on each split. With no real difference, about 5% of the splits
+Before we plan anything, we want to know that the metric behaves when
+nothing changes. The cheapest way we know is to take data from before
+the test, split them at random into two fake arms many times, and run
+the test on each split. With no real difference, about 5% of the splits
 should come out significant at the 5% level, and the p-values should
 spread evenly between 0 and 1. Microsoft and Twitch run these simulated
 A/A tests before their experiments (Mitchell et al., 2020; Sherman &
@@ -58,7 +58,7 @@ by which arm that purchase lands in. The tests almost never fire, and a
 real effect would be hidden too.
 [`best_metric()`](https://jospablo777.github.io/best2/reference/best_metric.md)
 tries the usual fixes, caps at high percentiles and a log scale, checks
-each with the same A/A tests, and tells me how many rows each version
+each with the same A/A tests, and tells us how many rows each version
 needs for the same relative lift:
 
 ``` r
@@ -78,16 +78,16 @@ metric
 #> Fix the cap now and apply it to every row of both arms: values above 640.3 become that limit. Never choose it after seeing the result.
 ```
 
-I take the least aggressive version that passes. Capping at the 99.9th
+We take the least aggressive version that passes. Capping at the 99.9th
 percentile fixes the test and needs about a third of the rows, but it
-also moves the mean, so what I estimate is the mean of capped revenue.
+also moves the mean, so what we estimate is the mean of capped revenue.
 The cap is fixed now, from these data, and applied to every row of both
 arms: `best_plan(cap = metric)` stores it and every look applies it.
 Choosing a cap after seeing the result, or arm by arm, raised false
 positives to 43% in the study that Kohavi et al. (2022, sec. 6) cite
 (André, 2022).
 
-When the test data arrive, I check them before reading any effect.
+When the test data arrive, we check them before reading any effect.
 [`best_check_data()`](https://jospablo777.github.io/best2/reference/best_check_data.md)
 tests the arm sizes against the planned shares, finds users that ended
 up in both arms, and compares covariates measured before the test:
@@ -185,15 +185,15 @@ ROPE leads to shipping only about half the time;
 [`best_power()`](https://jospablo777.github.io/best2/reference/best_power.md)
 below says how much a larger test would gain.
 
-### A plan I can check any time
+### A plan we can check any time
 
-Spending functions need me to say in advance roughly when I will look.
-When I can’t promise that, a Bayes factor plan lets me look whenever I
+Spending functions need us to say in advance roughly when we will look.
+When we can’t promise that, a Bayes factor plan lets us look whenever we
 want. To ship, it weighs an effect beyond the ROPE limit against an
 effect exactly at the limit, and stops when the data favour the first by
 more than 40 to 1 (for a two-sided 5% plan). When the true effect sits
 on the limit, that ratio can’t keep growing by chance, so the rate of
-false ships stays below 2.5% however often I look (Schultzberg &
+false ships stays below 2.5% however often we look (Schultzberg &
 Frånberg, 2026, sec. 3.2.1):
 
 ``` r
@@ -226,7 +226,7 @@ The price is power. Here, with a true saving of half a minute, twice the
 ROPE, this plan ships in about 22% of tests; the O’Brien-Fleming plan
 with ten planned looks ships in about 51%. The guarantee is also
 conservative: at the ROPE limit it ships about 0.5% of the time, well
-under its 2.5% bound. I use it only when the looks really can’t be
+under its 2.5% bound. We use it only when the looks really can’t be
 scheduled.
 
 ## 4. Check what the plan assumes
@@ -237,7 +237,7 @@ best_assumptions(plan)
 #> 5 hold, 0 need attention, 2 for you to confirm
 #> 
 #> ? confirm The plan, the ROPE and the rules were fixed before the data.
-#>           Plan created 2026-12-19 04:35:59 UTC. Changing them after seeing
+#>           Plan created 2026-12-19 05:02:55 UTC. Changing them after seeing
 #>           results voids the error rates.
 #> ? confirm Every row adds the same information: the outcome's spread and the effect stay the same over the experiment.
 #>           Novelty or learning effects change the effect with time. The status
@@ -342,12 +342,12 @@ converge or a probability sits within Monte Carlo error of the rule.
 
 [`best_decide()`](https://jospablo777.github.io/best2/reference/best_decide.md)
 answers one question at one moment: the test is over, what do the data
-say? If I call it again every morning on growing data and stop when it
-says “better”, I am peeking, and its error rates no longer hold. In the
-simulations of Schultzberg and Frånberg (2026, table 2), a rule that
+say? If we call it again every morning on growing data and stop when it
+says “better”, we are peeking, and its error rates no longer hold. In
+the simulations of Schultzberg and Frånberg (2026, table 2), a rule that
 shipped when the probability of being better passed 95%, checked after
 every new pair of users with a flat prior, shipped 45% of changes that
-did nothing. best2 notices when I decide on the same experiment twice
+did nothing. best2 notices when we decide on the same experiment twice
 with more rows, and warns:
 
 ``` r
@@ -387,10 +387,10 @@ decision_600
 ```
 
 The plans above are the way to look more than once. For a single
-analysis I sometimes want one more number: how much more likely the data
-are under an effect than under none.
+analysis we sometimes want one more number: how much more likely the
+data are under an effect than under none.
 [`best_bayes_factor()`](https://jospablo777.github.io/best2/reference/best_bayes_factor.md)
-gives it, for effects spread as the prior I state before the data:
+gives it, for effects spread as the prior we state before the data:
 
 ``` r
 
@@ -424,7 +424,7 @@ best_false_positive_risk(c(0.33, 0.20, 0.10))
 #> 3         0.1   0.05   0.8              0.220
 ```
 
-This is why I like a stricter bar for surprising results, and why a
+This is why we like a stricter bar for surprising results, and why a
 prior from past tests, in the last section, helps.
 
 ## 9. Error rates of the t model
@@ -507,9 +507,9 @@ autoplot(prices)
 prices](ab-testing_files/figure-html/unnamed-chunk-19-1.png)
 
 More people buy at 9, but 12 and 15 earn more per visitor, since each
-sale leaves more after the cost of 3. I look at `expected_loss` first:
-it says how much profit per visitor I give up on average by choosing
-each price. Here 15 is the best bet, and 12 is close, so I would keep
+sale leaves more after the cost of 3. We look at `expected_loss` first:
+it says how much profit per visitor we give up on average by choosing
+each price. Here 15 is the best bet, and 12 is close, so we would keep
 both in a longer test before closing the matter.
 
 Someone who buys at 15 would also have bought at 12, so the share who
@@ -517,7 +517,7 @@ buy can only fall as the price rises, and
 [`best_price()`](https://jospablo777.github.io/best2/reference/best_price.md)
 uses that (Dunson & Neelon, 2003; Koenker & Gu, 2026, sec. 10.1.1). It
 helps most in small tests, where noise can make a higher price look more
-popular. The test only knows the prices I tried. The grey boxes show
+popular. The test only knows the prices we tried. The grey boxes show
 where demand can be between them, and the print gives the most an
 untested price could earn.
 
@@ -579,8 +579,8 @@ the tests whose shrunken estimate exceeds the cost of a launch.
 Shrinkage improves the estimates as a group; it does not control the
 error rate of any one test.
 
-When some of the tests are small, with fewer than about 50 users, I also
-give
+When some of the tests are small, with fewer than about 50 users, we
+also give
 [`best_shrink()`](https://jospablo777.github.io/best2/reference/best_shrink.md)
 the degrees of freedom of each standard error (`df`, about the number of
 users minus 2). A small test can show a tiny standard error by pure
@@ -589,16 +589,16 @@ tests measure the same thing on similar users, such as one experiment
 read in many segments, `pool_se = TRUE` lets them share what they know
 about its spread (Smyth, 2004).
 
-Shrinkage is only as good as the record behind it. I keep every finished
-test, the ones that shipped and the ones that didn’t, in a registry
-file;
+Shrinkage is only as good as the record behind it. We keep every
+finished test, the ones that shipped and the ones that didn’t, in a
+registry file;
 [`best_registry_add()`](https://jospablo777.github.io/best2/reference/best_registry_add.md)
 stores each result with the prior of its fit divided out, and
 [`best_registry_read()`](https://jospablo777.github.io/best2/reference/best_registry_add.md)
 gives them back for
 [`best_shrink()`](https://jospablo777.github.io/best2/reference/best_shrink.md).
 
-Before a test goes into the registry, I score it.
+Before a test goes into the registry, we score it.
 [`best_quality()`](https://jospablo777.github.io/best2/reference/best_quality.md)
 reads the plan, the fit and the decision, and checks each stage: was
 there a plan before the data, did it have the power to find effects that
@@ -617,7 +617,7 @@ quality
 #> 
 #> Design
 #> ✔ ok      A plan was fixed before the data
-#>           Plan a328a937, created 2026-12-19 04:35:59 UTC, with ROPE [-0.25,
+#>           Plan a328a937, created 2026-12-19 05:02:55 UTC, with ROPE [-0.25,
 #>           0.25] and 4 looks.
 #> ! warn    Power for effects that matter
 #>           Ships an effect of -0.5 (twice the ROPE limit) with probability
@@ -651,7 +651,7 @@ quality
 
 The power warning is the one from section 3: at 800 users per page, a
 saving of twice the ROPE ships only about half the time. The score goes
-into the registry with the result, so I can follow the quality of the
+into the registry with the result, so we can follow the quality of the
 whole program:
 
 ``` r
@@ -693,22 +693,22 @@ sweep
 Here the most lenient bar gives the largest expected gain, at the price
 of about a quarter of the launches doing nothing. Look at the raw gain
 next to it: the raw estimates of the same launches promise more than
-twice as much. That gap is the winner’s curse, and it is why I plan with
-the shrunken numbers.
+twice as much. That gap is the winner’s curse, and it is why we plan
+with the shrunken numbers.
 
 Do the shrunken predictions hold up after launch? When some launched
 changes were measured again by a holdback group,
 `best_calibrate(shrunk, holdbacks, lift, se, label = test)` compares
 each holdback with its predictive interval and widens (or narrows) all
-the intervals so the holdbacks fall inside at the level I ask for. The
+the intervals so the holdbacks fall inside at the level we ask for. The
 guarantee holds in finite samples, whatever the shrinkage model, as long
 as the new tests are like the ones measured again (Koenker & Gu, 2026,
 sec. 11.6).
 
 And is a new result believable? `best_decide(fit, history = shrunk)`
 adds the share of the effects past tests predict that are at least as
-large as the new estimate. When that share is tiny, I check the
-implementation, the logging and the sample ratio before I celebrate.
+large as the new estimate. When that share is tiny, we check the
+implementation, the logging and the sample ratio before we celebrate.
 
 ## References
 

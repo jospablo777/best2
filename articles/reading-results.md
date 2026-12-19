@@ -1,7 +1,7 @@
 # Reading the result of a test
 
-The test is over and the fit is in. This vignette is about what I read
-next, and about the things a single number can’t tell me: whether
+The test is over and the fit is in. This vignette is about what we read
+next, and about the things a single number can’t tell us: whether
 “undecided” means the same as “no difference”, why a surprising win
 deserves suspicion, and what an A/B test quietly assumes about the
 people in it.
@@ -50,7 +50,7 @@ undecided.
 - **invalid**: the arm sizes don’t match the planned allocation, so the
   assignment is suspect and no effect is read.
 
-I find it useful to say “undecided” out loud in meetings. “No
+We find it useful to say “undecided” out loud in meetings. “No
 significant difference” gets heard as “no difference”, and those are
 very different claims.
 
@@ -78,18 +78,18 @@ q[, c("prob", "difference", "band_lower", "band_upper", "model", "disagree")]
 #> 9   0.9     -0.288     -1.11    0.537    -0.409 FALSE
 ```
 
-The band covers all deciles at once, so I read it when asking which part
-of the distribution moved. When a decile disagrees with the model, the
-arms differ in shape and the t model’s single shift misses it;
+The band covers all deciles at once, so we read it when asking which
+part of the distribution moved. When a decile disagrees with the model,
+the arms differ in shape and the t model’s single shift misses it;
 `autoplot(fit, type = "shift")` draws the same comparison.
 
 ## 3. Surprising results need more evidence
 
 The share of significant results at the 5% level that are false is not
-5%. How often it is wrong depends on how many of the ideas I test really
-work. Kohavi et al. (2022, sec. 3) put it plainly: surprising results
-require strong evidence. With the success rates reported in their table
-2:
+5%. How often it is wrong depends on how many of the ideas we test
+really work. Kohavi et al. (2022, sec. 3) put it plainly: surprising
+results require strong evidence. With the success rates reported in
+their table 2:
 
 ``` r
 
@@ -104,8 +104,8 @@ best_false_positive_risk(c(0.33, 0.15, 0.10, 0.08))
 ```
 
 If one idea in ten works, about one significant win in five is false.
-When a result looks too good, I ask for a replication, a stricter level,
-or a prior built from past tests with
+When a result looks too good, we ask for a replication, a stricter
+level, or a prior built from past tests with
 [`best_shrink()`](https://jospablo777.github.io/best2/reference/best_shrink.md),
 which pulls lucky winners back toward what is typical.
 
@@ -123,11 +123,11 @@ has to pass (Schultzberg et al., 2024).
 ## 5. Several arms, and ratios
 
 With more than two arms the question changes from “is B better than A?”
-to “which one do I ship?”.
+to “which one do we ship?”.
 [`best_rank()`](https://jospablo777.github.io/best2/reference/best_rank.md)
 reads all the arms together: the chance that each is the best, its
 expected rank, and the chance that it is within the ROPE of the best,
-which is what I look at when two arms are close and either would do.
+which is what we look at when two arms are close and either would do.
 
 ``` r
 
@@ -155,7 +155,7 @@ against it.
 Some metrics are ratios: revenue per session, clicks per impression.
 When the randomized unit is the user and users have many sessions, the
 sessions are not independent, and treating them as rows understates the
-uncertainty. I sum each user’s numerator and denominator with
+uncertainty. We sum each user’s numerator and denominator with
 [`best_aggregate()`](https://jospablo777.github.io/best2/reference/best_aggregate.md)
 and compare the ratios with
 [`best_ratio()`](https://jospablo777.github.io/best2/reference/best_ratio.md),
@@ -196,8 +196,8 @@ When interference is likely, the user-level estimate is biased, in
 either direction. One way to check is to run the same change twice at
 once, randomized by user and randomized by cluster (groups of connected
 users), and compare the two estimates; a gap is evidence of interference
-(Saveski et al., 2017). I fit each design with best2, the cluster design
-with one row per cluster
+(Saveski et al., 2017). We fit each design with best2, the cluster
+design with one row per cluster
 ([`best_aggregate()`](https://jospablo777.github.io/best2/reference/best_aggregate.md)
 builds it), and
 [`best_check_interference()`](https://jospablo777.github.io/best2/reference/best_check_interference.md)
@@ -211,8 +211,8 @@ Experimentation Platform compared, for every pair of concurrent tests in
 four products, each test’s effect within the arms of the other; three
 products showed no interactions, and the fourth showed them in 1 of
 50,000 pairs of tests and metrics, none with effects in opposite
-directions (Jeng, 2023). When I suspect two tests touch the same thing,
-I run the same check with
+directions (Jeng, 2023). When we suspect two tests touch the same thing,
+we run the same check with
 `best_check_interaction(data, outcome, group, other)`, which also flags
 the case that would change a decision: significant effects in opposite
 directions.
@@ -226,20 +226,20 @@ assignment that difference is the effect of the change, and without it
 the groups can differ for reasons that have nothing to do with the
 change. Methods for that case rest on assumptions about how units ended
 up in each group (Imbens & Rubin, 2015, part III), and best2 does not
-make them. I report such comparisons as differences between groups and
+make them. We report such comparisons as differences between groups and
 keep the word effect for randomized tests.
 
 One design sits in between. When users can’t be split, because a change
 applies to a whole market at once (prices, dispatch, a ranking that
 every user shares), the arms can be randomized over time instead: each
 hour or day, the market runs one version, chosen at random. That is a
-switchback test. The randomized unit is then the time block, so I
+switchback test. The randomized unit is then the time block, so we
 analyse one row per block:
 [`best_aggregate()`](https://jospablo777.github.io/best2/reference/best_aggregate.md)
 with the block as the unit, and the block’s outcome per user. Blocks
 next to each other are not independent, and a change can carry over into
-the next block, so I leave a short stretch at the start of each block
-out of its outcome, and I want enough blocks in each arm for the
+the next block, so we leave a short stretch at the start of each block
+out of its outcome, and we want enough blocks in each arm for the
 interval to mean something.
 
 ## References

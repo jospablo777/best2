@@ -6,9 +6,9 @@ priors before, this vignette tells you what best2 assumes, when to keep
 it, when to change it, and how to check that the choice didn’t decide
 the result.
 
-My short answer: keep the default. It lets the data decide, and the
-package’s checks tell you when that is not the case. In my own work I
-change it in two situations only: when I have many past experiments on
+Our short answer: keep the default. It lets the data decide, and the
+package’s checks tell you when that is not the case. In our own work we
+change it in two situations only: when we have many past experiments on
 the same metric, and when a small study needs a stated range of
 plausible effects to keep its estimates sane.
 

@@ -1,9 +1,16 @@
 # From question to chart
 
-In this vignette I follow one analysis from start to end, the way I run
-them myself: a team changed its checkout page and wants to know whether
-people finish faster. best2 runs on Linux, macOS and Windows; the README
-lists what each needs to install it.
+best2 compares groups, wherever they come from: two versions of a page,
+a drug and a placebo, two ways of teaching a class. It is an alternative
+to hypothesis tests based on p-values: it gives the size of the
+difference, the probability that it goes one way, and the probability
+that it is too small to matter, and it draws them.
+
+In this vignette we follow one analysis from start to end, the way we
+run them ourselves: a team changed its checkout page and wants to know
+whether people finish faster. The steps are the same for any two groups,
+and section 10 repeats them with data from a study. best2 runs on Linux,
+macOS and Windows; the README lists what each needs to install it.
 
 ``` r
 
@@ -22,7 +29,7 @@ head(checkout)
 
 ## 1. Decide what matters before looking
 
-I always start here, before touching the data. A difference of a few
+We always start here, before touching the data. A difference of a few
 seconds does not justify the cost of the change, so the team decides,
 before seeing the results, that differences within a quarter of a minute
 are too small to matter. That range is the *region of practical
@@ -47,8 +54,8 @@ reference with `reference = "old"`.
 
 The model gives each arm its own center and spread and uses t
 distributions, so the few very slow sessions in the data do not pull the
-estimate. This is the part of the model of Kruschke (2013) I like most:
-I don’t have to remove outliers by hand and then defend the choice.
+estimate. This is the part of the model of Kruschke (2013) we like most:
+we don’t have to remove outliers by hand and then defend the choice.
 
 ## 3. Read the result
 
@@ -67,8 +74,8 @@ fit
 #> old: 800 rows, new: 800 rows. Student-t model, default priors.
 ```
 
-The first number is what I read first: the estimate of the difference in
-minutes, with its 95% highest density interval (HDI): the narrowest
+The first number is what we read first: the estimate of the difference
+in minutes, with its 95% highest density interval (HDI): the narrowest
 range that holds the difference with 95% probability given the data and
 the model. It is a Bayesian credible interval; the confidence intervals
 of classical tests come later in this vignette.
@@ -92,11 +99,12 @@ best_decide(fit)
 #> # ℹ 2 more variables: loss_treatment <dbl>, loss_reference <dbl>
 ```
 
-I let the decision rule speak before I do. The default rule decides when
-more than 95% of the posterior lies in one zone. With that threshold the
-rule decides only when the same decision would follow for any ratio of
-the costs of the two possible errors between 1/19 and 19 (Schwaferts &
-Augustin, 2020). When no zone reaches 95% the answer is “undecided”, and
+We let the decision rule speak before we do. The default rule decides
+when more than 95% of the posterior lies in one zone. With that
+threshold the rule decides only when the same decision would follow for
+any ratio of the costs of the two possible errors between 1/19 and 19
+(Schwaferts & Augustin, 2020). When no zone reaches 95% the answer is
+“undecided”, and
 [`best_decide()`](https://jospablo777.github.io/best2/reference/best_decide.md)
 says whether more data could change that.
 
@@ -199,7 +207,7 @@ glance(adjusted)
 #> # A tibble: 1 × 10
 #>    nobs n_arms n_points n_draws rhat_max ess_min divergences seconds converged
 #>   <int>  <int>    <int>   <int>    <dbl>   <dbl>       <int>   <dbl> <lgl>    
-#> 1  1600      2     1600    4000     1.00   2865.           0    28.2 TRUE     
+#> 1  1600      2     1600    4000     1.00   2865.           0    18.9 TRUE     
 #> # ℹ 1 more variable: variance_ratio <dbl>
 ```
 
@@ -260,7 +268,7 @@ estimate of the means.
 When both kinds of method estimate the same thing, they should agree:
 Campbell and Gustafson (2024) show that the HDI and ROPE rule and
 frequentist equivalence tests can be reverse engineered from one another
-almost exactly. So I read the classical results as a second view of the
+almost exactly. So we read the classical results as a second view of the
 same data; they can’t confirm the first one the way a new experiment
 would. Their real use is as a diagnostic.
 `best_check(adjusted, data = checkout)` compares the Bayesian estimate
@@ -270,15 +278,57 @@ fewer than 1% of fits where the model was right. When it warns, look at
 the prior and at the predictive checks first, since a prior that
 dominates or a model that misses the tails are the usual causes.
 
-One thing I recommend against: picking the Bayesian or the classical
+One thing we recommend against: picking the Bayesian or the classical
 answer after seeing which one you like. Decide which rule makes the call
 before the test starts (the plan in
 [`vignette("ab-testing")`](https://jospablo777.github.io/best2/articles/ab-testing.md)
 does this), and report the other one as context.
 
+## 10. The same steps for a study
+
+Nothing above needs a product or a website. `smart_drug` holds the
+fictitious IQ scores of 47 people who took a drug and 42 who took a
+placebo, the example of Kruschke (2013). Before looking, we take
+differences under one IQ point as too small to matter:
+
+``` r
+
+iq_fit <- best_fit(smart_drug, iq, group, rope = 1, seed = 1)
+iq_fit
+#> iq: drug minus placebo
+#> 
+#>   1.01  95% HDI [0.19, 1.89]
+#> 
+#>   drug higher with probability 99%
+#>   Inside +/-1 (too small to matter): 49%
+#>   Higher by more than 1: 51%
+#>   Lower by more than 1: <1%
+#> 
+#> placebo: 42 rows, drug: 47 rows. Student-t model, default priors.
+```
+
+``` r
+
+autoplot(iq_fit, type = "estimation")
+```
+
+![IQ scores of both groups next to the posterior of their
+difference](best2_files/figure-html/unnamed-chunk-14-1.png)
+
+On the left, each dot is a person and each line the center of a group.
+On the right, the posterior of the difference, on the same scale and
+enlarged. The drug group scores higher with 99% probability, and the
+difference is about one point. Whether one point matters is still open,
+since about half of the posterior lies inside the ROPE.
+
+Welch’s *t* test gives p = 0.11 for the same data, and many reports
+would end there with “no significant difference”. The size of the
+difference and what we still don’t know about it are more useful to
+whoever plans the next study.
+
 ## Where to go next
 
-For a real A/B test I do more before and after this analysis: I check
+For a real A/B test we do more before and after this analysis: we check
 the metric with simulated A/A tests, plan the size and the looks, and
 check the data before reading any effect.
 [`vignette("ab-testing")`](https://jospablo777.github.io/best2/articles/ab-testing.md)

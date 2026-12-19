@@ -1,11 +1,11 @@
 # Running tests from a scheduled job
 
 Once a team runs more than a few tests, nobody wants to open R every
-morning to look at each one. I set best2 up so that a scheduled job does
-the reading and a person only steps in when the job says so. This
-vignette is the skeleton I use: one plan saved before the test, one look
-per run of the job, one row of results for the dashboard, and one line
-in the registry when the test ends.
+morning to look at each one. We set best2 up so that a scheduled job
+does the reading and a person only steps in when the job says so. This
+vignette is the skeleton we use: one plan saved before the test, one
+look per run of the job, one row of results for the dashboard, and one
+line in the registry when the test ends.
 
 ``` r
 
@@ -116,10 +116,10 @@ to the past ones.
 [`vignette("ab-testing")`](https://jospablo777.github.io/best2/articles/ab-testing.md)
 shows those steps.
 
-## What I don’t automate
+## What we don’t automate
 
 Two things stay with a person: choosing the ROPE, which comes from what
 a difference is worth to the business, and acting on a surprising
 result. When a test reports a win far beyond anything the past tests
-predict, I want someone to check the implementation, the logging and the
-sample ratio before the change ships.
+predict, we want someone to check the implementation, the logging and
+the sample ratio before the change ships.

@@ -8,7 +8,7 @@ spend, time on a task, counts of events. In this vignette we will look
 at how to tell when the center answers your question, and which family
 to use when it doesn’t. We have `"binomial"` for conversions,
 `"lognormal"` for positive skewed values, `"hurdle"` for values with
-many zeros and `"count"` for counts of events. At the end, I also cover
+many zeros and `"count"` for counts of events. At the end, we also cover
 outcomes with a hard limit and ordinal ratings.
 
 ``` r
@@ -20,7 +20,7 @@ library(best2)
 
 Imagine that you work for an online shop, and the team wants to test a
 new product page. Each visit either ends in a purchase or doesn’t, and a
-purchase has a basket value. I simulated the data below so that the new
+purchase has a basket value. We simulated the data below so that the new
 page lowers the typical basket but makes very large baskets more
 frequent. Since we know the truth, we can check every answer against it.
 
@@ -230,12 +230,12 @@ spend_fit
 #> old: 1,501 rows, new: 1,675 rows. Lognormal model; means compared.
 ```
 
-I simulated the data with a mean basket of 54.8 on the old page and 60.4
-on the new one, a difference of 5.6. In this sample the raw means differ
-by only 2.1, and the interval covers both values. The new page has the
-smaller log center and the larger log scale, so its mean can be higher
-while its typical basket is smaller. For the typical basket we have the
-ratio of medians, $`\exp(\mu_t - \mu_r)`$:
+We simulated the data with a mean basket of 54.8 on the old page and
+60.4 on the new one, a difference of 5.6. In this sample the raw means
+differ by only 2.1, and the interval covers both values. The new page
+has the smaller log center and the larger log scale, so its mean can be
+higher while its typical basket is smaller. For the typical basket we
+have the ratio of medians, $`\exp(\mu_t - \mu_r)`$:
 
 ``` r
 
@@ -251,8 +251,8 @@ decision you have to make. Before you report either, run
 `best_assumptions(spend_fit)`: it checks that the log of each arm is
 close to symmetric, which is what the lognormal family assumes.
 
-When I have each buyer’s spend from before the test, I add its log as a
-covariate:
+When we have each buyer’s spend from before the test, we add its log as
+a covariate:
 `best_fit(buyers, spend, page, family = "lognormal", covariates = log_spend_before)`.
 The slopes are on the log scale, one per arm, so the interval narrows as
 it does with CUPED. The difference stays a difference in means: each
@@ -328,8 +328,8 @@ can be much larger than the Poisson variance $`m`$. Counts per user
 almost always need that extra spread; a Poisson model would give
 intervals that are too narrow.
 
-Here I simulate the orders of each user during a test of a new checkout,
-where the true mean goes from 1.2 to 1.32 orders per user:
+Here we simulate the orders of each user during a test of a new
+checkout, where the true mean goes from 1.2 to 1.32 orders per user:
 
 ``` r
 
@@ -360,7 +360,7 @@ them, which sets the width of the interval. When a few heavy users make
 an arm’s counts vary more than the negative binomial allows,
 [`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
 tells you and widens that arm’s interval to the observed variance, so it
-is never too narrow; in my checks this took such a mixture from 83% to
+is never too narrow; in our checks this took such a mixture from 83% to
 96% coverage.
 [`best_check()`](https://jospablo777.github.io/best2/reference/best_check.md)
 compares the dispersion and the share of zeros of each arm with the
@@ -388,12 +388,12 @@ method for a ratio of sums (Deng et al., 2018).
 
 With covariates, such as each user’s orders in the month before the
 test, the count family switches to the linear adjustment CUPED uses for
-count metrics: a normal model of the count with a slope per arm. I chose
-this on purpose. A negative binomial regression averaged over the
+count metrics: a normal model of the count with a slope per arm. We
+chose this on purpose. A negative binomial regression averaged over the
 covariates estimates the arm means only when its log-linear mean model
 is right; when it isn’t, its score weights the residuals by
 $`1/(1 + m/\phi)`$, and the averaged means drift from the arm means. In
-my checks with 200,000 users per arm and a mean that grew linearly with
+our checks with 200,000 users per arm and a mean that grew linearly with
 past orders, the averaged means came out 13% above the true ones. The
 linear adjustment estimates the difference in means whatever the
 distribution of the counts (Lin, 2013), and with thousands of users per
@@ -414,9 +414,9 @@ show you this:
   band, because no observed value lies beyond the limit where the model
   puts part of its predictions.
 
-When these checks fail at a bound, I recommend one of two things. Report
-the difference in centers with that caveat, or transform the outcome
-before fitting (the logarithm for positive values, the logit for
+When these checks fail at a bound, we recommend one of two things.
+Report the difference in centers with that caveat, or transform the
+outcome before fitting (the logarithm for positive values, the logit for
 proportions). For positive values, the lognormal family above does the
 transformation for you and still reports the difference in the original
 units.

@@ -1,18 +1,29 @@
 # best2
 
-best2 estimates how much two groups differ, with the Bayesian model of
-Kruschke (2013) fitted by Stan. I built it for A/B tests and
-experiments: it takes a data frame, tells you the size of the difference
-in the units of your outcome with its uncertainty, says whether the
-difference is large enough to matter, and draws charts that a reader
-understands without a statistics course.
+best2 compares groups. It estimates how much they differ, with the
+Bayesian model of Kruschke (2013) fitted by Stan. It takes a data frame,
+tells you the size of the difference in the units of your outcome with
+its uncertainty, says whether the difference is large enough to matter,
+and draws charts that a reader understands without a statistics course.
+The groups can come from an A/B test, a clinical trial, a lab experiment
+or a classroom study.
+
+The documentation, with articles, worked examples and every function, is
+at **<https://jospablo777.github.io/best2/>**.
+
+best2 is an alternative to hypothesis tests based on p-values. A p-value
+says how unusual the data would be if the groups were the same. best2
+gives the probability that one group is higher, the size of the
+difference, and the probability that the difference is too small to
+matter. That last number also lets you conclude that two groups are
+practically equal, which a large p-value can’t show (Kruschke, 2013).
 
 The model uses a t distribution for each group, so a few extreme values
 do not distort the result, and it gives each group its own spread
-(Kruschke, 2013). Around it, best2 carries the checks that make an A/B
+(Kruschke, 2013). For A/B tests, best2 adds the checks that make a
 result trustworthy: the metric before the test, the data before the
-effect, the plan before the looks, and the classical tests next to the
-posterior for anyone who wants a second view.
+effect, the plan before the looks. The classical tests are there as a
+second view for readers who ask for them.
 
 ## Installation
 
@@ -42,15 +53,57 @@ The compilation takes a few minutes and up to about 5 GB of memory (2 to
 3 minutes and 5.1 GB on Ubuntu 26.04 for ARM64), so a machine with less
 memory needs swap.
 
-## Example
+## Compare two groups
+
+`smart_drug` holds the fictitious IQ scores of 47 people who took a drug
+and 42 who took a placebo, the example of Kruschke (2013). We take
+differences under one IQ point as too small to matter:
+
+``` r
+
+library(best2)
+
+iq_fit <- best_fit(smart_drug, iq, group, rope = 1, seed = 1)
+iq_fit
+#> iq: drug minus placebo
+#> 
+#>   1.02  95% HDI [0.14, 1.89]
+#> 
+#>   drug higher with probability 99%
+#>   Inside +/-1 (too small to matter): 48%
+#>   Higher by more than 1: 52%
+#>   Lower by more than 1: <1%
+#> 
+#> placebo: 42 rows, drug: 47 rows. Student-t model, default priors.
+```
+
+The drug group scores higher with 99% probability, by about one point,
+and that point may or may not be large enough to matter: the two are
+about equally likely. A *t* test on the same data gives p = 0.11, which
+says nothing about the size of the difference. The chart shows it, next
+to the people behind it:
+
+``` r
+
+autoplot(iq_fit, type = "estimation")
+```
+
+![IQ scores of the placebo and drug groups, next to the posterior of
+their difference](reference/figures/README-estimation-light.png)
+
+[`best_effects()`](https://jospablo777.github.io/best2/reference/best_effects.md)
+gives the size of the difference in other units, such as a standardized
+effect size and the probability that a random person of one group scores
+above a random person of the other. The same code compares three or more
+groups with a reference, or one group with a fixed value.
+
+## Run an A/B test
 
 `checkout` holds checkout times from a simulated test of a new page.
 Shorter is better, and differences under a quarter of a minute are too
 small to matter.
 
 ``` r
-
-library(best2)
 
 fit <- best_fit(
   checkout, minutes, arm,
@@ -105,14 +158,14 @@ gives the percent lift, standardized effect sizes and the probability
 that a random user of one page is faster than a random user of the
 other.
 [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
-draws eleven charts; `type = "dots"` shows the result as 20 equally
+draws twelve charts; `type = "dots"` shows the result as 20 equally
 likely outcomes, which most readers estimate more precisely than a
 density.
 
 ## Before, during and after a test
 
-I wrote best2 to cover a test from start to end, with the checks I want
-at each step:
+We wrote best2 to cover a test from start to end, with the checks we
+want at each step:
 
 - **Before:**
   [`best_aa()`](https://jospablo777.github.io/best2/reference/best_aa.md)
@@ -190,8 +243,9 @@ at each step:
 ## Compared with BEST
 
 best2 succeeds the `BEST` package by John Kruschke and Mike Meredith,
-archived on CRAN in 2023. It reproduces the posterior of `BEST` when its
-priors are requested (`best_priors("classic")`), and adds:
+archived on CRAN in 2023. Rest in peace, `BEST`: he was number one.
+best2 reproduces its posterior when its priors are requested
+(`best_priors("classic")`), and adds:
 
 |  | BEST | best2 |
 |----|----|----|
@@ -209,30 +263,40 @@ priors are requested (`best_priors("classic")`), and adds:
 
 ## Learn more
 
-- [`vignette("best2")`](https://jospablo777.github.io/best2/articles/best2.md)
+- [`vignette("best2")`](https://jospablo777.github.io/best2/articles/best2.html)
   walks through one analysis from question to chart.
-- [`vignette("ab-testing")`](https://jospablo777.github.io/best2/articles/ab-testing.md)
+- [`vignette("ab-testing")`](https://jospablo777.github.io/best2/articles/ab-testing.html)
   checks the metric, plans, monitors and decides an A/B test.
-- [`vignette("reading-results")`](https://jospablo777.github.io/best2/articles/reading-results.md)
+- [`vignette("reading-results")`](https://jospablo777.github.io/best2/articles/reading-results.html)
   reads a result: what each verdict means, surprising wins, many
   metrics, interference.
-- [`vignette("skewed-outcomes")`](https://jospablo777.github.io/best2/articles/skewed-outcomes.md)
+- [`vignette("skewed-outcomes")`](https://jospablo777.github.io/best2/articles/skewed-outcomes.html)
   covers skewed data, zeros and bounds.
-- [`vignette("retention")`](https://jospablo777.github.io/best2/articles/retention.md)
+- [`vignette("retention")`](https://jospablo777.github.io/best2/articles/retention.html)
   compares the time until users churn or buy, with censoring.
-- [`vignette("priors")`](https://jospablo777.github.io/best2/articles/priors.md)
+- [`vignette("priors")`](https://jospablo777.github.io/best2/articles/priors.html)
   says what the default prior believes and when to change it.
-- [`vignette("automation")`](https://jospablo777.github.io/best2/articles/automation.md)
+- [`vignette("automation")`](https://jospablo777.github.io/best2/articles/automation.html)
   runs tests from a scheduled job.
-- [`vignette("migrating-from-best")`](https://jospablo777.github.io/best2/articles/migrating-from-best.md)
+- [`vignette("migrating-from-best")`](https://jospablo777.github.io/best2/articles/migrating-from-best.html)
   maps `BEST` code to best2.
-- [`vignette("model")`](https://jospablo777.github.io/best2/articles/model.md)
+- [`vignette("model")`](https://jospablo777.github.io/best2/articles/model.html)
   writes out the model and its validation.
 - [`?best_fit`](https://jospablo777.github.io/best2/reference/best_fit.md),
   [`?best_decide`](https://jospablo777.github.io/best2/reference/best_decide.md)
   and
   [`?autoplot.best2_fit`](https://jospablo777.github.io/best2/reference/autoplot.best2_fit.md)
-  document every option.
+  document every option; the site lists [all the
+  functions](https://jospablo777.github.io/best2/reference/index.html).
+
+## Authors
+
+Little Mai supervises from the table. She is a big fan of Kruschke
+(2015).
+
+![Little Mai, a small dog with white fur, next to a copy of Doing
+Bayesian Data Analysis by John K. Kruschke, with four dogs on its
+cover](reference/figures/little-mai.jpg)
 
 ## References
 
@@ -324,6 +388,10 @@ and Data Mining* (pp. 3168-3177).
 Kruschke, J. K. (2013). Bayesian estimation supersedes the *t* test.
 *Journal of Experimental Psychology: General, 142*(2), 573-603.
 <https://doi.org/10.1037/a0029146>
+
+Kruschke, J. K. (2015). *Doing Bayesian data analysis: A tutorial with
+R, JAGS, and Stan* (2nd ed.). Academic Press.
+<https://doi.org/10.1016/C2012-0-00477-2>
 
 Kruschke, J. K. (2018). Rejecting or accepting parameter values in
 Bayesian estimation. *Advances in Methods and Practices in Psychological
