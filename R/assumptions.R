@@ -1398,7 +1398,7 @@ shrink_convergence_row <- function(x) {
 #' @export
 best_assumptions.best2_decision <- function(x, ...) {
   rlang::check_dots_empty()
-  threshold <- attr(x, "threshold") %||% defaults$decision_threshold
+  threshold <- attr(x, "threshold")[1] %||% defaults$decision_threshold
   new_assumptions(list(
     assumption_row(
       "The ROPE and the costs were fixed before the data.",

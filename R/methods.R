@@ -47,7 +47,9 @@ print.best2_fit <- function(x, ...) {
     print_many_arms(x)
     return(invisible(x))
   }
-  cat(ui_strong(format_header(x)), "\n\n", sep = "")
+  cat(ui_strong(format_header(x)), "\n", sep = "")
+  cat_estimand(x)
+  cat("\n")
   if (!x$diagnostics$converged) {
     cli::cat_line(ui_warn(paste0(
       "  ! The sampler did not converge. Refit with ",
@@ -302,9 +304,11 @@ display_scale <- function(x) {
 print_many_arms <- function(x) {
   arms <- x$arms
   cat(x$names$outcome, ": ", nrow(arms), " arms against ", arms$name[1],
-    " (reference)\n\n",
+    " (reference)\n",
     sep = ""
   )
+  cat_estimand(x)
+  cat("\n")
   if (!x$diagnostics$converged) {
     cli::cat_line(ui_warn(paste0(
       "! The sampler did not converge. Refit with ",

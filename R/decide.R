@@ -21,7 +21,19 @@
 #' decision is than no decision. A decision then needs a posterior
 #' probability of `cost_ratio / (1 + cost_ratio)`, the Bayes rule for two
 #' actions with those costs (Koenker & Gu, 2026, sec. 7.1, p. 119). The
-#' default threshold of 0.95 is `cost_ratio = 19`.
+#' default threshold of 0.95 is `cost_ratio = 19`. Schwaferts and Augustin
+#' (2020, p. 16) criticize that number as arbitrary and ask for the range of
+#' cost ratios of the real decision. Two ratios give it: `cost_ratio = c(19,
+#' 4)` asks 95% to say that the treatment differs and 80% to say that it is
+#' equivalent (their eqs. 11 and 12).
+#'
+#' The column `skeptical` gives the decision of a reader whose prior on the
+#' difference is normal around 0 with the limit of the ROPE as its SD, the
+#' skeptical prior of [best_prior_guide()]. When a treatment is better or worse
+#' under the prior of the fit and this reader would not decide so, the print
+#' says it: the conclusion then rests on the prior, and Kruschke (2021, p. 1288)
+#' asks to report it. The skeptical posterior is computed from the normal
+#' approximation of the likelihood of the difference, with `rule = "rope"`.
 #'
 #' Neither rule controls the false positive rate when the data are checked
 #' repeatedly; use a plan from `best_looks()` for that. Deciding again each
@@ -76,7 +88,8 @@
 #'   `rule = "rope"`.
 #' @param cost_ratio Optional. How many times worse a wrong decision is than
 #'   no decision, a number of at least 1. It sets `threshold` to
-#'   `cost_ratio / (1 + cost_ratio)`; give one or the other.
+#'   `cost_ratio / (1 + cost_ratio)`; give one or the other. Two numbers set
+#'   apart the cost of a wrong difference and that of a wrong equivalence.
 #' @param mass Probability of the highest density interval with
 #'   `rule = "hdi_rope"`.
 #' @param planned_n Optional planned rows per arm. When the smaller arm
@@ -99,13 +112,16 @@
 #'   ROPE, the probability below, inside and above it, the decision
 #'   (`"better"`, `"worse"`, `"equivalent"`, `"undecided"` or `"invalid"`,
 #'   from the side of the treatment, using `better` from [best_fit()]), a
-#'   sentence stating it, and the expected loss of choosing each arm in
-#'   outcome units. The attribute `looks` counts earlier decisions on the
+#'   sentence stating it, the expected loss of choosing each arm in outcome
+#'   units, and `skeptical`, the decision under a skeptical prior. The attribute `looks` counts earlier decisions on the
 #'   same experiment with fewer rows in this session.
 #' @references
 #' Kruschke, J. K. (2018). Rejecting or accepting parameter values in Bayesian
 #' estimation. *Advances in Methods and Practices in Psychological Science,
 #' 1*(2), 270-280. \doi{10.1177/2515245918771304}
+#'
+#' Kruschke, J. K. (2021). Bayesian analysis reporting guidelines. *Nature
+#' Human Behaviour, 5*, 1282-1291. \doi{10.1038/s41562-021-01177-7}
 #'
 #' Spotify Engineering (2026). Why Spotify is not using Bayesian A/B
 #' testing. <https://engineering.atspotify.com/2026/9/why-spotify-is-not-using-bayesian-a-b-testing/>
@@ -129,6 +145,7 @@
 #' Schwaferts, P., & Augustin, T. (2020). *Bayesian decisions using regions of
 #' practical equivalence (ROPE): Foundations* (Technical Report No. 235).
 #' Department of Statistics, LMU Munich.
+#' <https://epub.ub.uni-muenchen.de/74222/>
 #'
 #' de Heide, R., & Grunwald, P. D. (2021). Why optional stopping can be a
 #' problem for Bayesians. *Psychonomic Bulletin & Review, 28*(3), 795-812.
@@ -174,8 +191,12 @@ best_decide <- function(fit, rope = fit$rope, rule = c("rope", "hdi_rope"),
         class = "best2_error_bad_argument"
       )
     }
-    check_number(cost_ratio, "cost_ratio", min = 0)
-    if (cost_ratio < 1) {
+    if (length(cost_ratio) == 2) {
+      for (one in cost_ratio) check_number(one, "cost_ratio", min = 0)
+    } else {
+      check_number(cost_ratio, "cost_ratio", min = 0)
+    }
+    if (any(cost_ratio < 1)) {
       best2_abort(
         c(
           "{.arg cost_ratio} must be at least 1.",
@@ -187,6 +208,9 @@ best_decide <- function(fit, rope = fit$rope, rule = c("rope", "hdi_rope"),
     }
     threshold <- cost_ratio / (1 + cost_ratio)
   }
+  for (one in threshold) check_mass(one, "threshold")
+  # One for the differences and one for the equivalence.
+  threshold <- rep_len(threshold, 2)
   rule <- rlang::arg_match(rule)
   rope <- check_rope(rope)
   if (is.null(rope)) {
@@ -199,7 +223,6 @@ best_decide <- function(fit, rope = fit$rope, rule = c("rope", "hdi_rope"),
       class = "best2_error_no_rope"
     )
   }
-  check_mass(threshold, "threshold")
   check_mass(mass)
   labels <- contrast_labels(fit)
   rows <- lapply(seq_along(labels), function(k) {
@@ -231,15 +254,17 @@ best_decide <- function(fit, rope = fit$rope, rule = c("rope", "hdi_rope"),
   }
   if (!isTRUE(ignore_srm) && srm_failed(fit)) {
     out$decision <- "invalid"
+    out$skeptical <- NA_character_
     out$statement <- paste0(
       "Invalid: the arm sizes don't match the planned allocation (p = ",
       signif(fit$srm_p, 2), "), so the assignment is suspect and no effect ",
       "can be trusted. Find the cause before reading the result."
     )
   }
-  attr(out, "threshold") <- threshold
+  attr(out, "threshold") <- unique(threshold)
   attr(out, "mass") <- mass
   attr(out, "looks") <- record_look(fit)
+  attr(out, "estimand") <- estimand_of(fit)
   class(out) <- c("best2_decision", class(out))
   out
 }
@@ -311,14 +336,13 @@ decide_contrast <- function(fit, difference, label, k, rope, rule, threshold,
   p_lower <- mean(difference < rope[1])
   p_inside <- mean(difference >= rope[1] & difference <= rope[2])
   p_higher <- mean(difference > rope[2])
+  probabilities <- c(lower = p_lower, inside = p_inside, higher = p_higher)
   zone <- if (rule == "rope") {
-    probabilities <- c(lower = p_lower, inside = p_inside, higher = p_higher)
-    above <- names(probabilities)[probabilities > threshold]
     warn_unstable(
-      difference, rope, probabilities, threshold, label,
+      difference, rope, probabilities, threshold[c(1, 2, 1)], label,
       posterior::nchains(fit$draws)
     )
-    if (length(above) == 1) above else "undecided"
+    decided_zone(probabilities, threshold)
   } else {
     hdi <- compute_interval(difference, mass, "hdi")
     if (hdi[1] > rope[2]) {
@@ -331,12 +355,18 @@ decide_contrast <- function(fit, difference, label, k, rope, rule, threshold,
       "undecided"
     }
   }
-  decision <- switch(zone,
-    inside = "equivalent",
-    undecided = "undecided",
-    higher = if (fit$better == "higher") "better" else "worse",
-    lower = if (fit$better == "higher") "worse" else "better"
-  )
+  name_zone <- function(zone) {
+    switch(zone,
+      inside = "equivalent",
+      undecided = "undecided",
+      higher = if (fit$better == "higher") "better" else "worse",
+      lower = if (fit$better == "higher") "worse" else "better"
+    )
+  }
+  decision <- name_zone(zone)
+  skeptical <- if (rule == "rope") {
+    skeptical_probabilities(fit, difference, rope)
+  }
   if (decision == "undecided") {
     inform_unreachable(fit, difference, rope, k, label)
   }
@@ -350,7 +380,7 @@ decide_contrast <- function(fit, difference, label, k, rope, rule, threshold,
     p_higher = p_higher,
     decision = decision,
     statement = decision_statement(fit, k, zone, rope, rule, threshold, mass,
-      p = c(lower = p_lower, inside = p_inside, higher = p_higher)
+      p = probabilities
     ),
     loss_treatment = mean(pmax(0, if (fit$better == "higher") {
       -difference
@@ -361,8 +391,35 @@ decide_contrast <- function(fit, difference, label, k, rope, rule, threshold,
       difference
     } else {
       -difference
-    }))
+    })),
+    skeptical = if (is.null(skeptical)) {
+      NA_character_
+    } else {
+      name_zone(decided_zone(skeptical, threshold))
+    }
   )
+}
+
+# The zone whose probability passes its threshold: the first one for a
+# difference and the second one for equivalence.
+decided_zone <- function(probabilities, threshold) {
+  above <- names(probabilities)[probabilities > threshold[c(1, 2, 1)]]
+  if (length(above) == 1) above else "undecided"
+}
+
+# Probabilities of the zones for a reader with a normal prior around 0 whose SD
+# is the limit of the ROPE, from the normal approximation of the likelihood.
+# None without a ROPE, or when the draws don't vary.
+skeptical_probabilities <- function(fit, difference, rope) {
+  sd <- max(abs(rope))
+  if (sd == 0 || stats::sd(difference) == 0) {
+    return(NULL)
+  }
+  likelihood <- monitor_likelihood(fit, difference)
+  variance <- 1 / (1 / likelihood$variance + 1 / sd^2)
+  mean <- variance * likelihood$estimate / likelihood$variance
+  below <- stats::pnorm(rope, mean, sqrt(variance))
+  c(lower = below[1], inside = below[2] - below[1], higher = 1 - below[2])
 }
 
 decision_statement <- function(fit, k, zone, rope, rule, threshold, mass, p) {
@@ -395,7 +452,9 @@ decision_statement <- function(fit, k, zone, rope, rule, threshold, mass, p) {
     ),
     undecided = if (rule == "rope") {
       paste0(
-        "Undecided: no zone reaches ", round(100 * threshold), "% (below ",
+        "Undecided: no zone reaches ",
+        paste0(round(100 * unique(threshold)), "%", collapse = " or "),
+        " (below ",
         format_percent(p[["lower"]]), ", inside ",
         format_percent(p[["inside"]]),
         ", above ", format_percent(p[["higher"]]), ")."
@@ -420,18 +479,19 @@ warn_unstable <- function(difference, rope, probabilities, threshold, label,
   )
   for (zone in names(probabilities)) {
     p <- probabilities[[zone]]
+    limit <- threshold[[match(zone, names(probabilities))]]
     # Chains as columns, so the standard error accounts for each chain.
     values <- as.numeric(indicators[[zone]])
     if (n_chains > 1 && length(values) %% n_chains == 0) {
       values <- matrix(values, ncol = n_chains)
     }
     mcse <- posterior::mcse_mean(values)
-    near <- abs(p - threshold) < defaults$decision_mcse_band * mcse
+    near <- abs(p - limit) < defaults$decision_mcse_band * mcse
     if (is.finite(mcse) && mcse > 0 && near) {
       best2_inform(
         c(
           "For {label}, P({zone}) is {round(p, 3)}, within Monte Carlo error
-           of the {threshold} threshold (MCSE {signif(mcse, 2)}).",
+           of the {signif(limit, 3)} threshold (MCSE {signif(mcse, 2)}).",
           "i" = "Refit with {.code sampler = best_sampler(\"precise\")} before
                  deciding?"
         ),
@@ -477,6 +537,7 @@ print.best2_decision <- function(x, ...) {
     )
   }, character(1))
   cat_wrapped(marked, exdent = 2)
+  cat_estimand(x)
   if ("p_as_large" %in% names(x)) {
     rare <- which(x$p_as_large < 0.01)
     for (i in rare) {
@@ -486,6 +547,17 @@ print.best2_decision <- function(x, ...) {
         "implementation, the logging and the sample ratio before acting."
       )), exdent = 2)
     }
+  }
+  moved <- which(x$decision %in% c("better", "worse") &
+    x$skeptical != x$decision)
+  for (i in moved) {
+    cat_wrapped(ui_warn(paste0(
+      "! A skeptical reader would not say so yet (", x$contrast[i], "). With ",
+      "the prior of best_prior_guide() for skeptics, around 0 and as wide as ",
+      "the ROPE, the answer is ",
+      if (x$skeptical[i] == "undecided") "undecided" else x$skeptical[i],
+      ". More data would settle it."
+    )), exdent = 2)
   }
   looks <- attr(x, "looks", exact = TRUE) %||% 0L
   cat_wrapped(ui_muted(if (looks > 0) {

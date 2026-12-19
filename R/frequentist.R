@@ -215,6 +215,7 @@ best_frequentist <- function(fit, data = NULL, rope = fit$rope, trim = 0.2,
     )
   }))
   attr(out, "mass") <- mass
+  attr(out, "estimand") <- estimand_of(fit)
   class(out) <- c("best2_frequentist", class(out))
   out
 }
@@ -226,9 +227,15 @@ print.best2_frequentist <- function(x, ...) {
   cat(ui_strong("Frequentist results next to the Bayesian ones"), "\n",
     ui_muted(paste(
       "A second view of the same data, not independent confirmation."
-    )), "\n\n",
+    )), "\n",
     sep = ""
   )
+  if (!is.null(attr(x, "estimand", exact = TRUE))) {
+    cat_wrapped(ui_muted(paste0(
+      "The Bayesian row estimates ", attr(x, "estimand", exact = TRUE), "."
+    )))
+  }
+  cat("\n")
   for (label in unique(x$contrast)) {
     cat(label, "\n", sep = "")
     b <- bayes[bayes$contrast == label, ]

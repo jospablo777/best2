@@ -655,7 +655,7 @@ report_decision <- function(fit, decision, cite) {
     ))
   }
   rule <- decision$rule[1]
-  threshold <- attr(decision, "threshold") %||% defaults$decision_threshold
+  threshold <- attr(decision, "threshold")[1] %||% defaults$decision_threshold
   rule_text <- if (rule == "rope") {
     paste0(
       "The decision rule picks the zone that holds more than ",

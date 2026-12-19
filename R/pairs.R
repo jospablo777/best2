@@ -154,6 +154,7 @@ best_pairs <- function(fit,
   attr(out, "mass") <- mass
   attr(out, "interval") <- interval
   attr(out, "pulled") <- pulled
+  attr(out, "estimand") <- estimand_of(fit)
   class(out) <- c("best2_pairs", class(out))
   out
 }
@@ -247,6 +248,7 @@ print.best2_pairs <- function(x, ...) {
     "  median, ", interval_label(mass, attr(x, "interval")),
     " and chance that the first is higher"
   )), "\n", sep = "")
+  cat_estimand(x)
   for (i in seq_len(nrow(data))) {
     row <- data[i, ]
     decision <- if ("decision" %in% names(row)) row$decision

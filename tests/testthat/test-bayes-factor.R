@@ -69,6 +69,7 @@ test_that("Bayes factors come out for a fitted effect", {
   expect_s3_class(bf, "best2_bayes_factor")
   expect_named(bf, c(
     "contrast", "direction", "estimate", "std_error", "bf10", "log_bf10",
+    "prior_needed",
     "prior"
   ))
   expect_equal(bf$bf10, exp(bf$log_bf10))
@@ -132,4 +133,14 @@ test_that("under no effect the Bayes factor rarely passes 20", {
   expect_lt(mean(bf >= 20), 0.05)
   mcse <- stats::sd(bf) / sqrt(length(bf))
   expect_lt(abs(mean(bf) - 1), 4 * mcse)
+})
+
+test_that("the prior that a conclusion needs is the one of Kruschke (2021)", {
+  skip_on_cran()
+  fit <- best_fit(smart_drug, iq, group, seed = 1)
+  bf <- best_bayes_factor(fit, prior = prior_normal(0, 5))
+  odds <- bf$prior_needed / (1 - bf$prior_needed) * exp(abs(bf$log_bf10))
+  expect_equal(odds / (1 + odds), 0.95)
+  # His figure 2: a Bayes factor of 10 needs 0.655.
+  expect_equal(19 / (19 + 10), 0.655, tolerance = 1e-3)
 })

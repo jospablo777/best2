@@ -298,6 +298,12 @@ print.best2_diagnosis <- function(x, ...) {
 #'   each panel counts where the ranks of one chain fall. Chains that sample the
 #'   same posterior give flat bars inside the band. Vehtari et al. (2021)
 #'   recommend it over trace plots, where problems hide in the ink.
+#' * `"ecdf"`: the same ranks without bins: for each chain, the share of its
+#'   draws up to each rank minus the share expected from chains that agree. The
+#'   band holds the lines of all the chains, at every rank, in 95% of the cases
+#'   where they agree (`r "S\u00e4ilynoja"` et al., 2022, sec. 3). The draws are
+#'   first thinned to the number that the chains are worth, since the band is
+#'   for independent draws (sec. 4.2).
 #' * `"trace"`: the values of each chain in the order they were drawn. They
 #'   should look like one fuzzy caterpillar.
 #' * `"autocorrelation"`: how much a draw remembers of the one before. It should
@@ -306,12 +312,17 @@ print.best2_diagnosis <- function(x, ...) {
 #'   straight line; one that bends down says that more draws won't help.
 #'
 #' @param object A result of [best_diagnose()].
-#' @param type `"rank"`, `"trace"`, `"autocorrelation"` or `"ess"`.
+#' @param type `"rank"`, `"ecdf"`, `"trace"`, `"autocorrelation"` or `"ess"`.
 #' @param variable Which parameter to draw. Default, the difference.
 #' @param style A preset name or an object from [best_style()].
 #' @param ... Not used.
 #' @returns A `ggplot` object.
 #' @references
+#' `r "S\u00e4ilynoja"`, T., `r "B\u00fcrkner"`, P.-C., & Vehtari, A. (2022).
+#' Graphical test for discrete uniformity and its applications in
+#' goodness-of-fit evaluation and multiple sample comparison. *Statistics and
+#' Computing, 32*, 32. \doi{10.1007/s11222-022-10090-6}
+#'
 #' Vehtari, A., Gelman, A., Simpson, D., Carpenter, B., &
 #' `r "B\u00fcrkner"`, P.-C. (2021). Rank-normalization, folding, and
 #' localization: An improved R-hat for assessing convergence of MCMC (with
@@ -320,8 +331,8 @@ print.best2_diagnosis <- function(x, ...) {
 #' @export
 autoplot.best2_diagnosis <- function(object,
                                      type = c(
-                                       "rank", "trace", "autocorrelation",
-                                       "ess"
+                                       "rank", "ecdf", "trace",
+                                       "autocorrelation", "ess"
                                      ),
                                      variable = NULL,
                                      style = getOption("best2.style", "modern"),
@@ -354,6 +365,7 @@ autoplot.best2_diagnosis <- function(object,
   }
   switch(type,
     rank = draw_ranks(values, verdict, style),
+    ecdf = draw_rank_ecdf(values, verdict, style),
     trace = draw_trace(values, verdict, variable, style),
     autocorrelation = draw_memory(values, variable, style),
     ess = draw_ess(values, variable, style)
@@ -405,6 +417,86 @@ draw_ranks <- function(values, verdict, style, bins = 20) {
       alt = paste0(verdict, ". Rank histograms of ", chains, " chains.")
     ) +
     theme_best(style)
+}
+
+# The ranks of each chain among all the draws, as the difference of their ECDF
+# from the one of chains that agree. Under agreement the draws of one chain up
+# to joint rank i are hypergeometric (Saeilynoja et al., 2022, eq. 25). The
+# pointwise level is lowered until 95% of simulated sets of chains stay inside
+# at every rank (sec. 3.2).
+rank_ecdf <- function(values, points = 100, n_sims = 1000, level = 0.95) {
+  chains <- ncol(values)
+  worth <- max(50, min(posterior::ess_bulk(values), posterior::ess_tail(values)))
+  step <- max(1, ceiling(length(values) / worth))
+  values <- values[seq(1, nrow(values), by = step), , drop = FALSE]
+  n <- nrow(values)
+  at <- unique(round(seq(1, n * chains - 1, length.out = points)))
+  counts <- function(chain) {
+    vapply(seq_len(chains), function(k) {
+      findInterval(at, which(chain == k))
+    }, numeric(length(at)))
+  }
+  probability <- function(x) {
+    p <- stats::phyper(x, n, n * (chains - 1), at)
+    q <- stats::phyper(x - 1, n, n * (chains - 1), at, lower.tail = FALSE)
+    min(2 * pmin(p, q))
+  }
+  owner <- rep(seq_len(chains), each = n)
+  smallest <- with_package_seed(10, vapply(seq_len(n_sims), function(s) {
+    probability(counts(sample(owner)))
+  }, numeric(1)))
+  gamma <- stats::quantile(smallest, 1 - level, names = FALSE, type = 1)
+  observed <- counts(owner[order(as.vector(values))])
+  expected <- at / (n * chains)
+  lower <- stats::qhyper(gamma / 2, n, n * (chains - 1), at) / n - expected
+  upper <- stats::qhyper(1 - gamma / 2, n, n * (chains - 1), at) / n - expected
+  tibble::tibble(
+    chain = factor(rep(seq_len(chains), each = length(at))),
+    at = rep(expected, chains),
+    difference = as.vector(observed) / n - rep(expected, chains),
+    lower = rep(lower, chains), upper = rep(upper, chains),
+    outside = .data$difference < .data$lower | .data$difference > .data$upper
+  )
+}
+
+draw_rank_ecdf <- function(values, verdict, style) {
+  data <- rank_ecdf(values)
+  chains <- nlevels(data$chain)
+  shades <- grDevices::colorRampPalette(
+    c(style$treatment, style$reference)
+  )(chains)
+  out <- as.character(unique(data$chain[data$outside]))
+  where <- if (length(out) == 0) {
+    "Every chain stays inside the band."
+  } else {
+    paste0(
+      "Outside the band: chain ", paste(out, collapse = ", "), ". A line above ",
+      "zero has too many low draws, and one below zero too many high ones."
+    )
+  }
+  ggplot2::ggplot(data, ggplot2::aes(.data$at, .data$difference)) +
+    ggplot2::geom_ribbon(
+      data = data[data$chain == "1", ],
+      ggplot2::aes(ymin = .data$lower, ymax = .data$upper), fill = style$band
+    ) +
+    ggplot2::geom_hline(yintercept = 0, linetype = "22", color = style$muted) +
+    ggplot2::geom_line(ggplot2::aes(color = .data$chain), linewidth = 0.7) +
+    ggplot2::scale_color_manual(values = shades, name = "Chain") +
+    ggplot2::labs(
+      title = verdict,
+      subtitle = wrap_text(paste0(
+        "Share of each chain's draws up to each rank among all the draws, ",
+        "minus the share expected from chains that agree. Grey band: where all ",
+        "the lines stay in 95% of the cases with agreement. ", where
+      )),
+      x = "Rank among all the draws, from low to high",
+      y = "Difference in share",
+      alt = paste0(
+        verdict, ". Rank ECDF differences of ", chains, " chains. ", where
+      )
+    ) +
+    theme_best(style) +
+    ggplot2::theme(legend.position = "bottom", legend.justification = "left")
 }
 
 draw_trace <- function(values, verdict, variable, style) {
@@ -534,6 +626,11 @@ draw_ess <- function(values, variable, style, points = 15) {
 #
 # Betancourt, M. (2016). Diagnosing suboptimal cotangent disintegrations in
 # Hamiltonian Monte Carlo. arXiv. https://doi.org/10.48550/arXiv.1604.00695
+#
+# Saeilynoja, T., Buerkner, P.-C., & Vehtari, A. (2022). Graphical test for
+# discrete uniformity and its applications in goodness-of-fit evaluation and
+# multiple sample comparison. Statistics and Computing, 32, 32.
+# https://doi.org/10.1007/s11222-022-10090-6
 #
 # Vehtari, A., Gelman, A., Simpson, D., Carpenter, B., & Buerkner, P.-C.
 # (2021). Rank-normalization, folding, and localization: An improved R-hat for

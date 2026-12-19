@@ -33,7 +33,8 @@ before looking at the results.}
 
 \item{cost_ratio}{Optional. How many times worse a wrong decision is than
 no decision, a number of at least 1. It sets \code{threshold} to
-\code{cost_ratio / (1 + cost_ratio)}; give one or the other.}
+\code{cost_ratio / (1 + cost_ratio)}; give one or the other. Two numbers set
+apart the cost of a wrong difference and that of a wrong equivalence.}
 
 \item{ignore_srm}{If \code{FALSE} (default), a fit whose arm sizes failed the
 sample ratio check (\code{allocation} in \code{\link[=best_fit]{best_fit()}}, p below 0.001) gets
@@ -59,8 +60,8 @@ A tibble of class \code{best2_decision} with one row per contrast: the
 ROPE, the probability below, inside and above it, the decision
 (\code{"better"}, \code{"worse"}, \code{"equivalent"}, \code{"undecided"} or \code{"invalid"},
 from the side of the treatment, using \code{better} from \code{\link[=best_fit]{best_fit()}}), a
-sentence stating it, and the expected loss of choosing each arm in
-outcome units. The attribute \code{looks} counts earlier decisions on the
+sentence stating it, the expected loss of choosing each arm in outcome
+units, and \code{skeptical}, the decision under a skeptical prior. The attribute \code{looks} counts earlier decisions on the
 same experiment with fewer rows in this session.
 }
 \description{
@@ -87,7 +88,18 @@ answer can change with the scale on which the interval is computed.
 decision is than no decision. A decision then needs a posterior
 probability of \code{cost_ratio / (1 + cost_ratio)}, the Bayes rule for two
 actions with those costs (Koenker & Gu, 2026, sec. 7.1, p. 119). The
-default threshold of 0.95 is \code{cost_ratio = 19}.
+default threshold of 0.95 is \code{cost_ratio = 19}. Schwaferts and Augustin
+(2020, p. 16) criticize that number as arbitrary and ask for the range of
+cost ratios of the real decision. Two ratios give it: \code{cost_ratio = c(19, 4)} asks 95\% to say that the treatment differs and 80\% to say that it is
+equivalent (their eqs. 11 and 12).
+
+The column \code{skeptical} gives the decision of a reader whose prior on the
+difference is normal around 0 with the limit of the ROPE as its SD, the
+skeptical prior of \code{\link[=best_prior_guide]{best_prior_guide()}}. When a treatment is better or worse
+under the prior of the fit and this reader would not decide so, the print
+says it: the conclusion then rests on the prior, and Kruschke (2021, p. 1288)
+asks to report it. The skeptical posterior is computed from the normal
+approximation of the likelihood of the difference, with \code{rule = "rope"}.
 
 Neither rule controls the false positive rate when the data are checked
 repeatedly; use a plan from \code{best_looks()} for that. Deciding again each
@@ -149,6 +161,9 @@ Kruschke, J. K. (2018). Rejecting or accepting parameter values in Bayesian
 estimation. \emph{Advances in Methods and Practices in Psychological Science,
 1}(2), 270-280. \doi{10.1177/2515245918771304}
 
+Kruschke, J. K. (2021). Bayesian analysis reporting guidelines. \emph{Nature
+Human Behaviour, 5}, 1282-1291. \doi{10.1038/s41562-021-01177-7}
+
 Spotify Engineering (2026). Why Spotify is not using Bayesian A/B
 testing. \url{https://engineering.atspotify.com/2026/9/why-spotify-is-not-using-bayesian-a-b-testing/}
 
@@ -171,6 +186,7 @@ Knowledge Discovery & Data Mining} (pp. 2156-2164).
 Schwaferts, P., & Augustin, T. (2020). \emph{Bayesian decisions using regions of
 practical equivalence (ROPE): Foundations} (Technical Report No. 235).
 Department of Statistics, LMU Munich.
+\url{https://epub.ub.uni-muenchen.de/74222/}
 
 de Heide, R., & Grunwald, P. D. (2021). Why optional stopping can be a
 problem for Bayesians. \emph{Psychonomic Bulletin & Review, 28}(3), 795-812.
