@@ -43,7 +43,10 @@ paired differences against 0.}
 level is used, and for a logical column \code{FALSE}. Required for other types.
 Without \code{group}, the number the center is compared with (default 0).}
 
-\item{covariates}{Numeric columns used for adjustment, as a tidy selection.}
+\item{covariates}{Columns used for adjustment, as a tidy selection, all of
+them measured before the test. Numbers get one slope per arm. Categories
+(text or factors, up to 20 levels) get one for each level except the most
+common.}
 
 \item{rope}{Region of practical equivalence, in outcome units: one positive
 number \code{w} for the region from \code{-w} to \code{w}, or two limits. Differences

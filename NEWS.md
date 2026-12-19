@@ -29,6 +29,18 @@
 
 ## Fitting
 
+* Covariates can be categories. A text or factor column, such as the device or
+  the country, gets one slope per level except the most common; it used to be
+  an error that asked for indicator columns.
+* Fixed: a covariate whose name has a space stopped `best_fit()` with an
+  obscure error.
+* Fixed: a prediction for new rows with a missing covariate filled it with the
+  mean of those new rows, and gave `NaN` for a single one. It now takes the
+  mean of the data of the fit.
+* `autoplot(type = "adjustment")` goes from the raw difference to the adjusted
+  one, one step per covariate, with steps that do not depend on their order
+  (Gelbach, 2016). `best_check()` warns when the adjusted estimate lies
+  outside the raw interval and names the covariate behind it.
 * Fixed: charts of fits with covariates drew the raw outcome against a model
   of the adjusted outcome, so a good fit looked far too narrow. The
   `"predictive"`, `"groups"`, `"estimation"`, `"prior_predictive"` and

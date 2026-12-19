@@ -293,8 +293,8 @@ covariates_for <- function(object, newdata) {
       class = "best2_error_missing_column"
     )
   }
-  x <- build_covariates(newdata, names)
   info <- object$covariates
+  x <- build_covariates(newdata, names, info)
   for (name in setdiff(info$names, colnames(x))) {
     x <- cbind(x, stats::setNames(rep(0, nrow(x)), name))
     colnames(x)[ncol(x)] <- name

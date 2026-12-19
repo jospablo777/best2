@@ -286,12 +286,16 @@ check_covariates <- function(data, names, used, missing_covariate,
   }
   for (name in names) {
     x <- data[[name]]
-    if (!is.numeric(x)) {
+    if (is_category(x)) {
+      check_category(x, name, call)
+      next
+    }
+    if (!is.numeric(x) && !is.logical(x)) {
       best2_abort(
         c(
-          "Covariate {.var {name}} must be numeric, not
+          "Covariate {.var {name}} must hold numbers or categories, not
            {.obj_type_friendly {x}}.",
-          "i" = "Code categories as indicator columns?"
+          "i" = "Turn a date into a number, such as days since sign-up?"
         ),
         class = "best2_error_covariate",
         call = call
@@ -326,12 +330,29 @@ check_covariates <- function(data, names, used, missing_covariate,
   }
 }
 
-# Covariate matrix with missing values replaced by the mean and an indicator
-# added for each covariate that had any (Deng et al., 2013, p. 127).
-build_covariates <- function(data, names) {
+# Covariate matrix. A category becomes one 0/1 column per level except its most
+# common one, and missing categories are a level of their own. Missing numbers
+# take the mean, with an indicator column (Deng et al., 2013, p. 127). With
+# `info`, the covariates of a fit, new data get the levels and means of the
+# data it was fitted to.
+build_covariates <- function(data, names, info = NULL) {
   columns <- list()
+  flags <- list()
+  levels <- list()
   for (name in names) {
-    x <- as.numeric(data[[name]])
+    x <- data[[name]]
+    if (is_category(x)) {
+      x <- as.character(x)
+      x[is.na(x)] <- "missing"
+      keep <- info$levels[[name]] %||%
+        names(sort(table(x), decreasing = TRUE))[-1]
+      levels[[name]] <- keep
+      for (level in keep) {
+        columns[[paste0(name, "_", level)]] <- as.numeric(x == level)
+      }
+      next
+    }
+    x <- as.numeric(x)
     missing <- is.na(x)
     if (any(missing)) {
       best2_inform(
@@ -339,17 +360,46 @@ build_covariates <- function(data, names) {
          the mean and an indicator.",
         class = "best2_message_missing_covariate"
       )
-      x[missing] <- mean(x, na.rm = TRUE)
-      columns[[paste0(name, "_missing")]] <- as.numeric(missing)
+      x[missing] <- if (is.null(info)) {
+        mean(x, na.rm = TRUE)
+      } else {
+        info$mean[[name]]
+      }
+      flags[[paste0(name, "_missing")]] <- as.numeric(missing)
     }
     columns[[name]] <- x
   }
+  columns <- c(columns, flags)
   if (length(columns) == 0) {
     return(matrix(numeric(), nrow = nrow(data), ncol = 0))
   }
-  ordered <- c(names, setdiff(names(columns), names))
-  as.matrix(as.data.frame(columns)[ordered])
+  out <- do.call(cbind, columns)
+  attr(out, "levels") <- levels
+  out
 }
+
+check_category <- function(x, name, call) {
+  levels <- unique(as.character(x))
+  if (length(levels) < 2) {
+    best2_abort(
+      "Covariate {.var {name}} is constant.",
+      class = "best2_error_covariate", call = call
+    )
+  }
+  if (length(levels) > defaults$max_levels) {
+    best2_abort(
+      c(
+        "Covariate {.var {name}} has {length(levels)} categories; the most is
+         {defaults$max_levels}.",
+        "i" = "Each one costs a slope per arm. Join the rare ones, or leave the
+               covariate out if it identifies the units."
+      ),
+      class = "best2_error_covariate", call = call
+    )
+  }
+}
+
+is_category <- function(x) is.factor(x) || is.character(x)
 
 # Data checks ------------------------------------------------------------------
 

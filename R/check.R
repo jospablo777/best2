@@ -37,6 +37,10 @@
 #'   2024), the **empirical
 #'   superiority** with ties counted half (Vargha & Delaney, 2000), and the
 #'   **balance** of covariates between arms.
+#' * **Adjustment.** With covariates, whether the adjusted estimate lies inside
+#'   the interval without them. Adjustment should make the interval narrower
+#'   and not tell another story (Eppo, 2026, gives the same advice). Draw
+#'   `autoplot(fit, type = "adjustment")` to see which covariate moved it.
 #'
 #' Without `data`, the predictive statistics use the up to 500 values per arm
 #' stored in the fit.
@@ -82,6 +86,9 @@
 #' @returns A tibble of class `best2_check` with columns `check`, `arm`,
 #'   `status`, `value` and `detail`.
 #' @references
+#' Eppo. (2026). *CUPED++*. Eppo documentation. Retrieved December 19, 2026,
+#' from <https://docs.geteppo.com/statistics/cuped/>
+#'
 #' Gabry, J., Simpson, D., Vehtari, A., Betancourt, M., & Gelman, A. (2019).
 #' Visualization in Bayesian workflow. *Journal of the Royal Statistical
 #' Society: Series A, 182*(2), 389-402. \doi{10.1111/rssa.12378}
@@ -151,6 +158,7 @@ best_check <- function(fit, data = NULL) {
     check_predictive(fit, data),
     check_prior_sensitivity(fit),
     check_prior_conflict(fit),
+    check_adjustment(fit),
     check_frequentist(fit, data)
   )
   if (!is.null(data)) {
@@ -753,13 +761,13 @@ check_balance <- function(fit, data) {
     ))
   }
   group <- as.character(data[[fit$names$group]])
-  rows <- lapply(covariates, function(cov) {
-    x <- data[[cov]]
-    ref <- x[group == fit$arms$name[1]]
-    trt <- x[group != fit$arms$name[1]]
+  x <- suppressMessages(covariates_for(fit, data))
+  rows <- lapply(colnames(x), function(cov) {
+    ref <- x[group == fit$arms$name[1], cov]
+    trt <- x[group != fit$arms$name[1], cov]
     # Standardized mean difference; above 0.1 is a common sign of imbalance.
-    smd <- (mean(trt, na.rm = TRUE) - mean(ref, na.rm = TRUE)) /
-      sqrt((stats::var(trt, na.rm = TRUE) + stats::var(ref, na.rm = TRUE)) / 2)
+    smd <- (mean(trt) - mean(ref)) /
+      sqrt((stats::var(trt) + stats::var(ref)) / 2)
     bad <- abs(smd) > 0.1
     check_row(
       "balance", if (bad) "warning" else "ok",
@@ -776,6 +784,58 @@ check_balance <- function(fit, data) {
     )
   })
   dplyr::bind_rows(rows)
+}
+
+# An adjusted estimate outside the interval without covariates. Adjustment
+# narrows the interval and moves the estimate a little; a move this large
+# needs arms that already differed, or a covariate that the test changed.
+check_adjustment <- function(fit) {
+  if (is.null(fit$unadjusted)) {
+    return(NULL)
+  }
+  rows <- lapply(seq_along(fit$unadjusted), function(k) {
+    raw <- fit$unadjusted[[k]]
+    limits <- posterior_interval(raw)
+    adjusted <- stats::median(contrast_draws(fit, k)$difference)
+    outside <- adjusted < limits[1] || adjusted > limits[2]
+    parts <- adjustment_parts(fit, k)
+    largest <- parts$covariate[which.max(abs(parts$change))]
+    check_row(
+      "adjustment", if (outside) "warning" else "ok",
+      paste0(
+        "Adjustment (", contrast_labels(fit)[k], "): ", signif(adjusted, 3),
+        " with covariates, ", signif(stats::median(raw), 3), " [",
+        signif(limits[1], 3), ", ", signif(limits[2], 3), "] without.",
+        if (outside) {
+          paste0(
+            " The adjusted estimate lies outside the raw interval",
+            if (length(largest) == 1) paste0(", mostly because of ", largest),
+            ". Check the assignment, and that the covariates were measured ",
+            "before it."
+          )
+        }
+      ),
+      adjusted - stats::median(raw), contrast_labels(fit)[k]
+    )
+  })
+  dplyr::bind_rows(rows)
+}
+
+# What each covariate takes from or adds to the raw difference. With a slope
+# per arm and covariates centred over all arms, the adjusted difference is the
+# raw one minus b_t (m_t - m) - b_r (m_r - m) for each covariate, with m_t,
+# m_r and m its means in the arms and over all of them.
+adjustment_parts <- function(fit, contrast) {
+  info <- fit$covariates
+  if (is.null(info$arm_means)) {
+    return(tibble::tibble(covariate = character(), change = numeric()))
+  }
+  slopes <- covariate_slopes(fit)
+  away <- sweep(info$arm_means, 2, info$mean)
+  pull <- slopes * away
+  tibble::tibble(
+    covariate = info$names, change = unname(pull[1, ] - pull[contrast + 1, ])
+  )
 }
 
 # Thresholds of the agreement check, set beyond the 99th percentiles in

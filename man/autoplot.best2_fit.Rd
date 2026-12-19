@@ -65,6 +65,7 @@ with the usual \code{ggplot2} layers, scales and themes.
    \code{"groups"} \tab How much the two populations overlap \cr
    \code{"predictive"} \tab Fit of the model to the data \cr
    \code{"arms"} \tab Every treatment against the reference, in one chart \cr
+   \code{"adjustment"} \tab What each covariate did to the estimate \cr
    \code{"rope"} \tab How the answer depends on the width of the ROPE \cr
    \code{"overview"} \tab One figure to share: effect, groups and exceedance \cr
    \code{"prior_predictive"} \tab Data the priors expect before seeing any \cr
@@ -91,6 +92,9 @@ see how the result depends on the priors, draw \code{autoplot()} of a
 With covariates, the charts that show the data draw the adjusted outcome:
 each value minus the effect of its covariates' distance from their
 average. That is the outcome the model describes, and the axis says so.
+\code{"adjustment"} goes from the raw difference to the adjusted one in one step
+per covariate. The steps come from the slopes of the full model, so their
+order does not matter (Gelbach, 2016).
 
 Quantile dotplots with 20 dots gave the most precise probability readings
 of the designs tested by Kay et al. (2016). Readers tend to judge effect
@@ -117,6 +121,9 @@ Computer Graphics, 27}(2), 272-282. \doi{10.1109/TVCG.2020.3030335}
 Ho, J., Tumkaya, T., Aryal, S., Choi, H., & Claridge-Chang, A. (2019).
 Moving beyond P values: data analysis with estimation graphics. \emph{Nature
 Methods, 16}, 565-566. \doi{10.1038/s41592-019-0470-3}
+
+Gelbach, J. B. (2016). When do covariates matter? And which ones, and how
+much? \emph{Journal of Labor Economics, 34}(2), 509-543. \doi{10.1086/683668}
 
 Gabry, J., Simpson, D., Vehtari, A., Betancourt, M., & Gelman, A. (2019).
 Visualization in Bayesian workflow. \emph{Journal of the Royal Statistical

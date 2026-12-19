@@ -15,6 +15,7 @@
 #' | `"groups"` | How much the two populations overlap |
 #' | `"predictive"` | Fit of the model to the data |
 #' | `"arms"` | Every treatment against the reference, in one chart |
+#' | `"adjustment"` | What each covariate did to the estimate |
 #' | `"rope"` | How the answer depends on the width of the ROPE |
 #' | `"overview"` | One figure to share: effect, groups and exceedance |
 #' | `"prior_predictive"` | Data the priors expect before seeing any |
@@ -39,6 +40,9 @@
 #' With covariates, the charts that show the data draw the adjusted outcome:
 #' each value minus the effect of its covariates' distance from their
 #' average. That is the outcome the model describes, and the axis says so.
+#' `"adjustment"` goes from the raw difference to the adjusted one in one step
+#' per covariate. The steps come from the slopes of the full model, so their
+#' order does not matter (Gelbach, 2016).
 #'
 #' Quantile dotplots with 20 dots gave the most precise probability readings
 #' of the designs tested by Kay et al. (2016). Readers tend to judge effect
@@ -74,6 +78,9 @@
 #' Ho, J., Tumkaya, T., Aryal, S., Choi, H., & Claridge-Chang, A. (2019).
 #' Moving beyond P values: data analysis with estimation graphics. *Nature
 #' Methods, 16*, 565-566. \doi{10.1038/s41592-019-0470-3}
+#'
+#' Gelbach, J. B. (2016). When do covariates matter? And which ones, and how
+#' much? *Journal of Labor Economics, 34*(2), 509-543. \doi{10.1086/683668}
 #'
 #' Gabry, J., Simpson, D., Vehtari, A., Betancourt, M., & Gelman, A. (2019).
 #' Visualization in Bayesian workflow. *Journal of the Royal Statistical
@@ -283,6 +290,10 @@ chart_table <- list(
     },
     styles = c("modern", "kruschke"), metrics = "difference", arms = 1:20,
     families = "student"
+  ),
+  adjustment = list(
+    draw = function(ctx) draw_adjustment(ctx),
+    styles = "modern", metrics = "difference", arms = 2:20
   ),
   rope = list(
     draw = function(ctx) draw_rope(ctx),

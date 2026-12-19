@@ -115,7 +115,10 @@
 #' @param reference Value of `group` used as reference. For a factor the first
 #'   level is used, and for a logical column `FALSE`. Required for other types.
 #'   Without `group`, the number the center is compared with (default 0).
-#' @param covariates Numeric columns used for adjustment, as a tidy selection.
+#' @param covariates Columns used for adjustment, as a tidy selection, all of
+#'   them measured before the test. Numbers get one slope per arm. Categories
+#'   (text or factors, up to 20 levels) get one for each level except the most
+#'   common.
 #' @param rope Region of practical equivalence, in outcome units: one positive
 #'   number `w` for the region from `-w` to `w`, or two limits. Differences
 #'   inside it are too small to matter. Set it before looking at the results.
@@ -729,6 +732,7 @@ prepare_data <- function(data, outcome, group, reference, covariates,
     mean = colMeans(x),
     sd = apply(x, 2, stats::sd),
     slopes = NULL,
+    levels = attr(x, "levels"),
     x = matrix(numeric(), 0, 0)
   )
   if (ncol(x) > 0) {
@@ -756,6 +760,7 @@ prepare_data <- function(data, outcome, group, reference, covariates,
       covariate_info$method <- "model"
     }
     covariate_info$x_scaled <- x_scaled
+    covariate_info$arm_means <- rowsum(x, index) / as.vector(table(index))
     covariate_info$gain <- adjustment_gain(
       (y - scaling$center) / scaling$scale, x_scaled, index, arms
     )

@@ -45,6 +45,8 @@ defaults <- list(
 
   # Arms beyond which pooling is recommended
   many_arms = 20,
+  # Categories of one covariate; each costs a slope per arm.
+  max_levels = 20,
 
   # Expected fitting time above which a message is shown, in seconds
   time_message = 5,

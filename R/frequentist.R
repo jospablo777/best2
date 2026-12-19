@@ -340,10 +340,13 @@ frequentist_contrast <- function(fit, data, k, label, rope, trim, mass,
     # with more than two arms the mean of the two compared arms loses
     # precision and the usual variance understates the error (Zhang et
     # al., 2026, sec. 6, theorems 6.1 and 6.2).
-    x <- as.matrix(data[g %in% arms$name, covariates, drop = FALSE])
-    centre <- colMeans(x)
+    x <- suppressMessages(
+      build_covariates(data, covariates, fit$covariates)
+    )
+    x <- x[, fit$covariates$names %||% colnames(x), drop = FALSE]
+    centre <- colMeans(x[g %in% arms$name, , drop = FALSE])
     keep <- g %in% c(reference, treatment)
-    x_keep <- as.matrix(data[keep, covariates, drop = FALSE])
+    x_keep <- x[keep, , drop = FALSE]
     treated <- g[keep] == treatment
     lin <- lin_regression(y[keep], treated, x_keep, mass, centre)
     adjusted <- cuped_outcome(y[keep], x_keep, treated, centre)
