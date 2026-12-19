@@ -17,11 +17,12 @@
 #             real spread of the estimates, and bias over that spread
 #
 #   Rscript validation/large-samples.R [experiments] [parts...]
+# The limits are in inst/validation/inference-tolerances.csv, scenario "large".
 # Results: inst/validation/large-{bins,width,coverage}.csv
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
 arguments <- commandArgs(trailingOnly = TRUE)
-experiments <- as.integer(c(arguments, 400)[1])
+experiments <- as.integer(c(arguments, 1000)[1])
 parts <- if (length(arguments) > 1) {
   arguments[-1]
 } else {
@@ -219,9 +220,10 @@ if ("coverage" %in% parts) {
   rows <- list()
   for (family in names(families)) {
     for (n in c(1e5, 1e6)) {
-      # A million rows per arm take memory: fewer at once, and half as many.
+      # A million rows per arm take memory and time: fewer at once, and 40% of
+      # the experiments.
       large <- n > 1e5 && is.null(families[[family]]$largest)
-      count <- if (large) experiments %/% 2 else experiments
+      count <- if (large) ceiling(0.4 * experiments) else experiments
       runs <- parallel::mclapply(seq_len(count), function(i) {
         unlist(fit_one(family, n, 1000 + i))
       }, mc.cores = if (large) max(1, cores %/% 2) else cores)

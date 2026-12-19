@@ -295,6 +295,48 @@ tolerances <- rbind(
   )
 )
 
+# Large samples, validation/large-samples.R. The limits of coverage, bias and
+# spread are those of the main study, plus two simulation errors, since each
+# case has fewer experiments. They were written before the repeated experiments
+# ran, and after a first run of one fit per size.
+large <- function(quantity, lower, upper, why) {
+  row(quantity, "large", lower, upper, why)
+}
+tolerances <- rbind(
+  tolerances,
+  large(
+    "coverage", 0.925, 0.975,
+    "Bradley's (1978) liberal criterion, whatever the size."
+  ),
+  large("spread_ratio", 0.9, 1.1, "As in the main study."),
+  large(
+    "bias_ratio", -0.1, 0.1,
+    paste(
+      "As in the main study. A fixed error grows against the spread with the",
+      "square root of the rows, so large samples are its hardest test."
+    )
+  ),
+  large("converged", 0.99, 1, "As in the main study."),
+  large(
+    "over_theory", 0.9, 1.1,
+    paste(
+      "Width of the 95% HDI over that of theory, from 10,000 rows per arm. One",
+      "fit: 4,000 draws give the width of an HDI within about 3%."
+    )
+  ),
+  large(
+    "error_in_se", -0.01, 0.01,
+    "Error of the bins in standard errors: it must not be seen at any size."
+  ),
+  large(
+    "best_model_coverage", 0, 0.925,
+    paste(
+      "Negative control: the model of BEST without the correction of the",
+      "spread must fail with skewed data."
+    )
+  )
+)
+
 utils::write.csv(
   tolerances, "inst/validation/inference-tolerances.csv",
   row.names = FALSE

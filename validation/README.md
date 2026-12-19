@@ -48,8 +48,8 @@ Rscript validation/run.R --all            # every study of the list
 ```
 
 The code has to be in a commit first; the runner refuses otherwise. `--all`
-skips what is already recorded for the current commit, so it can be stopped and
-started again. The minutes of each study are in the manifest.
+skips a study when neither the package nor its script changed since the commit
+of its results, so it can be stopped and started again. The minutes of each study are in the manifest.
 
 `large-samples-best.R` needs Docker, and its image:
 

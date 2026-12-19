@@ -59,7 +59,7 @@ fit
 | `BESTmcmc(y1)`, one group against 0 | `best_fit(data, y, reference = 0)` |
 | `BESTmcmc(..., doPriorsOnly = TRUE)` | `best_fit(..., prior_only = TRUE)` |
 | `BESTmcmc(..., numSavedSteps = 1e5)` | `best_fit(..., sampler = best_sampler("precise"))` |
-| `summary(fit)` | `best_effects(fit, interval = "hdi")` and `best_decide(fit)` |
+| `summary(fit)` | `best_effects(fit)` and `best_decide(fit)` |
 | `plot(fit, ROPE = c(-1, 1))` | `best_fit(..., rope = 1)` then `autoplot(fit, style = "kruschke")` |
 | `plotAll(fit)` | `autoplot(fit, type = "overview", style = "kruschke")` |
 | `plotPostPred(fit)` | `autoplot(fit, type = "predictive", style = "kruschke")` |
@@ -98,7 +98,7 @@ The default priors of `best2` are weakly informative and scaled to the data. The
 ## Other differences
 
 - **Effect size.** `BEST` divides the difference by a pooled scale of the t distributions and calls it the effect size. `best2` gives two metrics with different names: `d_scale` divides by the pooled scale, as `BEST` does, and `d_sd` divides by the pooled standard deviation implied by the t distributions, which exists only for nu above 2. `best_effects()` reports both.
-- **Intervals.** `BEST` reports highest density intervals. `best2` prints equal-tailed intervals, which need fewer draws to be stable, and gives HDI with `best_effects(fit, interval = "hdi")`.
+- **Intervals.** `BEST` reports highest density intervals. So does `best2`, and it says so next to each interval. `best_effects(fit, interval = "eti")` gives equal-tailed intervals, which need fewer draws to be stable.
 - **Draws.** `BEST` saves 100,000 draws from 3 chains. `best2` keeps 4,000 from 4 chains and checks that they suffice: R-hat below 1.01 and bulk and tail effective sample sizes of at least 400 (Vehtari et al., 2021). Printed numbers never carry more digits than the Monte Carlo error supports.
 - **Decisions.** `BEST` shows the posterior mass in the ROPE. `best_decide()` turns it into a decision with a stated rule, and `best_report()` writes up the analysis for a paper.
 - **More.** Covariates (`covariates = `), more than two arms, checks of the model (`best_check()`), and large data, which `best2` summarizes into a few hundred weighted points per arm.

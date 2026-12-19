@@ -11,8 +11,9 @@
 # edited by hand or left behind.
 #
 # The code has to be in a commit, or the run could not be repeated. `--all`
-# skips the studies already recorded for the current commit, so it can be
-# stopped and started again. See validation/README.md.
+# skips a study when neither the package nor its script changed since the commit
+# of its results, so it can be stopped and started again. See
+# validation/README.md.
 
 arguments <- commandArgs(trailingOnly = TRUE)
 manifest <- "inst/validation/manifest.csv"
@@ -31,12 +32,23 @@ read_manifest <- function() {
   }
 }
 head_commit <- git("rev-parse", "--short=10", "HEAD")
+package_code <- c("R", "src", "inst/stan")
+
+# Are the results of `command` those of the code we have now?
+is_current <- function(command, script) {
+  old <- read_manifest()
+  commits <- unique(old$commit[old$command == command])
+  length(commits) == 1 && system2(
+    "git", c("diff", "--quiet", commits, "HEAD", "--", package_code, script),
+    stderr = FALSE
+  ) == 0
+}
 
 # Runs a study. Returns the files it wrote and the minutes it took.
 run_study <- function(study, options) {
   script <- file.path("validation", study)
   stopifnot(file.exists(script))
-  dirty <- git("status", "--porcelain", "R", "src", "inst/stan", script)
+  dirty <- git("status", "--porcelain", package_code, script)
   if (length(dirty) > 0) {
     stop(
       "Commit these first, so the run can be repeated:\n",
@@ -112,9 +124,8 @@ if (identical(arguments[1], "--all")) {
     options <- split_options(studies$arguments[i])
     script <- file.path("validation", studies$study[i])
     command <- trimws(paste(c("Rscript", script, options), collapse = " "))
-    old <- read_manifest()
-    if (any(old$command == command & old$commit == head_commit)) {
-      message("Already recorded: ", command)
+    if (is_current(command, script)) {
+      message("Up to date: ", command)
       next
     }
     message(format(Sys.time(), "%H:%M "), command)
