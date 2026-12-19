@@ -307,6 +307,23 @@ best_fit <- function(data,
                      scaling = NULL,
                      weights = NULL) {
   rlang::check_dots_empty()
+  # The first call runs the fit inside the one that keeps its messages.
+  if (!keeping_notes()) {
+    call <- match.call()
+    return(keep_notes(
+      best_fit(
+        data, {{ outcome }}, {{ group }},
+        reference = reference, covariates = {{ covariates }}, rope = rope,
+        better = better, family = family, trials = {{ trials }},
+        exposure = {{ exposure }}, event = {{ event }}, horizon = horizon,
+        pair = {{ pair }}, allocation = allocation,
+        missing_covariate = missing_covariate, priors = priors,
+        sampler = sampler, prior_only = prior_only, seed = seed,
+        scaling = scaling, weights = {{ weights }}
+      ),
+      data, call
+    ))
+  }
   check_data_frame(data)
   data <- expand_weights(data, rlang::enquo(weights))
   better <- rlang::arg_match(better)
@@ -674,7 +691,7 @@ best_fit <- function(data,
     fit$stretch <- stats::setNames(
       stretch, if (nrow(fit$arms) == 1) fit$arms$name else fit$arms$name[-1]
     )
-    inform_stretch(fit$stretch, names(fit$stretch))
+    inform_stretch(fit)
   }
   warn_diagnostics(fit)
   fit

@@ -81,7 +81,9 @@ print.best2_fit <- function(x, ...) {
     cat(ui_muted(format_pairs(x)), "\n\n", sep = "")
   }
   cat(format_probabilities(x, x$draws$difference, digits), sep = "\n")
-  cat("\n", ui_muted(format_footer(x)), "\n", sep = "")
+  cat("\n")
+  cat_wrapped(ui_muted(format_footer(x)))
+  cat_hints(x)
   invisible(x)
 }
 
@@ -210,8 +212,8 @@ format_footer <- function(x) {
   arms <- x$arms
   if (identical(x$family, "binomial")) {
     sizes <- paste0(
-      arms$name, ": ", format(arms$successes, big.mark = ","), " of ",
-      format(arms$n, big.mark = ","), " (",
+      arms$name, ": ", format(arms$successes, big.mark = ",", trim = TRUE), " of ",
+      format(arms$n, big.mark = ",", trim = TRUE), " (",
       sprintf("%.1f%%", 100 * arms$successes / arms$n), ")",
       collapse = ", "
     )
@@ -224,8 +226,8 @@ format_footer <- function(x) {
   }
   if (identical(x$family, "hurdle")) {
     sizes <- paste0(
-      arms$name, ": ", format(arms$n, big.mark = ","), " rows, ",
-      format(arms$positives, big.mark = ","), " above zero",
+      arms$name, ": ", format(arms$n, big.mark = ",", trim = TRUE), " rows, ",
+      format(arms$positives, big.mark = ",", trim = TRUE), " above zero",
       collapse = "; "
     )
     return(paste0(
@@ -249,8 +251,8 @@ format_footer <- function(x) {
   if (identical(x$family, "count")) {
     per <- if (is.null(x$names$exposure)) "per unit" else "per unit of exposure"
     sizes <- paste0(
-      arms$name, ": ", format(arms$events, big.mark = ","), " events in ",
-      format(arms$n, big.mark = ","), " rows (",
+      arms$name, ": ", format(arms$events, big.mark = ",", trim = TRUE), " events in ",
+      format(arms$n, big.mark = ",", trim = TRUE), " rows (",
       signif(arms$events / arms$exposure, 3), " ", per, ")",
       collapse = ", "
     )
@@ -259,17 +261,17 @@ format_footer <- function(x) {
     ))
   }
   if (identical(x$family, "lognormal")) {
-    sizes <- paste0(arms$name, ": ", format(arms$n, big.mark = ","), " rows",
+    sizes <- paste0(arms$name, ": ", format(arms$n, big.mark = ",", trim = TRUE), " rows",
       collapse = ", "
     )
     return(paste0(sizes, ". Lognormal model; means compared."))
   }
   sizes <- if (is_paired(x)) {
-    paste0(format(arms$n, big.mark = ","), " pairs")
+    paste0(format(arms$n, big.mark = ",", trim = TRUE), " pairs")
   } else if (nrow(arms) == 1) {
-    paste0(format(arms$n, big.mark = ","), " rows")
+    paste0(format(arms$n, big.mark = ",", trim = TRUE), " rows")
   } else {
-    paste0(arms$name, ": ", format(arms$n, big.mark = ","), " rows",
+    paste0(arms$name, ": ", format(arms$n, big.mark = ",", trim = TRUE), " rows",
       collapse = ", "
     )
   }
@@ -329,7 +331,9 @@ print_many_arms <- function(x) {
     paste0("P(higher than ", arms$name[1], ")")
   )
   print(table, row.names = FALSE, right = FALSE)
-  cat("\n", format_footer(x), "\n", sep = "")
+  cat("\n")
+  cat_wrapped(format_footer(x))
+  cat_hints(x)
 }
 
 # Digits: two significant digits of the half-width of the interval, and no

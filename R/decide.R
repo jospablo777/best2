@@ -476,19 +476,19 @@ print.best2_decision <- function(x, ...) {
       ui_warn(paste("!", s))
     )
   }, character(1))
-  cat(paste0(marked, collapse = "\n"), "\n", sep = "")
+  cat_wrapped(marked, exdent = 2)
   if ("p_as_large" %in% names(x)) {
     rare <- which(x$p_as_large < 0.01)
     for (i in rare) {
-      cat(ui_warn(paste0(
+      cat_wrapped(ui_warn(paste0(
         "! Surprising: ", format_percent(x$p_as_large[i]), " of the effects ",
         "past tests predict are this large (", x$contrast[i], "). Check the ",
         "implementation, the logging and the sample ratio before acting."
-      )), "\n", sep = "")
+      )), exdent = 2)
     }
   }
   looks <- attr(x, "looks", exact = TRUE) %||% 0L
-  cat(ui_muted(if (looks > 0) {
+  cat_wrapped(ui_muted(if (looks > 0) {
     paste0(
       "Decided ", looks + 1, " times on growing data: the error rates of a ",
       "single analysis no longer hold. Plan looks with best_plan()."
@@ -498,7 +498,8 @@ print.best2_decision <- function(x, ...) {
       "A single analysis at the planned size. Deciding again as data ",
       "arrive needs a plan: best_plan() and best_monitor()."
     )
-  }), "\n\n", sep = "")
+  }))
+  cat("\n")
   print(tibble::as_tibble(unclass(x)[setdiff(names(x), "statement")]), ...)
   invisible(x)
 }

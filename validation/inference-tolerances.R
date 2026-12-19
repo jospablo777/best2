@@ -126,6 +126,35 @@ tolerances <- rbind(
     )
   ),
   claim(
+    "notes_false_alarm", 0, 0.01,
+    paste(
+      "Any warning or note of best_fit() about healthy data. Three tests at",
+      "the 0.1% level."
+    )
+  ),
+  claim(
+    "notes_units_false_alarm", 0, 0.01,
+    "The test of independent rows works at the 0.1% level."
+  ),
+  claim(
+    "notes_units_detected", 0.9, 1,
+    "400 users with five rows each, with a correlation of 0.2."
+  ),
+  claim(
+    "notes_sizes_detected", 0.9, 1, "One group of 5,000 lost 10% of its users."
+  ),
+  claim(
+    "notes_covariate_detected", 0.9, 1,
+    "The treatment moves the covariate by about 0.3 SD, 1,000 rows per group."
+  ),
+  claim(
+    "sample_ratio_by_unit_false_alarm", 0, 0.005,
+    paste(
+      "The change adds visits and no users are missing; the test works at the",
+      "0.1% level."
+    )
+  ),
+  claim(
     "drift_false_alarm", 0, 0.02,
     "The test of a changing effect between looks works at the 1% level."
   ),

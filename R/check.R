@@ -190,7 +190,8 @@ print.best2_check <- function(x, ...) {
     return(NextMethod())
   }
   lines <- paste0(ui_status(x$status), " ", x$detail)
-  cat(lines, sep = "\n")
+  # The details start after the mark and its word.
+  cat_wrapped(lines, exdent = 10)
   n_warn <- sum(x$status == "warning")
   cat("\n", if (n_warn == 0) {
     ui_good(paste(cli::symbol$tick, "No problems found."))

@@ -24,6 +24,8 @@ defaults <- list(
   # A value holding more than this share of a group is a point mass
   # (Saeilynoja et al., 2025, p. 10).
   point_mass_share = 0.02,
+  # From this share on, the center of the t model is pulled to the value.
+  large_mass_share = 0.25,
   # Outcomes with 2 to this many distinct integers look ordinal
   # (Liddell & Kruschke, 2018).
   ordinal_max_levels = 11,

@@ -68,6 +68,7 @@ reference:
   - title: Checks and reports
     desc: Whether the fit can be trusted and what it assumes.
     contents:
+      - best_notes
       - best_check
       - best_diagnose
       - best_check_stability
@@ -121,8 +122,12 @@ articles:
       - ab-testing
       - reading-results
       - many-groups
+      - good-practices
+      - troubled-test
       - when-to-trust
+      - large-samples
       - inference-tests
+      - recorded-behaviour
   - title: More
     navbar: More
     contents:

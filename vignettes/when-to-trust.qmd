@@ -249,6 +249,10 @@ Looking at the results every day for two weeks, and stopping the first time that
 
 We offer a feature to half of the users and some of them try it. Comparing those who tried it with those who didn't says more about the people than about the feature. Compare the groups as they were assigned, with `best_fit()`, and use `best_uptake()` for the effect on those who tried it. `vignette("reading-results")` has a trial where the wrong comparison doubles the effect.
 
+## 10. A very large sample
+
+The intervals stay right up to the 10 million rows per group that we tried. What changes is the rest: with so many rows every wrong assumption shows, and a difference too small to matter is "certainly" above zero. And large tables repeat values, zeros above all, which makes the t model collapse; `best_fit()` refuses those. **What to do.** Set a ROPE, count users and not rows, and read `vignette("large-samples")`, where the original `BEST` falls into this trap.
+
 ## Do the warnings ring?
 
 A check that never rings is a decoration. So we broke each assumption on purpose, hundreds of times, and counted the warnings. We also counted them in data where everything was fine:

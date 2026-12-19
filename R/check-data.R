@@ -11,6 +11,8 @@
 #'   not support; with `time`, in each period, where a mismatch on the
 #'   first day only points to caching or a late start (Fabijan et al.,
 #'   2019, sec. 6, rules 2, 3 and 8).
+#'   With `unit`, it counts units and not rows: a change that brings people
+#'   back adds rows to its arm, and that is not a mismatch.
 #' * **Units.** With `unit`, units found in more than one arm (the
 #'   assignment changed for them) and units with more than one row in an
 #'   arm (the model expects one row per unit; aggregate first).
@@ -45,7 +47,8 @@
 #' m p_(j) / j)} for the \eqn{i}-th smallest of \eqn{m} p-values
 #' (Benjamini & Hochberg, 1995).
 #'
-#' @param data A data frame with one row per unit.
+#' @param data A data frame with one row per unit, or several when `unit` says
+#'   who they belong to.
 #' @param group Column with the arm of each row.
 #' @param allocation Planned share of each arm, in the order of the arms
 #'   (sorted, or factor levels). `NULL` (default) expects equal shares.
@@ -162,8 +165,11 @@ best_check_data <- function(data,
     shares <- unname(shares[as.character(arms)])
   }
   shares <- shares / sum(shares)
-  counts <- as.numeric(table(factor(g, levels = arms)))
-  srm <- srm_row(counts, shares, arms)
+  # The units were assigned, so they are what is counted. A change that brings
+  # people back adds rows to its arm and no units.
+  id <- if (!is.null(unit)) data[[unit]]
+  counts <- count_units(g, arms, id)
+  srm <- srm_row(counts, shares, arms, unit)
   rows <- list(srm$row)
   segment_table <- NULL
   if (length(segments) > 0 || !is.null(time)) {
@@ -173,11 +179,14 @@ best_check_data <- function(data,
         stats::setNames(list(time_periods(data[[time]])), time)
       }
     )
-    segment_table <- srm_segments(g, arms, shares, split_by)
+    segment_table <- srm_segments(g, arms, shares, split_by, id)
     rows <- c(rows, list(segment_row(segment_table, srm$p)))
   }
   if (!is.null(trigger)) {
-    rows <- c(rows, trigger_rows(data[[trigger]], g, arms, shares, trigger))
+    rows <- c(rows, trigger_rows(
+      data[[trigger]], g, arms, shares, trigger,
+      units = id
+    ))
   }
   if (!is.null(outcome)) {
     rows <- c(rows, list(
@@ -220,7 +229,16 @@ data_check_row <- function(check, status, detail, value = NA_real_) {
   )
 }
 
-srm_row <- function(counts, shares, arms) {
+# Rows of each arm or, with their ids, different units. A unit found in two arms
+# counts in both; unit_rows() reports it.
+count_units <- function(g, arms, id = NULL) {
+  if (!is.null(id)) {
+    g <- g[!is.na(id) & !duplicated(data.frame(g, id))]
+  }
+  as.numeric(table(factor(g, levels = arms)))
+}
+
+srm_row <- function(counts, shares, arms, unit = NULL) {
   n <- sum(counts)
   expected <- n * shares
   p <- srm_test(counts, shares)
@@ -230,7 +248,7 @@ srm_row <- function(counts, shares, arms) {
     share = counts / n, planned = shares
   )
   detail <- paste0(
-    "Sample ratio: ", paste0(
+    "Sample ratio", if (!is.null(unit)) paste0(" by ", unit), ": ", paste0(
       arms, " ", format(counts, big.mark = ",", trim = TRUE), " (expected ",
       format(round(expected), big.mark = ",", trim = TRUE), ")",
       collapse = ", "
@@ -240,7 +258,8 @@ srm_row <- function(counts, shares, arms) {
       paste0(
         " Mismatch: ", arms[worst], " has ",
         if (counts[worst] > expected[worst]) "more" else "fewer",
-        " rows than planned. No effect can be trusted until the cause is ",
+        if (is.null(unit)) " rows" else paste0(" values of ", unit),
+        " than planned. No effect can be trusted until the cause is ",
         "found; a very uneven ratio points to logging that misses most ",
         "users of one arm."
       )
@@ -263,7 +282,7 @@ time_periods <- function(x) {
   if (inherits(x, c("POSIXt", "Date"))) as.Date(x) else x
 }
 
-srm_segments <- function(g, arms, shares, split_by) {
+srm_segments <- function(g, arms, shares, split_by, id = NULL) {
   rows <- list()
   for (column in names(split_by)) {
     values <- split_by[[column]]
@@ -271,7 +290,7 @@ srm_segments <- function(g, arms, shares, split_by) {
     for (i in seq_along(levels)) {
       value <- levels[i]
       keep <- !is.na(values) & values == value
-      counts <- as.numeric(table(factor(g[keep], levels = arms)))
+      counts <- count_units(g[keep], arms, id[keep])
       if (sum(counts) < 20) next
       rows[[length(rows) + 1]] <- tibble::tibble(
         column = column, segment = as.character(value), rows = sum(counts),
@@ -300,12 +319,31 @@ segment_row <- function(table, overall_p) {
       " segments shows a mismatch."
     )
   } else {
+    # A column with the mismatch in a few of its values names the cause; one
+    # with it everywhere, such as each day, only repeats the total.
+    places <- lapply(split(table, table$column), function(one) {
+      bad <- one$p_adjusted < defaults$srm_p
+      local <- any(bad) && mean(bad) <= 0.5
+      list(
+        local = local,
+        text = if (local) {
+          paste0(one$column[1], " = ", one$segment[bad], collapse = ", ")
+        } else if (any(bad)) {
+          paste0(sum(bad), " of ", length(bad), " values of ", one$column[1])
+        }
+      )
+    })
+    text <- unlist(lapply(places, `[[`, "text"))
+    local <- vapply(places, `[[`, logical(1), "local")
     paste0(
       "Sample ratio by segment: mismatch in ",
-      paste0(flagged$column, " = ", flagged$segment, collapse = ", "),
-      " (", nrow(flagged), " of ", nrow(table), "). ",
-      if (nrow(flagged) <= 2) {
-        "Look for the cause in those segments."
+      paste(c(text[names(text) %in% names(places)[local]],
+        text[!names(text) %in% names(places)[local]]), collapse = " and in "),
+      ". ",
+      if (any(local)) {
+        paste0("Look for the cause in ", paste(
+          unlist(lapply(places[local], `[[`, "text")), collapse = " and "
+        ), ".")
       } else {
         "Widespread, so the cause is likely systemic."
       }
@@ -318,7 +356,7 @@ segment_row <- function(table, overall_p) {
   )
 }
 
-trigger_rows <- function(triggered, g, arms, shares, name,
+trigger_rows <- function(triggered, g, arms, shares, name, units = NULL,
                          call = rlang::caller_env()) {
   if (!is.logical(triggered) || anyNA(triggered)) {
     best2_abort(
@@ -326,6 +364,14 @@ trigger_rows <- function(triggered, g, arms, shares, name,
       class = "best2_error_bad_argument",
       call = call
     )
+  }
+  if (!is.null(units)) {
+    # A unit is triggered when any of its rows is, so those rows go first.
+    own <- order(!triggered)
+    own <- own[!is.na(units[own])]
+    own <- own[!duplicated(data.frame(g, units)[own, ])]
+    g <- g[own]
+    triggered <- triggered[own]
   }
   table <- table(factor(g, levels = arms), triggered)
   hits <- if ("TRUE" %in% colnames(table)) table[, "TRUE"] else 0 * table[, 1]
@@ -537,7 +583,7 @@ print.best2_data_check <- function(x, ...) {
     } else {
       ui_bad(cli::symbol$cross)
     }
-    cat("  ", mark, " ", x$detail[i], "\n", sep = "")
+    cat_wrapped(paste(mark, x$detail[i]), indent = 2, exdent = 4)
   }
   invisible(x)
 }

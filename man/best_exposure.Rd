@@ -159,6 +159,7 @@ Other checks:
 \code{\link[=best_diagnose]{best_diagnose()}},
 \code{\link[=best_frequentist]{best_frequentist()}},
 \code{\link[=best_metric]{best_metric()}},
+\code{\link[=best_notes]{best_notes()}},
 \code{\link[=best_quality]{best_quality()}},
 \code{\link[=best_report]{best_report()}},
 \code{\link[=best_sensitivity]{best_sensitivity()}}

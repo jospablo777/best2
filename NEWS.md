@@ -1,10 +1,37 @@
 # best2 0.0.0.9000
 
+## Messages
+
+* A fit keeps its warnings and messages. Its print says how many there are, and
+  the new `best_notes()` shows them again with what each one means, what to do
+  and where to read more. Without a fit it gives the whole list.
+* `best_fit()` finds repeated users by itself: when the rows of a column such
+  as a user id are alike and always in one group, it warns that the rows are
+  not independent and how much wider the intervals should be.
+* `best_fit()` says when groups of nearly the same size are too unequal for a
+  split in equal parts, when a covariate differs between the groups by more
+  than chance, and when a value with a quarter of the rows or more pulls the
+  center. With skewed values it gives both differences, of the centers and of
+  the means.
+* The print of a fit warns that a clear difference from few rows tends to be
+  too large, and asks whether a clear and tiny one matters when there is no
+  ROPE.
+* Long lines of the prints break at the width of the console.
+
 ## Documentation
+
+* New articles: `vignette("good-practices")`, with diagrams of what to do and
+  what not to do, the pitfalls, patterns and anti-patterns, and a checklist;
+  `vignette("troubled-test")`, an exercise with a test that looked great and
+  wasn't; and `vignette("recorded-behaviour")`, with every result of every
+  study.
 
 * The README and `vignette("best2")` introduce best2 as a way to compare any
   groups without p-values, with an example from a study next to the A/B
   test.
+* Every result in the articles can be repeated. `validation/` has the list of
+  the studies, a runner that records the commit, the versions and the MD5 sum
+  of each result, and a container with the original `BEST`.
 * The site has a dark mode. The charts of its home page follow the theme of
   the site; they used to follow the theme of the computer, with pale text on
   a white page.
@@ -43,6 +70,16 @@ versions.
   (Müller, 2013). With skewed values the model alone was too sure: the 95%
   interval held the difference in 82% to 93% of the tests. `best_fit()` says
   when it widened an interval. Nothing changes for symmetric data.
+* Large samples, from 10,000 to 10 million rows per group: the intervals hold
+  the truth and shrink with the square root of the rows.
+  `vignette("large-samples")` shows it next to the original `BEST`, whose
+  interval collapses to nearly no width when one value holds more than half of
+  a group, as zeros do in revenue. `best_fit()` refuses those data and names
+  the family to use (Fernández & Steel, 1999).
+* Fixed: the sample ratio test of `best_check_data(unit = )` counted rows. A
+  change that made people come back looked like a broken assignment. It counts
+  units now, in each segment and among the triggered ones too, and the check by
+  segment names the segment that explains the mismatch.
 * New `best_fit(family = "mean")`: the difference in means for values of any
   shape, zeros included.
 * `best_fit()` warns when the mean of a lognormal or hurdle fit is not the mean

@@ -528,14 +528,28 @@ check_point_mass <- function(profiles, arms, outcome, nu_lower = 1,
     # The 2% rule of Saeilynoja et al. (2025) needs enough rows: a value must
     # also repeat at least 5 times and 3 times as often as a typical value.
     # Only masses at the edge of the range are reported (zeros in revenue,
-    # capped values); a common value inside the range, as in integer scores,
-    # is not a problem for the model.
+    # capped values), and very common ones; a value that repeats inside the
+    # range, as in integer scores, is not a problem for the model.
     at_edge <- p$top_value %in% p$sorted[c(1, p$n)]
-    is_mass <- at_edge &&
-      share > defaults$point_mass_share &&
-      p$top_count >= 5 &&
-      p$top_count >= 3 * p$median_count
-    if (is_mass) {
+    frequent <- p$top_count >= 5 && p$top_count >= 3 * p$median_count
+    # From a quarter of the rows, half of the way to the limit, a value pulls
+    # the center wherever it is.
+    pulls <- share >= defaults$large_mass_share
+    is_mass <- frequent &&
+      (pulls || at_edge && share > defaults$point_mass_share)
+    if (is_mass && pulls) {
+      best2_warn(
+        c(
+          "{round(100 * share)}% of {.val {arms$name[k]}} is the single value
+           {value}, and it pulls the center to it.",
+          "x" = "The difference in centers no longer describes the other
+                 rows, however narrow its interval is.",
+          point_mass_hint(p, value)
+        ),
+        class = "best2_warning_large_mass"
+      )
+      reported <- TRUE
+    } else if (is_mass) {
       best2_inform(
         c(
           "{.var {outcome}} has a point mass at {value}

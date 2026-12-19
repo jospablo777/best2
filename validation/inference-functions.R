@@ -111,6 +111,57 @@ studies <- list(
       c(cluster_false_alarm = test$z > stats::qnorm(0.999))
     }))
   },
+  # What best_fit() says about the design. Healthy data have one row per user,
+  # groups assigned with a coin and a covariate from before. The others have
+  # users with several rows, independent or alike (correlation 0.2), a group
+  # that lost 10% of its users, or a covariate that the treatment moved.
+  notes = function() {
+    shares(repeat_experiments(2000, function(seed) {
+      coin <- function(n) sample(c("a", "b"), n, replace = TRUE)
+      table <- function(arm, y, ...) {
+        data.frame(
+          arm = arm, y = y, age = sample(18:90, length(y), replace = TRUE),
+          country = sample(1:40, length(y), replace = TRUE), ...
+        )
+      }
+      said <- function(data, ...) {
+        fit <- quiet(best_fit(data, y, arm,
+          reference = "a", sampler = quick, seed = 1, ...
+        ))
+        best_notes(fit)$class
+      }
+      healthy <- table(coin(1000), stats::rnorm(1000), user = 1:1000)
+      healthy$before <- 0.5 * healthy$y + stats::rnorm(1000)
+      user <- rep(1:400, each = 5)
+      arm <- coin(400)[user]
+      independent <- table(arm, stats::rnorm(2000), user = user)
+      alike <- independent
+      alike$y <- sqrt(0.2) * stats::rnorm(400)[user] + sqrt(0.8) * alike$y
+      lost <- rep(c("a", "b"), each = 5000)
+      lost <- lost[lost == "a" | stats::runif(1e4) > 0.1]
+      lost <- table(lost, stats::rnorm(length(lost)))
+      moved <- table(two_arms(1000), stats::rnorm(2000))
+      moved$during <- 0.5 * moved$y + stats::rnorm(2000) +
+        0.3 * (moved$arm == "b")
+      # The change brings people back, and nobody is missing.
+      back <- data.frame(user = 1:2000, arm = coin(2000))
+      back <- back[rep(1:2000, ifelse(back$arm == "a", 2, 3)), ]
+      ratio <- best_check_data(back, arm, unit = user)
+      c(
+        notes_false_alarm = length(said(healthy, covariates = before)) > 0,
+        notes_units_false_alarm =
+          "best2_warning_repeated_units" %in% said(independent),
+        notes_units_detected =
+          "best2_warning_repeated_units" %in% said(alike),
+        notes_sizes_detected = "best2_message_group_sizes" %in% said(lost),
+        notes_covariate_detected =
+          "best2_message_covariate_moved" %in%
+          said(moved, covariates = during),
+        sample_ratio_by_unit_false_alarm =
+          ratio$status[ratio$check == "sample_ratio"] == "warning"
+      )
+    }))
+  },
   # Four looks at an effect that doesn't change.
   drift = function() {
     shares(repeat_experiments(4000, function(seed) {

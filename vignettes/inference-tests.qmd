@@ -267,11 +267,12 @@ A study where everything comes out right teaches little. Ours didn't. Each row b
 | Lists of launches asked to hold 10% of useless ones | 18% to 33%, when most changes did nothing | The smaller of two probabilities |
 | The total of a program of launches | 13% to 29% too high | `best_impact()` repeats the selection and subtracts its luck |
 | The effect that stays after a novelty | With a slow fade, the days that looked settled held the truth in 14% of the tests | `best_exposure()` models the fading: 94% to 97% |
+| The check of the group sizes counted visits and not users | A change that brings people back looked like a broken split | It counts users |
 | "The estimate drifts" after three looks | It rang in half of the healthy tests | It tests the new rows of each look, and rings in 1% |
 
 We fixed them, we ran the studies again, and the numbers in this article are the ones after the fix.
 
-Some limits remain, and they are not bugs. They are the edge of what data can say: groups of very different size with long tails, horizons that nobody has reached, the winners of a search where most changes do nothing. `vignette("when-to-trust")` is the map of those edges, with what best2 does at each one and what you can do.
+Some limits remain, and they are not bugs. They are the edge of what data can say: groups of very different size with long tails, horizons that nobody has reached, the winners of a search where most changes do nothing. `vignette("when-to-trust")` is the map of those edges, with what best2 does at each one and what you can do, and `vignette("recorded-behaviour")` has every result.
 
 ## 7. Run them yourself
 
@@ -284,7 +285,11 @@ The studies are scripts in the `validation` folder of the repository. They use a
 # Rscript validation/inference-functions.R
 # One function only, with a tenth of the experiments:
 # Rscript validation/inference-functions.R 0.1 ratio
+# Again, compared with the stored numbers:
+# Rscript validation/run.R --check inference.R 2000
 ```
+
+The [README of that folder](https://github.com/jospablo777/best2/tree/main/validation) has the list of the studies and the question of each one. A file next to the results, `manifest.csv`, says which command, which version of the code and which machine produced each number.
 
 Every time the tests of the package run, they check the stored results against the limits, fit the first experiment of each scenario again to see that the model still gives the stored answer, and draw 240 new experiments. If we change a model and forget to run the studies again, the tests fail.
 
