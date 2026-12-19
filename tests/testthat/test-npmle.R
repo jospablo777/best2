@@ -115,3 +115,13 @@ test_that("discrete quantiles of the posterior are grid points", {
   expect_equal(discrete_quantile(posterior, grid, 0.5), c(0, -1))
   expect_equal(discrete_quantile(posterior, grid, 0.975), c(1, 0))
 })
+
+test_that("an estimate far from every grid point keeps a posterior", {
+  fit <- npmle_fit(stats::qnorm((1:40 - 0.5) / 40), rep(0.3, 40))
+  # 200 standard errors away the likelihood underflows at every point.
+  posterior <- npmle_posterior(fit, 60, 0.3)
+  expect_false(anyNA(posterior))
+  expect_equal(sum(posterior), 1)
+  # All of it at the largest effect that the fit allows.
+  expect_equal(drop(posterior %*% fit$grid), max(fit$grid[fit$mass > 0]))
+})

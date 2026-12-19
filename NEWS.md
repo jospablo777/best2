@@ -88,6 +88,8 @@ versions.
   to send to the lognormal families.
 * `best_effects()` prints a table that names its interval and each metric; it is
   still a tibble. Ranks and pairs line up their numbers, and ranks have bars.
+* Fixed: `best_impact()` stopped with an error when one estimate of a
+  nonparametric program lay dozens of standard errors from the others.
 * Fixed: `best_assumptions()` missed a value that repeats, such as zeros, in
   arms with fewer than 1,000 rows.
 
