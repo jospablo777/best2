@@ -61,7 +61,8 @@ the plan for the assumptions of the design.
 \item For a result of \code{\link[=best_shrink]{best_shrink()}}: independent estimates on one scale,
 normal with known standard errors, not shrunk already, experiments that
 belong together, true effects that do not depend on the standard errors
-(Koenker & Gu, 2026, sec. 6.2), how much the true effects vary, a
+(Koenker & Gu, 2026, sec. 6.2), standard errors that are not too large
+(Efron, 2010, ch. 6), how much the true effects vary, a
 normal-looking ensemble when \code{effects = "normal"}, and enough
 experiments for the chosen distribution.
 \item For a decision from \code{\link[=best_decide]{best_decide()}}: a ROPE and costs fixed before the
@@ -96,6 +97,10 @@ best_assumptions(fit, data = sessions, cluster = user)
 Deng, A., Knoblich, U., & Lu, J. (2018). Applying the delta method in
 metric analytics: A practical guide with novel ideas. \emph{KDD '18}, 233-242.
 \doi{10.1145/3219819.3219919}
+
+Efron, B. (2010). \emph{Large-scale inference: Empirical Bayes methods for
+estimation, testing, and prediction}. Cambridge University Press.
+\doi{10.1017/CBO9780511761362}
 
 Koenker, R., & Gu, J. (2026). \emph{Empirical Bayes: Some tools, rules and
 duals}. Cambridge University Press.

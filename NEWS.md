@@ -90,6 +90,8 @@ versions.
   still a tibble. Ranks and pairs line up their numbers, and ranks have bars.
 * Fixed: `best_impact()` stopped with an error when one estimate of a
   nonparametric program lay dozens of standard errors from the others.
+* `best_assumptions()` of a shrinkage result finds standard errors that are too
+  large, such as SDs given by mistake (Efron, 2010, ch. 6).
 * Fixed: `best_assumptions()` missed a value that repeats, such as zeros, in
   arms with fewer than 1,000 rows.
 

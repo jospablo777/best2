@@ -400,3 +400,23 @@ test_that("a value that repeats is found in small arms, rounding is not", {
   expect_equal(status(y * zeros), "warning")
   expect_equal(status(round(y)), "ok")
 })
+
+test_that("standard errors that are too large are found", {
+  skip_on_cran()
+  past <- withr::with_seed(6, {
+    se <- stats::runif(60, 0.1, 0.3)
+    data.frame(lift = stats::rnorm(60, 0, sqrt(0.1^2 + se^2)), se = se)
+  })
+  status <- function(se) {
+    past$used <- se
+    shrunk <- suppressMessages(suppressWarnings(best_shrink(
+      past, lift, used,
+      effects = "nonparametric"
+    )))
+    rows <- best_assumptions(shrunk)
+    rows$status[grepl("not too large", rows$assumption)]
+  }
+  expect_equal(status(past$se), "ok")
+  # The SD of the outcome in place of the standard error.
+  expect_equal(status(past$se * 20), "warning")
+})

@@ -26,7 +26,8 @@
 #' * For a result of [best_shrink()]: independent estimates on one scale,
 #'   normal with known standard errors, not shrunk already, experiments that
 #'   belong together, true effects that do not depend on the standard errors
-#'   (Koenker & Gu, 2026, sec. 6.2), how much the true effects vary, a
+#'   (Koenker & Gu, 2026, sec. 6.2), standard errors that are not too large
+#'   (Efron, 2010, ch. 6), how much the true effects vary, a
 #'   normal-looking ensemble when `effects = "normal"`, and enough
 #'   experiments for the chosen distribution.
 #' * For a decision from [best_decide()]: a ROPE and costs fixed before the
@@ -58,6 +59,10 @@
 #' Deng, A., Knoblich, U., & Lu, J. (2018). Applying the delta method in
 #' metric analytics: A practical guide with novel ideas. *KDD '18*, 233-242.
 #' \doi{10.1145/3219819.3219919}
+#'
+#' Efron, B. (2010). *Large-scale inference: Empirical Bayes methods for
+#' estimation, testing, and prediction*. Cambridge University Press.
+#' \doi{10.1017/CBO9780511761362}
 #'
 #' Koenker, R., & Gu, J. (2026). *Empirical Bayes: Some tools, rules and
 #' duals*. Cambridge University Press.
@@ -954,6 +959,7 @@ best_assumptions.best2_shrink <- function(x, ...,
     if (!is.null(program)) shrink_program_row(x, program),
     if (!is.null(time)) shrink_drift_row(x, time),
     if (!is.null(metric)) shrink_metric_row(metric),
+    shrink_error_row(x),
     shrink_independence_row(x),
     shrink_variation_row(x),
     shrink_shape_row(x),
@@ -1208,6 +1214,44 @@ shrink_independence_row <- function(x) {
       "differ (smaller tests on riskier ideas, for example)."
     ),
     see = "autoplot(shrink, type = \"forest\")"
+  )
+}
+
+# Estimates vary at least as much as their noise: the differences between
+# true effects can only add to it. So a sum of squared z values in the low
+# tail of its chi-square distribution says that the standard errors are too
+# large, as Efron (2010, ch. 6) looks at the width of the central z values to
+# see whether their null distribution is right.
+shrink_error_row <- function(x) {
+  e <- x$experiments
+  noise <- experiment_noise(e)
+  w <- 1 / noise$se^2
+  center <- sum(w * e$estimate) / sum(w)
+  q <- sum(w * (e$estimate - center)^2)
+  p <- stats::pchisq(q, nrow(e) - 1)
+  large <- p < 0.01
+  assumption_row(
+    "The standard errors are not too large.",
+    if (large) "warning" else "ok",
+    paste0(
+      "The estimates vary ", sprintf("%.2f", q / (nrow(e) - 1)),
+      " times as much as their standard errors alone would make them (1 or ",
+      "more when the errors are right).",
+      if (large) {
+        paste(
+          " Less than noise is not possible, so the standard errors are too",
+          "large and every estimate is pulled too far."
+        )
+      } else {
+        ""
+      }
+    ),
+    "Efron (2010, ch. 6)",
+    fix = paste(
+      "Check that the column holds the standard error of each difference and",
+      "not the SD of the outcome, and that it comes from the same analysis as",
+      "the estimate, such as CUPED for both."
+    )
   )
 }
 
