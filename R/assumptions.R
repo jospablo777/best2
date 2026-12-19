@@ -1231,7 +1231,7 @@ shrink_error_row <- function(x) {
   p <- stats::pchisq(q, nrow(e) - 1)
   large <- p < 0.01
   assumption_row(
-    "The standard errors are not too large.",
+    "The noise of the estimates is not overstated.",
     if (large) "warning" else "ok",
     paste0(
       "The estimates vary ", sprintf("%.2f", q / (nrow(e) - 1)),

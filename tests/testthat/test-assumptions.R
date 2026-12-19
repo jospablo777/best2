@@ -414,7 +414,7 @@ test_that("standard errors that are too large are found", {
       effects = "nonparametric"
     )))
     rows <- best_assumptions(shrunk)
-    rows$status[grepl("not too large", rows$assumption)]
+    rows$status[grepl("not overstated", rows$assumption)]
   }
   expect_equal(status(past$se), "ok")
   # The SD of the outcome in place of the standard error.
