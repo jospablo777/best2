@@ -479,7 +479,8 @@ check_ordinal <- function(y, outcome, profiles = NULL) {
         "i" = "If it counts events, such as orders per user, it is not a
                rating: use {.code family = \"count\"}, which compares mean
                counts.",
-        "i" = "Treat the result with care, or use an ordinal model?"
+        "i" = "If it is a rating, {.fn best_ratings} compares it using only
+               its order."
       ),
       class = "best2_warning_ordinal"
     )

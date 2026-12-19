@@ -49,6 +49,10 @@ defaults <- list(
   # negative-binomial distribution").
   count_phi_prior = c(shape = 0.4, scale = 0.3),
 
+  # Ratings (R/ratings.R): the prior weighs as half a rating with the pooled
+  # shares.
+  ratings_weight = 0.5,
+
   # Survival (R/family-survival.R): the prior weighs as half a unit that
   # follows the pooled curve; the checks count events in at most 20 pieces of
   # the window, with about ten events in each.

@@ -394,7 +394,7 @@ assumption_metric <- function(fit) {
       "The outcome takes many distinct values."
     },
     "Liddell & Kruschke (2018)",
-    fix = "Fit an ordinal model (cumulative logit or probit) to ratings.",
+    fix = "Compare ratings with best_ratings(), which uses only their order.",
     see = "vignette(\"skewed-outcomes\")"
   )
 }

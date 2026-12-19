@@ -37,6 +37,7 @@ reference:
       - best_quantile_effects
       - best_ratio
       - best_uptake
+      - best_ratings
       - best_price
       - best_rank
       - best_pairs
@@ -100,6 +101,7 @@ reference:
       - autoplot.best2_shrink
       - autoplot.best2_impact
       - autoplot.best2_pairs
+      - autoplot.best2_ratings
       - autoplot.best2_exposure
       - autoplot.best2_switchback
       - autoplot.best2_diagnosis

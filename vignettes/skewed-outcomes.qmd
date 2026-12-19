@@ -256,9 +256,33 @@ When these checks fail at a bound, we recommend one of two things. Report the di
 
 ## Ordinal outcomes
 
-Ratings on a scale of a few points are ordered categories, and the distances between them are unknown. `best_fit()` warns you when the outcome has 11 or fewer distinct values, because metric models can get the effects on such data wrong, even their sign (Liddell & Kruschke, 2018). Use an ordinal model for them.
+Stars, satisfaction from 1 to 5, pain from 0 to 10. A rating tells us which answer is better and not by how much: who says that the step from 1 to 2 stars is as large as the step from 4 to 5? `best_fit()` warns you when the outcome looks like a rating, because models that take it as a measurement can get the effect wrong, even its sign (Liddell & Kruschke, 2018).
+
+`best_ratings()` uses only the order. It takes a random customer from each group and asks who gave more stars, the question behind the Mann-Whitney test (Chechile, 2020):
+
+```{r}
+set.seed(1)
+reviews <- data.frame(
+  packaging = rep(c("old", "new"), each = 400),
+  stars = c(
+    sample(1:5, 400, TRUE, c(0.10, 0.10, 0.20, 0.35, 0.25)),
+    sample(1:5, 400, TRUE, c(0.12, 0.06, 0.12, 0.30, 0.40))
+  )
+)
+ratings <- best_ratings(reviews, stars, packaging, reference = "old", top = 4)
+ratings
+```
+
+The chart shows what an average would hide. The new packaging brings more 5 stars and also a few more 1 stars, and the middle empties. Some people love it and some don't:
+
+```{r}
+#| fig-alt: "Share of each star rating with the old and the new packaging"
+autoplot(ratings)
+```
 
 ## References
+
+Chechile, R. A. (2020). A Bayesian analysis for the Mann-Whitney statistic. *Communications in Statistics - Theory and Methods, 49*(3), 670-696. https://doi.org/10.1080/03610926.2018.1549247
 
 Deng, A., Knoblich, U., & Lu, J. (2018). Applying the delta method in metric analytics: A practical guide with novel ideas. *KDD '18*, 233-242. https://doi.org/10.1145/3219819.3219919
 

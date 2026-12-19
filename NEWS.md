@@ -101,6 +101,10 @@ versions.
   part of those who were offered it did (Angrist et al., 1996). Comparing the
   people who used a feature with the rest is not an answer; in the published
   trial of the example it doubles the effect.
+* New `best_ratings()` compares stars, satisfaction and other ratings with their
+  order alone (Cliff, 1993; Chechile, 2020), and its chart shows the share of
+  each answer. `best_fit()` used to say "use an ordinal model" and leave it
+  there.
 * Covariates can be categories. A text or factor column, such as the device or
   the country, gets one slope per level except the most common; it used to be
   an error that asked for indicator columns.
