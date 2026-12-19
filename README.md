@@ -93,7 +93,7 @@ We wrote best2 to cover a test from start to end, with the checks we want at eac
 
 ## Compared with BEST
 
-best2 succeeds the `BEST` package by John Kruschke and Mike Meredith, archived on CRAN in 2023. It reproduces the posterior of `BEST` when its priors are requested (`best_priors("classic")`), and adds:
+best2 succeeds the `BEST` package by John Kruschke and Mike Meredith, archived on CRAN in 2023. Rest in peace, `BEST`: he was number one. best2 reproduces its posterior when its priors are requested (`best_priors("classic")`), and adds:
 
 |  | BEST | best2 |
 |----|----|----|
