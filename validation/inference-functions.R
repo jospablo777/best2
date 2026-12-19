@@ -88,6 +88,20 @@ studies <- list(
       c(pair_coverage = inside(0.5, hdi[1], hdi[2]))
     }))
   },
+  # Fifty ratings per arm; the truth is a net share of 8.8 points.
+  ratings = function() {
+    old <- c(0.10, 0.10, 0.20, 0.35, 0.25)
+    new <- c(0.12, 0.06, 0.12, 0.30, 0.40)
+    order <- rating_order(t(old), t(new))
+    truth <- order$higher - order$lower
+    shares(repeat_experiments(4000, function(seed) {
+      data <- data.frame(arm = two_arms(50), stars = c(
+        sample(1:5, 50, TRUE, old), sample(1:5, 50, TRUE, new)
+      ))
+      r <- best_ratings(data, stars, arm, draws = 4000, seed = seed)
+      c(ratings_coverage = inside(truth, r$lower_limit[1], r$upper_limit[1]))
+    }))
+  },
   # Four rows per user that have nothing in common but the user.
   clusters = function() {
     shares(repeat_experiments(4000, function(seed) {

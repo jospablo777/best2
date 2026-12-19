@@ -17,6 +17,7 @@
 "raw_rows_coverage","functions",0,0.9,"Negative control: several rows per user without best_aggregate() must fail."
 "uptake_coverage","functions",0.925,0.975,"Bradley's (1978) liberal criterion for a 95% interval."
 "pair_coverage","functions",0.925,0.975,"Bradley's (1978) liberal criterion for a 95% interval."
+"ratings_coverage","functions",0.925,0.975,"Bradley's (1978) liberal criterion for a 95% interval."
 "cluster_false_alarm","functions",0,0.02,"The test of independent rows works at the 0.1% level; revenue has longer tails than its normal approximation."
 "drift_false_alarm","functions",0,0.02,"The test of a changing effect between looks works at the 1% level."
 "surrogate_coverage","functions",0.925,0.975,"Bradley's (1978) liberal criterion for a 95% interval."

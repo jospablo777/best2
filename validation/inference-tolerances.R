@@ -117,6 +117,7 @@ tolerances <- rbind(
   ),
   claim("uptake_coverage", 0.925, 0.975, interval),
   claim("pair_coverage", 0.925, 0.975, interval),
+  claim("ratings_coverage", 0.925, 0.975, interval),
   claim(
     "cluster_false_alarm", 0, 0.02,
     paste(
