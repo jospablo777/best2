@@ -270,3 +270,19 @@ test_that("dots shrink with the width of the chart", {
   }
   expect_lt(dot_size(best_style(width = 3)), dot_size(best_style()))
 })
+
+test_that("captions name the colour the chart is drawn in", {
+  skip_on_cran()
+  fit <- local_example_fit()
+  caption <- function(type, mode) {
+    plot <- autoplot(fit, type = type, style = best_style(mode = mode))
+    gsub("\n", " ", plot$labels$subtitle)
+  }
+  expect_match(caption("effect", "light"), "Black line")
+  expect_match(caption("effect", "dark"), "White line")
+  expect_match(caption("predictive", "light"), "Black ticks")
+  expect_match(caption("predictive", "dark"), "White ticks")
+  for (type in c("effect", "dots", "exceedance", "predictive", "groups")) {
+    expect_no_match(caption(type, "dark"), "Black|black")
+  }
+})

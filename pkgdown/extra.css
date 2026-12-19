@@ -1,0 +1,9 @@
+/* The dark theme of pkgdown inverts the colours of every chart, so captions
+   that name a colour ("black line") would be wrong. The charts of the
+   articles and the examples keep their own colours, on a light card. */
+[data-bs-theme="dark"] img.r-plt,
+[data-bs-theme="dark"] pre .r-plt.img img,
+[data-bs-theme="dark"] .cell-output-display img {
+  filter: none;
+  border-radius: 6px;
+}

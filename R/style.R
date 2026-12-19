@@ -249,6 +249,11 @@ theme_best <- function(style) {
   )
 }
 
+# Name of the ink in captions: dark charts draw it in white.
+ink_name <- function(style) {
+  if (identical(style$mode, "dark")) "White" else "Black"
+}
+
 theme_look <- function(style) {
   ggplot2::theme_minimal(
     base_size = style$base_size,

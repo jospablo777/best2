@@ -130,7 +130,8 @@ draw_predictive <- function(ctx) {
     ggplot2::labs(
       title = "Data and the model's predictions",
       subtitle = wrap_text(paste0(
-        "Dots: 100 quantiles of the data. Black ticks: height the model ",
+        "Dots: 100 quantiles of the data. ", ink_name(style),
+        " ticks: height the model ",
         "predicts for each column, with lines for its 90% range over 40 ",
         "posterior draws.",
         if (data$beyond > 0) {
