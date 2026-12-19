@@ -33,6 +33,8 @@
 "power_gap_student","functions",0,0.06,"Gap between best_power() and 1,000 experiments made by other code; its Monte Carlo standard error is 0.022."
 "power_gap_binomial","functions",0,0.06,"As for the Student-t model."
 "power_gap_count","functions",0,0.06,"As for the Student-t model."
+"power_gap_arms","functions",0,0.06,"The same for three treatments, the largest gap of the three."
+"power_gap_best","functions",0,0.06,"The same for the chance to pick the best of four arms."
 "plan_binomial_false_ship","functions",0,0.0375,"Four looks that spend 2.5% on this side; one and a half times that."
 "metrics_false_win","functions",0,0.075,"An error rate of 5%, with Bradley's (1978) upper limit."
 "metrics_false_guardrail","functions",0,0.075,"An error rate of 5%, with Bradley's (1978) upper limit."

@@ -167,6 +167,14 @@ tolerances <- rbind(
   claim("power_gap_binomial", 0, 0.06, "As for the Student-t model."),
   claim("power_gap_count", 0, 0.06, "As for the Student-t model."),
   claim(
+    "power_gap_arms", 0, 0.06,
+    "The same for three treatments, the largest gap of the three."
+  ),
+  claim(
+    "power_gap_best", 0, 0.06,
+    "The same for the chance to pick the best of four arms."
+  ),
+  claim(
     "plan_binomial_false_ship", 0, 0.0375,
     "Four looks that spend 2.5% on this side; one and a half times that."
   ),
