@@ -37,10 +37,19 @@
 #'   V_s^-1 (delta_s - dbar_s 1) ~ chi-square(m - 1),}
 #' with \eqn{m} the number of days and \eqn{\bar\delta_s}{dbar_s} their
 #' generalized least squares mean. The effect settles on the first day whose
-#' \eqn{Q_s} has a p-value above 0.05, and the effect from then on is the
-#' difference between the arms of each unit's mean over those days. Both
-#' need at least three days. The interval does not count the uncertainty about
+#' \eqn{Q_s} has a p-value above 0.05 and from which the differences have no
+#' slope (generalized least squares, p above 0.2). The effect from then on is
+#' the difference between the arms of each unit's mean over those days. It
+#' needs at least three days. The interval does not count the uncertainty about
 #' the settling day itself.
+#'
+#' @section How far to trust it:
+#' In simulations of 15 days with 300 and 1,000 units per arm, the 95% interval
+#' of what stays held the truth in 94% to 95% of the tests when the effect was
+#' constant or halved every day, in 89% to 91% when it faded by 20% a day, and
+#' in 54% to 77% when it faded by 10% a day. Such a slow fade looks like a
+#' plateau in two weeks. Look at the chart, and if the last days still lean to
+#' one side, run longer.
 #'
 #' @param data A data frame with one row per unit and day.
 #' @param outcome Numeric column with the outcome of that day.
@@ -173,7 +182,11 @@ best_exposure <- function(data, outcome, group, unit, day, reference = NULL,
   p_from <- vapply(after, function(s) {
     constant_p(estimate, covariance, s:length(days))
   }, numeric(1))
-  steady <- which(p_from > 0.05 & length(after) - seq_along(after) + 1 >= 3)
+  slope_from <- vapply(after, function(s) {
+    slope_p(estimate, covariance, s:length(days))
+  }, numeric(1))
+  steady <- which(p_from > 0.05 & slope_from > 0.2 &
+    length(after) - seq_along(after) + 1 >= 3)
   start <- if (length(steady) > 0) after[steady[1]] else NA
   spans <- list("whole window" = after)
   if (!is.na(start) && start > after[1]) {
@@ -277,6 +290,21 @@ constant_p <- function(estimate, covariance, span) {
   common <- sum(inverse %*% d) / sum(inverse)
   q <- drop(crossprod(d - common, inverse %*% (d - common)))
   stats::pchisq(q, length(span) - 1, lower.tail = FALSE)
+}
+
+# p-value that the differences of the days in `span` follow no straight line. A
+# slow fade moves each day too little for constant_p() to see, and all of them
+# together in one direction.
+slope_p <- function(estimate, covariance, span) {
+  m <- length(span)
+  if (m < 3) {
+    return(1)
+  }
+  design <- cbind(1, seq_len(m) - (m + 1) / 2)
+  weighted <- solve(covariance[span, span], design)
+  spread <- solve(crossprod(design, weighted))
+  slope <- drop(spread %*% crossprod(weighted, estimate[span]))[2]
+  2 * stats::pnorm(-abs(slope) / sqrt(spread[2, 2]))
 }
 
 zero_p <- function(d, covariance) {

@@ -10,9 +10,10 @@
 #' * **Heterogeneity.** Cochran's Q test of equal effects across periods,
 #'   and \eqn{I^2}{I^2}, the share of the spread of period estimates beyond
 #'   chance (Cochran, 1954; Higgins & Thompson, 2002).
-#' * **Trend.** Kendall's (1938) tau between period and effect: a steady decline
-#'   points to novelty that is wearing off, a steady rise to users learning
-#'   the change.
+#' * **Trend.** Kendall's (1938) tau between period and effect, at the 1%
+#'   level, so that all the checks together seldom ring on a healthy test. A
+#'   steady decline points to novelty that is wearing off, a steady rise to
+#'   users learning the change.
 #' * **Halves.** Whether the estimates of the first and second halves of
 #'   the periods differ, by a z test at the 1% level.
 #' * **Duration.** Fewer than 7 days leave weekly cycles out of the
@@ -220,7 +221,7 @@ stability_checks <- function(table, span, arms) {
       stats::cor.test(table$order, table$estimate, method = "kendall")
     )
     trend <- test$p.value
-    moving <- trend < 0.05
+    moving <- trend < 0.01
     rows <- c(rows, list(data_check_row(
       "trend", if (moving) "warning" else "ok",
       paste0(

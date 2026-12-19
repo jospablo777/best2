@@ -59,6 +59,24 @@ test_that("an effect that keeps moving does not settle", {
   expect_match(autoplot(out)$labels$title, "still moving")
 })
 
+test_that("a slope is tested with the correlation of the days", {
+  withr::local_seed(6)
+  covariance <- 0.01 * (0.5 + 0.5 * diag(8))
+  estimate <- 0.2 + 0.03 * (1:8) + drop(
+    t(chol(covariance)) %*% stats::rnorm(8)
+  )
+  # The same test from nlme-style generalized least squares by hand.
+  root <- solve(t(chol(covariance)))
+  fit <- stats::lm(root %*% estimate ~ 0 + root %*% cbind(1, 1:8))
+  coefficient <- stats::coef(fit)[[2]]
+  spread <- solve(crossprod(root %*% cbind(1, 1:8)))[2, 2]
+  expect_equal(
+    slope_p(estimate, covariance, 1:8),
+    2 * stats::pnorm(-abs(coefficient) / sqrt(spread))
+  )
+  expect_equal(slope_p(estimate, covariance, 1:2), 1)
+})
+
 test_that("differences before the exposure and leavers are noticed", {
   d <- visits()
   expect_gt(attr(best_exposure(d, minutes, arm, user, day), "p_before"), 0.01)
