@@ -64,6 +64,7 @@ with the usual \code{ggplot2} layers, scales and themes.
    \code{"estimation"} \tab Data and difference on one scale (Ho et al., 2019) \cr
    \code{"groups"} \tab How much the two populations overlap \cr
    \code{"predictive"} \tab Fit of the model to the data \cr
+   \code{"centers"} \tab How each arm did on its own: its center, mean or rate \cr
    \code{"arms"} \tab Every treatment against the reference, in one chart \cr
    \code{"adjustment"} \tab What each covariate did to the estimate \cr
    \code{"rope"} \tab How the answer depends on the width of the ROPE \cr
@@ -74,10 +75,9 @@ with the usual \code{ggplot2} layers, scales and themes.
 }
 
 
-With three or more arms, \code{"arms"}, \code{"groups"}, \code{"estimation"} and
-\code{"overview"} show all of them at once; \code{"estimation"} is then the
-shared-control plot of Ho et al. (2019), and \code{"overview"} works for every
-kind of outcome. The other charts compare one treatment with the reference,
+With three or more arms, \code{"centers"}, \code{"arms"}, \code{"groups"}, \code{"estimation"}
+and \code{"overview"} show all of them at once; \code{"estimation"} is then the
+shared-control plot of Ho et al. (2019). The other charts compare one treatment with the reference,
 chosen with \code{contrast}. \code{\link[=best_pairs]{best_pairs()}} draws every pair of arms.
 
 The prior predictive chart draws data sets from the priors alone, on the

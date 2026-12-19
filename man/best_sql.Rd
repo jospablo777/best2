@@ -14,7 +14,8 @@ best_sql(
 )
 }
 \arguments{
-\item{table}{Name of the table or view, quoted as given.}
+\item{table}{Name of the table or view, quoted as given. For a table in a
+schema give both names, \code{c("sales", "orders")}.}
 
 \item{outcome, group}{Names of the outcome and arm columns.}
 

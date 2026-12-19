@@ -133,6 +133,106 @@ draw_arms <- function(ctx) {
     )
 }
 
+# Each arm on its own ----------------------------------------------------------
+
+# Name of what the model estimates for each arm.
+center_name <- function(fit) {
+  switch(fit$family %||% "student",
+    student = if (means_only(fit)) "mean" else "center",
+    binomial = "rate",
+    survival = paste("mean time up to", format(signif(fit$horizon, 4))),
+    "mean"
+  )
+}
+
+draw_centers <- function(ctx) {
+  fit <- ctx$fit
+  style <- ctx$style
+  centers <- arm_centers(fit)
+  k <- ncol(centers)
+  arms <- colnames(centers)
+  position <- rev(seq_len(k))
+  curves <- density_rows(centers, position, height = 0.62)
+  limits <- apply(centers, 2, posterior_interval)
+  rows <- tibble::tibble(
+    arm = arms, position = position,
+    median = apply(centers, 2, stats::median),
+    lower = limits[1, ], upper = limits[2, ]
+  )
+  view <- range(apply(centers, 2, stats::quantile, c(0.002, 0.998)))
+  curves <- curves[curves$x >= view[1] & curves$x <= view[2], ]
+  shares <- identical(fit$family, "binomial")
+  digits <- choose_digits(centers[, 1], limits[, 1])
+  value <- function(v) {
+    if (shares) {
+      paste0(format_number(100 * v, max(digits - 2, 0)), "%")
+    } else {
+      format_number(v, digits)
+    }
+  }
+  rows$label <- value(rows$median)
+  what <- center_name(fit)
+  title <- paste0(
+    toupper(substr(what, 1, 1)), substring(what, 2), " of each arm: ",
+    paste(rows$label[seq_len(min(k, 4))], collapse = if (k == 2) {
+      " and "
+    } else {
+      ", "
+    }),
+    if (k > 4) ", ..."
+  )
+  ggplot2::ggplot(curves, ggplot2::aes(fill = .data$arm)) +
+    ggplot2::geom_vline(
+      xintercept = rows$median[1], linetype = "22", color = style$muted
+    ) +
+    ggplot2::geom_ribbon(
+      ggplot2::aes(x = .data$x, ymin = .data$base, ymax = .data$y),
+      alpha = 0.5
+    ) +
+    ggplot2::geom_segment(
+      data = rows,
+      ggplot2::aes(
+        x = .data$lower, xend = .data$upper, y = .data$position - 0.1,
+        yend = .data$position - 0.1
+      ),
+      color = style$ink, linewidth = 1.2
+    ) +
+    ggplot2::geom_point(
+      data = rows, ggplot2::aes(.data$median, .data$position - 0.1),
+      shape = 21, size = 3, stroke = 1, fill = style$paper, color = style$ink
+    ) +
+    ggplot2::scale_fill_manual(values = arm_palette(fit, style)) +
+    ggplot2::scale_y_continuous(
+      breaks = position, labels = short_name(arms),
+      limits = c(0.7, k + 0.8), expand = ggplot2::expansion(0)
+    ) +
+    ggplot2::scale_x_continuous(labels = if (shares) {
+      function(x) paste0(format(100 * x, trim = TRUE), "%")
+    } else {
+      ggplot2::waiver()
+    }) +
+    ggplot2::labs(
+      title = title,
+      subtitle = wrap_text(paste0(
+        "Posterior of the ", what, " of each arm. Circle: median. ",
+        ink_name(style), " line: 95% ", interval_label(long = TRUE),
+        ". Dashed: the median of ", arms[1], ". Two intervals can overlap ",
+        "when the difference is clear; read the difference in the effect ",
+        "chart."
+      )),
+      x = outcome_label(fit), y = NULL,
+      alt = paste0(title, ". Posterior of each arm in its own row.")
+    ) +
+    theme_best(style) +
+    ggplot2::theme(
+      panel.grid.major.y = ggplot2::element_blank(),
+      legend.position = "none",
+      axis.text.y = ggplot2::element_text(
+        color = style$ink, size = ggplot2::rel(1.05)
+      )
+    )
+}
+
 # The groups in rows -----------------------------------------------------------
 
 draw_groups_rows <- function(ctx) {
@@ -366,13 +466,17 @@ draw_overview_arms <- function(ctx) {
     !means_only(ctx$fit)
   bars <- draw_best_bars(ctx) + small_title
   bars$labels <- wrap_labels(bars$labels, half)
-  bottom <- if (values) {
-    groups <- suppressMessages(draw_groups_rows(ctx)) +
+  left <- if (values) {
+    suppressMessages(draw_groups_rows(ctx)) +
       ggplot2::labs(title = "The groups", subtitle = NULL) + small_title
-    patchwork::wrap_plots(groups, bars, ncol = 2)
   } else {
-    bars
+    what <- center_name(ctx$fit)
+    draw_centers(ctx) +
+      ggplot2::labs(title = paste("The", what, "of each arm"), subtitle = NULL) +
+      small_title
   }
+  left$labels <- wrap_labels(left$labels, half)
+  bottom <- patchwork::wrap_plots(left, bars, ncol = 2)
   background <- ggplot2::theme(plot.background = ggplot2::element_rect(
     fill = style$background %||% style$paper, color = NA
   ))

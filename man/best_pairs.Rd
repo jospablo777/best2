@@ -54,7 +54,8 @@ for the pairs that differ, and the interval when you asked about one pair
 before the test.
 \item \code{pool = TRUE} pulls the arms toward their common mean, as much as their
 spread suggests. When the arms look alike, the best of them was probably
-lucky, and its estimate moves the most. Gelman, Hill, and Yajima (2012)
+lucky, and its estimate moves the most. It takes away most of that luck
+and not all of it (\code{vignette("inference-tests")}). Gelman, Hill, and Yajima (2012)
 show that this deals with many comparisons better than making every
 interval wider. It suits arms that are versions of the same idea, such as
 five colors of a button, and not a list of unrelated treatments with a
@@ -74,11 +75,8 @@ With \code{pool = TRUE} each arm enters with the mean \eqn{y_k} and SD
 \eqn{s_k} of its posterior, and
 \deqn{y_k \sim N(\theta_k, s_k^2), \quad \theta_k \sim N(\mu, \tau^2),
   }{y_k ~ N(theta_k, s_k^2), theta_k ~ N(mu, tau^2),}
-with \eqn{\mu}{mu} flat and the uniform shrinkage prior on \eqn{\tau^2}
-{tau^2}, under which the share \eqn{s^2 / (s^2 + \tau^2)}{s^2 / (s^2 +
-tau^2)} that the arms are pulled is uniform between 0 and 1 (Daniels,
-1999), for \eqn{s^2} the harmonic mean of the \eqn{s_k^2}. The posterior
-is drawn directly, with \eqn{\tau}{tau} on a grid.
+with flat priors on \eqn{\mu}{mu} and on \eqn{\tau}{tau} (Gelman, 2006).
+The posterior is drawn directly, with \eqn{\tau}{tau} on a grid.
 }
 
 \examples{
@@ -95,8 +93,9 @@ best_pairs(fit, pool = TRUE)
 }
 }
 \references{
-Daniels, M. J. (1999). A prior for the variance in hierarchical models.
-\emph{Canadian Journal of Statistics, 27}(3), 567-578. \doi{10.2307/3316112}
+Gelman, A. (2006). Prior distributions for variance parameters in
+hierarchical models. \emph{Bayesian Analysis, 1}(3), 515-534.
+\doi{10.1214/06-BA117A}
 
 Gelman, A., Hill, J., & Yajima, M. (2012). Why we (usually) don't have to
 worry about multiple comparisons. \emph{Journal of Research on Educational

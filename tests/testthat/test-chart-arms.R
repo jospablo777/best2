@@ -68,3 +68,23 @@ test_that("conversions with many arms have an overview", {
     class = "best2_error_unsupported"
   )
 })
+
+test_that("every family has a chart of its arms and an overview", {
+  fit <- local_example_fit()
+  plot <- autoplot(fit, "centers")
+  centers <- arm_centers(fit)
+  built <- ggplot2::ggplot_build(plot)
+  expect_equal(
+    sort(built$data[[4]]$x),
+    sort(unname(apply(centers, 2, stats::median)))
+  )
+  expect_match(plot$labels$title, "^Center of each arm")
+  data <- best_simulate("conversion", n = 400, lift = 0.5, seed = 2)
+  rates <- suppressMessages(suppressWarnings(best_fit(
+    data, y, arm,
+    family = "binomial", seed = 1,
+    sampler = best_sampler(chains = 2, iter = 1000, warmup = 500)
+  )))
+  expect_match(autoplot(rates, "centers")$labels$title, "^Rate of each arm.*%")
+  expect_no_error(patchwork::patchworkGrob(autoplot(rates, "overview")))
+})

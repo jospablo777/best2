@@ -91,12 +91,11 @@ test_that("pooling gives the posterior of its formulas", {
     y[j] + s[j] * (z - mean(z)) / stats::sd(z)
   }, numeric(n)))
   pooled <- withr::with_seed(2, pool_arms(centers))
-  # The same posterior by brute force on a grid of mu and the pull.
-  typical <- 1 / mean(1 / s^2)
+  # The same posterior by brute force on a grid of mu and tau.
   grid <- expand.grid(
-    mu = seq(-6, 8, length.out = 701), pull = (1:400 - 0.5) / 400
+    mu = seq(-30, 32, length.out = 1241), tau = (1:600 - 0.5) / 20
   )
-  tau2 <- typical * (1 - grid$pull) / grid$pull
+  tau2 <- grid$tau^2
   log_weight <- 0
   for (j in 1:5) {
     log_weight <- log_weight +
@@ -114,7 +113,7 @@ test_that("pooling gives the posterior of its formulas", {
 test_that("pooling pulls like arms together and leaves clear winners", {
   alike <- best_pairs(known_arms(c(10, 10.2, 9.9, 10.1)), pool = TRUE)
   apart <- best_pairs(known_arms(c(10, 20, 30, 40)), pool = TRUE)
-  expect_gt(attr(alike, "pulled"), 0.5)
+  expect_gt(attr(alike, "pulled"), 0.3)
   expect_lt(attr(apart, "pulled"), 0.02)
   expect_identical(
     alike, best_pairs(known_arms(c(10, 10.2, 9.9, 10.1)), pool = TRUE)

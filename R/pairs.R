@@ -15,7 +15,8 @@
 #'   before the test.
 #' * `pool = TRUE` pulls the arms toward their common mean, as much as their
 #'   spread suggests. When the arms look alike, the best of them was probably
-#'   lucky, and its estimate moves the most. Gelman, Hill, and Yajima (2012)
+#'   lucky, and its estimate moves the most. It takes away most of that luck
+#'   and not all of it (`vignette("inference-tests")`). Gelman, Hill, and Yajima (2012)
 #'   show that this deals with many comparisons better than making every
 #'   interval wider. It suits arms that are versions of the same idea, such as
 #'   five colors of a button, and not a list of unrelated treatments with a
@@ -33,11 +34,8 @@
 #' \eqn{s_k} of its posterior, and
 #' \deqn{y_k \sim N(\theta_k, s_k^2), \quad \theta_k \sim N(\mu, \tau^2),
 #'   }{y_k ~ N(theta_k, s_k^2), theta_k ~ N(mu, tau^2),}
-#' with \eqn{\mu}{mu} flat and the uniform shrinkage prior on \eqn{\tau^2}
-#' {tau^2}, under which the share \eqn{s^2 / (s^2 + \tau^2)}{s^2 / (s^2 +
-#' tau^2)} that the arms are pulled is uniform between 0 and 1 (Daniels,
-#' 1999), for \eqn{s^2} the harmonic mean of the \eqn{s_k^2}. The posterior
-#' is drawn directly, with \eqn{\tau}{tau} on a grid.
+#' with flat priors on \eqn{\mu}{mu} and on \eqn{\tau}{tau} (Gelman, 2006).
+#' The posterior is drawn directly, with \eqn{\tau}{tau} on a grid.
 #'
 #' @param fit A fit from [best_fit()] with two or more arms.
 #' @param rope Region of practical equivalence for every difference, as in
@@ -54,8 +52,9 @@
 #'   the pairs. With `pool = TRUE` the attribute `pulled` is the median share
 #'   of the way that the arms moved to their common mean.
 #' @references
-#' Daniels, M. J. (1999). A prior for the variance in hierarchical models.
-#' *Canadian Journal of Statistics, 27*(3), 567-578. \doi{10.2307/3316112}
+#' Gelman, A. (2006). Prior distributions for variance parameters in
+#' hierarchical models. *Bayesian Analysis, 1*(3), 515-534.
+#' \doi{10.1214/06-BA117A}
 #'
 #' Gelman, A., Hill, J., & Yajima, M. (2012). Why we (usually) don't have to
 #' worry about multiple comparisons. *Journal of Research on Educational
@@ -179,21 +178,33 @@ simultaneous_band <- function(draws, mass) {
 
 # Draws of the arms under a common normal distribution whose spread is
 # learned from them (see the formulas of best_pairs()).
+#
+# The prior on that spread matters with few arms. validation/pooling.R compares
+# five of them for 3, 4 and 8 arms whose true spread goes from 0 to 4 standard
+# errors. Flat on the spread was the only one whose intervals held the truth
+# in 94% or more everywhere and whose error was never above that of the raw
+# differences. The uniform shrinkage prior of Daniels (1999) pulls harder: it
+# does better when the arms are alike, and when they are not it covers 90% and
+# its error is up to 8% larger than without pooling.
 pool_arms <- function(centers) {
   y <- colMeans(centers)
   variance <- apply(centers, 2, stats::var)
   typical <- 1 / mean(1 / variance)
-  # The pull, uniform a priori, on the midpoints of 1,000 equal bins.
-  pull <- (seq_len(1000) - 0.5) / 1000
-  tau2 <- typical * (1 - pull) / pull
+  # The grid goes from no spread to 1,000 standard errors, with the width of
+  # each step as its prior mass.
+  tau <- sqrt(typical) * c(0, exp(seq(log(1e-3), log(1e3), length.out = 1000)))
+  step <- diff(tau)
+  width <- (c(step, 0) + c(0, step)) / 2
+  tau2 <- tau^2
   weights <- outer(tau2, variance, function(t, v) 1 / (t + v))
   total <- rowSums(weights)
   location <- drop(weights %*% y) / total
-  log_posterior <- 0.5 * rowSums(log(weights)) - 0.5 * log(total) -
+  log_posterior <- log(width) + 0.5 * rowSums(log(weights)) -
+    0.5 * log(total) -
     0.5 * rowSums(weights * outer(location, y, `-`)^2)
   n <- nrow(centers)
   row <- sample.int(
-    length(pull), n, TRUE, exp(log_posterior - max(log_posterior))
+    length(tau), n, TRUE, exp(log_posterior - max(log_posterior))
   )
   mu <- stats::rnorm(n, location[row], 1 / sqrt(total[row]))
   out <- vapply(seq_along(y), function(j) {
@@ -343,6 +354,10 @@ autoplot.best2_pairs <- function(object,
 # Daniels, M. J. (1999). A prior for the variance in hierarchical models.
 # Canadian Journal of Statistics, 27(3), 567-578.
 # https://doi.org/10.2307/3316112
+#
+# Gelman, A. (2006). Prior distributions for variance parameters in
+# hierarchical models. Bayesian Analysis, 1(3), 515-534.
+# https://doi.org/10.1214/06-BA117A
 #
 # Montiel Olea, J. L., & Plagborg-Moller, M. (2019). Simultaneous confidence
 # bands: Theory, implementation, and an application to SVARs. Journal of
