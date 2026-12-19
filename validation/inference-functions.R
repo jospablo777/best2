@@ -56,6 +56,59 @@ normal_fit <- function(y, arm, ...) {
 two_arms <- function(n) rep(c("a", "b"), each = n)
 
 studies <- list(
+  # Half of the units take the offer. They start 0.5 higher than the rest, and
+  # the treatment adds 0.3.
+  uptake = function() {
+    shares(repeat_experiments(4000, function(seed) {
+      n <- 500
+      offer <- rep(0:1, each = n)
+      willing <- stats::rbinom(2 * n, 1, 0.5)
+      took <- willing * offer
+      y <- stats::rnorm(2 * n) + 0.5 * willing + 0.3 * took
+      r <- best_uptake(data.frame(offer, took, y), y, offer, took,
+        draws = 4000, seed = seed
+      )
+      c(uptake_coverage = inside(0.3, r$lower[3], r$upper[3]))
+    }))
+  },
+  # 30 pairs whose values correlate 0.7, and a difference of half an SD.
+  pair = function() {
+    shares(repeat_experiments(1000, function(seed) {
+      n <- 30
+      shared <- sqrt(0.7) * stats::rnorm(n)
+      data <- data.frame(
+        id = rep(seq_len(n), 2), arm = two_arms(n),
+        y = rep(shared, 2) + sqrt(0.3) * stats::rnorm(2 * n) +
+          rep(c(0, 0.5), each = n)
+      )
+      fit <- quiet(best_fit(data, y, arm,
+        reference = "a", pair = id, sampler = quick, seed = seed
+      ))
+      hdi <- compute_interval(fit$draws$difference, 0.95, "hdi")
+      c(pair_coverage = inside(0.5, hdi[1], hdi[2]))
+    }))
+  },
+  # Four rows per user that have nothing in common but the user.
+  clusters = function() {
+    shares(repeat_experiments(4000, function(seed) {
+      user <- rep(1:400, each = 4)
+      y <- stats::rlnorm(1600) * stats::rbinom(1600, 1, 0.05)
+      test <- design_effect(y, c("a", "b")[user %% 2 + 1], user)
+      c(cluster_false_alarm = test$z > stats::qnorm(0.999))
+    }))
+  },
+  # Four looks at an effect that doesn't change.
+  drift = function() {
+    shares(repeat_experiments(4000, function(seed) {
+      estimate <- cumsum(stats::rnorm(4, 0.2)) / 1:4
+      half <- stats::qnorm(0.975) / sqrt(1:4)
+      drift <- look_drift(tibble::tibble(
+        median = estimate, lower = estimate - half, upper = estimate + half,
+        fraction = 1:4 / 4, arm = NA_character_
+      ))
+      c(drift_false_alarm = drift$p < 0.01)
+    }))
+  },
   # Sessions per user differ, and so does each user's chance to buy, so
   # sessions of one user are alike.
   ratio = function() {

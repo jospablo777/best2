@@ -115,6 +115,19 @@ tolerances <- rbind(
       "fail."
     )
   ),
+  claim("uptake_coverage", 0.925, 0.975, interval),
+  claim("pair_coverage", 0.925, 0.975, interval),
+  claim(
+    "cluster_false_alarm", 0, 0.02,
+    paste(
+      "The test of independent rows works at the 0.1% level; revenue has",
+      "longer tails than its normal approximation."
+    )
+  ),
+  claim(
+    "drift_false_alarm", 0, 0.02,
+    "The test of a changing effect between looks works at the 1% level."
+  ),
   claim("surrogate_coverage", 0.925, 0.975, interval),
   claim("quantile_model_coverage", 0.925, 0.975, interval),
   claim("quantile_data_coverage", 0.925, 0.975, interval),

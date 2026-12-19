@@ -96,6 +96,28 @@ users <- best_aggregate(sessions, user, arm, revenue, rows = "sessions")
 best_ratio(users, revenue, sessions, arm, reference = "old", rope = 0.02)
 ```
 
+### Who used it, and who didn't
+
+We offer a new feature to half of the users and only some of them try it. Somebody will ask: "And how much did it do for the ones who used it?" It's a good question with a tempting wrong answer, which is to compare the users who tried it with those who didn't. The people who try new things were different before the test.
+
+A trial in Indonesia shows how wrong it gets (Sommer & Zeger, 1991). Vitamin A was offered to the children of some villages, and one in five of them did not receive it:
+
+```{r}
+children <- data.frame(
+  offered = rep(c("no", "yes"), c(11588, 12094)),
+  took = rep(c(FALSE, FALSE, TRUE), c(11588, 2419, 9675)),
+  survived = rep(
+    c(TRUE, FALSE, TRUE, FALSE, TRUE, FALSE),
+    c(11514, 74, 2385, 34, 9663, 12)
+  )
+)
+best_uptake(children, survived, offered, took)
+```
+
+The vitamin saved about 3 children in 1,000 of those who took it. Comparing the ones who took it with all the others says 6, twice as many, because the families who didn't take it were worse off to begin with. `best_uptake()` uses only what was random, the offer. It can do it because the offer changes nothing for the people who ignore it (Angrist et al., 1996), and that's the part to think about: if your invitation annoys the people who don't accept it, the answer is wrong.
+
+To decide on a launch, though, look at the effect of the offer. After the launch people will also be free to ignore it.
+
 ## 6. What a test assumes about people
 
 An A/B test compares two worlds that differ only in the change. That needs each user's outcome to depend only on their own arm: no interference between users, the first part of the stable unit treatment value assumption (Imbens & Rubin, 2015, sec. 1.6.1). Three common ways it fails:
@@ -129,6 +151,8 @@ Look at the picture as a photo and its negative. The second week repeats the fir
 
 ## References
 
+Angrist, J. D., Imbens, G. W., & Rubin, D. B. (1996). Identification of causal effects using instrumental variables. *Journal of the American Statistical Association, 91*(434), 444-455. https://doi.org/10.1080/01621459.1996.10476902
+
 Bojinov, I., Simchi-Levi, D., & Zhao, J. (2023). Design and analysis of switchback experiments. *Management Science, 69*(7), 3759-3777. https://doi.org/10.1287/mnsc.2022.4583
 
 Deng, A., Knoblich, U., & Lu, J. (2018). Applying the delta method in metric analytics: A practical guide with novel ideas. In *Proceedings of the 24th ACM SIGKDD International Conference on Knowledge Discovery & Data Mining* (pp. 233-242). https://doi.org/10.1145/3219819.3219919
@@ -146,6 +170,8 @@ O'Connell, G., & Bentes, C. (2022, November 24). Tips and considerations for swi
 Saveski, M., Pouget-Abadie, J., Saint-Jacques, G., Duan, W., Ghosh, S., Xu, Y., & Airoldi, E. M. (2017). Detecting network effects: Randomizing over randomized experiments. In *Proceedings of the 23rd ACM SIGKDD International Conference on Knowledge Discovery and Data Mining* (pp. 1027-1035). https://doi.org/10.1145/3097983.3098192
 
 Schultzberg, M., Ankargren, S., & Frånberg, M. (2024). Risk-aware product decisions in A/B tests with multiple metrics. *arXiv*. https://doi.org/10.48550/arXiv.2402.11609
+
+Sommer, A., & Zeger, S. L. (1991). On estimating efficacy from clinical trials. *Statistics in Medicine, 10*(1), 45-52. https://doi.org/10.1002/sim.4780100110
 
 Stewart, M. (2023, November 14). Switchback experiments: Overview and considerations. *Statsig blog*. https://www.statsig.com/blog/switchback-experiments
 
