@@ -26,6 +26,7 @@ S3method(best_assumptions,best2_status)
 S3method(best_assumptions,default)
 S3method(format,best2_prior)
 S3method(format,best2_report)
+S3method(ggplot_add,best2_fit_width)
 S3method(glance,best2_fit)
 S3method(log_lik,best2_fit)
 S3method(plot,best2_fit)
@@ -134,7 +135,10 @@ importFrom(generics,
   glance,
   tidy
 )
-importFrom(ggplot2,autoplot)
+importFrom(ggplot2,
+  autoplot,
+  ggplot_add
+)
 importFrom(posterior,as_draws_df)
 importFrom(rlang,
   "%||%",

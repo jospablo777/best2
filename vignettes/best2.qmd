@@ -66,6 +66,14 @@ For readers who do not read densities, the same result as 20 equally likely outc
 autoplot(fit, type = "dots")
 ```
 
+The charts are laid out for about 7 inches. For one column of a paper or a phone, tell the style the width you will save at, and the text wraps and shrinks to fit:
+
+```{r}
+#| eval: false
+narrow <- autoplot(fit, style = best_style(width = 3.5))
+ggplot2::ggsave("checkout.png", narrow, width = 3.5, height = 2.8)
+```
+
 ## 6. Use what was measured before the test
 
 Each user's checkout time in the week before the test predicts their time during it. Adjusting for it narrows the interval without changing what is estimated, because the covariate was measured before assignment.

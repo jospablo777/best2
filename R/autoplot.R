@@ -418,13 +418,21 @@ zone_probabilities <- function(ctx) {
   )
 }
 
-zone_text <- function(ctx, zone) {
+zone_text <- function(ctx, zone, short = FALSE) {
   rope <- ctx$rope
   if (is.null(rope)) {
     return(switch(zone,
       higher = paste("above", format_limit(ctx$comparison)),
       lower = paste("below", format_limit(ctx$comparison)),
       inside = ""
+    ))
+  }
+  if (short) {
+    # Labels inside a narrow panel; the subtitle explains the band.
+    return(switch(zone,
+      inside = "too small",
+      higher = paste("above", format_limit(rope[2])),
+      lower = paste("below", format_limit(rope[1]))
     ))
   }
   switch(zone,
@@ -490,6 +498,7 @@ finish_chart <- function(plot, ctx) {
       plot <- plot + patchwork::plot_annotation(caption = caption)
     } else {
       plot <- plot + ggplot2::labs(caption = caption)
+      plot$labels <- wrap_labels(plot$labels, ctx$style)
     }
   }
   plot

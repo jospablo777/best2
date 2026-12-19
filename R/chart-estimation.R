@@ -90,14 +90,17 @@ draw_estimation <- function(ctx) {
     )
     widths <- c(3, 1, 1)
   }
+  text <- wrap_labels(list(
+    title = chart_title(ctx),
+    subtitle = wrap_text(paste0(
+      chart_subtitle(ctx),
+      " The difference axis starts at the center of ", ctx$reference, "."
+    ))
+  ), style)
   patchwork::wrap_plots(panels, widths = widths) +
     patchwork::plot_annotation(
-      title = chart_title(ctx),
-      subtitle = wrap_text(paste0(
-        chart_subtitle(ctx),
-        " The difference axis starts at the center of ", ctx$reference, "."
-      )),
-      theme = theme_best(style)
+      title = text$title, subtitle = text$subtitle,
+      theme = theme_look(style)
     ) &
     ggplot2::labs(alt = alt_text(ctx, "Estimation plot"))
 }

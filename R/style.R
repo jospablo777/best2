@@ -25,6 +25,11 @@
 #' @param background `"paper"` (default) fills the chart with the colour of
 #'   the mode; `"transparent"` leaves it empty.
 #' @param base_size Base font size in points.
+#' @param width Width the chart will have, in inches, for charts narrower
+#'   than the 7 inches the text is laid out for, such as `3.5` for one column
+#'   of a paper or a phone. Titles and subtitles then wrap to that width,
+#'   measured in the chart's font, and `base_size` and the labels shrink
+#'   with it. `NULL` (the default) keeps the layout for 7 inches.
 #' @param base_family Font family. `NULL` (the default) takes
 #'   `getOption("best2.font")` when set, or else the first installed of Inter,
 #'   IBM Plex Sans, Source Sans 3, Roboto, Avenir Next, Segoe UI, Helvetica
@@ -44,6 +49,9 @@
 #' best_style()
 #' best_style("modern", mode = "dark")
 #' best_style("modern", mode = "dark", background = "transparent")
+#'
+#' # For one column of a paper, saved at 3.5 x 2.5 inches
+#' best_style(width = 3.5)
 #' best_style(color_treatment = "#6a3fb5", base_size = 14)
 best_style <- function(preset = c("modern", "kruschke"),
                        mode = c("light", "dark"),
@@ -52,7 +60,8 @@ best_style <- function(preset = c("modern", "kruschke"),
                        color_rope = NULL,
                        background = c("paper", "transparent"),
                        base_size = NULL,
-                       base_family = NULL) {
+                       base_family = NULL,
+                       width = NULL) {
   preset <- rlang::arg_match(preset)
   mode <- rlang::arg_match(mode)
   background <- rlang::arg_match(background)
@@ -65,7 +74,15 @@ best_style <- function(preset = c("modern", "kruschke"),
   tokens$reference <- color_reference %||% tokens$reference
   tokens$treatment <- color_treatment %||% tokens$treatment
   tokens$rope <- color_rope %||% tokens$rope
-  tokens$base_size <- base_size %||% tokens$base_size
+  if (!is.null(width)) {
+    check_number(width, "width", min = 1)
+  }
+  # Text shrinks with the square root of the width, which keeps it readable
+  # where a proportional size would not be: 8.5 points at 3.5 inches.
+  shrink <- min(1, sqrt((width %||% chart_width) / chart_width))
+  tokens$text_scale <- shrink
+  tokens$width <- width
+  tokens$base_size <- base_size %||% (tokens$base_size * shrink)
   tokens$base_family <- resolve_font(base_family)
   for (name in c("reference", "treatment", "rope")) {
     check_color(tokens[[name]], paste0("color_", name))
@@ -212,7 +229,22 @@ resolve_style <- function(style, call = rlang::caller_env()) {
   )
 }
 
+# Width, in inches, that the text of the charts is laid out for.
+chart_width <- 7
+
+# The theme of the charts. With a width in the style it carries the step that
+# wraps the chart's text, so every chart that ends in theme_best() fits.
 theme_best <- function(style) {
+  if (is.null(style$width)) {
+    return(theme_look(style))
+  }
+  list(
+    theme_look(style),
+    structure(list(style = style), class = "best2_fit_width")
+  )
+}
+
+theme_look <- function(style) {
   ggplot2::theme_minimal(
     base_size = style$base_size,
     base_family = style$base_family
@@ -255,6 +287,84 @@ theme_best <- function(style) {
       plot.margin = ggplot2::margin(12, 14, 8, 12),
       legend.position = "none"
     )
+}
+
+#' @importFrom ggplot2 ggplot_add
+#' @export
+ggplot_add.best2_fit_width <- function(object, plot, ...) {
+  fit_to_width(plot, object$style)
+}
+
+# Wraps the title, subtitle and caption of a chart to the width set in
+# best_style(width = ), and scales the text drawn inside the panel.
+fit_to_width <- function(plot, style) {
+  if (is.null(style$width)) {
+    return(plot)
+  }
+  plot$labels <- wrap_labels(plot$labels, style)
+  # The y title runs along the panel, about a third as long as a narrow
+  # chart is wide.
+  if (is.character(plot$labels$y)) {
+    plot$labels$y <- wrap_to_width(plot$labels$y,
+      points = 72 * style$width / 3, size = 0.9 * style$base_size,
+      family = style$base_family, weight = "normal"
+    )
+  }
+  plot$layers <- lapply(plot$layers, function(layer) {
+    is_text <- inherits(layer$geom, c("GeomText", "GeomLabel"))
+    if (is_text && is.numeric(layer$aes_params$size)) {
+      layer$aes_params$size <- layer$aes_params$size * style$text_scale
+    }
+    layer
+  })
+  plot
+}
+
+wrap_labels <- function(labels, style) {
+  if (is.null(style$width)) {
+    return(labels)
+  }
+  sizes <- c(title = 1.1, subtitle = 0.95, caption = 0.8)
+  for (name in intersect(names(sizes), names(labels))) {
+    if (is.character(labels[[name]])) {
+      labels[[name]] <- wrap_to_width(
+        labels[[name]],
+        # The margins of theme_best() take 26 points.
+        points = 72 * style$width - 26,
+        size = style$base_size * sizes[[name]],
+        family = style$base_family,
+        weight = if (name == "title") "bold" else "normal"
+      )
+    }
+  }
+  labels
+}
+
+# Breaks text into lines no wider than `points`, with the width of each word
+# measured in the font.
+wrap_to_width <- function(text, points, size, family, weight) {
+  words <- strsplit(gsub("\\s+", " ", trimws(text)), " ", fixed = TRUE)[[1]]
+  measure <- function(x) {
+    systemfonts::string_width(x,
+      family = family, weight = weight, size = size, res = 72
+    )
+  }
+  widths <- measure(words)
+  space <- measure("a a") - measure("aa")
+  lines <- character()
+  line <- words[1]
+  used <- widths[1]
+  for (i in seq_along(words)[-1]) {
+    if (used + space + widths[i] <= points) {
+      line <- paste(line, words[i])
+      used <- used + space + widths[i]
+    } else {
+      lines <- c(lines, line)
+      line <- words[i]
+      used <- widths[i]
+    }
+  }
+  paste(c(lines, line), collapse = "\n")
 }
 
 theme_kruschke <- function(style) {

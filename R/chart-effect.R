@@ -134,7 +134,8 @@ draw_effect <- function(ctx) {
         color = style$muted,
         size = ggplot2::rel(0.85)
       ),
-      legend.key.width = ggplot2::unit(22, "pt"),
+      legend.key.width = ggplot2::unit(22 * (style$text_scale %||% 1), "pt"),
+      legend.title.position = if (is.null(style$width)) "left" else "top",
       legend.margin = ggplot2::margin(0, 0, 0, 0)
     )
   if (nrow(labels) > 0) {
@@ -144,7 +145,8 @@ draw_effect <- function(ctx) {
         x = .data$x, y = 1.33, label = .data$label,
         hjust = .data$hjust
       ),
-      color = labels$color, size = 3.5, lineheight = 0.95, vjust = 1,
+      color = labels$color, size = 3.5 * (style$text_scale %||% 1),
+      lineheight = 0.95, vjust = 1,
       inherit.aes = FALSE
     )
   }
@@ -187,7 +189,9 @@ zone_labels <- function(ctx, p, limits) {
   out <- dplyr::bind_rows(rows)
   out$label <- paste0(
     format_percent(p[out$zone]), "\n",
-    vapply(out$zone, function(z) zone_text(ctx, z), character(1))
+    vapply(out$zone, function(z) {
+      zone_text(ctx, z, short = !is.null(ctx$style$width))
+    }, character(1))
   )
   out$color <- unname(colors[out$zone])
   out$color[out$zone == "inside"] <- ctx$style$muted

@@ -28,3 +28,39 @@ test_that("the overview keeps a transparent background", {
     "transparent"
   )
 })
+
+test_that("text wraps to the width measured in the font", {
+  text <- "The difference in minutes is too small to matter for this page"
+  wrapped <- wrap_to_width(text,
+    points = 120, size = 12, family = "", weight = "normal"
+  )
+  lines <- strsplit(wrapped, "\n", fixed = TRUE)[[1]]
+  expect_gt(length(lines), 1)
+  expect_equal(paste(lines, collapse = " "), text)
+  widths <- systemfonts::string_width(lines, family = "", size = 12, res = 72)
+  expect_lte(max(widths), 122)
+  # A word longer than the line stays whole.
+  expect_equal(
+    wrap_to_width("incomprehensibilities", 20, 12, "", "normal"),
+    "incomprehensibilities"
+  )
+})
+
+test_that("a narrow style wraps and shrinks the text of a chart", {
+  fit <- new_test_fit(
+    difference = withr::with_seed(1, rnorm(400, 1, 0.5)),
+    n_draws = 400, rope = c(-0.5, 0.5)
+  )
+  default <- autoplot(fit)
+  narrow <- autoplot(fit, style = best_style(width = 3.5))
+  count_lines <- function(x) lengths(strsplit(x, "\n", fixed = TRUE))
+  expect_gt(
+    count_lines(narrow$labels$subtitle), count_lines(default$labels$subtitle)
+  )
+  words <- function(x) gsub("\\s+", " ", x)
+  expect_equal(words(narrow$labels$title), words(default$labels$title))
+  expect_equal(best_style(width = 3.5)$base_size, 12 * sqrt(0.5))
+  expect_equal(best_style(width = 3.5, base_size = 10)$base_size, 10)
+  expect_equal(best_style(width = 10)$base_size, best_style()$base_size)
+  expect_error(best_style(width = 0.5), class = "best2_error_bad_argument")
+})

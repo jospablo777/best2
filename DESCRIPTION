@@ -41,7 +41,7 @@ Imports:
     tibble,
     tidyselect,
     stats,
-    systemfonts,
+    systemfonts (>= 1.1.0),
     utils,
     withr
 LinkingTo: 

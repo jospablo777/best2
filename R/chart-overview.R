@@ -25,6 +25,11 @@ draw_overview <- function(ctx) {
       subtitle = NULL
     ) +
     ggplot2::theme(plot.title = ggplot2::element_text(size = ggplot2::rel(0.9)))
+  # The lower panels have half the width of the figure each.
+  half <- style
+  half$width <- if (!is.null(style$width)) style$width / 2
+  groups$labels <- wrap_labels(groups$labels, half)
+  exceedance$labels <- wrap_labels(exceedance$labels, half)
   # Explicit calls: the operators of patchwork work only once its namespace
   # is loaded.
   bottom <- patchwork::wrap_plots(groups, exceedance, ncol = 2)

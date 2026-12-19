@@ -443,6 +443,12 @@
 
 ## Output
 
+* `best_style(width = 3.5)` fits a chart to one column of a paper or a
+  phone: titles and subtitles wrap to the width, measured in the chart's
+  font, and the text shrinks with it. At 3.5 inches the default layout
+  cuts titles off.
+* Fixed: the label of your ROPE in `autoplot(type = "rope")` was cut off
+  when the ROPE lay near the right edge of the chart.
 * `best_summarise()` flattens a fit and its decision into one row per
   contrast, or JSON, for dashboards and scheduled jobs.
 * Fits report the 95% highest density interval (HDI) of Kruschke (2013) by

@@ -16,6 +16,23 @@ compute_rope <- function(ctx) {
   )
 }
 
+# The label of the chosen ROPE: right of its point, or, when the point is in
+# the right part of the chart, where that label would run off the edge, left
+# of the foot of the dashed line, a corner the curve never enters.
+rope_label <- function(data, p_chosen, style) {
+  at_edge <- data$chosen > 0.6 * data$upper
+  ggplot2::annotate(
+    "text",
+    x = data$chosen, y = if (at_edge) 0 else p_chosen,
+    label = paste0(
+      "Your ROPE, +/-", format_limit(data$chosen), ": ",
+      format_percent(p_chosen)
+    ),
+    hjust = if (at_edge) 1.06 else -0.08, vjust = if (at_edge) -0.8 else 1.4,
+    size = 3.5, color = style$ink
+  )
+}
+
 draw_rope <- function(ctx) {
   data <- compute_rope(ctx)
   style <- ctx$style
@@ -38,15 +55,7 @@ draw_rope <- function(ctx) {
         x = data$chosen, y = p_chosen, shape = 21, size = 3,
         fill = style$rope, color = style$paper, stroke = 1
       ) +
-      ggplot2::annotate(
-        "text",
-        x = data$chosen, y = p_chosen,
-        label = paste0(
-          "Your ROPE, +/-", format_limit(data$chosen), ": ",
-          format_percent(p_chosen)
-        ),
-        hjust = -0.08, vjust = 1.4, size = 3.5, color = style$ink
-      )
+      rope_label(data, p_chosen, style)
   }
   plot +
     ggplot2::scale_y_continuous(

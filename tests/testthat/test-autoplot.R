@@ -216,3 +216,13 @@ test_that("other families draw their charts and explain the refused ones", {
   )
   expect_s3_class(odds, "ggplot")
 })
+
+test_that("the label of a ROPE near the edge stays inside the chart", {
+  style <- best_style()
+  right <- rope_label(list(chosen = 2, upper = 2.1), 0.98, style)
+  left <- rope_label(list(chosen = 0.5, upper = 2.1), 0.2, style)
+  expect_gt(right$aes_params$hjust, 1)
+  expect_equal(right$data$y, 0)
+  expect_lt(left$aes_params$hjust, 0)
+  expect_equal(left$data$y, 0.2)
+})

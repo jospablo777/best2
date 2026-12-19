@@ -12,7 +12,8 @@ best_style(
   color_rope = NULL,
   background = c("paper", "transparent"),
   base_size = NULL,
-  base_family = NULL
+  base_family = NULL,
+  width = NULL
 )
 }
 \arguments{
@@ -38,6 +39,12 @@ Neue, Noto Sans and Arial. \code{""} uses the device's sans-serif font.
 A named family is also registered for the PDF and PostScript devices,
 which draw it with the metrics of Helvetica; on screen and in PNG, SVG and
 Cairo files the font itself is used.}
+
+\item{width}{Width the chart will have, in inches, for charts narrower
+than the 7 inches the text is laid out for, such as \code{3.5} for one column
+of a paper or a phone. Titles and subtitles then wrap to that width,
+measured in the chart's font, and \code{base_size} and the labels shrink
+with it. \code{NULL} (the default) keeps the layout for 7 inches.}
 }
 \value{
 An object of class \code{best2_style}.
@@ -65,6 +72,9 @@ as PNG or SVG, and pick the \code{mode} that matches the page.
 best_style()
 best_style("modern", mode = "dark")
 best_style("modern", mode = "dark", background = "transparent")
+
+# For one column of a paper, saved at 3.5 x 2.5 inches
+best_style(width = 3.5)
 best_style(color_treatment = "#6a3fb5", base_size = 14)
 }
 \references{
