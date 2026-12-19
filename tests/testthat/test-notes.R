@@ -155,3 +155,15 @@ test_that("the report has the warnings of the fit", {
   fit$notes <- fit$notes[0, ]
   expect_false("warnings" %in% names(suppressMessages(best_report(fit))))
 })
+
+test_that("aggregated rows are not taken for units", {
+  data <- withr::with_seed(9, data.frame(
+    g = rep(c("a", "b"), each = 60), y = stats::rnorm(120),
+    id = rep(1:40, 3), n = 1 + stats::rpois(120, 5)
+  ))
+  data$id <- paste(data$g, data$id %% 20)
+  data$y <- data$y + as.integer(factor(data$id))
+  expect_no_warning(
+    suppressMessages(quick_fit(data, y, g, reference = "a", weights = n))
+  )
+})

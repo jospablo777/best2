@@ -70,12 +70,17 @@ check_design <- function(fit, data) {
   if (nrow(fit$arms) < 2 || is_paired(fit)) {
     return(invisible())
   }
-  repeated <- warn_repeated_units(fit, data)
+  # In a table aggregated by value (`weights`) or by group (`trials`) a row
+  # stands for many units, so only the sizes can be checked.
+  raw <- nrow(data) == sum(fit$arms$n)
+  repeated <- raw && warn_repeated_units(fit, data)
   # The test of the sizes counts units, and with repeated ones the rows aren't.
   if (!repeated) {
     inform_group_sizes(fit$arms, fit$allocation)
   }
-  inform_moved_covariates(fit, data)
+  if (raw) {
+    inform_moved_covariates(fit, data)
+  }
   invisible()
 }
 
@@ -134,7 +139,7 @@ whole_numbers <- function(x) {
 
 # TRUE when it warned.
 warn_repeated_units <- function(fit, data) {
-  if (ncol(data) <= length(unlist(fit$names)) || !is.null(fit$names$trials)) {
+  if (ncol(data) <= length(unlist(fit$names))) {
     return(invisible(FALSE))
   }
   arm <- as.character(data[[fit$names$group]])
