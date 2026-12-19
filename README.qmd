@@ -210,7 +210,7 @@ best2 succeeds the `BEST` package by John Kruschke and Mike Meredith, archived o
 
 Little Mai supervises the project, she is a big fan of John Kruschke.
 
-<img src="man/figures/little-mai.jpg" width="320" alt="Little Mai, all white fur and attention, next to a copy of Doing Bayesian Data Analysis by John K. Kruschke, with four dogs on its cover">
+<img src="man/figures/little-mai.jpg" width="320" alt="Little Mai next to a copy of Doing Bayesian Data Analysis by John K. Kruschke, with four dogs on its cover">
 
 ## References
 
