@@ -122,6 +122,12 @@ best2 succeeds the `BEST` package by John Kruschke and Mike Meredith, archived o
 - `vignette("model")` writes out the model and its validation.
 - `?best_fit`, `?best_decide` and `?autoplot.best2_fit` document every option.
 
+## Authors
+
+We are José Pablo Barrantes-Villalobos and Little Mai. José Pablo writes the code and the docs. Little Mai, a dog, supervises from the table and keeps an eye on our copy of *Doing Bayesian Data Analysis* (Kruschke, 2015), by the author of the model behind this package.
+
+<img src="man/figures/little-mai.jpg" width="320" alt="Little Mai, a small dog with white fur, next to a copy of Doing Bayesian Data Analysis by John K. Kruschke, with four dogs on its cover">
+
 ## References
 
 The model and the region of practical equivalence come from Kruschke (2013); the `BEST` package by John K. Kruschke and Mike Meredith implemented it first, and best2 shares no code with it. Every other method in best2 comes from the works below, cited where it is used: each help page lists the works behind its function, and `vignette("model")` gives the validation of each part.
@@ -161,6 +167,8 @@ Koenker, R., & Gu, J. (2026). *Empirical Bayes: Some tools, rules and duals*. Ca
 Kohavi, R., Deng, A., & Vermeer, L. (2022). A/B testing intuition busters: Common misunderstandings in online controlled experiments. In *Proceedings of the 28th ACM SIGKDD Conference on Knowledge Discovery and Data Mining* (pp. 3168-3177). <https://doi.org/10.1145/3534678.3539160>
 
 Kruschke, J. K. (2013). Bayesian estimation supersedes the *t* test. *Journal of Experimental Psychology: General, 142*(2), 573-603. <https://doi.org/10.1037/a0029146>
+
+Kruschke, J. K. (2015). *Doing Bayesian data analysis: A tutorial with R, JAGS, and Stan* (2nd ed.). Academic Press. <https://doi.org/10.1016/C2012-0-00477-2>
 
 Kruschke, J. K. (2018). Rejecting or accepting parameter values in Bayesian estimation. *Advances in Methods and Practices in Psychological Science, 1*(2), 270-280. <https://doi.org/10.1177/2515245918771304>
 
