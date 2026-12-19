@@ -131,6 +131,31 @@ tolerances <- rbind(
     "rank_false_share", 0, 0.3,
     "Asked for at most 20% false arms; one and a half times the target."
   ),
+  claim(
+    "pairs_band_coverage", 0.925, 1,
+    "The band must hold all six differences of four arms together."
+  ),
+  claim(
+    "pairs_pooled_coverage", 0.925, 0.975,
+    paste(
+      "Intervals of best_pairs(pool = TRUE) over arms drawn from a normal",
+      "distribution;", "Bradley's (1978) liberal criterion."
+    )
+  ),
+  claim(
+    "pairs_pooled_error", 0, 1,
+    paste(
+      "Mean squared error with pooling over that without it. Above 1 pooling",
+      "would do harm where it is meant to help."
+    )
+  ),
+  claim(
+    "pairs_pooled_winner_bias", -0.1, 0.1,
+    paste(
+      "Mean error of the best arm's estimate against the others, over the",
+      "posterior SD, with pooling: the winner's curse must be gone."
+    )
+  ),
   claim("predictive_success_calibration", 0, 0.07, calibrated),
   claim(
     "power_gap_student", 0, 0.06,
