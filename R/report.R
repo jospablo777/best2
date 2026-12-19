@@ -356,13 +356,15 @@ report_priors <- function(fit, cite) {
     if (priors$preset == "independent") {
       return("Each rate had a uniform Beta(1, 1) prior.")
     }
-    center <- priors$center %||% prior_normal(0, 1)
+    center <- binomial_center(fit$arms, priors)
     effect <- resolve_prior(priors$effect %||% prior_normal(0, 1), 1)
     limits <- exp(prior_quantile(effect, c(0.025, 0.975)))
     return(paste0(
-      "The mean log odds had prior ", format(center), " and each log odds ",
-      "ratio ", format(effect), if (is.null(priors$effect)) {
-        ", the defaults of Gronau et al. (2021, p. 7)"
+      "The mean log odds had prior ", format(center),
+      if (is.null(priors$center)) " (centred at the pooled rate)",
+      " and each log odds ratio ", format(effect),
+      if (is.null(priors$effect)) {
+        ", the default of Gronau et al. (2021, p. 7)"
       } else {
         ", chosen by the analyst"
       }, "; 95% of the prior odds ratios lie between ",

@@ -7,6 +7,13 @@
 # of the arms dependent; `best_priors("independent")` gives independent
 # Beta(1, 1) priors with direct draws from the Beta posteriors.
 #
+# One prior differs from theirs. They give the mean log odds a Normal(0, 1),
+# centred on a rate of 50%. For rare events that prior sits many SDs from the
+# data and pulls the rates up: by 18% with 20 events per arm and a rate of
+# 0.1%, with intervals of the difference 10% too wide. Here it is
+# centred at the pooled rate with an SD of 2, as for counts, which leaves the
+# rates where the data put them (validation/inference-functions.R, `rare`).
+#
 # The fit stores each arm's rate as its center (`mu_*`) and the Bernoulli SD
 # sqrt(p (1 - p)) as its scale (`sigma_*`), with nu infinite, so the
 # difference, lift, standardized effects, decisions and the effect charts work
@@ -160,10 +167,17 @@ binomial_counts <- function(data, outcome, group, reference, trials,
   list(arms = arms)
 }
 
+# Prior on the mean log odds. Half a success and half a failure more keep it
+# finite when every unit did the same.
+binomial_center <- function(arms, priors) {
+  rate <- (sum(arms$successes) + 0.5) / (sum(arms$n) + 1)
+  priors$center %||% prior_normal(stats::qlogis(rate), 2)
+}
+
 binomial_stan_data <- function(arms, priors, prior_only) {
   effect <- priors$effect %||% prior_normal(0, 1)
   components <- effect_components(effect, 1)
-  center <- priors$center %||% prior_normal(0, 1)
+  center <- binomial_center(arms, priors)
   list(
     K = nrow(arms),
     successes = as.array(as.integer(arms$successes)),

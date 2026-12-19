@@ -199,11 +199,11 @@ appendix A, p. 597); see \code{\link[=best_priors]{best_priors()}} for the other
 \eqn{x_k \sim \mathrm{Binomial}(n_k, p_k)}{x_k ~ Binomial(n_k, p_k)} and,
 for two arms,
 \deqn{\mathrm{logit}\, p_1 = \beta - \psi/2, \quad \mathrm{logit}\, p_2 =
-  \beta + \psi/2, \quad \beta \sim N(0, 1), \quad \psi \sim N(0, 1),}{
-  logit p_1 = beta - psi/2, logit p_2 = beta + psi/2, beta ~ N(0, 1),
+  \beta + \psi/2, \quad \beta \sim N(b, 2), \quad \psi \sim N(0, 1),}{
+  logit p_1 = beta - psi/2, logit p_2 = beta + psi/2, beta ~ N(b, 2),
   psi ~ N(0, 1),}
-so \eqn{\psi}{psi} is the log odds ratio (Gronau et al., 2021). The
-difference is \eqn{p_2 - p_1}. \code{best_priors("independent")} gives each
+so \eqn{\psi}{psi} is the log odds ratio (Gronau et al., 2021), and
+\eqn{b} the log odds of the pooled rate. The difference is \eqn{p_2 - p_1}. \code{best_priors("independent")} gives each
 \eqn{p_k} a Beta(1, 1) prior.
 
 \code{family = "lognormal"}. \eqn{\log y_i \sim N(\mu_k, \sigma_k)}{log y_i ~

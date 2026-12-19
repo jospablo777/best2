@@ -586,6 +586,27 @@ studies <- list(
       )
     }))
   },
+  # Rare conversions: 20 and 30 expected events in 20,000 visits per arm.
+  rare = function() {
+    runs <- repeat_experiments(2000, function(seed) {
+      buyers <- stats::rbinom(2, 20000, c(0.001, 0.0015))
+      fit <- quiet(best_fit(
+        data.frame(arm = c("a", "b"), buyers = buyers, visits = 20000),
+        buyers, arm,
+        reference = "a", trials = visits, family = "binomial",
+        sampler = quick, seed = 1
+      ))
+      limits <- stats::quantile(fit$draws$difference, c(0.025, 0.975))
+      c(
+        mean(fit$draws$mu_reference) / 0.001 - 1,
+        inside(0.0005, limits[[1]], limits[[2]])
+      )
+    })
+    rbind(
+      claim("rare_rate_error", mean(runs[, 1]), nrow(runs)),
+      claim("rare_coverage", mean(runs[, 2]), nrow(runs))
+    )
+  },
   interference = function() {
     shares(repeat_experiments(1000, function(seed) {
       units <- normal_fit(

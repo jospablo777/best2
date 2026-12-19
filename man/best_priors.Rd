@@ -19,9 +19,9 @@ conversion rates (\code{family = "binomial"}), gives each arm's rate a
 Beta(1, 1) prior on its own, with exact draws from the posterior.
 
 For conversion rates the default is the model of Gronau et al. (2021):
-the mean log odds of the arms has prior \code{center}, Normal(0, 1), and the
-log odds ratio of each arm against the reference has prior \code{effect},
-Normal(0, 1), so the rates are dependent a priori.}
+the mean log odds of the arms has prior \code{center} and the log odds ratio
+of each arm against the reference has prior \code{effect}, Normal(0, 1), so the
+rates are dependent a priori.}
 
 \item{effect}{Prior on the difference between treatment and reference, in
 outcome units, made with \code{\link[=prior_normal]{prior_normal()}} or \code{\link[=prior_student_t]{prior_student_t()}}, or
@@ -34,8 +34,9 @@ be combined with the classic preset.}
 are rejected because the mean of the t distribution does not exist there.}
 
 \item{center}{For conversion rates, the prior on the mean log odds of the
-arms, made with \code{\link[=prior_normal]{prior_normal()}}. \code{NULL} uses Normal(0, 1) (Gronau et
-al., 2021, p. 7).}
+arms, made with \code{\link[=prior_normal]{prior_normal()}}. \code{NULL} centres it at the pooled rate
+with an SD of 2, as for counts. Gronau et al. (2021, p. 7) use
+\code{prior_normal(0, 1)}, centred on a rate of 50\%, which pulls rare rates up.}
 }
 \value{
 An object of class \code{best2_priors}.

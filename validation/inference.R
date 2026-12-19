@@ -16,14 +16,16 @@
 # inst/validation/inference-tolerances.csv and were written before the run.
 # `wrong_model` is a negative control and must miss the truth.
 #
-#   Rscript validation/inference.R [experiments]
+#   Rscript validation/inference.R [experiments] [scenarios...]
+# Naming scenarios runs only those and updates their rows.
 # Results: inst/validation/inference.csv, one row per scenario, and
 # inst/validation/inference-answers.csv, the posterior of one experiment per
 # scenario, which the tests fit again to notice a changed model.
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
 
-experiments <- as.integer(c(commandArgs(trailingOnly = TRUE), 2000)[1])
+arguments <- commandArgs(trailingOnly = TRUE)
+experiments <- as.integer(c(arguments, 2000)[1])
 fit_arguments <- list(
   skewed = list(family = "lognormal"),
   revenue = list(family = "hurdle"),
@@ -105,9 +107,18 @@ summarise_runs <- function(name, runs) {
   )
 }
 
+# Puts new rows in the place of the old ones of the same scenario.
+update_rows <- function(new, path) {
+  old <- if (file.exists(path)) utils::read.csv(path)
+  both <- rbind(old[!old$scenario %in% new$scenario, ], new)
+  both <- both[order(match(both$scenario, names(scenarios))), ]
+  utils::write.csv(both, path, row.names = FALSE)
+}
+
+wanted <- if (length(arguments) > 1) arguments[-1] else names(scenarios)
 cores <- max(1, parallel::detectCores() - 2)
 results <- NULL
-for (name in names(scenarios)) {
+for (name in wanted) {
   runs <- do.call(rbind, parallel::mclapply(
     seq_len(experiments), one,
     name = name, mc.cores = cores
@@ -115,9 +126,9 @@ for (name in names(scenarios)) {
   results <- rbind(results, summarise_runs(name, runs))
   print(results[nrow(results), ], row.names = FALSE, digits = 3)
 }
-utils::write.csv(results, "inst/validation/inference.csv", row.names = FALSE)
+update_rows(results, "inst/validation/inference.csv")
 
-answers <- do.call(rbind, lapply(names(scenarios), function(name) {
+answers <- do.call(rbind, lapply(wanted, function(name) {
   fit <- fit_one(name, seed = 1)$fit
   draws <- contrast_draws(fit, 1)$difference
   data.frame(
@@ -125,10 +136,7 @@ answers <- do.call(rbind, lapply(names(scenarios), function(name) {
     mcse = posterior::mcse_mean(draws)
   )
 }))
-utils::write.csv(
-  answers, "inst/validation/inference-answers.csv",
-  row.names = FALSE
-)
+update_rows(answers, "inst/validation/inference-answers.csv")
 
 limits <- utils::read.csv("inst/validation/inference-tolerances.csv")
 for (i in seq_len(nrow(results))) {

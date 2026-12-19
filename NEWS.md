@@ -139,6 +139,12 @@
 * `best_sql()` takes a schema and a table, `c("sales", "orders")`.
 * `best_check_data()` reads the names of `allocation`; it used to take the
   shares in sorted order of the arms whatever their names.
+* Conversion rates: the default prior on the mean log odds is centred at the
+  pooled rate, with an SD of 2, as it was for counts. The old one, Normal(0, 1)
+  as in Gronau et al. (2021), is centred on a rate of 50% and pulled rare rates
+  up: by 18% with 20 conversions per arm and a rate of 0.1%. Results with
+  hundreds of conversions don't change. Use
+  `best_priors(center = prior_normal(0, 1))` for the old prior.
 * Fixed: `best_metric()` gave `NA`, and not `FALSE`, as its recommendation when
   no version of the metric passed, and `best_price()` failed when nobody had
   seen one of the prices.

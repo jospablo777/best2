@@ -363,6 +363,11 @@ best_plan <- function(outcome,
     }
     rate <- mean(baseline)
     sd <- sd %||% sqrt(rate * (1 - rate))
+    # Centred at the baseline rate, so the prior does not move between looks.
+    if (is.null(priors$center) && priors$preset == "default") {
+      rate <- (sum(baseline) + 0.5) / (length(baseline) + 1)
+      priors$center <- prior_normal(stats::qlogis(rate), 2)
+    }
   }
   # Counts: the SD of the baseline counts, and the prior on the mean log
   # rate centred at their rate, so it does not move between looks.
