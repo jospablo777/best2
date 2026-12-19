@@ -9,7 +9,9 @@
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Migrating from BEST">
+<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><script src="migrating-from-best_files/libs/quarto-html/popper.min.js"></script><script src="migrating-from-best_files/libs/quarto-html/tippy.umd.min.js"></script><link href="migrating-from-best_files/libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="migrating-from-best_files/libs/quarto-html/light-border.css" rel="stylesheet">
+<!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Migrating from BEST">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -56,45 +58,37 @@
 
 
   </div>
-</nav><div class="container template-article">
-
-
-
-
+</nav><div class="container template-quarto">
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Migrating from BEST</h1>
-            
-      
-      <small class="dont-index">Source: <a href="https://github.com/jospablo777/best2/blob/main/vignettes/migrating-from-best.Rmd" class="external-link"><code>vignettes/migrating-from-best.Rmd</code></a></small>
-      <div class="d-none name"><code>migrating-from-best.Rmd</code></div>
+
+
+
+
+      <small class="dont-index">Source: <a href="https://github.com/jospablo777/best2/blob/main/vignettes/migrating-from-best.qmd" class="external-link"><code>vignettes/migrating-from-best.qmd</code></a></small>
+      <div class="d-none name"><code></code></div>
     </div>
 
-    
-    
-<p><code>best2</code> fits the model of Kruschke (2013) that the
-<code>BEST</code> package made popular, and with
-<code>best_priors("classic")</code> it reproduces <code>BEST</code>’s
-posterior. This vignette maps <code>BEST</code> code to
-<code>best2</code> code and explains the places where the two differ on
-purpose.</p>
-<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+
+
+
+
+
+    <p><code>best2</code> fits the model of Kruschke (2013) that the <code>BEST</code> package made popular, and with <code>best_priors("classic")</code> it reproduces <code>BEST</code>’s posterior. This vignette maps <code>BEST</code> code to <code>best2</code> code and explains the places where the two differ on purpose.</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/jospablo777/best2" class="external-link">best2</a></span><span class="op">)</span></span></code></pre></div>
-<div class="section level2">
-<h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
-</h2>
-<p><code>BEST</code> needs JAGS, a separate program installed outside R.
-<code>best2</code> ships its model compiled, through <code>rstan</code>,
-and installs like any other package.</p>
 </div>
-<div class="section level2">
-<h2 id="from-two-vectors-to-a-data-frame">From two vectors to a data frame<a class="anchor" aria-label="anchor" href="#from-two-vectors-to-a-data-frame"></a>
+<section class="level2"><h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
-<p><code>BESTmcmc(y1, y2)</code> takes two vectors. <code>best2</code>
-takes a data frame with one column for the outcome and one for the
-group, as other modelling functions in R do:</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<p><code>BEST</code> needs JAGS, a separate program installed outside R. <code>best2</code> ships its model compiled, through <code>rstan</code>, and installs like any other package.</p>
+</section><section class="level2"><h2 id="from-two-vectors-to-a-data-frame">From two vectors to a data frame<a class="anchor" aria-label="anchor" href="#from-two-vectors-to-a-data-frame"></a>
+</h2>
+<p><code>BESTmcmc(y1, y2)</code> takes two vectors. <code>best2</code> takes a data frame with one column for the outcome and one for the group, as other modelling functions in R do:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">drug</span> <span class="op">&lt;-</span> <span class="va">smart_drug</span><span class="op">$</span><span class="va">iq</span><span class="op">[</span><span class="va">smart_drug</span><span class="op">$</span><span class="va">group</span> <span class="op">==</span> <span class="st">"drug"</span><span class="op">]</span></span>
 <span><span class="va">placebo</span> <span class="op">&lt;-</span> <span class="va">smart_drug</span><span class="op">$</span><span class="va">iq</span><span class="op">[</span><span class="va">smart_drug</span><span class="op">$</span><span class="va">group</span> <span class="op">==</span> <span class="st">"placebo"</span><span class="op">]</span></span>
 <span></span>
@@ -102,40 +96,33 @@ group, as other modelling functions in R do:</p>
 <span>  iq <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">drug</span>, <span class="va">placebo</span><span class="op">)</span>,</span>
 <span>  group <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"drug"</span>, <span class="st">"placebo"</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">drug</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">placebo</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p><code>smart_drug</code> already has this form, so in practice you
-pass it directly.</p>
 </div>
-<div class="section level2">
-<h2 id="the-sign-of-the-effect">The sign of the effect<a class="anchor" aria-label="anchor" href="#the-sign-of-the-effect"></a>
+<p><code>smart_drug</code> already has this form, so in practice you pass it directly.</p>
+</section><section class="level2"><h2 id="the-sign-of-the-effect">The sign of the effect<a class="anchor" aria-label="anchor" href="#the-sign-of-the-effect"></a>
 </h2>
-<p><code>BESTmcmc(y1, y2)</code> reports <code>mu1 - mu2</code>, so the
-sign depends on the order of the arguments. <code>best2</code> reports
-treatment minus reference, and you name the reference. A character
-column needs <code>reference</code>; with a factor, the first level is
-the reference.</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<p><code>BESTmcmc(y1, y2)</code> reports <code>mu1 - mu2</code>, so the sign depends on the order of the arguments. <code>best2</code> reports treatment minus reference, and you name the reference. A character column needs <code>reference</code>; with a factor, the first level is the reference.</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/best_fit.html">best_fit</a></span><span class="op">(</span><span class="va">data</span>, <span class="va">iq</span>, <span class="va">group</span>, reference <span class="op">=</span> <span class="st">"placebo"</span>, rope <span class="op">=</span> <span class="fl">2</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">fit</span></span>
-<span><span class="co">#&gt; <span style="font-weight: bold;">iq: drug minus placebo</span></span></span>
+<span><span class="co">#&gt; iq: drug minus placebo</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   <span style="font-weight: bold;">1.01</span>  95% HDI [0.19, 1.89]</span></span>
+<span><span class="co">#&gt;   1.01  95% HDI [0.19, 1.89]</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   drug higher with probability 99%</span></span>
-<span><span class="co">#&gt; <span style="color: #555555; font-weight: bold;">  Inside +/-2 (too small to matter): 99%</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">  Higher by more than 2: 1%</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BB0000;">  Lower by more than 2: &lt;1%</span></span></span>
+<span><span class="co">#&gt;   Inside +/-2 (too small to matter): 99%</span></span>
+<span><span class="co">#&gt;   Higher by more than 2: 1%</span></span>
+<span><span class="co">#&gt;   Lower by more than 2: &lt;1%</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; <span style="color: #555555;">placebo: 42 rows, drug: 47 rows. Student-t model, default priors.</span></span></span></code></pre></div>
-<p><code>BESTmcmc(drug, placebo)</code> and this fit estimate the same
-difference, drug minus placebo.</p>
+<span><span class="co">#&gt; placebo: 42 rows, drug: 47 rows. Student-t model, default priors.</span></span></code></pre></div>
 </div>
-<div class="section level2">
-<h2 id="translation-table">Translation table<a class="anchor" aria-label="anchor" href="#translation-table"></a>
+<p><code>BESTmcmc(drug, placebo)</code> and this fit estimate the same difference, drug minus placebo.</p>
+</section><section class="level2"><h2 id="translation-table">Translation table<a class="anchor" aria-label="anchor" href="#translation-table"></a>
 </h2>
-<table class="table">
+<table class="table caption-top">
 <colgroup>
-<col width="50%">
-<col width="50%">
+<col style="width: 50%">
+<col style="width: 50%">
 </colgroup>
 <thead><tr class="header">
 <th><code>BEST</code></th>
@@ -148,8 +135,7 @@ difference, drug minus placebo.</p>
 </tr>
 <tr class="even">
 <td>
-<code>BESTmcmc(y1, y2, priors = NULL)</code> (the published
-priors)</td>
+<code>BESTmcmc(y1, y2, priors = NULL)</code> (the published priors)</td>
 <td><code>best_fit(..., priors = best_priors("classic"))</code></td>
 </tr>
 <tr class="odd">
@@ -168,15 +154,13 @@ priors)</td>
 <tr class="even">
 <td><code>summary(fit)</code></td>
 <td>
-<code>best_effects(fit, interval = "hdi")</code> and
-<code>best_decide(fit)</code>
+<code>best_effects(fit, interval = "hdi")</code> and <code>best_decide(fit)</code>
 </td>
 </tr>
 <tr class="odd">
 <td><code>plot(fit, ROPE = c(-1, 1))</code></td>
 <td>
-<code>best_fit(..., rope = 1)</code> then
-<code>autoplot(fit, style = "kruschke")</code>
+<code>best_fit(..., rope = 1)</code> then <code>autoplot(fit, style = "kruschke")</code>
 </td>
 </tr>
 <tr class="even">
@@ -195,39 +179,29 @@ priors)</td>
 <td>
 <code>fit$mu1</code>, <code>fit$sigma2</code>, …</td>
 <td>
-<code>as_draws_df(fit)$mu_reference</code>,
-<code>$sigma_treatment</code>, …</td>
+<code>as_draws_df(fit)$mu_reference</code>, <code>$sigma_treatment</code>, …</td>
 </tr>
 </tbody>
 </table>
-<p>In <code>best2</code> the ROPE belongs to the fit, not to the plot,
-because it is part of the question. It is set once, before looking at
-the results, and every chart, table and decision uses it.</p>
-</div>
-<div class="section level2">
-<h2 id="charts-in-the-style-of-the-paper">Charts in the style of the paper<a class="anchor" aria-label="anchor" href="#charts-in-the-style-of-the-paper"></a>
+<p>In <code>best2</code> the ROPE belongs to the fit, not to the plot, because it is part of the question. It is set once, before looking at the results, and every chart, table and decision uses it.</p>
+</section><section class="level2"><h2 id="charts-in-the-style-of-the-paper">Charts in the style of the paper<a class="anchor" aria-label="anchor" href="#charts-in-the-style-of-the-paper"></a>
 </h2>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="cell">
+<div class="sourceCode cell-code" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">fit</span>, type <span class="op">=</span> <span class="st">"overview"</span>, style <span class="op">=</span> <span class="st">"kruschke"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="migrating-from-best_files/figure-html/unnamed-chunk-5-1.png" class="r-plt" alt="" width="672"></p>
-<p>The Kruschke style follows the figures of the 2013 paper, with two
-changes: the scale parameters are labelled as scales, not standard
-deviations, and labels sit outside the bars so they don’t cover the
-interval. The default style, <code>"modern"</code>, draws the charts
-chosen from studies of how readers judge uncertainty;
-<code><a href="../articles/best2.html">vignette("best2")</a></code> shows them.</p>
+<div class="cell-output-display">
+<div>
+<figure><p><img src="migrating-from-best_files/figure-html/unnamed-chunk-4-1.png" width="672"></p>
+</figure>
 </div>
-<div class="section level2">
-<h2 id="priors">Priors<a class="anchor" aria-label="anchor" href="#priors"></a>
+</div>
+</div>
+<p>The Kruschke style follows the figures of the 2013 paper, with two changes: the scale parameters are labelled as scales, not standard deviations, and labels sit outside the bars so they don’t cover the interval. The default style, <code>"modern"</code>, draws the charts chosen from studies of how readers judge uncertainty; <code><a href="../articles/best2.html">vignette("best2")</a></code> shows them.</p>
+</section><section class="level2"><h2 id="priors">Priors<a class="anchor" aria-label="anchor" href="#priors"></a>
 </h2>
-<p><code>best_priors("classic")</code> gives the priors of the paper.
-They are broad enough that the data decide the posterior, and
-<code>best2</code> with these priors reproduces <code>BEST</code>. The
-table compares <code>best2</code> with posterior summaries from
-<code>BEST</code> 0.5.4 on four data sets: the gap, in combined Monte
-Carlo standard errors, for the mean and the 2.5% and 97.5% quantiles of
-each quantity.</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<p><code>best_priors("classic")</code> gives the priors of the paper. They are broad enough that the data decide the posterior, and <code>best2</code> with these priors reproduces <code>BEST</code>. The table compares <code>best2</code> with posterior summaries from <code>BEST</code> 0.5.4 on four data sets: the gap, in combined Monte Carlo standard errors, for the mean and the 2.5% and 97.5% quantiles of each quantity.</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">agreement</span> <span class="op">&lt;-</span> <span class="fu">utils</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.csv</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span></span>
 <span>  <span class="st">"validation"</span>, <span class="st">"compare-best-agreement.csv"</span>,</span>
 <span>  package <span class="op">=</span> <span class="st">"best2"</span></span>
@@ -250,57 +224,27 @@ each quantity.</p>
 <span><span class="co">#&gt; 14 unequal_20_60 sigma_reference  0.9771046  0.9741175 1.6866357</span></span>
 <span><span class="co">#&gt; 15 unequal_20_60 sigma_treatment  2.5013453  2.4983249 2.3928874</span></span>
 <span><span class="co">#&gt; 16 unequal_20_60              nu 32.7284587 32.2820062 1.3310352</span></span></code></pre></div>
-<p>Gaps below 3 or 4 are what two runs of a correct sampler show.</p>
-<p>The default priors of <code>best2</code> are weakly informative and
-scaled to the data. The classic priors imply data sets hundreds of
-standard deviations away from anything observed, which
-<code>autoplot(fit, type = "prior_predictive")</code> shows. With
-moderate data the two give the same answer, and
-<code><a href="../reference/best_sensitivity.html">best_sensitivity()</a></code> checks whether that holds for yours.
-<code><a href="../articles/model.html">vignette("model")</a></code> writes out both sets.</p>
 </div>
-<div class="section level2">
-<h2 id="other-differences">Other differences<a class="anchor" aria-label="anchor" href="#other-differences"></a>
+<p>Gaps below 3 or 4 are what two runs of a correct sampler show.</p>
+<p>The default priors of <code>best2</code> are weakly informative and scaled to the data. The classic priors imply data sets hundreds of standard deviations away from anything observed, which <code>autoplot(fit, type = "prior_predictive")</code> shows. With moderate data the two give the same answer, and <code><a href="../reference/best_sensitivity.html">best_sensitivity()</a></code> checks whether that holds for yours. <code><a href="../articles/model.html">vignette("model")</a></code> writes out both sets.</p>
+</section><section class="level2"><h2 id="other-differences">Other differences<a class="anchor" aria-label="anchor" href="#other-differences"></a>
 </h2>
 <ul>
 <li>
-<strong>Effect size.</strong> <code>BEST</code> divides the
-difference by a pooled scale of the t distributions and calls it the
-effect size. <code>best2</code> gives two metrics with different names:
-<code>d_scale</code> divides by the pooled scale, as <code>BEST</code>
-does, and <code>d_sd</code> divides by the pooled standard deviation
-implied by the t distributions, which exists only for nu above 2.
-<code><a href="../reference/best_effects.html">best_effects()</a></code> reports both.</li>
+<strong>Effect size.</strong> <code>BEST</code> divides the difference by a pooled scale of the t distributions and calls it the effect size. <code>best2</code> gives two metrics with different names: <code>d_scale</code> divides by the pooled scale, as <code>BEST</code> does, and <code>d_sd</code> divides by the pooled standard deviation implied by the t distributions, which exists only for nu above 2. <code><a href="../reference/best_effects.html">best_effects()</a></code> reports both.</li>
 <li>
-<strong>Intervals.</strong> <code>BEST</code> reports highest
-density intervals. <code>best2</code> prints equal-tailed intervals,
-which need fewer draws to be stable, and gives HDI with
-<code>best_effects(fit, interval = "hdi")</code>.</li>
+<strong>Intervals.</strong> <code>BEST</code> reports highest density intervals. <code>best2</code> prints equal-tailed intervals, which need fewer draws to be stable, and gives HDI with <code>best_effects(fit, interval = "hdi")</code>.</li>
 <li>
-<strong>Draws.</strong> <code>BEST</code> saves 100,000 draws from 3
-chains. <code>best2</code> keeps 4,000 from 4 chains and checks that
-they suffice: R-hat below 1.01 and bulk and tail effective sample sizes
-of at least 400 (Vehtari et al., 2021). Printed numbers never carry more
-digits than the Monte Carlo error supports.</li>
+<strong>Draws.</strong> <code>BEST</code> saves 100,000 draws from 3 chains. <code>best2</code> keeps 4,000 from 4 chains and checks that they suffice: R-hat below 1.01 and bulk and tail effective sample sizes of at least 400 (Vehtari et al., 2021). Printed numbers never carry more digits than the Monte Carlo error supports.</li>
 <li>
-<strong>Decisions.</strong> <code>BEST</code> shows the posterior
-mass in the ROPE. <code><a href="../reference/best_decide.html">best_decide()</a></code> turns it into a decision
-with a stated rule, and <code><a href="../reference/best_report.html">best_report()</a></code> writes up the
-analysis for a paper.</li>
+<strong>Decisions.</strong> <code>BEST</code> shows the posterior mass in the ROPE. <code><a href="../reference/best_decide.html">best_decide()</a></code> turns it into a decision with a stated rule, and <code><a href="../reference/best_report.html">best_report()</a></code> writes up the analysis for a paper.</li>
 <li>
-<strong>More.</strong> Covariates (<code>covariates =</code>), more
-than two arms, checks of the model (<code><a href="../reference/best_check.html">best_check()</a></code>), and
-large data, which <code>best2</code> summarizes into a few hundred
-weighted points per arm.</li>
-</ul>
-</div>
-<div class="section level2">
-<h2 id="speed">Speed<a class="anchor" aria-label="anchor" href="#speed"></a>
+<strong>More.</strong> Covariates (<code>covariates =</code>), more than two arms, checks of the model (<code><a href="../reference/best_check.html">best_check()</a></code>), and large data, which <code>best2</code> summarizes into a few hundred weighted points per arm.</li>
+</ul></section><section class="level2"><h2 id="speed">Speed<a class="anchor" aria-label="anchor" href="#speed"></a>
 </h2>
-<p>The table gives the time and memory of <code><a href="../reference/best_fit.html">best_fit()</a></code> with
-its defaults, and the time of <code>BEST</code> where it was
-measured.</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<p>The table gives the time and memory of <code><a href="../reference/best_fit.html">best_fit()</a></code> with its defaults, and the time of <code>BEST</code> where it was measured.</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">speed</span> <span class="op">&lt;-</span> <span class="fu">utils</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.csv</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span></span>
 <span>  <span class="st">"validation"</span>, <span class="st">"compare-best-speed.csv"</span>,</span>
 <span>  package <span class="op">=</span> <span class="st">"best2"</span></span>
@@ -321,21 +265,159 @@ measured.</p>
 <span><span class="co">#&gt; 5           NA</span></span>
 <span><span class="co">#&gt; 6           NA</span></span></code></pre></div>
 </div>
-<div class="section level2">
-<h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
+</section><section class="level2"><h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>
-<p>Kruschke, J. K. (2013). Bayesian estimation supersedes the <em>t</em>
-test. <em>Journal of Experimental Psychology: General, 142</em>(2),
-573-603. <a href="https://doi.org/10.1037/a0029146" class="external-link uri">https://doi.org/10.1037/a0029146</a></p>
-<p>Vehtari, A., Gelman, A., Simpson, D., Carpenter, B., &amp; Bürkner,
-P.-C. (2021). Rank-normalization, folding, and localization: An improved
-R-hat for assessing convergence of MCMC. <em>Bayesian Analysis,
-16</em>(2), 667-718. <a href="https://doi.org/10.1214/20-BA1221" class="external-link uri">https://doi.org/10.1214/20-BA1221</a></p>
-</div>
-  </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
+<p>Kruschke, J. K. (2013). Bayesian estimation supersedes the <em>t</em> test. <em>Journal of Experimental Psychology: General, 142</em>(2), 573-603. https://doi.org/10.1037/a0029146</p>
+<p>Vehtari, A., Gelman, A., Simpson, D., Carpenter, B., &amp; Bürkner, P.-C. (2021). Rank-normalization, folding, and localization: An improved R-hat for assessing convergence of MCMC. <em>Bayesian Analysis, 16</em>(2), 667-718. https://doi.org/10.1214/20-BA1221</p>
+</section><script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'light-border',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config);
+    }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script></main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>
 </div>
-
 
 
     <footer><div class="pkgdown-footer-left">

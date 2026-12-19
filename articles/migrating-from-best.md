@@ -88,7 +88,7 @@ every chart, table and decision uses it.
 autoplot(fit, type = "overview", style = "kruschke")
 ```
 
-![](migrating-from-best_files/figure-html/unnamed-chunk-5-1.png)
+![](migrating-from-best_files/figure-html/unnamed-chunk-4-1.png)
 
 The Kruschke style follows the figures of the 2013 paper, with two
 changes: the scale parameters are labelled as scales, not standard
@@ -206,9 +206,9 @@ speed
 
 Kruschke, J. K. (2013). Bayesian estimation supersedes the *t* test.
 *Journal of Experimental Psychology: General, 142*(2), 573-603.
-<https://doi.org/10.1037/a0029146>
+https://doi.org/10.1037/a0029146
 
 Vehtari, A., Gelman, A., Simpson, D., Carpenter, B., & Bürkner, P.-C.
 (2021). Rank-normalization, folding, and localization: An improved R-hat
 for assessing convergence of MCMC. *Bayesian Analysis, 16*(2), 667-718.
-<https://doi.org/10.1214/20-BA1221>
+https://doi.org/10.1214/20-BA1221

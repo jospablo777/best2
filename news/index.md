@@ -2,6 +2,20 @@
 
 ## best2 0.0.0.9000
 
+### Documentation
+
+- The vignettes and the README are Quarto documents (`.qmd`), built with
+  the `quarto` vignette engine.
+- Every method is attributed to the study it comes from. The README
+  names the work behind each function and lists the full references;
+  every help page that cites a work lists it under References; and each
+  source file whose comments cite a work ends with its full reference.
+  New attributions include the highest density interval from sorted
+  draws (Chen & Shao, 1999), the bootstrap (Efron, 1979), the sup-t band
+  (Montiel Olea & Plagborg-Møller, 2019), Pareto-smoothed leave-one-out
+  (Vehtari et al., 2017, 2024), Kendall’s tau (Kendall, 1938) and the
+  trimmed t of Yuen and Dixon (1973).
+
 ### Fitting
 
 - `best_fit(family = "count")` compares mean counts per unit, such as
@@ -41,6 +55,16 @@
   so a program can follow its quality over time. A low-power alert at
   one week of runtime raised the share of well-powered tests by 10
   points at Booking.com (Mueller, 2024).
+
+- [`best_calibrate()`](https://jospablo777.github.io/best2/reference/best_calibrate.md)
+  checks the predictions of
+  [`best_shrink()`](https://jospablo777.github.io/best2/reference/best_shrink.md)
+  against follow-up measurements, such as holdbacks after launch, and
+  widens or narrows every predictive interval so the follow-ups fall
+  inside at the stated level: split-sample conformal calibration
+  (Koenker & Gu, 2026, sec. 11.6; Romano et al., 2019). In the tests,
+  intervals that held 85% of new follow-ups at a 90% level held 90%
+  after calibration.
 
 - [`best_check_interaction()`](https://jospablo777.github.io/best2/reference/best_check_interaction.md)
   checks whether a concurrent test changes this test’s effect: the

@@ -45,6 +45,14 @@ autoplot(object, style = getOption("best2.style", "modern"), ...)
 
 A `ggplot` object.
 
+## References
+
+Larsen, N., Stallrich, J., Sengupta, S., Deng, A., Kohavi, R., &
+Stevens, N. T. (2024). Statistical challenges in online controlled
+experiments: A review of A/B testing methodology. *The American
+Statistician, 78*(2), 135-149.
+[doi:10.1080/00031305.2023.2257237](https://doi.org/10.1080/00031305.2023.2257237)
+
 ## See also
 
 Other charts:

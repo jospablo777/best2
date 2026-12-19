@@ -176,6 +176,10 @@ trustworthy online A/B testing: Addressing five key questions on CUPED.
 *arXiv*.
 [doi:10.48550/arXiv.2606.18750](https://doi.org/10.48550/arXiv.2606.18750)
 
+Yuen, K. K., & Dixon, W. J. (1973). The approximate behaviour and
+performance of the two-sample trimmed t. *Biometrika, 60*(2), 369-374.
+[doi:10.2307/2334550](https://doi.org/10.2307/2334550)
+
 ## See also
 
 Other checks:

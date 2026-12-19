@@ -161,7 +161,6 @@ plan
 #>         0.5  0.0% 52.3%       0.0%     47.7%          732
 #> 
 #> best_assumptions(plan) lists what the plan assumes; best_power(plan = plan) checks it with the plan's model.
-#> 
 ```
 
 Checking the data at every look and stopping on a good result raises the
@@ -174,7 +173,7 @@ overwhelming evidence, and the last is close to a test without looks.
 autoplot(plan)
 ```
 
-![](ab-testing_files/figure-html/unnamed-chunk-9-1.png)
+![](ab-testing_files/figure-html/unnamed-chunk-8-1.png)
 
 The table under the plan comes from 20,000 simulated tests under the
 normal approximation. For each true difference it gives how often the
@@ -221,7 +220,6 @@ anytime
 #>         0.5  0.0% 21.4%       0.0%     78.6%          739
 #> 
 #> best_assumptions(plan) lists what the plan assumes; best_power(plan = plan) checks it with the plan's model.
-#> 
 ```
 
 The price is power. Here, with a true saving of half a minute, twice the
@@ -239,7 +237,7 @@ best_assumptions(plan)
 #> 5 hold, 0 need attention, 2 for you to confirm
 #> 
 #> ? confirm The plan, the ROPE and the rules were fixed before the data.
-#>           Plan created 2026-12-18 17:55:30 UTC. Changing them after seeing
+#>           Plan created 2026-12-19 00:59:23 UTC. Changing them after seeing
 #>           results voids the error rates.
 #> ? confirm Every row adds the same information: the outcome's spread and the effect stay the same over the experiment.
 #>           Novelty or learning effects change the effect with time. The status
@@ -328,7 +326,7 @@ status
 autoplot(status)
 ```
 
-![](ab-testing_files/figure-html/unnamed-chunk-14-1.png)
+![](ab-testing_files/figure-html/unnamed-chunk-13-1.png)
 
 The timeline shows the estimate at each look. An estimate that drifts
 across looks points to effects that change with time, such as novelty;
@@ -515,7 +513,7 @@ shrunk
 autoplot(shrunk)
 ```
 
-![](ab-testing_files/figure-html/unnamed-chunk-20-1.png)
+![](ab-testing_files/figure-html/unnamed-chunk-19-1.png)
 
 Noisy estimates near the typical effect move most. The launch rule keeps
 the tests whose shrunken estimate exceeds the cost of a launch.
@@ -550,7 +548,7 @@ quality
 #> 
 #> Design
 #> ✔ ok      A plan was fixed before the data
-#>           Plan a328a937, created 2026-12-18 17:55:30 UTC, with ROPE [-0.25,
+#>           Plan a328a937, created 2026-12-19 00:59:23 UTC, with ROPE [-0.25,
 #>           0.25] and 4 looks.
 #> ! warn    Power for effects that matter
 #>           Ships an effect of -0.5 (twice the ROPE limit) with probability
@@ -629,6 +627,15 @@ next to it: the raw estimates of the same launches promise more than
 twice as much. That gap is the winner’s curse, and it is why I plan with
 the shrunken numbers.
 
+Do the shrunken predictions hold up after launch? When some launched
+changes were measured again by a holdback group,
+`best_calibrate(shrunk, holdbacks, lift, se, label = test)` compares
+each holdback with its predictive interval and widens (or narrows) all
+the intervals so the holdbacks fall inside at the level I ask for. The
+guarantee holds in finite samples, whatever the shrinkage model, as long
+as the new tests are like the ones measured again (Koenker & Gu, 2026,
+sec. 11.6).
+
 And is a new result believable? `best_decide(fit, history = shrunk)`
 adds the share of the effects past tests predict that are at least as
 large as the new estimate. When that share is tiny, I check the
@@ -638,46 +645,49 @@ implementation, the logging and the sample ratio before I celebrate.
 
 André, Q. (2022). Outlier exclusion procedures must be blind to the
 researcher’s hypothesis. *Journal of Experimental Psychology: General,
-151*(1), 213-223. <https://doi.org/10.1037/xge0001069>
+151*(1), 213-223. https://doi.org/10.1037/xge0001069
 
 Azevedo, E. M., Deng, A., Montiel Olea, J. L., & Weyl, E. G. (2019).
 Empirical Bayes estimation of treatment effects with many A/B tests: An
 overview. *AEA Papers and Proceedings, 109*, 43-47.
-<https://doi.org/10.1257/pandp.20191003>
+https://doi.org/10.1257/pandp.20191003
+
+Koenker, R., & Gu, J. (2026). *Empirical Bayes: Some tools, rules and
+duals*. Cambridge University Press.
 
 Kohavi, R., Deng, A., & Vermeer, L. (2022). A/B testing intuition
 busters: Common misunderstandings in online controlled experiments. In
 *Proceedings of the 28th ACM SIGKDD Conference on Knowledge Discovery
 and Data Mining* (pp. 3168-3177).
-<https://doi.org/10.1145/3534678.3539160>
+https://doi.org/10.1145/3534678.3539160
 
 Kruschke, J. K. (2018). Rejecting or accepting parameter values in
 Bayesian estimation. *Advances in Methods and Practices in Psychological
-Science, 1*(2), 270-280. <https://doi.org/10.1177/2515245918771304>
+Science, 1*(2), 270-280. https://doi.org/10.1177/2515245918771304
 
 Lan, K. K. G., & DeMets, D. L. (1983). Discrete sequential boundaries
 for clinical trials. *Biometrika, 70*(3), 659-663.
-<https://doi.org/10.1093/biomet/70.3.659>
+https://doi.org/10.1093/biomet/70.3.659
 
 Larsen, N., Stallrich, J., Sengupta, S., Deng, A., Kohavi, R., &
 Stevens, N. T. (2024). Statistical challenges in online controlled
 experiments: A review of A/B testing methodology. *The American
 Statistician, 78*(2), 135-149.
-<https://doi.org/10.1080/00031305.2023.2257237>
+https://doi.org/10.1080/00031305.2023.2257237
 
 Mitchell, C., Drake, A., Litz, J., & Vaz, G. (2020, October 21).
 p-Values for your p-values: Validating metric trustworthiness by
 simulated A/A tests. *Microsoft Research blog*.
-<https://www.microsoft.com/en-us/research/articles/p-values-for-your-p-values-validating-metric-trustworthiness-by-simulated-a-a-tests/>
+https://www.microsoft.com/en-us/research/articles/p-values-for-your-p-values-validating-metric-trustworthiness-by-simulated-a-a-tests/
 
 Mueller, M. J. I. (2024). *Meta-experiments: Improving experimentation
 through experimentation*. arXiv.
-<https://doi.org/10.48550/arXiv.2406.16629>
+https://doi.org/10.48550/arXiv.2406.16629
 
 Schultzberg, M., & Frånberg, M. (2026). Bayesian inference procedures
 for A/B testing: An overview. *arXiv*.
-<https://doi.org/10.48550/arXiv.2608.12949>
+https://doi.org/10.48550/arXiv.2608.12949
 
 Sherman, J., & Singh, J. (2021, November 4). Simulated bootstrapped A/A
 tests. *Twitch blog*.
-<https://blog.twitch.tv/en/2021/11/04/simulated-bootstrapped-aa-tests-1/>
+https://blog.twitch.tv/en/2021/11/04/simulated-bootstrapped-aa-tests-1/

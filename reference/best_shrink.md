@@ -218,6 +218,7 @@ psychology* (pp. 279-299). Oxford University Press.
 ## See also
 
 Other planning:
+[`best_calibrate()`](https://jospablo777.github.io/best2/reference/best_calibrate.md),
 [`best_design()`](https://jospablo777.github.io/best2/reference/best_design.md),
 [`best_false_positive_risk()`](https://jospablo777.github.io/best2/reference/best_false_positive_risk.md),
 [`best_guardrail()`](https://jospablo777.github.io/best2/reference/best_guardrail.md),

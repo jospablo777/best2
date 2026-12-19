@@ -77,6 +77,7 @@ Psychological Science, 9*(6), 641-651.
 ## See also
 
 Other planning:
+[`best_calibrate()`](https://jospablo777.github.io/best2/reference/best_calibrate.md),
 [`best_false_positive_risk()`](https://jospablo777.github.io/best2/reference/best_false_positive_risk.md),
 [`best_guardrail()`](https://jospablo777.github.io/best2/reference/best_guardrail.md),
 [`best_looks()`](https://jospablo777.github.io/best2/reference/best_looks.md),

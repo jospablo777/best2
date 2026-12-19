@@ -6,7 +6,8 @@ unreadable on a red one. `best_check_interaction()` estimates this
 test's effect within each arm of the other test and checks whether the
 estimates agree, by Cochran's Q, the chi-square test the Microsoft
 Experimentation Platform uses for these interactions (Jeng, 2023). With
-several outcomes the p-values are adjusted by Benjamini-Hochberg.
+several outcomes the p-values are adjusted by the procedure of Benjamini
+and Hochberg (1995).
 
 ## Usage
 
@@ -73,6 +74,11 @@ Microsoft Research, Experimentation Platform.
 Cochran, W. G. (1954). The combination of estimates from different
 experiments. *Biometrics, 10*(1), 101-129.
 [doi:10.2307/3001666](https://doi.org/10.2307/3001666)
+
+Benjamini, Y., & Hochberg, Y. (1995). Controlling the false discovery
+rate: A practical and powerful approach to multiple testing. *Journal of
+the Royal Statistical Society: Series B, 57*(1), 289-300.
+[doi:10.1111/j.2517-6161.1995.tb02031.x](https://doi.org/10.1111/j.2517-6161.1995.tb02031.x)
 
 ## See also
 

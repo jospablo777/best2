@@ -70,6 +70,13 @@ Printed digits follow the width of the interval and never go below the
 Monte Carlo standard error of the value, so a refit with another seed
 does not change what is printed.
 
+## References
+
+Lin, W. (2013). Agnostic notes on regression adjustments to experimental
+data: Reexamining Freedman's critique. *The Annals of Applied
+Statistics, 7*(1), 295-318.
+[doi:10.1214/12-AOAS583](https://doi.org/10.1214/12-AOAS583)
+
 ## See also
 
 Other fitting:
@@ -109,7 +116,7 @@ glance(fit)
 #> # A tibble: 1 × 10
 #>    nobs n_arms n_points n_draws rhat_max ess_min divergences seconds converged
 #>   <int>  <int>    <int>   <int>    <dbl>   <dbl>       <int>   <dbl> <lgl>    
-#> 1    89      2       89    4000     1.00   1253.           0   0.331 TRUE     
+#> 1    89      2       89    4000     1.00   1253.           0   0.234 TRUE     
 #> # ℹ 1 more variable: variance_ratio <dbl>
 # }
 ```

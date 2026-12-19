@@ -247,34 +247,34 @@ interval to mean something.
 Deng, A., Knoblich, U., & Lu, J. (2018). Applying the delta method in
 metric analytics: A practical guide with novel ideas. In *Proceedings of
 the 24th ACM SIGKDD International Conference on Knowledge Discovery &
-Data Mining* (pp. 233-242). <https://doi.org/10.1145/3219819.3219919>
+Data Mining* (pp. 233-242). https://doi.org/10.1145/3219819.3219919
 
 Imbens, G. W., & Rubin, D. B. (2015). *Causal inference for statistics,
 social, and biomedical sciences: An introduction*. Cambridge University
-Press. <https://doi.org/10.1017/CBO9781139025751>
+Press. https://doi.org/10.1017/CBO9781139025751
 
 Jeng, M. (2023, August 2). *A/B interactions: A call to relax*.
 Microsoft Research, Experimentation Platform.
-<https://www.microsoft.com/en-us/research/articles/a-b-interactions-a-call-to-relax/>
+https://www.microsoft.com/en-us/research/articles/a-b-interactions-a-call-to-relax/
 
 Kohavi, R., Deng, A., & Vermeer, L. (2022). A/B testing intuition
 busters: Common misunderstandings in online controlled experiments. In
 *Proceedings of the 28th ACM SIGKDD Conference on Knowledge Discovery
 and Data Mining* (pp. 3168-3177).
-<https://doi.org/10.1145/3534678.3539160>
+https://doi.org/10.1145/3534678.3539160
 
 Saveski, M., Pouget-Abadie, J., Saint-Jacques, G., Duan, W., Ghosh, S.,
 Xu, Y., & Airoldi, E. M. (2017). Detecting network effects: Randomizing
 over randomized experiments. In *Proceedings of the 23rd ACM SIGKDD
 International Conference on Knowledge Discovery and Data Mining*
-(pp. 1027-1035). <https://doi.org/10.1145/3097983.3098192>
+(pp. 1027-1035). https://doi.org/10.1145/3097983.3098192
 
 Schultzberg, M., Ankargren, S., & Frånberg, M. (2024). Risk-aware
 product decisions in A/B tests with multiple metrics. *arXiv*.
-<https://doi.org/10.48550/arXiv.2402.11609>
+https://doi.org/10.48550/arXiv.2402.11609
 
 Xu, Y., Chen, N., Fernandez, A., Sinno, O., & Bhasin, A. (2015). From
 infrastructure to culture: A/B testing challenges in large scale social
 networks. In *Proceedings of the 21th ACM SIGKDD International
 Conference on Knowledge Discovery and Data Mining* (pp. 2227-2236).
-<https://doi.org/10.1145/2783258.2788602>
+https://doi.org/10.1145/2783258.2788602

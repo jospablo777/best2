@@ -8,11 +8,11 @@ difference is large enough to matter, and draws charts that a reader
 understands without a statistics course.
 
 The model uses a t distribution for each group, so a few extreme values
-do not distort the result, and it gives each group its own spread.
-Around it, best2 carries the checks that make an A/B result trustworthy:
-the metric before the test, the data before the effect, the plan before
-the looks, and the classical tests next to the posterior for anyone who
-wants a second view.
+do not distort the result, and it gives each group its own spread
+(Kruschke, 2013). Around it, best2 carries the checks that make an A/B
+result trustworthy: the metric before the test, the data before the
+effect, the plan before the looks, and the classical tests next to the
+posterior for anyone who wants a second view.
 
 ## Installation
 
@@ -22,8 +22,25 @@ wants a second view.
 pak::pak("jospablo777/best2")
 ```
 
-The compiled model ships with the package, so no compiler or extra
-system library is needed on Windows or macOS.
+best2 runs on Linux, macOS and Windows. On every change, R CMD check
+runs on Linux (Ubuntu on x86-64 with R 4.2 to R-devel, and on ARM64),
+macOS and Windows.
+
+Installing from GitHub compiles the package’s Stan models once, so you
+need a C++ toolchain:
+
+- **Linux:** a C++ compiler and GNU make, for example
+  `sudo apt install build-essential` on Debian and Ubuntu, or
+  `sudo dnf install gcc-c++ make` on Fedora. pak installs the
+  dependencies as binaries where it can, and
+  `pak::pkg_sysreqs("jospablo777/best2")` lists the system libraries
+  they need on your distribution.
+- **macOS:** the Xcode command line tools (`xcode-select --install`).
+- **Windows:** Rtools for your version of R.
+
+The compilation takes a few minutes and up to about 5 GB of memory (2 to
+3 minutes and 5.1 GB on Ubuntu 26.04 for ARM64), so a machine with less
+memory needs swap.
 
 ## Example
 
@@ -100,53 +117,71 @@ at each step:
 - **Before:**
   [`best_aa()`](https://jospablo777.github.io/best2/reference/best_aa.md)
   runs simulated A/A tests on your historical data to see if the metric
-  behaves when nothing changes, and
+  behaves when nothing changes (Mitchell et al., 2020; Sherman & Singh,
+  2021), and
   [`best_metric()`](https://jospablo777.github.io/best2/reference/best_metric.md)
   tries caps and a log scale on a heavy-tailed metric and recommends the
-  least aggressive version that passes.
+  least aggressive version that passes, fixed before the test because
+  caps chosen after seeing the result raise false positives (André,
+  2022).
   [`best_plan()`](https://jospablo777.github.io/best2/reference/best_plan.md)
   fixes the ROPE, the size, the looks, the cap and the priors, and
   reports the error rates of the plan.
 - **During:**
   [`best_check_data()`](https://jospablo777.github.io/best2/reference/best_check_data.md)
-  tests the arm sizes, units that switched arms, triggered units and
-  covariate balance before any effect is read;
+  tests the arm sizes for a sample ratio mismatch (Fabijan et al.,
+  2019), units that switched arms, triggered units and covariate
+  balance, with the false discovery rate controlled across checks
+  (Benjamini & Hochberg, 1995), before any effect is read;
   [`best_aggregate()`](https://jospablo777.github.io/best2/reference/best_aggregate.md)
-  turns event logs into one row per user.
+  turns event logs into one row per user, for the delta method (Deng et
+  al., 2018).
   [`best_monitor()`](https://jospablo777.github.io/best2/reference/best_monitor.md)
-  applies the plan at each look, with spending boundaries or a Bayes
-  factor rule that allows looks at any time.
+  applies the plan at each look, with spending boundaries (Lan &
+  DeMets, 1983) or a Bayes factor rule that allows looks at any time
+  (Schultzberg & Frånberg, 2026; Ville, 1939).
   [`best_predictive_success()`](https://jospablo777.github.io/best2/reference/best_predictive_success.md)
-  says how the test is likely to end.
+  says how the test is likely to end (Zaidi et al., 2025).
 - **After:**
   [`best_decide()`](https://jospablo777.github.io/best2/reference/best_decide.md)
-  for one metric and
+  for one metric, with the ROPE decision rule (Kruschke, 2018), and
   [`best_decide_metrics()`](https://jospablo777.github.io/best2/reference/best_decide_metrics.md)
-  for success metrics and guardrails;
+  for success metrics and guardrails (Schultzberg et al., 2024);
   [`best_check()`](https://jospablo777.github.io/best2/reference/best_check.md)
-  and
+  for the fit, with convergence diagnostics (Vehtari et al., 2021),
+  prior sensitivity (Kallioinen et al., 2024) and influence of single
+  rows (Vehtari et al., 2017);
   [`best_check_stability()`](https://jospablo777.github.io/best2/reference/best_check_stability.md)
-  for the fit and for effects that fade;
+  for effects that fade (Cochran, 1954; Higgins & Thompson, 2002);
   [`best_frequentist()`](https://jospablo777.github.io/best2/reference/best_frequentist.md)
-  for the classical tests next to the posterior;
+  for the classical tests next to the posterior (Welch, 1947; Yuen,
+  1974; Lin, 2013; Schuirmann, 1987);
   [`best_ratio()`](https://jospablo777.github.io/best2/reference/best_ratio.md)
-  for ratio metrics such as revenue per session;
+  for ratio metrics such as revenue per session (Deng et al., 2018);
   [`best_bayes_factor()`](https://jospablo777.github.io/best2/reference/best_bayes_factor.md),
   [`best_quantile_effects()`](https://jospablo777.github.io/best2/reference/best_quantile_effects.md)
-  and
+  (Rousselet et al., 2017) and
   [`best_false_positive_risk()`](https://jospablo777.github.io/best2/reference/best_false_positive_risk.md)
-  for the questions that come next;
+  (Wacholder et al., 2004; Kohavi et al., 2022) for the questions that
+  come next;
   [`best_check_interference()`](https://jospablo777.github.io/best2/reference/best_check_interference.md)
-  and
+  (Saveski et al., 2017),
+  [`best_check_interaction()`](https://jospablo777.github.io/best2/reference/best_check_interaction.md)
+  (Jeng, 2023) and
   [`best_check_overlap()`](https://jospablo777.github.io/best2/reference/best_check_overlap.md)
   for users who affect each other and tests that run together.
 - **Across tests:**
   [`best_registry_add()`](https://jospablo777.github.io/best2/reference/best_registry_add.md)
   keeps every result,
   [`best_shrink()`](https://jospablo777.github.io/best2/reference/best_shrink.md)
-  learns what effects to expect, and
+  learns what effects to expect (Azevedo et al., 2019; Koenker & Gu,
+  2026),
+  [`best_calibrate()`](https://jospablo777.github.io/best2/reference/best_calibrate.md)
+  checks its predictions against follow-ups (Romano et al., 2019),
   [`best_threshold_sweep()`](https://jospablo777.github.io/best2/reference/best_threshold_sweep.md)
-  shows how strict the launch bar should be.
+  shows how strict the launch bar should be, and
+  [`best_quality()`](https://jospablo777.github.io/best2/reference/best_quality.md)
+  scores each test’s design, execution and decision (Mueller, 2024).
 
 ## Compared with BEST
 
@@ -160,12 +195,12 @@ priors are requested (`best_priors("classic")`), and adds:
 | Time for 89 rows | 24.7 s | 0.3 s |
 | One million rows per group | not practical | about 2 s |
 | Groups | two | two or more, ranked, or one against a value |
-| Outcomes | measured | measured, conversions, counts per unit or per exposure (negative binomial), skewed positive (lognormal), zeros and positive values (hurdle), ratio metrics |
-| Covariates | none | one slope per group, as CUPED does, also for conversions and counts |
-| Decision | HDI and ROPE | ROPE rule with stated costs, HDI rule on request, Bayes factors, several metrics with guardrails, a warning when the same test is decided again |
-| Checks | posterior predictive plot | [`best_check()`](https://jospablo777.github.io/best2/reference/best_check.md): convergence, predictive statistics, influence, prior sensitivity, agreement with classical tests; checks of the data, of the metric and of stability over time; shift and PIT charts |
-| Reporting | none | [`best_report()`](https://jospablo777.github.io/best2/reference/best_report.md) writes the items of the Bayesian analysis reporting guidelines |
-| Planning | power by simulation | ROPE candidates, plans with interim looks or looks at any time, CUPED, monitoring with actions, power with looks, predictive probability of success, shrinkage across tests |
+| Outcomes | measured | measured, conversions (Gronau et al., 2021), counts per unit or per exposure (negative binomial; Simpson et al., 2017; Müller, 2013), skewed positive (lognormal), zeros and positive values (hurdle), ratio metrics (Deng et al., 2018) |
+| Covariates | none | one slope per group, as CUPED does (Deng et al., 2013; Lin, 2013), also for conversions and counts |
+| Decision | HDI and ROPE | ROPE rule with stated costs (Kruschke, 2018; Koenker & Gu, 2026), HDI rule on request, Bayes factors (Schultzberg & Frånberg, 2026), several metrics with guardrails (Schultzberg et al., 2024), a warning when the same test is decided again |
+| Checks | posterior predictive plot | [`best_check()`](https://jospablo777.github.io/best2/reference/best_check.md): convergence (Vehtari et al., 2021), predictive statistics (Gabry et al., 2019), influence, prior sensitivity (Kallioinen et al., 2024), agreement with classical tests; checks of the data, of the metric and of stability over time; shift (Rousselet et al., 2017) and PIT charts (Säilynoja et al., 2025) |
+| Reporting | none | [`best_report()`](https://jospablo777.github.io/best2/reference/best_report.md) writes the items of the Bayesian analysis reporting guidelines (Kruschke, 2021) |
+| Planning | power by simulation | ROPE candidates, plans with interim looks (Lan & DeMets, 1983) or looks at any time (Schultzberg & Frånberg, 2026), CUPED, monitoring with actions, power with looks, Type S and M errors (Gelman & Carlin, 2014), predictive probability of success (Zaidi et al., 2025), shrinkage across tests (Koenker & Gu, 2026) |
 | Output | lists and base graphics | tibbles, `broom` methods, `ggplot2` charts, JSON for pipelines, SQL that aggregates in the database, a registry of results |
 
 ## Learn more
@@ -193,13 +228,188 @@ priors are requested (`best_priors("classic")`), and adds:
   [`?autoplot.best2_fit`](https://jospablo777.github.io/best2/reference/autoplot.best2_fit.md)
   document every option.
 
-## Credit
+## References
 
-The model and the region of practical equivalence come from:
+The model and the region of practical equivalence come from Kruschke
+(2013); the `BEST` package by John K. Kruschke and Mike Meredith
+implemented it first, and best2 shares no code with it. Every other
+method in best2 comes from the works below, cited where it is used: each
+help page lists the works behind its function, and
+[`vignette("model")`](https://jospablo777.github.io/best2/articles/model.md)
+gives the validation of each part.
+
+André, Q. (2022). Outlier exclusion procedures must be blind to the
+researcher’s hypothesis. *Journal of Experimental Psychology: General,
+151*(1), 213-223. <https://doi.org/10.1037/xge0001069>
+
+Azevedo, E. M., Deng, A., Montiel Olea, J. L., & Weyl, E. G. (2019).
+Empirical Bayes estimation of treatment effects with many A/B tests: An
+overview. *AEA Papers and Proceedings, 109*, 43-47.
+<https://doi.org/10.1257/pandp.20191003>
+
+Benjamini, Y., & Hochberg, Y. (1995). Controlling the false discovery
+rate: A practical and powerful approach to multiple testing. *Journal of
+the Royal Statistical Society: Series B, 57*(1), 289-300.
+<https://doi.org/10.1111/j.2517-6161.1995.tb02031.x>
+
+Cochran, W. G. (1954). The combination of estimates from different
+experiments. *Biometrics, 10*(1), 101-129.
+<https://doi.org/10.2307/3001666>
+
+Deng, A., Knoblich, U., & Lu, J. (2018). Applying the delta method in
+metric analytics: A practical guide with novel ideas. In *Proceedings of
+the 24th ACM SIGKDD International Conference on Knowledge Discovery &
+Data Mining* (pp. 233-242). <https://doi.org/10.1145/3219819.3219919>
+
+Deng, A., Xu, Y., Kohavi, R., & Walker, T. (2013). Improving the
+sensitivity of online controlled experiments by utilizing pre-experiment
+data. *WSDM ’13*, 123-132. <https://doi.org/10.1145/2433396.2433413>
+
+Fabijan, A., Gupchup, J., Gupta, S., Omhover, J., Qin, W., Vermeer, L.,
+& Dmitriev, P. (2019). Diagnosing sample ratio mismatch in online
+controlled experiments: A taxonomy and rules of thumb for practitioners.
+In *Proceedings of the 25th ACM SIGKDD International Conference on
+Knowledge Discovery & Data Mining* (pp. 2156-2164).
+<https://doi.org/10.1145/3292500.3330722>
+
+Gabry, J., Simpson, D., Vehtari, A., Betancourt, M., & Gelman, A.
+(2019). Visualization in Bayesian workflow. *Journal of the Royal
+Statistical Society: Series A, 182*(2), 389-402.
+<https://doi.org/10.1111/rssa.12378>
+
+Gelman, A., & Carlin, J. (2014). Beyond power calculations: Assessing
+type S (sign) and type M (magnitude) errors. *Perspectives on
+Psychological Science, 9*(6), 641-651.
+<https://doi.org/10.1177/1745691614551642>
+
+Gronau, Q. F., Raj K. N., A., & Wagenmakers, E.-J. (2021). Informed
+Bayesian inference for the A/B test. *Journal of Statistical Software,
+100*(17), 1-39. <https://doi.org/10.18637/jss.v100.i17>
+
+Higgins, J. P. T., & Thompson, S. G. (2002). Quantifying heterogeneity
+in a meta-analysis. *Statistics in Medicine, 21*(11), 1539-1558.
+<https://doi.org/10.1002/sim.1186>
+
+Jeng, M. (2023, August 2). *A/B interactions: A call to relax*.
+Microsoft Research, Experimentation Platform.
+<https://www.microsoft.com/en-us/research/articles/a-b-interactions-a-call-to-relax/>
+
+Kallioinen, N., Paananen, T., Bürkner, P.-C., & Vehtari, A. (2024).
+Detecting and diagnosing prior and likelihood sensitivity with
+power-scaling. *Statistics and Computing, 34*, 57.
+<https://doi.org/10.1007/s11222-023-10366-5>
+
+Koenker, R., & Gu, J. (2026). *Empirical Bayes: Some tools, rules and
+duals*. Cambridge University Press.
+
+Kohavi, R., Deng, A., & Vermeer, L. (2022). A/B testing intuition
+busters: Common misunderstandings in online controlled experiments. In
+*Proceedings of the 28th ACM SIGKDD Conference on Knowledge Discovery
+and Data Mining* (pp. 3168-3177).
+<https://doi.org/10.1145/3534678.3539160>
 
 Kruschke, J. K. (2013). Bayesian estimation supersedes the *t* test.
 *Journal of Experimental Psychology: General, 142*(2), 573-603.
 <https://doi.org/10.1037/a0029146>
 
-The `BEST` package by John K. Kruschke and Mike Meredith implemented it
-first. best2 shares no code with it.
+Kruschke, J. K. (2018). Rejecting or accepting parameter values in
+Bayesian estimation. *Advances in Methods and Practices in Psychological
+Science, 1*(2), 270-280. <https://doi.org/10.1177/2515245918771304>
+
+Kruschke, J. K. (2021). Bayesian analysis reporting guidelines. *Nature
+Human Behaviour, 5*, 1282-1291.
+<https://doi.org/10.1038/s41562-021-01177-7>
+
+Lan, K. K. G., & DeMets, D. L. (1983). Discrete sequential boundaries
+for clinical trials. *Biometrika, 70*(3), 659-663.
+<https://doi.org/10.1093/biomet/70.3.659>
+
+Lin, W. (2013). Agnostic notes on regression adjustments to experimental
+data: Reexamining Freedman’s critique. *The Annals of Applied
+Statistics, 7*(1), 295-318. <https://doi.org/10.1214/12-AOAS583>
+
+Mitchell, C., Drake, A., Litz, J., & Vaz, G. (2020, October 21).
+p-Values for your p-values: Validating metric trustworthiness by
+simulated A/A tests. *Microsoft Research blog, Experimentation
+Platform*.
+<https://www.microsoft.com/en-us/research/articles/p-values-for-your-p-values-validating-metric-trustworthiness-by-simulated-a-a-tests/>
+
+Mueller, M. J. I. (2024). *Meta-experiments: Improving experimentation
+through experimentation*. arXiv.
+<https://doi.org/10.48550/arXiv.2406.16629>
+
+Müller, U. K. (2013). Risk of Bayesian inference in misspecified models,
+and the sandwich covariance matrix. *Econometrica, 81*(5), 1805-1849.
+<https://doi.org/10.3982/ECTA9097>
+
+Romano, Y., Patterson, E., & Candès, E. (2019). Conformalized quantile
+regression. *Advances in Neural Information Processing Systems, 32*.
+
+Rousselet, G. A., Pernet, C. R., & Wilcox, R. R. (2017). Beyond
+differences in means: Robust graphical methods to compare two groups in
+neuroscience. *European Journal of Neuroscience, 46*(2), 1738-1748.
+<https://doi.org/10.1111/ejn.13610>
+
+Säilynoja, T., Johnson, A. R., Martin, O. A., & Vehtari, A. (2025).
+Recommendations for visual predictive checks in Bayesian workflow.
+*Journal of Visualization and Interaction*.
+<https://doi.org/10.54337/jovi.v1i1.11478>
+
+Saveski, M., Pouget-Abadie, J., Saint-Jacques, G., Duan, W., Ghosh, S.,
+Xu, Y., & Airoldi, E. M. (2017). Detecting network effects: Randomizing
+over randomized experiments. In *Proceedings of the 23rd ACM SIGKDD
+International Conference on Knowledge Discovery and Data Mining*
+(pp. 1027-1035). <https://doi.org/10.1145/3097983.3098192>
+
+Schuirmann, D. J. (1987). A comparison of the two one-sided tests
+procedure and the power approach for assessing the equivalence of
+average bioavailability. *Journal of Pharmacokinetics and
+Biopharmaceutics, 15*(6), 657-680. <https://doi.org/10.1007/BF01068419>
+
+Schultzberg, M., & Frånberg, M. (2026). Bayesian inference procedures
+for A/B testing: An overview. *arXiv*.
+<https://doi.org/10.48550/arXiv.2608.12949>
+
+Schultzberg, M., Ankargren, S., & Frånberg, M. (2024). Risk-aware
+product decisions in A/B tests with multiple metrics. *arXiv*.
+<https://doi.org/10.48550/arXiv.2402.11609>
+
+Sherman, J., & Singh, J. (2021, November 4). Simulated bootstrapped A/A
+tests. *Twitch blog*.
+<https://blog.twitch.tv/en/2021/11/04/simulated-bootstrapped-aa-tests-1/>
+
+Simpson, D., Rue, H., Riebler, A., Martins, T. G., & Sørbye, S. H.
+(2017). Penalising model component complexity: A principled, practical
+approach to constructing priors. *Statistical Science, 32*(1), 1-28.
+<https://doi.org/10.1214/16-STS576>
+
+Vehtari, A., Gelman, A., & Gabry, J. (2017). Practical Bayesian model
+evaluation using leave-one-out cross-validation and WAIC. *Statistics
+and Computing, 27*(5), 1413-1432.
+<https://doi.org/10.1007/s11222-016-9696-4>
+
+Vehtari, A., Gelman, A., Simpson, D., Carpenter, B., & Bürkner, P.-C.
+(2021). Rank-normalization, folding, and localization: An improved R-hat
+for assessing convergence of MCMC (with discussion). *Bayesian Analysis,
+16*(2), 667-718. <https://doi.org/10.1214/20-BA1221>
+
+Ville, J. (1939). *Étude critique de la notion de collectif*.
+Gauthier-Villars.
+
+Wacholder, S., Chanock, S., Garcia-Closas, M., El Ghormli, L., &
+Rothman, N. (2004). Assessing the probability that a positive report is
+false: An approach for molecular epidemiology studies. *Journal of the
+National Cancer Institute, 96*(6), 434-442.
+<https://doi.org/10.1093/jnci/djh075>
+
+Welch, B. L. (1947). The generalization of “Student’s” problem when
+several different population variances are involved. *Biometrika,
+34*(1-2), 28-35. <https://doi.org/10.1093/biomet/34.1-2.28>
+
+Yuen, K. K. (1974). The two-sample trimmed t for unequal population
+variances. *Biometrika, 61*(1), 165-170.
+<https://doi.org/10.1093/biomet/61.1.165>
+
+Zaidi, A., Friedberg, R., Khan, S., Leow, Y.-Y., Soneji, M., Nassif, H.,
+& Mudd, R. (2025). Bayesian predictive probabilities for online
+experimentation. *arXiv*. <https://doi.org/10.48550/arXiv.2511.06320>

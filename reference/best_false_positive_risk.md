@@ -86,6 +86,7 @@ National Cancer Institute, 96*(6), 434-442.
 ## See also
 
 Other planning:
+[`best_calibrate()`](https://jospablo777.github.io/best2/reference/best_calibrate.md),
 [`best_design()`](https://jospablo777.github.io/best2/reference/best_design.md),
 [`best_guardrail()`](https://jospablo777.github.io/best2/reference/best_guardrail.md),
 [`best_looks()`](https://jospablo777.github.io/best2/reference/best_looks.md),

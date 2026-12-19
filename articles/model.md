@@ -73,7 +73,7 @@ fit <- best_fit(smart_drug, iq, group, rope = 2, seed = 1)
 autoplot(fit, type = "prior_predictive")
 ```
 
-![](model_files/figure-html/unnamed-chunk-3-1.png)
+![](model_files/figure-html/unnamed-chunk-2-1.png)
 
 ``` r
 
@@ -84,7 +84,7 @@ classic <- best_fit(
 autoplot(classic, type = "prior_predictive")
 ```
 
-![](model_files/figure-html/unnamed-chunk-4-1.png)
+![](model_files/figure-html/unnamed-chunk-3-1.png)
 
 The classic priors put most simulated values hundreds of points from any
 IQ score. With these data the two sets give the same estimate, and
@@ -600,14 +600,14 @@ Sinica, 6*(4), 733-807.
 
 Gronau, Q. F., Raj K. N., A., & Wagenmakers, E.-J. (2021). Informed
 Bayesian inference for the A/B test. *Journal of Statistical Software,
-100*(17), 1-39. <https://doi.org/10.18637/jss.v100.i17>
+100*(17), 1-39. https://doi.org/10.18637/jss.v100.i17
 
 Koenker, R., & Gu, J. (2026). *Empirical Bayes: Some tools, rules and
 duals*. Cambridge University Press.
 
 Müller, U. K. (2013). Risk of Bayesian inference in misspecified models,
 and the sandwich covariance matrix. *Econometrica, 81*(5), 1805-1849.
-<https://doi.org/10.3982/ECTA9097>
+https://doi.org/10.3982/ECTA9097
 
 Robbins, H., & Zhang, C.-H. (1989). Estimating the superiority of a drug
 to a placebo when all and only those patients at risk are treated with
@@ -617,54 +617,54 @@ the drug. *Proceedings of the National Academy of Sciences, 86*,
 Gabry, J., Simpson, D., Vehtari, A., Betancourt, M., & Gelman, A.
 (2019). Visualization in Bayesian workflow. *Journal of the Royal
 Statistical Society: Series A, 182*(2), 389-402.
-<https://doi.org/10.1111/rssa.12378>
+https://doi.org/10.1111/rssa.12378
 
 Kruschke, J. K. (2013). Bayesian estimation supersedes the *t* test.
 *Journal of Experimental Psychology: General, 142*(2), 573-603.
-<https://doi.org/10.1037/a0029146>
+https://doi.org/10.1037/a0029146
 
 Liddell, T. M., & Kruschke, J. K. (2018). Analyzing ordinal data with
 metric models: What could possibly go wrong? *Journal of Experimental
 Social Psychology, 79*, 328-348.
-<https://doi.org/10.1016/j.jesp.2018.08.009>
+https://doi.org/10.1016/j.jesp.2018.08.009
 
 Lin, W. (2013). Agnostic notes on regression adjustments to experimental
 data: Reexamining Freedman’s critique. *The Annals of Applied
-Statistics, 7*(1), 295-318. <https://doi.org/10.1214/12-AOAS583>
+Statistics, 7*(1), 295-318. https://doi.org/10.1214/12-AOAS583
 
 Simpson, D., Rue, H., Riebler, A., Martins, T. G., & Sørbye, S. H.
 (2017). Penalising model component complexity: A principled, practical
 approach to constructing priors. *Statistical Science, 32*(1), 1-28.
-<https://doi.org/10.1214/16-STS576>
+https://doi.org/10.1214/16-STS576
 
 Stan Development Team. Prior choice recommendations, section “Prior for
 the shape parameter in negative-binomial distribution”.
-<https://github.com/stan-dev/stan/wiki/Prior-Choice-Recommendations>
+https://github.com/stan-dev/stan/wiki/Prior-Choice-Recommendations
 
 Säilynoja, T., Johnson, A. R., Martin, O. A., & Vehtari, A. (2025).
 Recommendations for visual predictive checks in Bayesian workflow.
 *Journal of Visualization and Interaction*.
-<https://doi.org/10.54337/jovi.v1i1.11478>
+https://doi.org/10.54337/jovi.v1i1.11478
 
 Talts, S., Betancourt, M., Simpson, D., Vehtari, A., & Gelman, A.
 (2018). *Validating Bayesian inference algorithms with simulation-based
-calibration*. arXiv. <https://arxiv.org/abs/1804.06788>
+calibration*. arXiv. https://arxiv.org/abs/1804.06788
 
 Vehtari, A., Gelman, A., Simpson, D., Carpenter, B., & Bürkner, P.-C.
 (2021). Rank-normalization, folding, and localization: An improved R-hat
 for assessing convergence of MCMC. *Bayesian Analysis, 16*(2), 667-718.
-<https://doi.org/10.1214/20-BA1221>
+https://doi.org/10.1214/20-BA1221
 
 Kohavi, R., Deng, A., & Vermeer, L. (2022). A/B testing intuition
 busters: Common misunderstandings in online controlled experiments. In
 *Proceedings of the 28th ACM SIGKDD Conference on Knowledge Discovery
 and Data Mining* (pp. 3168-3177).
-<https://doi.org/10.1145/3534678.3539160>
+https://doi.org/10.1145/3534678.3539160
 
 Schultzberg, M., & Frånberg, M. (2026). Bayesian inference procedures
 for A/B testing: An overview. *arXiv*.
-<https://doi.org/10.48550/arXiv.2608.12949>
+https://doi.org/10.48550/arXiv.2608.12949
 
 Zhang, Y., Wan, B., Qin, Y., Ma, J., & Guo, Y. (2026). Ensuring
 trustworthy online A/B testing: Addressing five key questions on CUPED.
-*arXiv*. <https://doi.org/10.48550/arXiv.2606.18750>
+*arXiv*. https://doi.org/10.48550/arXiv.2606.18750

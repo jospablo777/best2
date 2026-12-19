@@ -33,6 +33,7 @@ An object of class `best2_guardrail`.
 ## See also
 
 Other planning:
+[`best_calibrate()`](https://jospablo777.github.io/best2/reference/best_calibrate.md),
 [`best_design()`](https://jospablo777.github.io/best2/reference/best_design.md),
 [`best_false_positive_risk()`](https://jospablo777.github.io/best2/reference/best_false_positive_risk.md),
 [`best_looks()`](https://jospablo777.github.io/best2/reference/best_looks.md),

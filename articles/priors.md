@@ -51,7 +51,7 @@ moves the estimate:
 autoplot(best_priors(), baseline = baseline, rope = 0.25)
 ```
 
-![](priors_files/figure-html/unnamed-chunk-4-1.png)
+![](priors_files/figure-html/unnamed-chunk-3-1.png)
 
 The other priors are on the spread of each arm (a half-normal on the
 scale of the outcome) and on `nu`, which says how heavy the tails are.
@@ -112,7 +112,6 @@ guide
 #> Why: Nothing here calls for more than the default, which counts as about 2 rows per arm and lets the data decide.
 #> 
 #> Pass one to best_fit(priors = ) or best_plan(priors = ), for example guide$priors[[1]]. Never centre a prior on the difference you hope for.
-#> 
 ```
 
 ``` r
@@ -120,7 +119,7 @@ guide
 autoplot(guide)
 ```
 
-![](priors_files/figure-html/unnamed-chunk-6-1.png)
+![](priors_files/figure-html/unnamed-chunk-5-1.png)
 
 The column `worth` holds each option’s rows per arm, and the line after
 the options says why the recommended one was chosen.
@@ -264,7 +263,7 @@ observed:
 autoplot(fit, type = "prior_predictive")
 ```
 
-![](priors_files/figure-html/unnamed-chunk-12-1.png)
+![](priors_files/figure-html/unnamed-chunk-11-1.png)
 
 With a robust prior from past experiments,
 [`best_check()`](https://jospablo777.github.io/best2/reference/best_check.md)
@@ -356,32 +355,32 @@ duals*. Cambridge University Press.
 Azevedo, E. M., Deng, A., Montiel Olea, J. L., & Weyl, E. G. (2019).
 Empirical Bayes estimation of treatment effects with many A/B tests: An
 overview. *AEA Papers and Proceedings, 109*, 43-47.
-<https://doi.org/10.1257/pandp.20191003>
+https://doi.org/10.1257/pandp.20191003
 
 Deng, A. (2015). Objective Bayesian two sample hypothesis testing for
 online controlled experiments. *Proceedings of the 24th International
 Conference on World Wide Web Companion*, 923-928.
-<https://doi.org/10.1145/2740908.2742563>
+https://doi.org/10.1145/2740908.2742563
 
 Gronau, Q. F., Raj K. N., A., & Wagenmakers, E.-J. (2021). Informed
 Bayesian inference for the A/B test. *Journal of Statistical Software,
-100*(17), 1-39. <https://doi.org/10.18637/jss.v100.i17>
+100*(17), 1-39. https://doi.org/10.18637/jss.v100.i17
 
 Kallioinen, N., Paananen, T., Bürkner, P.-C., & Vehtari, A. (2024).
 Detecting and diagnosing prior and likelihood sensitivity with
 power-scaling. *Statistics and Computing, 34*, 57.
-<https://doi.org/10.1007/s11222-023-10366-5>
+https://doi.org/10.1007/s11222-023-10366-5
 
 Kruschke, J. K. (2013). Bayesian estimation supersedes the *t* test.
 *Journal of Experimental Psychology: General, 142*(2), 573-603.
-<https://doi.org/10.1037/a0029146>
+https://doi.org/10.1037/a0029146
 
 Morita, S., Thall, P. F., & Müller, P. (2008). Determining the effective
 sample size of a parametric prior. *Biometrics, 64*(2), 595-602.
-<https://doi.org/10.1111/j.1541-0420.2007.00888.x>
+https://doi.org/10.1111/j.1541-0420.2007.00888.x
 
 Schmidli, H., Gsteiger, S., Roychoudhury, S., O’Hagan, A.,
 Spiegelhalter, D., & Neuenschwander, B. (2014). Robust
 meta-analytic-predictive priors in clinical trials with historical
 control information. *Biometrics, 70*(4), 1023-1032.
-<https://doi.org/10.1111/biom.12242>
+https://doi.org/10.1111/biom.12242

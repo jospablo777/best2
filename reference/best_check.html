@@ -110,7 +110,8 @@ classical ones. A larger gap points to a prior that dominates, a model
 that misses the data, or a sampler problem. Needs <code>data</code>, except for
 conversions.</p></li>
 <li><p>With <code>data</code>: <strong>influence</strong> of single rows by Pareto-smoothed
-leave-one-out (<code>loo</code>, up to 5,000 rows per arm), the <strong>empirical
+leave-one-out (<code>loo</code>, up to 5,000 rows per arm; Vehtari et al., 2017,
+2024), the <strong>empirical
 superiority</strong> with ties counted half (Vargha &amp; Delaney, 2000), and the
 <strong>balance</strong> of covariates between arms.</p></li>
 </ul><p>Without <code>data</code>, the predictive statistics use the up to 500 values per arm
@@ -169,6 +170,12 @@ Educational and Behavioral Statistics, 25</em>(2), 101-132.
 Bürkner, P.-C. (2021). Rank-normalization, folding, and
 localization: An improved R-hat for assessing convergence of MCMC (with
 discussion). <em>Bayesian Analysis, 16</em>(2), 667-718. <a href="https://doi.org/10.1214/20-BA1221" class="external-link">doi:10.1214/20-BA1221</a></p>
+<p>Vehtari, A., Gelman, A., &amp; Gabry, J. (2017). Practical Bayesian model
+evaluation using leave-one-out cross-validation and WAIC. <em>Statistics and
+Computing, 27</em>(5), 1413-1432. <a href="https://doi.org/10.1007/s11222-016-9696-4" class="external-link">doi:10.1007/s11222-016-9696-4</a></p>
+<p>Vehtari, A., Simpson, D., Gelman, A., Yao, Y., &amp; Gabry, J. (2024). Pareto
+smoothed importance sampling. <em>Journal of Machine Learning Research,
+25</em>(72), 1-58.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

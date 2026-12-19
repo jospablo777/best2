@@ -2,7 +2,8 @@
 
 In this vignette I follow one analysis from start to end, the way I run
 them myself: a team changed its checkout page and wants to know whether
-people finish faster.
+people finish faster. best2 runs on Linux, macOS and Windows; the README
+lists what each needs to install it.
 
 ``` r
 
@@ -106,7 +107,7 @@ autoplot(fit)
 ```
 
 ![Posterior of the difference in checkout
-time](best2_files/figure-html/unnamed-chunk-6-1.png)
+time](best2_files/figure-html/unnamed-chunk-5-1.png)
 
 For readers who do not read densities, the same result as 20 equally
 likely outcomes:
@@ -117,7 +118,7 @@ autoplot(fit, type = "dots")
 ```
 
 ![Twenty dots, one per equally likely
-outcome](best2_files/figure-html/unnamed-chunk-7-1.png)
+outcome](best2_files/figure-html/unnamed-chunk-6-1.png)
 
 ## 6. Use what was measured before the test
 
@@ -186,7 +187,7 @@ glance(adjusted)
 #> # A tibble: 1 × 10
 #>    nobs n_arms n_points n_draws rhat_max ess_min divergences seconds converged
 #>   <int>  <int>    <int>   <int>    <dbl>   <dbl>       <int>   <dbl> <lgl>    
-#> 1  1600      2     1600    4000     1.00   2865.           0    29.9 TRUE     
+#> 1  1600      2     1600    4000     1.00   2865.           0    20.2 TRUE     
 #> # ℹ 1 more variable: variance_ratio <dbl>
 ```
 
@@ -202,7 +203,7 @@ autoplot(adjusted, type = "predictive")
 ```
 
 ![Data of each arm and the model's
-predictions](best2_files/figure-html/unnamed-chunk-11-1.png)
+predictions](best2_files/figure-html/unnamed-chunk-10-1.png)
 
 ## 9. Compare with classical results
 
@@ -226,7 +227,6 @@ best_frequentist(adjusted, checkout)
 #>   Yuen trimmed, CUPED, 95% CI       -0.364  [-0.483, -0.245]  p < 0.001, TOST p = 0.97  decision: better
 #> 
 #> TOST p below 0.05 means the 90% CI lies inside the ROPE (Schuirmann, 1987).
-#> 
 ```
 
 Read each row by what it estimates. The Bayesian fit and Yuen’s test

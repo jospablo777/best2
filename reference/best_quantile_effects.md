@@ -42,14 +42,14 @@ The attribute `method` names the data method.
 
 ## Details
 
-The data side uses Harrell-Davis deciles with bootstrap intervals up to
-5,000 rows per arm, and sample deciles with order-statistic intervals
-above that or without `data` (from the quantiles the fit keeps). Each
-decile has a pointwise 95% interval and a simultaneous 95% band, which
-covers all deciles at once: read the band when looking for the deciles
-that moved, since some pointwise intervals miss by chance. The model
-side gives the posterior median and the 95% equal-tailed credible
-interval of the difference at each decile.
+The data side uses Harrell-Davis deciles with bootstrap (Efron, 1979)
+intervals up to 5,000 rows per arm, and sample deciles with
+order-statistic intervals above that or without `data` (from the
+quantiles the fit keeps). Each decile has a pointwise 95% interval and a
+simultaneous 95% band, which covers all deciles at once: read the band
+when looking for the deciles that moved, since some pointwise intervals
+miss by chance. The model side gives the posterior median and the 95%
+equal-tailed credible interval of the difference at each decile.
 
 ## Formulas
 
@@ -61,10 +61,11 @@ Beta(\\p(n + 1)\\, \\(1 - p)(n + 1)\\) variable falls in \\((i - 1)/n,
 i/n\]\\ (Harrell & Davis, 1982). The simultaneous band is \\\hat d_p \pm
 c\\ \hat s_p\\, with \\\hat s_p\\ the bootstrap SD at decile \\p\\ and
 \\c\\ the 95th percentile of \\\max_p \|d^\*\_p - \hat d_p\| / \hat
-s_p\\ over bootstrap draws (the sup-t band); with order statistics,
-\\c\\ is the Bonferroni quantile \\z\_{1 - 0.025/m}\\ for \\m\\ deciles.
-A decile disagrees with the model when the gap exceeds \\z\_{1 -
-0.025/m}\\ times the combined standard error.
+s_p\\ over bootstrap draws (the sup-t band of Montiel Olea &
+Plagborg-Møller, 2019); with order statistics, \\c\\ is the Bonferroni
+quantile \\z\_{1 - 0.025/m}\\ for \\m\\ deciles. A decile disagrees with
+the model when the gap exceeds \\z\_{1 - 0.025/m}\\ times the combined
+standard error.
 
 ## References
 
@@ -76,6 +77,15 @@ Rousselet, G. A., Pernet, C. R., & Wilcox, R. R. (2017). Beyond
 differences in means: Robust graphical methods to compare two groups in
 neuroscience. *European Journal of Neuroscience, 46*(2), 1738-1748.
 [doi:10.1111/ejn.13610](https://doi.org/10.1111/ejn.13610)
+
+Efron, B. (1979). Bootstrap methods: Another look at the jackknife. *The
+Annals of Statistics, 7*(1), 1-26.
+[doi:10.1214/aos/1176344552](https://doi.org/10.1214/aos/1176344552)
+
+Montiel Olea, J. L., & Plagborg-Møller, M. (2019). Simultaneous
+confidence bands: Theory, implementation, and an application to SVARs.
+*Journal of Applied Econometrics, 34*(1), 1-17.
+[doi:10.1002/jae.2656](https://doi.org/10.1002/jae.2656)
 
 ## See also
 

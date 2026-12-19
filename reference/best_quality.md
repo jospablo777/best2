@@ -86,7 +86,7 @@ best_quality(plan)
 #> 
 #> Design
 #> ✔ ok      A plan was fixed before the data
-#>           Plan c733b576, created 2026-12-18 17:55:03 UTC, with ROPE [-0.25,
+#>           Plan c733b576, created 2026-12-19 00:59:01 UTC, with ROPE [-0.25,
 #>           0.25] and 1 look.
 #> ✔ ok      Power for effects that matter
 #>           Ships an effect of 0.5 (twice the ROPE limit) with probability 90%.

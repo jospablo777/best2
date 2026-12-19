@@ -103,7 +103,8 @@ and <code>disagree</code>. The attribute <code>method</code> names the data meth
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>The data side uses Harrell-Davis deciles with bootstrap intervals up to
+    <p>The data side uses Harrell-Davis deciles with bootstrap (Efron, 1979)
+intervals up to
 5,000 rows per arm, and sample deciles with order-statistic intervals
 above that or without <code>data</code> (from the quantiles the fit keeps). Each
 decile has a pointwise 95% interval and a simultaneous 95% band, which
@@ -126,7 +127,8 @@ falls in \(((i - 1)/n, i/n]\) (Harrell &amp; Davis,
 1982). The simultaneous band is \(\hat d_p \pm c\, \hat s_p\), with \(\hat s_p\) the bootstrap SD at decile \(p\) and
 \(c\) the 95th percentile of \(\max_p |d^*_p - \hat d_p| / \hat
 s_p\) over bootstrap draws (the sup-t
-band); with order statistics, \(c\) is the Bonferroni quantile
+band of Montiel Olea &amp; Plagborg-Møller, 2019); with order
+statistics, \(c\) is the Bonferroni quantile
 \(z_{1 - 0.025/m}\) for \(m\) deciles. A decile
 disagrees with the model when the gap exceeds \(z_{1 -
 0.025/m}\) times the combined standard error.</p>
@@ -139,6 +141,11 @@ estimator. <em>Biometrika, 69</em>(3), 635-640. <a href="https://doi.org/10.1093
 differences in means: Robust graphical methods to compare two groups in
 neuroscience. <em>European Journal of Neuroscience, 46</em>(2), 1738-1748.
 <a href="https://doi.org/10.1111/ejn.13610" class="external-link">doi:10.1111/ejn.13610</a></p>
+<p>Efron, B. (1979). Bootstrap methods: Another look at the jackknife. <em>The
+Annals of Statistics, 7</em>(1), 1-26. <a href="https://doi.org/10.1214/aos/1176344552" class="external-link">doi:10.1214/aos/1176344552</a></p>
+<p>Montiel Olea, J. L., &amp; Plagborg-Møller, M. (2019). Simultaneous
+confidence bands: Theory, implementation, and an application to SVARs.
+<em>Journal of Applied Econometrics, 34</em>(1), 1-17. <a href="https://doi.org/10.1002/jae.2656" class="external-link">doi:10.1002/jae.2656</a></p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

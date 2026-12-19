@@ -9,7 +9,9 @@
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Choosing priors">
+<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><script src="priors_files/libs/quarto-html/popper.min.js"></script><script src="priors_files/libs/quarto-html/tippy.umd.min.js"></script><link href="priors_files/libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="priors_files/libs/quarto-html/light-border.css" rel="stylesheet">
+<!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Choosing priors">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -56,154 +58,130 @@
 
 
   </div>
-</nav><div class="container template-article">
-
-
-
-
+</nav><div class="container template-quarto">
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Choosing priors</h1>
-            
-      
-      <small class="dont-index">Source: <a href="https://github.com/jospablo777/best2/blob/main/vignettes/priors.Rmd" class="external-link"><code>vignettes/priors.Rmd</code></a></small>
-      <div class="d-none name"><code>priors.Rmd</code></div>
+
+
+
+
+      <small class="dont-index">Source: <a href="https://github.com/jospablo777/best2/blob/main/vignettes/priors.qmd" class="external-link"><code>vignettes/priors.qmd</code></a></small>
+      <div class="d-none name"><code></code></div>
     </div>
 
-    
-    
-<p>A Bayesian analysis combines the data with a prior: a statement of
-which results were plausible before the data arrived. If you have not
-used priors before, this vignette tells you what best2 assumes, when to
-keep it, when to change it, and how to check that the choice didn’t
-decide the result.</p>
-<p>My short answer: keep the default. It lets the data decide, and the
-package’s checks tell you when that is not the case. In my own work I
-change it in two situations only: when I have many past experiments on
-the same metric, and when a small study needs a stated range of
-plausible effects to keep its estimates sane.</p>
-<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+
+
+
+
+
+    <p>A Bayesian analysis combines the data with a prior: a statement of which results were plausible before the data arrived. If you have not used priors before, this vignette tells you what best2 assumes, when to keep it, when to change it, and how to check that the choice didn’t decide the result.</p>
+<p>My short answer: keep the default. It lets the data decide, and the package’s checks tell you when that is not the case. In my own work I change it in two situations only: when I have many past experiments on the same metric, and when a small study needs a stated range of plausible effects to keep its estimates sane.</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/jospablo777/best2" class="external-link">best2</a></span><span class="op">)</span></span></code></pre></div>
-<div class="section level2">
-<h2 id="what-the-default-believes">What the default believes<a class="anchor" aria-label="anchor" href="#what-the-default-believes"></a>
+</div>
+<section class="level2"><h2 id="what-the-default-believes">What the default believes<a class="anchor" aria-label="anchor" href="#what-the-default-believes"></a>
 </h2>
-<p>The prior that matters most is the one on the difference between the
-arms. The default is a normal distribution centred at no difference,
-with the standard deviation of the outcome as its spread. Print the
-priors with the outcome’s scale to see what that means in your
-units:</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<p>The prior that matters most is the one on the difference between the arms. The default is a normal distribution centred at no difference, with the standard deviation of the outcome as its spread. Print the priors with the outcome’s scale to see what that means in your units:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">baseline</span> <span class="op">&lt;-</span> <span class="va">checkout</span><span class="op">$</span><span class="va">minutes_before</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="../reference/best_priors.html">best_priors</a></span><span class="op">(</span><span class="op">)</span>, scale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/sd.html" class="external-link">sd</a></span><span class="op">(</span><span class="va">baseline</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="font-weight: bold;">Priors: default</span></span></span>
-<span><span class="co">#&gt;   <span style="color: #555555;">difference: </span>95% of the prior lies between -4.8 and 4.8, centred on no</span></span>
+<span><span class="co">#&gt; Priors: default</span></span>
+<span><span class="co">#&gt;   difference: 95% of the prior lies between -4.8 and 4.8, centred on no</span></span>
 <span><span class="co">#&gt;               difference. It counts as about 2 rows per arm of data.</span></span>
-<span><span class="co">#&gt;   <span style="color: #555555;">scales:     </span>each arm's spread is half-normal; 95% of it lies below 4.8.</span></span>
-<span><span class="co">#&gt;   <span style="color: #555555;">normality:  </span>nu, from heavy tails to normal, follows 1 + Exponential(mean</span></span>
+<span><span class="co">#&gt;   scales:     each arm's spread is half-normal; 95% of it lies below 4.8.</span></span>
+<span><span class="co">#&gt;   normality:  nu, from heavy tails to normal, follows 1 + Exponential(mean</span></span>
 <span><span class="co">#&gt;               29): 27% of the prior on clear outliers (nu below 10), 37% on</span></span>
 <span><span class="co">#&gt;               nearly normal data (above 30).</span></span>
-<span><span class="co">#&gt; <span style="color: #555555;">  See best_prior_guide() for other choices and autoplot() of the priors for a</span></span></span>
-<span><span class="co">#&gt; <span style="color: #555555;">  picture.</span></span></span></code></pre></div>
-<p>For checkout times, with an SD of about 2.5 minutes, the default
-gives most of its weight to differences within about 5 minutes either
-way and makes differences of 10 minutes or more very unlikely. Near zero
-it is almost flat: a difference of half a minute is 98% as plausible as
-none. Real effects of a checkout page are that small, so the prior
-barely moves the estimate:</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<span><span class="co">#&gt;   See best_prior_guide() for other choices and autoplot() of the priors for a</span></span>
+<span><span class="co">#&gt;   picture.</span></span></code></pre></div>
+</div>
+<p>For checkout times, with an SD of about 2.5 minutes, the default gives most of its weight to differences within about 5 minutes either way and makes differences of 10 minutes or more very unlikely. Near zero it is almost flat: a difference of half a minute is 98% as plausible as none. Real effects of a checkout page are that small, so the prior barely moves the estimate:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="fu"><a href="../reference/best_priors.html">best_priors</a></span><span class="op">(</span><span class="op">)</span>, baseline <span class="op">=</span> <span class="va">baseline</span>, rope <span class="op">=</span> <span class="fl">0.25</span><span class="op">)</span></span></code></pre></div>
-<p><img src="priors_files/figure-html/unnamed-chunk-4-1.png" class="r-plt" alt="" width="672"></p>
-<p>The other priors are on the spread of each arm (a half-normal on the
-scale of the outcome) and on <code>nu</code>, which says how heavy the
-tails are. The prior on <code>nu</code> lets the data choose between
-heavy tails with outliers and nearly normal data, so a few extreme
-values don’t drag the estimate.</p>
+<div class="cell-output-display">
+<div>
+<figure><p><img src="priors_files/figure-html/unnamed-chunk-3-1.png" width="672"></p>
+</figure>
 </div>
-<div class="section level2">
-<h2 id="how-strong-is-a-prior">How strong is a prior?<a class="anchor" aria-label="anchor" href="#how-strong-is-a-prior"></a>
-</h2>
-<p>The easiest way to judge a prior is to ask how much data it is worth.
-best2 reports it as rows per arm: the amount of data that would carry as
-much information about the difference as the prior does (Morita et al.,
-2008). The default counts as about 2 rows per arm, so a study with a few
-hundred rows is decided by its data. A prior worth as many rows as the
-study itself is a strong claim and needs a source.</p>
 </div>
-<div class="section level2">
-<h2 id="when-to-choose-something-else">When to choose something else<a class="anchor" aria-label="anchor" href="#when-to-choose-something-else"></a>
+</div>
+<p>The other priors are on the spread of each arm (a half-normal on the scale of the outcome) and on <code>nu</code>, which says how heavy the tails are. The prior on <code>nu</code> lets the data choose between heavy tails with outliers and nearly normal data, so a few extreme values don’t drag the estimate.</p>
+</section><section class="level2"><h2 id="how-strong-is-a-prior">How strong is a prior?<a class="anchor" aria-label="anchor" href="#how-strong-is-a-prior"></a>
 </h2>
-<p><code><a href="../reference/best_prior_guide.html">best_prior_guide()</a></code> lists the sensible options for your
-situation, says what each one believes in your units, and marks the one
-to use:</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<p>The easiest way to judge a prior is to ask how much data it is worth. best2 reports it as rows per arm: the amount of data that would carry as much information about the difference as the prior does (Morita et al., 2008). The default counts as about 2 rows per arm, so a study with a few hundred rows is decided by its data. A prior worth as many rows as the study itself is a strong claim and needs a source.</p>
+</section><section class="level2"><h2 id="when-to-choose-something-else">When to choose something else<a class="anchor" aria-label="anchor" href="#when-to-choose-something-else"></a>
+</h2>
+<p><code><a href="../reference/best_prior_guide.html">best_prior_guide()</a></code> lists the sensible options for your situation, says what each one believes in your units, and marks the one to use:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">guide</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/best_prior_guide.html">best_prior_guide</a></span><span class="op">(</span></span>
 <span>  baseline <span class="op">=</span> <span class="va">baseline</span>, plausible <span class="op">=</span> <span class="fl">1</span>, rope <span class="op">=</span> <span class="fl">0.25</span>, n <span class="op">=</span> <span class="fl">800</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">guide</span></span>
-<span><span class="co">#&gt; <span style="font-weight: bold;">Prior choices for an analysis</span></span></span>
+<span><span class="co">#&gt; Prior choices for an analysis</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00; font-weight: bold;">✔ default (recommended)</span></span></span>
+<span><span class="co">#&gt; ✔ default (recommended)</span></span>
 <span><span class="co">#&gt;     Difference: 95% of the prior lies between -4.8 and 4.8, centred on no</span></span>
 <span><span class="co">#&gt;     difference. It counts as about 2 rows per arm of data.</span></span>
-<span><span class="co">#&gt;     <span style="color: #555555;">Use for: Almost always. The data decide, and plans keep their error</span></span></span>
-<span><span class="co">#&gt;     <span style="color: #555555;">rates.</span></span></span>
+<span><span class="co">#&gt;     Use for: Almost always. The data decide, and plans keep their error</span></span>
+<span><span class="co">#&gt;     rates.</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; <span style="color: #555555;">-</span> <span style="font-weight: bold;">plausible range</span></span></span>
+<span><span class="co">#&gt; - plausible range</span></span>
 <span><span class="co">#&gt;     Difference: 95% of the prior lies between -0.98 and 0.98, centred on no</span></span>
 <span><span class="co">#&gt;     difference. It counts as about 48 rows per arm of data.</span></span>
-<span><span class="co">#&gt;     <span style="color: #555555;">Use for: Small studies, where the data alone allow wild estimates, when</span></span></span>
-<span><span class="co">#&gt;     <span style="color: #555555;">you can say how large a difference could be.</span></span></span>
+<span><span class="co">#&gt;     Use for: Small studies, where the data alone allow wild estimates, when</span></span>
+<span><span class="co">#&gt;     you can say how large a difference could be.</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; <span style="color: #555555;">-</span> <span style="font-weight: bold;">skeptical</span></span></span>
+<span><span class="co">#&gt; - skeptical</span></span>
 <span><span class="co">#&gt;     Difference: 95% of the prior lies between -0.49 and 0.49, centred on no</span></span>
 <span><span class="co">#&gt;     difference. It counts as about 190 rows per arm of data.</span></span>
-<span><span class="co">#&gt;     <span style="color: #555555;">Use for: Readers who want strong evidence before believing a</span></span></span>
-<span><span class="co">#&gt;     <span style="color: #555555;">difference. Fewer false positives.</span></span></span>
-<span><span class="co">#&gt;     <span style="color: #D78700;">Mind: Less power: a real difference needs more data to show.</span></span></span>
+<span><span class="co">#&gt;     Use for: Readers who want strong evidence before believing a</span></span>
+<span><span class="co">#&gt;     difference. Fewer false positives.</span></span>
+<span><span class="co">#&gt;     Mind: Less power: a real difference needs more data to show.</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; <span style="color: #555555;">-</span> <span style="font-weight: bold;">classic</span></span></span>
+<span><span class="co">#&gt; - classic</span></span>
 <span><span class="co">#&gt;     Difference: implied by flat priors on each arm's center; any</span></span>
 <span><span class="co">#&gt;     difference, up to thousands of SDs, is about equally likely.</span></span>
-<span><span class="co">#&gt;     <span style="color: #555555;">Use for: Reproducing results of the BEST package, or small studies</span></span></span>
-<span><span class="co">#&gt;     <span style="color: #555555;">where large differences are possible: it doesn't pull them toward zero.</span></span></span>
-<span><span class="co">#&gt;     <span style="color: #D78700;">Mind: Intervals are wider: 1.3 to 2.1 times the default's at 5-10 rows</span></span></span>
-<span><span class="co">#&gt;     <span style="color: #D78700;">per arm in the package's study. It expects data far outside anything</span></span></span>
-<span><span class="co">#&gt;     <span style="color: #D78700;">observed.</span></span></span>
+<span><span class="co">#&gt;     Use for: Reproducing results of the BEST package, or small studies</span></span>
+<span><span class="co">#&gt;     where large differences are possible: it doesn't pull them toward zero.</span></span>
+<span><span class="co">#&gt;     Mind: Intervals are wider: 1.3 to 2.1 times the default's at 5-10 rows</span></span>
+<span><span class="co">#&gt;     per arm in the package's study. It expects data far outside anything</span></span>
+<span><span class="co">#&gt;     observed.</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">Why: Nothing here calls for more than the default, which counts as about 2 rows per arm and lets the data decide.</span></span></span>
+<span><span class="co">#&gt; Why: Nothing here calls for more than the default, which counts as about 2 rows per arm and lets the data decide.</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; <span style="color: #555555;">Pass one to best_fit(priors = ) or best_plan(priors = ), for example guide$priors[[1]]. Never centre a prior on the difference you hope for.</span></span></span>
-<span><span class="co"><span style="color: #555555;">#&gt; </span></span></span></code></pre></div>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<span><span class="co">#&gt; Pass one to best_fit(priors = ) or best_plan(priors = ), for example guide$priors[[1]]. Never centre a prior on the difference you hope for.</span></span></code></pre></div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">guide</span><span class="op">)</span></span></code></pre></div>
-<p><img src="priors_files/figure-html/unnamed-chunk-6-1.png" class="r-plt" alt="" width="672"></p>
-<p>The column <code>worth</code> holds each option’s rows per arm, and
-the line after the options says why the recommended one was chosen.</p>
-<p>Take an option from the guide by its position, and pass it to
-<code><a href="../reference/best_fit.html">best_fit()</a></code> or <code><a href="../reference/best_plan.html">best_plan()</a></code>:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="cell-output-display">
+<div>
+<figure><p><img src="priors_files/figure-html/unnamed-chunk-5-1.png" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>The column <code>worth</code> holds each option’s rows per arm, and the line after the options says why the recommended one was chosen.</p>
+<p>Take an option from the guide by its position, and pass it to <code><a href="../reference/best_fit.html">best_fit()</a></code> or <code><a href="../reference/best_plan.html">best_plan()</a></code>:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/best_fit.html">best_fit</a></span><span class="op">(</span><span class="va">checkout</span>, <span class="va">minutes</span>, <span class="va">arm</span>, priors <span class="op">=</span> <span class="va">guide</span><span class="op">$</span><span class="va">priors</span><span class="op">[[</span><span class="fl">2</span><span class="op">]</span><span class="op">]</span><span class="op">)</span></span></code></pre></div>
+</div>
 <p>The cases where another prior helps:</p>
 <ul>
 <li>
-<strong>Very small studies.</strong> With a handful of rows per arm,
-the data alone allow wild estimates. If you can say how large a
-difference could plausibly be, <code>plausible =</code> gives a prior
-that keeps the estimate in that range. The study at the end of this
-vignette shows how the default and the classic priors behave in samples
-that small.</li>
+<strong>Very small studies.</strong> With a handful of rows per arm, the data alone allow wild estimates. If you can say how large a difference could plausibly be, <code>plausible =</code> gives a prior that keeps the estimate in that range. The study at the end of this vignette shows how the default and the classic priors behave in samples that small.</li>
 <li>
-<strong>What you expect from earlier work.</strong> State a best
-guess and how far from it a difference would surprise you, in outcome
-units or as a percent of the baseline mean, and
-<code><a href="../reference/prior_from_beliefs.html">prior_from_beliefs()</a></code> finds the prior.
-<code><a href="../reference/prior_from_beliefs.html">prior_from_quantiles()</a></code> takes statements such as “below -1
-with probability 10%, below 2 with probability 90%” and matches them, as
-Gronau et al. (2021) do for A/B tests. Give the result to the guide as
-<code>beliefs =</code> to see how strong it is.</li>
+<strong>What you expect from earlier work.</strong> State a best guess and how far from it a difference would surprise you, in outcome units or as a percent of the baseline mean, and <code><a href="../reference/prior_from_beliefs.html">prior_from_beliefs()</a></code> finds the prior. <code><a href="../reference/prior_from_beliefs.html">prior_from_quantiles()</a></code> takes statements such as “below -1 with probability 10%, below 2 with probability 90%” and matches them, as Gronau et al. (2021) do for A/B tests. Give the result to the guide as <code>beliefs =</code> to see how strong it is.</li>
 </ul>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="cell">
+<div class="sourceCode cell-code" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/prior_from_beliefs.html">prior_from_beliefs</a></span><span class="op">(</span>guess <span class="op">=</span> <span class="fl">0</span>, surprise <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="co">#&gt; &lt;prior&gt; Normal(0, 0.51)</span></span>
 <span><span class="fu"><a href="../reference/prior_from_beliefs.html">prior_from_beliefs</a></span><span class="op">(</span></span>
@@ -211,41 +189,22 @@ Gronau et al. (2021) do for A/B tests. Give the result to the guide as
 <span>  baseline_mean <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">baseline</span><span class="op">)</span>, tails <span class="op">=</span> <span class="st">"heavy"</span></span>
 <span><span class="op">)</span></span>
 <span><span class="co">#&gt; &lt;prior&gt; Student-t(df 3, 0.127, 0.0998)</span></span></code></pre></div>
+</div>
 <ul>
 <li>
-<strong>A track record of past experiments.</strong> Twenty or more
-earlier tests of the same metric say what effects to expect (Deng,
-2015). <code><a href="../reference/best_shrink.html">best_shrink()</a></code> fits their distribution and
-<code><a href="../reference/as_prior.html">as_prior()</a></code> turns it into a prior for the next test: the
-distribution of the effect of a new test, with the uncertainty about the
-past included. Its heavy tails pull small, noisy estimates toward the
-typical effect and let a real large effect through (Azevedo et al.,
-2019). It is also robust: 20% of it is the default, so if the new test
-behaves unlike the past ones, the default part takes over and the data
-decide (Schmidli et al., 2014). <code><a href="../reference/best_check.html">best_check()</a></code> reports how
-much weight the past kept.</li>
+<strong>A track record of past experiments.</strong> Twenty or more earlier tests of the same metric say what effects to expect (Deng, 2015). <code><a href="../reference/best_shrink.html">best_shrink()</a></code> fits their distribution and <code><a href="../reference/as_prior.html">as_prior()</a></code> turns it into a prior for the next test: the distribution of the effect of a new test, with the uncertainty about the past included. Its heavy tails pull small, noisy estimates toward the typical effect and let a real large effect through (Azevedo et al., 2019). It is also robust: 20% of it is the default, so if the new test behaves unlike the past ones, the default part takes over and the data decide (Schmidli et al., 2014). <code><a href="../reference/best_check.html">best_check()</a></code> reports how much weight the past kept.</li>
 <li>
-<strong>Skeptical readers.</strong> A narrow prior centred at no
-difference demands more evidence before a difference shows. It lowers
-false positives and power together.</li>
+<strong>Skeptical readers.</strong> A narrow prior centred at no difference demands more evidence before a difference shows. It lowers false positives and power together.</li>
 <li>
-<strong>Reproducing <code>BEST</code>.</strong>
-<code>best_priors("classic")</code> gives the priors of Kruschke
-(2013).</li>
-</ul>
-</div>
-<div class="section level2">
-<h2 id="what-not-to-do">What not to do<a class="anchor" aria-label="anchor" href="#what-not-to-do"></a>
+<strong>Reproducing <code>BEST</code>.</strong> <code>best_priors("classic")</code> gives the priors of Kruschke (2013).</li>
+</ul></section><section class="level2"><h2 id="what-not-to-do">What not to do<a class="anchor" aria-label="anchor" href="#what-not-to-do"></a>
 </h2>
 <ul>
 <li>
-<strong>Don’t centre a prior on the difference you hope
-for.</strong> Plans with interim looks assume the data decide. In the
-package’s study, a prior centred at twice the ROPE made a plan ship far
-more often than planned when the true difference sat on the ROPE
-limit:</li>
+<strong>Don’t centre a prior on the difference you hope for.</strong> Plans with interim looks assume the data decide. In the package’s study, a prior centred at twice the ROPE made a plan ship far more often than planned when the true difference sat on the ROPE limit:</li>
 </ul>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="cell">
+<div class="sourceCode cell-code" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">rates</span> <span class="op">&lt;-</span> <span class="fu">utils</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.csv</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span></span>
 <span>  <span class="st">"validation"</span>, <span class="st">"plans.csv"</span>,</span>
 <span>  package <span class="op">=</span> <span class="st">"best2"</span></span>
@@ -260,69 +219,58 @@ limit:</li>
 <span><span class="co">#&gt; 9  Pocock spending, 4 looks optimistic  0.025 0.18000000</span></span>
 <span><span class="co">#&gt; 10 Pocock constant, 4 looks    default  0.025 0.02166667</span></span>
 <span><span class="co">#&gt; 12 Pocock constant, 4 looks optimistic  0.025 0.18000000</span></span></code></pre></div>
+</div>
 <ul>
 <li>
-<strong>Don’t choose the prior after seeing the result.</strong> Fix
-it with the ROPE, before the data. <code><a href="../reference/best_plan.html">best_plan()</a></code> records it,
-and <code><a href="../reference/best_report.html">best_report()</a></code> writes it into the methods.</li>
+<strong>Don’t choose the prior after seeing the result.</strong> Fix it with the ROPE, before the data. <code><a href="../reference/best_plan.html">best_plan()</a></code> records it, and <code><a href="../reference/best_report.html">best_report()</a></code> writes it into the methods.</li>
 <li>
-<strong>Don’t take a narrow prior from intuition alone.</strong> A
-narrow prior is a strong claim. If you can’t point to data behind it,
-such as past experiments or a pilot study, keep the default.</li>
-</ul>
-</div>
-<div class="section level2">
-<h2 id="check-that-the-prior-didnt-decide">Check that the prior didn’t decide<a class="anchor" aria-label="anchor" href="#check-that-the-prior-didnt-decide"></a>
+<strong>Don’t take a narrow prior from intuition alone.</strong> A narrow prior is a strong claim. If you can’t point to data behind it, such as past experiments or a pilot study, keep the default.</li>
+</ul></section><section class="level2"><h2 id="check-that-the-prior-didnt-decide">Check that the prior didn’t decide<a class="anchor" aria-label="anchor" href="#check-that-the-prior-didnt-decide"></a>
 </h2>
 <p>Three checks, each one line:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="cell">
+<div class="sourceCode cell-code" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/best_fit.html">best_fit</a></span><span class="op">(</span><span class="va">checkout</span>, <span class="va">minutes</span>, <span class="va">arm</span>,</span>
 <span>  rope <span class="op">=</span> <span class="fl">0.25</span>, better <span class="op">=</span> <span class="st">"lower"</span>,</span>
 <span>  seed <span class="op">=</span> <span class="fl">1</span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/best_sensitivity.html">best_sensitivity</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="font-weight: bold;">Power-scaling sensitivity (Kallioinen et al., 2024). Values of 0.05 or more matter.</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔ The data dominate the prior.</span></span></span>
+<span><span class="co">#&gt; Power-scaling sensitivity (Kallioinen et al., 2024). Values of 0.05 or more matter.</span></span>
+<span><span class="co">#&gt; ✔ The data dominate the prior.</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 6 × 4</span></span></span>
+<span><span class="co">#&gt; # A tibble: 6 × 4</span></span>
 <span><span class="co">#&gt;   variable           prior likelihood diagnosis    </span></span>
-<span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>              <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>        </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> mu_reference    0.000<span style="text-decoration: underline;">596</span>     0.094<span style="text-decoration: underline;">3</span> data dominate</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> mu_treatment    0.000<span style="text-decoration: underline;">335</span>     0.089<span style="text-decoration: underline;">8</span> data dominate</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> sigma_reference 0.002<span style="text-decoration: underline;">30</span>      0.077<span style="text-decoration: underline;">0</span> data dominate</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">4</span> sigma_treatment 0.002<span style="text-decoration: underline;">63</span>      0.097<span style="text-decoration: underline;">1</span> data dominate</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">5</span> difference      0.000<span style="text-decoration: underline;">253</span>     0.083<span style="text-decoration: underline;">6</span> data dominate</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">6</span> nu              0.003<span style="text-decoration: underline;">29</span>      0.106  data dominate</span></span></code></pre></div>
-<p><code><a href="../reference/best_sensitivity.html">best_sensitivity()</a></code> weakens and strengthens the prior and
-measures how much the result moves (Kallioinen et al., 2024). “The data
-dominate the prior” is what you want to read. With
-<code>method = "refit"</code> it refits under the other priors of the
-guide, so you can report how the estimate would change:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/best_sensitivity.html">best_sensitivity</a></span><span class="op">(</span><span class="va">fit</span>, method <span class="op">=</span> <span class="st">"refit"</span>, data <span class="op">=</span> <span class="va">checkout</span><span class="op">)</span></span></code></pre></div>
-<p>The prior predictive chart draws data sets the priors expect before
-seeing any data. Sensible priors expect data on the scale of what you
-observed:</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">fit</span>, type <span class="op">=</span> <span class="st">"prior_predictive"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="priors_files/figure-html/unnamed-chunk-12-1.png" class="r-plt" alt="" width="672"></p>
-<p>With a robust prior from past experiments, <code><a href="../reference/best_check.html">best_check()</a></code>
-adds one more line: the weight the past experiments kept after the data.
-A weight that collapses means this test disagrees with the past; report
-both estimates.</p>
-<p>And <code><a href="../reference/best_assumptions.html">best_assumptions()</a></code> checks the prior along with the
-other assumptions; for a plan it warns when the prior is strong next to
-the data at the first look, or centred away from no difference.</p>
+<span><span class="co">#&gt;   &lt;chr&gt;              &lt;dbl&gt;      &lt;dbl&gt; &lt;chr&gt;        </span></span>
+<span><span class="co">#&gt; 1 mu_reference    0.000596     0.0943 data dominate</span></span>
+<span><span class="co">#&gt; 2 mu_treatment    0.000335     0.0898 data dominate</span></span>
+<span><span class="co">#&gt; 3 sigma_reference 0.00230      0.0770 data dominate</span></span>
+<span><span class="co">#&gt; 4 sigma_treatment 0.00263      0.0971 data dominate</span></span>
+<span><span class="co">#&gt; 5 difference      0.000253     0.0836 data dominate</span></span>
+<span><span class="co">#&gt; 6 nu              0.00329      0.106  data dominate</span></span></code></pre></div>
 </div>
-<div class="section level2">
-<h2 id="small-samples-default-against-classic">Small samples: default against classic<a class="anchor" aria-label="anchor" href="#small-samples-default-against-classic"></a>
+<p><code><a href="../reference/best_sensitivity.html">best_sensitivity()</a></code> weakens and strengthens the prior and measures how much the result moves (Kallioinen et al., 2024). “The data dominate the prior” is what you want to read. With <code>method = "refit"</code> it refits under the other priors of the guide, so you can report how the estimate would change:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/best_sensitivity.html">best_sensitivity</a></span><span class="op">(</span><span class="va">fit</span>, method <span class="op">=</span> <span class="st">"refit"</span>, data <span class="op">=</span> <span class="va">checkout</span><span class="op">)</span></span></code></pre></div>
+</div>
+<p>The prior predictive chart draws data sets the priors expect before seeing any data. Sensible priors expect data on the scale of what you observed:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">fit</span>, type <span class="op">=</span> <span class="st">"prior_predictive"</span><span class="op">)</span></span></code></pre></div>
+<div class="cell-output-display">
+<div>
+<figure><p><img src="priors_files/figure-html/unnamed-chunk-11-1.png" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>With a robust prior from past experiments, <code><a href="../reference/best_check.html">best_check()</a></code> adds one more line: the weight the past experiments kept after the data. A weight that collapses means this test disagrees with the past; report both estimates.</p>
+<p>And <code><a href="../reference/best_assumptions.html">best_assumptions()</a></code> checks the prior along with the other assumptions; for a plan it warns when the prior is strong next to the data at the first look, or centred away from no difference.</p>
+</section><section class="level2"><h2 id="small-samples-default-against-classic">Small samples: default against classic<a class="anchor" aria-label="anchor" href="#small-samples-default-against-classic"></a>
 </h2>
-<p>The package’s study fits normal data with 5 to 10 rows per arm, under
-the default and the classic priors. <code>bias</code> is the average
-error of the estimate, <code>rmse</code> its typical size, and
-<code>coverage</code> how often the 95% interval contains the true
-difference:</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<p>The package’s study fits normal data with 5 to 10 rows per arm, under the default and the classic priors. <code>bias</code> is the average error of the estimate, <code>rmse</code> its typical size, and <code>coverage</code> how often the 95% interval contains the true difference:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">small</span> <span class="op">&lt;-</span> <span class="fu">utils</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.csv</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span></span>
 <span>  <span class="st">"validation"</span>, <span class="st">"small-samples.csv"</span>,</span>
 <span>  package <span class="op">=</span> <span class="st">"best2"</span></span>
@@ -356,63 +304,169 @@ difference:</p>
 <span><span class="co">#&gt; 22           10        1.0 classic -0.013614270 0.4598045 0.9833333 2.103672</span></span>
 <span><span class="co">#&gt; 23           10        2.0 default -0.243386234 0.5220789 0.8900000 1.828788</span></span>
 <span><span class="co">#&gt; 24           10        2.0 classic  0.002151793 0.4740933 0.9700000 2.097765</span></span></code></pre></div>
-<p>For differences up to 1 SD the default is the more accurate choice:
-smaller errors and intervals about half as wide at 5 rows per arm. A
-difference of 2 SD is another matter. The default counts as 2 rows per
-arm, a fifth of a 10-row arm, and it pulls such a difference toward
-zero: 25% too small at 5 rows per arm, 12% at 10, with 95% intervals
-that miss it 10-15% of the time. The classic priors stay unbiased there,
-with wider intervals.</p>
-<p>So: with fewer than about 20 rows per arm, ask whether differences of
-2 SD or more are possible. If they are, give the guide your plausible
-range or use the classic priors, and compare with
-<code>best_sensitivity(method = "refit")</code>.
-<code>best_assumptions(fit)</code> warns when the prior is heavy next to
-the data. A heavier-tailed default was tested and didn’t help: the pull
-comes from the prior’s scale, not its tails.</p>
-<p>Why do the intervals miss the large differences more often? A 95%
-credible interval covers the truth 95% of the time on average over the
-differences the prior expects. For one fixed difference far from the
-prior’s center, its frequentist coverage is lower, and for differences
-near the center it is higher; Koenker and Gu (2026, sec. 11.2, Fig.
-11.1) show this for a normal prior. With enough data the prior stops
-mattering and the two kinds of coverage meet. In small samples, if you
-need the frequentist guarantee for every possible difference,
-<code><a href="../reference/best_frequentist.html">best_frequentist()</a></code> gives the classical intervals next to
-the posterior.</p>
 </div>
-<div class="section level2">
-<h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
+<p>For differences up to 1 SD the default is the more accurate choice: smaller errors and intervals about half as wide at 5 rows per arm. A difference of 2 SD is another matter. The default counts as 2 rows per arm, a fifth of a 10-row arm, and it pulls such a difference toward zero: 25% too small at 5 rows per arm, 12% at 10, with 95% intervals that miss it 10-15% of the time. The classic priors stay unbiased there, with wider intervals.</p>
+<p>So: with fewer than about 20 rows per arm, ask whether differences of 2 SD or more are possible. If they are, give the guide your plausible range or use the classic priors, and compare with <code>best_sensitivity(method = "refit")</code>. <code>best_assumptions(fit)</code> warns when the prior is heavy next to the data. A heavier-tailed default was tested and didn’t help: the pull comes from the prior’s scale, not its tails.</p>
+<p>Why do the intervals miss the large differences more often? A 95% credible interval covers the truth 95% of the time on average over the differences the prior expects. For one fixed difference far from the prior’s center, its frequentist coverage is lower, and for differences near the center it is higher; Koenker and Gu (2026, sec. 11.2, Fig. 11.1) show this for a normal prior. With enough data the prior stops mattering and the two kinds of coverage meet. In small samples, if you need the frequentist guarantee for every possible difference, <code><a href="../reference/best_frequentist.html">best_frequentist()</a></code> gives the classical intervals next to the posterior.</p>
+</section><section class="level2"><h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>
-<p>Koenker, R., &amp; Gu, J. (2026). <em>Empirical Bayes: Some tools,
-rules and duals</em>. Cambridge University Press.</p>
-<p>Azevedo, E. M., Deng, A., Montiel Olea, J. L., &amp; Weyl, E. G.
-(2019). Empirical Bayes estimation of treatment effects with many A/B
-tests: An overview. <em>AEA Papers and Proceedings, 109</em>, 43-47. <a href="https://doi.org/10.1257/pandp.20191003" class="external-link uri">https://doi.org/10.1257/pandp.20191003</a></p>
-<p>Deng, A. (2015). Objective Bayesian two sample hypothesis testing for
-online controlled experiments. <em>Proceedings of the 24th International
-Conference on World Wide Web Companion</em>, 923-928. <a href="https://doi.org/10.1145/2740908.2742563" class="external-link uri">https://doi.org/10.1145/2740908.2742563</a></p>
-<p>Gronau, Q. F., Raj K. N., A., &amp; Wagenmakers, E.-J. (2021).
-Informed Bayesian inference for the A/B test. <em>Journal of Statistical
-Software, 100</em>(17), 1-39. <a href="https://doi.org/10.18637/jss.v100.i17" class="external-link uri">https://doi.org/10.18637/jss.v100.i17</a></p>
-<p>Kallioinen, N., Paananen, T., Bürkner, P.-C., &amp; Vehtari, A.
-(2024). Detecting and diagnosing prior and likelihood sensitivity with
-power-scaling. <em>Statistics and Computing, 34</em>, 57. <a href="https://doi.org/10.1007/s11222-023-10366-5" class="external-link uri">https://doi.org/10.1007/s11222-023-10366-5</a></p>
-<p>Kruschke, J. K. (2013). Bayesian estimation supersedes the <em>t</em>
-test. <em>Journal of Experimental Psychology: General, 142</em>(2),
-573-603. <a href="https://doi.org/10.1037/a0029146" class="external-link uri">https://doi.org/10.1037/a0029146</a></p>
-<p>Morita, S., Thall, P. F., &amp; Müller, P. (2008). Determining the
-effective sample size of a parametric prior. <em>Biometrics, 64</em>(2),
-595-602. <a href="https://doi.org/10.1111/j.1541-0420.2007.00888.x" class="external-link uri">https://doi.org/10.1111/j.1541-0420.2007.00888.x</a></p>
-<p>Schmidli, H., Gsteiger, S., Roychoudhury, S., O’Hagan, A.,
-Spiegelhalter, D., &amp; Neuenschwander, B. (2014). Robust
-meta-analytic-predictive priors in clinical trials with historical
-control information. <em>Biometrics, 70</em>(4), 1023-1032. <a href="https://doi.org/10.1111/biom.12242" class="external-link uri">https://doi.org/10.1111/biom.12242</a></p>
-</div>
-  </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
+<p>Koenker, R., &amp; Gu, J. (2026). <em>Empirical Bayes: Some tools, rules and duals</em>. Cambridge University Press.</p>
+<p>Azevedo, E. M., Deng, A., Montiel Olea, J. L., &amp; Weyl, E. G. (2019). Empirical Bayes estimation of treatment effects with many A/B tests: An overview. <em>AEA Papers and Proceedings, 109</em>, 43-47. https://doi.org/10.1257/pandp.20191003</p>
+<p>Deng, A. (2015). Objective Bayesian two sample hypothesis testing for online controlled experiments. <em>Proceedings of the 24th International Conference on World Wide Web Companion</em>, 923-928. https://doi.org/10.1145/2740908.2742563</p>
+<p>Gronau, Q. F., Raj K. N., A., &amp; Wagenmakers, E.-J. (2021). Informed Bayesian inference for the A/B test. <em>Journal of Statistical Software, 100</em>(17), 1-39. https://doi.org/10.18637/jss.v100.i17</p>
+<p>Kallioinen, N., Paananen, T., Bürkner, P.-C., &amp; Vehtari, A. (2024). Detecting and diagnosing prior and likelihood sensitivity with power-scaling. <em>Statistics and Computing, 34</em>, 57. https://doi.org/10.1007/s11222-023-10366-5</p>
+<p>Kruschke, J. K. (2013). Bayesian estimation supersedes the <em>t</em> test. <em>Journal of Experimental Psychology: General, 142</em>(2), 573-603. https://doi.org/10.1037/a0029146</p>
+<p>Morita, S., Thall, P. F., &amp; Müller, P. (2008). Determining the effective sample size of a parametric prior. <em>Biometrics, 64</em>(2), 595-602. https://doi.org/10.1111/j.1541-0420.2007.00888.x</p>
+<p>Schmidli, H., Gsteiger, S., Roychoudhury, S., O’Hagan, A., Spiegelhalter, D., &amp; Neuenschwander, B. (2014). Robust meta-analytic-predictive priors in clinical trials with historical control information. <em>Biometrics, 70</em>(4), 1023-1032. https://doi.org/10.1111/biom.12242</p>
+</section><script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'light-border',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config);
+    }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script></main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>
 </div>
-
 
 
     <footer><div class="pkgdown-footer-left">

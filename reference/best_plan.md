@@ -188,9 +188,20 @@ data. In *Proceedings of the Sixth ACM International Conference on Web
 Search and Data Mining* (pp. 123-132).
 [doi:10.1145/2433396.2433413](https://doi.org/10.1145/2433396.2433413)
 
+André, Q. (2022). Outlier exclusion procedures must be blind to the
+researcher's hypothesis. *Journal of Experimental Psychology: General,
+151*(1), 213-223.
+[doi:10.1037/xge0001069](https://doi.org/10.1037/xge0001069)
+
+Kruschke, J. K. (2018). Rejecting or accepting parameter values in
+Bayesian estimation. *Advances in Methods and Practices in Psychological
+Science, 1*(2), 270-280.
+[doi:10.1177/2515245918771304](https://doi.org/10.1177/2515245918771304)
+
 ## See also
 
 Other planning:
+[`best_calibrate()`](https://jospablo777.github.io/best2/reference/best_calibrate.md),
 [`best_design()`](https://jospablo777.github.io/best2/reference/best_design.md),
 [`best_false_positive_risk()`](https://jospablo777.github.io/best2/reference/best_false_positive_risk.md),
 [`best_guardrail()`](https://jospablo777.github.io/best2/reference/best_guardrail.md),

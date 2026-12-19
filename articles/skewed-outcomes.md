@@ -188,7 +188,7 @@ the t model implies:
 autoplot(fit, type = "shift", data = buyers)
 ```
 
-![](skewed-outcomes_files/figure-html/unnamed-chunk-10-1.png)
+![](skewed-outcomes_files/figure-html/unnamed-chunk-9-1.png)
 
 A model that only moves and stretches a symmetric shape implies a band
 that changes slowly across the deciles. When the points leave the band,
@@ -435,22 +435,22 @@ metric models can get the effects on such data wrong, even their sign
 
 Deng, A., Knoblich, U., & Lu, J. (2018). Applying the delta method in
 metric analytics: A practical guide with novel ideas. *KDD ’18*,
-233-242. <https://doi.org/10.1145/3219819.3219919>
+233-242. https://doi.org/10.1145/3219819.3219919
 
 Gronau, Q. F., Raj K. N., A., & Wagenmakers, E.-J. (2021). Informed
 Bayesian inference for the A/B test. *Journal of Statistical Software,
-100*(17), 1-39. <https://doi.org/10.18637/jss.v100.i17>
+100*(17), 1-39. https://doi.org/10.18637/jss.v100.i17
 
 Lin, W. (2013). Agnostic notes on regression adjustments to experimental
 data: Reexamining Freedman’s critique. *The Annals of Applied
-Statistics, 7*(1), 295-318. <https://doi.org/10.1214/12-AOAS583>
+Statistics, 7*(1), 295-318. https://doi.org/10.1214/12-AOAS583
 
 Liddell, T. M., & Kruschke, J. K. (2018). Analyzing ordinal data with
 metric models: What could possibly go wrong? *Journal of Experimental
 Social Psychology, 79*, 328-348.
-<https://doi.org/10.1016/j.jesp.2018.08.009>
+https://doi.org/10.1016/j.jesp.2018.08.009
 
 Rousselet, G. A., Pernet, C. R., & Wilcox, R. R. (2017). Beyond
 differences in means: Robust graphical methods to compare two groups in
 neuroscience. *European Journal of Neuroscience, 46*(2), 1738-1748.
-<https://doi.org/10.1111/ejn.13610>
+https://doi.org/10.1111/ejn.13610

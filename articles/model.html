@@ -9,7 +9,9 @@
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="The model and its validation">
+<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><script src="model_files/libs/quarto-html/popper.min.js"></script><script src="model_files/libs/quarto-html/tippy.umd.min.js"></script><link href="model_files/libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="model_files/libs/quarto-html/light-border.css" rel="stylesheet">
+<!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="The model and its validation">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -56,378 +58,148 @@
 
 
   </div>
-</nav><div class="container template-article">
-
-
-
-
+</nav><div class="container template-quarto">
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>The model and its validation</h1>
-            
-      
-      <small class="dont-index">Source: <a href="https://github.com/jospablo777/best2/blob/main/vignettes/model.Rmd" class="external-link"><code>vignettes/model.Rmd</code></a></small>
-      <div class="d-none name"><code>model.Rmd</code></div>
+
+
+
+
+      <small class="dont-index">Source: <a href="https://github.com/jospablo777/best2/blob/main/vignettes/model.qmd" class="external-link"><code>vignettes/model.qmd</code></a></small>
+      <div class="d-none name"><code></code></div>
     </div>
 
-    
-    
-<p>This vignette writes out the model that <code><a href="../reference/best_fit.html">best_fit()</a></code>
-samples, the approximations it uses for large data, and the studies that
-check them. <code><a href="../reference/best_report.html">best_report()</a></code> points here for the formal
-specification. The Stan program is
-<code>system.file("stan", "student.stan", package = "best2")</code>.</p>
-<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+
+
+
+
+
+    <p>This vignette writes out the model that <code><a href="../reference/best_fit.html">best_fit()</a></code> samples, the approximations it uses for large data, and the studies that check them. <code><a href="../reference/best_report.html">best_report()</a></code> points here for the formal specification. The Stan program is <code>system.file("stan", "student.stan", package = "best2")</code>.</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/jospablo777/best2" class="external-link">best2</a></span><span class="op">)</span></span></code></pre></div>
-<div class="section level2">
-<h2 id="likelihood">Likelihood<a class="anchor" aria-label="anchor" href="#likelihood"></a>
+</div>
+<section class="level2"><h2 id="likelihood">Likelihood<a class="anchor" aria-label="anchor" href="#likelihood"></a>
 </h2>
-<p>Each arm <em>k</em> has a center
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>μ</mi><mi>k</mi></msub><annotation encoding="application/x-tex">\mu_k</annotation></semantics></math>
-and a scale
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>σ</mi><mi>k</mi></msub><annotation encoding="application/x-tex">\sigma_k</annotation></semantics></math>.
-All arms share the normality parameter
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ν</mi><annotation encoding="application/x-tex">\nu</annotation></semantics></math>.
-For row <em>i</em> in arm <em>k</em>,</p>
+<p>Each arm <em>k</em> has a center <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>μ</mi><mi>k</mi></msub><annotation encoding="application/x-tex">\mu_k</annotation></semantics></math> and a scale <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>σ</mi><mi>k</mi></msub><annotation encoding="application/x-tex">\sigma_k</annotation></semantics></math>. All arms share the normality parameter <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ν</mi><annotation encoding="application/x-tex">\nu</annotation></semantics></math>. For row <em>i</em> in arm <em>k</em>,</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mi>i</mi></msub><mo>∼</mo><msub><mi>t</mi><mi>ν</mi></msub><mspace width="-0.167em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>μ</mi><mi>k</mi></msub><mo>+</mo><msubsup><mi>x</mi><mi>i</mi><mi>⊤</mi></msubsup><msub><mi>β</mi><mi>k</mi></msub><mo>,</mo><mspace width="0.222em"></mspace><msub><mi>σ</mi><mi>k</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo></mrow><annotation encoding="application/x-tex">
 y_i \sim t_\nu\!\left(\mu_k + x_i^\top \beta_k,\ \sigma_k\right),
 </annotation></semantics></math></p>
-<p>where
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mi>i</mi></msub><annotation encoding="application/x-tex">x_i</annotation></semantics></math>
-holds the covariates, centred at their mean over all arms, and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>β</mi><mi>k</mi></msub><annotation encoding="application/x-tex">\beta_k</annotation></semantics></math>
-is a slope vector for each arm (Lin, 2013). Without covariates the
-second term is absent. Arm 1 is the reference, and the quantities of
-interest are the differences
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>δ</mi><mi>k</mi></msub><mo>=</mo><msub><mi>μ</mi><mi>k</mi></msub><mo>−</mo><msub><mi>μ</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">\delta_k = \mu_k - \mu_1</annotation></semantics></math>.
-The scales and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ν</mi><annotation encoding="application/x-tex">\nu</annotation></semantics></math>
-are ancillary.</p>
-<p>The t distribution with small
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ν</mi><annotation encoding="application/x-tex">\nu</annotation></semantics></math>
-gives outliers little weight, so the centers follow the bulk of the data
-(Kruschke, 2013). As
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ν</mi><annotation encoding="application/x-tex">\nu</annotation></semantics></math>
-grows the model becomes the normal model, and
-<code>best_priors(nu = prior_fixed(Inf))</code> fixes it there. The
-center is the location of a symmetric distribution, and in skewed data
-it differs from the mean. <code><a href="../reference/best_check.html">best_check()</a></code> compares the
-difference in centers with the difference in raw means;
-<code><a href="../articles/skewed-outcomes.html">vignette("skewed-outcomes")</a></code> covers that case.</p>
-<p>With one group
-(<code>best_fit(data, outcome, reference = value)</code>), the model has
-one center and one scale, and the quantity of interest is
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi><mo>−</mo><mtext mathvariant="normal">value</mtext></mrow><annotation encoding="application/x-tex">\mu - \text{value}</annotation></semantics></math>.</p>
-</div>
-<div class="section level2">
-<h2 id="priors">Priors<a class="anchor" aria-label="anchor" href="#priors"></a>
+<p>where <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mi>i</mi></msub><annotation encoding="application/x-tex">x_i</annotation></semantics></math> holds the covariates, centred at their mean over all arms, and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>β</mi><mi>k</mi></msub><annotation encoding="application/x-tex">\beta_k</annotation></semantics></math> is a slope vector for each arm (Lin, 2013). Without covariates the second term is absent. Arm 1 is the reference, and the quantities of interest are the differences <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>δ</mi><mi>k</mi></msub><mo>=</mo><msub><mi>μ</mi><mi>k</mi></msub><mo>−</mo><msub><mi>μ</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">\delta_k = \mu_k - \mu_1</annotation></semantics></math>. The scales and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ν</mi><annotation encoding="application/x-tex">\nu</annotation></semantics></math> are ancillary.</p>
+<p>The t distribution with small <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ν</mi><annotation encoding="application/x-tex">\nu</annotation></semantics></math> gives outliers little weight, so the centers follow the bulk of the data (Kruschke, 2013). As <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ν</mi><annotation encoding="application/x-tex">\nu</annotation></semantics></math> grows the model becomes the normal model, and <code>best_priors(nu = prior_fixed(Inf))</code> fixes it there. The center is the location of a symmetric distribution, and in skewed data it differs from the mean. <code><a href="../reference/best_check.html">best_check()</a></code> compares the difference in centers with the difference in raw means; <code><a href="../articles/skewed-outcomes.html">vignette("skewed-outcomes")</a></code> covers that case.</p>
+<p>With one group (<code>best_fit(data, outcome, reference = value)</code>), the model has one center and one scale, and the quantity of interest is <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi><mo>−</mo><mtext mathvariant="normal">value</mtext></mrow><annotation encoding="application/x-tex">\mu - \text{value}</annotation></semantics></math>.</p>
+</section><section class="level2"><h2 id="priors">Priors<a class="anchor" aria-label="anchor" href="#priors"></a>
 </h2>
-<p>The outcome is standardized before sampling with its mean
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>m</mi><annotation encoding="application/x-tex">m</annotation></semantics></math>
-and standard deviation
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>s</mi><annotation encoding="application/x-tex">s</annotation></semantics></math>
-over all arms. The default priors, in outcome units, are</p>
+<p>The outcome is standardized before sampling with its mean <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>m</mi><annotation encoding="application/x-tex">m</annotation></semantics></math> and standard deviation <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>s</mi><annotation encoding="application/x-tex">s</annotation></semantics></math> over all arms. The default priors, in outcome units, are</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>μ</mi><mn>1</mn></msub><mo>∼</mo><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mi>m</mi><mo>,</mo><mi>s</mi><mo stretchy="false" form="postfix">)</mo><mo>,</mo><mspace width="1.0em"></mspace><msub><mi>δ</mi><mi>k</mi></msub><mo>∼</mo><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><mi>s</mi><mo stretchy="false" form="postfix">)</mo><mo>,</mo><mspace width="1.0em"></mspace><msub><mi>σ</mi><mi>k</mi></msub><mo>∼</mo><msup><mi>N</mi><mo>+</mo></msup><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><mi>s</mi><mo stretchy="false" form="postfix">)</mo><mo>,</mo><mspace width="1.0em"></mspace><mi>ν</mi><mo>−</mo><mn>1</mn><mo>∼</mo><mtext mathvariant="normal">Exponential</mtext><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mi>/</mi><mn>29</mn><mo stretchy="false" form="postfix">)</mo><mo>,</mo></mrow><annotation encoding="application/x-tex">
 \mu_1 \sim N(m, s), \quad \delta_k \sim N(0, s), \quad
 \sigma_k \sim N^+(0, s), \quad \nu - 1 \sim \text{Exponential}(1/29),
 </annotation></semantics></math></p>
-<p>with
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>β</mi><mi>k</mi></msub><mo>∼</mo><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\beta_k \sim N(0, 1)</annotation></semantics></math>
-in standard deviations of the outcome per standard deviation of the
-covariate. The prior on
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ν</mi><annotation encoding="application/x-tex">\nu</annotation></semantics></math>
-is the one of Kruschke (2013). The prior on the difference is placed on
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>δ</mi><mi>k</mi></msub><annotation encoding="application/x-tex">\delta_k</annotation></semantics></math>
-directly, so it can be set from what is known about effects with
-<code>best_priors(effect = prior_normal(0, 2))</code>. With one group,
-the center’s prior is centred on the comparison value.</p>
-<p><code>best_priors("classic")</code> reproduces the priors of Kruschke
-(2013): each center
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mi>m</mi><mo>,</mo><mn>1000</mn><mi>s</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">N(m, 1000 s)</annotation></semantics></math>
-and each scale uniform between
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mi>/</mi><mn>1000</mn></mrow><annotation encoding="application/x-tex">s/1000</annotation></semantics></math>
-and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1000</mn><mi>s</mi></mrow><annotation encoding="application/x-tex">1000 s</annotation></semantics></math>.
-They are flat over any plausible value. The prior predictive chart shows
-what each set of priors expects before seeing data (Gabry et al.,
-2019):</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<p>with <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>β</mi><mi>k</mi></msub><mo>∼</mo><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\beta_k \sim N(0, 1)</annotation></semantics></math> in standard deviations of the outcome per standard deviation of the covariate. The prior on <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ν</mi><annotation encoding="application/x-tex">\nu</annotation></semantics></math> is the one of Kruschke (2013). The prior on the difference is placed on <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>δ</mi><mi>k</mi></msub><annotation encoding="application/x-tex">\delta_k</annotation></semantics></math> directly, so it can be set from what is known about effects with <code>best_priors(effect = prior_normal(0, 2))</code>. With one group, the center’s prior is centred on the comparison value.</p>
+<p><code>best_priors("classic")</code> reproduces the priors of Kruschke (2013): each center <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mi>m</mi><mo>,</mo><mn>1000</mn><mi>s</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">N(m, 1000 s)</annotation></semantics></math> and each scale uniform between <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mi>/</mi><mn>1000</mn></mrow><annotation encoding="application/x-tex">s/1000</annotation></semantics></math> and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1000</mn><mi>s</mi></mrow><annotation encoding="application/x-tex">1000 s</annotation></semantics></math>. They are flat over any plausible value. The prior predictive chart shows what each set of priors expects before seeing data (Gabry et al., 2019):</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/best_fit.html">best_fit</a></span><span class="op">(</span><span class="va">smart_drug</span>, <span class="va">iq</span>, <span class="va">group</span>, rope <span class="op">=</span> <span class="fl">2</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">fit</span>, type <span class="op">=</span> <span class="st">"prior_predictive"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="model_files/figure-html/unnamed-chunk-3-1.png" class="r-plt" alt="" width="672"></p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<div class="cell-output-display">
+<div>
+<figure><p><img src="model_files/figure-html/unnamed-chunk-2-1.png" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">classic</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/best_fit.html">best_fit</a></span><span class="op">(</span></span>
 <span>  <span class="va">smart_drug</span>, <span class="va">iq</span>, <span class="va">group</span>,</span>
 <span>  rope <span class="op">=</span> <span class="fl">2</span>, seed <span class="op">=</span> <span class="fl">1</span>, priors <span class="op">=</span> <span class="fu"><a href="../reference/best_priors.html">best_priors</a></span><span class="op">(</span><span class="st">"classic"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">classic</span>, type <span class="op">=</span> <span class="st">"prior_predictive"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="model_files/figure-html/unnamed-chunk-4-1.png" class="r-plt" alt="" width="672"></p>
-<p>The classic priors put most simulated values hundreds of points from
-any IQ score. With these data the two sets give the same estimate, and
-power-scaling finds that the data dominate the default priors:</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/best_sensitivity.html">best_sensitivity</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="font-weight: bold;">Power-scaling sensitivity (Kallioinen et al., 2024). Values of 0.05 or more matter.</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔ The data dominate the prior.</span></span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 6 × 4</span></span></span>
-<span><span class="co">#&gt;   variable          prior likelihood diagnosis    </span></span>
-<span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>             <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>        </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> mu_reference    0.002<span style="text-decoration: underline;">17</span>     0.089<span style="text-decoration: underline;">1</span> data dominate</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> mu_treatment    0.003<span style="text-decoration: underline;">06</span>     0.094<span style="text-decoration: underline;">7</span> data dominate</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> sigma_reference 0.004<span style="text-decoration: underline;">34</span>     0.179  data dominate</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">4</span> sigma_treatment 0.009<span style="text-decoration: underline;">82</span>     0.164  data dominate</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">5</span> difference      0.003<span style="text-decoration: underline;">51</span>     0.090<span style="text-decoration: underline;">7</span> data dominate</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">6</span> nu              0.009<span style="text-decoration: underline;">49</span>     0.222  data dominate</span></span></code></pre></div>
+<div class="cell-output-display">
+<div>
+<figure><p><img src="model_files/figure-html/unnamed-chunk-3-1.png" width="672"></p>
+</figure>
 </div>
-<div class="section level2">
-<h2 id="parameterization">Parameterization<a class="anchor" aria-label="anchor" href="#parameterization"></a>
+</div>
+</div>
+<p>The classic priors put most simulated values hundreds of points from any IQ score. With these data the two sets give the same estimate, and power-scaling finds that the data dominate the default priors:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/best_sensitivity.html">best_sensitivity</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Power-scaling sensitivity (Kallioinen et al., 2024). Values of 0.05 or more matter.</span></span>
+<span><span class="co">#&gt; ✔ The data dominate the prior.</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; # A tibble: 6 × 4</span></span>
+<span><span class="co">#&gt;   variable          prior likelihood diagnosis    </span></span>
+<span><span class="co">#&gt;   &lt;chr&gt;             &lt;dbl&gt;      &lt;dbl&gt; &lt;chr&gt;        </span></span>
+<span><span class="co">#&gt; 1 mu_reference    0.00217     0.0891 data dominate</span></span>
+<span><span class="co">#&gt; 2 mu_treatment    0.00306     0.0947 data dominate</span></span>
+<span><span class="co">#&gt; 3 sigma_reference 0.00434     0.179  data dominate</span></span>
+<span><span class="co">#&gt; 4 sigma_treatment 0.00982     0.164  data dominate</span></span>
+<span><span class="co">#&gt; 5 difference      0.00351     0.0907 data dominate</span></span>
+<span><span class="co">#&gt; 6 nu              0.00949     0.222  data dominate</span></span></code></pre></div>
+</div>
+</section><section class="level2"><h2 id="parameterization">Parameterization<a class="anchor" aria-label="anchor" href="#parameterization"></a>
 </h2>
-<p>Sampling works on unit-scale parameters measured from robust
-estimates of each arm. With
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>m</mi><mo accent="true">̂</mo></mover><mi>k</mi></msub><annotation encoding="application/x-tex">\hat m_k</annotation></semantics></math>
-the median,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>s</mi><mo accent="true">̂</mo></mover><mi>k</mi></msub><annotation encoding="application/x-tex">\hat s_k</annotation></semantics></math>
-the median absolute deviation and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>n</mi><mi>k</mi></msub><annotation encoding="application/x-tex">n_k</annotation></semantics></math>
-the size of arm <em>k</em>,</p>
+<p>Sampling works on unit-scale parameters measured from robust estimates of each arm. With <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>m</mi><mo accent="true">̂</mo></mover><mi>k</mi></msub><annotation encoding="application/x-tex">\hat m_k</annotation></semantics></math> the median, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>s</mi><mo accent="true">̂</mo></mover><mi>k</mi></msub><annotation encoding="application/x-tex">\hat s_k</annotation></semantics></math> the median absolute deviation and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>n</mi><mi>k</mi></msub><annotation encoding="application/x-tex">n_k</annotation></semantics></math> the size of arm <em>k</em>,</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>μ</mi><mi>k</mi></msub><mo>=</mo><msub><mover><mi>m</mi><mo accent="true">̂</mo></mover><mi>k</mi></msub><mo>+</mo><mfrac><msub><mover><mi>s</mi><mo accent="true">̂</mo></mover><mi>k</mi></msub><msqrt><msub><mi>n</mi><mi>k</mi></msub></msqrt></mfrac><mspace width="0.167em"></mspace><msub><mover><mi>μ</mi><mo accent="true">̃</mo></mover><mi>k</mi></msub><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>σ</mi><mi>k</mi></msub><mo>=</mo><msub><mover><mi>s</mi><mo accent="true">̂</mo></mover><mi>k</mi></msub><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mspace width="-0.167em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><msub><mover><mi>σ</mi><mo accent="true">̃</mo></mover><mi>k</mi></msub><msqrt><mrow><mn>2</mn><msub><mi>n</mi><mi>k</mi></msub></mrow></msqrt></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mi>.</mi></mrow><annotation encoding="application/x-tex">
 \mu_k = \hat m_k + \frac{\hat s_k}{\sqrt{n_k}}\, \tilde\mu_k, \qquad
 \sigma_k = \hat s_k \exp\!\left(\frac{\tilde\sigma_k}{\sqrt{2 n_k}}\right).
 </annotation></semantics></math></p>
-<p>The steps
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>s</mi><mo accent="true">̂</mo></mover><mi>k</mi></msub><mi>/</mi><msqrt><msub><mi>n</mi><mi>k</mi></msub></msqrt></mrow><annotation encoding="application/x-tex">\hat s_k/\sqrt{n_k}</annotation></semantics></math>
-and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>/</mi><msqrt><mrow><mn>2</mn><msub><mi>n</mi><mi>k</mi></msub></mrow></msqrt></mrow><annotation encoding="application/x-tex">1/\sqrt{2n_k}</annotation></semantics></math>
-are the approximate posterior standard deviations of the center and the
-log scale, so
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>μ</mi><mo accent="true">̃</mo></mover><mi>k</mi></msub><annotation encoding="application/x-tex">\tilde\mu_k</annotation></semantics></math>
-and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>σ</mi><mo accent="true">̃</mo></mover><mi>k</mi></msub><annotation encoding="application/x-tex">\tilde\sigma_k</annotation></semantics></math>
-have posterior standard deviations near 1 whatever the size of the data.
-The target includes the Jacobian
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mi>k</mi></msub><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><msub><mi>σ</mi><mi>k</mi></msub></mrow><annotation encoding="application/x-tex">\sum_k \log \sigma_k</annotation></semantics></math>
-of the map to
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><msub><mi>σ</mi><mi>k</mi></msub></mrow><annotation encoding="application/x-tex">\log \sigma_k</annotation></semantics></math>.
-With <code>prior_only = TRUE</code> both steps are 1.</p>
-</div>
-<div class="section level2">
-<h2 id="weighted-points">Weighted points<a class="anchor" aria-label="anchor" href="#weighted-points"></a>
+<p>The steps <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>s</mi><mo accent="true">̂</mo></mover><mi>k</mi></msub><mi>/</mi><msqrt><msub><mi>n</mi><mi>k</mi></msub></msqrt></mrow><annotation encoding="application/x-tex">\hat s_k/\sqrt{n_k}</annotation></semantics></math> and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>/</mi><msqrt><mrow><mn>2</mn><msub><mi>n</mi><mi>k</mi></msub></mrow></msqrt></mrow><annotation encoding="application/x-tex">1/\sqrt{2n_k}</annotation></semantics></math> are the approximate posterior standard deviations of the center and the log scale, so <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>μ</mi><mo accent="true">̃</mo></mover><mi>k</mi></msub><annotation encoding="application/x-tex">\tilde\mu_k</annotation></semantics></math> and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>σ</mi><mo accent="true">̃</mo></mover><mi>k</mi></msub><annotation encoding="application/x-tex">\tilde\sigma_k</annotation></semantics></math> have posterior standard deviations near 1 whatever the size of the data. The target includes the Jacobian <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mi>k</mi></msub><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><msub><mi>σ</mi><mi>k</mi></msub></mrow><annotation encoding="application/x-tex">\sum_k \log \sigma_k</annotation></semantics></math> of the map to <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><msub><mi>σ</mi><mi>k</mi></msub></mrow><annotation encoding="application/x-tex">\log \sigma_k</annotation></semantics></math>. With <code>prior_only = TRUE</code> both steps are 1.</p>
+</section><section class="level2"><h2 id="weighted-points">Weighted points<a class="anchor" aria-label="anchor" href="#weighted-points"></a>
 </h2>
-<p>The likelihood of a large arm is computed from a few hundred points.
-Each point <em>j</em> has a value
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>y</mi><mo accent="true">‾</mo></mover><mi>j</mi></msub><annotation encoding="application/x-tex">\bar y_j</annotation></semantics></math>,
-a count
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>w</mi><mi>j</mi></msub><annotation encoding="application/x-tex">w_j</annotation></semantics></math>
-and a sum of squares
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>S</mi><mi>j</mi></msub><annotation encoding="application/x-tex">S_j</annotation></semantics></math>
-of the rows it holds around
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>y</mi><mo accent="true">‾</mo></mover><mi>j</mi></msub><annotation encoding="application/x-tex">\bar y_j</annotation></semantics></math>.
-Arms are summarized in three ways:</p>
-<ol style="list-style-type: decimal">
+<p>The likelihood of a large arm is computed from a few hundred points. Each point <em>j</em> has a value <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>y</mi><mo accent="true">‾</mo></mover><mi>j</mi></msub><annotation encoding="application/x-tex">\bar y_j</annotation></semantics></math>, a count <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>w</mi><mi>j</mi></msub><annotation encoding="application/x-tex">w_j</annotation></semantics></math> and a sum of squares <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>S</mi><mi>j</mi></msub><annotation encoding="application/x-tex">S_j</annotation></semantics></math> of the rows it holds around <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>y</mi><mo accent="true">‾</mo></mover><mi>j</mi></msub><annotation encoding="application/x-tex">\bar y_j</annotation></semantics></math>. Arms are summarized in three ways:</p>
+<ol type="1">
 <li>Up to 1,000 rows, every row is a point.</li>
-<li>Above that, an arm with at most 500 distinct values keeps each value
-with its count, and the likelihood is exact.</li>
-<li>Otherwise the rows go into 200 bins of equal width on
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">asinh</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mo stretchy="false" form="prefix">(</mo><mi>y</mi><mo>−</mo><mover><mi>m</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mover><mi>s</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\operatorname{asinh}((y - \hat m)/\hat s)</annotation></semantics></math>,
-narrow near the median and wide in the tails, where the log density
-changes slowly.</li>
+<li>Above that, an arm with at most 500 distinct values keeps each value with its count, and the likelihood is exact.</li>
+<li>Otherwise the rows go into 200 bins of equal width on <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">asinh</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mo stretchy="false" form="prefix">(</mo><mi>y</mi><mo>−</mo><mover><mi>m</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mover><mi>s</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\operatorname{asinh}((y - \hat m)/\hat s)</annotation></semantics></math>, narrow near the median and wide in the tails, where the log density changes slowly.</li>
 </ol>
-<p>For a bin, the log density is expanded to second order around the bin
-mean. With
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>z</mi><mi>j</mi></msub><mo>=</mo><mo stretchy="false" form="prefix">(</mo><msub><mover><mi>y</mi><mo accent="true">‾</mo></mover><mi>j</mi></msub><mo>−</mo><mi>μ</mi><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mi>σ</mi></mrow><annotation encoding="application/x-tex">z_j = (\bar y_j - \mu)/\sigma</annotation></semantics></math>
-and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>q</mi><mi>j</mi></msub><mo>=</mo><mn>1</mn><mo>+</mo><msubsup><mi>z</mi><mi>j</mi><mn>2</mn></msubsup><mi>/</mi><mi>ν</mi></mrow><annotation encoding="application/x-tex">q_j = 1 + z_j^2/\nu</annotation></semantics></math>,</p>
+<p>For a bin, the log density is expanded to second order around the bin mean. With <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>z</mi><mi>j</mi></msub><mo>=</mo><mo stretchy="false" form="prefix">(</mo><msub><mover><mi>y</mi><mo accent="true">‾</mo></mover><mi>j</mi></msub><mo>−</mo><mi>μ</mi><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mi>σ</mi></mrow><annotation encoding="application/x-tex">z_j = (\bar y_j - \mu)/\sigma</annotation></semantics></math> and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>q</mi><mi>j</mi></msub><mo>=</mo><mn>1</mn><mo>+</mo><msubsup><mi>z</mi><mi>j</mi><mn>2</mn></msubsup><mi>/</mi><mi>ν</mi></mrow><annotation encoding="application/x-tex">q_j = 1 + z_j^2/\nu</annotation></semantics></math>,</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><munder><mo>∑</mo><mrow><mi>i</mi><mo>∈</mo><mi>j</mi></mrow></munder><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><msub><mi>t</mi><mi>ν</mi></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>y</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>≈</mo><msub><mi>w</mi><mi>j</mi></msub><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><msub><mi>t</mi><mi>ν</mi></msub><mo stretchy="false" form="prefix">(</mo><msub><mover><mi>y</mi><mo accent="true">‾</mo></mover><mi>j</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>−</mo><mfrac><mrow><mo stretchy="false" form="prefix">(</mo><mi>ν</mi><mo>+</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mspace width="0.167em"></mspace><msub><mi>S</mi><mi>j</mi></msub></mrow><mrow><mn>2</mn><mi>ν</mi><msup><mi>σ</mi><mn>2</mn></msup></mrow></mfrac><mo>⋅</mo><mfrac><mrow><mn>2</mn><mo>−</mo><msub><mi>q</mi><mi>j</mi></msub></mrow><msubsup><mi>q</mi><mi>j</mi><mn>2</mn></msubsup></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">
 \sum_{i \in j} \log t_\nu(y_i) \approx
 w_j \log t_\nu(\bar y_j) - \frac{(\nu + 1)\, S_j}{2 \nu \sigma^2} \cdot \frac{2 - q_j}{q_j^2}.
 </annotation></semantics></math></p>
-<p>The first-order term vanishes because the deviations sum to zero
-within a bin. For the normal model the expansion is exact.
-<code>best_sampler(max_points = Inf)</code> turns compression off.
-Covariates are kept exact up to 1,000 rows per arm. Beyond that, the
-slopes are estimated by least squares, and the residualized outcome is
-compressed.</p>
-</div>
-<div class="section level2">
-<h2 id="sampling-and-convergence">Sampling and convergence<a class="anchor" aria-label="anchor" href="#sampling-and-convergence"></a>
+<p>The first-order term vanishes because the deviations sum to zero within a bin. For the normal model the expansion is exact. <code>best_sampler(max_points = Inf)</code> turns compression off. Covariates are kept exact up to 1,000 rows per arm. Beyond that, the slopes are estimated by least squares, and the residualized outcome is compressed.</p>
+</section><section class="level2"><h2 id="sampling-and-convergence">Sampling and convergence<a class="anchor" aria-label="anchor" href="#sampling-and-convergence"></a>
 </h2>
-<p>The default sampler runs 4 chains of 1,000 draws after 1,000 warm-up
-iterations. A fit converges when, for every parameter, the
-rank-normalized
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>R</mi><mo accent="true">̂</mo></mover><annotation encoding="application/x-tex">\hat R</annotation></semantics></math>
-is below 1.01 and the bulk and tail effective sample sizes are at least
-400 (Vehtari et al., 2021). Printed numbers keep two significant digits
-of the half-width of the interval and never more digits than the Monte
-Carlo standard error supports.</p>
-</div>
-<div class="section level2">
-<h2 id="where-the-model-does-not-apply">Where the model does not apply<a class="anchor" aria-label="anchor" href="#where-the-model-does-not-apply"></a>
+<p>The default sampler runs 4 chains of 1,000 draws after 1,000 warm-up iterations. A fit converges when, for every parameter, the rank-normalized <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>R</mi><mo accent="true">̂</mo></mover><annotation encoding="application/x-tex">\hat R</annotation></semantics></math> is below 1.01 and the bulk and tail effective sample sizes are at least 400 (Vehtari et al., 2021). Printed numbers keep two significant digits of the half-width of the interval and never more digits than the Monte Carlo standard error supports.</p>
+</section><section class="level2"><h2 id="where-the-model-does-not-apply">Where the model does not apply<a class="anchor" aria-label="anchor" href="#where-the-model-does-not-apply"></a>
 </h2>
-<p><code><a href="../reference/best_fit.html">best_fit()</a></code> refuses or flags data the t model can’t
-describe:</p>
+<p><code><a href="../reference/best_fit.html">best_fit()</a></code> refuses or flags data the t model can’t describe:</p>
 <ul>
-<li>When one value holds a share
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mi>/</mi><mi>n</mi></mrow><annotation encoding="application/x-tex">m/n</annotation></semantics></math>
-of an arm, the likelihood grows like
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>σ</mi><mrow><mi>ν</mi><mo stretchy="false" form="prefix">(</mo><mi>n</mi><mo>−</mo><mi>m</mi><mo stretchy="false" form="postfix">)</mo><mo>−</mo><mi>m</mi></mrow></msup><annotation encoding="application/x-tex">\sigma^{\nu(n - m) - m}</annotation></semantics></math>
-as
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mo>→</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\sigma \to 0</annotation></semantics></math>.
-It has no maximum once
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mi>/</mi><mi>n</mi><mo>&gt;</mo><mi>ν</mi><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><mi>ν</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">m/n &gt; \nu/(1 + \nu)</annotation></semantics></math>,
-which is 50% for the smallest
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ν</mi><annotation encoding="application/x-tex">\nu</annotation></semantics></math>
-the default prior allows. <code><a href="../reference/best_fit.html">best_fit()</a></code> stops at 90% of that
-share (45% by default), and reports smaller masses at the edge of the
-range (Säilynoja et al., 2025).</li>
-<li>Outcomes with 11 or fewer distinct values get a warning, since
-metric models can misstate effects on ordinal data, even their sign
-(Liddell &amp; Kruschke, 2018).</li>
-<li>Many tied values between the arms get a message, because the
-probability of superiority computed by the model counts no ties.</li>
-<li>The arms must come from random assignment. When groups are formed by
-a cutoff on a noisy measurement before the test (for example, “users who
-spent little last month get the coupon”), part of the difference
-afterwards is regression to the mean, and adjusting for that measurement
-as a covariate does not remove it (Robbins &amp; Zhang, 1989; Koenker
-&amp; Gu, 2026, sec. 4.6). <code><a href="../reference/best_fit.html">best_fit()</a></code> can’t detect this
-from the data; <code><a href="../reference/best_assumptions.html">best_assumptions()</a></code> asks you to confirm the
-assignment.</li>
-</ul>
-</div>
-<div class="section level2">
-<h2 id="counts">Counts<a class="anchor" aria-label="anchor" href="#counts"></a>
+<li>When one value holds a share <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mi>/</mi><mi>n</mi></mrow><annotation encoding="application/x-tex">m/n</annotation></semantics></math> of an arm, the likelihood grows like <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>σ</mi><mrow><mi>ν</mi><mo stretchy="false" form="prefix">(</mo><mi>n</mi><mo>−</mo><mi>m</mi><mo stretchy="false" form="postfix">)</mo><mo>−</mo><mi>m</mi></mrow></msup><annotation encoding="application/x-tex">\sigma^{\nu(n - m) - m}</annotation></semantics></math> as <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mo>→</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\sigma \to 0</annotation></semantics></math>. It has no maximum once <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mi>/</mi><mi>n</mi><mo>&gt;</mo><mi>ν</mi><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><mi>ν</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">m/n &gt; \nu/(1 + \nu)</annotation></semantics></math>, which is 50% for the smallest <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ν</mi><annotation encoding="application/x-tex">\nu</annotation></semantics></math> the default prior allows. <code><a href="../reference/best_fit.html">best_fit()</a></code> stops at 90% of that share (45% by default), and reports smaller masses at the edge of the range (Säilynoja et al., 2025).</li>
+<li>Outcomes with 11 or fewer distinct values get a warning, since metric models can misstate effects on ordinal data, even their sign (Liddell &amp; Kruschke, 2018).</li>
+<li>Many tied values between the arms get a message, because the probability of superiority computed by the model counts no ties.</li>
+<li>The arms must come from random assignment. When groups are formed by a cutoff on a noisy measurement before the test (for example, “users who spent little last month get the coupon”), part of the difference afterwards is regression to the mean, and adjusting for that measurement as a covariate does not remove it (Robbins &amp; Zhang, 1989; Koenker &amp; Gu, 2026, sec. 4.6). <code><a href="../reference/best_fit.html">best_fit()</a></code> can’t detect this from the data; <code><a href="../reference/best_assumptions.html">best_assumptions()</a></code> asks you to confirm the assignment.</li>
+</ul></section><section class="level2"><h2 id="counts">Counts<a class="anchor" aria-label="anchor" href="#counts"></a>
 </h2>
-<p><code>family = "count"</code> has its own Stan program,
-<code>count.stan</code>. For row <em>i</em> of arm <em>k</em> with
-exposure
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mi>i</mi></msub><annotation encoding="application/x-tex">e_i</annotation></semantics></math>
-(1 when none is given),</p>
+<p><code>family = "count"</code> has its own Stan program, <code>count.stan</code>. For row <em>i</em> of arm <em>k</em> with exposure <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mi>i</mi></msub><annotation encoding="application/x-tex">e_i</annotation></semantics></math> (1 when none is given),</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mi>i</mi></msub><mo>∼</mo><mtext mathvariant="normal">NegBinomial</mtext><mo stretchy="false" form="prefix">(</mo><msub><mi>m</mi><mi>i</mi></msub><mo>,</mo><msub><mi>ϕ</mi><mi>k</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>m</mi><mi>i</mi></msub><mo>=</mo><msub><mi>e</mi><mi>i</mi></msub><mspace width="0.167em"></mspace><msup><mi>e</mi><msub><mi>η</mi><mi>k</mi></msub></msup><mo>,</mo><mspace width="2.0em"></mspace><mrow><mi mathvariant="normal">Var</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>y</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>=</mo><msub><mi>m</mi><mi>i</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>+</mo><mfrac><msub><mi>m</mi><mi>i</mi></msub><msub><mi>ϕ</mi><mi>k</mi></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mi>.</mi></mrow><annotation encoding="application/x-tex">
 y_i \sim \text{NegBinomial}(m_i, \phi_k), \qquad m_i = e_i\, e^{\eta_k}, \qquad
 \operatorname{Var}(y_i) = m_i\left(1 + \frac{m_i}{\phi_k}\right).
 </annotation></semantics></math></p>
-<p>The log rates are
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>η</mi><mi>k</mi></msub><mo>=</mo><mi>α</mi><mo>+</mo><msub><mi>ψ</mi><mi>k</mi></msub><mo>−</mo><mover><mi>ψ</mi><mo accent="true">‾</mo></mover></mrow><annotation encoding="application/x-tex">\eta_k = \alpha + \psi_k - \bar\psi</annotation></semantics></math>
-with
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ψ</mi><mn>1</mn></msub><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\psi_1 = 0</annotation></semantics></math>,
-so
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ψ</mi><mi>k</mi></msub><annotation encoding="application/x-tex">\psi_k</annotation></semantics></math>
-is the log rate ratio of arm <em>k</em> against the reference and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
-the mean log rate, as the log odds are built for conversions (Gronau et
-al., 2021). The priors are
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>∼</mo><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mover><mi>y</mi><mo accent="true">‾</mo></mover><mo>,</mo><mn>2</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\alpha \sim N(\log \bar y, 2)</annotation></semantics></math>,
-with
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>y</mi><mo accent="true">‾</mo></mover><annotation encoding="application/x-tex">\bar y</annotation></semantics></math>
-the pooled count per unit of exposure,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ψ</mi><mi>k</mi></msub><mo>∼</mo><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\psi_k \sim N(0, 1)</annotation></semantics></math>,
-and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ϕ</mi><mi>k</mi></msub><mo>∼</mo><mtext mathvariant="normal">InvGamma</mtext><mo stretchy="false" form="prefix">(</mo><mn>0.4</mn><mo>,</mo><mn>0.3</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\phi_k \sim \text{InvGamma}(0.4, 0.3)</annotation></semantics></math>,
-which approximates the penalized complexity prior on the dispersion
-(Simpson et al., 2017) as the Stan prior choice recommendations give it.
-<code>best_priors(effect = )</code> replaces the prior on
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ψ</mi><mi>k</mi></msub><annotation encoding="application/x-tex">\psi_k</annotation></semantics></math>
-and <code>best_priors(center = )</code> the one on
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>.</p>
-<p>Rows with the same arm, count and exposure merge into one point with
-a weight. The log likelihood splits into terms that depend only on the
-count and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϕ</mi><mi>k</mi></msub><annotation encoding="application/x-tex">\phi_k</annotation></semantics></math>,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mi mathvariant="normal">Γ</mi><mo stretchy="false" form="prefix">(</mo><mi>y</mi><mo>+</mo><mi>ϕ</mi><mo stretchy="false" form="postfix">)</mo><mo>−</mo><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mi mathvariant="normal">Γ</mi><mo stretchy="false" form="prefix">(</mo><mi>ϕ</mi><mo stretchy="false" form="postfix">)</mo><mo>−</mo><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mi>y</mi><mi>!</mi></mrow><annotation encoding="application/x-tex">\log\Gamma(y + \phi) - \log\Gamma(\phi) - \log y!</annotation></semantics></math>,
-summed once per distinct count of each arm, and terms that involve the
-mean,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mi>m</mi><mo>−</mo><mo stretchy="false" form="prefix">(</mo><mi>y</mi><mo>+</mo><mi>ϕ</mi><mo stretchy="false" form="postfix">)</mo><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>m</mi><mo>+</mo><mi>ϕ</mi><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mi>ϕ</mi><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mi>ϕ</mi></mrow><annotation encoding="application/x-tex">y \log m - (y + \phi)\log(m + \phi) + \phi \log \phi</annotation></semantics></math>,
-summed over points. The first are written as
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>y</mi><mo>+</mo><mi>ϕ</mi><mo stretchy="false" form="postfix">)</mo><mo>−</mo><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mi>B</mi><mo stretchy="false" form="prefix">(</mo><mi>ϕ</mi><mo>,</mo><mi>y</mi><mo>+</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">-\log(y + \phi) - \log B(\phi, y + 1)</annotation></semantics></math>,
-and, once
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϕ</mi><annotation encoding="application/x-tex">\phi</annotation></semantics></math>
-passes
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">max</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><msup><mn>10</mn><mn>6</mn></msup><mo>,</mo><mn>100</mn><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><mrow><mi mathvariant="normal">max</mi><mo>⁡</mo></mrow><mi>y</mi><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\max(10^6, 100(1 + \max y)^2)</annotation></semantics></math>,
-as the expansion
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mi>ϕ</mi><mo>+</mo><mi>y</mi><mo stretchy="false" form="prefix">(</mo><mi>y</mi><mo>−</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>ϕ</mi><mo stretchy="false" form="postfix">)</mo><mo>−</mo><mo stretchy="false" form="prefix">(</mo><mi>y</mi><mo>−</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mi>y</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>y</mi><mo>−</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>12</mn><msup><mi>ϕ</mi><mn>2</mn></msup><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">y \log\phi + y(y-1)/(2\phi) - (y-1)y(2y-1)/(12\phi^2)</annotation></semantics></math>
-of the exact sum
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mrow><mi>j</mi><mo>&lt;</mo><mi>y</mi></mrow></msub><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>ϕ</mi><mo>+</mo><mi>j</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\sum_{j&lt;y}\log(\phi + j)</annotation></semantics></math>;
-the second are written as
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mi>y</mi><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><mi>ϕ</mi><mi>/</mi><mi>m</mi><mo stretchy="false" form="postfix">)</mo><mo>−</mo><mi>ϕ</mi><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><mi>m</mi><mi>/</mi><mi>ϕ</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">-y\log(1 + \phi/m) - \phi\log(1 + m/\phi)</annotation></semantics></math>.
-Both choices keep the gradient accurate near Poisson, where
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϕ</mi><annotation encoding="application/x-tex">\phi</annotation></semantics></math>
-runs into the millions and the plain forms subtract large numbers.</p>
-<p>Sampling works on
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>η</mi><mi>k</mi></msub><annotation encoding="application/x-tex">\eta_k</annotation></semantics></math>,
-measured from the log of the arm’s rate in steps of its quasi-Poisson
-standard error, and on the overdispersion
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>/</mi><msub><mi>ϕ</mi><mi>k</mi></msub><mo>=</mo><msub><mi>s</mi><mi>k</mi></msub><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><msup><mi>e</mi><msub><mi>z</mi><mi>k</mi></msub></msup><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">1/\phi_k = s_k \log(1 + e^{z_k})</annotation></semantics></math>,
-with
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>s</mi><mi>k</mi></msub><mo>=</mo><msqrt><mrow><mn>2</mn><mi>/</mi><msub><mo>∑</mo><mi>i</mi></msub><msubsup><mi>m</mi><mi>i</mi><mn>2</mn></msubsup></mrow></msqrt></mrow><annotation encoding="application/x-tex">s_k = \sqrt{2/\sum_i m_i^2}</annotation></semantics></math>
-the standard error of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>/</mi><mi>ϕ</mi></mrow><annotation encoding="application/x-tex">1/\phi</annotation></semantics></math>
-near Poisson. With a log map of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϕ</mi><annotation encoding="application/x-tex">\phi</annotation></semantics></math>
-and the plain forms above, most fits to Poisson data had divergent
-transitions; with this map and the forms above, 40 such fits had
-none.</p>
-<p>With one rate per arm, the score of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>η</mi><mi>k</mi></msub><annotation encoding="application/x-tex">\eta_k</annotation></semantics></math>
-is zero where
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>e</mi><msub><mi>η</mi><mi>k</mi></msub></msup><annotation encoding="application/x-tex">e^{\eta_k}</annotation></semantics></math>
-equals the arm’s count per unit of exposure, so the posterior of each
-rate is centred on the arm’s raw rate whatever the shape of the counts.
-The shape sets the width:
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">Var</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mover><mi>y</mi><mo accent="true">‾</mo></mover><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>m</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><mi>m</mi><mi>/</mi><mi>ϕ</mi><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mi>n</mi></mrow><annotation encoding="application/x-tex">\operatorname{Var}(\bar y) = m(1 + m/\phi)/n</annotation></semantics></math>.
-When the counts vary more than that, for example with a few heavy users,
-the interval is too narrow, so the draws of each arm’s log rate are
-widened around their mean by
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msqrt><mrow><mrow><mi mathvariant="normal">max</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>,</mo><msub><mi>r</mi><mi>k</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow></msqrt><annotation encoding="application/x-tex">\sqrt{\max(1, r_k)}</annotation></semantics></math>,
-with
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>r</mi><mi>k</mi></msub><mo>=</mo><msub><mo>∑</mo><mi>i</mi></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>y</mi><mi>i</mi></msub><mo>−</mo><mover><mi>r</mi><mo accent="true">̂</mo></mover><msub><mi>e</mi><mi>i</mi></msub><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup><mi>/</mi><msub><mo>∑</mo><mi>i</mi></msub><mo stretchy="false" form="prefix">(</mo><mover><mi>r</mi><mo accent="true">̂</mo></mover><msub><mi>e</mi><mi>i</mi></msub><mo>+</mo><mo stretchy="false" form="prefix">(</mo><mover><mi>r</mi><mo accent="true">̂</mo></mover><msub><mi>e</mi><mi>i</mi></msub><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup><msub><mover><mi>α</mi><mo accent="true">‾</mo></mover><mi>k</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">r_k = \sum_i (y_i - \hat r e_i)^2 / \sum_i (\hat r e_i + (\hat r e_i)^2 \bar\alpha_k)</annotation></semantics></math>
-the ratio of the observed to the model variance and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>α</mi><mo accent="true">‾</mo></mover><mi>k</mi></msub><annotation encoding="application/x-tex">\bar\alpha_k</annotation></semantics></math>
-the posterior mean of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>/</mi><msub><mi>ϕ</mi><mi>k</mi></msub></mrow><annotation encoding="application/x-tex">1/\phi_k</annotation></semantics></math>.
-For one rate this is the sandwich variance of the mean (Müller, 2013).
-The interval is never narrowed, so counts with fewer large values than
-the model expects (many structural zeros) keep a conservative interval.
-<code><a href="../reference/best_check.html">best_check()</a></code> compares each arm’s sample variance with the
-model’s, using the normal approximation to the sample variance with mean
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>κ</mi><mn>2</mn></msub><mo>=</mo><mi>m</mi><mo>+</mo><msup><mi>m</mi><mn>2</mn></msup><mi>/</mi><mi>ϕ</mi></mrow><annotation encoding="application/x-tex">\kappa_2 = m + m^2/\phi</annotation></semantics></math>
-and variance
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>κ</mi><mn>4</mn></msub><mo>+</mo><mn>2</mn><msubsup><mi>κ</mi><mn>2</mn><mn>2</mn></msubsup><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mi>n</mi></mrow><annotation encoding="application/x-tex">(\kappa_4 + 2\kappa_2^2)/n</annotation></semantics></math>,
-and its number of zeros with
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">Binomial</mtext><mo stretchy="false" form="prefix">(</mo><mi>n</mi><mo>,</mo><mo stretchy="false" form="prefix">(</mo><mi>ϕ</mi><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mi>m</mi><mo>+</mo><mi>ϕ</mi><mo stretchy="false" form="postfix">)</mo><msup><mo stretchy="false" form="postfix">)</mo><mi>ϕ</mi></msup><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\text{Binomial}(n, (\phi/(m + \phi))^\phi)</annotation></semantics></math>,
-both averaged over the posterior (Gelman et al., 1996).</p>
-<p>Covariates are not part of this model. A negative binomial regression
-averaged over the covariates matches the arm means only when its mean
-model holds, because its score weights residuals by
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><msub><mi>m</mi><mi>i</mi></msub><mi>/</mi><mi>ϕ</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">1/(1 + m_i/\phi)</annotation></semantics></math>;
-a Poisson regression would match them, but ignores the extra spread.
-Counts with covariates are fitted with the linear model of the previous
-sections with
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ν</mi><mo>=</mo><mi>∞</mi></mrow><annotation encoding="application/x-tex">\nu = \infty</annotation></semantics></math>,
-whose difference estimates the difference in mean counts for any
-distribution of the counts (Lin, 2013).</p>
-</div>
-<div class="section level2">
-<h2 id="validation">Validation<a class="anchor" aria-label="anchor" href="#validation"></a>
+<p>The log rates are <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>η</mi><mi>k</mi></msub><mo>=</mo><mi>α</mi><mo>+</mo><msub><mi>ψ</mi><mi>k</mi></msub><mo>−</mo><mover><mi>ψ</mi><mo accent="true">‾</mo></mover></mrow><annotation encoding="application/x-tex">\eta_k = \alpha + \psi_k - \bar\psi</annotation></semantics></math> with <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ψ</mi><mn>1</mn></msub><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\psi_1 = 0</annotation></semantics></math>, so <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ψ</mi><mi>k</mi></msub><annotation encoding="application/x-tex">\psi_k</annotation></semantics></math> is the log rate ratio of arm <em>k</em> against the reference and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math> the mean log rate, as the log odds are built for conversions (Gronau et al., 2021). The priors are <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>∼</mo><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mover><mi>y</mi><mo accent="true">‾</mo></mover><mo>,</mo><mn>2</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\alpha \sim N(\log \bar y, 2)</annotation></semantics></math>, with <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>y</mi><mo accent="true">‾</mo></mover><annotation encoding="application/x-tex">\bar y</annotation></semantics></math> the pooled count per unit of exposure, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ψ</mi><mi>k</mi></msub><mo>∼</mo><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\psi_k \sim N(0, 1)</annotation></semantics></math>, and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ϕ</mi><mi>k</mi></msub><mo>∼</mo><mtext mathvariant="normal">InvGamma</mtext><mo stretchy="false" form="prefix">(</mo><mn>0.4</mn><mo>,</mo><mn>0.3</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\phi_k \sim \text{InvGamma}(0.4, 0.3)</annotation></semantics></math>, which approximates the penalized complexity prior on the dispersion (Simpson et al., 2017) as the Stan prior choice recommendations give it. <code>best_priors(effect = )</code> replaces the prior on <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ψ</mi><mi>k</mi></msub><annotation encoding="application/x-tex">\psi_k</annotation></semantics></math> and <code>best_priors(center = )</code> the one on <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>.</p>
+<p>Rows with the same arm, count and exposure merge into one point with a weight. The log likelihood splits into terms that depend only on the count and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϕ</mi><mi>k</mi></msub><annotation encoding="application/x-tex">\phi_k</annotation></semantics></math>, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mi mathvariant="normal">Γ</mi><mo stretchy="false" form="prefix">(</mo><mi>y</mi><mo>+</mo><mi>ϕ</mi><mo stretchy="false" form="postfix">)</mo><mo>−</mo><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mi mathvariant="normal">Γ</mi><mo stretchy="false" form="prefix">(</mo><mi>ϕ</mi><mo stretchy="false" form="postfix">)</mo><mo>−</mo><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mi>y</mi><mi>!</mi></mrow><annotation encoding="application/x-tex">\log\Gamma(y + \phi) - \log\Gamma(\phi) - \log y!</annotation></semantics></math>, summed once per distinct count of each arm, and terms that involve the mean, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mi>m</mi><mo>−</mo><mo stretchy="false" form="prefix">(</mo><mi>y</mi><mo>+</mo><mi>ϕ</mi><mo stretchy="false" form="postfix">)</mo><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>m</mi><mo>+</mo><mi>ϕ</mi><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mi>ϕ</mi><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mi>ϕ</mi></mrow><annotation encoding="application/x-tex">y \log m - (y + \phi)\log(m + \phi) + \phi \log \phi</annotation></semantics></math>, summed over points. The first are written as <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>y</mi><mo>+</mo><mi>ϕ</mi><mo stretchy="false" form="postfix">)</mo><mo>−</mo><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mi>B</mi><mo stretchy="false" form="prefix">(</mo><mi>ϕ</mi><mo>,</mo><mi>y</mi><mo>+</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">-\log(y + \phi) - \log B(\phi, y + 1)</annotation></semantics></math>, and, once <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϕ</mi><annotation encoding="application/x-tex">\phi</annotation></semantics></math> passes <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">max</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><msup><mn>10</mn><mn>6</mn></msup><mo>,</mo><mn>100</mn><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><mrow><mi mathvariant="normal">max</mi><mo>⁡</mo></mrow><mi>y</mi><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\max(10^6, 100(1 + \max y)^2)</annotation></semantics></math>, as the expansion <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mi>ϕ</mi><mo>+</mo><mi>y</mi><mo stretchy="false" form="prefix">(</mo><mi>y</mi><mo>−</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>ϕ</mi><mo stretchy="false" form="postfix">)</mo><mo>−</mo><mo stretchy="false" form="prefix">(</mo><mi>y</mi><mo>−</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mi>y</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>y</mi><mo>−</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>12</mn><msup><mi>ϕ</mi><mn>2</mn></msup><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">y \log\phi + y(y-1)/(2\phi) - (y-1)y(2y-1)/(12\phi^2)</annotation></semantics></math> of the exact sum <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mrow><mi>j</mi><mo>&lt;</mo><mi>y</mi></mrow></msub><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>ϕ</mi><mo>+</mo><mi>j</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\sum_{j&lt;y}\log(\phi + j)</annotation></semantics></math>; the second are written as <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mi>y</mi><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><mi>ϕ</mi><mi>/</mi><mi>m</mi><mo stretchy="false" form="postfix">)</mo><mo>−</mo><mi>ϕ</mi><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><mi>m</mi><mi>/</mi><mi>ϕ</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">-y\log(1 + \phi/m) - \phi\log(1 + m/\phi)</annotation></semantics></math>. Both choices keep the gradient accurate near Poisson, where <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϕ</mi><annotation encoding="application/x-tex">\phi</annotation></semantics></math> runs into the millions and the plain forms subtract large numbers.</p>
+<p>Sampling works on <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>η</mi><mi>k</mi></msub><annotation encoding="application/x-tex">\eta_k</annotation></semantics></math>, measured from the log of the arm’s rate in steps of its quasi-Poisson standard error, and on the overdispersion <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>/</mi><msub><mi>ϕ</mi><mi>k</mi></msub><mo>=</mo><msub><mi>s</mi><mi>k</mi></msub><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><msup><mi>e</mi><msub><mi>z</mi><mi>k</mi></msub></msup><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">1/\phi_k = s_k \log(1 + e^{z_k})</annotation></semantics></math>, with <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>s</mi><mi>k</mi></msub><mo>=</mo><msqrt><mrow><mn>2</mn><mi>/</mi><msub><mo>∑</mo><mi>i</mi></msub><msubsup><mi>m</mi><mi>i</mi><mn>2</mn></msubsup></mrow></msqrt></mrow><annotation encoding="application/x-tex">s_k = \sqrt{2/\sum_i m_i^2}</annotation></semantics></math> the standard error of <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>/</mi><mi>ϕ</mi></mrow><annotation encoding="application/x-tex">1/\phi</annotation></semantics></math> near Poisson. With a log map of <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϕ</mi><annotation encoding="application/x-tex">\phi</annotation></semantics></math> and the plain forms above, most fits to Poisson data had divergent transitions; with this map and the forms above, 40 such fits had none.</p>
+<p>With one rate per arm, the score of <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>η</mi><mi>k</mi></msub><annotation encoding="application/x-tex">\eta_k</annotation></semantics></math> is zero where <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>e</mi><msub><mi>η</mi><mi>k</mi></msub></msup><annotation encoding="application/x-tex">e^{\eta_k}</annotation></semantics></math> equals the arm’s count per unit of exposure, so the posterior of each rate is centred on the arm’s raw rate whatever the shape of the counts. The shape sets the width: <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">Var</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mover><mi>y</mi><mo accent="true">‾</mo></mover><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>m</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><mi>m</mi><mi>/</mi><mi>ϕ</mi><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mi>n</mi></mrow><annotation encoding="application/x-tex">\operatorname{Var}(\bar y) = m(1 + m/\phi)/n</annotation></semantics></math>. When the counts vary more than that, for example with a few heavy users, the interval is too narrow, so the draws of each arm’s log rate are widened around their mean by <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msqrt><mrow><mrow><mi mathvariant="normal">max</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>,</mo><msub><mi>r</mi><mi>k</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow></msqrt><annotation encoding="application/x-tex">\sqrt{\max(1, r_k)}</annotation></semantics></math>, with <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>r</mi><mi>k</mi></msub><mo>=</mo><msub><mo>∑</mo><mi>i</mi></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>y</mi><mi>i</mi></msub><mo>−</mo><mover><mi>r</mi><mo accent="true">̂</mo></mover><msub><mi>e</mi><mi>i</mi></msub><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup><mi>/</mi><msub><mo>∑</mo><mi>i</mi></msub><mo stretchy="false" form="prefix">(</mo><mover><mi>r</mi><mo accent="true">̂</mo></mover><msub><mi>e</mi><mi>i</mi></msub><mo>+</mo><mo stretchy="false" form="prefix">(</mo><mover><mi>r</mi><mo accent="true">̂</mo></mover><msub><mi>e</mi><mi>i</mi></msub><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup><msub><mover><mi>α</mi><mo accent="true">‾</mo></mover><mi>k</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">r_k = \sum_i (y_i - \hat r e_i)^2 / \sum_i (\hat r e_i + (\hat r e_i)^2 \bar\alpha_k)</annotation></semantics></math> the ratio of the observed to the model variance and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>α</mi><mo accent="true">‾</mo></mover><mi>k</mi></msub><annotation encoding="application/x-tex">\bar\alpha_k</annotation></semantics></math> the posterior mean of <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>/</mi><msub><mi>ϕ</mi><mi>k</mi></msub></mrow><annotation encoding="application/x-tex">1/\phi_k</annotation></semantics></math>. For one rate this is the sandwich variance of the mean (Müller, 2013). The interval is never narrowed, so counts with fewer large values than the model expects (many structural zeros) keep a conservative interval. <code><a href="../reference/best_check.html">best_check()</a></code> compares each arm’s sample variance with the model’s, using the normal approximation to the sample variance with mean <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>κ</mi><mn>2</mn></msub><mo>=</mo><mi>m</mi><mo>+</mo><msup><mi>m</mi><mn>2</mn></msup><mi>/</mi><mi>ϕ</mi></mrow><annotation encoding="application/x-tex">\kappa_2 = m + m^2/\phi</annotation></semantics></math> and variance <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>κ</mi><mn>4</mn></msub><mo>+</mo><mn>2</mn><msubsup><mi>κ</mi><mn>2</mn><mn>2</mn></msubsup><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mi>n</mi></mrow><annotation encoding="application/x-tex">(\kappa_4 + 2\kappa_2^2)/n</annotation></semantics></math>, and its number of zeros with <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">Binomial</mtext><mo stretchy="false" form="prefix">(</mo><mi>n</mi><mo>,</mo><mo stretchy="false" form="prefix">(</mo><mi>ϕ</mi><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mi>m</mi><mo>+</mo><mi>ϕ</mi><mo stretchy="false" form="postfix">)</mo><msup><mo stretchy="false" form="postfix">)</mo><mi>ϕ</mi></msup><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\text{Binomial}(n, (\phi/(m + \phi))^\phi)</annotation></semantics></math>, both averaged over the posterior (Gelman et al., 1996).</p>
+<p>Covariates are not part of this model. A negative binomial regression averaged over the covariates matches the arm means only when its mean model holds, because its score weights residuals by <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><msub><mi>m</mi><mi>i</mi></msub><mi>/</mi><mi>ϕ</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">1/(1 + m_i/\phi)</annotation></semantics></math>; a Poisson regression would match them, but ignores the extra spread. Counts with covariates are fitted with the linear model of the previous sections with <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ν</mi><mo>=</mo><mi>∞</mi></mrow><annotation encoding="application/x-tex">\nu = \infty</annotation></semantics></math>, whose difference estimates the difference in mean counts for any distribution of the counts (Lin, 2013).</p>
+</section><section class="level2"><h2 id="validation">Validation<a class="anchor" aria-label="anchor" href="#validation"></a>
 </h2>
-<p>The studies live in <code>validation/</code> in the source
-repository. Summaries ship with the package.</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<p>The studies live in <code>validation/</code> in the source repository. Summaries ship with the package.</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">validation</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">name</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu">utils</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.csv</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"validation"</span>, <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="va">name</span>, <span class="st">".csv"</span><span class="op">)</span>,</span>
 <span>    package <span class="op">=</span> <span class="st">"best2"</span></span>
 <span>  <span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
-<p><strong>Compression.</strong> Every scenario is fitted twice, with
-all rows and with weighted points, on the same data. The table gives the
-largest difference in the mean and the 2.5% and 97.5% quantiles of the
-difference, the two scales and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ν</mi><annotation encoding="application/x-tex">\nu</annotation></semantics></math>,
-in posterior standard deviations of the full fit. A comparison passes
-below 5% of a posterior SD, or within 3.66 combined Monte Carlo standard
-errors, the Bonferroni limit for the 384 comparisons of the study.</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+</div>
+<p><strong>Compression.</strong> Every scenario is fitted twice, with all rows and with weighted points, on the same data. The table gives the largest difference in the mean and the 2.5% and 97.5% quantiles of the difference, the two scales and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ν</mi><annotation encoding="application/x-tex">\nu</annotation></semantics></math>, in posterior standard deviations of the full fit. A comparison passes below 5% of a posterior SD, or within 3.66 combined Monte Carlo standard errors, the Bonferroni limit for the 384 comparisons of the study.</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">compression</span> <span class="op">&lt;-</span> <span class="fu">validation</span><span class="op">(</span><span class="st">"compression"</span><span class="op">)</span></span>
 <span><span class="va">compression</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
 <span>  <span class="st">"shape"</span>, <span class="st">"nu"</span>, <span class="st">"ratio"</span>, <span class="st">"n"</span>, <span class="st">"points"</span>, <span class="st">"worst_relative"</span>,</span>
@@ -483,15 +255,10 @@ errors, the Bonferroni limit for the 384 comparisons of the study.</p>
 <span><span class="co">#&gt; 22       1.2306039 14.116970</span></span>
 <span><span class="co">#&gt; 23       1.4215379 14.365579</span></span>
 <span><span class="co">#&gt; 24       1.2567611 10.326049</span></span></code></pre></div>
-<p><strong>Simulation-based calibration</strong> (Talts et al., 2018).
-In each of 500 simulations, parameters are drawn from the prior, two
-arms of 50 rows are simulated from them, and the rank of each true value
-among 99 thinned draws is recorded. Ranks are uniform when the model
-code and the sampler recover the posterior. With 50 rows every row is a
-point, so this study checks the model and the compression study checks
-the approximation. The table gives the chi-square test of uniformity
-over 10 bins for each quantity.</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+</div>
+<p><strong>Simulation-based calibration</strong> (Talts et al., 2018). In each of 500 simulations, parameters are drawn from the prior, two arms of 50 rows are simulated from them, and the rank of each true value among 99 thinned draws is recorded. Ranks are uniform when the model code and the sampler recover the posterior. With 50 rows every row is a point, so this study checks the model and the compression study checks the approximation. The table gives the chi-square test of uniformity over 10 bins for each quantity.</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">validation</span><span class="op">(</span><span class="st">"sbc"</span><span class="op">)</span></span>
 <span><span class="co">#&gt;          variable chisq    p_value min_bin max_bin</span></span>
 <span><span class="co">#&gt; 1      difference 15.64 0.07479067      35      60</span></span>
@@ -499,15 +266,10 @@ over 10 bins for each quantity.</p>
 <span><span class="co">#&gt; 3              nu  7.80 0.55442044      40      62</span></span>
 <span><span class="co">#&gt; 4 sigma_reference 12.92 0.16625972      37      62</span></span>
 <span><span class="co">#&gt; 5 sigma_treatment  4.56 0.87085594      44      60</span></span></code></pre></div>
-<p><strong>Covariates under unequal allocation.</strong> The population
-of Lin (2013, p. 304) is randomized many times. The table gives the
-standard deviation, times 1,000, of the estimates across randomizations,
-for the unadjusted model, the model with a slope per arm, and least
-squares with one common slope or with interactions, and the coverage of
-the 95% intervals for the finite-population effect. Per-arm slopes match
-least squares with interactions, and a common slope loses precision when
-three quarters of the units are treated.</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+</div>
+<p><strong>Covariates under unequal allocation.</strong> The population of Lin (2013, p. 304) is randomized many times. The table gives the standard deviation, times 1,000, of the estimates across randomizations, for the unadjusted model, the model with a slope per arm, and least squares with one common slope or with interactions, and the coverage of the 95% intervals for the finite-population effect. Per-arm slopes match least squares with interactions, and a common slope loses precision when three quarters of the units are treated.</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">validation</span><span class="op">(</span><span class="st">"covariates"</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   p_treated sd_unadjusted sd_adjusted sd_ols_common sd_ols_interact</span></span>
 <span><span class="co">#&gt; 1      0.50      52.80905    47.55864      47.82146        47.56406</span></span>
@@ -515,20 +277,10 @@ three quarters of the units are treated.</p>
 <span><span class="co">#&gt;   coverage_unadjusted coverage_adjusted</span></span>
 <span><span class="co">#&gt; 1                   1                 1</span></span>
 <span><span class="co">#&gt; 2                   1                 1</span></span></code></pre></div>
-<p><strong>Decision guards.</strong>
-<code>validation/decision-guards.R</code> checks the safeguards added
-from the industry literature. With no effect and a look after every pair
-of rows up to 1,000 per arm, a flat-prior rule P(B &gt; A) &gt; 0.95
-declares a winner in about 40% of tests, while stopping on a Bayes
-factor above 10 stays under its 5% bound (Schultzberg &amp; Frånberg,
-2026, report 45% and 3.9% up to 5,000 pairs).
-<code><a href="../reference/best_false_positive_risk.html">best_false_positive_risk()</a></code> reproduces table 2 of Kohavi et
-al. (2022). With three arms, centring the classical covariate adjustment
-on the two compared arms gives about 26% false positives where the mean
-over all arms gives 2.5% (Zhang et al., 2026, sec. 6). Bayes factors
-from fitted draws stay within 0.15 on the log scale of the closed form
-applied to Welch’s estimate.</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+</div>
+<p><strong>Decision guards.</strong> <code>validation/decision-guards.R</code> checks the safeguards added from the industry literature. With no effect and a look after every pair of rows up to 1,000 per arm, a flat-prior rule P(B &gt; A) &gt; 0.95 declares a winner in about 40% of tests, while stopping on a Bayes factor above 10 stays under its 5% bound (Schultzberg &amp; Frånberg, 2026, report 45% and 3.9% up to 5,000 pairs). <code><a href="../reference/best_false_positive_risk.html">best_false_positive_risk()</a></code> reproduces table 2 of Kohavi et al. (2022). With three arms, centring the classical covariate adjustment on the two compared arms gives about 26% false positives where the mean over all arms gives 2.5% (Zhang et al., 2026, sec. 6). Bayes factors from fitted draws stay within 0.15 on the log scale of the closed form applied to Welch’s estimate.</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">validation</span><span class="op">(</span><span class="st">"decision-guards"</span><span class="op">)</span></span>
 <span><span class="co">#&gt;                      check                                          setting</span></span>
 <span><span class="co">#&gt; 1        optional stopping flat prior, P(B &gt; A) &gt; 0.95, every pair to 1,000</span></span>
@@ -594,10 +346,10 @@ applied to Welch’s estimate.</p>
 <span><span class="co">#&gt; 29 -0.145145707          NA log BF10 minus closed form on Welch</span></span>
 <span><span class="co">#&gt; 30  0.003980418          NA log BF10 minus closed form on Welch</span></span>
 <span><span class="co">#&gt; 31  0.007777515          NA log BF10 minus closed form on Welch</span></span></code></pre></div>
-<p><strong>Simulated A/A tests.</strong> <code><a href="../reference/best_aa.html">best_aa()</a></code> on the
-package data and on revenue with a heavy tail, before and after capping
-at the 99.9th percentile; 1,000 random splits each.</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+</div>
+<p><strong>Simulated A/A tests.</strong> <code><a href="../reference/best_aa.html">best_aa()</a></code> on the package data and on revenue with a heavy tail, before and after capping at the 99.9th percentile; 1,000 random splits each.</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">validation</span><span class="op">(</span><span class="st">"aa-examples"</span><span class="op">)</span></span>
 <span><span class="co">#&gt;                                       data  rows false_positive_rate</span></span>
 <span><span class="co">#&gt; 1                  checkout$minutes_before  1600               0.048</span></span>
@@ -609,42 +361,32 @@ at the 99.9th percentile; 1,000 random splits each.</p>
 <span><span class="co">#&gt; 2 1.911981e-01 1.516168e-02 two_values</span></span>
 <span><span class="co">#&gt; 3 6.081246e-08 1.528623e-10  one_value</span></span>
 <span><span class="co">#&gt; 4 8.278299e-01 4.664387e-01</span></span></code></pre></div>
-<p><strong>Covariates for conversions.</strong> With no difference and a
-strong pre-period covariate, the 95% interval of the linear adjustment
-for conversions covers zero at its level, and it is narrower than the
-unadjusted one.</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+</div>
+<p><strong>Covariates for conversions.</strong> With no difference and a strong pre-period covariate, the 95% interval of the linear adjustment for conversions covers zero at its level, and it is narrower than the unadjusted one.</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">validation</span><span class="op">(</span><span class="st">"conversion-cuped"</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   tests coverage      mc_se median_width_ratio</span></span>
 <span><span class="co">#&gt; 1   200    0.955 0.01541104          0.8775546</span></span></code></pre></div>
-<p><strong>Covariates for lognormal outcomes.</strong> The same check
-for spend with a covariate on the log scale: 100 tests of 600 buyers per
-arm with no difference.</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+</div>
+<p><strong>Covariates for lognormal outcomes.</strong> The same check for spend with a covariate on the log scale: 100 tests of 600 buyers per arm with no difference.</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">validation</span><span class="op">(</span><span class="st">"lognormal-covariates"</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   tests coverage      mc_se median_width_ratio</span></span>
 <span><span class="co">#&gt; 1   100     0.93 0.02179449          0.6817597</span></span></code></pre></div>
-<p>When the spread of the log outcome grows with the covariate, the
-lognormal model with one log scale per arm puts each mean 3% to 4% low,
-at 50,000 buyers per arm; <code><a href="../reference/best_assumptions.html">best_assumptions()</a></code> asks you to
-confirm that the spread does not change with the covariates.</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+</div>
+<p>When the spread of the log outcome grows with the covariate, the lognormal model with one log scale per arm puts each mean 3% to 4% low, at 50,000 buyers per arm; <code><a href="../reference/best_assumptions.html">best_assumptions()</a></code> asks you to confirm that the spread does not change with the covariates.</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">validation</span><span class="op">(</span><span class="st">"lognormal-spread"</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   arm true_mean sample_mean fitted_mean relative_error</span></span>
 <span><span class="co">#&gt; 1 old  2.602686    2.628166    2.516748    -0.03301910</span></span>
 <span><span class="co">#&gt; 2 new  2.862955    2.845037    2.756869    -0.03705463</span></span></code></pre></div>
-<p><strong>Counts.</strong> 200 tests per scenario of the count family:
-negative binomial data with 30 and 2,000 units per arm, Poisson data,
-counts with 40% extra zeros, a mixture where one unit in ten has fifteen
-times the mean, and counts over an exposure. The table gives the
-coverage of the 95% interval of the difference in means, the coverage of
-the Welch interval (the delta method with exposure), the width of the
-Bayesian interval over the classical one, how often the shape checks of
-<code><a href="../reference/best_check.html">best_check()</a></code> warned, and how often an arm’s interval was
-widened by more than 10% of its variance. Before the widening the
-mixture covered 83%; it now covers at its level. Extra zeros make the
-model overstate the variance, so that interval is conservative.</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+</div>
+<p><strong>Counts.</strong> 200 tests per scenario of the count family: negative binomial data with 30 and 2,000 units per arm, Poisson data, counts with 40% extra zeros, a mixture where one unit in ten has fifteen times the mean, and counts over an exposure. The table gives the coverage of the 95% interval of the difference in means, the coverage of the Welch interval (the delta method with exposure), the width of the Bayesian interval over the classical one, how often the shape checks of <code><a href="../reference/best_check.html">best_check()</a></code> warned, and how often an arm’s interval was widened by more than 10% of its variance. Before the widening the mixture covered 83%; it now covers at its level. Extra zeros make the model overstate the variance, so that interval is conservative.</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">validation</span><span class="op">(</span><span class="st">"count-family"</span><span class="op">)</span></span>
 <span><span class="co">#&gt;        scenario tests coverage classical_coverage      mc_se median_width_ratio</span></span>
 <span><span class="co">#&gt; 1      nb_small   200    0.955              0.945 0.01541104          1.0755301</span></span>
@@ -660,18 +402,10 @@ model overstate the variance, so that interval is conservative.</p>
 <span><span class="co">#&gt; 4   0.050   0.000         1      0.3034436</span></span>
 <span><span class="co">#&gt; 5   1.000   1.000         1      0.6477336</span></span>
 <span><span class="co">#&gt; 6   0.000   0.010         1      0.5009630</span></span></code></pre></div>
-<p><strong>Covariates for counts and for revenue with zeros.</strong>
-With a mean that grows linearly with past orders, a negative binomial
-regression averaged over the covariate overstates the arm means by 13%,
-while the averaged Poisson regression and the arm means agree; the
-linear adjustment that <code><a href="../reference/best_fit.html">best_fit()</a></code> uses covers at its level
-with intervals about 0.86 times as wide. For revenue per visitor with
-zeros, where past revenue correlates about 0.49 with revenue, the linear
-adjustment covers at its level with intervals 0.87 times as wide as the
-unadjusted linear model, close to
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msqrt><mrow><mn>1</mn><mo>−</mo><msup><mn>0.49</mn><mn>2</mn></msup></mrow></msqrt><annotation encoding="application/x-tex">\sqrt{1 - 0.49^2}</annotation></semantics></math>,
-and 0.90 times as wide as the hurdle model.</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+</div>
+<p><strong>Covariates for counts and for revenue with zeros.</strong> With a mean that grows linearly with past orders, a negative binomial regression averaged over the covariate overstates the arm means by 13%, while the averaged Poisson regression and the arm means agree; the linear adjustment that <code><a href="../reference/best_fit.html">best_fit()</a></code> uses covers at its level with intervals about 0.86 times as wide. For revenue per visitor with zeros, where past revenue correlates about 0.49 with revenue, the linear adjustment covers at its level with intervals 0.87 times as wide as the unadjusted linear model, close to <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msqrt><mrow><mn>1</mn><mo>−</mo><msup><mn>0.49</mn><mn>2</mn></msup></mrow></msqrt><annotation encoding="application/x-tex">\sqrt{1 - 0.49^2}</annotation></semantics></math>, and 0.90 times as wide as the hurdle model.</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">validation</span><span class="op">(</span><span class="st">"count-covariates"</span><span class="op">)</span></span>
 <span><span class="co">#&gt;                                   check         value</span></span>
 <span><span class="co">#&gt; 1 averaged negative binomial regression  1.302635e-01</span></span>
@@ -691,66 +425,174 @@ and 0.90 times as wide as the hurdle model.</p>
 <span><span class="co">#&gt;   tests coverage      mc_se median_correlation width_vs_linear width_vs_hurdle</span></span>
 <span><span class="co">#&gt; 1   200    0.955 0.01541104          0.4887114       0.8675662       0.8962657</span></span></code></pre></div>
 </div>
-<div class="section level2">
-<h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
+</section><section class="level2"><h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>
-<p>Gelman, A., Meng, X.-L., &amp; Stern, H. (1996). Posterior predictive
-assessment of model fitness via realized discrepancies. <em>Statistica
-Sinica, 6</em>(4), 733-807.</p>
-<p>Gronau, Q. F., Raj K. N., A., &amp; Wagenmakers, E.-J. (2021).
-Informed Bayesian inference for the A/B test. <em>Journal of Statistical
-Software, 100</em>(17), 1-39. <a href="https://doi.org/10.18637/jss.v100.i17" class="external-link uri">https://doi.org/10.18637/jss.v100.i17</a></p>
-<p>Koenker, R., &amp; Gu, J. (2026). <em>Empirical Bayes: Some tools,
-rules and duals</em>. Cambridge University Press.</p>
-<p>Müller, U. K. (2013). Risk of Bayesian inference in misspecified
-models, and the sandwich covariance matrix. <em>Econometrica,
-81</em>(5), 1805-1849. <a href="https://doi.org/10.3982/ECTA9097" class="external-link uri">https://doi.org/10.3982/ECTA9097</a></p>
-<p>Robbins, H., &amp; Zhang, C.-H. (1989). Estimating the superiority of
-a drug to a placebo when all and only those patients at risk are treated
-with the drug. <em>Proceedings of the National Academy of Sciences,
-86</em>, 3003-3005.</p>
-<p>Gabry, J., Simpson, D., Vehtari, A., Betancourt, M., &amp; Gelman, A.
-(2019). Visualization in Bayesian workflow. <em>Journal of the Royal
-Statistical Society: Series A, 182</em>(2), 389-402. <a href="https://doi.org/10.1111/rssa.12378" class="external-link uri">https://doi.org/10.1111/rssa.12378</a></p>
-<p>Kruschke, J. K. (2013). Bayesian estimation supersedes the <em>t</em>
-test. <em>Journal of Experimental Psychology: General, 142</em>(2),
-573-603. <a href="https://doi.org/10.1037/a0029146" class="external-link uri">https://doi.org/10.1037/a0029146</a></p>
-<p>Liddell, T. M., &amp; Kruschke, J. K. (2018). Analyzing ordinal data
-with metric models: What could possibly go wrong? <em>Journal of
-Experimental Social Psychology, 79</em>, 328-348. <a href="https://doi.org/10.1016/j.jesp.2018.08.009" class="external-link uri">https://doi.org/10.1016/j.jesp.2018.08.009</a></p>
-<p>Lin, W. (2013). Agnostic notes on regression adjustments to
-experimental data: Reexamining Freedman’s critique. <em>The Annals of
-Applied Statistics, 7</em>(1), 295-318. <a href="https://doi.org/10.1214/12-AOAS583" class="external-link uri">https://doi.org/10.1214/12-AOAS583</a></p>
-<p>Simpson, D., Rue, H., Riebler, A., Martins, T. G., &amp; Sørbye, S.
-H. (2017). Penalising model component complexity: A principled,
-practical approach to constructing priors. <em>Statistical Science,
-32</em>(1), 1-28. <a href="https://doi.org/10.1214/16-STS576" class="external-link uri">https://doi.org/10.1214/16-STS576</a></p>
-<p>Stan Development Team. Prior choice recommendations, section “Prior
-for the shape parameter in negative-binomial distribution”. <a href="https://github.com/stan-dev/stan/wiki/Prior-Choice-Recommendations" class="external-link uri">https://github.com/stan-dev/stan/wiki/Prior-Choice-Recommendations</a></p>
-<p>Säilynoja, T., Johnson, A. R., Martin, O. A., &amp; Vehtari, A.
-(2025). Recommendations for visual predictive checks in Bayesian
-workflow. <em>Journal of Visualization and Interaction</em>. <a href="https://doi.org/10.54337/jovi.v1i1.11478" class="external-link uri">https://doi.org/10.54337/jovi.v1i1.11478</a></p>
-<p>Talts, S., Betancourt, M., Simpson, D., Vehtari, A., &amp; Gelman, A.
-(2018). <em>Validating Bayesian inference algorithms with
-simulation-based calibration</em>. arXiv. <a href="https://arxiv.org/abs/1804.06788" class="external-link uri">https://arxiv.org/abs/1804.06788</a></p>
-<p>Vehtari, A., Gelman, A., Simpson, D., Carpenter, B., &amp; Bürkner,
-P.-C. (2021). Rank-normalization, folding, and localization: An improved
-R-hat for assessing convergence of MCMC. <em>Bayesian Analysis,
-16</em>(2), 667-718. <a href="https://doi.org/10.1214/20-BA1221" class="external-link uri">https://doi.org/10.1214/20-BA1221</a></p>
-<p>Kohavi, R., Deng, A., &amp; Vermeer, L. (2022). A/B testing intuition
-busters: Common misunderstandings in online controlled experiments. In
-<em>Proceedings of the 28th ACM SIGKDD Conference on Knowledge Discovery
-and Data Mining</em> (pp. 3168-3177). <a href="https://doi.org/10.1145/3534678.3539160" class="external-link uri">https://doi.org/10.1145/3534678.3539160</a></p>
-<p>Schultzberg, M., &amp; Frånberg, M. (2026). Bayesian inference
-procedures for A/B testing: An overview. <em>arXiv</em>. <a href="https://doi.org/10.48550/arXiv.2608.12949" class="external-link uri">https://doi.org/10.48550/arXiv.2608.12949</a></p>
-<p>Zhang, Y., Wan, B., Qin, Y., Ma, J., &amp; Guo, Y. (2026). Ensuring
-trustworthy online A/B testing: Addressing five key questions on CUPED.
-<em>arXiv</em>. <a href="https://doi.org/10.48550/arXiv.2606.18750" class="external-link uri">https://doi.org/10.48550/arXiv.2606.18750</a></p>
-</div>
-  </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
+<p>Gelman, A., Meng, X.-L., &amp; Stern, H. (1996). Posterior predictive assessment of model fitness via realized discrepancies. <em>Statistica Sinica, 6</em>(4), 733-807.</p>
+<p>Gronau, Q. F., Raj K. N., A., &amp; Wagenmakers, E.-J. (2021). Informed Bayesian inference for the A/B test. <em>Journal of Statistical Software, 100</em>(17), 1-39. https://doi.org/10.18637/jss.v100.i17</p>
+<p>Koenker, R., &amp; Gu, J. (2026). <em>Empirical Bayes: Some tools, rules and duals</em>. Cambridge University Press.</p>
+<p>Müller, U. K. (2013). Risk of Bayesian inference in misspecified models, and the sandwich covariance matrix. <em>Econometrica, 81</em>(5), 1805-1849. https://doi.org/10.3982/ECTA9097</p>
+<p>Robbins, H., &amp; Zhang, C.-H. (1989). Estimating the superiority of a drug to a placebo when all and only those patients at risk are treated with the drug. <em>Proceedings of the National Academy of Sciences, 86</em>, 3003-3005.</p>
+<p>Gabry, J., Simpson, D., Vehtari, A., Betancourt, M., &amp; Gelman, A. (2019). Visualization in Bayesian workflow. <em>Journal of the Royal Statistical Society: Series A, 182</em>(2), 389-402. https://doi.org/10.1111/rssa.12378</p>
+<p>Kruschke, J. K. (2013). Bayesian estimation supersedes the <em>t</em> test. <em>Journal of Experimental Psychology: General, 142</em>(2), 573-603. https://doi.org/10.1037/a0029146</p>
+<p>Liddell, T. M., &amp; Kruschke, J. K. (2018). Analyzing ordinal data with metric models: What could possibly go wrong? <em>Journal of Experimental Social Psychology, 79</em>, 328-348. https://doi.org/10.1016/j.jesp.2018.08.009</p>
+<p>Lin, W. (2013). Agnostic notes on regression adjustments to experimental data: Reexamining Freedman’s critique. <em>The Annals of Applied Statistics, 7</em>(1), 295-318. https://doi.org/10.1214/12-AOAS583</p>
+<p>Simpson, D., Rue, H., Riebler, A., Martins, T. G., &amp; Sørbye, S. H. (2017). Penalising model component complexity: A principled, practical approach to constructing priors. <em>Statistical Science, 32</em>(1), 1-28. https://doi.org/10.1214/16-STS576</p>
+<p>Stan Development Team. Prior choice recommendations, section “Prior for the shape parameter in negative-binomial distribution”. https://github.com/stan-dev/stan/wiki/Prior-Choice-Recommendations</p>
+<p>Säilynoja, T., Johnson, A. R., Martin, O. A., &amp; Vehtari, A. (2025). Recommendations for visual predictive checks in Bayesian workflow. <em>Journal of Visualization and Interaction</em>. https://doi.org/10.54337/jovi.v1i1.11478</p>
+<p>Talts, S., Betancourt, M., Simpson, D., Vehtari, A., &amp; Gelman, A. (2018). <em>Validating Bayesian inference algorithms with simulation-based calibration</em>. arXiv. https://arxiv.org/abs/1804.06788</p>
+<p>Vehtari, A., Gelman, A., Simpson, D., Carpenter, B., &amp; Bürkner, P.-C. (2021). Rank-normalization, folding, and localization: An improved R-hat for assessing convergence of MCMC. <em>Bayesian Analysis, 16</em>(2), 667-718. https://doi.org/10.1214/20-BA1221</p>
+<p>Kohavi, R., Deng, A., &amp; Vermeer, L. (2022). A/B testing intuition busters: Common misunderstandings in online controlled experiments. In <em>Proceedings of the 28th ACM SIGKDD Conference on Knowledge Discovery and Data Mining</em> (pp. 3168-3177). https://doi.org/10.1145/3534678.3539160</p>
+<p>Schultzberg, M., &amp; Frånberg, M. (2026). Bayesian inference procedures for A/B testing: An overview. <em>arXiv</em>. https://doi.org/10.48550/arXiv.2608.12949</p>
+<p>Zhang, Y., Wan, B., Qin, Y., Ma, J., &amp; Guo, Y. (2026). Ensuring trustworthy online A/B testing: Addressing five key questions on CUPED. <em>arXiv</em>. https://doi.org/10.48550/arXiv.2606.18750</p>
+</section><script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'light-border',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config);
+    }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script></main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>
 </div>
-
 
 
     <footer><div class="pkgdown-footer-left">

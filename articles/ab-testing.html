@@ -9,7 +9,9 @@
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Planning and monitoring A/B tests">
+<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><script src="ab-testing_files/libs/quarto-html/popper.min.js"></script><script src="ab-testing_files/libs/quarto-html/tippy.umd.min.js"></script><link href="ab-testing_files/libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="ab-testing_files/libs/quarto-html/light-border.css" rel="stylesheet">
+<!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Planning and monitoring A/B tests">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -56,137 +58,108 @@
 
 
   </div>
-</nav><div class="container template-article">
-
-
-
-
+</nav><div class="container template-quarto">
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Planning and monitoring A/B tests</h1>
-            
-      
-      <small class="dont-index">Source: <a href="https://github.com/jospablo777/best2/blob/main/vignettes/ab-testing.Rmd" class="external-link"><code>vignettes/ab-testing.Rmd</code></a></small>
-      <div class="d-none name"><code>ab-testing.Rmd</code></div>
+
+
+
+
+      <small class="dont-index">Source: <a href="https://github.com/jospablo777/best2/blob/main/vignettes/ab-testing.qmd" class="external-link"><code>vignettes/ab-testing.qmd</code></a></small>
+      <div class="d-none name"><code></code></div>
     </div>
 
-    
-    
-<p>An A/B test is a decision made under a deadline. This vignette
-follows one test from the choice of the ROPE to the decision, with looks
-at the data while it runs, and ends with what many past tests say about
-a new one.</p>
-<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+
+
+
+
+
+    <p>An A/B test is a decision made under a deadline. This vignette follows one test from the choice of the ROPE to the decision, with looks at the data while it runs, and ends with what many past tests say about a new one.</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/jospablo777/best2" class="external-link">best2</a></span><span class="op">)</span></span></code></pre></div>
-<p>The <code>checkout</code> data hold 800 users per page, with the
-minutes each took to finish a purchase and the same measure from the
-month before the test.</p>
-<div class="section level2">
-<h2 id="before-the-test-can-i-trust-the-metric">1. Before the test: can I trust the metric?<a class="anchor" aria-label="anchor" href="#before-the-test-can-i-trust-the-metric"></a>
+</div>
+<p>The <code>checkout</code> data hold 800 users per page, with the minutes each took to finish a purchase and the same measure from the month before the test.</p>
+<section class="level2"><h2 id="before-the-test-can-i-trust-the-metric">1. Before the test: can I trust the metric?<a class="anchor" aria-label="anchor" href="#before-the-test-can-i-trust-the-metric"></a>
 </h2>
-<p>Before I plan anything, I want to know that the metric behaves when
-nothing changes. The cheapest way I know is to take data from before the
-test, split them at random into two fake arms many times, and run the
-test on each split. With no real difference, about 5% of the splits
-should come out significant at the 5% level, and the p-values should
-spread evenly between 0 and 1. Microsoft and Twitch run these simulated
-A/A tests before their experiments (Mitchell et al., 2020; Sherman &amp;
-Singh, 2021).</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<p>Before I plan anything, I want to know that the metric behaves when nothing changes. The cheapest way I know is to take data from before the test, split them at random into two fake arms many times, and run the test on each split. With no real difference, about 5% of the splits should come out significant at the 5% level, and the p-values should spread evenly between 0 and 1. Microsoft and Twitch run these simulated A/A tests before their experiments (Mitchell et al., 2020; Sherman &amp; Singh, 2021).</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/best_aa.html">best_aa</a></span><span class="op">(</span><span class="va">checkout</span>, <span class="va">minutes_before</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="font-weight: bold;">Simulated A/A tests of minutes_before: 200 random splits of 1,600 rows</span></span></span>
+<span><span class="co">#&gt; Simulated A/A tests of minutes_before: 200 random splits of 1,600 rows</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   Significant at 0.05: 6% (95% HDI 3% to 9%), expected 5%; binomial test p = 0.74</span></span>
 <span><span class="co">#&gt;   Uniform p-values (Kolmogorov-Smirnov): p = 0.14</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔ The metric behaves as it should when there is no effect.</span></span></span></code></pre></div>
-<p>The minutes behave. Revenue usually does not. Here is a made-up
-revenue column where most visitors buy nothing and a few spend a
-lot:</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<span><span class="co">#&gt; ✔ The metric behaves as it should when there is no effect.</span></span></code></pre></div>
+</div>
+<p>The minutes behave. Revenue usually does not. Here is a made-up revenue column where most visitors buy nothing and a few spend a lot:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">visits</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>revenue <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">9000</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/stats/Lognormal.html" class="external-link">rlnorm</a></span><span class="op">(</span><span class="fl">1000</span>, <span class="fl">3</span>, <span class="fl">1.5</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/best_aa.html">best_aa</a></span><span class="op">(</span><span class="va">visits</span>, <span class="va">revenue</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="font-weight: bold;">Simulated A/A tests of revenue: 200 random splits of 10,000 rows</span></span></span>
+<span><span class="co">#&gt; Simulated A/A tests of revenue: 200 random splits of 10,000 rows</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   Significant at 0.05: 2% (95% HDI &lt;1% to 5%), expected 5%; binomial test p = 0.14</span></span>
 <span><span class="co">#&gt;   Uniform p-values (Kolmogorov-Smirnov): p = 3.8e-06</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; <span style="color: #BB0000;">! The metric does not behave as it should when there is no effect, so A/B results on it can't be trusted as they are.</span></span></span>
-<span><span class="co">#&gt; <span style="color: #D78700;">! One value holds 65% of the spread, so every split's t statistic is near 1 in size and p-values gather near 0.32. Cap extreme values or use a log scale.</span></span></span></code></pre></div>
-<p>One purchase holds most of the spread, so every split’s test is
-decided by which arm that purchase lands in. The tests almost never
-fire, and a real effect would be hidden too. <code><a href="../reference/best_metric.html">best_metric()</a></code>
-tries the usual fixes, caps at high percentiles and a log scale, checks
-each with the same A/A tests, and tells me how many rows each version
-needs for the same relative lift:</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<span><span class="co">#&gt; ! The metric does not behave as it should when there is no effect, so A/B results on it can't be trusted as they are.</span></span>
+<span><span class="co">#&gt; ! One value holds 65% of the spread, so every split's t statistic is near 1 in size and p-values gather near 0.32. Cap extreme values or use a log scale.</span></span></code></pre></div>
+</div>
+<p>One purchase holds most of the spread, so every split’s test is decided by which arm that purchase lands in. The tests almost never fire, and a real effect would be hidden too. <code><a href="../reference/best_metric.html">best_metric()</a></code> tries the usual fixes, caps at high percentiles and a log scale, checks each with the same A/A tests, and tells me how many rows each version needs for the same relative lift:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">metric</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/best_metric.html">best_metric</a></span><span class="op">(</span><span class="va">visits</span>, <span class="va">revenue</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">metric</span></span>
-<span><span class="co">#&gt; <span style="font-weight: bold;">Versions of revenue checked with simulated A/A tests (10,000 rows)</span></span></span>
+<span><span class="co">#&gt; Versions of revenue checked with simulated A/A tests (10,000 rows)</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   <span style="color: #BB0000;">✖ raw: 2% false positives</span></span></span>
-<span><span class="co">#&gt;   <span style="color: #00BB00;">✔ capped at 99.9th percentile: 6% false positives, needs 33% of the rows, mean moved -12.5%</span><span style="font-weight: bold;">  &lt;- recommended</span></span></span>
-<span><span class="co">#&gt;   <span style="color: #00BB00;">✔ capped at 99th percentile: 6% false positives, needs 17% of the rows, mean moved -39.0%</span></span></span>
-<span><span class="co">#&gt;   <span style="color: #00BB00;">✔ capped at 95th percentile: 4% false positives, needs 9% of the rows, mean moved -79.6%</span></span></span>
-<span><span class="co">#&gt;   <span style="color: #00BB00;">✔ log(1 + y): 4% false positives</span></span></span>
+<span><span class="co">#&gt;   ✖ raw: 2% false positives</span></span>
+<span><span class="co">#&gt;   ✔ capped at 99.9th percentile: 6% false positives, needs 33% of the rows, mean moved -12.5%  &lt;- recommended</span></span>
+<span><span class="co">#&gt;   ✔ capped at 99th percentile: 6% false positives, needs 17% of the rows, mean moved -39.0%</span></span>
+<span><span class="co">#&gt;   ✔ capped at 95th percentile: 4% false positives, needs 9% of the rows, mean moved -79.6%</span></span>
+<span><span class="co">#&gt;   ✔ log(1 + y): 4% false positives</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co"><span style="color: #555555;">#&gt; Rows: needed for the same relative lift as the raw metric. Mean moved: what a cap changes in the quantity estimated.</span></span></span>
+<span><span class="co">#&gt; Rows: needed for the same relative lift as the raw metric. Mean moved: what a cap changes in the quantity estimated.</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; <span style="color: #555555;">Fix the cap now and apply it to every row of both arms: values above 640.3 become that limit. Never choose it after seeing the result.</span></span></span></code></pre></div>
-<p>I take the least aggressive version that passes. Capping at the
-99.9th percentile fixes the test and needs about a third of the rows,
-but it also moves the mean, so what I estimate is the mean of capped
-revenue. The cap is fixed now, from these data, and applied to every row
-of both arms: <code>best_plan(cap = metric)</code> stores it and every
-look applies it. Choosing a cap after seeing the result, or arm by arm,
-raised false positives to 43% in the study that Kohavi et al. (2022,
-sec. 6) cite (André, 2022).</p>
-<p>When the test data arrive, I check them before reading any effect.
-<code><a href="../reference/best_check_data.html">best_check_data()</a></code> tests the arm sizes against the planned
-shares, finds users that ended up in both arms, and compares covariates
-measured before the test:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/best_check_data.html">best_check_data</a></span><span class="op">(</span><span class="va">checkout</span>, <span class="va">arm</span>, covariates <span class="op">=</span> <span class="va">minutes_before</span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">The data pass the checks before analysis.</span></span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   <span style="color: #00BB00;">✔</span> Sample ratio: old 800 (expected 800), new 800 (expected 800); p = 1.</span></span>
-<span><span class="co">#&gt;   <span style="color: #00BB00;">✔</span> Balance: largest standardized difference -0.018 (minutes_before, new).</span></span></code></pre></div>
+<span><span class="co">#&gt; Fix the cap now and apply it to every row of both arms: values above 640.3 become that limit. Never choose it after seeing the result.</span></span></code></pre></div>
 </div>
-<div class="section level2">
-<h2 id="choose-the-rope">2. Choose the ROPE<a class="anchor" aria-label="anchor" href="#choose-the-rope"></a>
+<p>I take the least aggressive version that passes. Capping at the 99.9th percentile fixes the test and needs about a third of the rows, but it also moves the mean, so what I estimate is the mean of capped revenue. The cap is fixed now, from these data, and applied to every row of both arms: <code>best_plan(cap = metric)</code> stores it and every look applies it. Choosing a cap after seeing the result, or arm by arm, raised false positives to 43% in the study that Kohavi et al. (2022, sec. 6) cite (André, 2022).</p>
+<p>When the test data arrive, I check them before reading any effect. <code><a href="../reference/best_check_data.html">best_check_data()</a></code> tests the arm sizes against the planned shares, finds users that ended up in both arms, and compares covariates measured before the test:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/best_check_data.html">best_check_data</a></span><span class="op">(</span><span class="va">checkout</span>, <span class="va">arm</span>, covariates <span class="op">=</span> <span class="va">minutes_before</span><span class="op">)</span></span>
+<span><span class="co">#&gt; The data pass the checks before analysis.</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;   ✔ Sample ratio: old 800 (expected 800), new 800 (expected 800); p = 1.</span></span>
+<span><span class="co">#&gt;   ✔ Balance: largest standardized difference -0.018 (minutes_before, new).</span></span></code></pre></div>
+</div>
+</section><section class="level2"><h2 id="choose-the-rope">2. Choose the ROPE<a class="anchor" aria-label="anchor" href="#choose-the-rope"></a>
 </h2>
-<p>The region of practical equivalence holds the differences too small
-to act on. It comes from what the difference means for the business and
-is fixed before any data arrive (Kruschke, 2018).
-<code><a href="../reference/best_rope.html">best_rope()</a></code> turns what is known into candidates, each with
-its meaning:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<p>The region of practical equivalence holds the differences too small to act on. It comes from what the difference means for the business and is fixed before any data arrive (Kruschke, 2018). <code><a href="../reference/best_rope.html">best_rope()</a></code> turns what is known into candidates, each with its meaning:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">baseline</span> <span class="op">&lt;-</span> <span class="va">checkout</span><span class="op">$</span><span class="va">minutes_before</span></span>
 <span><span class="fu"><a href="../reference/best_rope.html">best_rope</a></span><span class="op">(</span><span class="va">baseline</span>, cost <span class="op">=</span> <span class="fl">0.25</span>, margin <span class="op">=</span> <span class="fl">0.05</span>, n <span class="op">=</span> <span class="fl">800</span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="font-weight: bold;">Candidate ROPEs</span></span></span>
+<span><span class="co">#&gt; Candidate ROPEs</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; <span style="font-weight: bold;">cost      +/-0.25</span>  A gain below 0.25 doesn't pay for the change.</span></span>
-<span><span class="co">#&gt;           <span style="color: #00BB00;">✔ Deciding equivalence needs at least 742 rows per arm; the plan has 800.</span></span></span>
-<span><span class="co">#&gt; <span style="font-weight: bold;">margin    +/-0.32</span>  Changes within 5% of the baseline mean (6.35) are too small to matter.</span></span>
-<span><span class="co">#&gt;           <span style="color: #00BB00;">✔ Deciding equivalence needs at least 453 rows per arm; the plan has 800.</span></span></span>
-<span><span class="co">#&gt; <span style="font-weight: bold;">fallback  +/-0.25</span>  A tenth of the baseline SD: a convention, for when nothing else is known.</span></span>
-<span><span class="co">#&gt;           <span style="color: #00BB00;">✔ Deciding equivalence needs at least 742 rows per arm; the plan has 800.</span></span></span>
+<span><span class="co">#&gt; cost      +/-0.25  A gain below 0.25 doesn't pay for the change.</span></span>
+<span><span class="co">#&gt;           ✔ Deciding equivalence needs at least 742 rows per arm; the plan has 800.</span></span>
+<span><span class="co">#&gt; margin    +/-0.32  Changes within 5% of the baseline mean (6.35) are too small to matter.</span></span>
+<span><span class="co">#&gt;           ✔ Deciding equivalence needs at least 453 rows per arm; the plan has 800.</span></span>
+<span><span class="co">#&gt; fallback  +/-0.25  A tenth of the baseline SD: a convention, for when nothing else is known.</span></span>
+<span><span class="co">#&gt;           ✔ Deciding equivalence needs at least 742 rows per arm; the plan has 800.</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co"><span style="color: #555555;">#&gt; Choose one before the data arrive and give it to best_plan().</span></span></span></code></pre></div>
-<p>Here a change has to save at least a quarter of a minute to pay for
-itself, so the team takes ±0.25. The rows line says whether the planned
-800 users per page can ever show that the pages are equivalent; a ROPE
-is never chosen to fit the sample size.</p>
+<span><span class="co">#&gt; Choose one before the data arrive and give it to best_plan().</span></span></code></pre></div>
 </div>
-<div class="section level2">
-<h2 id="plan-the-test">3. Plan the test<a class="anchor" aria-label="anchor" href="#plan-the-test"></a>
+<p>Here a change has to save at least a quarter of a minute to pay for itself, so the team takes ±0.25. The rows line says whether the planned 800 users per page can ever show that the pages are equivalent; a ROPE is never chosen to fit the sample size.</p>
+</section><section class="level2"><h2 id="plan-the-test">3. Plan the test<a class="anchor" aria-label="anchor" href="#plan-the-test"></a>
 </h2>
-<p>The plan fixes everything that decides the result: the ROPE, the
-size, the looks and their rules, and the scale of the priors, taken from
-the month before so it doesn’t move with the data.</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<p>The plan fixes everything that decides the result: the ROPE, the size, the looks and their rules, and the scale of the priors, taken from the month before so it doesn’t move with the data.</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">plan</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/best_plan.html">best_plan</a></span><span class="op">(</span></span>
 <span>  <span class="va">minutes</span>, <span class="va">arm</span>,</span>
 <span>  reference <span class="op">=</span> <span class="st">"old"</span>, rope <span class="op">=</span> <span class="fl">0.25</span>, n <span class="op">=</span> <span class="fl">800</span>, better <span class="op">=</span> <span class="st">"lower"</span>,</span>
@@ -194,13 +167,13 @@ the month before so it doesn’t move with the data.</p>
 <span>  allocation <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.5</span>, <span class="fl">0.5</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">plan</span></span>
-<span><span class="co">#&gt; <span style="font-weight: bold;">Plan for minutes: arm against old</span></span></span>
+<span><span class="co">#&gt; Plan for minutes: arm against old</span></span>
 <span><span class="co">#&gt;   ROPE: -0.25 to 0.25 (lower is better)</span></span>
 <span><span class="co">#&gt;   Rows per arm at the last look: 800</span></span>
 <span><span class="co">#&gt;   4 looks (O'Brien-Fleming spending, two-sided, alpha 0.05): rules 0.9999+, 0.9985, 0.9908, 0.9780</span></span>
 <span><span class="co">#&gt;   Prior on the difference: 95% of the prior lies between -4.8 and 4.8, centred on no difference. It counts as about 2 rows per arm of data.</span></span>
-<span><span class="co">#&gt; <span style="color: #555555;">  Seed 1, plan a328a937</span></span></span>
-<span><span class="co"><span style="color: #555555;">#&gt; </span></span></span>
+<span><span class="co">#&gt;   Seed 1, plan a328a937</span></span>
+<span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; What the plan does, from 20,000 simulated experiments:</span></span>
 <span><span class="co">#&gt;  difference  ship  harm equivalent undecided rows per arm</span></span>
 <span><span class="co">#&gt;        -0.5 52.2%  0.0%       0.0%     47.8%          731</span></span>
@@ -209,50 +182,38 @@ the month before so it doesn’t move with the data.</p>
 <span><span class="co">#&gt;        0.25  0.0%  2.6%       0.2%     97.1%          798</span></span>
 <span><span class="co">#&gt;         0.5  0.0% 52.3%       0.0%     47.7%          732</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co"><span style="color: #555555;">#&gt; best_assumptions(plan) lists what the plan assumes; best_power(plan = plan) checks it with the plan's model.</span></span></span>
-<span><span class="co"><span style="color: #555555;">#&gt; </span></span></span></code></pre></div>
-<p>Checking the data at every look and stopping on a good result raises
-the rate of false positives. The plan spends that rate across the four
-looks with O’Brien-Fleming spending (Lan &amp; DeMets, 1983): the first
-look needs overwhelming evidence, and the last is close to a test
-without looks.</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<span><span class="co">#&gt; best_assumptions(plan) lists what the plan assumes; best_power(plan = plan) checks it with the plan's model.</span></span></code></pre></div>
+</div>
+<p>Checking the data at every look and stopping on a good result raises the rate of false positives. The plan spends that rate across the four looks with O’Brien-Fleming spending (Lan &amp; DeMets, 1983): the first look needs overwhelming evidence, and the last is close to a test without looks.</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">plan</span><span class="op">)</span></span></code></pre></div>
-<p><img src="ab-testing_files/figure-html/unnamed-chunk-9-1.png" class="r-plt" alt="" width="672"></p>
-<p>The table under the plan comes from 20,000 simulated tests under the
-normal approximation. For each true difference it gives how often the
-test ships, stops for harm, stops as equivalent or ends undecided, and
-the rows per page it uses on average. With a difference on a ROPE limit
-the test ships in about 2.5% of tests, the error rate spent on that
-side. At 800 users per page and this spread, a difference of twice the
-ROPE leads to shipping only about half the time;
-<code><a href="../reference/best_power.html">best_power()</a></code> below says how much a larger test would
-gain.</p>
-<div class="section level3">
-<h3 id="a-plan-i-can-check-any-time">A plan I can check any time<a class="anchor" aria-label="anchor" href="#a-plan-i-can-check-any-time"></a>
+<div class="cell-output-display">
+<div>
+<figure><p><img src="ab-testing_files/figure-html/unnamed-chunk-8-1.png" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>The table under the plan comes from 20,000 simulated tests under the normal approximation. For each true difference it gives how often the test ships, stops for harm, stops as equivalent or ends undecided, and the rows per page it uses on average. With a difference on a ROPE limit the test ships in about 2.5% of tests, the error rate spent on that side. At 800 users per page and this spread, a difference of twice the ROPE leads to shipping only about half the time; <code><a href="../reference/best_power.html">best_power()</a></code> below says how much a larger test would gain.</p>
+<section class="level3"><h3 id="a-plan-i-can-check-any-time">A plan I can check any time<a class="anchor" aria-label="anchor" href="#a-plan-i-can-check-any-time"></a>
 </h3>
-<p>Spending functions need me to say in advance roughly when I will
-look. When I can’t promise that, a Bayes factor plan lets me look
-whenever I want. To ship, it weighs an effect beyond the ROPE limit
-against an effect exactly at the limit, and stops when the data favour
-the first by more than 40 to 1 (for a two-sided 5% plan). When the true
-effect sits on the limit, that ratio can’t keep growing by chance, so
-the rate of false ships stays below 2.5% however often I look
-(Schultzberg &amp; Frånberg, 2026, sec. 3.2.1):</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<p>Spending functions need me to say in advance roughly when I will look. When I can’t promise that, a Bayes factor plan lets me look whenever I want. To ship, it weighs an effect beyond the ROPE limit against an effect exactly at the limit, and stops when the data favour the first by more than 40 to 1 (for a two-sided 5% plan). When the true effect sits on the limit, that ratio can’t keep growing by chance, so the rate of false ships stays below 2.5% however often I look (Schultzberg &amp; Frånberg, 2026, sec. 3.2.1):</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">anytime</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/best_plan.html">best_plan</a></span><span class="op">(</span></span>
 <span>  <span class="va">minutes</span>, <span class="va">arm</span>,</span>
 <span>  reference <span class="op">=</span> <span class="st">"old"</span>, rope <span class="op">=</span> <span class="fl">0.25</span>, n <span class="op">=</span> <span class="fl">800</span>, better <span class="op">=</span> <span class="st">"lower"</span>,</span>
 <span>  looks <span class="op">=</span> <span class="fu"><a href="../reference/best_looks.html">best_looks</a></span><span class="op">(</span><span class="fl">10</span>, type <span class="op">=</span> <span class="st">"bayes_factor"</span><span class="op">)</span>, baseline <span class="op">=</span> <span class="va">baseline</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">anytime</span></span>
-<span><span class="co">#&gt; <span style="font-weight: bold;">Plan for minutes: arm against old</span></span></span>
+<span><span class="co">#&gt; Plan for minutes: arm against old</span></span>
 <span><span class="co">#&gt;   ROPE: -0.25 to 0.25 (lower is better)</span></span>
 <span><span class="co">#&gt;   Rows per arm at the last look: 800</span></span>
 <span><span class="co">#&gt;   Bayes factor looks, two-sided, alpha 0.05: ship when the Bayes factor of an effect beyond the ROPE limit against one at it passes 40 (excess beyond the limit: half of Normal(0, 0.5)); 10 looks planned, more allowed</span></span>
 <span><span class="co">#&gt;   Prior on the difference: 95% of the prior lies between -4.8 and 4.8, centred on no difference. It counts as about 2 rows per arm of data.</span></span>
-<span><span class="co">#&gt; <span style="color: #555555;">  Seed 1, plan 428c19b3</span></span></span>
-<span><span class="co"><span style="color: #555555;">#&gt; </span></span></span>
+<span><span class="co">#&gt;   Seed 1, plan 428c19b3</span></span>
+<span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; What the plan does, from 20,000 simulated experiments:</span></span>
 <span><span class="co">#&gt;  difference  ship  harm equivalent undecided rows per arm</span></span>
 <span><span class="co">#&gt;        -0.5 22.0%  0.0%       0.0%     78.0%          738</span></span>
@@ -261,72 +222,56 @@ the rate of false ships stays below 2.5% however often I look
 <span><span class="co">#&gt;        0.25  0.0%  0.5%       4.3%     95.2%          798</span></span>
 <span><span class="co">#&gt;         0.5  0.0% 21.4%       0.0%     78.6%          739</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co"><span style="color: #555555;">#&gt; best_assumptions(plan) lists what the plan assumes; best_power(plan = plan) checks it with the plan's model.</span></span></span>
-<span><span class="co"><span style="color: #555555;">#&gt; </span></span></span></code></pre></div>
-<p>The price is power. Here, with a true saving of half a minute, twice
-the ROPE, this plan ships in about 22% of tests; the O’Brien-Fleming
-plan with ten planned looks ships in about 51%. The guarantee is also
-conservative: at the ROPE limit it ships about 0.5% of the time, well
-under its 2.5% bound. I use it only when the looks really can’t be
-scheduled.</p>
+<span><span class="co">#&gt; best_assumptions(plan) lists what the plan assumes; best_power(plan = plan) checks it with the plan's model.</span></span></code></pre></div>
 </div>
-</div>
-<div class="section level2">
-<h2 id="check-what-the-plan-assumes">4. Check what the plan assumes<a class="anchor" aria-label="anchor" href="#check-what-the-plan-assumes"></a>
+<p>The price is power. Here, with a true saving of half a minute, twice the ROPE, this plan ships in about 22% of tests; the O’Brien-Fleming plan with ten planned looks ships in about 51%. The guarantee is also conservative: at the ROPE limit it ships about 0.5% of the time, well under its 2.5% bound. I use it only when the looks really can’t be scheduled.</p>
+</section></section><section class="level2"><h2 id="check-what-the-plan-assumes">4. Check what the plan assumes<a class="anchor" aria-label="anchor" href="#check-what-the-plan-assumes"></a>
 </h2>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="cell">
+<div class="sourceCode cell-code" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/best_assumptions.html">best_assumptions</a></span><span class="op">(</span><span class="va">plan</span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">5 hold, 0 need attention, 2 for you to confirm</span></span></span>
+<span><span class="co">#&gt; 5 hold, 0 need attention, 2 for you to confirm</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; <span style="color: #0000BB;">? confirm</span> <span style="font-weight: bold;">The plan, the ROPE and the rules were fixed before the data.</span></span></span>
-<span><span class="co">#&gt; <span style="color: #555555;">          Plan created 2026-12-18 17:55:30 UTC. Changing them after seeing</span></span></span>
-<span><span class="co">#&gt; <span style="color: #555555;">          results voids the error rates.</span></span></span>
-<span><span class="co">#&gt; <span style="color: #0000BB;">? confirm</span> <span style="font-weight: bold;">Every row adds the same information: the outcome's spread and the effect stay the same over the experiment.</span></span></span>
-<span><span class="co">#&gt; <span style="color: #555555;">          Novelty or learning effects change the effect with time. The status</span></span></span>
-<span><span class="co">#&gt; <span style="color: #555555;">          warns when estimates drift across looks.</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔ ok     </span> <span style="font-weight: bold;">The largest number of rows is fixed.</span></span></span>
-<span><span class="co">#&gt; <span style="color: #555555;">          800 rows per arm. Looks may move or be skipped; extending the</span></span></span>
-<span><span class="co">#&gt; <span style="color: #555555;">          experiment beyond this size raises the error rate.</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔ ok     </span> <span style="font-weight: bold;">The estimate at each look is close to normal.</span></span></span>
-<span><span class="co">#&gt; <span style="color: #555555;">          The rules come from the normal distribution. Pocock checked them</span></span></span>
-<span><span class="co">#&gt; <span style="color: #555555;">          with unknown variance down to 5 rows per arm between looks; this</span></span></span>
-<span><span class="co">#&gt; <span style="color: #555555;">          plan adds at least 200. Heavy tails need more rows;</span></span></span>
-<span><span class="co">#&gt; <span style="color: #555555;">          validation/plans.R measures the error rates of the t model.</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔ ok     </span> <span style="font-weight: bold;">The prior is weak next to the data at the first look.</span></span></span>
-<span><span class="co">#&gt; <span style="color: #555555;">          Standard error at the first look: 0.25; prior SD of the difference:</span></span></span>
-<span><span class="co">#&gt; <span style="color: #555555;">          2.5. The rules treat the posterior probability as the z</span></span></span>
-<span><span class="co">#&gt; <span style="color: #555555;">          statistic's; that holds when the first is well below the second.</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔ ok     </span> <span style="font-weight: bold;">The scale of the priors does not move with the data.</span></span></span>
-<span><span class="co">#&gt; <span style="color: #555555;">          Fixed in the plan from the baseline.</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔ ok     </span> <span style="font-weight: bold;">Arms keep their planned shares at every look.</span></span></span>
-<span><span class="co">#&gt; <span style="color: #555555;">          Each look tests the arm sizes before reading the effect.</span></span></span></code></pre></div>
-<p>Some assumptions can be checked from the plan: the number of rows
-between looks, the weight of the prior at the first look, the fixed
-scale. Others only the team can confirm, such as fixing the plan before
-seeing data.</p>
+<span><span class="co">#&gt; ? confirm The plan, the ROPE and the rules were fixed before the data.</span></span>
+<span><span class="co">#&gt;           Plan created 2026-12-19 00:59:23 UTC. Changing them after seeing</span></span>
+<span><span class="co">#&gt;           results voids the error rates.</span></span>
+<span><span class="co">#&gt; ? confirm Every row adds the same information: the outcome's spread and the effect stay the same over the experiment.</span></span>
+<span><span class="co">#&gt;           Novelty or learning effects change the effect with time. The status</span></span>
+<span><span class="co">#&gt;           warns when estimates drift across looks.</span></span>
+<span><span class="co">#&gt; ✔ ok      The largest number of rows is fixed.</span></span>
+<span><span class="co">#&gt;           800 rows per arm. Looks may move or be skipped; extending the</span></span>
+<span><span class="co">#&gt;           experiment beyond this size raises the error rate.</span></span>
+<span><span class="co">#&gt; ✔ ok      The estimate at each look is close to normal.</span></span>
+<span><span class="co">#&gt;           The rules come from the normal distribution. Pocock checked them</span></span>
+<span><span class="co">#&gt;           with unknown variance down to 5 rows per arm between looks; this</span></span>
+<span><span class="co">#&gt;           plan adds at least 200. Heavy tails need more rows;</span></span>
+<span><span class="co">#&gt;           validation/plans.R measures the error rates of the t model.</span></span>
+<span><span class="co">#&gt; ✔ ok      The prior is weak next to the data at the first look.</span></span>
+<span><span class="co">#&gt;           Standard error at the first look: 0.25; prior SD of the difference:</span></span>
+<span><span class="co">#&gt;           2.5. The rules treat the posterior probability as the z</span></span>
+<span><span class="co">#&gt;           statistic's; that holds when the first is well below the second.</span></span>
+<span><span class="co">#&gt; ✔ ok      The scale of the priors does not move with the data.</span></span>
+<span><span class="co">#&gt;           Fixed in the plan from the baseline.</span></span>
+<span><span class="co">#&gt; ✔ ok      Arms keep their planned shares at every look.</span></span>
+<span><span class="co">#&gt;           Each look tests the arm sizes before reading the effect.</span></span></code></pre></div>
 </div>
-<div class="section level2">
-<h2 id="power">5. Power<a class="anchor" aria-label="anchor" href="#power"></a>
+<p>Some assumptions can be checked from the plan: the number of rows between looks, the weight of the prior at the first look, the fixed scale. Others only the team can confirm, such as fixing the plan before seeing data.</p>
+</section><section class="level2"><h2 id="power">5. Power<a class="anchor" aria-label="anchor" href="#power"></a>
 </h2>
-<p><code><a href="../reference/best_power.html">best_power()</a></code> runs the whole plan on simulated data with
-the t model, look by look, and counts each decision. With a plan, it
-also reports the rows the test is expected to use. Each simulation
-refits the model at every look, so it takes time; with
-<code>future.apply</code> installed it runs in parallel under
-<code><a href="https://future.futureverse.org/reference/plan.html" class="external-link">future::plan()</a></code>.</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<p><code><a href="../reference/best_power.html">best_power()</a></code> runs the whole plan on simulated data with the t model, look by look, and counts each decision. With a plan, it also reports the rows the test is expected to use. Each simulation refits the model at every look, so it takes time; with <code>future.apply</code> installed it runs in parallel under <code><a href="https://future.futureverse.org/reference/plan.html" class="external-link">future::plan()</a></code>.</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/best_power.html">best_power</a></span><span class="op">(</span>difference <span class="op">=</span> <span class="op">-</span><span class="fl">0.5</span>, sd <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/sd.html" class="external-link">sd</a></span><span class="op">(</span><span class="va">baseline</span><span class="op">)</span>, plan <span class="op">=</span> <span class="va">plan</span>, n_sims <span class="op">=</span> <span class="fl">200</span><span class="op">)</span></span></code></pre></div>
 </div>
-<div class="section level2">
-<h2 id="look-at-the-running-test">6. Look at the running test<a class="anchor" aria-label="anchor" href="#look-at-the-running-test"></a>
+</section><section class="level2"><h2 id="look-at-the-running-test">6. Look at the running test<a class="anchor" aria-label="anchor" href="#look-at-the-running-test"></a>
 </h2>
-<p>Each look passes all rows so far and the previous status. The first
-look comes after 200 users per page:</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<p>Each look passes all rows so far and the previous status. The first look comes after 200 users per page:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">first</span> <span class="op">&lt;-</span> <span class="va">checkout</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">200</span>, <span class="fl">801</span><span class="op">:</span><span class="fl">1000</span><span class="op">)</span>, <span class="op">]</span></span>
 <span><span class="va">status</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/best_monitor.html">best_monitor</a></span><span class="op">(</span><span class="va">plan</span>, <span class="va">first</span><span class="op">)</span></span>
 <span><span class="va">status</span></span>
-<span><span class="co">#&gt; Action: <span style="color: #0000BB;">→ continue</span></span></span>
+<span><span class="co">#&gt; Action: → continue</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Look 1 at 25% of the planned rows (200 in the smallest arm). A decision at this</span></span>
 <span><span class="co">#&gt; look needs a probability above 99.99%. Continue: the probability that new is</span></span>
@@ -334,16 +279,16 @@ look comes after 200 users per page:</p>
 <span><span class="co">#&gt; arm). If it runs to the planned size, the test is likely to end better with</span></span>
 <span><span class="co">#&gt; probability 94.51%, worse &lt;0.01%, equivalent &lt;0.01% and undecided 5.49% (Zaidi</span></span>
 <span><span class="co">#&gt; et al., 2025).</span></span></code></pre></div>
-<p>The arm sizes are tested against the planned allocation before the
-effect is read, because a broken assignment biases every estimate
-(Larsen et al., 2024). Two more looks:</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+</div>
+<p>The arm sizes are tested against the planned allocation before the effect is read, because a broken assignment biases every estimate (Larsen et al., 2024). Two more looks:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">second</span> <span class="op">&lt;-</span> <span class="va">checkout</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">400</span>, <span class="fl">801</span><span class="op">:</span><span class="fl">1200</span><span class="op">)</span>, <span class="op">]</span></span>
 <span><span class="va">status</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/best_monitor.html">best_monitor</a></span><span class="op">(</span><span class="va">plan</span>, <span class="va">second</span>, previous <span class="op">=</span> <span class="va">status</span><span class="op">)</span></span>
 <span><span class="va">third</span> <span class="op">&lt;-</span> <span class="va">checkout</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">600</span>, <span class="fl">801</span><span class="op">:</span><span class="fl">1400</span><span class="op">)</span>, <span class="op">]</span></span>
 <span><span class="va">status</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/best_monitor.html">best_monitor</a></span><span class="op">(</span><span class="va">plan</span>, <span class="va">third</span>, previous <span class="op">=</span> <span class="va">status</span><span class="op">)</span></span>
 <span><span class="va">status</span></span>
-<span><span class="co">#&gt; Action: <span style="color: #D78700;">! retry</span></span></span>
+<span><span class="co">#&gt; Action: ! retry</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Look 3 at 75% of the planned rows (600 in the smallest arm). A decision at this</span></span>
 <span><span class="co">#&gt; look needs a probability above 99.08%. The fit is not reliable enough to act</span></span>
@@ -357,31 +302,20 @@ effect is read, because a broken assignment biases every estimate
 <span><span class="co">#&gt;     2  50%  0.9985 -0.523 [-0.833, -0.215] continue</span></span>
 <span><span class="co">#&gt;     3  75%  0.9908 -0.572 [-0.842, -0.326]    retry</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">status</span><span class="op">)</span></span></code></pre></div>
-<p><img src="ab-testing_files/figure-html/unnamed-chunk-14-1.png" class="r-plt" alt="" width="672"></p>
-<p>The timeline shows the estimate at each look. An estimate that drifts
-across looks points to effects that change with time, such as novelty;
-the status warns about it.</p>
-<p>A status is a list: <code>status$action</code> is one of
-<code>"continue"</code>, <code>"ship"</code>,
-<code>"stop_equivalent"</code>, <code>"stop_harm"</code>,
-<code>"stop_srm"</code>, <code>"stop_undecided"</code> or
-<code>"retry"</code>, ready for a scheduler, and
-<code>status$explanation</code> says the same in words.
-<code>"retry"</code> means the fit can’t be trusted, because it did not
-converge or a probability sits within Monte Carlo error of the rule.</p>
+<div class="cell-output-display">
+<div>
+<figure><p><img src="ab-testing_files/figure-html/unnamed-chunk-13-1.png" width="672"></p>
+</figure>
 </div>
-<div class="section level2">
-<h2 id="one-decision-not-many">7. One decision, not many<a class="anchor" aria-label="anchor" href="#one-decision-not-many"></a>
+</div>
+</div>
+<p>The timeline shows the estimate at each look. An estimate that drifts across looks points to effects that change with time, such as novelty; the status warns about it.</p>
+<p>A status is a list: <code>status$action</code> is one of <code>"continue"</code>, <code>"ship"</code>, <code>"stop_equivalent"</code>, <code>"stop_harm"</code>, <code>"stop_srm"</code>, <code>"stop_undecided"</code> or <code>"retry"</code>, ready for a scheduler, and <code>status$explanation</code> says the same in words. <code>"retry"</code> means the fit can’t be trusted, because it did not converge or a probability sits within Monte Carlo error of the rule.</p>
+</section><section class="level2"><h2 id="one-decision-not-many">7. One decision, not many<a class="anchor" aria-label="anchor" href="#one-decision-not-many"></a>
 </h2>
-<p><code><a href="../reference/best_decide.html">best_decide()</a></code> answers one question at one moment: the
-test is over, what do the data say? If I call it again every morning on
-growing data and stop when it says “better”, I am peeking, and its error
-rates no longer hold. In the simulations of Schultzberg and Frånberg
-(2026, table 2), a rule that shipped when the probability of being
-better passed 95%, checked after every new pair of users with a flat
-prior, shipped 45% of changes that did nothing. best2 notices when I
-decide on the same experiment twice with more rows, and warns:</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<p><code><a href="../reference/best_decide.html">best_decide()</a></code> answers one question at one moment: the test is over, what do the data say? If I call it again every morning on growing data and stop when it says “better”, I am peeking, and its error rates no longer hold. In the simulations of Schultzberg and Frånberg (2026, table 2), a rule that shipped when the probability of being better passed 95%, checked after every new pair of users with a flat prior, shipped 45% of changes that did nothing. best2 notices when I decide on the same experiment twice with more rows, and warns:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_200</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/best_fit.html">best_fit</a></span><span class="op">(</span><span class="va">first</span>, <span class="va">minutes</span>, <span class="va">arm</span>,</span>
 <span>  rope <span class="op">=</span> <span class="fl">0.25</span>, better <span class="op">=</span> <span class="st">"lower"</span>, seed <span class="op">=</span> <span class="fl">1</span></span>
 <span><span class="op">)</span></span>
@@ -389,74 +323,65 @@ decide on the same experiment twice with more rows, and warns:</p>
 <span>  rope <span class="op">=</span> <span class="fl">0.25</span>, better <span class="op">=</span> <span class="st">"lower"</span>, seed <span class="op">=</span> <span class="fl">1</span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/best_decide.html">best_decide</a></span><span class="op">(</span><span class="va">fit_200</span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔ new is lower than old by more than 0.25 (probability 99%).</span></span></span>
-<span><span class="co">#&gt; <span style="color: #555555;">A single analysis at the planned size. Deciding again as data arrive needs a plan: best_plan() and best_monitor().</span></span></span>
+<span><span class="co">#&gt; ✔ new is lower than old by more than 0.25 (probability 99%).</span></span>
+<span><span class="co">#&gt; A single analysis at the planned size. Deciding again as data arrive needs a plan: best_plan() and best_monitor().</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 1 × 10</span></span></span>
+<span><span class="co">#&gt; # A tibble: 1 × 10</span></span>
 <span><span class="co">#&gt;   contrast  rule  rope_lower rope_upper p_lower p_inside p_higher decision</span></span>
-<span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>   </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> new - old rope       -<span style="color: #BB0000;">0.25</span>       0.25   0.990   0.010<span style="text-decoration: underline;">2</span>        0 better  </span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># ℹ 2 more variables: loss_treatment &lt;dbl&gt;, loss_reference &lt;dbl&gt;</span></span></span>
+<span><span class="co">#&gt;   &lt;chr&gt;     &lt;chr&gt;      &lt;dbl&gt;      &lt;dbl&gt;   &lt;dbl&gt;    &lt;dbl&gt;    &lt;dbl&gt; &lt;chr&gt;   </span></span>
+<span><span class="co">#&gt; 1 new - old rope       -0.25       0.25   0.990   0.0102        0 better  </span></span>
+<span><span class="co">#&gt; # ℹ 2 more variables: loss_treatment &lt;dbl&gt;, loss_reference &lt;dbl&gt;</span></span>
 <span><span class="va">decision_600</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/best_decide.html">best_decide</a></span><span class="op">(</span><span class="va">fit_600</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Warning: This experiment was decided before with 400 rows; it now has 1,200.</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Deciding again as data arrive inflates false positives: under a flat prior,</span></span>
+<span><span class="co">#&gt; ℹ Deciding again as data arrive inflates false positives: under a flat prior,</span></span>
 <span><span class="co">#&gt;   P(B &gt; A) &gt; 0.95 checked after every pair of rows declared 45% of changes with</span></span>
 <span><span class="co">#&gt;   no effect as wins (Schultzberg &amp; Frånberg, 2026, table 2).</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Plan the looks with `best_plan()` and `best_looks()`, and follow them with</span></span>
+<span><span class="co">#&gt; ℹ Plan the looks with `best_plan()` and `best_looks()`, and follow them with</span></span>
 <span><span class="co">#&gt;   `best_monitor()`.</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Turn this check off with `options(best2.peeking = FALSE)`.</span></span>
+<span><span class="co">#&gt; ℹ Turn this check off with `options(best2.peeking = FALSE)`.</span></span>
 <span><span class="va">decision_600</span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔ new is lower than old by more than 0.25 (probability &gt;99%).</span></span></span>
-<span><span class="co">#&gt; <span style="color: #555555;">Decided 2 times on growing data: the error rates of a single analysis no longer hold. Plan looks with best_plan().</span></span></span>
+<span><span class="co">#&gt; ✔ new is lower than old by more than 0.25 (probability &gt;99%).</span></span>
+<span><span class="co">#&gt; Decided 2 times on growing data: the error rates of a single analysis no longer hold. Plan looks with best_plan().</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 1 × 10</span></span></span>
+<span><span class="co">#&gt; # A tibble: 1 × 10</span></span>
 <span><span class="co">#&gt;   contrast  rule  rope_lower rope_upper p_lower p_inside p_higher decision</span></span>
-<span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>   </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> new - old rope       -<span style="color: #BB0000;">0.25</span>       0.25   0.991    0.009        0 better  </span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># ℹ 2 more variables: loss_treatment &lt;dbl&gt;, loss_reference &lt;dbl&gt;</span></span></span></code></pre></div>
-<p>The plans above are the way to look more than once. For a single
-analysis I sometimes want one more number: how much more likely the data
-are under an effect than under none. <code><a href="../reference/best_bayes_factor.html">best_bayes_factor()</a></code>
-gives it, for effects spread as the prior I state before the data:</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<span><span class="co">#&gt;   &lt;chr&gt;     &lt;chr&gt;      &lt;dbl&gt;      &lt;dbl&gt;   &lt;dbl&gt;    &lt;dbl&gt;    &lt;dbl&gt; &lt;chr&gt;   </span></span>
+<span><span class="co">#&gt; 1 new - old rope       -0.25       0.25   0.991    0.009        0 better  </span></span>
+<span><span class="co">#&gt; # ℹ 2 more variables: loss_treatment &lt;dbl&gt;, loss_reference &lt;dbl&gt;</span></span></code></pre></div>
+</div>
+<p>The plans above are the way to look more than once. For a single analysis I sometimes want one more number: how much more likely the data are under an effect than under none. <code><a href="../reference/best_bayes_factor.html">best_bayes_factor()</a></code> gives it, for effects spread as the prior I state before the data:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/best_bayes_factor.html">best_bayes_factor</a></span><span class="op">(</span><span class="va">fit_600</span>, prior <span class="op">=</span> <span class="fu"><a href="../reference/prior_distributions.html">prior_normal</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">0.5</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="font-weight: bold;">new - old: BF10 = 1,250</span></span></span>
+<span><span class="co">#&gt; new - old: BF10 = 1,250</span></span>
 <span><span class="co">#&gt;   With effects spread as Normal(0, 0.5) on the difference, the data are 1,250 times more likely under an effect than under none.</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co"><span style="color: #555555;">#&gt; Stopping the first time BF10 exceeds 1 / alpha keeps false positives below alpha under any schedule of looks, if the prior was fixed before the data.</span></span></span>
+<span><span class="co">#&gt; Stopping the first time BF10 exceeds 1 / alpha keeps false positives below alpha under any schedule of looks, if the prior was fixed before the data.</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 1 × 7</span></span></span>
+<span><span class="co">#&gt; # A tibble: 1 × 7</span></span>
 <span><span class="co">#&gt;   contrast  direction estimate std_error  bf10 log_bf10 prior         </span></span>
-<span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>        <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>         </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> new - old two_sided   -<span style="color: #BB0000;">0.576</span>     0.135 <span style="text-decoration: underline;">1</span>252.     7.13 Normal(0, 0.5)</span></span></code></pre></div>
+<span><span class="co">#&gt;   &lt;chr&gt;     &lt;chr&gt;        &lt;dbl&gt;     &lt;dbl&gt; &lt;dbl&gt;    &lt;dbl&gt; &lt;chr&gt;         </span></span>
+<span><span class="co">#&gt; 1 new - old two_sided   -0.576     0.135 1252.     7.13 Normal(0, 0.5)</span></span></code></pre></div>
 </div>
-<div class="section level2">
-<h2 id="how-often-is-a-win-real">8. How often is a win real?<a class="anchor" aria-label="anchor" href="#how-often-is-a-win-real"></a>
+</section><section class="level2"><h2 id="how-often-is-a-win-real">8. How often is a win real?<a class="anchor" aria-label="anchor" href="#how-often-is-a-win-real"></a>
 </h2>
-<p>A significant result is not right 95% of the time. If only one idea
-in ten really works, as reported for Booking.com, Google Ads and
-Netflix, about 22% of significant wins at the usual 5% level and 80%
-power are false (Kohavi et al., 2022, table 2):</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<p>A significant result is not right 95% of the time. If only one idea in ten really works, as reported for Booking.com, Google Ads and Netflix, about 22% of significant wins at the usual 5% level and 80% power are false (Kohavi et al., 2022, table 2):</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/best_false_positive_risk.html">best_false_positive_risk</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.33</span>, <span class="fl">0.20</span>, <span class="fl">0.10</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 3 × 4</span></span></span>
+<span><span class="co">#&gt; # A tibble: 3 × 4</span></span>
 <span><span class="co">#&gt;   success_rate alpha power false_positive_risk</span></span>
-<span><span class="co">#&gt;          <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>               <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span>         0.33  0.05   0.8              0.059<span style="text-decoration: underline;">7</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span>         0.2   0.05   0.8              0.111 </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span>         0.1   0.05   0.8              0.220</span></span></code></pre></div>
-<p>This is why I like a stricter bar for surprising results, and why a
-prior from past tests, in the last section, helps.</p>
+<span><span class="co">#&gt;          &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt;               &lt;dbl&gt;</span></span>
+<span><span class="co">#&gt; 1         0.33  0.05   0.8              0.0597</span></span>
+<span><span class="co">#&gt; 2         0.2   0.05   0.8              0.111 </span></span>
+<span><span class="co">#&gt; 3         0.1   0.05   0.8              0.220</span></span></code></pre></div>
 </div>
-<div class="section level2">
-<h2 id="error-rates-of-the-t-model">9. Error rates of the t model<a class="anchor" aria-label="anchor" href="#error-rates-of-the-t-model"></a>
+<p>This is why I like a stricter bar for surprising results, and why a prior from past tests, in the last section, helps.</p>
+</section><section class="level2"><h2 id="error-rates-of-the-t-model">9. Error rates of the t model<a class="anchor" aria-label="anchor" href="#error-rates-of-the-t-model"></a>
 </h2>
-<p>The rules come from the normal distribution. With the t model,
-heavy-tailed data and interim looks, they hold approximately. The
-package’s validation study measures how often each plan ships when the
-true difference lies on the ROPE limit, where shipping is a false
-positive, with three priors on the difference:</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<p>The rules come from the normal distribution. With the t model, heavy-tailed data and interim looks, they hold approximately. The package’s validation study measures how often each plan ships when the true difference lies on the ROPE limit, where shipping is a false positive, with three priors on the difference:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">rates</span> <span class="op">&lt;-</span> <span class="fu">utils</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.csv</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span></span>
 <span>  <span class="st">"validation"</span>, <span class="st">"plans.csv"</span>,</span>
 <span>  package <span class="op">=</span> <span class="st">"best2"</span></span>
@@ -475,23 +400,13 @@ positive, with three priors on the difference:</p>
 <span><span class="co">#&gt; 10 Pocock constant, 4 looks    default  0.025 0.02166667 0.01194068 0.035494004</span></span>
 <span><span class="co">#&gt; 11 Pocock constant, 4 looks  skeptical  0.025 0.00000000 0.00000000 0.004972177</span></span>
 <span><span class="co">#&gt; 12 Pocock constant, 4 looks optimistic  0.025 0.18000000 0.15068017 0.212041062</span></span></code></pre></div>
-<p><code>target</code> is the rate the rules aim for, and
-<code>lower</code> and <code>upper</code> bound the measured rate from
-600 simulated tests. With the default prior every plan stays at or near
-its target; the skeptical prior never ships at the ROPE limit, at a cost
-in power. A prior centred at twice the ROPE ships six to seven times as
-often as planned, because the rules assume that the data, not the prior,
-decide. <code><a href="../articles/priors.html">vignette("priors")</a></code> explains how to choose a
-prior.</p>
 </div>
-<div class="section level2">
-<h2 id="many-tests">10. Many tests<a class="anchor" aria-label="anchor" href="#many-tests"></a>
+<p><code>target</code> is the rate the rules aim for, and <code>lower</code> and <code>upper</code> bound the measured rate from 600 simulated tests. With the default prior every plan stays at or near its target; the skeptical prior never ships at the ROPE limit, at a cost in power. A prior centred at twice the ROPE ships six to seven times as often as planned, because the rules assume that the data, not the prior, decide. <code><a href="../articles/priors.html">vignette("priors")</a></code> explains how to choose a prior.</p>
+</section><section class="level2"><h2 id="many-tests">10. Many tests<a class="anchor" aria-label="anchor" href="#many-tests"></a>
 </h2>
-<p>A team that runs many tests learns what effects to expect. The winner
-of a single test is partly lucky, so its estimate is too large.
-<code><a href="../reference/best_shrink.html">best_shrink()</a></code> fits the distribution of true effects across
-past tests and pulls each estimate toward it (Azevedo et al., 2019):</p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<p>A team that runs many tests learns what effects to expect. The winner of a single test is partly lucky, so its estimate is too large. <code><a href="../reference/best_shrink.html">best_shrink()</a></code> fits the distribution of true effects across past tests and pulls each estimate toward it (Azevedo et al., 2019):</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">true</span> <span class="op">&lt;-</span> <span class="fl">0.2</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/stats/TDist.html" class="external-link">rt</a></span><span class="op">(</span><span class="fl">40</span>, <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="va">past</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
@@ -501,166 +416,271 @@ past tests and pulls each estimate toward it (Azevedo et al., 2019):</p>
 <span><span class="op">)</span></span>
 <span><span class="va">shrunk</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/best_shrink.html">best_shrink</a></span><span class="op">(</span><span class="va">past</span>, <span class="va">lift</span>, <span class="va">se</span>, label <span class="op">=</span> <span class="va">test</span>, cost <span class="op">=</span> <span class="fl">0.1</span><span class="op">)</span></span>
 <span><span class="va">shrunk</span></span>
-<span><span class="co">#&gt; <span style="font-weight: bold;">40 experiments, t distribution of true effects</span></span></span>
+<span><span class="co">#&gt; 40 experiments, t distribution of true effects</span></span>
 <span><span class="co">#&gt;   typical effect 0.0439, scale 0.153, nu 1.51</span></span>
 <span><span class="co">#&gt;   estimates moved a median 66% of the way to the typical effect</span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">  launch rule (shrunken estimate above 0.1): 9 of 40 (test 1, test 12, test 14, test 16, test 19, test 25, test 27, test 28, test 39)</span></span></span>
+<span><span class="co">#&gt;   launch rule (shrunken estimate above 0.1): 9 of 40 (test 1, test 12, test 14, test 16, test 19, test 25, test 27, test 28, test 39)</span></span>
 <span><span class="co">#&gt;   expected total gain of these launches: 2.1 (the raw estimates say 4.66)</span></span>
 <span><span class="co">#&gt;   about 27% of these launches would not beat 0.1</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 40 × 8</span></span></span>
+<span><span class="co">#&gt; # A tibble: 40 × 8</span></span>
 <span><span class="co">#&gt;    label   estimate std.error     mean  lower upper p_above_cost launch</span></span>
-<span><span class="co">#&gt;    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>        <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;lgl&gt;</span> </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 1</span> test 1   0.319         0.3  0.142   -<span style="color: #BB0000;">0.191</span> 0.598        0.546 TRUE  </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 2</span> test 2   0.056<span style="text-decoration: underline;">5</span>        0.3  0.048<span style="text-decoration: underline;">5</span>  -<span style="color: #BB0000;">0.315</span> 0.415        0.366 FALSE </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 3</span> test 3  -<span style="color: #BB0000;">0.161</span>         0.3 -<span style="color: #BB0000;">0.023</span><span style="color: #BB0000; text-decoration: underline;">5</span>  -<span style="color: #BB0000;">0.473</span> 0.309        0.248 FALSE </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 4</span> test 4  -<span style="color: #BB0000;">0.256</span>         0.3 -<span style="color: #BB0000;">0.055</span><span style="color: #BB0000; text-decoration: underline;">0</span>  -<span style="color: #BB0000;">0.523</span> 0.279        0.206 FALSE </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 5</span> test 5  -<span style="color: #BB0000;">0.409</span>         0.3 -<span style="color: #BB0000;">0.120</span>   -<span style="color: #BB0000;">0.625</span> 0.235        0.126 FALSE </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 6</span> test 6   0.054<span style="text-decoration: underline;">6</span>        0.3  0.048<span style="text-decoration: underline;">7</span>  -<span style="color: #BB0000;">0.315</span> 0.413        0.374 FALSE </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 7</span> test 7  -<span style="color: #BB0000;">0.305</span>         0.3 -<span style="color: #BB0000;">0.073</span><span style="color: #BB0000; text-decoration: underline;">9</span>  -<span style="color: #BB0000;">0.558</span> 0.276        0.172 FALSE </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 8</span> test 8   0.009<span style="text-decoration: underline;">89</span>       0.3  0.039<span style="text-decoration: underline;">1</span>  -<span style="color: #BB0000;">0.334</span> 0.397        0.344 FALSE </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 9</span> test 9  -<span style="color: #BB0000;">0.110</span>         0.3 -<span style="color: #BB0000;">0.004</span><span style="color: #BB0000; text-decoration: underline;">48</span> -<span style="color: #BB0000;">0.399</span> 0.339        0.266 FALSE </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">10</span> test 10  0.215         0.3  0.097<span style="text-decoration: underline;">3</span>  -<span style="color: #BB0000;">0.233</span> 0.482        0.463 FALSE </span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># ℹ 30 more rows</span></span></span></code></pre></div>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<span><span class="co">#&gt;    &lt;chr&gt;      &lt;dbl&gt;     &lt;dbl&gt;    &lt;dbl&gt;  &lt;dbl&gt; &lt;dbl&gt;        &lt;dbl&gt; &lt;lgl&gt; </span></span>
+<span><span class="co">#&gt;  1 test 1   0.319         0.3  0.142   -0.191 0.598        0.546 TRUE  </span></span>
+<span><span class="co">#&gt;  2 test 2   0.0565        0.3  0.0485  -0.315 0.415        0.366 FALSE </span></span>
+<span><span class="co">#&gt;  3 test 3  -0.161         0.3 -0.0235  -0.473 0.309        0.248 FALSE </span></span>
+<span><span class="co">#&gt;  4 test 4  -0.256         0.3 -0.0550  -0.523 0.279        0.206 FALSE </span></span>
+<span><span class="co">#&gt;  5 test 5  -0.409         0.3 -0.120   -0.625 0.235        0.126 FALSE </span></span>
+<span><span class="co">#&gt;  6 test 6   0.0546        0.3  0.0487  -0.315 0.413        0.374 FALSE </span></span>
+<span><span class="co">#&gt;  7 test 7  -0.305         0.3 -0.0739  -0.558 0.276        0.172 FALSE </span></span>
+<span><span class="co">#&gt;  8 test 8   0.00989       0.3  0.0391  -0.334 0.397        0.344 FALSE </span></span>
+<span><span class="co">#&gt;  9 test 9  -0.110         0.3 -0.00448 -0.399 0.339        0.266 FALSE </span></span>
+<span><span class="co">#&gt; 10 test 10  0.215         0.3  0.0973  -0.233 0.482        0.463 FALSE </span></span>
+<span><span class="co">#&gt; # ℹ 30 more rows</span></span></code></pre></div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">shrunk</span><span class="op">)</span></span></code></pre></div>
-<p><img src="ab-testing_files/figure-html/unnamed-chunk-20-1.png" class="r-plt" alt="" width="672"></p>
-<p>Noisy estimates near the typical effect move most. The launch rule
-keeps the tests whose shrunken estimate exceeds the cost of a launch.
-Shrinkage improves the estimates as a group; it does not control the
-error rate of any one test.</p>
-<p>Shrinkage is only as good as the record behind it. I keep every
-finished test, the ones that shipped and the ones that didn’t, in a
-registry file; <code><a href="../reference/best_registry_add.html">best_registry_add()</a></code> stores each result with
-the prior of its fit divided out, and <code><a href="../reference/best_registry_add.html">best_registry_read()</a></code>
-gives them back for <code><a href="../reference/best_shrink.html">best_shrink()</a></code>.</p>
-<p>Before a test goes into the registry, I score it.
-<code><a href="../reference/best_quality.html">best_quality()</a></code> reads the plan, the fit and the decision,
-and checks each stage: was there a plan before the data, did it have the
-power to find effects that matter, did the arms keep their shares, did
-the decision use the planned rule, and was the test decided once or only
-at planned looks. Booking.com treats this kind of quality as the main
-measure of its experimentation platform, and in a test on its own
-process, telling experimenters after a week that their test was
-underpowered raised the share of well-powered tests by 10 points
-(Mueller, 2024):</p>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<div class="cell-output-display">
+<div>
+<figure><p><img src="ab-testing_files/figure-html/unnamed-chunk-19-1.png" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Noisy estimates near the typical effect move most. The launch rule keeps the tests whose shrunken estimate exceeds the cost of a launch. Shrinkage improves the estimates as a group; it does not control the error rate of any one test.</p>
+<p>Shrinkage is only as good as the record behind it. I keep every finished test, the ones that shipped and the ones that didn’t, in a registry file; <code><a href="../reference/best_registry_add.html">best_registry_add()</a></code> stores each result with the prior of its fit divided out, and <code><a href="../reference/best_registry_add.html">best_registry_read()</a></code> gives them back for <code><a href="../reference/best_shrink.html">best_shrink()</a></code>.</p>
+<p>Before a test goes into the registry, I score it. <code><a href="../reference/best_quality.html">best_quality()</a></code> reads the plan, the fit and the decision, and checks each stage: was there a plan before the data, did it have the power to find effects that matter, did the arms keep their shares, did the decision use the planned rule, and was the test decided once or only at planned looks. Booking.com treats this kind of quality as the main measure of its experimentation platform, and in a test on its own process, telling experimenters after a week that their test was underpowered raised the share of well-powered tests by 10 points (Mueller, 2024):</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">quality</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/best_quality.html">best_quality</a></span><span class="op">(</span><span class="va">plan</span>, <span class="va">fit_600</span>, <span class="va">decision_600</span><span class="op">)</span></span>
 <span><span class="va">quality</span></span>
-<span><span class="co">#&gt; <span style="color: #D78700;">Quality score 88%: 7 of 8 checks ok, 3 for you to confirm.</span></span></span>
+<span><span class="co">#&gt; Quality score 88%: 7 of 8 checks ok, 3 for you to confirm.</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; <span style="font-weight: bold;">Design</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔ ok     </span> A plan was fixed before the data</span></span>
-<span><span class="co">#&gt; <span style="color: #555555;">          Plan a328a937, created 2026-12-18 17:55:30 UTC, with ROPE [-0.25,</span></span></span>
-<span><span class="co">#&gt; <span style="color: #555555;">          0.25] and 4 looks.</span></span></span>
-<span><span class="co">#&gt; <span style="color: #D78700;">! warn   </span> Power for effects that matter</span></span>
-<span><span class="co">#&gt; <span style="color: #555555;">          Ships an effect of -0.5 (twice the ROPE limit) with probability</span></span></span>
-<span><span class="co">#&gt; <span style="color: #555555;">          52%, below 80%. Plan more rows, use covariates, or accept that a</span></span></span>
-<span><span class="co">#&gt; <span style="color: #555555;">          real effect of this size will often go undetected.</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔ ok     </span> False ships with no effect</span></span>
-<span><span class="co">#&gt; <span style="color: #555555;">          With no effect the plan ships in &lt;1% of tests.</span></span></span>
-<span><span class="co">#&gt; <span style="color: #0000BB;">? confirm</span> Guardrail metrics named</span></span>
-<span><span class="co">#&gt; <span style="color: #555555;">          No guardrails in the plan; confirm that no metric must be</span></span></span>
-<span><span class="co">#&gt; <span style="color: #555555;">          protected.</span></span></span>
+<span><span class="co">#&gt; Design</span></span>
+<span><span class="co">#&gt; ✔ ok      A plan was fixed before the data</span></span>
+<span><span class="co">#&gt;           Plan a328a937, created 2026-12-19 00:59:23 UTC, with ROPE [-0.25,</span></span>
+<span><span class="co">#&gt;           0.25] and 4 looks.</span></span>
+<span><span class="co">#&gt; ! warn    Power for effects that matter</span></span>
+<span><span class="co">#&gt;           Ships an effect of -0.5 (twice the ROPE limit) with probability</span></span>
+<span><span class="co">#&gt;           52%, below 80%. Plan more rows, use covariates, or accept that a</span></span>
+<span><span class="co">#&gt;           real effect of this size will often go undetected.</span></span>
+<span><span class="co">#&gt; ✔ ok      False ships with no effect</span></span>
+<span><span class="co">#&gt;           With no effect the plan ships in &lt;1% of tests.</span></span>
+<span><span class="co">#&gt; ? confirm Guardrail metrics named</span></span>
+<span><span class="co">#&gt;           No guardrails in the plan; confirm that no metric must be</span></span>
+<span><span class="co">#&gt;           protected.</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; <span style="font-weight: bold;">Execution</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔ ok     </span> The fit follows the plan</span></span>
-<span><span class="co">#&gt; <span style="color: #555555;">          Same outcome, arms and ROPE as the plan.</span></span></span>
-<span><span class="co">#&gt; <span style="color: #0000BB;">? confirm</span> Planned size reached</span></span>
-<span><span class="co">#&gt; <span style="color: #555555;">          Smallest arm 600 of 800 planned rows. Confirm that the test stopped</span></span></span>
-<span><span class="co">#&gt; <span style="color: #555555;">          at a planned look (best_monitor()).</span></span></span>
-<span><span class="co">#&gt; <span style="color: #0000BB;">? confirm</span> Arm sizes match the assignment</span></span>
-<span><span class="co">#&gt; <span style="color: #555555;">          Give allocation to best_fit() to test the arm sizes.</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔ ok     </span> The sampler converged</span></span>
-<span><span class="co">#&gt; <span style="color: #555555;">          R-hat below 1.01 and enough effective draws.</span></span></span>
+<span><span class="co">#&gt; Execution</span></span>
+<span><span class="co">#&gt; ✔ ok      The fit follows the plan</span></span>
+<span><span class="co">#&gt;           Same outcome, arms and ROPE as the plan.</span></span>
+<span><span class="co">#&gt; ? confirm Planned size reached</span></span>
+<span><span class="co">#&gt;           Smallest arm 600 of 800 planned rows. Confirm that the test stopped</span></span>
+<span><span class="co">#&gt;           at a planned look (best_monitor()).</span></span>
+<span><span class="co">#&gt; ? confirm Arm sizes match the assignment</span></span>
+<span><span class="co">#&gt;           Give allocation to best_fit() to test the arm sizes.</span></span>
+<span><span class="co">#&gt; ✔ ok      The sampler converged</span></span>
+<span><span class="co">#&gt;           R-hat below 1.01 and enough effective draws.</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; <span style="font-weight: bold;">Decision</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔ ok     </span> Decided once, or at planned looks</span></span>
-<span><span class="co">#&gt; <span style="color: #555555;">          Decided 2 times, as the plan's looks allow.</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔ ok     </span> The decision used the planned rule</span></span>
-<span><span class="co">#&gt; <span style="color: #555555;">          Same ROPE and threshold as the plan.</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔ ok     </span> The result can be trusted</span></span>
-<span><span class="co">#&gt; <span style="color: #555555;">          No sample ratio mismatch voided the decision.</span></span></span></code></pre></div>
-<p>The power warning is the one from section 3: at 800 users per page, a
-saving of twice the ROPE ships only about half the time. The score goes
-into the registry with the result, so I can follow the quality of the
-whole program:</p>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<span><span class="co">#&gt; Decision</span></span>
+<span><span class="co">#&gt; ✔ ok      Decided once, or at planned looks</span></span>
+<span><span class="co">#&gt;           Decided 2 times, as the plan's looks allow.</span></span>
+<span><span class="co">#&gt; ✔ ok      The decision used the planned rule</span></span>
+<span><span class="co">#&gt;           Same ROPE and threshold as the plan.</span></span>
+<span><span class="co">#&gt; ✔ ok      The result can be trusted</span></span>
+<span><span class="co">#&gt;           No sample ratio mismatch voided the decision.</span></span></code></pre></div>
+</div>
+<p>The power warning is the one from section 3: at 800 users per page, a saving of twice the ROPE ships only about half the time. The score goes into the registry with the result, so I can follow the quality of the whole program:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/best_registry_add.html">best_registry_add</a></span><span class="op">(</span><span class="st">"tests.csv"</span>, <span class="va">fit_600</span>,</span>
 <span>  experiment <span class="op">=</span> <span class="st">"new checkout"</span>, metric <span class="op">=</span> <span class="st">"minutes"</span>,</span>
 <span>  decision <span class="op">=</span> <span class="va">decision_600</span>, quality <span class="op">=</span> <span class="va">quality</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">past</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/best_registry_add.html">best_registry_read</a></span><span class="op">(</span><span class="st">"tests.csv"</span>, metric <span class="op">=</span> <span class="st">"minutes"</span><span class="op">)</span></span></code></pre></div>
-<p><code>best_assumptions(shrunk)</code> checks the record itself:
-whether it is large enough, whether it was filtered to significant
-results, and, given which tests shipped, which program ran them and
-when, whether it holds winners only, pools programs that differ, or has
-drifted.</p>
-<p>With the distribution of effects in hand, two more questions get
-answers. How strict should the launch bar be?
-<code><a href="../reference/best_threshold_sweep.html">best_threshold_sweep()</a></code> shows how the number of launches,
-their expected total gain and the share of them expected to be false
-change with the bar:</p>
-<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
+</div>
+<p><code>best_assumptions(shrunk)</code> checks the record itself: whether it is large enough, whether it was filtered to significant results, and, given which tests shipped, which program ran them and when, whether it holds winners only, pools programs that differ, or has drifted.</p>
+<p>With the distribution of effects in hand, two more questions get answers. How strict should the launch bar be? <code><a href="../reference/best_threshold_sweep.html">best_threshold_sweep()</a></code> shows how the number of launches, their expected total gain and the share of them expected to be false change with the bar:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sweep</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/best_threshold_sweep.html">best_threshold_sweep</a></span><span class="op">(</span><span class="va">shrunk</span><span class="op">)</span></span>
 <span><span class="va">sweep</span></span>
-<span><span class="co">#&gt; <span style="font-weight: bold;">Launch bars across 40 past tests</span></span></span>
+<span><span class="co">#&gt; Launch bars across 40 past tests</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   The largest expected gain, 2.1, comes at a bar of 0.5: 9 launches, about 27% of them false.</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 3 × 5</span></span></span>
+<span><span class="co">#&gt; # A tibble: 3 × 5</span></span>
 <span><span class="co">#&gt;   threshold launches  gain raw_gain false_launch_rate</span></span>
-<span><span class="co">#&gt;       <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>             <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span>      0.5         9  2.10     4.66             0.265</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span>      0.74        5  1.86     3.58             0.140</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span>      0.99        0  0        0               <span style="color: #BB0000;">NA</span></span></span></code></pre></div>
-<p>Here the most lenient bar gives the largest expected gain, at the
-price of about a quarter of the launches doing nothing. Look at the raw
-gain next to it: the raw estimates of the same launches promise more
-than twice as much. That gap is the winner’s curse, and it is why I plan
-with the shrunken numbers.</p>
-<p>And is a new result believable?
-<code>best_decide(fit, history = shrunk)</code> adds the share of the
-effects past tests predict that are at least as large as the new
-estimate. When that share is tiny, I check the implementation, the
-logging and the sample ratio before I celebrate.</p>
+<span><span class="co">#&gt;       &lt;dbl&gt;    &lt;int&gt; &lt;dbl&gt;    &lt;dbl&gt;             &lt;dbl&gt;</span></span>
+<span><span class="co">#&gt; 1      0.5         9  2.10     4.66             0.265</span></span>
+<span><span class="co">#&gt; 2      0.74        5  1.86     3.58             0.140</span></span>
+<span><span class="co">#&gt; 3      0.99        0  0        0               NA</span></span></code></pre></div>
 </div>
-<div class="section level2">
-<h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
+<p>Here the most lenient bar gives the largest expected gain, at the price of about a quarter of the launches doing nothing. Look at the raw gain next to it: the raw estimates of the same launches promise more than twice as much. That gap is the winner’s curse, and it is why I plan with the shrunken numbers.</p>
+<p>Do the shrunken predictions hold up after launch? When some launched changes were measured again by a holdback group, <code>best_calibrate(shrunk, holdbacks, lift, se, label = test)</code> compares each holdback with its predictive interval and widens (or narrows) all the intervals so the holdbacks fall inside at the level I ask for. The guarantee holds in finite samples, whatever the shrinkage model, as long as the new tests are like the ones measured again (Koenker &amp; Gu, 2026, sec. 11.6).</p>
+<p>And is a new result believable? <code>best_decide(fit, history = shrunk)</code> adds the share of the effects past tests predict that are at least as large as the new estimate. When that share is tiny, I check the implementation, the logging and the sample ratio before I celebrate.</p>
+</section><section class="level2"><h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>
-<p>André, Q. (2022). Outlier exclusion procedures must be blind to the
-researcher’s hypothesis. <em>Journal of Experimental Psychology:
-General, 151</em>(1), 213-223. <a href="https://doi.org/10.1037/xge0001069" class="external-link uri">https://doi.org/10.1037/xge0001069</a></p>
-<p>Azevedo, E. M., Deng, A., Montiel Olea, J. L., &amp; Weyl, E. G.
-(2019). Empirical Bayes estimation of treatment effects with many A/B
-tests: An overview. <em>AEA Papers and Proceedings, 109</em>, 43-47. <a href="https://doi.org/10.1257/pandp.20191003" class="external-link uri">https://doi.org/10.1257/pandp.20191003</a></p>
-<p>Kohavi, R., Deng, A., &amp; Vermeer, L. (2022). A/B testing intuition
-busters: Common misunderstandings in online controlled experiments. In
-<em>Proceedings of the 28th ACM SIGKDD Conference on Knowledge Discovery
-and Data Mining</em> (pp. 3168-3177). <a href="https://doi.org/10.1145/3534678.3539160" class="external-link uri">https://doi.org/10.1145/3534678.3539160</a></p>
-<p>Kruschke, J. K. (2018). Rejecting or accepting parameter values in
-Bayesian estimation. <em>Advances in Methods and Practices in
-Psychological Science, 1</em>(2), 270-280. <a href="https://doi.org/10.1177/2515245918771304" class="external-link uri">https://doi.org/10.1177/2515245918771304</a></p>
-<p>Lan, K. K. G., &amp; DeMets, D. L. (1983). Discrete sequential
-boundaries for clinical trials. <em>Biometrika, 70</em>(3), 659-663. <a href="https://doi.org/10.1093/biomet/70.3.659" class="external-link uri">https://doi.org/10.1093/biomet/70.3.659</a></p>
-<p>Larsen, N., Stallrich, J., Sengupta, S., Deng, A., Kohavi, R., &amp;
-Stevens, N. T. (2024). Statistical challenges in online controlled
-experiments: A review of A/B testing methodology. <em>The American
-Statistician, 78</em>(2), 135-149. <a href="https://doi.org/10.1080/00031305.2023.2257237" class="external-link uri">https://doi.org/10.1080/00031305.2023.2257237</a></p>
-<p>Mitchell, C., Drake, A., Litz, J., &amp; Vaz, G. (2020, October 21).
-p-Values for your p-values: Validating metric trustworthiness by
-simulated A/A tests. <em>Microsoft Research blog</em>. <a href="https://www.microsoft.com/en-us/research/articles/p-values-for-your-p-values-validating-metric-trustworthiness-by-simulated-a-a-tests/" class="external-link uri">https://www.microsoft.com/en-us/research/articles/p-values-for-your-p-values-validating-metric-trustworthiness-by-simulated-a-a-tests/</a></p>
-<p>Mueller, M. J. I. (2024). <em>Meta-experiments: Improving
-experimentation through experimentation</em>. arXiv. <a href="https://doi.org/10.48550/arXiv.2406.16629" class="external-link uri">https://doi.org/10.48550/arXiv.2406.16629</a></p>
-<p>Schultzberg, M., &amp; Frånberg, M. (2026). Bayesian inference
-procedures for A/B testing: An overview. <em>arXiv</em>. <a href="https://doi.org/10.48550/arXiv.2608.12949" class="external-link uri">https://doi.org/10.48550/arXiv.2608.12949</a></p>
-<p>Sherman, J., &amp; Singh, J. (2021, November 4). Simulated
-bootstrapped A/A tests. <em>Twitch blog</em>. <a href="https://blog.twitch.tv/en/2021/11/04/simulated-bootstrapped-aa-tests-1/" class="external-link uri">https://blog.twitch.tv/en/2021/11/04/simulated-bootstrapped-aa-tests-1/</a></p>
-</div>
-  </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
+<p>André, Q. (2022). Outlier exclusion procedures must be blind to the researcher’s hypothesis. <em>Journal of Experimental Psychology: General, 151</em>(1), 213-223. https://doi.org/10.1037/xge0001069</p>
+<p>Azevedo, E. M., Deng, A., Montiel Olea, J. L., &amp; Weyl, E. G. (2019). Empirical Bayes estimation of treatment effects with many A/B tests: An overview. <em>AEA Papers and Proceedings, 109</em>, 43-47. https://doi.org/10.1257/pandp.20191003</p>
+<p>Koenker, R., &amp; Gu, J. (2026). <em>Empirical Bayes: Some tools, rules and duals</em>. Cambridge University Press.</p>
+<p>Kohavi, R., Deng, A., &amp; Vermeer, L. (2022). A/B testing intuition busters: Common misunderstandings in online controlled experiments. In <em>Proceedings of the 28th ACM SIGKDD Conference on Knowledge Discovery and Data Mining</em> (pp. 3168-3177). https://doi.org/10.1145/3534678.3539160</p>
+<p>Kruschke, J. K. (2018). Rejecting or accepting parameter values in Bayesian estimation. <em>Advances in Methods and Practices in Psychological Science, 1</em>(2), 270-280. https://doi.org/10.1177/2515245918771304</p>
+<p>Lan, K. K. G., &amp; DeMets, D. L. (1983). Discrete sequential boundaries for clinical trials. <em>Biometrika, 70</em>(3), 659-663. https://doi.org/10.1093/biomet/70.3.659</p>
+<p>Larsen, N., Stallrich, J., Sengupta, S., Deng, A., Kohavi, R., &amp; Stevens, N. T. (2024). Statistical challenges in online controlled experiments: A review of A/B testing methodology. <em>The American Statistician, 78</em>(2), 135-149. https://doi.org/10.1080/00031305.2023.2257237</p>
+<p>Mitchell, C., Drake, A., Litz, J., &amp; Vaz, G. (2020, October 21). p-Values for your p-values: Validating metric trustworthiness by simulated A/A tests. <em>Microsoft Research blog</em>. https://www.microsoft.com/en-us/research/articles/p-values-for-your-p-values-validating-metric-trustworthiness-by-simulated-a-a-tests/</p>
+<p>Mueller, M. J. I. (2024). <em>Meta-experiments: Improving experimentation through experimentation</em>. arXiv. https://doi.org/10.48550/arXiv.2406.16629</p>
+<p>Schultzberg, M., &amp; Frånberg, M. (2026). Bayesian inference procedures for A/B testing: An overview. <em>arXiv</em>. https://doi.org/10.48550/arXiv.2608.12949</p>
+<p>Sherman, J., &amp; Singh, J. (2021, November 4). Simulated bootstrapped A/A tests. <em>Twitch blog</em>. https://blog.twitch.tv/en/2021/11/04/simulated-bootstrapped-aa-tests-1/</p>
+</section><script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'light-border',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config);
+    }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script></main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>
 </div>
-
 
 
     <footer><div class="pkgdown-footer-left">

@@ -76,6 +76,12 @@ and takes the colour of the page it is placed on. Save it with
 `ggplot2::ggsave(bg = "transparent")` to a format with transparency,
 such as PNG or SVG, and pick the `mode` that matches the page.
 
+## References
+
+Kruschke, J. K. (2013). Bayesian estimation supersedes the *t* test.
+*Journal of Experimental Psychology: General, 142*(2), 573-603.
+[doi:10.1037/a0029146](https://doi.org/10.1037/a0029146)
+
 ## See also
 
 Other charts:

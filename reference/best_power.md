@@ -209,6 +209,7 @@ Bayesian perspective. *Psychonomic Bulletin & Review, 25*(1), 178-206.
 ## See also
 
 Other planning:
+[`best_calibrate()`](https://jospablo777.github.io/best2/reference/best_calibrate.md),
 [`best_design()`](https://jospablo777.github.io/best2/reference/best_design.md),
 [`best_false_positive_risk()`](https://jospablo777.github.io/best2/reference/best_false_positive_risk.md),
 [`best_guardrail()`](https://jospablo777.github.io/best2/reference/best_guardrail.md),

@@ -114,6 +114,8 @@ Learn what effects to expect from past experiments.
 
 - [`best_shrink()`](https://jospablo777.github.io/best2/reference/best_shrink.md)
   : Shrink the estimates of many experiments
+- [`best_calibrate()`](https://jospablo777.github.io/best2/reference/best_calibrate.md)
+  : Calibrate predicted effects with follow-up measurements
 - [`best_threshold_sweep()`](https://jospablo777.github.io/best2/reference/best_threshold_sweep.md)
   : How strict should the launch bar be?
 - [`best_registry_add()`](https://jospablo777.github.io/best2/reference/best_registry_add.md)

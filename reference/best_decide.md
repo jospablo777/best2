@@ -208,6 +208,11 @@ inference for psychology, part IV: Parameter estimation and Bayes
 factors. *Psychonomic Bulletin & Review, 25*(1), 102-113.
 [doi:10.3758/s13423-017-1420-7](https://doi.org/10.3758/s13423-017-1420-7)
 
+Etz, A., Chávez de la Peña, A. F., Baroja, L., Medriano, K., &
+Vandekerckhove, J. (2024). The HDI + ROPE decision rule is logically
+incoherent but we can fix it. *Psychological Methods*.
+[doi:10.1037/met0000660](https://doi.org/10.1037/met0000660)
+
 ## See also
 
 Other effects and decisions:

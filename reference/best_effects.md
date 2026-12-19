@@ -117,6 +117,11 @@ Freedman, D. A. (2008). On regression adjustments in experiments with
 several treatments. *The Annals of Applied Statistics, 2*(1), 176-196.
 [doi:10.1214/07-AOAS143](https://doi.org/10.1214/07-AOAS143)
 
+Chen, M.-H., & Shao, Q.-M. (1999). Monte Carlo estimation of Bayesian
+credible and HPD intervals. *Journal of Computational and Graphical
+Statistics, 8*(1), 69-92.
+[doi:10.1080/10618600.1999.10474802](https://doi.org/10.1080/10618600.1999.10474802)
+
 ## See also
 
 Other effects and decisions:

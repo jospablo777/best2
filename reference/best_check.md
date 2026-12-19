@@ -67,9 +67,9 @@ A tibble of class `best2_check` with columns `check`, `arm`, `status`,
   conversions.
 
 - With `data`: **influence** of single rows by Pareto-smoothed
-  leave-one-out (`loo`, up to 5,000 rows per arm), the **empirical
-  superiority** with ties counted half (Vargha & Delaney, 2000), and the
-  **balance** of covariates between arms.
+  leave-one-out (`loo`, up to 5,000 rows per arm; Vehtari et al., 2017,
+  2024), the **empirical superiority** with ties counted half (Vargha &
+  Delaney, 2000), and the **balance** of covariates between arms.
 
 Without `data`, the predictive statistics use the up to 500 values per
 arm stored in the fit.
@@ -132,6 +132,15 @@ Vehtari, A., Gelman, A., Simpson, D., Carpenter, B., & Bürkner, P.-C.
 for assessing convergence of MCMC (with discussion). *Bayesian Analysis,
 16*(2), 667-718.
 [doi:10.1214/20-BA1221](https://doi.org/10.1214/20-BA1221)
+
+Vehtari, A., Gelman, A., & Gabry, J. (2017). Practical Bayesian model
+evaluation using leave-one-out cross-validation and WAIC. *Statistics
+and Computing, 27*(5), 1413-1432.
+[doi:10.1007/s11222-016-9696-4](https://doi.org/10.1007/s11222-016-9696-4)
+
+Vehtari, A., Simpson, D., Gelman, A., Yao, Y., & Gabry, J. (2024).
+Pareto smoothed importance sampling. *Journal of Machine Learning
+Research, 25*(72), 1-58.
 
 ## See also
 

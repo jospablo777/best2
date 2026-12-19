@@ -102,6 +102,10 @@ for A/B testing: An overview. *arXiv*.
 Ville, J. (1939). *Étude critique de la notion de collectif*.
 Gauthier-Villars.
 
+Kruschke, J. K. (2013). Bayesian estimation supersedes the *t* test.
+*Journal of Experimental Psychology: General, 142*(2), 573-603.
+[doi:10.1037/a0029146](https://doi.org/10.1037/a0029146)
+
 ## See also
 
 Other effects and decisions:
