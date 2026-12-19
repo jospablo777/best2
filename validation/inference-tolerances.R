@@ -178,6 +178,14 @@ tolerances <- rbind(
     "plan_binomial_false_ship", 0, 0.0375,
     "Four looks that spend 2.5% on this side; one and a half times that."
   ),
+  claim(
+    "plan_arms_false_ship", 0, 0.0375,
+    paste(
+      "Three treatments exactly on the ROPE limit and three looks: the chance",
+      "that any of them ships, under the 2.5% of one side, one and a half",
+      "times."
+    )
+  ),
   claim("metrics_false_win", 0, 0.075, error_rate),
   claim("metrics_false_guardrail", 0, 0.075, error_rate),
   claim(

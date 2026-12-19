@@ -36,6 +36,7 @@
 "power_gap_arms","functions",0,0.06,"The same for three treatments, the largest gap of the three."
 "power_gap_best","functions",0,0.06,"The same for the chance to pick the best of four arms."
 "plan_binomial_false_ship","functions",0,0.0375,"Four looks that spend 2.5% on this side; one and a half times that."
+"plan_arms_false_ship","functions",0,0.0375,"Three treatments exactly on the ROPE limit and three looks: the chance that any of them ships, under the 2.5% of one side, one and a half times."
 "metrics_false_win","functions",0,0.075,"An error rate of 5%, with Bradley's (1978) upper limit."
 "metrics_false_guardrail","functions",0,0.075,"An error rate of 5%, with Bradley's (1978) upper limit."
 "calibrate_coverage","functions",0.925,1,"The guarantee is at least 95% (Koenker & Gu, 2026, sec. 11.6)."
