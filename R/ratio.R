@@ -180,6 +180,14 @@ best_ratio <- function(data,
     )
   })
   out <- dplyr::bind_rows(rows)
+  # The delta method treats each ratio as the mean of (s - ratio n) / mean(n),
+  # which is normal only in samples large enough for its skewness.
+  linear <- numeric(length(s))
+  for (k in seq_along(arms)) {
+    own <- g == arms[k]
+    linear[own] <- (s[own] - parts[[k]]$ratio * n[own]) / mean(n[own])
+  }
+  warn_mean_skewness(mean_skewness(linear, g, arms))
   moved <- out$contrast[out$denominator_p < 0.01]
   if (length(moved) > 0) {
     best2_inform(

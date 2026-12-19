@@ -63,6 +63,16 @@ versions.
   interval should be. With `data` it also compares the covariates of the arms.
 * `best_check()` judged the balance of the covariates by a fixed limit, which
   rang by chance in small samples; it now uses a test.
+* Fixed: the guardrails of `best_plan()` took the priors of the main metric, in
+  its units, and could not be 0/1. They now use default priors and the
+  binomial model for 0/1 metrics; `best_guardrail(family = )` sets another.
+* `best_plan()`, `best_monitor()` and `best_power()` take `family = "mean"`.
+* Fixed: `best_sensitivity(method = "refit")` refitted a comparison of means as
+  one of centers, and its priors "half" and "twice as wide" were not those of
+  the default.
+* `best_fit(family = "mean")` and `best_ratio()` warn when one arm is too small
+  for values with a long tail. In a rollout to 10% of the users the small arm
+  looked worse in 13% to 25% of the tests without a difference, instead of 5%.
 * Fixed: `best_assumptions()` missed a value that repeats, such as zeros, in
   arms with fewer than 1,000 rows.
 

@@ -8,7 +8,7 @@ best_sql(
   table,
   outcome,
   group,
-  family = c("student", "count", "binomial"),
+  family = c("student", "mean", "count", "binomial"),
   digits = NULL,
   where = NULL
 )
@@ -19,9 +19,9 @@ schema give both names, \code{c("sales", "orders")}.}
 
 \item{outcome, group}{Names of the outcome and arm columns.}
 
-\item{family}{\code{"student"} (default) for a measured outcome, \code{"count"}
-for counts of events per unit, or \code{"binomial"} for a 0/1 conversion
-column.}
+\item{family}{\code{"student"} (default) or \code{"mean"} for a measured outcome,
+\code{"count"} for counts of events per unit, or \code{"binomial"} for a 0/1
+conversion column.}
 
 \item{digits}{For a measured outcome, the decimal places to round to
 before counting, or \code{NULL} to count the values as they are.}

@@ -203,21 +203,37 @@ default_alternatives <- function(fit, data) {
     }
     return(out)
   }
-  sd_y <- stats::sd(data[[fit$names$outcome]])
+  y <- as.numeric(data[[fit$names$outcome]])
+  distance <- if (is.null(fit$names$group)) {
+    fit$arms$reference_value - mean(y)
+  } else {
+    0
+  }
+  width <- default_spread(stats::sd(y), distance)
   base <- fit$priors
   if (family %in% c("lognormal", "hurdle")) {
     # Fitted on the log scale, where the t likelihood and the classic
     # priors are not used.
-    sd_log <- stats::sd(log(data[[fit$names$outcome]][
-      data[[fit$names$outcome]] > 0
-    ]))
+    width <- default_spread(stats::sd(log(y[y > 0])))
     return(list(
       "default" = best_priors(),
       "effect prior half as wide" = best_priors(
-        effect = prior_normal(0, 0.5 * sd_log)
+        effect = prior_normal(0, 0.5 * width)
       ),
       "effect prior twice as wide" = best_priors(
-        effect = prior_normal(0, 2 * sd_log)
+        effect = prior_normal(0, 2 * width)
+      )
+    ))
+  }
+  if (means_only(fit)) {
+    # The t model and the classic priors compare centers.
+    return(list(
+      "default" = best_priors(),
+      "effect prior half as wide" = best_priors(
+        effect = prior_normal(0, 0.5 * width)
+      ),
+      "effect prior twice as wide" = best_priors(
+        effect = prior_normal(0, 2 * width)
       )
     ))
   }
@@ -229,10 +245,10 @@ default_alternatives <- function(fit, data) {
       nu = prior_exponential(mean = 27.5, lower = 2.5)
     ),
     "effect prior half as wide" = best_priors(
-      effect = prior_normal(0, 0.5 * sd_y), nu = base$nu
+      effect = prior_normal(0, 0.5 * width), nu = base$nu
     ),
     "effect prior twice as wide" = best_priors(
-      effect = prior_normal(0, 2 * sd_y), nu = base$nu
+      effect = prior_normal(0, 2 * width), nu = base$nu
     )
   )
 }
@@ -323,17 +339,18 @@ refit_with <- function(fit, data, priors, sampler = fit$sampler) {
       priors = priors, sampler = sampler, seed = fit$seed
     ))
   }
+  family <- if (means_only(fit)) "mean" else "student"
   if (is.null(group)) {
     best_fit(
       data, !!rlang::sym(fit$names$outcome),
-      reference = fit$arms$reference_value,
+      reference = fit$arms$reference_value, family = family,
       rope = fit$rope, better = fit$better,
       priors = priors, sampler = sampler, seed = fit$seed
     )
   } else {
     best_fit(
       data, !!rlang::sym(fit$names$outcome), !!rlang::sym(group),
-      reference = fit$arms$name[1],
+      reference = fit$arms$name[1], family = family,
       covariates = tidyselect::all_of(covariates),
       rope = fit$rope, better = fit$better,
       missing_covariate = settings$missing_covariate %||% "error",

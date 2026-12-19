@@ -11,7 +11,7 @@ best_power(
   nu = Inf,
   rope = NULL,
   better = c("higher", "lower"),
-  family = c("student", "binomial", "count"),
+  family = c("student", "mean", "binomial", "count"),
   rate = NULL,
   dispersion = NULL,
   correlation = NULL,
@@ -44,9 +44,9 @@ the fits use, and the two need not match.}
 
 \item{better}{\code{"higher"} or \code{"lower"}.}
 
-\item{family}{\code{"student"}, \code{"binomial"} for conversion rates, or
-\code{"count"} for counts of events per unit. With a plan, the plan's
-family.}
+\item{family}{\code{"student"}, \code{"mean"} for the means of values of any shape,
+\code{"binomial"} for conversion rates, or \code{"count"} for counts of events per
+unit. With a plan, the plan's family.}
 
 \item{rate}{For conversion rates, the rate of the reference arm; the
 treatment converts at \code{rate + difference}. For counts, the mean count

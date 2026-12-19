@@ -158,3 +158,15 @@ test_that("refits can look at any treatment", {
     class = "best2_error_bad_argument"
   )
 })
+
+test_that("fits of means are refitted as means", {
+  skip_on_cran()
+  data <- withr::with_seed(5, data.frame(
+    g = rep(c("a", "b"), each = 400), y = stats::rgamma(800, 0.5)
+  ))
+  fit <- best_fit(data, y, g, reference = "a", family = "mean", seed = 1)
+  refits <- best_sensitivity(fit, method = "refit", data = data)
+  expect_false(any(grepl("classic|nu", refits$prior)))
+  gap <- mean(data$y[data$g == "b"]) - mean(data$y[data$g == "a"])
+  expect_equal(refits$median, rep(gap, 3), tolerance = 0.1)
+})

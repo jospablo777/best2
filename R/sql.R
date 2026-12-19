@@ -17,9 +17,9 @@
 #' @param table Name of the table or view, quoted as given. For a table in a
 #'   schema give both names, `c("sales", "orders")`.
 #' @param outcome,group Names of the outcome and arm columns.
-#' @param family `"student"` (default) for a measured outcome, `"count"`
-#'   for counts of events per unit, or `"binomial"` for a 0/1 conversion
-#'   column.
+#' @param family `"student"` (default) or `"mean"` for a measured outcome,
+#'   `"count"` for counts of events per unit, or `"binomial"` for a 0/1
+#'   conversion column.
 #' @param digits For a measured outcome, the decimal places to round to
 #'   before counting, or `NULL` to count the values as they are.
 #' @param where Optional SQL condition to filter rows, such as
@@ -33,7 +33,7 @@
 best_sql <- function(table,
                      outcome,
                      group,
-                     family = c("student", "count", "binomial"),
+                     family = c("student", "mean", "count", "binomial"),
                      digits = NULL,
                      where = NULL) {
   family <- rlang::arg_match(family)

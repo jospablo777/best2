@@ -219,8 +219,9 @@ print.best2_rope_candidates <- function(x, ...) {
 #'   limits, in outcome units. A [best_rope()] row also records its origin.
 #' @param n Planned rows per arm at the last look.
 #' @param better `"higher"` or `"lower"`: which direction is an improvement.
-#' @param family `"student"`, `"binomial"` for conversion rates, or
-#'   `"count"` for counts of events per unit, as in [best_fit()]. For
+#' @param family `"student"`, `"mean"` for the means of values of any shape,
+#'   such as revenue, `"binomial"` for conversion rates, or `"count"` for
+#'   counts of events per unit, as in [best_fit()]. For
 #'   conversion rates, `baseline` holds 0/1 outcomes from before the
 #'   experiment and the ROPE is in proportions. For counts, `baseline` holds
 #'   counts from before the experiment: their SD sets the operating
@@ -288,7 +289,7 @@ best_plan <- function(outcome,
                       rope,
                       n,
                       better = c("higher", "lower"),
-                      family = c("student", "binomial", "count"),
+                      family = c("student", "mean", "binomial", "count"),
                       looks = NULL,
                       threshold = defaults$decision_threshold,
                       baseline = NULL,
@@ -345,7 +346,8 @@ best_plan <- function(outcome,
     check_outcome(baseline, "baseline")
     baseline <- apply_cap(as.numeric(baseline), cap)
   }
-  scaling <- if (!is.null(baseline) && family == "student") {
+  measured <- family %in% c("student", "mean")
+  scaling <- if (!is.null(baseline) && measured) {
     list(center = mean(baseline), scale = stats::sd(baseline))
   }
   # Conversions: the SD of a 0/1 outcome at the baseline rate.
@@ -420,7 +422,7 @@ best_plan <- function(outcome,
   )
   plan$hash <- rlang::hash(plan[setdiff(names(plan), "created")])
   plan$operating <- if (!is.null(sd)) operating_characteristics(plan)
-  if (is.null(scaling) && nrow(rule) > 1 && family == "student") {
+  if (is.null(scaling) && nrow(rule) > 1 && measured) {
     best2_inform(
       c(
         "No {.arg baseline}: the scale of the priors is taken at the first
@@ -456,16 +458,28 @@ split_alpha <- function(looks, treatments) {
 #' @param outcome Name of the guardrail column.
 #' @param harm Smallest worsening that matters, in the guardrail's units.
 #' @param better `"higher"` or `"lower"`: which direction is an improvement.
+#' @param family The model of the metric, as in [best_fit()]. `NULL`
+#'   (default) takes `"binomial"` for 0/1 and logical values and `"student"`
+#'   for the others. The t model of `"student"` pays little attention to rare
+#'   large values; give `"mean"` when those are the harm you fear, such as a
+#'   few very slow pages.
 #' @returns An object of class `best2_guardrail`.
 #' @family planning
 #' @export
 #' @examples
 #' best_guardrail(errors, harm = 0.5, better = "lower")
-best_guardrail <- function(outcome, harm, better = c("higher", "lower")) {
+best_guardrail <- function(outcome, harm, better = c("higher", "lower"),
+                           family = NULL) {
   outcome <- rlang::as_name(rlang::ensym(outcome))
   check_number(harm, "harm", min = 0)
   better <- rlang::arg_match(better)
-  structure(list(outcome = outcome, harm = harm, better = better),
+  if (!is.null(family)) {
+    family <- rlang::arg_match0(
+      family, c("student", "mean", "binomial", "count")
+    )
+  }
+  structure(
+    list(outcome = outcome, harm = harm, better = better, family = family),
     class = "best2_guardrail"
   )
 }
@@ -849,7 +863,7 @@ check_plan_covariates <- function(covariates, correlation,
         call = call
       )
     }
-    if (!family %in% c("student", "binomial", "count")) {
+    if (!family %in% c("student", "mean", "binomial", "count")) {
       best2_abort(
         "Covariates are not available yet for the {family} family.",
         class = "best2_error_bad_argument",

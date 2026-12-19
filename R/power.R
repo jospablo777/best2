@@ -72,9 +72,9 @@
 #' @param nu Normality of the outcome; `Inf` simulates normal data.
 #' @param rope Region of practical equivalence. With `plan`, the plan's.
 #' @param better `"higher"` or `"lower"`.
-#' @param family `"student"`, `"binomial"` for conversion rates, or
-#'   `"count"` for counts of events per unit. With a plan, the plan's
-#'   family.
+#' @param family `"student"`, `"mean"` for the means of values of any shape,
+#'   `"binomial"` for conversion rates, or `"count"` for counts of events per
+#'   unit. With a plan, the plan's family.
 #' @param rate For conversion rates, the rate of the reference arm; the
 #'   treatment converts at `rate + difference`. For counts, the mean count
 #'   of the reference arm; the treatment's mean is `rate + difference`.
@@ -148,7 +148,7 @@ best_power <- function(n = NULL,
                        nu = Inf,
                        rope = NULL,
                        better = c("higher", "lower"),
-                       family = c("student", "binomial", "count"),
+                       family = c("student", "mean", "binomial", "count"),
                        rate = NULL,
                        dispersion = NULL,
                        correlation = NULL,
@@ -241,7 +241,7 @@ best_power <- function(n = NULL,
     }
     if (inherits(difference, "best2_prior")) {
       supported <- difference$dist %in% c("normal", "student_t") &&
-        family == "student"
+        family %in% c("student", "mean")
       if (!supported) {
         best2_abort(
           "A design prior for {.arg difference} must be normal or
@@ -776,7 +776,7 @@ run_looks <- function(plan, data) {
 # A function that draws n outcomes of an arm whose true difference from the
 # reference is `d`.
 arm_sampler <- function(family, rate, truth, sd, nu, dispersion, call) {
-  if (family == "student") {
+  if (family %in% c("student", "mean")) {
     check_number(sd, "sd", min = 0, call = call)
     check_number(nu, "nu", min = 1, allow_infinite = TRUE, call = call)
     return(function(n, d) {

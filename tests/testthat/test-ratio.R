@@ -94,3 +94,17 @@ test_that("best_ratio() refuses missing arms", {
     class = "best2_error_missing_values"
   )
 })
+
+test_that("a small arm with a long tail gives a warning", {
+  data <- withr::with_seed(1, data.frame(
+    arm = rep(c("a", "b"), c(5000, 300)),
+    revenue = stats::rlnorm(5300, 0, 1.5) * stats::rbinom(5300, 1, 0.1),
+    sessions = 1 + stats::rpois(5300, 2)
+  ))
+  expect_warning(
+    best_ratio(data, revenue, sessions, arm),
+    class = "best2_warning_mean_skewness"
+  )
+  equal <- data[c(1:300, 5001:5300), ]
+  expect_no_warning(best_ratio(equal, revenue, sessions, arm))
+})

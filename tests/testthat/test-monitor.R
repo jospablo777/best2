@@ -285,3 +285,29 @@ test_that("best_power() runs a plan with several treatments", {
     class = "best2_error_bad_argument"
   )
 })
+
+test_that("guardrails take the family of their metric and default priors", {
+  skip_on_cran()
+  data <- withr::with_seed(4, {
+    arm <- rep(c("old", "new"), each = 1500)
+    data.frame(
+      arm = arm, spend = stats::rgamma(3000, 0.5) * 20,
+      failed = stats::rbinom(3000, 1, ifelse(arm == "new", 0.06, 0.02)),
+      wait = stats::rlnorm(3000)
+    )
+  })
+  plan <- best_plan(spend, arm,
+    reference = "old", rope = 1, n = 1500, family = "mean", sd = 14,
+    # A prior in units of spend must not reach the guardrails.
+    priors = best_priors(effect = prior_normal(0, 0.001)),
+    guardrails = list(
+      best_guardrail(failed, harm = 0.01, better = "lower"),
+      best_guardrail(wait, harm = 0.5, better = "lower", family = "mean")
+    )
+  )
+  status <- best_monitor(plan, data)
+  expect_true(means_only(status$fit))
+  expect_equal(status$guardrails$harmed, c(TRUE, FALSE))
+  expect_equal(status$action, "stop_harm")
+  expect_error(best_guardrail(failed, 0.1, family = "normal"))
+})

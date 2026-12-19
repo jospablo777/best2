@@ -419,10 +419,14 @@ check_guardrails <- function(plan, data, threshold) {
     ))
   }
   rows <- lapply(plan$guardrails, function(g) {
+    binary <- all(as.numeric(data[[g$outcome]]) %in% c(0, 1))
+    # The priors of the plan are in the units of its outcome, so the guardrail
+    # takes the default ones.
     fit <- suppressMessages(best_fit(
       data, !!rlang::sym(g$outcome), !!rlang::sym(plan$group),
       reference = plan$reference, better = g$better,
-      priors = plan$priors, sampler = plan$sampler, seed = plan$seed
+      family = g$family %||% if (binary) "binomial" else "student",
+      sampler = plan$sampler, seed = plan$seed
     ))
     dplyr::bind_rows(lapply(seq_len(nrow(fit$contrasts)), function(k) {
       d <- contrast_draws(fit, k)$difference
