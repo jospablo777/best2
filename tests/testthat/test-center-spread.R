@@ -24,9 +24,12 @@ test_that("the stretched draws have the spread of repeated studies", {
   skip_on_cran()
   # The spread of the estimate over 60 studies against that of the draws.
   runs <- vapply(1:60, function(i) {
-    fit <- suppressMessages(best_fit(skewed_arms(200, 100 + i), y, g,
-      reference = "a", seed = i,
-      sampler = best_sampler(chains = 2)
+    # Two short chains: some fits ask for more draws of nu, which this test
+    # does not read.
+    fit <- suppressWarnings(suppressMessages(
+      best_fit(skewed_arms(200, 100 + i), y, g,
+        reference = "a", seed = i, sampler = best_sampler(chains = 2)
+      )
     ))
     c(stats::median(fit$draws$difference), stats::sd(fit$draws$difference))
   }, numeric(2))

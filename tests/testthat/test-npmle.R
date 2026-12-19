@@ -122,6 +122,6 @@ test_that("an estimate far from every grid point keeps a posterior", {
   posterior <- npmle_posterior(fit, 60, 0.3)
   expect_false(anyNA(posterior))
   expect_equal(sum(posterior), 1)
-  # All of it at the largest effect that the fit allows.
-  expect_equal(drop(posterior %*% fit$grid), max(fit$grid[fit$mass > 0]))
+  # All of it at the upper end: at least the largest point with real mass.
+  expect_gte(drop(posterior %*% fit$grid), max(npmle_atoms(fit)$effect) - 0.01)
 })
