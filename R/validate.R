@@ -558,6 +558,15 @@ check_point_mass <- function(profiles, arms, outcome, nu_lower = 1,
 #' other mass gets the general advice.
 #' @noRd
 point_mass_hint <- function(profile, value) {
+  few <- profile$n_distinct <= defaults$ordinal_max_levels
+  if (few && all(profile$sorted == round(profile$sorted))) {
+    return(c(
+      "i" = "If it is a rating, {.fn best_ratings} compares it using only its
+             order.",
+      "i" = "If it counts events, use {.code family = \"count\"}; for the means
+             of anything, {.code family = \"mean\"}."
+    ))
+  }
   zeros_below <- profile$top_value == 0 && profile$sorted[1] >= 0
   if (zeros_below) {
     return(c(

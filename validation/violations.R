@@ -4,7 +4,8 @@
 # best_check(), and the warnings of the check in charge are counted.
 #
 #   alarms     share of data sets that meet the assumption with a warning
-#   detected   share of data sets that break it with a warning
+#   detected   share of data sets that break it with a warning, or that
+#              best_fit() refuses
 #
 # The other checks have their own studies: the shape of lognormal and unequal
 # arms in validation/mean-shape.R, and the assignment, drift, interference and
@@ -165,7 +166,11 @@ rows <- lapply(names(studies), function(name) {
     out <- parallel::mclapply(seq_len(reps), function(i) {
       set.seed(7000 + i)
       d <- study$draw(study$n, bad)
-      quiet(study$ring(d))
+      # A fit that is refused rings louder than a warning.
+      quiet(tryCatch(
+        study$ring(d),
+        best2_error_point_mass = function(e) TRUE
+      ))
     }, mc.cores = cores)
     failed <- vapply(out, inherits, logical(1), "try-error")
     if (any(failed)) stop(name, ": ", out[[which(failed)[1]]])
