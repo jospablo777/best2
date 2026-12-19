@@ -29,6 +29,23 @@ number <- function(x, digits = 2) {
   text <- formatC(x, digits = digits, format = "f", big.mark = ",")
   ifelse(is.na(x), "", text)
 }
+# A column with its Monte Carlo standard error in parentheses, when the study
+# has one: "95.1% (0.5)" and "0.02 (0.01)".
+with_error <- function(table, name, digits, times, text) {
+  error <- table[[paste0(name, "_mcse")]]
+  if (is.null(error)) {
+    return(text)
+  }
+  known <- !is.na(error) & nzchar(text)
+  text[known] <- sprintf("%s (%.*f)", text, digits, times * error)[known]
+  text
+}
+rate <- function(table, name, digits = 1) {
+  with_error(table, name, digits, 100, percent(table[[name]], digits))
+}
+value <- function(table, name, digits = 2) {
+  with_error(table, name, digits, 1, number(table[[name]], digits))
+}
 whole <- function(x) {
   format(round(x), big.mark = ",", trim = TRUE, scientific = FALSE)
 }
@@ -38,12 +55,13 @@ short <- function(x, digits = 3) {
     if (is.na(v)) "" else format(signif(v, digits), scientific = FALSE)
   }, character(1))
 }
-show <- function(...) {
+show <- function(..., caption = NULL) {
   table <- data.frame(..., check.names = FALSE)
   knitr::kable(
     table,
+    caption = caption,
     row.names = FALSE, align = ifelse(vapply(table, function(column) {
-      all(grepl("^[-+0-9., %]*$", column))
+      all(grepl("^[-+0-9., %()]*$", column))
     }, logical(1)), "r", "l")
   )
 }
@@ -55,7 +73,7 @@ show <- function(...) {
 * **Wrong launches** and **wrong stops**: how often the model said, with more than 95% probability, that the effect is larger or smaller than it really is. Each one should be 5%.
 * **Spread**: the width that the model gives over the width that it needs. 1 is perfect, and above 1 is careful.
 * **Group error**: how far the mean or the rate of the reference group is from the truth.
-* Every number has an error of simulation. With 500 experiments, a 95% moves by about 2 points; with 2,000, by 1.
+* A number in parentheses is the Monte Carlo standard error of the number before it (Morris et al., 2019, Table 6): another run of the study would move the result by about that much. For percentages it is in points.
 
 ## 1. The models, one kind of data at a time
 
@@ -131,13 +149,13 @@ family_table <- function(family, arm = FALSE, lift = FALSE) {
     `Rows per group` = sub(" rows per group", "", vapply(
       label, function(x) if (length(x) > 1) x[2] else "", character(1)
     )),
-    `Right intervals` = percent(rows$hdi),
-    `Wrong launches` = percent(rows$wrong_ship),
-    `Wrong stops` = percent(rows$wrong_stop),
-    Spread = number(rows$spread), check.names = FALSE
+    `Right intervals` = rate(rows, "hdi"),
+    `Wrong launches` = rate(rows, "wrong_ship"),
+    `Wrong stops` = rate(rows, "wrong_stop"),
+    Spread = value(rows, "spread"), check.names = FALSE
   )
-  if (arm) table[["Group error"]] <- percent(rows$arm_error)
-  if (lift) table[["Right lifts"]] <- percent(rows$lift)
+  if (arm) table[["Group error"]] <- rate(rows, "arm_error")
+  if (lift) table[["Right lifts"]] <- rate(rows, "lift")
   if (any(rows$refused > 0)) {
     share <- rows$refused / (rows$refused + rows$experiments)
     table[["Refused"]] <- ifelse(share > 0, percent(share, 0), "")
@@ -220,12 +238,12 @@ Nine kinds of data with the defaults of a normal user, `r whole(max(stored("infe
 main <- stored("inference")
 show(
   Scenario = gsub("_", " ", main$scenario),
-  `Right intervals` = percent(main$coverage),
-  `Truth above the interval` = percent(main$miss_low),
-  `Truth below it` = percent(main$miss_high),
-  `Wrong launches` = percent(main$false_ship),
-  `Bias over spread` = number(main$bias_ratio),
-  Spread = number(main$spread_ratio), Converged = percent(main$converged)
+  `Right intervals` = rate(main, "coverage"),
+  `Truth above the interval` = rate(main, "miss_low"),
+  `Truth below it` = rate(main, "miss_high"),
+  `Wrong launches` = rate(main, "false_ship"),
+  `Bias over spread` = value(main, "bias_ratio"),
+  Spread = value(main, "spread_ratio"), Converged = rate(main, "converged")
 )
 ```
 
@@ -246,7 +264,7 @@ Each function that gives a number promises something about it. There are `r nrow
 show(
   Function = gsub("_", " ", claims$function_group),
   Promise = gsub("_", " ", claims$quantity),
-  Result = number(claims$value, 3),
+  Result = value(claims, "value", 3),
   Limits = paste(limits$lower[at], "to", limits$upper[at]),
   Experiments = whole(claims$experiments),
   `Inside?` = ifelse(inside, "yes", "no")
@@ -267,9 +285,9 @@ The truth of each one was computed from two million raw values, without the form
 effects <- stored("effects")
 show(
   Data = gsub("_", " ", effects$case), Number = gsub("_", " ", effects$metric),
-  Truth = number(effects$truth, 3), `Right 95% HDIs` = percent(effects$hdi),
-  `Right equal-tailed intervals` = percent(effects$eti),
-  `Mean error` = number(effects$error, 3)
+  Truth = value(effects, "truth", 3), `Right 95% HDIs` = rate(effects, "hdi"),
+  `Right equal-tailed intervals` = rate(effects, "eti"),
+  `Mean error` = value(effects, "error", 3)
 )
 ```
 
@@ -283,8 +301,8 @@ show(
   Assumption = alarms$assumption, `How we broke it` = alarms$broken,
   `Rows per group` = whole(alarms$rows_per_arm),
   `Data sets` = whole(alarms$data_sets),
-  `Rings when all is fine` = percent(alarms$alarms),
-  `Rings when broken` = percent(alarms$detected)
+  `Rings when all is fine` = rate(alarms, "alarms"),
+  `Rings when broken` = rate(alarms, "detected")
 )
 ```
 
@@ -295,8 +313,8 @@ shape <- stored("mean-shape")
 one <- shape[shape$study == "lognormal", ]
 show(
   Values = one$shape, `Rows per group` = whole(one$n_reference),
-  `Lognormal mean over the true one` = number(one$mean_ratio),
-  `Alarm rings` = percent(one$warned)
+  `Lognormal mean over the true one` = value(one, "mean_ratio"),
+  `Alarm rings` = rate(one, "warned")
 )
 ```
 
@@ -305,8 +323,8 @@ two <- shape[shape$study == "skewness", ]
 show(
   Values = two$shape, Reference = whole(two$n_reference),
   Treatment = whole(two$n_treatment),
-  `Looks better` = percent(two$too_high), `Looks worse` = percent(two$too_low),
-  `Alarm rings` = percent(two$warned)
+  `Looks better` = rate(two, "too_high"), `Looks worse` = rate(two, "too_low"),
+  `Alarm rings` = rate(two, "warned")
 )
 ```
 
@@ -320,7 +338,7 @@ Right intervals for each candidate of the default prior, with a true difference 
 prior <- stored("default-prior")
 wide <- function(d, rows) {
   cells <- tapply(d$coverage, list(
-    paste0(d$prior, " | ", number(d$difference, 1)), d$rows_per_arm
+    paste0(d$prior, " | ", value(d, "difference", 1)), d$rows_per_arm
   ), mean)
   label <- strsplit(rownames(cells), " | ", fixed = TRUE)
   out <- data.frame(
@@ -341,21 +359,44 @@ one_group <- stored("default-prior-one-group")
 show(
   Rows = whole(one_group$rows), `Distance, SDs` = one_group$distance,
   Prior = gsub("_", " ", one_group$prior),
-  `Right intervals` = percent(one_group$coverage),
-  `Bias, SDs` = number(one_group$bias)
+  `Right intervals` = rate(one_group, "coverage"),
+  `Bias, SDs` = value(one_group, "bias")
 )
 ```
 
-The default next to the classic priors of `BEST`, with 5 to 10 rows per group. Both hold the truth, and ours is much narrower:
+Very small groups, with the default prior, the classic priors of `BEST`, Welch's interval and Yuen's trimmed means on the same data. `Sees a difference` is the share of 95% intervals that leave out zero. Among those, `Wrong sign` is the share that points to the wrong side (type S error) and `Too large by` the mean size of the estimate over the true one (type M error; Gelman & Carlin, 2014):
 
 ```{r}
+#| results: asis
 small <- stored("small-samples")
+for (spread in unique(small$spread)) {
+  rows <- small[small$spread == spread, ]
+  print(show(
+    `Rows per group` = rows$rows_per_arm,
+    `True difference, SDs` = rows$difference, Method = rows$method,
+    Bias = value(rows, "bias"), `Right intervals` = rate(rows, "coverage"),
+    Width = value(rows, "width"),
+    `Sees a difference` = rate(rows, "stands_out"),
+    `Wrong sign` = rate(rows, "type_s"), `Too large by` = value(rows, "type_m"),
+    caption = if (spread == 1) {
+      "Both groups with the same SD"
+    } else {
+      paste("The treatment group with", spread, "times the SD")
+    }
+  ))
+}
+```
+
+The same question over a population of experiments: the true parameters of each one are drawn at random, and the share of right intervals is an average over them. `population` is the fit whose prior on the difference is the true distribution of the effects:
+
+```{r}
+many <- stored("population")
 show(
-  `Rows per group` = small$rows_per_arm,
-  `True difference, SDs` = small$difference,
-  Prior = small$prior, Bias = number(small$bias),
-  `Typical error` = number(small$rmse),
-  `Right intervals` = percent(small$coverage), Width = number(small$width)
+  `Rows per group` = whole(many$rows_per_arm),
+  `SD of the effects` = many$effects_sd, Prior = many$prior,
+  `Right 50% intervals` = rate(many, "coverage_50"),
+  `Right 80%` = rate(many, "coverage_80"),
+  `Right 95%` = rate(many, "coverage_95"), Width = value(many, "width", 1)
 )
 ```
 
@@ -368,7 +409,7 @@ bins <- stored("large-bins")
 show(
   Values = bins$shape, `Rows per group` = whole(bins$rows),
   Bins = whole(bins$bins),
-  `Error, standard errors` = number(bins$error_in_se, 6)
+  `Error, standard errors` = value(bins, "error_in_se", 6)
 )
 ```
 
@@ -379,9 +420,9 @@ width <- stored("large-width")
 show(
   Analysis = width$family, `Rows per group` = whole(width$rows),
   `Width of the 95% HDI` = short(width$width),
-  `Over theory` = number(width$over_theory),
-  `Width by root of rows` = number(width$width_root_n),
-  Seconds = number(width$seconds, 1)
+  `Over theory` = value(width, "over_theory"),
+  `Width by root of rows` = value(width, "width_root_n"),
+  Seconds = value(width, "seconds", 1)
 )
 ```
 
@@ -391,10 +432,10 @@ if (!is.null(repeated)) {
   show(
     Analysis = repeated$family, `Rows per group` = whole(repeated$rows),
     Experiments = whole(repeated$experiments),
-    `Right intervals` = percent(repeated$coverage),
-    Spread = number(repeated$spread_ratio),
-    `Bias over spread` = number(repeated$bias_ratio),
-    Converged = percent(repeated$converged)
+    `Right intervals` = rate(repeated, "coverage"),
+    Spread = value(repeated, "spread_ratio"),
+    `Bias over spread` = value(repeated, "bias_ratio"),
+    Converged = rate(repeated, "converged")
   )
 }
 ```
@@ -409,8 +450,8 @@ if (!is.null(original)) {
     `Rows per group` = whole(original$rows),
     `Width in BEST` = short(original$best_width),
     `Width in best2` = short(original$best2_width),
-    `BEST over best2` = number(original$width_ratio),
-    `R-hat of BEST` = number(original$rhat, 3),
+    `BEST over best2` = value(original, "width_ratio"),
+    `R-hat of BEST` = value(original, "rhat", 3),
     `Minutes of BEST` = number(original$seconds / 60, 1)
   )
 }
@@ -423,10 +464,10 @@ How often a plan launches a change that is exactly at the limit of what matters.
 ```{r}
 plans <- stored("plans")
 show(
-  Plan = plans$plan, Prior = plans$prior, Target = percent(plans$target),
-  `Wrong launches` = percent(plans$ship),
+  Plan = plans$plan, Prior = plans$prior, Target = rate(plans, "target"),
+  `Wrong launches` = rate(plans, "ship"),
   `Interval of the simulation` = paste0(
-    percent(plans$lower), " to ", percent(plans$upper)
+    rate(plans, "lower"), " to ", rate(plans, "upper")
   ),
   `Rows used` = whole(plans$expected_rows)
 )
@@ -441,7 +482,7 @@ guards <- stored("decision-guards")
 guards <- guards[guards$check != "Bayes factor from a fit", ]
 show(
   Check = guards$check, Setting = guards$setting,
-  Value = number(guards$value, 3),
+  Value = value(guards, "value", 3),
   Reference = ifelse(is.na(guards$reference), "", guards$reference)
 )
 ```
@@ -451,10 +492,10 @@ What `best_more_data()` promises and what more data really brought, as loss avoi
 ```{r}
 more <- stored("more-data")
 show(
-  World = gsub("_", " ", more$setting), `Loss now` = number(more$regret, 4),
-  Promised = number(more$promised, 4), Real = number(more$realised, 4),
-  `Chance to change the decision` = percent(more$p_change),
-  `It changed` = percent(more$changed)
+  World = gsub("_", " ", more$setting), `Loss now` = value(more, "regret", 4),
+  Promised = value(more, "promised", 4), Real = value(more, "realised", 4),
+  `Chance to change the decision` = rate(more, "p_change"),
+  `It changed` = rate(more, "changed")
 )
 ```
 
@@ -469,11 +510,11 @@ exposure <- stored("exposure")
 show(
   `First impression, SDs` = exposure$first_impression,
   `Days to lose half` = short(exposure$half_life),
-  `Right intervals, settled` = percent(exposure$settled),
-  `Right intervals, lasting` = percent(exposure$lasting),
-  `Error, settled` = number(exposure$settled_error, 3),
-  `Error, lasting` = number(exposure$lasting_error, 3),
-  `No answer given` = percent(exposure$withheld)
+  `Right intervals, settled` = rate(exposure, "settled"),
+  `Right intervals, lasting` = rate(exposure, "lasting"),
+  `Error, settled` = value(exposure, "settled_error", 3),
+  `Error, lasting` = value(exposure, "lasting_error", 3),
+  `No answer given` = rate(exposure, "withheld")
 )
 ```
 
@@ -486,8 +527,8 @@ launches <- stored("launches")
 show(
   `True effects` = gsub("_", " ", launches$effects),
   Tests = whole(launches$tests), Rule = launches$rule,
-  `Useless launches` = percent(launches$false),
-  `Launches per program` = number(launches$launches, 1)
+  `Useless launches` = rate(launches, "false"),
+  `Launches per program` = value(launches, "launches", 1)
 )
 ```
 
@@ -497,10 +538,10 @@ The total that a program of launches brings, from `best_impact()`:
 impact <- stored("impact")
 show(
   `True effects` = impact$effects, Model = impact$model,
-  `True total` = number(impact$true_total),
-  Estimated = number(impact$estimated),
-  `Sum of the raw estimates` = number(impact$raw),
-  `Right intervals` = percent(impact$coverage)
+  `True total` = value(impact, "true_total"),
+  Estimated = value(impact, "estimated"),
+  `Sum of the raw estimates` = value(impact, "raw"),
+  `Right intervals` = rate(impact, "coverage")
 )
 ```
 
@@ -511,8 +552,8 @@ shrink <- stored("shrink-intervals")
 show(
   `True effects` = gsub("_", " ", shrink$shape),
   Tests = whole(shrink$experiments), Model = shrink$effects,
-  `Right intervals` = percent(shrink$coverage),
-  `Width over the raw one` = number(shrink$width_vs_raw)
+  `Right intervals` = rate(shrink, "coverage"),
+  `Width over the raw one` = value(shrink, "width_vs_raw")
 )
 ```
 
@@ -523,8 +564,8 @@ tests <- stored("small-tests")
 show(
   `Rows per group` = tests$rows_per_arm,
   `Standard errors` = tests$standard_errors,
-  `Error over the best possible` = number(tests$relative_error),
-  `Right intervals` = percent(tests$coverage)
+  `Error over the best possible` = value(tests, "relative_error"),
+  `Right intervals` = rate(tests, "coverage")
 )
 ```
 
@@ -535,39 +576,37 @@ pooling <- stored("pooling")
 show(
   Groups = pooling$arms, `True spread, SEs` = pooling$true_spread,
   Prior = gsub("_", " ", pooling$prior),
-  `Right intervals` = percent(pooling$coverage),
-  Error = number(pooling$error), `Luck left` = percent(pooling$luck_left, 0)
+  `Right intervals` = rate(pooling, "coverage"),
+  Error = value(pooling, "error"), `Luck left` = rate(pooling, "luck_left", 0)
 )
 ```
 
 ## 11. Covariates
 
-What a covariate buys in each family, with no true effect:
+Each family with a covariate, next to the same data without it. The covariate has a correlation of 0.6 with the outcome (`correlated`), or says nothing (`useless`). `Width` is that of the interval with the covariate over the one without it:
 
 ```{r}
-bought <- rbind(
-  data.frame(
-    what = "Conversions",
-    stored("conversion-cuped")[c("tests", "coverage", "median_width_ratio")]
-  ),
-  data.frame(
-    what = "Lognormal values",
-    stored("lognormal-covariates")[c("tests", "coverage", "median_width_ratio")]
-  ),
-  with(stored("hurdle-covariates"), data.frame(
-    what = "Revenue with zeros", tests, coverage,
-    median_width_ratio = width_vs_hurdle
-  ))
-)
+adjusted <- stored("adjustment")
 show(
-  Data = bought$what, Tests = whole(bought$tests),
-  `Right intervals` = percent(bought$coverage),
-  `Width over the one without it` = number(bought$median_width_ratio)
+  Study = adjusted$part, Family = adjusted$family,
+  Covariate = gsub("_", " ", adjusted$covariate),
+  `Share treated` = percent(adjusted$treated, 0),
+  Units = whole(adjusted$units), Experiments = whole(adjusted$experiments),
+  `Right intervals` = rate(adjusted, "coverage"),
+  `Without covariate` = rate(adjusted, "plain_coverage"),
+  `Bias over spread` = value(adjusted, "bias_ratio"),
+  Width = value(adjusted, "width_ratio")
 )
-counts <- stored("count-covariates")
+```
+
+A regression of counts, averaged over a covariate with which the mean grows linearly. This is why `best_fit()` adjusts counts with the linear model:
+
+```{r}
+counts <- stored("count-regression")
 show(
-  `Counts with a covariate` = counts$check, Value = number(counts$value, 3),
-  Detail = counts$detail
+  Analysis = counts$check, `Control` = number(counts$old),
+  Treatment = number(counts$new), Difference = number(counts$difference, 3),
+  `Error of the means` = rate(counts, "relative_to_arm_means")
 )
 ```
 
@@ -576,11 +615,11 @@ With groups of different size, one slope for all the groups loses precision and 
 ```{r}
 lin <- stored("covariates")
 show(
-  `Share treated` = percent(lin$p_treated, 0),
-  `SD, no covariate` = number(lin$sd_unadjusted, 1),
-  `SD, best2` = number(lin$sd_adjusted, 1),
-  `SD, one common slope` = number(lin$sd_ols_common, 1),
-  `SD, one slope per group` = number(lin$sd_ols_interact, 1)
+  `Share treated` = rate(lin, "p_treated", 0),
+  `SD, no covariate` = value(lin, "sd_unadjusted", 1),
+  `SD, best2` = value(lin, "sd_adjusted", 1),
+  `SD, one common slope` = value(lin, "sd_ols_common", 1),
+  `SD, one slope per group` = value(lin, "sd_ols_interact", 1)
 )
 ```
 
@@ -589,9 +628,9 @@ If the spread of lognormal values depends on the covariate, their mean drifts a 
 ```{r}
 spread <- stored("lognormal-spread")
 show(
-  Group = spread$arm, `True mean` = number(spread$true_mean),
-  `Mean of the fit` = number(spread$fitted_mean),
-  Error = percent(spread$relative_error)
+  Group = spread$arm, `True mean` = value(spread, "true_mean"),
+  `Mean of the fit` = value(spread, "fitted_mean"),
+  Error = rate(spread, "relative_error")
 )
 ```
 
@@ -601,10 +640,10 @@ show(
 shapes <- stored("count-family")
 show(
   Counts = gsub("_", " ", shapes$scenario), Tests = whole(shapes$tests),
-  `Right intervals` = percent(shapes$coverage),
-  `Welch's interval` = percent(shapes$classical_coverage),
-  `Width over Welch's` = number(shapes$median_width_ratio),
-  `Shape alarm` = percent(shapes$flagged)
+  `Right intervals` = rate(shapes, "coverage"),
+  `Welch's interval` = rate(shapes, "classical_coverage"),
+  `Width over Welch's` = value(shapes, "median_width_ratio"),
+  `Shape alarm` = rate(shapes, "flagged")
 )
 ```
 
@@ -612,10 +651,10 @@ show(
 times <- stored("survival-family")
 show(
   `Risk over time` = gsub("_", " ", times$scenario), Tests = whole(times$tests),
-  `Right intervals, mean time` = percent(times$coverage),
-  `Right intervals, share at the horizon` = percent(times$survival_coverage),
-  `Kaplan-Meier` = percent(times$km_coverage),
-  `False alarm of censoring` = percent(times$censoring_flags)
+  `Right intervals, mean time` = rate(times, "coverage"),
+  `Right intervals, share at the horizon` = rate(times, "survival_coverage"),
+  `Kaplan-Meier` = rate(times, "km_coverage"),
+  `False alarm of censoring` = rate(times, "censoring_flags")
 )
 ```
 
@@ -625,22 +664,55 @@ A price test that knows that fewer people buy at a higher price, against one est
 prices <- stored("price-tests")
 show(
   `Visitors per price` = whole(prices$visitors), Estimate = prices$estimate,
-  `Right intervals` = percent(prices$coverage),
-  `Error over the separate one` = number(prices$relative_error),
-  `Profit given up` = percent(prices$profit_given_up)
+  `Right intervals` = rate(prices, "coverage"),
+  `Error over the separate one` = value(prices, "relative_error"),
+  `Profit given up` = rate(prices, "profit_given_up")
 )
 ```
 
-## 13. A/A tests, and the classical results
+## 13. Revenue with zeros, and A/A tests
 
-One thousand splits of each metric with no change. Healthy metrics give about 5%:
+Revenue of 5,000 visitors per group: a share of zeros, and lognormal amounts for the rest. Without a lift every "sees a difference" is a false positive and should be 5%. `default` is `best_fit()` without a family, or the family it recommends when it refuses the data; `shape` is the lognormal or the hurdle family; `capped` is Welch's test after capping at the 99.9th percentile:
+
+```{r}
+zeros <- stored("zeros")
+called <- reshape(
+  data.frame(
+    zeros[c("zeros", "log_sd", "lift", "method")],
+    called = rate(zeros, "called")
+  ),
+  idvar = c("zeros", "log_sd", "lift"), timevar = "method", direction = "wide"
+)
+show(
+  `Share of zeros` = percent(called$zeros, 0), `Log SD` = called$log_sd,
+  Lift = percent(called$lift, 0), default = called$called.default,
+  shape = called$called.shape, mean = called$called.mean,
+  Welch = called$called.welch, capped = called$called.capped
+)
+```
+
+`best_aa()` splits one data set many times. For each kind of data, 400 data sets with 1,000 splits each. `Spread` is the SD of the false-positive rate between data sets over the one that 1,000 independent tests would give:
+
+```{r}
+splits <- stored("zeros-splits")
+show(
+  `Share of zeros` = percent(splits$zeros, 0), `Log SD` = splits$log_sd,
+  `False positives` = rate(splits, "rate"),
+  `Lowest` = percent(splits$smallest_rate),
+  `Highest` = percent(splits$largest_rate),
+  Spread = value(splits, "spread_over_independent"),
+  `The metric fails` = rate(splits, "fails")
+)
+```
+
+Four examples, one data set each:
 
 ```{r}
 healthy <- stored("aa-examples")
 show(
   Metric = gsub("$", ", ", healthy$data, fixed = TRUE),
   Rows = whole(healthy$rows),
-  `False positives` = percent(healthy$false_positive_rate),
+  `False positives` = rate(healthy, "false_positive_rate"),
   `Cause found` = ifelse(
     is.na(healthy$causes), "", gsub("_", " ", healthy$causes)
   )
@@ -668,13 +740,16 @@ show(
 
 ## 14. The engine
 
-Is the sampler right? We draw the parameters from the prior, simulate, fit, and look at the rank of the truth among the draws. The ranks must be uniform (Talts et al., 2018), so the p-values shouldn't be small:
+Simulation-based calibration (Talts et al., 2018): the parameters are drawn from the prior, the data from the model, and the rank of each true value among the draws must be uniform. The p-value is that of the gamma statistic of Säilynoja et al. (2022), and the next column corrects it for all the quantities of the design (Holm, 1979). The two controls are wrong on purpose and must fail. `vignette("model")` has the charts.
 
 ```{r}
 sbc <- stored("sbc")
 show(
-  Parameter = gsub("_", " ", sbc$variable), `Chi-square` = number(sbc$chisq, 1),
-  `p-value` = number(sbc$p_value, 3)
+  Design = sbc$design, Quantity = gsub("_", " ", sbc$quantity),
+  `p-value` = number(sbc$p_value, 4), `After Holm` = number(sbc$p_holm, 3),
+  `Largest gap` = number(sbc$largest_gap, 3),
+  `Chi-square p-value` = number(sbc$chisq_p, 3),
+  `Smallest effective sample` = whole(sbc$smallest_ess)
 )
 ```
 
@@ -686,10 +761,10 @@ show(
   Values = compression$shape,
   nu = ifelse(is.na(compression$nu), "", compression$nu),
   `Rows per group` = whole(compression$n), Points = whole(compression$points),
-  `Worst gap` = number(compression$worst_relative, 3),
+  `Worst gap` = value(compression, "worst_relative", 3),
   Failed = paste(compression$failed, "of", compression$comparisons),
-  `Seconds, bins` = number(compression$time_compressed, 1),
-  `Seconds, every row` = number(compression$time_full, 1)
+  `Seconds, bins` = value(compression, "time_compressed", 1),
+  `Seconds, every row` = value(compression, "time_full", 1)
 )
 ```
 
@@ -699,9 +774,9 @@ Against the original `BEST`, 16 runs of each one. The gaps are in posterior SDs:
 twins <- stored("compare-best-agreement")
 show(
   Data = twins$data, Parameter = twins$variable,
-  `Gap, mean` = number(twins$gap_mean, 3),
-  `Gap, 2.5%` = number(twins$gap_q025, 3),
-  `Gap, 97.5%` = number(twins$gap_q975, 3)
+  `Gap, mean` = value(twins, "gap_mean", 3),
+  `Gap, 2.5%` = value(twins, "gap_q025", 3),
+  `Gap, 97.5%` = value(twins, "gap_q975", 3)
 )
 ```
 
@@ -709,9 +784,9 @@ show(
 speed <- stored("compare-best-speed")
 show(
   Data = speed$data, Rows = whole(speed$rows),
-  `Seconds, best2` = number(speed$best2_seconds),
-  `Seconds, BEST` = number(speed$best_seconds, 1),
-  `Memory, MB` = number(speed$best2_mem_mb, 0)
+  `Seconds, best2` = value(speed, "best2_seconds"),
+  `Seconds, BEST` = value(speed, "best_seconds", 1),
+  `Memory, MB` = value(speed, "best2_mem_mb", 0)
 )
 ```
 
@@ -763,8 +838,16 @@ The scripts are in [the folder `validation` of the repository](https://github.co
 
 Bradley, J. V. (1978). Robustness? *British Journal of Mathematical and Statistical Psychology, 31*(2), 144-152. https://doi.org/10.1111/j.2044-8317.1978.tb00581.x
 
+Gelman, A., & Carlin, J. (2014). Beyond power calculations: Assessing type S (sign) and type M (magnitude) errors. *Perspectives on Psychological Science, 9*(6), 641-651. https://doi.org/10.1177/1745691614551642
+
+Holm, S. (1979). A simple sequentially rejective multiple test procedure. *Scandinavian Journal of Statistics, 6*(2), 65-70.
+
 Lin, W. (2013). Agnostic notes on regression adjustments to experimental data: Reexamining Freedman's critique. *The Annals of Applied Statistics, 7*(1), 295-318. https://doi.org/10.1214/12-AOAS583
 
+Morris, T. P., White, I. R., & Crowther, M. J. (2019). Using simulation studies to evaluate statistical methods. *Statistics in Medicine, 38*(11), 2074-2102. https://doi.org/10.1002/sim.8086
+
 Müller, U. K. (2013). Risk of Bayesian inference in misspecified models, and the sandwich covariance matrix. *Econometrica, 81*(5), 1805-1849. https://doi.org/10.3982/ECTA9097
+
+Säilynoja, T., Bürkner, P.-C., & Vehtari, A. (2022). Graphical test for discrete uniformity and its applications in goodness-of-fit evaluation and multiple sample comparison. *Statistics and Computing, 32*, 32. https://doi.org/10.1007/s11222-022-10090-6
 
 Talts, S., Betancourt, M., Simpson, D., Vehtari, A., & Gelman, A. (2018). Validating Bayesian inference algorithms with simulation-based calibration. *arXiv:1804.06788*. https://arxiv.org/abs/1804.06788
