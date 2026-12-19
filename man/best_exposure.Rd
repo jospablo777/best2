@@ -95,8 +95,8 @@ exposure
 autoplot(exposure)
 }
 \references{
-Bryant, K. (2024, April 26). How we measured change aversion with our new home
-screen. \emph{Monzo blog}.
+Bryant, K. (2024, April 26). How we measured change aversion with our new
+home screen. \emph{Monzo blog}.
 \url{https://monzo.com/blog/how-we-measured-change-aversion-with-our-new-home-screen}
 
 Hohnhold, H., O'Brien, D., & Tang, D. (2015). Focusing on the long-term:

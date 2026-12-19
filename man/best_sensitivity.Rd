@@ -8,7 +8,8 @@ best_sensitivity(
   fit,
   method = c("powerscale", "refit"),
   data = NULL,
-  priors = NULL
+  priors = NULL,
+  contrast = 1
 )
 }
 \arguments{
@@ -18,7 +19,10 @@ best_sensitivity(
 
 \item{data}{The data used to fit. Required for \code{"refit"}.}
 
-\item{priors}{For \code{"refit"}, a named list of \code{\link[=best_priors]{best_priors()}} objects.
+\item{priors}{For \code{"refit"}, a named list of \code{\link[=best_priors]{best_priors()}} objects.}
+
+\item{contrast}{For \code{"refit"} with more than two arms, which treatment to
+compare with the reference.
 \code{NULL} uses the default priors, the classic priors, a normal likelihood,
 a prior on \code{nu} that keeps the standard deviation finite, and effect
 priors half and twice as wide as the default.}

@@ -38,6 +38,8 @@
 #' @param method `"powerscale"` or `"refit"`.
 #' @param data The data used to fit. Required for `"refit"`.
 #' @param priors For `"refit"`, a named list of [best_priors()] objects.
+#' @param contrast For `"refit"` with more than two arms, which treatment to
+#'   compare with the reference.
 #'   `NULL` uses the default priors, the classic priors, a normal likelihood,
 #'   a prior on `nu` that keeps the standard deviation finite, and effect
 #'   priors half and twice as wide as the default.
@@ -66,9 +68,16 @@
 #' autoplot(refits)
 #' }
 best_sensitivity <- function(fit, method = c("powerscale", "refit"),
-                             data = NULL, priors = NULL) {
+                             data = NULL, priors = NULL, contrast = 1) {
   check_fit(fit)
   method <- rlang::arg_match(method)
+  if (!contrast %in% seq_len(max(1, nrow(fit$arms) - 1))) {
+    best2_abort(
+      "{.arg contrast} must be a number from 1 to
+       {max(1, nrow(fit$arms) - 1)}.",
+      class = "best2_error_bad_argument"
+    )
+  }
   out <- if (method == "powerscale") {
     rlang::check_installed("priorsense",
       reason = "to measure sensitivity by power-scaling"
@@ -95,7 +104,10 @@ best_sensitivity <- function(fit, method = c("powerscale", "refit"),
         class = "best2_error_bad_argument"
       )
     }
-    refit_priors(fit, data, priors %||% default_alternatives(fit, data))
+    check_fit_data(fit, data)
+    refit_priors(
+      fit, data, priors %||% default_alternatives(fit, data), contrast
+    )
   }
   attr(out, "method") <- method
   class(out) <- c("best2_sensitivity", class(out))
@@ -227,7 +239,7 @@ default_alternatives <- function(fit, data) {
   )
 }
 
-refit_priors <- function(fit, data, priors) {
+refit_priors <- function(fit, data, priors, contrast = 1) {
   valid <- is.list(priors) && !is.null(names(priors)) &&
     all(vapply(priors, inherits, logical(1), "best2_priors"))
   if (!valid) {
@@ -241,10 +253,7 @@ refit_priors <- function(fit, data, priors) {
       fit, data,
       priors[[label]], sampler
     )))
-    difference <- refit$draws$difference
-    if (is.null(difference)) {
-      difference <- refit$draws[[refit$contrasts$variable[1]]]
-    }
+    difference <- contrast_draws(refit, contrast)$difference
     limits <- posterior_interval(difference)
     rope <- fit$rope
     tibble::tibble(

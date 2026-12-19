@@ -1,0 +1,610 @@
+# Inference tests of the functions around best_fit(): each one makes a
+# statistical claim, and here the claim meets experiments with a known truth.
+# The limits are in inst/validation/inference-tolerances.csv (scenario
+# "functions") and were written before the first run.
+#
+#   Rscript validation/inference-functions.R [scale] [claims...]
+# `scale` multiplies the number of experiments (default 1). Naming studies
+# runs only those and updates their rows.
+# Results: inst/validation/inference-functions.csv
+
+pkgload::load_all(quiet = TRUE, debug = FALSE)
+
+arguments <- commandArgs(trailingOnly = TRUE)
+scale <- as.numeric(c(arguments, 1)[1])
+cores <- max(1, parallel::detectCores() - 2)
+quiet <- function(expr) suppressMessages(suppressWarnings(expr))
+quick <- best_sampler(chains = 2, iter = 2000, warmup = 1000, cores = 1)
+
+# Runs `one(seed)` for many seeds and binds the named vectors it returns.
+repeat_experiments <- function(n, one) {
+  runs <- parallel::mclapply(seq_len(ceiling(n * scale)), function(seed) {
+    set.seed(seed)
+    one(seed)
+  }, mc.cores = cores)
+  failed <- vapply(runs, inherits, logical(1), "try-error")
+  if (any(failed)) stop(runs[[which(failed)[1]]])
+  do.call(rbind, runs)
+}
+
+claim <- function(quantity, value, experiments) {
+  data.frame(quantity = quantity, value = value, experiments = experiments)
+}
+
+# One claim per column: the share of experiments where it held.
+shares <- function(runs) {
+  do.call(rbind, lapply(colnames(runs), function(name) {
+    claim(name, mean(runs[, name]), nrow(runs))
+  }))
+}
+
+inside <- function(truth, lower, upper) lower <= truth & truth <= upper
+
+# Largest gap between stated probabilities and frequencies, over five bins
+# with the same number of cases.
+calibration_gap <- function(stated, happened) {
+  bin <- ceiling(5 * rank(stated, ties.method = "first") / length(stated))
+  max(abs(tapply(stated, bin, mean) - tapply(happened, bin, mean)))
+}
+
+normal_fit <- function(y, arm, ...) {
+  quiet(best_fit(
+    data.frame(y = y, arm = arm), y, arm,
+    reference = "a", sampler = quick, seed = 1, ...
+  ))
+}
+two_arms <- function(n) rep(c("a", "b"), each = n)
+
+studies <- list(
+  # Sessions per user differ, and so does each user's chance to buy, so
+  # sessions of one user are alike.
+  ratio = function() {
+    shares(repeat_experiments(4000, function(seed) {
+      n <- 1000
+      arm <- two_arms(n)
+      rate <- ifelse(arm == "a", 0.1, 0.12)
+      sessions <- 1 + stats::rpois(2 * n, 4)
+      own <- stats::rbeta(2 * n, 10 * rate, 10 * (1 - rate))
+      users <- data.frame(
+        arm = arm, sessions = sessions,
+        orders = stats::rbinom(2 * n, sessions, own)
+      )
+      r <- quiet(best_ratio(users, orders, sessions, arm))
+      c(ratio_coverage = inside(0.02, r$lower, r$upper))
+    }))
+  },
+  # Ten rows per user, with half of the variance between users.
+  aggregate = function() {
+    shares(repeat_experiments(1000, function(seed) {
+      users <- 200
+      own <- rep(c(0, 0.2), each = users) + stats::rnorm(2 * users)
+      id <- rep(seq_len(2 * users), each = 10)
+      visits <- data.frame(
+        user = id, arm = two_arms(users)[id],
+        y = own[id] + stats::rnorm(length(id))
+      )
+      per_user <- quiet(best_aggregate(visits, user, arm, y))
+      held <- function(y, arm, truth) {
+        draws <- normal_fit(y, arm)$draws$difference
+        limits <- stats::quantile(draws, c(0.025, 0.975), names = FALSE)
+        inside(truth, limits[1], limits[2])
+      }
+      c(
+        aggregate_coverage = held(per_user$y, per_user$arm, 2),
+        raw_rows_coverage = held(visits$y, visits$arm, 0.2)
+      )
+    }))
+  },
+  # The treatment acts on the long-term outcome only through the surrogates,
+  # the case in which the index is valid.
+  surrogate = function() {
+    shares(repeat_experiments(1000, function(seed) {
+      long <- function(w1, w2) {
+        1 + 0.5 * w1 + 0.3 * w2 + stats::rnorm(length(w1))
+      }
+      past <- data.frame(w1 = stats::rnorm(5000), w2 = stats::rnorm(5000))
+      past$long <- long(past$w1, past$w2)
+      test <- data.frame(arm = two_arms(1000))
+      test$w1 <- stats::rnorm(2000, ifelse(test$arm == "a", 0, 0.2))
+      test$w2 <- stats::rnorm(2000, ifelse(test$arm == "a", 0, 0.1))
+      test <- quiet(best_surrogate_index(past, test, "long", c("w1", "w2")))
+      fit <- normal_fit(test$surrogate_index, test$arm)
+      limits <- stats::quantile(fit$draws$difference, c(0.025, 0.975))
+      c(surrogate_coverage = inside(0.13, limits[[1]], limits[[2]]))
+    }))
+  },
+  # Deciles of two normal arms with different spreads.
+  quantiles = function() {
+    runs <- repeat_experiments(1000, function(seed) {
+      n <- 400
+      data <- data.frame(
+        arm = two_arms(n),
+        y = c(stats::rnorm(n), stats::rnorm(n, 0.2, 1.4))
+      )
+      fit <- normal_fit(data$y, data$arm)
+      q <- quiet(best_quantile_effects(fit, data))
+      truth <- 0.2 + 0.4 * stats::qnorm(q$prob)
+      c(
+        quantile_model_coverage =
+          mean(inside(truth, q$model_lower, q$model_upper)),
+        quantile_data_coverage = mean(inside(truth, q$lower, q$upper)),
+        quantile_band_coverage =
+          all(inside(truth, q$band_lower, q$band_upper))
+      )
+    })
+    shares(runs)
+  },
+  # The ROPE limit is the true difference, so declaring equivalence is an
+  # error.
+  frequentist = function() {
+    shares(repeat_experiments(1000, function(seed) {
+      n <- 200
+      data <- data.frame(
+        arm = two_arms(n),
+        y = c(stats::rnorm(n), stats::rnorm(n, 0.4, 1.3))
+      )
+      fit <- normal_fit(data$y, data$arm, rope = 0.4)
+      f <- quiet(best_frequentist(fit, data))
+      held <- inside(0.4, f$lower, f$upper)
+      c(
+        welch_coverage = held[f$method == "Welch t"],
+        yuen_coverage = held[f$method == "Yuen trimmed"],
+        tost_error = f$p_equivalence[f$method == "Welch t"] < 0.05
+      )
+    }))
+  },
+  predictive_interval = function() {
+    shares(repeat_experiments(1500, function(seed) {
+      n <- 50
+      data <- data.frame(
+        arm = two_arms(n),
+        y = c(stats::rt(n, 5), 1 + 2 * stats::rt(n, 5))
+      )
+      fit <- normal_fit(data$y, data$arm)
+      drawn <- posterior_predict(fit)[, c(1, n + 1)]
+      limits <- apply(drawn, 2, stats::quantile, c(0.025, 0.975))
+      new <- c(stats::rt(1, 5), 1 + 2 * stats::rt(1, 5))
+      c(
+        predictive_interval_coverage =
+          mean(inside(new, limits[1, ], limits[2, ]))
+      )
+    }))
+  },
+  # Effects drawn from the prior of the fit: stated probabilities must then
+  # match frequencies exactly, apart from noise.
+  rank = function() {
+    runs <- repeat_experiments(1500, function(seed) {
+      n <- 300
+      arms <- c("a", "b", "c", "d")
+      true <- c(0, stats::rnorm(3, 0, 0.12))
+      data <- data.frame(
+        arm = rep(arms, each = n),
+        y = stats::rnorm(4 * n, rep(true, each = n))
+      )
+      fit <- quiet(best_fit(data, y, arm,
+        reference = "a", sampler = quick, seed = 1, rope = 0.02,
+        priors = best_priors(effect = prior_normal(0, 0.12))
+      ))
+      r <- quiet(best_rank(fit, fdr = 0.2))
+      r <- r[match(arms, r$arm), ]
+      chosen <- which(r$selected)
+      false <- if (length(chosen) == 0) 0 else mean(true[chosen] <= 0.02)
+      cbind(
+        stated = r$p_best, happened = true == max(true), false = false
+      )
+    })
+    rbind(
+      claim(
+        "rank_calibration", calibration_gap(runs[, 1], runs[, 2]),
+        nrow(runs) / 4
+      ),
+      claim("rank_false_share", mean(runs[, 3]), nrow(runs) / 4)
+    )
+  },
+  # Four arms that are versions of one idea: their true centers are normal
+  # with an SD close to the standard error of each.
+  pairs = function() {
+    runs <- repeat_experiments(2000, function(seed) {
+      n <- 200
+      arms <- c("a", "b", "c", "d")
+      true <- stats::rnorm(4, 0, 0.08)
+      data <- data.frame(
+        arm = rep(arms, each = n),
+        y = stats::rnorm(4 * n, rep(true, each = n))
+      )
+      fit <- quiet(best_fit(data, y, arm,
+        reference = "a", sampler = quick, seed = 1
+      ))
+      plain <- best_pairs(fit)
+      pooled <- best_pairs(fit, pool = TRUE, seed = seed)
+      truth <- true[match(plain$arm, arms)] - true[match(plain$versus, arms)]
+      # The arm that looks best, against the mean of the other three.
+      centers <- arm_centers(fit)
+      best <- which.max(colMeans(centers))
+      lead <- function(x) x[best] - mean(x[-best])
+      set.seed(seed)
+      pulled <- pool_arms(centers)
+      c(
+        all(inside(truth, plain$band_lower, plain$band_upper)),
+        mean(inside(truth, pooled$lower, pooled$upper)),
+        mean((pooled$median - truth)^2), mean((plain$median - truth)^2),
+        lead(colMeans(pulled)) - lead(true),
+        stats::sd(pulled[, best] - rowMeans(pulled[, -best])),
+        lead(colMeans(centers)) - lead(true)
+      )
+    })
+    value <- colMeans(runs)
+    cat(
+      "  Error of the winner without pooling, in posterior SDs:",
+      signif(value[7] / value[6], 2), "\n"
+    )
+    rbind(
+      claim("pairs_band_coverage", value[1], nrow(runs)),
+      claim("pairs_pooled_coverage", value[2], nrow(runs)),
+      claim("pairs_pooled_error", value[3] / value[4], nrow(runs)),
+      claim("pairs_pooled_winner_bias", value[5] / value[6], nrow(runs))
+    )
+  },
+  predictive_success = function() {
+    runs <- repeat_experiments(4000, function(seed) {
+      true <- stats::rnorm(1, 0, 0.2)
+      y <- function(n) c(stats::rnorm(n), stats::rnorm(n, true))
+      first <- y(200)
+      more <- y(400)
+      prior <- best_priors(effect = prior_normal(0, 0.2))
+      now <- normal_fit(first, two_arms(200), rope = 0.05, priors = prior)
+      end <- normal_fit(
+        c(first, more), c(two_arms(200), two_arms(400)),
+        rope = 0.05, priors = prior
+      )
+      c(
+        quiet(best_predictive_success(now, 600))$better,
+        mean(end$draws$difference > 0.05) > 0.95
+      )
+    })
+    claim(
+      "predictive_success_calibration",
+      calibration_gap(runs[, 1], runs[, 2]), nrow(runs)
+    )
+  },
+  power = function() {
+    cases <- list(
+      student = list(
+        scenario = list("normal", n = 250, lift = 0.05, mean = 100, sd = 15),
+        call = list(n = 250, difference = 5, sd = 15, rope = 1.5)
+      ),
+      binomial = list(
+        scenario = list("conversion", n = 2000, lift = 0.4, rate = 0.1),
+        call = list(
+          n = 2000, difference = 0.04, rate = 0.1, rope = 0.01,
+          family = "binomial"
+        )
+      ),
+      count = list(
+        scenario = list("orders", n = 800, lift = 0.2, mean = 2),
+        call = list(
+          n = 800, difference = 0.4, rate = 2, dispersion = 1, rope = 0.1,
+          family = "count"
+        )
+      )
+    )
+    future::plan(future::multicore, workers = cores)
+    on.exit(future::plan(future::sequential))
+    sims <- ceiling(1000 * scale)
+    do.call(rbind, lapply(names(cases), function(name) {
+      case <- cases[[name]]
+      stated <- quiet(do.call(best_power, c(
+        case$call, list(n_sims = sims, sampler = quick, seed = 5)
+      )))
+      stated <- stated$probability[stated$decision == "better"]
+      runs <- repeat_experiments(1000, function(seed) {
+        data <- do.call(best_simulate, c(case$scenario, seed = seed))
+        fit <- quiet(best_fit(data, y, arm,
+          sampler = quick, seed = 1, family = case$call$family %||% "student"
+        ))
+        c(better = mean(fit$draws$difference > case$call$rope) > 0.95)
+      })
+      claim(
+        paste0("power_gap_", name), abs(stated - mean(runs[, 1])), nrow(runs)
+      )
+    }))
+  },
+  power_arms = function() {
+    future::plan(future::multicore, workers = cores)
+    on.exit(future::plan(future::sequential))
+    difference <- c(0, 2, 5)
+    stated <- quiet(best_power(
+      n = 250, difference = difference, sd = 15, rope = 1.5,
+      n_sims = ceiling(1000 * scale), sampler = quick, seed = 5
+    ))
+    runs <- repeat_experiments(1000, function(seed) {
+      data <- best_simulate("normal",
+        n = 250, lift = difference / 100, arms = c("a", "b", "c", "d"),
+        seed = seed
+      )
+      fit <- quiet(best_fit(data, y, arm, sampler = quick, seed = 1))
+      centers <- arm_centers(fit)
+      ranks <- max.col(centers, ties.method = "first")
+      c(
+        colMeans(centers[, -1] - centers[, 1] > 1.5) > 0.95,
+        which.max(tabulate(ranks, 4)) == 4
+      )
+    })
+    real <- colMeans(runs)
+    test <- attr(stated, "test")
+    rbind(
+      claim("power_gap_arms", max(abs(
+        stated$probability[stated$decision == "better"] - real[1:3]
+      )), nrow(runs)),
+      claim("power_gap_best", abs(
+        test$probability[test$decision == "picks_best"] - real[[4]]
+      ), nrow(runs))
+    )
+  },
+  plan_binomial = function() {
+    future::plan(future::multicore, workers = cores)
+    on.exit(future::plan(future::sequential))
+    plan <- quiet(best_plan(y, arm,
+      reference = "a", rope = 0.01, n = 8000, family = "binomial",
+      looks = best_looks(4), baseline = rep(0:1, c(900, 100)), sampler = quick
+    ))
+    sims <- ceiling(2000 * scale)
+    out <- quiet(best_power(
+      difference = 0.01, rate = 0.1, plan = plan, n_sims = sims, seed = 9
+    ))
+    claim(
+      "plan_binomial_false_ship",
+      out$probability[out$decision == "better"], sims
+    )
+  },
+  plan_arms = function() {
+    future::plan(future::multicore, workers = cores)
+    on.exit(future::plan(future::sequential))
+    plan <- quiet(best_plan(y, arm,
+      reference = "a", rope = 0.1, n = 400, looks = best_looks(3), sd = 1,
+      treatments = 3, baseline = c(-1, 0, 1),
+      sampler = best_sampler(cores = 1)
+    ))
+    sims <- ceiling(1000 * scale)
+    out <- quiet(best_power(
+      difference = c(0.1, 0.1, 0.1), sd = 1, plan = plan, n_sims = sims,
+      seed = 17
+    ))
+    test <- attr(out, "test")
+    claim(
+      "plan_arms_false_ship",
+      test$probability[test$decision == "false_better"], sims
+    )
+  },
+  # Two success metrics and one guardrail. A false win: no success metric
+  # moves. A false guardrail: the guardrail is exactly at its margin.
+  metrics = function() {
+    shares(repeat_experiments(1500, function(seed) {
+      n <- 300
+      arm <- two_arms(n)
+      fit <- function(true, rope) {
+        normal_fit(c(stats::rnorm(n), stats::rnorm(n, true)), arm, rope = rope)
+      }
+      role <- c(one = "success", two = "success", three = "guardrail")
+      ships <- function(fits) {
+        out <- quiet(best_decide_metrics(
+          fits, role,
+          margin = c(three = 0.2), alpha = 0.05
+        ))
+        attr(out, "decision") == "ship"
+      }
+      rope <- 0.1
+      c(
+        metrics_false_win = ships(list(
+          one = fit(rope, rope), two = fit(rope, rope), three = fit(0, 0.2)
+        )),
+        metrics_false_guardrail = ships(list(
+          one = fit(0.6, rope), two = fit(0.6, rope), three = fit(-0.2, 0.2)
+        ))
+      )
+    }))
+  },
+  calibrate = function() {
+    shares(repeat_experiments(1000, function(seed) {
+      true <- stats::rnorm(80, 0.1, 0.3)
+      past <- data.frame(
+        test = as.character(1:80), lift = stats::rnorm(80, true, 0.3), se = 0.3
+      )
+      shrunk <- quiet(best_shrink(past, lift, se,
+        label = test, effects = "nonparametric"
+      ))
+      again <- sample(80, 50)
+      followup <- data.frame(
+        test = past$test[again], lift = stats::rnorm(50, true[again], 0.2),
+        se = 0.2
+      )
+      out <- quiet(best_calibrate(
+        shrunk, followup, lift, se,
+        label = test, level = 0.95
+      ))
+      rest <- setdiff(1:80, again)
+      new <- stats::rnorm(30, true[rest], 0.2)
+      row <- match(past$test[rest], out$label)
+      c(calibrate_coverage = mean(inside(
+        new, out$calibrated_lower[row], out$calibrated_upper[row]
+      )))
+    }))
+  },
+  launches = function() {
+    runs <- repeat_experiments(1000, function(seed) {
+      true <- 0.2 * stats::rt(200, 3)
+      past <- data.frame(lift = stats::rnorm(200, true, 0.3), se = 0.3)
+      shrunk <- quiet(best_shrink(past, lift, se,
+        cost = 0.05, effects = "nonparametric", fdr = 0.1
+      ))
+      p <- shrunk$experiments$p_above_cost
+      sweep <- best_threshold_sweep(shrunk, c(0.5, 0.7, 0.9))
+      real <- vapply(sweep$threshold, function(t) {
+        if (any(p >= t)) mean(true[p >= t] <= 0.05) else NA_real_
+      }, numeric(1))
+      launched <- shrunk$experiments$launch
+      c(
+        sweep$false_launch_rate, real,
+        if (any(launched)) mean(true[launched] <= 0.05) else 0
+      )
+    })
+    gap <- colMeans(runs[, 1:3] - runs[, 4:6], na.rm = TRUE)
+    rbind(
+      claim("false_launch_gap", max(abs(gap)), nrow(runs)),
+      claim("launch_fdr", mean(runs[, 7]), nrow(runs))
+    )
+  },
+  design = function() {
+    set.seed(4)
+    gaps <- vapply(c(0.5, 1, 2, 3), function(z) {
+      stated <- best_design(difference = z, se = 1)
+      estimate <- stats::rnorm(4e6, z)
+      found <- abs(estimate) > stats::qnorm(0.975)
+      real <- c(
+        mean(found), mean(estimate[found] < 0), mean(abs(estimate[found])) / z
+      )
+      stated <- unlist(stated[c("power", "type_s", "exaggeration")])
+      # Type S errors under one in a thousand are too rare to compare.
+      keep <- real > 0.001
+      max(abs(stated[keep] / real[keep] - 1))
+    }, numeric(1))
+    claim("design_gap", max(gaps), 4e6)
+  },
+  # Alarms on healthy experiments, and on experiments with a planted problem.
+  alarms = function() {
+    runs <- repeat_experiments(4000, function(seed) {
+      n <- 4000
+      data <- data.frame(
+        arm = sample(c("a", "b"), n, TRUE),
+        other = sample(c("a", "b"), n, TRUE),
+        day = sample(10, n, TRUE), trigger = stats::runif(n) < 0.5,
+        before = stats::rnorm(n), y = stats::rnorm(n)
+      )
+      both <- data$arm == "b" & data$other == "b"
+      # The interaction has a standard error of 4 / sqrt(n).
+      data$mixed <- data$y + 16 / sqrt(n) * both
+      data$faded <- data$y + 0.5 * (data$arm == "b") * (11 - data$day) / 10
+      uneven <- data.frame(
+        arm = sample(c("a", "b"), 1e4, TRUE, c(0.47, 0.53))
+      )
+      c(
+        interaction_false_alarm =
+          quiet(best_check_interaction(data, y, arm, other))$p_value < 0.05,
+        overlap_false_alarm =
+          quiet(best_check_overlap(data, y, arm, other))$interacts,
+        stability_false_alarm = any(attr(
+          quiet(best_check_stability(data, y, arm, day)), "checks"
+        )$status == "warning"),
+        data_false_alarm = any(quiet(best_check_data(
+          data, arm,
+          trigger = trigger, outcome = y, time = day, covariates = before
+        ))$status == "warning"),
+        interaction_detected =
+          quiet(best_check_interaction(data, mixed, arm, other))$p_value < 0.05,
+        overlap_detected =
+          quiet(best_check_overlap(data, mixed, arm, other))$interacts,
+        stability_detected = any(attr(
+          quiet(best_check_stability(data, faded, arm, day)), "checks"
+        )$status == "warning"),
+        data_detected =
+          any(quiet(best_check_data(uneven, arm))$status == "warning")
+      )
+    })
+    shares(runs)
+  },
+  # 15 days of 1,000 users per arm whose days are correlated. The effect is
+  # constant, or starts at 1 SD and fades to 0.1 SD with a half-life of a day.
+  exposure = function() {
+    shares(repeat_experiments(2000, function(seed) {
+      n <- 1000
+      days <- -3:14
+      visits <- expand.grid(user = seq_len(2 * n), day = days)
+      visits$arm <- two_arms(n)[visits$user]
+      habit <- stats::rnorm(2 * n)
+      noise <- habit[visits$user] + stats::rnorm(nrow(visits))
+      on <- visits$arm == "b" & visits$day >= 0
+      visits$steady <- noise + 0.1 * on
+      visits$fading <- noise + on * (0.1 + 0.9 * 0.5^visits$day)
+      steady <- best_exposure(visits, steady, arm, user, day)
+      fading <- best_exposure(visits, fading, arm, user, day)
+      effect <- attr(fading, "effect")
+      stays <- effect[effect$period == "settled", ]
+      c(
+        exposure_false_alarm = attr(steady, "p_change") < 0.05,
+        exposure_before_false_alarm = attr(steady, "p_before") < 0.01,
+        exposure_detected = attr(fading, "p_change") < 0.05,
+        exposure_settled_coverage = nrow(stays) == 1 &&
+          inside(0.1, stays$lower, stays$upper)
+      )
+    }))
+  },
+  interference = function() {
+    shares(repeat_experiments(1000, function(seed) {
+      units <- normal_fit(
+        c(stats::rnorm(400), stats::rnorm(400, 0.3)), two_arms(400)
+      )
+      clusters <- normal_fit(
+        c(stats::rnorm(60, 0, 0.4), stats::rnorm(60, 0.3, 0.4)), two_arms(60)
+      )
+      c(
+        interference_false_alarm =
+          quiet(best_check_interference(units, clusters))$interference
+      )
+    }))
+  },
+  # Data that each family describes, so every warning is a false alarm.
+  healthy_fits = function() {
+    families <- c(
+      normal = "student", skewed = "lognormal", revenue = "hurdle",
+      conversion = "binomial", orders = "count"
+    )
+    rates <- do.call(rbind, lapply(names(families), function(name) {
+      runs <- repeat_experiments(600, function(seed) {
+        data <- best_simulate(name, n = 1000, lift = 0.05, seed = seed)
+        fit <- quiet(best_fit(data, y, arm,
+          family = families[[name]], seed = 1,
+          sampler = best_sampler(cores = 1)
+        ))
+        check <- quiet(best_check(fit, data))
+        c(
+          any(check$status == "warning"),
+          any(quiet(best_assumptions(fit))$status == "warning")
+        )
+      })
+      cat("  ", name, signif(colMeans(runs), 2), "\n")
+      colMeans(runs)
+    }))
+    sims <- ceiling(600 * scale)
+    rbind(
+      claim("check_false_alarm", max(rates[, 1]), sims),
+      claim("assumptions_false_alarm", max(rates[, 2]), sims)
+    )
+  },
+  aa = function() {
+    shares(repeat_experiments(200, function(seed) {
+      data <- data.frame(y = stats::rlnorm(2000, 2, 0.5))
+      out <- quiet(best_aa(data, y, n_sims = 200, seed = seed))
+      c(aa_false_positive = out$false_positive_rate)
+    }))
+  }
+)
+
+path <- "inst/validation/inference-functions.csv"
+wanted <- if (length(arguments) > 1) arguments[-1] else names(studies)
+limits <- utils::read.csv("inst/validation/inference-tolerances.csv")
+limits <- limits[limits$scenario == "functions", ]
+results <- if (file.exists(path)) utils::read.csv(path)
+for (name in wanted) {
+  seconds <- system.time(rows <- studies[[name]]())[["elapsed"]]
+  row.names(rows) <- NULL
+  limit <- limits[match(rows$quantity, limits$quantity), ]
+  rows$function_group <- name
+  ok <- rows$value >= limit$lower & rows$value <= limit$upper
+  cat(sprintf(
+    "%-32s %7.4f in [%.4f, %.4f] %s\n", rows$quantity, rows$value,
+    limit$lower, limit$upper, ifelse(ok, "", "OUTSIDE")
+  ), sep = "")
+  cat("  (", name, ", ", round(seconds), " s)\n", sep = "")
+  results <- rbind(results[!results$quantity %in% rows$quantity, ], rows)
+  if (scale >= 1) utils::write.csv(results, path, row.names = FALSE)
+}

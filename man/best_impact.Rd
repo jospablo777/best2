@@ -64,8 +64,8 @@ with more than two arms.}
 
 \item{mass, interval}{As in \code{\link[=best_effects]{best_effects()}}.}
 
-\item{seed}{Seed for the draws of \code{persistence} and of nonparametric
-shrinkage fits.}
+\item{seed}{Seed for the draws of \code{persistence} and for the replays of
+nonparametric shrinkage fits.}
 
 \item{launched}{Which tests shipped: \code{TRUE} or \code{FALSE} per test. Default,
 the launch rule of \code{\link[=best_shrink]{best_shrink()}}.}
@@ -113,6 +113,18 @@ curves. The tests that were not launched are reported on their own line,
 as what the program avoided. That number takes for granted that every one
 of them would have shipped without a test, which is seldom true (Stotz et
 al., 2026), so it is never added to the gain.
+
+Shrinking removes most of the winner's curse and not all of it: the tests
+are launched because their shrunken effects came out high, with a
+distribution of effects that was itself estimated from them. With
+\code{effects = "nonparametric"}, \code{best_impact()} replays the whole program 200
+times from the fitted distribution, with the same launch rule, and takes
+away the optimism that it finds. This takes a few seconds, and needs the
+launches to be those of the rule. A \code{"t"} or \code{"normal"} fit carries the
+uncertainty of the distribution and gives intervals that hold the truth,
+and its total still runs high when most changes do nothing: by 20\% in our
+simulations (\code{vignette("inference-tests")}). With 50 tests or more, prefer
+the nonparametric fit for this question.
 
 Three assumptions do most of the work, and no data of the test can check
 them. The effect lasts (\code{persistence}), the units to come are like the
@@ -170,6 +182,10 @@ Deng, A., & Hu, V. (2015). Diluted treatment effect estimation for trigger
 analysis in online controlled experiments. In \emph{Proceedings of the Eighth
 ACM International Conference on Web Search and Data Mining} (pp. 349-358).
 \doi{10.1145/2684822.2685307}
+
+Laird, N. M., & Louis, T. A. (1987). Empirical Bayes confidence intervals
+based on bootstrap samples. \emph{Journal of the American Statistical
+Association, 82}(399), 739-750. \doi{10.1080/01621459.1987.10478490}
 
 Stotz, N., Müller, M. J. I., Alvarez, A., Anderson, K., Filev,
 R., Gregory, D., Haydon, M., et al. (2026). \emph{Top challenges in online

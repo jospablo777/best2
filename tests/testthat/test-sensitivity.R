@@ -135,3 +135,25 @@ test_that("refits of every family compare priors on their own scale", {
   # 500 rows per arm outweigh every one of these priors.
   expect_lt(diff(range(table$median)), stats::sd(fit$draws$difference))
 })
+
+test_that("refits can look at any treatment", {
+  data <- best_simulate("normal",
+    n = 60, lift = c(0, 0.4), arms = c("a", "b", "c"), seed = 1
+  )
+  fit <- suppressMessages(suppressWarnings(best_fit(data, y, arm,
+    seed = 1, sampler = best_sampler(chains = 2, iter = 1000, warmup = 500)
+  )))
+  priors <- list(default = best_priors())
+  first <- best_sensitivity(fit, "refit", data, priors)
+  second <- best_sensitivity(fit, "refit", data, priors, contrast = 2)
+  expect_lt(abs(first$median), 15)
+  expect_gt(second$median, 25)
+  expect_error(
+    best_sensitivity(fit, "refit", data, priors, contrast = 3),
+    class = "best2_error_bad_argument"
+  )
+  expect_error(
+    best_sensitivity(fit, "refit", data[-1, ], priors), "not the data",
+    class = "best2_error_bad_argument"
+  )
+})
