@@ -27,14 +27,16 @@
 #' maximum, and 0 at the atoms.
 #'
 #' @param x,se Estimates and their standard errors.
+#' @param df Degrees of freedom of the standard errors: the likelihood is then
+#'   a t (Koenker & Gu, 2026, sec. 6.3). `Inf` takes them as known.
 #' @param grid_size Number of grid points.
 #' @param tol Largest Gateaux derivative accepted as converged.
 #' @returns A list with `grid`, `mass`, `log_lik`, `certificate` (the
 #'   largest derivative), `iterations` and `converged`.
 #' @noRd
-npmle_fit <- function(x, se, grid_size = 300L, tol = 1e-6) {
+npmle_fit <- function(x, se, df = Inf, grid_size = 300L, tol = 1e-6) {
   grid <- seq(min(x), max(x), length.out = grid_size)
-  lik <- npmle_likelihood(x, se, grid)
+  lik <- npmle_likelihood(x, se, grid, df)
   n <- length(x)
   objective <- function(w, mu) {
     f <- drop(lik %*% w)
@@ -98,15 +100,16 @@ npmle_fit <- function(x, se, grid_size = 300L, tol = 1e-6) {
 #' of 1 so that small densities do not underflow; the scaling cancels in the
 #' EM step, the certificate and the posterior.
 #' @noRd
-npmle_likelihood <- function(x, se, grid) {
-  lik <- stats::dnorm(outer(x, grid, "-") / se) / se
+npmle_likelihood <- function(x, se, grid, df = Inf) {
+  # One df per row of the matrix; df = Inf is the normal density.
+  lik <- stats::dt(outer(x, grid, "-") / se, rep_len(df, length(x))) / se
   lik / apply(lik, 1, max)
 }
 
 #' Posterior of each effect on the grid: row i holds P(theta_i = t_j | x_i).
 #' @noRd
-npmle_posterior <- function(fit, x, se) {
-  lik <- npmle_likelihood(x, se, fit$grid)
+npmle_posterior <- function(fit, x, se, df = Inf) {
+  lik <- npmle_likelihood(x, se, fit$grid, df)
   joint <- sweep(lik, 2, fit$mass, "*")
   joint / rowSums(joint)
 }
@@ -123,8 +126,8 @@ discrete_quantile <- function(posterior, grid, p) {
 #' mean_i(phi_i(t) / f(x_i)) - 1. At the maximum it is at most 0 everywhere
 #' and 0 at the points of mass (Koenker & Gu, 2026, p. 230).
 #' @noRd
-npmle_derivative <- function(fit, x, se) {
-  lik <- npmle_likelihood(x, se, fit$grid)
+npmle_derivative <- function(fit, x, se, df = Inf) {
+  lik <- npmle_likelihood(x, se, fit$grid, df)
   f <- drop(lik %*% fit$mass)
   drop(crossprod(lik, 1 / f)) / length(x) - 1
 }
@@ -137,30 +140,62 @@ npmle_atoms <- function(fit, min_mass = 1e-4) {
   tibble::tibble(effect = fit$grid[keep], mass = mass / sum(mass))
 }
 
-#' Smooth the NPMLE for intervals
+#' Smooth distribution of effects, for intervals
 #'
 #' Posterior quantiles from the discrete NPMLE can exclude the posterior
 #' mean, and collapse when the fitted distribution is a single point
-#' (Koenker & Gu, 2026, sec. 11.5). As in REBayes, the mass is spread with a
-#' biweight kernel. The bandwidth is Silverman's rule for the fitted
-#' distribution, 0.9 sd(G) m^(-1/5) with m the number of experiments, and at
-#' least the median standard error times m^(-1/5), so that a fit with a
-#' single point still gets intervals as wide as the noise allows. This
-#' bandwidth is best2's choice; the book does not fix one.
+#' (Koenker & Gu, 2026, sec. 11.5). The intervals use the smooth estimate of
+#' Efron (2016) instead: the log density of the effects on the grid is a
+#' natural cubic spline with five degrees of freedom, fitted by maximum
+#' likelihood with a penalty c0 times the length of the coefficients
+#' (Koenker & Gu, 2026, secs. 3.3 and 11.3.1). c0 = 1 as in their Table
+#' 12.1. The columns of the basis are centred and have length sqrt(m / 50)
+#' on a grid of m points, so the penalty does not depend on the grid. In
+#' validation/shrink-intervals.R the intervals cover 94.7% or more for
+#' normal, t, skewed and lumpy distributions of effects; the NPMLE spread
+#' with a narrow kernel covered 80% to 87% of smooth ones.
+#' @param fit The NPMLE, for its grid.
+#' @returns The fit with the smooth masses in `mass`.
 #' @noRd
-npmle_smooth <- function(fit, se) {
-  m <- length(se)
-  location <- sum(fit$grid * fit$mass)
-  spread <- sqrt(sum(fit$mass * (fit$grid - location)^2))
-  h <- max(0.9 * spread, stats::median(se)) * m^(-1 / 5)
-  u <- outer(fit$grid, fit$grid, "-") / h
-  kernel <- ifelse(abs(u) < 1, (1 - u^2)^2, 0)
-  mass <- drop(kernel %*% fit$mass)
-  fit$mass <- mass / sum(mass)
+smooth_prior <- function(fit, x, se, df = Inf, penalty = 1) {
+  grid <- fit$grid
+  if (diff(range(grid)) == 0) {
+    return(fit)
+  }
+  n <- length(x)
+  basis <- splines::ns(grid, df = 5)
+  basis <- sweep(basis, 2, colMeans(basis))
+  size <- sqrt(colSums(basis^2)) / sqrt(length(grid) / 50)
+  basis <- sweep(basis, 2, size, "/")
+  lik <- npmle_likelihood(x, se, grid, df)
+  mass_of <- function(a) {
+    eta <- drop(basis %*% a)
+    mass <- exp(eta - max(eta))
+    mass / sum(mass)
+  }
+  # The length of the coefficients has no gradient at zero; the constant
+  # rounds that corner off.
+  length_of <- function(a) sqrt(sum(a^2) + 1e-6)
+  objective <- function(a) {
+    -sum(log(drop(lik %*% mass_of(a)))) + penalty * length_of(a)
+  }
+  gradient <- function(a) {
+    mass <- mass_of(a)
+    expected <- mass * drop(crossprod(lik, 1 / drop(lik %*% mass)))
+    penalty * a / length_of(a) - drop(crossprod(basis, expected - n * mass))
+  }
+  best <- stats::optim(
+    rep(0.01, ncol(basis)), objective, gradient,
+    method = "BFGS", control = list(maxit = 1000, reltol = 1e-12)
+  )
+  fit$mass <- mass_of(best$par)
   fit
 }
 
 # References ----------------------------------------------------------------
+#
+# Efron, B. (2016). Empirical Bayes deconvolution estimates. Biometrika,
+# 103(1), 1-20. https://doi.org/10.1093/biomet/asv068
 #
 # Kiefer, J., & Wolfowitz, J. (1956). Consistency of the maximum likelihood
 # estimator in the presence of infinitely many incidental parameters. The

@@ -902,7 +902,10 @@ shrink_selection_row <- function(x) {
     stats::pnorm((-cut - fit$m) / total) +
       stats::pnorm((cut - fit$m) / total, lower.tail = FALSE)
   )
-  observed <- mean(abs(e$estimate / e$std.error) > 1.96)
+  # A small test reaches 1.96 standard errors by chance more often, so its
+  # t statistic is judged by its own degrees of freedom.
+  noise <- experiment_noise(e)
+  observed <- mean(abs(e$estimate) / noise$se > stats::qt(0.975, noise$df))
   se <- sqrt(expected * (1 - expected) / nrow(e))
   selected <- observed > expected + 3 * se
   assumption_row(

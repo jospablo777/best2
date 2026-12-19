@@ -13,6 +13,8 @@ best_shrink(
   effects = c("t", "normal", "nonparametric"),
   fdr = NULL,
   robust_intervals = FALSE,
+  df = NULL,
+  pool_se = FALSE,
   sampler = best_sampler(adapt_delta = 0.95),
   seed = 1
 )
@@ -43,6 +45,18 @@ linear (normal) shrinkage toward the mean of the estimates. They are
 frequentist confidence intervals, unlike the credible intervals in
 \code{lower} and \code{upper} (Koenker & Gu, 2026, sec. 11.2).}
 
+\item{df}{Optional column with the degrees of freedom of each standard
+error, about the total rows minus 2 for a difference of two means. A
+small test can look precise by luck; with \code{df} its estimate gets the t
+likelihood that allows for it. Worth giving when some tests have fewer
+than about 50 rows; with hundreds of rows it changes nothing.}
+
+\item{pool_se}{\code{TRUE} lets the tests share information on the spread of
+the outcome, so a standard error that is small by luck is raised toward
+what the other tests suggest (Smyth, 2004). Use it when every test
+measures the same outcome on similar units, such as the segments of one
+experiment. Needs \code{df}.}
+
 \item{sampler}{As in \code{\link[=best_fit]{best_fit()}}. The default takes \code{adapt_delta = 0.95},
 since hierarchical models need small steps where the scale is small.}
 
@@ -52,7 +66,8 @@ random step.}
 \value{
 An object of class \code{best2_shrink}: a tibble \code{experiments} with
 \code{label}, \code{estimate}, \code{std.error}, the shrunken \code{mean}, its 95\% interval
-\code{lower} and \code{upper}, \code{p_above_cost} and \code{launch}; a tibble
+\code{lower} and \code{upper}, \code{p_above_cost} and \code{launch} (with \code{df} and
+\code{pooled_se} when those arguments are used); a tibble
 \code{distribution} with the location and scale of the fitted distribution
 of effects (and \code{nu} for the t); \code{false_launch_rate}, the estimated
 share of launches that do not beat the cost; \code{expected_gain}, the sum
@@ -95,10 +110,10 @@ normal shapes pull estimates toward the wrong value (Koenker & Gu, 2026,
 ch. 4). The points are a device for the estimates, not groups of
 experiments: read the shrunken estimates, not the points (Koenker & Gu,
 2026, sec. 5.3). Shrunken estimates and probabilities come from the
-points; intervals come from the points smoothed with a biweight kernel,
-since intervals from a few points can miss the estimate they surround
-(Koenker & Gu, 2026, sec. 11.5). The fit is a plug-in estimate, so its
-intervals leave out the uncertainty about the distribution itself. It
+points; intervals come from a smooth version of the distribution (Efron,
+2016), since intervals from a few points can miss the estimate they surround
+(Koenker & Gu, 2026, secs. 11.3 and 11.5). The fit is a plug-in estimate, so
+its intervals leave out the uncertainty about the distribution itself. It
 needs many experiments; use it with 50 or more.
 
 The estimates must not be shrunk already: take them from tests analysed
@@ -143,10 +158,29 @@ At the maximum the Gateaux derivative \eqn{D(t_k) = \frac{1}{J}\sum_j
 \eqn{k}, with equality where \eqn{w_k > 0} (Koenker & Gu, 2026, p. 230);
 \code{autoplot(type = "certificate")} draws it. The posterior of experiment
 \eqn{j} puts mass \eqn{w_k \phi_{jk} / f_j}{w_k phi_jk / f_j} on
-\eqn{t_k}, and its mean is the shrunken estimate. Intervals use the
-masses smoothed by a biweight kernel with bandwidth
-\eqn{\max(0.9\, \mathrm{sd}(G), \mathrm{median}(s_j))\, J^{-1/5}}{max(0.9
-sd(G), median(s_j)) J^(-1/5)} (Koenker & Gu, 2026, sec. 11.5).
+\eqn{t_k}, and its mean is the shrunken estimate. Intervals use smooth
+masses on the same grid,
+\deqn{w_k \propto \exp(q(t_k)^\top \alpha),}{w_k proportional to
+  exp(q(t_k)' alpha),}
+with \eqn{q} a natural cubic spline basis with five degrees of freedom
+and \eqn{\alpha}{alpha} maximizing \eqn{\ell(w) - \lVert \alpha
+\rVert}{l(w) - |alpha|} (Efron, 2016; Koenker & Gu, 2026, sec. 3.3).
+
+\emph{Estimated standard errors.} With \code{df}, the normal likelihood above is
+replaced by the t of the standard error's degrees of freedom \eqn{d_j},
+\deqn{(x_j - \theta_j) / s_j \sim t_{d_j},}{(x_j - theta_j) / s_j ~
+  t(d_j),}
+the likelihood left after integrating the unknown variance out of the
+normal model (Koenker & Gu, 2026, sec. 6.3, p. 105). With \code{pool_se},
+each variance is first combined with the variance \eqn{s_0^2} of all the
+tests, which counts as \eqn{d_0} degrees of freedom (Smyth, 2004, sec.
+3):
+\deqn{\tilde s_j^2 = \frac{d_0 s_0^2 + d_j s_j^2}{d_0 + d_j},}{s~_j^2 =
+  (d_0 s_0^2 + d_j s_j^2) / (d_0 + d_j),}
+and the likelihood has \eqn{d_0 + d_j} degrees of freedom. \eqn{d_0} and
+\eqn{s_0} come from the mean and variance of the log variances (Smyth,
+2004, sec. 6.2). The squared standard errors are turned into variances
+of the outcome with the factor of two equal arms, \eqn{4 / (d_j + 2)}.
 
 \emph{Launch rules.} With cost \eqn{c} and \eqn{P_j = P(\theta_j > c \mid
 x)}{P_j = P(theta_j > c | x)}, the default launches when
@@ -186,6 +220,9 @@ autoplot(shrunk)
 }
 }
 \references{
+Efron, B. (2016). Empirical Bayes deconvolution estimates. \emph{Biometrika,
+103}(1), 1-20. \doi{10.1093/biomet/asv068}
+
 Johns, M. V., Jr. (1957). Non-parametric empirical Bayes procedures.
 \emph{The Annals of Mathematical Statistics, 28}(3), 649-669.
 \doi{10.1214/aoms/1177706877}
@@ -217,6 +254,11 @@ hierarchical models. In J. R. Busemeyer, Z. Wang, J. T. Townsend, & A.
 Eidels (Eds.), \emph{The Oxford handbook of computational and mathematical
 psychology} (pp. 279-299). Oxford University Press.
 \doi{10.1093/oxfordhb/9780199957996.013.13}
+
+Smyth, G. K. (2004). Linear models and empirical Bayes methods for
+assessing differential expression in microarray experiments.
+\emph{Statistical Applications in Genetics and Molecular Biology, 3}(1), 1-25.
+\doi{10.2202/1544-6115.1027}
 }
 \seealso{
 Other planning:

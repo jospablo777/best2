@@ -188,7 +188,35 @@ rates[, c("plan", "prior", "target", "ship", "lower", "upper")]
 
 `target` is the rate the rules aim for, and `lower` and `upper` bound the measured rate from 600 simulated tests. With the default prior every plan stays at or near its target; the skeptical prior never ships at the ROPE limit, at a cost in power. A prior centred at twice the ROPE ships six to seven times as often as planned, because the rules assume that the data outweigh the prior. `vignette("priors")` explains how to choose a prior.
 
-## 10. Many tests
+## 10. Testing a price
+
+A price test asks which price earns the most per visitor. Each visitor sees one price, assigned at random, and buys or not:
+
+```{r}
+price_test <- data.frame(
+  price = c(9, 12, 15, 19),
+  visitors = c(1500, 1500, 1500, 1500),
+  buyers = c(141, 124, 96, 63)
+)
+prices <- best_price(price_test, price, buyers,
+  visitors = visitors, unit_cost = 3, rope = 0.05
+)
+prices
+```
+
+```{r}
+#| fig-height: 5.5
+#| fig-alt: "Share of visitors who buy and profit per visitor at four prices"
+autoplot(prices)
+```
+
+More people buy at 9, but 12 and 15 earn more per visitor, since each sale leaves more after the cost of 3. I look at `expected_loss` first: it says how much profit per visitor I give up on average by choosing each price. Here 15 is the best bet, and 12 is close, so I would keep both in a longer test before closing the matter.
+
+Someone who buys at 15 would also have bought at 12, so the share who buy can only fall as the price rises, and `best_price()` uses that (Dunson & Neelon, 2003; Koenker & Gu, 2026, sec. 10.1.1). It helps most in small tests, where noise can make a higher price look more popular. The test only knows the prices I tried. The grey boxes show where demand can be between them, and the print gives the most an untested price could earn.
+
+Be careful with the long run. A short test doesn't show refunds, customers who don't come back, or the ones who talk to each other about who paid what.
+
+## 11. Many tests
 
 A team that runs many tests learns what effects to expect. The winner of a single test is partly lucky, so its estimate is too large. `best_shrink()` fits the distribution of true effects across past tests and pulls each estimate toward it (Azevedo et al., 2019):
 
@@ -210,6 +238,8 @@ autoplot(shrunk)
 ```
 
 Noisy estimates near the typical effect move most. The launch rule keeps the tests whose shrunken estimate exceeds the cost of a launch. Shrinkage improves the estimates as a group; it does not control the error rate of any one test.
+
+When some of the tests are small, with fewer than about 50 users, I also give `best_shrink()` the degrees of freedom of each standard error (`df`, about the number of users minus 2). A small test can show a tiny standard error by pure luck, and without `df` the model would trust it too much. If all the tests measure the same thing on similar users, such as one experiment read in many segments, `pool_se = TRUE` lets them share what they know about its spread (Smyth, 2004).
 
 Shrinkage is only as good as the record behind it. I keep every finished test, the ones that shipped and the ones that didn't, in a registry file; `best_registry_add()` stores each result with the prior of its fit divided out, and `best_registry_read()` gives them back for `best_shrink()`.
 
@@ -252,6 +282,8 @@ André, Q. (2022). Outlier exclusion procedures must be blind to the researcher'
 
 Azevedo, E. M., Deng, A., Montiel Olea, J. L., & Weyl, E. G. (2019). Empirical Bayes estimation of treatment effects with many A/B tests: An overview. *AEA Papers and Proceedings, 109*, 43-47. https://doi.org/10.1257/pandp.20191003
 
+Dunson, D. B., & Neelon, B. (2003). Bayesian inference on order-constrained parameters in generalized linear models. *Biometrics, 59*(2), 286-295. https://doi.org/10.1111/1541-0420.00035
+
 Koenker, R., & Gu, J. (2026). *Empirical Bayes: Some tools, rules and duals*. Cambridge University Press.
 
 Kohavi, R., Deng, A., & Vermeer, L. (2022). A/B testing intuition busters: Common misunderstandings in online controlled experiments. In *Proceedings of the 28th ACM SIGKDD Conference on Knowledge Discovery and Data Mining* (pp. 3168-3177). https://doi.org/10.1145/3534678.3539160
@@ -269,3 +301,5 @@ Mueller, M. J. I. (2024). *Meta-experiments: Improving experimentation through e
 Schultzberg, M., & Frånberg, M. (2026). Bayesian inference procedures for A/B testing: An overview. *arXiv*. https://doi.org/10.48550/arXiv.2608.12949
 
 Sherman, J., & Singh, J. (2021, November 4). Simulated bootstrapped A/A tests. *Twitch blog*. https://blog.twitch.tv/en/2021/11/04/simulated-bootstrapped-aa-tests-1/
+
+Smyth, G. K. (2004). Linear models and empirical Bayes methods for assessing differential expression in microarray experiments. *Statistical Applications in Genetics and Molecular Biology, 3*(1), 1-25. https://doi.org/10.2202/1544-6115.1027

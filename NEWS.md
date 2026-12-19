@@ -78,12 +78,35 @@
   program can follow its quality over time. A low-power alert at one week
   of runtime raised the share of well-powered tests by 10 points at
   Booking.com (Mueller, 2024).
+* `best_price()` reads a price test: the share who buy at each tested price,
+  the profit per visitor after a unit cost, the probability that each price
+  earns the most and the profit given up by choosing it. The share who buy is
+  made to fall with the price (Dunson & Neelon, 2003), which lowers its
+  error in small tests (`validation/price-tests.R`), and the result says how
+  much an untested price between two others could earn at most (Koenker & Gu,
+  2026, sec. 10.1.1). `autoplot()` draws the demand curve and the profit.
+* Fixed: the 95% intervals of `best_shrink(effects = "nonparametric")` were
+  too narrow when true effects vary smoothly. They held 80% to 87% of the
+  true effects, because the kernel that smooths the fitted points was too
+  narrow. The intervals now come from the smooth estimate of Efron (2016)
+  and hold 94.7% to 100% across six shapes of effects
+  (`validation/shrink-intervals.R`). Shrunken estimates, probabilities and
+  launches do not change.
+* `best_shrink(df = )` takes the degrees of freedom of each standard error.
+  A small test can look precise by luck; its estimate now gets the t
+  likelihood that allows for it (Koenker & Gu, 2026, sec. 6.3). `pool_se =
+  TRUE` also lets tests of the same outcome share information on its spread
+  (Smyth, 2004). With 3 rows per arm the squared error of the shrunken
+  estimates was 34% above that of a fit that knows the true standard errors;
+  `df` brought it to 10% and pooling to less than 1%
+  (`validation/small-tests.R`).
 * `best_calibrate()` checks the predictions of `best_shrink()` against
   follow-up measurements, such as holdbacks after launch, and widens or
   narrows every predictive interval so the follow-ups fall inside at the
   stated level: split-sample conformal calibration (Koenker & Gu, 2026,
-  sec. 11.6; Romano et al., 2019). In the tests, intervals that held 85%
-  of new follow-ups at a 90% level held 90% after calibration.
+  sec. 11.6; Romano et al., 2019). It repairs intervals made too narrow by
+  standard errors that are too small, and leaves good ones almost as they
+  are.
 * `best_check_interaction()` checks whether a concurrent test changes this
   test's effect: the effect in each arm of the other test, Cochran's Q
   across them, Benjamini-Hochberg across outcomes, a separate flag for

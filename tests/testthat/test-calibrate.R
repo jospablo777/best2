@@ -85,3 +85,27 @@ test_that("best_calibrate() checks its inputs", {
     class = "best2_error_bad_argument"
   )
 })
+
+test_that("calibration repairs intervals from understated standard errors", {
+  covered <- rowMeans(vapply(1:10, function(seed) {
+    d <- calibration_data(seed, spread = 0.2)
+    d$past$se <- d$past$se / 3
+    shrunk <- best_shrink(d$past, lift, se,
+      label = test, effects = "nonparametric"
+    )
+    calibrated <- best_calibrate(shrunk, d$follow[1:99, ], lift, se,
+      label = test, level = 0.9
+    )
+    new <- 100:150
+    y <- d$follow$lift[new]
+    inside <- function(lower, upper) {
+      mean(calibrated[[lower]][new] <= y & y <= calibrated[[upper]][new])
+    }
+    c(
+      inside("lower", "upper"),
+      inside("calibrated_lower", "calibrated_upper")
+    )
+  }, numeric(2)))
+  expect_lt(covered[1], 0.85)
+  expect_gt(covered[2], 0.86)
+})
