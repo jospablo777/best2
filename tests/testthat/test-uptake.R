@@ -58,4 +58,9 @@ test_that("unusable offers are refused", {
   expect_error(best_uptake(data, y, z, took),
     class = "best2_error_bad_argument"
   )
+  data$took <- ifelse(data$z == 1, "yes", "no")
+  expect_error(best_uptake(data, y, z, took),
+    "for the units that took the treatment",
+    class = "best2_error_bad_argument"
+  )
 })

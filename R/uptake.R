@@ -95,7 +95,19 @@ best_uptake <- function(data, outcome, group, took, reference = NULL,
     y <- as.numeric(y)
   }
   check_outcome(y, outcome)
-  w <- check_event(data, took)
+  w <- data[[took]]
+  known <- (is.logical(w) || is.numeric(w)) && !anyNA(w)
+  if (!known || !all(w %in% c(0, 1))) {
+    best2_abort(
+      c(
+        "{.var {took}} must be {.code TRUE} (or 1) for the units that took the
+         treatment and {.code FALSE} (or 0) for the others.",
+        "x" = "It has other or missing values."
+      ),
+      class = "best2_error_bad_argument"
+    )
+  }
+  w <- w == 1
   g <- data[[group]]
   if (is.null(reference)) {
     values <- if (is.factor(g)) levels(droplevels(g)) else sort(unique(g))
