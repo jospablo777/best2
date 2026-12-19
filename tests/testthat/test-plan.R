@@ -156,3 +156,14 @@ test_that("a plan prints its guardrails and a conversion prior", {
     class = "best2_error_bad_argument"
   )
 })
+
+test_that("a conversion plan asks for a baseline of zeros and ones", {
+  expect_error(
+    best_plan(y, arm,
+      reference = "a", rope = 0.01, n = 100, family = "binomial",
+      baseline = c(1000, 10000)
+    ),
+    "0 or 1",
+    class = "best2_error_bad_argument"
+  )
+})

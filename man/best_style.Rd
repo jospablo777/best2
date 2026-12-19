@@ -90,6 +90,8 @@ Kruschke, J. K. (2013). Bayesian estimation supersedes the \emph{t} test.
 \seealso{
 Other charts:
 \code{\link[=autoplot.best2_fit]{autoplot.best2_fit()}},
+\code{\link[=autoplot.best2_impact]{autoplot.best2_impact()}},
+\code{\link[=autoplot.best2_pairs]{autoplot.best2_pairs()}},
 \code{\link[=autoplot.best2_shrink]{autoplot.best2_shrink()}},
 \code{\link{planning-charts}}
 }

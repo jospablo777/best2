@@ -1302,7 +1302,7 @@ check_two_arms <- function(fit, call = rlang::caller_env()) {
     best2_abort(
       c(
         "{.fn {fun}} compares two arms, and this fit has {k_arms}.",
-        "i" = "Comparisons of more than two arms come with version 0.4.0."
+        "i" = "Fit the two arms to compare on their own."
       ),
       class = "best2_error_two_arms_only",
       call = call

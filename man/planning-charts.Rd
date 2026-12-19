@@ -44,6 +44,8 @@ review of A/B testing methodology. \emph{The American Statistician, 78}(2),
 \seealso{
 Other charts:
 \code{\link[=autoplot.best2_fit]{autoplot.best2_fit()}},
+\code{\link[=autoplot.best2_impact]{autoplot.best2_impact()}},
+\code{\link[=autoplot.best2_pairs]{autoplot.best2_pairs()}},
 \code{\link[=autoplot.best2_shrink]{autoplot.best2_shrink()}},
 \code{\link[=best_style]{best_style()}}
 }

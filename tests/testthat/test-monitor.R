@@ -172,3 +172,116 @@ test_that("a status lists its looks and its assumptions", {
   expect_true(shares %in% checks$assumption)
   expect_true("The effect is stable across looks." %in% checks$assumption)
 })
+
+# Several treatments -----------------------------------------------------------
+
+arms_plan <- function(...) {
+  suppressMessages(best_plan(y, arm,
+    reference = "a", rope = 1, n = 200, sd = 15, treatments = 3,
+    looks = best_looks(2),
+    baseline = c(85, 100, 115), ...
+  ))
+}
+
+arms_data <- function(lift, n = 200, seed = 4) {
+  best_simulate("normal",
+    n = n, lift = lift, arms = c("a", "b", "c", "d"), seed = seed
+  )
+}
+
+test_that("several treatments share the error rate of the plan", {
+  plan <- arms_plan()
+  one <- best_looks(2, alpha = 0.05 / 3)
+  expect_equal(plan$rule$threshold, one$threshold)
+  alone <- suppressMessages(best_plan(y, arm,
+    reference = "a", rope = 1, n = 200, sd = 15, treatments = 2
+  ))
+  expect_equal(alone$rule$threshold, 0.975)
+  expect_output(print(plan), "3 treatments, which share the error rate of 0.05")
+  expect_true("ship_other" %in% names(plan$operating))
+  # Nobody is better: the chance to ship any is below the one-sided rate.
+  null <- plan$operating[plan$operating$difference == 0, ]
+  expect_lt(null$ship + null$ship_other, 0.025)
+})
+
+test_that("the best of the treatments that pass ships", {
+  status <- suppressMessages(
+    best_monitor(arms_plan(), arms_data(c(0.15, 0.3, 0)))
+  )
+  expect_equal(status$action, "ship")
+  expect_equal(status$arm, "c")
+  expect_equal(status$arms$action[1:2], c("ship", "ship"))
+  expect_match(status$explanation, "Ship c, the best of those that pass")
+  expect_output(print(status), "Treatments:")
+  expect_match(autoplot(status)$labels$subtitle, "leading\\s+treatment")
+})
+
+test_that("a test with several treatments stops only when all are done", {
+  status <- suppressMessages(
+    best_monitor(arms_plan(), arms_data(c(-0.3, -0.3, 0), n = 100))
+  )
+  expect_equal(status$arms$action[1:2], c("stop_harm", "stop_harm"))
+  expect_equal(status$action, "continue")
+  expect_equal(status$arm, "d")
+  status <- suppressMessages(
+    best_monitor(arms_plan(), arms_data(c(-0.3, -0.3, -0.3), n = 100))
+  )
+  expect_equal(status$action, "stop_harm")
+  expect_match(status$explanation, "every treatment is worse")
+})
+
+test_that("a harmed guardrail takes out its treatment and no other", {
+  data <- arms_data(c(0.15, 0.3, 0))
+  data$errors <- ifelse(data$arm == "c", 5, 1) +
+    withr::with_seed(1, stats::rnorm(nrow(data), 0, 0.3))
+  plan <- arms_plan(guardrails = list(
+    best_guardrail("errors", harm = 1, better = "lower")
+  ))
+  status <- suppressMessages(best_monitor(plan, data))
+  expect_equal(status$action, "ship")
+  expect_equal(status$arm, "b")
+})
+
+test_that("data with another number of treatments break the plan", {
+  expect_error(
+    best_monitor(
+      arms_plan(),
+      best_simulate("normal", n = 200, arms = c("a", "b"), seed = 1)
+    ),
+    "for 3 treatments",
+    class = "best2_error_plan_mismatch"
+  )
+})
+
+test_that("actions of several treatments combine into one", {
+  each <- rbind(
+    c("ship", "ship"), c("continue", "stop_harm"),
+    c("stop_harm", "stop_harm"), c("stop_equivalent", "stop_harm")
+  )
+  out <- combine_actions(each, matrix(1:8, 4), final = FALSE)
+  expect_equal(
+    out$action, c("ship", "continue", "stop_harm", "stop_equivalent")
+  )
+  expect_equal(out$arm, c(2, NA, NA, NA))
+  final <- combine_actions(each[2, , drop = FALSE], matrix(1:2, 1), TRUE)
+  expect_equal(final$action, "stop_undecided")
+})
+
+test_that("best_power() runs a plan with several treatments", {
+  out <- best_power(
+    difference = c(0, 30), sd = 15, n_sims = 4,
+    plan = suppressMessages(best_plan(y, arm,
+      reference = "a", rope = 1, n = 100, sd = 15, treatments = 2,
+      looks = best_looks(2),
+      sampler = best_sampler(chains = 2, iter = 1500)
+    ))
+  )
+  win <- out$probability[out$decision == "better"]
+  expect_equal(win, c(0, 1))
+  expect_equal(attr(out, "rows")[["expected"]], 50)
+  expect_output(print(out), "50 expected")
+  expect_error(
+    best_power(difference = 1, sd = 15, plan = arms_plan()),
+    class = "best2_error_bad_argument"
+  )
+})

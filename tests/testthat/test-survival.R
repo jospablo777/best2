@@ -212,3 +212,29 @@ test_that("reports of exact draws cite only what their text cites", {
   expect_false(any(grepl("Vehtari", report, fixed = TRUE)))
   expect_true(any(grepl("(Jeffreys, 1946)", report, fixed = TRUE)))
 })
+
+test_that("labels of the curves never touch and keep their order", {
+  expect_equal(spread_labels(c(0.2, 0.8), 0.1), c(0.2, 0.8))
+  expect_equal(spread_labels(c(0.5, 0.5), 0.1), c(0.45, 0.55))
+  y <- c(0.52, 0.9, 0.5, 0.51)
+  out <- spread_labels(y, 0.1)
+  expect_equal(order(out), order(y))
+  expect_true(all(diff(sort(out)) >= 0.1 - 1e-9))
+  expect_equal(mean(out[-2]), mean(y[-2]))
+  expect_equal(out[2], 0.9)
+})
+
+test_that("the survival chart draws more than two arms", {
+  data <- best_simulate("retention",
+    n = 300, lift = c(0, 0.3), arms = c("a", "b", "c"), seed = 2
+  )
+  fit <- suppressMessages(best_fit(data, time, arm,
+    family = "survival", event = event, horizon = 30, seed = 1
+  ))
+  plot <- autoplot(fit, "survival", contrast = 2)
+  expect_match(plot$labels$subtitle, "In grey")
+  built <- ggplot2::ggplot_build(plot)
+  expect_length(unique(built$data[[2]]$group), 3)
+  expect_length(unique(built$data[[1]]$group), 2)
+  expect_no_error(ggplot2::ggplot_build(autoplot(fit, "arms")))
+})

@@ -256,6 +256,9 @@ print.best2_rope_candidates <- function(x, ...) {
 #'   Fixed in the plan, the cap can't be chosen after seeing the result,
 #'   which raised false positives to 43% when done arm by arm
 #'   (`r "Andr\u00e9"`, 2022).
+#' @param treatments Number of treatments compared with the reference. With
+#'   more than one, the error rate of the plan is split evenly among them, so
+#'   the chance that any useless treatment ships stays at that rate.
 #' @returns An object of class `best2_plan`.
 #' @references
 #' Deng, A., Xu, Y., Kohavi, R., & Walker, T. (2013). Improving the
@@ -297,9 +300,11 @@ best_plan <- function(outcome,
                       priors = best_priors(),
                       sampler = best_sampler(),
                       seed = 1,
-                      cap = NULL) {
+                      cap = NULL,
+                      treatments = 1) {
   outcome <- rlang::as_name(rlang::ensym(outcome))
   cap <- check_cap(cap)
+  check_count(treatments, "treatments")
   group <- rlang::as_name(rlang::ensym(group))
   better <- rlang::arg_match(better)
   family <- rlang::arg_match(family)
@@ -345,6 +350,17 @@ best_plan <- function(outcome,
   }
   # Conversions: the SD of a 0/1 outcome at the baseline rate.
   if (family == "binomial" && !is.null(baseline)) {
+    if (!all(baseline %in% c(0, 1))) {
+      best2_abort(
+        c(
+          "{.arg baseline} must hold one 0 or 1 per unit for conversion
+           rates.",
+          "i" = "With only the rate at hand, give
+                 {.code sd = sqrt(rate * (1 - rate))}."
+        ),
+        class = "best2_error_bad_argument"
+      )
+    }
     rate <- mean(baseline)
     sd <- sd %||% sqrt(rate * (1 - rate))
   }
@@ -375,6 +391,13 @@ best_plan <- function(outcome,
     # alternative over effects up to a few times that size.
     attr(looks, "prior") <- prior_normal(0, 2 * max(abs(rope)))
   }
+  # Several treatments share the error rate (Bonferroni), whatever the
+  # correlation that the common reference gives their estimates.
+  family_alpha <- attr(looks, "alpha") %||% (1 - threshold)
+  if (treatments > 1) {
+    looks <- split_alpha(looks, treatments)
+    threshold <- 1 - (1 - threshold) / treatments
+  }
   rule <- plan_rule(looks, threshold)
   plan <- list(
     schema = 1L,
@@ -385,7 +408,8 @@ best_plan <- function(outcome,
     scaling = scaling, sd = sd, covariates = covariates,
     correlation = correlation, allocation = allocation,
     guardrails = guardrails, priors = priors, sampler = sampler,
-    seed = seed, cap = cap,
+    seed = seed, cap = cap, treatments = treatments,
+    family_alpha = family_alpha,
     version = as.character(utils::packageVersion("best2")),
     created = format(Sys.time(), "%Y-%m-%d %H:%M:%S %Z")
   )
@@ -403,6 +427,18 @@ best_plan <- function(outcome,
     )
   }
   structure(plan, class = "best2_plan")
+}
+
+# The same looks with the error rate of one treatment out of several.
+split_alpha <- function(looks, treatments) {
+  if (is.null(looks)) {
+    return(NULL)
+  }
+  best_looks(
+    n_looks = nrow(looks), timing = looks$fraction,
+    type = attr(looks, "type"), alpha = attr(looks, "alpha") / treatments,
+    sided = attr(looks, "sided"), prior = attr(looks, "prior")
+  )
 }
 
 #' Guardrail metrics
@@ -463,6 +499,12 @@ print.best2_plan <- function(x, ...) {
   cat("  Rows per arm at the last look: ", format(x$n, big.mark = ","), "\n",
     sep = ""
   )
+  if ((x$treatments %||% 1) > 1) {
+    cat("  ", x$treatments, " treatments, which share the error rate of ",
+      format(x$family_alpha), "\n",
+      sep = ""
+    )
+  }
   if (!is.null(x$covariates)) {
     cat("  Adjusted for ", paste(x$covariates, collapse = ", "),
       if (!is.null(x$correlation)) {
@@ -501,7 +543,9 @@ print.best2_plan <- function(x, ...) {
     )
   } else {
     cat("  ", nrow(rule), " looks (", looks_name(attr(x$looks, "type")), ", ",
-      rule$sided[1], "-sided, alpha ", attr(x$looks, "alpha"), "): rules ",
+      rule$sided[1], "-sided, alpha ",
+      format(signif(attr(x$looks, "alpha"), 3)),
+      if ((x$treatments %||% 1) > 1) " for each treatment", "): rules ",
       paste(format_threshold(rule$threshold), collapse = ", "), "\n",
       sep = ""
     )
@@ -528,7 +572,12 @@ print.best2_plan <- function(x, ...) {
     "  Seed ", x$seed, ", plan ", substr(x$hash, 1, 8), "\n"
   )))
   if (!is.null(x$operating)) {
-    cat("\nWhat the plan does, from 20,000 simulated experiments:\n")
+    cat("\nWhat the plan does, from 20,000 simulated experiments",
+      if ((x$treatments %||% 1) > 1) {
+        " where one treatment has\nthe difference and the others have none"
+      }, ":\n",
+      sep = ""
+    )
     o <- x$operating
     percent <- function(p) sprintf("%.1f%%", 100 * p)
     shown <- data.frame(
@@ -540,6 +589,11 @@ print.best2_plan <- function(x, ...) {
       `rows per arm` = format(round(o$expected_n), big.mark = ","),
       check.names = FALSE
     )
+    if ("ship_other" %in% names(o)) {
+      shown <- tibble::add_column(shown,
+        `ship another` = percent(o$ship_other), .after = "ship"
+      )
+    }
     print(shown, row.names = FALSE)
   }
   cat(ui_muted(paste(
@@ -613,6 +667,9 @@ rule_bayes_factor <- function(rule, k) {
 }
 
 operating_characteristics <- function(plan, n_paths = 20000) {
+  if ((plan$treatments %||% 1) > 1) {
+    return(operating_characteristics_arms(plan, n_paths))
+  }
   rope <- plan$rope
   effects <- unique(c(0, rope, 2 * rope[2], 2 * rope[1]))
   effects <- sort(effects)
@@ -665,6 +722,100 @@ operating_characteristics <- function(plan, n_paths = 20000) {
     )
   }))
   dplyr::bind_rows(rows)
+}
+
+# The same for several treatments: the first has the difference and the others
+# none, and all share the reference, so their estimates are correlated.
+operating_characteristics_arms <- function(plan, n_paths) {
+  rope <- plan$rope
+  effects <- sort(unique(c(0, rope, 2 * rope[2], 2 * rope[1])))
+  rule <- plan$rule
+  n_look <- pmax(2, round(plan$n * rule$fraction))
+  se <- plan_sd(plan) * sqrt(2 / n_look)
+  k <- plan$treatments
+  sign <- if (plan$better == "lower") -1 else 1
+  tau <- attr(plan$looks, "prior")$sd
+  arm_means <- function() {
+    added <- diff(c(0, n_look))
+    steps <- matrix(stats::rnorm(n_paths * length(n_look)), n_paths)
+    sums <- sweep(steps, 2, sqrt(added), "*")
+    for (j in seq_along(n_look)[-1]) sums[, j] <- sums[, j - 1] + sums[, j]
+    plan_sd(plan) * sweep(sums, 2, n_look, "/")
+  }
+  rows <- with_package_seed(plan$seed, lapply(effects, function(delta) {
+    reference <- arm_means()
+    estimates <- lapply(seq_len(k), function(j) {
+      arm_means() - reference + if (j == 1) delta else 0
+    })
+    action <- rep("continue", n_paths)
+    shipped <- rep(NA_integer_, n_paths)
+    stopped_at <- rep(NA_integer_, n_paths)
+    for (l in seq_along(n_look)) {
+      open <- which(action == "continue")
+      if (length(open) == 0) break
+      estimate <- vapply(
+        estimates, function(e) e[open, l], numeric(length(open))
+      )
+      estimate <- matrix(estimate, ncol = k)
+      above <- stats::pnorm((estimate - rope[2]) / se[l])
+      below <- stats::pnorm((rope[1] - estimate) / se[l])
+      final <- l == length(n_look)
+      each <- if (is.na(rule_bayes_factor(rule, l))) {
+        look_action(
+          above, below, rule$threshold[l], rule$sided[l], plan$better,
+          final = final, equivalence = diff(rope) > 0
+        )
+      } else {
+        look_action_bf(
+          bf_at_limits(estimate, se[l]^2, tau, rope, plan$better),
+          rule_bayes_factor(rule, l), rule$sided[l], above, below,
+          rule$threshold[l],
+          final = final, equivalence = diff(rope) > 0
+        )
+      }
+      together <- combine_actions(
+        matrix(each, ncol = k), sign * estimate, final
+      )
+      action[open] <- together$action
+      shipped[open] <- together$arm
+      stopped_at[open[together$action != "continue"]] <- l
+    }
+    tibble::tibble(
+      difference = delta,
+      ship = mean(action == "ship" & shipped == 1),
+      ship_other = mean(action == "ship" & shipped != 1),
+      harm = mean(action == "stop_harm"),
+      equivalent = mean(action == "stop_equivalent"),
+      undecided = mean(action == "stop_undecided"),
+      expected_n = mean(n_look[stopped_at])
+    )
+  }))
+  dplyr::bind_rows(rows)
+}
+
+# One action for a test from the actions of its treatments, one row per test
+# and one column per treatment. `gain` is the estimate, higher is better. The
+# best treatment that may ship ships; the test stops early without one only
+# when every treatment is done.
+combine_actions <- function(each, gain, final) {
+  ships <- each == "ship"
+  gain[!ships] <- -Inf
+  any_ship <- rowSums(ships) > 0
+  done <- rowSums(each == "stop_harm" | each == "stop_equivalent")
+  harm <- rowSums(each == "stop_harm")
+  k <- ncol(each)
+  action <- ifelse(
+    any_ship, "ship",
+    ifelse(
+      harm == k, "stop_harm",
+      ifelse(
+        done == k, "stop_equivalent",
+        if (final) "stop_undecided" else "continue"
+      )
+    )
+  )
+  arm <- max.col(gain, ties.method = "first")
+  list(action = action, arm = ifelse(any_ship, arm, NA_integer_))
 }
 
 #' SD the plan expects at the looks: the outcome SD, reduced by

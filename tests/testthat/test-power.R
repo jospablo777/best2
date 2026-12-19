@@ -158,3 +158,64 @@ test_that("a long power run says how long it will take", {
   expect_message(inform_power_time(5000, NULL), class = "best2_message_time")
   expect_silent(inform_power_time(1, NULL))
 })
+
+test_that("several treatments get their own chances and the test's", {
+  out <- best_power(
+    n = 60, difference = c(0, 2), sd = 1, rope = 0.2, n_sims = 12,
+    sampler = best_sampler(chains = 2, iter = 1000, warmup = 500)
+  )
+  expect_s3_class(out, "best2_power_arms")
+  expect_equal(unique(out$arm), c("treatment 1", "treatment 2"))
+  shares <- tapply(out$probability, out$arm, sum)
+  expect_equal(as.vector(shares), c(1, 1))
+  # A difference of 2 SD with 60 rows per arm is 11 standard errors.
+  clear <- out$arm == "treatment 2" & out$decision == "better"
+  expect_equal(out$probability[clear], 1)
+  test <- attr(out, "test")
+  expect_equal(test$probability[test$decision == "picks_best"], 1)
+  expect_equal(test$probability[test$decision == "any_better"], 1)
+  expect_lt(test$probability[test$decision == "false_better"], 0.5)
+  text <- cli::ansi_strip(capture.output(print(out)))
+  expect_match(text[1], "2 treatments, from 12")
+  expect_match(text, "picks the best arm", all = FALSE)
+})
+
+test_that("treatments that lower a metric are picked when lower is better", {
+  out <- best_power(
+    n = 4000, difference = c(-0.1, 0.1), rate = 0.3, rope = 0.01,
+    better = "lower", family = "binomial", n_sims = 4,
+    sampler = best_sampler(chains = 2, iter = 1000, warmup = 500)
+  )
+  win <- out$probability[out$decision == "better"]
+  expect_equal(win, c(1, 0))
+  test <- attr(out, "test")
+  expect_equal(test$probability[test$decision == "picks_best"], 1)
+  expect_equal(test$probability[test$decision == "false_better"], 0)
+})
+
+test_that("several treatments explain what they can't do", {
+  expect_error(
+    best_power(
+      n = 10, difference = c(1, 2), rope = 0.1, correlation = 0.5
+    ),
+    class = "best2_error_unsupported"
+  )
+  bad <- "best2_error_bad_argument"
+  expect_error(
+    best_power(n = 10, difference = c(1, NA), rope = 0.1),
+    class = bad
+  )
+  expect_error(
+    best_power(
+      n = 10, difference = c(0.5, 0.8), rate = 0.3, rope = 0.1,
+      family = "binomial"
+    ),
+    class = bad
+  )
+  expect_error(
+    best_power(
+      n = 10, difference = c(0.5, 0.8), rate = 1, rope = 0.1, family = "count"
+    ),
+    class = bad
+  )
+})

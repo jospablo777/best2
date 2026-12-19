@@ -14,11 +14,18 @@
 #' | `"estimation"` | Data and difference on one scale (Ho et al., 2019) |
 #' | `"groups"` | How much the two populations overlap |
 #' | `"predictive"` | Fit of the model to the data |
+#' | `"arms"` | Every treatment against the reference, in one chart |
 #' | `"rope"` | How the answer depends on the width of the ROPE |
 #' | `"overview"` | One figure to share: effect, groups and exceedance |
 #' | `"prior_predictive"` | Data the priors expect before seeing any |
 #' | `"shift"` | Difference at each decile of the outcome, against the model |
 #' | `"pit"` | Calibration of the model's predictions (needs `data`) |
+#'
+#' With three or more arms, `"arms"`, `"groups"`, `"estimation"` and
+#' `"overview"` show all of them at once; `"estimation"` is then the
+#' shared-control plot of Ho et al. (2019), and `"overview"` works for every
+#' kind of outcome. The other charts compare one treatment with the reference,
+#' chosen with `contrast`. [best_pairs()] draws every pair of arms.
 #'
 #' The prior predictive chart draws data sets from the priors alone, on the
 #' axis of the observed data (Gabry et al., 2019). The shift chart compares
@@ -120,7 +127,19 @@ autoplot.best2_fit <- function(object,
     )
   }
   family <- object$family %||% "student"
-  if (!family %in% (chart$families %||% all_families)) {
+  # With three or more arms some charts draw only differences and
+  # probabilities, which every family has.
+  any_family <- nrow(object$arms) > 2 && identical(chart$many, "any")
+  if (any_family && style$preset == "kruschke") {
+    best2_abort(
+      c(
+        "Chart {.val {type}} in the {.val kruschke} style is for two arms.",
+        "i" = "Draw it with {.code style = \"modern\"}?"
+      ),
+      class = "best2_error_unsupported"
+    )
+  }
+  if (!any_family && !family %in% (chart$families %||% all_families)) {
     usable <- names(chart_table)[vapply(chart_table, function(c) {
       family %in% (c$families %||% all_families)
     }, logical(1))]
@@ -133,7 +152,7 @@ autoplot.best2_fit <- function(object,
       class = "best2_error_unsupported"
     )
   }
-  if (means_only(object) && type %in% value_charts) {
+  if (!any_family && means_only(object) && type %in% value_charts) {
     best2_abort(
       c(
         "Chart {.val {type}} compares single values with the model, and this
@@ -233,14 +252,26 @@ chart_table <- list(
     styles = c("modern", "kruschke"), metrics = effect_metrics, arms = 1:20
   ),
   estimation = list(
-    draw = function(ctx) draw_estimation(ctx),
-    styles = "modern", metrics = "difference", arms = 2,
+    draw = function(ctx) {
+      if (nrow(ctx$fit$arms) == 2) {
+        draw_estimation(ctx)
+      } else {
+        draw_shared_control(ctx)
+      }
+    },
+    styles = "modern", metrics = "difference", arms = 2:20,
     families = "student"
   ),
   groups = list(
-    draw = function(ctx) draw_groups(ctx),
-    styles = "modern", metrics = "difference", arms = 2,
+    draw = function(ctx) {
+      if (nrow(ctx$fit$arms) == 2) draw_groups(ctx) else draw_groups_rows(ctx)
+    },
+    styles = "modern", metrics = "difference", arms = 2:20,
     families = "student"
+  ),
+  arms = list(
+    draw = function(ctx) draw_arms(ctx),
+    styles = "modern", metrics = "difference", arms = 2:20
   ),
   predictive = list(
     draw = function(ctx) {
@@ -259,14 +290,16 @@ chart_table <- list(
   ),
   overview = list(
     draw = function(ctx) {
-      if (ctx$style$preset == "kruschke") {
+      if (nrow(ctx$fit$arms) > 2) {
+        draw_overview_arms(ctx)
+      } else if (ctx$style$preset == "kruschke") {
         draw_kruschke_overview(ctx)
       } else {
         draw_overview(ctx)
       }
     },
-    styles = c("modern", "kruschke"), metrics = "difference", arms = 2,
-    families = "student"
+    styles = c("modern", "kruschke"), metrics = "difference", arms = 2:20,
+    families = "student", many = "any"
   ),
   prior_predictive = list(
     draw = function(ctx) draw_prior_predictive(ctx),
@@ -280,7 +313,7 @@ chart_table <- list(
   ),
   survival = list(
     draw = function(ctx) draw_survival(ctx),
-    styles = "modern", metrics = "difference", arms = 2,
+    styles = "modern", metrics = "difference", arms = 2:20,
     families = "survival"
   ),
   pit = list(

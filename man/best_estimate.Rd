@@ -63,6 +63,8 @@ Other effects and decisions:
 \code{\link[=best_decide]{best_decide()}},
 \code{\link[=best_decide_metrics]{best_decide_metrics()}},
 \code{\link[=best_effects]{best_effects()}},
+\code{\link[=best_impact]{best_impact()}},
+\code{\link[=best_pairs]{best_pairs()}},
 \code{\link[=best_price]{best_price()}},
 \code{\link[=best_quantile_effects]{best_quantile_effects()}},
 \code{\link[=best_rank]{best_rank()}},
