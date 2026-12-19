@@ -41,7 +41,7 @@ jobs:
       # parallel on the runner's cores.
       MAKEFLAGS: -j4
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: r-lib/actions/setup-pandoc@v2
       # The vignettes and the README are Quarto documents.
       - uses: quarto-dev/quarto-actions/setup@v2
