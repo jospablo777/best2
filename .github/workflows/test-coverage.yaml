@@ -17,6 +17,9 @@ jobs:
   test-coverage:
     runs-on: ubuntu-latest
     timeout-minutes: 75
+    permissions:
+      contents: read
+      id-token: write
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
       MAKEFLAGS: -j4
@@ -67,9 +70,9 @@ jobs:
           files: ./cobertura.xml
           plugins: noop
           disable_search: true
-          # Public repositories can upload without a token; a token in the
-          # CODECOV_TOKEN secret is used when one is set.
-          token: ${{ secrets.CODECOV_TOKEN }}
+          # GitHub vouches for the workflow (OpenID Connect), so the repository
+          # stores no Codecov token.
+          use_oidc: true
           fail_ci_if_error: false
       - name: Show testthat output
         if: always()
