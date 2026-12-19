@@ -208,6 +208,25 @@ tolerances <- rbind(
     )
   ),
   claim("interaction_false_alarm", 0, 0.075, error_rate),
+  claim(
+    "exposure_false_alarm", 0, 0.075,
+    "best_exposure() on an effect that never moves says that it moved."
+  ),
+  claim(
+    "exposure_before_false_alarm", 0, 0.015,
+    "A level of 1%, one and a half times."
+  ),
+  claim(
+    "exposure_detected", 0.9, 1,
+    "A first impression that fades must be noticed."
+  ),
+  claim(
+    "exposure_settled_coverage", 0.925, 0.975,
+    paste(
+      "The interval after the settling day against the effect that stays;",
+      "Bradley's (1978) liberal criterion."
+    )
+  ),
   claim("interference_false_alarm", 0, 0.075, error_rate),
   claim(
     "overlap_false_alarm", 0, 0.015,
