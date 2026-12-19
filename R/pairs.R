@@ -240,29 +240,38 @@ print.best2_pairs <- function(x, ...) {
     nrow(data), if (nrow(data) == 1) " pair" else " pairs", " by ", outcome
   )), "\n", sep = "")
   number <- function(v) format_limit(signif(v, 3))
-  width <- max(nchar(data$arm) + nchar(data$versus)) + 3
+  pair <- paste(data$arm, "-", data$versus)
+  middle <- number(data$median)
+  limits <- paste0("[", number(data$lower), ", ", number(data$upper), "]")
+  cat(ui_muted(paste0(
+    "  median, ", interval_label(mass, attr(x, "interval")),
+    " and chance that the first is higher"
+  )), "\n", sep = "")
   for (i in seq_len(nrow(data))) {
     row <- data[i, ]
+    decision <- if ("decision" %in% names(row)) row$decision
     text <- paste0(
-      "  ", format(paste(row$arm, "-", row$versus), width = width), "  ",
-      number(row$median), ", ", interval_label(mass, attr(x, "interval")),
-      " [", number(row$lower), ", ", number(row$upper), "], P(higher) ",
-      format_percent(row$p_higher),
-      if ("decision" %in% names(row)) paste0(", ", row$decision)
+      "  ", formatC(pair[i], width = -max(nchar(pair))), "  ",
+      formatC(middle[i], width = max(nchar(middle))), "  ",
+      formatC(limits[i], width = -max(nchar(limits))), "  ",
+      formatC(format_percent(row$p_higher), width = 4),
+      if (!is.null(decision)) paste0("  ", decision)
     )
-    direction <- switch(row$decision %||% "none",
+    direction <- switch(decision %||% "none",
       better = "favour",
       worse = "against",
       "neutral"
     )
-    cat(if (is.null(row$decision)) text else ui_direction(text, direction),
+    cat(if (is.null(decision)) text else ui_direction(text, direction),
       "\n",
       sep = ""
     )
   }
   cat(ui_muted(paste0(
-    "  ", sum(clear), " of them differ from zero when all are judged at once ",
-    "(", format_percent(mass), " band)."
+    "  ", sum(clear), " of ", nrow(data),
+    if (sum(clear) == 1) " differs" else " differ",
+    " from zero when all are judged at once (", format_percent(mass),
+    " band)."
   )), "\n", sep = "")
   if (!is.null(attr(x, "pulled"))) {
     cat(ui_muted(paste0(

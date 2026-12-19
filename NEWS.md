@@ -84,6 +84,10 @@ versions.
 * Fixed: `best_report()` called its highest density intervals equal-tailed, and
   wrote "center" for fits that compare means. It also tells when the spread of
   the centers or of the counts was widened.
+* Hints for skewed values and zeros point to `family = "mean"` first; they used
+  to send to the lognormal families.
+* `best_effects()` prints a table that names its interval and each metric; it is
+  still a tibble. Ranks and pairs line up their numbers, and ranks have bars.
 * Fixed: `best_assumptions()` missed a value that repeats, such as zeros, in
   arms with fewer than 1,000 rows.
 

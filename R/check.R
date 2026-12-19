@@ -352,7 +352,8 @@ check_centers <- function(fit, data) {
       if (outside) {
         paste(
           " They disagree: the outcome is skewed, so the center is not the",
-          "mean. See vignette(\"skewed-outcomes\")."
+          "mean. For means use family = \"mean\"; see",
+          "vignette(\"skewed-outcomes\")."
         )
       } else {
         ""
@@ -365,7 +366,8 @@ check_centers <- function(fit, data) {
            means by {format_number(raw, digits)}.",
           "i" = "{.var {fit$names$outcome}} is skewed, so the difference in
                  centers is not the difference in means.",
-          "i" = "See {.code vignette(\"skewed-outcomes\")}."
+          "i" = "For the means use {.code family = \"mean\"}; see
+                 {.code vignette(\"skewed-outcomes\")}."
         ),
         class = "best2_warning_skew"
       )

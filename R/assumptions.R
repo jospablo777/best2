@@ -436,8 +436,8 @@ assumption_point_mass <- function(fit) {
     ),
     "Saeilynoja et al. (2025)",
     fix = paste(
-      "For zeros below positive values use family = \"hurdle\"; otherwise",
-      "analyse the common value and the other values separately."
+      "To compare means use family = \"mean\". Otherwise analyse the common",
+      "value and the other values separately."
     ),
     see = "vignette(\"skewed-outcomes\")"
   )

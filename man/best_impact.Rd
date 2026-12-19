@@ -102,8 +102,7 @@ compute those on everyone with \code{\link[=best_ratio]{best_ratio()}}.
 A total is a sum, so it needs means. The default Student-t model estimates
 the center of each arm, which is the mean only when the outcome is
 symmetric. With skewed outcomes, such as revenue, \code{best_impact()} warns
-when the two disagree; fit those with \code{family = "lognormal"} or
-\code{"hurdle"}.
+when the two disagree; fit those with \code{family = "mean"}.
 
 \emph{A program of launches.} Adding up the raw estimates of the winners gives
 too much, since the winners were partly lucky. \code{best_impact()} adds up the

@@ -553,18 +553,21 @@ check_point_mass <- function(profiles, arms, outcome, nu_lower = 1,
 
 #' Hint for an outcome with a point mass
 #'
-#' Zeros below positive values (revenue per visitor) fit the hurdle family;
-#' any other mass gets the general advice.
+#' Zeros below positive values (revenue per visitor) have two families; any
+#' other mass gets the general advice.
 #' @noRd
 point_mass_hint <- function(profile, value) {
   zeros_below <- profile$top_value == 0 && profile$sorted[1] >= 0
   if (zeros_below) {
-    return(c("i" = "Use {.code family = \"hurdle\"}: it models the share
-                    above zero and the positive values in two parts, and
-                    compares the means per row."))
+    return(c(
+      "i" = "Use {.code family = \"mean\"}: it compares the means per row,
+             zeros included.",
+      "i" = "{.code family = \"hurdle\"} also tells the share above zero from
+             the size of the other values, which must be lognormal."
+    ))
   }
-  c("i" = "Consider analysing the share at {value} and the other values
-           separately?")
+  c("i" = "For the means use {.code family = \"mean\"}. Or analyse the share at
+           {value} and the other values separately?")
 }
 
 # Share of pairs (reference, treatment) with equal values, from the runs of

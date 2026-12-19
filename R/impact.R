@@ -19,8 +19,7 @@
 #' A total is a sum, so it needs means. The default Student-t model estimates
 #' the center of each arm, which is the mean only when the outcome is
 #' symmetric. With skewed outcomes, such as revenue, `best_impact()` warns
-#' when the two disagree; fit those with `family = "lognormal"` or
-#' `"hurdle"`.
+#' when the two disagree; fit those with `family = "mean"`.
 #'
 #' *A program of launches.* Adding up the raw estimates of the winners gives
 #' too much, since the winners were partly lucky. `best_impact()` adds up the
@@ -218,8 +217,7 @@ best_impact.best2_fit <- function(x,
           "x" = "The centers differ by {signif(gap$center, 3)} and the raw
                  means by {signif(gap$raw, 3)}: {.var {x$names$outcome}} is
                  skewed.",
-          "i" = "Refit with {.code family = \"lognormal\"}, or
-                 {.code \"hurdle\"} when there are zeros? See
+          "i" = "Refit with {.code family = \"mean\"}? See
                  {.code vignette(\"skewed-outcomes\")}."
         ),
         class = "best2_warning_skew"
@@ -262,7 +260,7 @@ big_number <- function(v) {
 # With covariates the raw means are not the adjusted ones, so there is nothing
 # to compare.
 uses_centers <- function(fit) {
-  (fit$family %||% "student") == "student" &&
+  (fit$family %||% "student") == "student" && !means_only(fit) &&
     length(fit$names$covariates) == 0
 }
 
@@ -551,8 +549,9 @@ print.best2_impact <- function(x, ...) {
     )
     if (!is.null(x$raw_total)) {
       cat(ui_muted(paste0(
-        "  the raw means, which outliers can move, give ",
-        number(x$raw_total)
+        "  from the centers of the arms; the raw means, which outliers can ",
+        "move, give ", number(x$raw_total),
+        ". For a total of means refit with family = \"mean\"."
       )), "\n", sep = "")
     }
   }

@@ -46,7 +46,7 @@ Most visits end without a purchase, so most values of `spend` are 0. This is wha
 best_fit(visits, spend, page)
 ```
 
-`best_fit()` refuses these data. When most rows share one value, the t distribution that best fits them has a scale of zero at that value, and the sampler collapses onto it. With fewer equal values, `best_fit()` still fits but tells you about the point mass, because the t model puts no probability on any single value. The message also names the family made for these data; we will get there at the end of this vignette.
+`best_fit()` refuses these data. When most rows share one value, the t distribution that best fits them has a scale of zero at that value, and the sampler collapses onto it. With fewer equal values, `best_fit()` still fits but tells you about the point mass, because the t model puts no probability on any single value. The message also names the families made for these data; we will get there soon.
 
 There are two questions in these data, and each one has its own answer: did more visits end in a purchase, and did buyers spend more?
 

@@ -169,8 +169,7 @@ check_counts <- function(y, outcome, call = rlang::caller_env()) {
       c(
         "{.var {outcome}} must hold counts: whole numbers of zero or more.",
         "i" = "For measured outcomes use the default family, or
-               {.code family = \"lognormal\"} or {.code \"hurdle\"} for
-               skewed ones."
+               {.code family = \"mean\"} to compare means."
       ),
       class = "best2_error_outcome_type",
       call = call
