@@ -1,0 +1,2 @@
+# Keeps src/ in git. The configure scripts write its files at install time, and
+# without the folder R-universe adds a placeholder Makevars that hides ours.
