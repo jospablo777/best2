@@ -140,8 +140,8 @@ loo_cores <- function() {
 # take more than a few seconds they are shared out among the cores
 # (R/workers.R), or among the workers of future::plan() when the user set some.
 # Each fit then samples its chains on one core, since the fits already use the
-# others. Results don't depend on the mode, because callers set the seed of every
-# fit.
+# others. Results don't depend on the mode, because callers set the seed of
+# every fit.
 #
 # With `label` a bar shows the progress, and `so_far`, a function of the
 # results at hand, can say what they show.
