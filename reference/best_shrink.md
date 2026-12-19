@@ -22,6 +22,8 @@ best_shrink(
   effects = c("t", "normal", "nonparametric"),
   fdr = NULL,
   robust_intervals = FALSE,
+  df = NULL,
+  pool_se = FALSE,
   sampler = best_sampler(adapt_delta = 0.95),
   seed = 1
 )
@@ -67,6 +69,22 @@ best_shrink(
   confidence intervals, unlike the credible intervals in `lower` and
   `upper` (Koenker & Gu, 2026, sec. 11.2).
 
+- df:
+
+  Optional column with the degrees of freedom of each standard error,
+  about the total rows minus 2 for a difference of two means. A small
+  test can look precise by luck; with `df` its estimate gets the t
+  likelihood that allows for it. Worth giving when some tests have fewer
+  than about 50 rows; with hundreds of rows it changes nothing.
+
+- pool_se:
+
+  `TRUE` lets the tests share information on the spread of the outcome,
+  so a standard error that is small by luck is raised toward what the
+  other tests suggest (Smyth, 2004). Use it when every test measures the
+  same outcome on similar units, such as the segments of one experiment.
+  Needs `df`.
+
 - sampler:
 
   As in
@@ -83,14 +101,15 @@ best_shrink(
 
 An object of class `best2_shrink`: a tibble `experiments` with `label`,
 `estimate`, `std.error`, the shrunken `mean`, its 95% interval `lower`
-and `upper`, `p_above_cost` and `launch`; a tibble `distribution` with
-the location and scale of the fitted distribution of effects (and `nu`
-for the t); `false_launch_rate`, the estimated share of launches that do
-not beat the cost; `expected_gain`, the sum over the launches of the
-shrunken estimate minus the cost, next to the same sum from the raw
-estimates, which the winner's curse makes larger (Koenker & Gu, 2026,
-sec. 4.4); and the draws of the distribution's parameters, or for
-`"nonparametric"` its points and their masses in `population`.
+and `upper`, `p_above_cost` and `launch` (with `df` and `pooled_se` when
+those arguments are used); a tibble `distribution` with the location and
+scale of the fitted distribution of effects (and `nu` for the t);
+`false_launch_rate`, the estimated share of launches that do not beat
+the cost; `expected_gain`, the sum over the launches of the shrunken
+estimate minus the cost, next to the same sum from the raw estimates,
+which the winner's curse makes larger (Koenker & Gu, 2026, sec. 4.4);
+and the draws of the distribution's parameters, or for `"nonparametric"`
+its points and their masses in `population`.
 [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
 draws the `"forest"` and `"shrinkage"` charts.
 
@@ -116,11 +135,11 @@ the t and normal shapes pull estimates toward the wrong value (Koenker &
 Gu, 2026, ch. 4). The points are a device for the estimates, not groups
 of experiments: read the shrunken estimates, not the points (Koenker &
 Gu, 2026, sec. 5.3). Shrunken estimates and probabilities come from the
-points; intervals come from the points smoothed with a biweight kernel,
-since intervals from a few points can miss the estimate they surround
-(Koenker & Gu, 2026, sec. 11.5). The fit is a plug-in estimate, so its
-intervals leave out the uncertainty about the distribution itself. It
-needs many experiments; use it with 50 or more.
+points; intervals come from a smooth version of the distribution (Efron,
+2016), since intervals from a few points can miss the estimate they
+surround (Koenker & Gu, 2026, secs. 11.3 and 11.5). The fit is a plug-in
+estimate, so its intervals leave out the uncertainty about the
+distribution itself. It needs many experiments; use it with 50 or more.
 
 The estimates must not be shrunk already: take them from tests analysed
 one at a time with flat or weak priors, on a common scale such as
@@ -156,10 +175,24 @@ estimates, with masses \\w_k \ge 0\\, by maximizing \$\$\ell(w) = \sum_j
 \phi\_{jk}\\, for every \\k\\, with equality where \\w_k \> 0\\ (Koenker
 & Gu, 2026, p. 230); `autoplot(type = "certificate")` draws it. The
 posterior of experiment \\j\\ puts mass \\w_k \phi\_{jk} / f_j\\ on
-\\t_k\\, and its mean is the shrunken estimate. Intervals use the masses
-smoothed by a biweight kernel with bandwidth \\\max(0.9\\
-\mathrm{sd}(G), \mathrm{median}(s_j))\\ J^{-1/5}\\ (Koenker & Gu, 2026,
-sec. 11.5).
+\\t_k\\, and its mean is the shrunken estimate. Intervals use smooth
+masses on the same grid, \$\$w_k \propto \exp(q(t_k)^\top \alpha),\$\$
+with \\q\\ a natural cubic spline basis with five degrees of freedom and
+\\\alpha\\ maximizing \\\ell(w) - \lVert \alpha \rVert\\ (Efron, 2016;
+Koenker & Gu, 2026, sec. 3.3).
+
+*Estimated standard errors.* With `df`, the normal likelihood above is
+replaced by the t of the standard error's degrees of freedom \\d_j\\,
+\$\$(x_j - \theta_j) / s_j \sim t\_{d_j},\$\$ the likelihood left after
+integrating the unknown variance out of the normal model (Koenker & Gu,
+2026, sec. 6.3, p. 105). With `pool_se`, each variance is first combined
+with the variance \\s_0^2\\ of all the tests, which counts as \\d_0\\
+degrees of freedom (Smyth, 2004, sec. 3): \$\$\tilde s_j^2 = \frac{d_0
+s_0^2 + d_j s_j^2}{d_0 + d_j},\$\$ and the likelihood has \\d_0 + d_j\\
+degrees of freedom. \\d_0\\ and \\s_0\\ come from the mean and variance
+of the log variances (Smyth, 2004, sec. 6.2). The squared standard
+errors are turned into variances of the outcome with the factor of two
+equal arms, \\4 / (d_j + 2)\\.
 
 *Launch rules.* With cost \\c\\ and \\P_j = P(\theta_j \> c \mid x)\\,
 the default launches when \\E(\theta_j \mid x) \> c\\, the Bayes rule
@@ -182,6 +215,10 @@ average non-coverage over all distributions of effects with that second
 moment.
 
 ## References
+
+Efron, B. (2016). Empirical Bayes deconvolution estimates. *Biometrika,
+103*(1), 1-20.
+[doi:10.1093/biomet/asv068](https://doi.org/10.1093/biomet/asv068)
 
 Johns, M. V., Jr. (1957). Non-parametric empirical Bayes procedures.
 *The Annals of Mathematical Statistics, 28*(3), 649-669.
@@ -214,6 +251,12 @@ hierarchical models. In J. R. Busemeyer, Z. Wang, J. T. Townsend, & A.
 Eidels (Eds.), *The Oxford handbook of computational and mathematical
 psychology* (pp. 279-299). Oxford University Press.
 [doi:10.1093/oxfordhb/9780199957996.013.13](https://doi.org/10.1093/oxfordhb/9780199957996.013.13)
+
+Smyth, G. K. (2004). Linear models and empirical Bayes methods for
+assessing differential expression in microarray experiments.
+*Statistical Applications in Genetics and Molecular Biology, 3*(1),
+1-25.
+[doi:10.2202/1544-6115.1027](https://doi.org/10.2202/1544-6115.1027)
 
 ## See also
 

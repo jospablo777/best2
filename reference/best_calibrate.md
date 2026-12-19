@@ -132,21 +132,21 @@ holdback <- data.frame(
 )
 best_calibrate(shrunk, holdback, lift, se, label = test)
 #> Predictive intervals calibrated with 40 follow-ups (90% level)
-#> The shrinkage intervals held 78% of the follow-ups, fewer than 90%: each interval is widened by 0.0835.
+#> The shrinkage intervals held 90% of the follow-ups: each interval changes by 0.00509.
 #> Coverage holds when the new tests are like the measured ones: the same kind of change, metric and follow-up (Koenker & Gu, 2026, sec. 11.6).
 #> 
 #> # A tibble: 60 × 5
 #>    label    mean calibrated_lower calibrated_upper followup
 #>    <chr>   <dbl>            <dbl>            <dbl>    <dbl>
-#>  1 test 1  0.232           -0.203            0.667 -0.189  
+#>  1 test 1  0.232           -0.230            0.694 -0.189  
 #>  2 test 2  0.210           -0.240            0.660  0.424  
-#>  3 test 3  0.202           -0.250            0.654 -0.194  
-#>  4 test 4  0.231           -0.206            0.669  0.543  
-#>  5 test 5  0.192           -0.262            0.647  0.179  
-#>  6 test 6  0.182           -0.274            0.637 -0.00361
-#>  7 test 7  0.107           -0.524            0.738  0.232  
-#>  8 test 8  0.234           -0.189            0.658  0.314  
-#>  9 test 9  0.222           -0.225            0.668  0.136  
-#> 10 test 10 0.233           -0.200            0.666 -0.0565 
+#>  3 test 3  0.202           -0.251            0.656 -0.194  
+#>  4 test 4  0.231           -0.229            0.691  0.543  
+#>  5 test 5  0.192           -0.268            0.653  0.179  
+#>  6 test 6  0.182           -0.288            0.651 -0.00361
+#>  7 test 7  0.107           -0.445            0.660  0.232  
+#>  8 test 8  0.234           -0.226            0.695  0.314  
+#>  9 test 9  0.222           -0.230            0.673  0.136  
+#> 10 test 10 0.233           -0.228            0.693 -0.0565 
 #> # ℹ 50 more rows
 ```

@@ -667,7 +667,117 @@ validation("survival-family")
 #> 6          0.9831699           0.000         1     0.03816152
 ```
 
+**Shrinkage across experiments.** The table gives the share of true
+effects inside the 95% intervals of
+[`best_shrink()`](https://jospablo777.github.io/best2/reference/best_shrink.md)
+for six shapes of the distribution of effects, and the width of the
+intervals over that of the raw ones. The nonparametric fit estimates the
+effects from a discrete distribution and takes its intervals from a
+smooth one (Efron, 2016). Coverage is within one point of 95% or above
+it for every shape, and the intervals are conservative when many effects
+are exactly equal.
+
+``` r
+
+validation("shrink-intervals")
+#>         shape experiments       effects sets  coverage        mc_se
+#> 1      normal          60 nonparametric  200 0.9571667 1.903265e-03
+#> 2          t3          60 nonparametric  200 0.9525833 1.834504e-03
+#> 3       gamma          60 nonparametric  200 0.9637500 1.634691e-03
+#> 4  two_points          60 nonparametric  200 0.9755000 1.507982e-03
+#> 5       spike          60 nonparametric  200 0.9703333 1.408675e-03
+#> 6        zero          60 nonparametric  200 0.9972500 4.981470e-04
+#> 7      normal         400 nonparametric  200 0.9469375 9.650679e-04
+#> 8          t3         400 nonparametric  200 0.9529250 8.369059e-04
+#> 9       gamma         400 nonparametric  200 0.9589000 7.636200e-04
+#> 10 two_points         400 nonparametric  200 0.9837000 5.769766e-04
+#> 11      spike         400 nonparametric  200 0.9705125 6.036680e-04
+#> 12       zero         400 nonparametric  200 0.9996500 6.399592e-05
+#> 13     normal          60             t   50 0.9413333 5.699186e-03
+#> 14         t3          60             t   50 0.9476667 3.984380e-03
+#> 15      gamma          60             t   50 0.9516667 4.885306e-03
+#> 16 two_points          60             t   50 0.9486667 4.805515e-03
+#> 17      spike          60             t   50 0.9746667 2.866651e-03
+#> 18       zero          60             t   50 1.0000000 0.000000e+00
+#>    width_vs_raw
+#> 1     0.7092665
+#> 2     0.7297623
+#> 3     0.6887734
+#> 4     0.7615980
+#> 5     0.6621453
+#> 6     0.5569138
+#> 7     0.6366999
+#> 8     0.6953009
+#> 9     0.6159618
+#> 10    0.6834663
+#> 11    0.6259422
+#> 12    0.4017640
+#> 13    0.6308254
+#> 14    0.6930502
+#> 15    0.6208862
+#> 16    0.7715346
+#> 17    0.5637880
+#> 18    0.3052610
+```
+
+**Small tests.** Each data set has 400 tests of 3 to 30 rows per arm,
+and the fits differ in how they treat the standard errors: as known,
+with the t likelihood of their degrees of freedom (`df`), or pooled over
+the tests (`pool_se`; Smyth, 2004). `relative_error` is the mean squared
+error over that of a fit given the true standard errors, and
+`beats_known` the share of data sets where the error is below that of
+the first fit. With 3 rows per arm, taking the standard errors as known
+costs 34% more error; with 30 the choice no longer matters.
+
+``` r
+
+validation("small-tests")
+#>    rows_per_arm standard_errors relative_error coverage beats_known
+#> 1             3           known      1.3420971 0.912375        0.00
+#> 2             3               t      1.0975397 0.954275        1.00
+#> 3             3          pooled      1.0000157 0.948025        1.00
+#> 4             3           truth      1.0000000 0.947550        1.00
+#> 5             5           known      1.0884158 0.929050        0.00
+#> 6             5               t      1.0346023 0.942125        0.96
+#> 7             5          pooled      0.9995418 0.941725        0.95
+#> 8             5           truth      1.0000000 0.941750        0.95
+#> 9            10           known      1.0269142 0.936125        0.00
+#> 10           10               t      1.0193369 0.944050        0.72
+#> 11           10          pooled      1.0008208 0.945775        0.87
+#> 12           10           truth      1.0000000 0.945750        0.87
+#> 13           30           known      1.0015904 0.945375        0.00
+#> 14           30               t      1.0009389 0.948625        0.62
+#> 15           30          pooled      0.9999459 0.949200        0.59
+#> 16           30           truth      1.0000000 0.949300        0.55
+```
+
+**Price tests.** 2,000 simulated tests per size, with five prices and a
+known demand curve. Making the share who buy fall with the price (Dunson
+& Neelon, 2003) keeps the coverage of the 95% intervals. With 300
+visitors per price it lowers the squared error of the shares by 27% and
+the profit given up by the chosen price from 6.3% to 5.2% of the best
+profit.
+
+``` r
+
+validation("price-tests")
+#>   visitors estimate coverage relative_error profit_given_up
+#> 1      300  falling   0.9480      0.7263779      0.05200938
+#> 2      300 separate   0.9425      1.0000000      0.06298309
+#> 3     1000  falling   0.9519      0.8947770      0.03203148
+#> 4     1000 separate   0.9512      1.0000000      0.03783866
+#> 5     5000  falling   0.9441      0.9968689      0.01205487
+#> 6     5000 separate   0.9426      1.0000000      0.01219833
+```
+
 ## References
+
+Dunson, D. B., & Neelon, B. (2003). Bayesian inference on
+order-constrained parameters in generalized linear models. *Biometrics,
+59*(2), 286-295. https://doi.org/10.1111/1541-0420.00035
+
+Efron, B. (2016). Empirical Bayes deconvolution estimates. *Biometrika,
+103*(1), 1-20. https://doi.org/10.1093/biomet/asv068
 
 Gelman, A., Meng, X.-L., & Stern, H. (1996). Posterior predictive
 assessment of model fitness via realized discrepancies. *Statistica
@@ -715,6 +825,11 @@ Simpson, D., Rue, H., Riebler, A., Martins, T. G., & Sørbye, S. H.
 (2017). Penalising model component complexity: A principled, practical
 approach to constructing priors. *Statistical Science, 32*(1), 1-28.
 https://doi.org/10.1214/16-STS576
+
+Smyth, G. K. (2004). Linear models and empirical Bayes methods for
+assessing differential expression in microarray experiments.
+*Statistical Applications in Genetics and Molecular Biology, 3*(1),
+1-25. https://doi.org/10.2202/1544-6115.1027
 
 Stan Development Team. Prior choice recommendations, section “Prior for
 the shape parameter in negative-binomial distribution”.

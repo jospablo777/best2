@@ -158,6 +158,9 @@ at each step:
   1974; Lin, 2013; Schuirmann, 1987);
   [`best_ratio()`](https://jospablo777.github.io/best2/reference/best_ratio.md)
   for ratio metrics such as revenue per session (Deng et al., 2018);
+  [`best_price()`](https://jospablo777.github.io/best2/reference/best_price.md)
+  for the price that earns the most per visitor (Dunson & Neelon, 2003;
+  Koenker & Gu, 2026);
   [`best_bayes_factor()`](https://jospablo777.github.io/best2/reference/best_bayes_factor.md),
   [`best_quantile_effects()`](https://jospablo777.github.io/best2/reference/best_quantile_effects.md)
   (Rousselet et al., 2017) and
@@ -174,8 +177,9 @@ at each step:
   [`best_registry_add()`](https://jospablo777.github.io/best2/reference/best_registry_add.md)
   keeps every result,
   [`best_shrink()`](https://jospablo777.github.io/best2/reference/best_shrink.md)
-  learns what effects to expect (Azevedo et al., 2019; Koenker & Gu,
-  2026),
+  learns what effects to expect (Azevedo et al., 2019; Efron, 2016;
+  Koenker & Gu, 2026) and pools the standard errors of small tests
+  (Smyth, 2004),
   [`best_calibrate()`](https://jospablo777.github.io/best2/reference/best_calibrate.md)
   checks its predictions against follow-ups (Romano et al., 2019),
   [`best_threshold_sweep()`](https://jospablo777.github.io/best2/reference/best_threshold_sweep.md)
@@ -266,6 +270,13 @@ Data Mining* (pp. 233-242). <https://doi.org/10.1145/3219819.3219919>
 Deng, A., Xu, Y., Kohavi, R., & Walker, T. (2013). Improving the
 sensitivity of online controlled experiments by utilizing pre-experiment
 data. *WSDM ’13*, 123-132. <https://doi.org/10.1145/2433396.2433413>
+
+Dunson, D. B., & Neelon, B. (2003). Bayesian inference on
+order-constrained parameters in generalized linear models. *Biometrics,
+59*(2), 286-295. <https://doi.org/10.1111/1541-0420.00035>
+
+Efron, B. (2016). Empirical Bayes deconvolution estimates. *Biometrika,
+103*(1), 1-20. <https://doi.org/10.1093/biomet/asv068>
 
 Fabijan, A., Gupchup, J., Gupta, S., Omhover, J., Qin, W., Vermeer, L.,
 & Dmitriev, P. (2019). Diagnosing sample ratio mismatch in online
@@ -390,6 +401,11 @@ Simpson, D., Rue, H., Riebler, A., Martins, T. G., & Sørbye, S. H.
 approach to constructing priors. *Statistical Science, 32*(1), 1-28.
 <https://doi.org/10.1214/16-STS576>
 
+Smyth, G. K. (2004). Linear models and empirical Bayes methods for
+assessing differential expression in microarray experiments.
+*Statistical Applications in Genetics and Molecular Biology, 3*(1),
+1-25. <https://doi.org/10.2202/1544-6115.1027>
+
 Vehtari, A., Gelman, A., & Gabry, J. (2017). Practical Bayesian model
 evaluation using leave-one-out cross-validation and WAIC. *Statistics
 and Computing, 27*(5), 1413-1432.
@@ -465,6 +481,8 @@ The size of the effect, the decision, and the questions that come next.
   : Where in the distribution the treatment acts
 - [`best_ratio()`](https://jospablo777.github.io/best2/reference/best_ratio.md)
   : Compare a ratio metric between arms
+- [`best_price()`](https://jospablo777.github.io/best2/reference/best_price.md)
+  : Choose a price from a price test
 - [`best_rank()`](https://jospablo777.github.io/best2/reference/best_rank.md)
   : Rank the arms of a test with several arms
 - [`best_frequentist()`](https://jospablo777.github.io/best2/reference/best_frequentist.md)

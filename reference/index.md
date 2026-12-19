@@ -42,6 +42,8 @@ The size of the effect, the decision, and the questions that come next.
   : Where in the distribution the treatment acts
 - [`best_ratio()`](https://jospablo777.github.io/best2/reference/best_ratio.md)
   : Compare a ratio metric between arms
+- [`best_price()`](https://jospablo777.github.io/best2/reference/best_price.md)
+  : Choose a price from a price test
 - [`best_rank()`](https://jospablo777.github.io/best2/reference/best_rank.md)
   : Rank the arms of a test with several arms
 - [`best_frequentist()`](https://jospablo777.github.io/best2/reference/best_frequentist.md)

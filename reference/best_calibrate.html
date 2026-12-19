@@ -203,22 +203,22 @@ quantile regression. <em>Advances in Neural Information Processing Systems,
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">best_calibrate</span><span class="op">(</span><span class="va">shrunk</span>, <span class="va">holdback</span>, <span class="va">lift</span>, <span class="va">se</span>, label <span class="op">=</span> <span class="va">test</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">Predictive intervals calibrated with 40 follow-ups (90% level)</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> The shrinkage intervals held 78% of the follow-ups, fewer than 90%: each interval is widened by 0.0835.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> The shrinkage intervals held 90% of the follow-ups: each interval changes by 0.00509.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">Coverage holds when the new tests are like the measured ones: the same kind of change, metric and follow-up (Koenker &amp; Gu, 2026, sec. 11.6).</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 60 × 5</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    label    mean calibrated_lower calibrated_upper followup</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>            <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>            <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 1</span> test 1  0.232           -<span style="color: #BB0000;">0.203</span>            0.667 -<span style="color: #BB0000;">0.189</span>  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 1</span> test 1  0.232           -<span style="color: #BB0000;">0.230</span>            0.694 -<span style="color: #BB0000;">0.189</span>  </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 2</span> test 2  0.210           -<span style="color: #BB0000;">0.240</span>            0.660  0.424  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 3</span> test 3  0.202           -<span style="color: #BB0000;">0.250</span>            0.654 -<span style="color: #BB0000;">0.194</span>  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 4</span> test 4  0.231           -<span style="color: #BB0000;">0.206</span>            0.669  0.543  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 5</span> test 5  0.192           -<span style="color: #BB0000;">0.262</span>            0.647  0.179  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 6</span> test 6  0.182           -<span style="color: #BB0000;">0.274</span>            0.637 -<span style="color: #BB0000;">0.003</span><span style="color: #BB0000; text-decoration: underline;">61</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 7</span> test 7  0.107           -<span style="color: #BB0000;">0.524</span>            0.738  0.232  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 8</span> test 8  0.234           -<span style="color: #BB0000;">0.189</span>            0.658  0.314  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 9</span> test 9  0.222           -<span style="color: #BB0000;">0.225</span>            0.668  0.136  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">10</span> test 10 0.233           -<span style="color: #BB0000;">0.200</span>            0.666 -<span style="color: #BB0000;">0.056</span><span style="color: #BB0000; text-decoration: underline;">5</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 3</span> test 3  0.202           -<span style="color: #BB0000;">0.251</span>            0.656 -<span style="color: #BB0000;">0.194</span>  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 4</span> test 4  0.231           -<span style="color: #BB0000;">0.229</span>            0.691  0.543  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 5</span> test 5  0.192           -<span style="color: #BB0000;">0.268</span>            0.653  0.179  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 6</span> test 6  0.182           -<span style="color: #BB0000;">0.288</span>            0.651 -<span style="color: #BB0000;">0.003</span><span style="color: #BB0000; text-decoration: underline;">61</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 7</span> test 7  0.107           -<span style="color: #BB0000;">0.445</span>            0.660  0.232  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 8</span> test 8  0.234           -<span style="color: #BB0000;">0.226</span>            0.695  0.314  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 9</span> test 9  0.222           -<span style="color: #BB0000;">0.230</span>            0.673  0.136  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">10</span> test 10 0.233           -<span style="color: #BB0000;">0.228</span>            0.693 -<span style="color: #BB0000;">0.056</span><span style="color: #BB0000; text-decoration: underline;">5</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 50 more rows</span></span>
 </code></pre></div>
     </div>

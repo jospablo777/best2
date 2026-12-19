@@ -234,7 +234,7 @@
 <span><span class="co">#&gt; 5 hold, 0 need attention, 2 for you to confirm</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; ? confirm The plan, the ROPE and the rules were fixed before the data.</span></span>
-<span><span class="co">#&gt;           Plan created 2026-12-19 02:43:48 UTC. Changing them after seeing</span></span>
+<span><span class="co">#&gt;           Plan created 2026-12-19 03:51:59 UTC. Changing them after seeing</span></span>
 <span><span class="co">#&gt;           results voids the error rates.</span></span>
 <span><span class="co">#&gt; ? confirm Every row adds the same information: the outcome's spread and the effect stay the same over the experiment.</span></span>
 <span><span class="co">#&gt;           Novelty or learning effects change the effect with time. The status</span></span>
@@ -403,11 +403,53 @@
 <span><span class="co">#&gt; 12 Pocock constant, 4 looks optimistic  0.025 0.18000000 0.15068017 0.212041062</span></span></code></pre></div>
 </div>
 <p><code>target</code> is the rate the rules aim for, and <code>lower</code> and <code>upper</code> bound the measured rate from 600 simulated tests. With the default prior every plan stays at or near its target; the skeptical prior never ships at the ROPE limit, at a cost in power. A prior centred at twice the ROPE ships six to seven times as often as planned, because the rules assume that the data outweigh the prior. <code><a href="../articles/priors.html">vignette("priors")</a></code> explains how to choose a prior.</p>
-</section><section class="level2"><h2 id="many-tests">10. Many tests<a class="anchor" aria-label="anchor" href="#many-tests"></a>
+</section><section class="level2"><h2 id="testing-a-price">10. Testing a price<a class="anchor" aria-label="anchor" href="#testing-a-price"></a>
+</h2>
+<p>A price test asks which price earns the most per visitor. Each visitor sees one price, assigned at random, and buys or not:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb18"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">price_test</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>  price <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">9</span>, <span class="fl">12</span>, <span class="fl">15</span>, <span class="fl">19</span><span class="op">)</span>,</span>
+<span>  visitors <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1500</span>, <span class="fl">1500</span>, <span class="fl">1500</span>, <span class="fl">1500</span><span class="op">)</span>,</span>
+<span>  buyers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">141</span>, <span class="fl">124</span>, <span class="fl">96</span>, <span class="fl">63</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">prices</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/best_price.html">best_price</a></span><span class="op">(</span><span class="va">price_test</span>, <span class="va">price</span>, <span class="va">buyers</span>,</span>
+<span>  visitors <span class="op">=</span> <span class="va">visitors</span>, unit_cost <span class="op">=</span> <span class="fl">3</span>, rope <span class="op">=</span> <span class="fl">0.05</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">prices</span></span>
+<span><span class="co">#&gt; Best tested price: 15 (profit 0.77 per visitor, 95% HDI 0.635 to 0.926)</span></span>
+<span><span class="co">#&gt;   earns the most with probability 54%; choosing it gives up 0.0329 per visitor on average</span></span>
+<span><span class="co">#&gt;   within 0.05 of the best with 95% probability: none yet</span></span>
+<span><span class="co">#&gt;   an untested price between 15 and 19 could earn at most 1.03 per visitor</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; # A tibble: 4 × 12</span></span>
+<span><span class="co">#&gt;   price visitors buyers demand demand_lower demand_upper profit profit_lower</span></span>
+<span><span class="co">#&gt;   &lt;dbl&gt;    &lt;dbl&gt;  &lt;dbl&gt;  &lt;dbl&gt;        &lt;dbl&gt;        &lt;dbl&gt;  &lt;dbl&gt;        &lt;dbl&gt;</span></span>
+<span><span class="co">#&gt; 1     9     1500    141 0.0945       0.0812       0.109   0.567        0.487</span></span>
+<span><span class="co">#&gt; 2    12     1500    124 0.0829       0.0702       0.0961  0.746        0.632</span></span>
+<span><span class="co">#&gt; 3    15     1500     96 0.0642       0.0529       0.0771  0.770        0.635</span></span>
+<span><span class="co">#&gt; 4    19     1500     63 0.0423       0.0329       0.0528  0.678        0.526</span></span>
+<span><span class="co">#&gt; # ℹ 4 more variables: profit_upper &lt;dbl&gt;, p_best &lt;dbl&gt;, expected_loss &lt;dbl&gt;,</span></span>
+<span><span class="co">#&gt; #   p_near_best &lt;dbl&gt;</span></span></code></pre></div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb19"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">prices</span><span class="op">)</span></span></code></pre></div>
+<div class="cell-output-display">
+<div>
+<figure><p><img src="ab-testing_files/figure-html/unnamed-chunk-19-1.png" alt="Share of visitors who buy and profit per visitor at four prices" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>More people buy at 9, but 12 and 15 earn more per visitor, since each sale leaves more after the cost of 3. I look at <code>expected_loss</code> first: it says how much profit per visitor I give up on average by choosing each price. Here 15 is the best bet, and 12 is close, so I would keep both in a longer test before closing the matter.</p>
+<p>Someone who buys at 15 would also have bought at 12, so the share who buy can only fall as the price rises, and <code><a href="../reference/best_price.html">best_price()</a></code> uses that (Dunson &amp; Neelon, 2003; Koenker &amp; Gu, 2026, sec. 10.1.1). It helps most in small tests, where noise can make a higher price look more popular. The test only knows the prices I tried. The grey boxes show where demand can be between them, and the print gives the most an untested price could earn.</p>
+<p>Be careful with the long run. A short test doesn’t show refunds, customers who don’t come back, or the ones who talk to each other about who paid what.</p>
+</section><section class="level2"><h2 id="many-tests">11. Many tests<a class="anchor" aria-label="anchor" href="#many-tests"></a>
 </h2>
 <p>A team that runs many tests learns what effects to expect. The winner of a single test is partly lucky, so its estimate is too large. <code><a href="../reference/best_shrink.html">best_shrink()</a></code> fits the distribution of true effects across past tests and pulls each estimate toward it (Azevedo et al., 2019):</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb18"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">true</span> <span class="op">&lt;-</span> <span class="fl">0.2</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/stats/TDist.html" class="external-link">rt</a></span><span class="op">(</span><span class="fl">40</span>, <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="va">past</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
@@ -440,27 +482,28 @@
 <span><span class="co">#&gt; # ℹ 30 more rows</span></span></code></pre></div>
 </div>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb19"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">shrunk</span><span class="op">)</span></span></code></pre></div>
 <div class="cell-output-display">
 <div>
-<figure><p><img src="ab-testing_files/figure-html/unnamed-chunk-19-1.png" width="672"></p>
+<figure><p><img src="ab-testing_files/figure-html/unnamed-chunk-21-1.png" width="672"></p>
 </figure>
 </div>
 </div>
 </div>
 <p>Noisy estimates near the typical effect move most. The launch rule keeps the tests whose shrunken estimate exceeds the cost of a launch. Shrinkage improves the estimates as a group; it does not control the error rate of any one test.</p>
+<p>When some of the tests are small, with fewer than about 50 users, I also give <code><a href="../reference/best_shrink.html">best_shrink()</a></code> the degrees of freedom of each standard error (<code>df</code>, about the number of users minus 2). A small test can show a tiny standard error by pure luck, and without <code>df</code> the model would trust it too much. If all the tests measure the same thing on similar users, such as one experiment read in many segments, <code>pool_se = TRUE</code> lets them share what they know about its spread (Smyth, 2004).</p>
 <p>Shrinkage is only as good as the record behind it. I keep every finished test, the ones that shipped and the ones that didn’t, in a registry file; <code><a href="../reference/best_registry_add.html">best_registry_add()</a></code> stores each result with the prior of its fit divided out, and <code><a href="../reference/best_registry_add.html">best_registry_read()</a></code> gives them back for <code><a href="../reference/best_shrink.html">best_shrink()</a></code>.</p>
 <p>Before a test goes into the registry, I score it. <code><a href="../reference/best_quality.html">best_quality()</a></code> reads the plan, the fit and the decision, and checks each stage: was there a plan before the data, did it have the power to find effects that matter, did the arms keep their shares, did the decision use the planned rule, and was the test decided once or only at planned looks. Booking.com treats this kind of quality as the main measure of its experimentation platform, and in a test on its own process, telling experimenters after a week that their test was underpowered raised the share of well-powered tests by 10 points (Mueller, 2024):</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb20"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">quality</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/best_quality.html">best_quality</a></span><span class="op">(</span><span class="va">plan</span>, <span class="va">fit_600</span>, <span class="va">decision_600</span><span class="op">)</span></span>
 <span><span class="va">quality</span></span>
 <span><span class="co">#&gt; Quality score 88%: 7 of 8 checks ok, 3 for you to confirm.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Design</span></span>
 <span><span class="co">#&gt; ✔ ok      A plan was fixed before the data</span></span>
-<span><span class="co">#&gt;           Plan a328a937, created 2026-12-19 02:43:48 UTC, with ROPE [-0.25,</span></span>
+<span><span class="co">#&gt;           Plan a328a937, created 2026-12-19 03:51:59 UTC, with ROPE [-0.25,</span></span>
 <span><span class="co">#&gt;           0.25] and 4 looks.</span></span>
 <span><span class="co">#&gt; ! warn    Power for effects that matter</span></span>
 <span><span class="co">#&gt;           Ships an effect of -0.5 (twice the ROPE limit) with probability</span></span>
@@ -493,7 +536,7 @@
 </div>
 <p>The power warning is the one from section 3: at 800 users per page, a saving of twice the ROPE ships only about half the time. The score goes into the registry with the result, so I can follow the quality of the whole program:</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb21"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/best_registry_add.html">best_registry_add</a></span><span class="op">(</span><span class="st">"tests.csv"</span>, <span class="va">fit_600</span>,</span>
 <span>  experiment <span class="op">=</span> <span class="st">"new checkout"</span>, metric <span class="op">=</span> <span class="st">"minutes"</span>,</span>
 <span>  decision <span class="op">=</span> <span class="va">decision_600</span>, quality <span class="op">=</span> <span class="va">quality</span></span>
@@ -503,7 +546,7 @@
 <p><code>best_assumptions(shrunk)</code> checks the record itself: whether it is large enough, whether it was filtered to significant results, and, given which tests shipped, which program ran them and when, whether it holds winners only, pools programs that differ, or has drifted.</p>
 <p>With the distribution of effects in hand, two more questions get answers. How strict should the launch bar be? <code><a href="../reference/best_threshold_sweep.html">best_threshold_sweep()</a></code> shows how the number of launches, their expected total gain and the share of them expected to be false change with the bar:</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb22"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sweep</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/best_threshold_sweep.html">best_threshold_sweep</a></span><span class="op">(</span><span class="va">shrunk</span><span class="op">)</span></span>
 <span><span class="va">sweep</span></span>
 <span><span class="co">#&gt; Launch bars across 40 past tests</span></span>
@@ -524,6 +567,7 @@
 </h2>
 <p>André, Q. (2022). Outlier exclusion procedures must be blind to the researcher’s hypothesis. <em>Journal of Experimental Psychology: General, 151</em>(1), 213-223. https://doi.org/10.1037/xge0001069</p>
 <p>Azevedo, E. M., Deng, A., Montiel Olea, J. L., &amp; Weyl, E. G. (2019). Empirical Bayes estimation of treatment effects with many A/B tests: An overview. <em>AEA Papers and Proceedings, 109</em>, 43-47. https://doi.org/10.1257/pandp.20191003</p>
+<p>Dunson, D. B., &amp; Neelon, B. (2003). Bayesian inference on order-constrained parameters in generalized linear models. <em>Biometrics, 59</em>(2), 286-295. https://doi.org/10.1111/1541-0420.00035</p>
 <p>Koenker, R., &amp; Gu, J. (2026). <em>Empirical Bayes: Some tools, rules and duals</em>. Cambridge University Press.</p>
 <p>Kohavi, R., Deng, A., &amp; Vermeer, L. (2022). A/B testing intuition busters: Common misunderstandings in online controlled experiments. In <em>Proceedings of the 28th ACM SIGKDD Conference on Knowledge Discovery and Data Mining</em> (pp. 3168-3177). https://doi.org/10.1145/3534678.3539160</p>
 <p>Kruschke, J. K. (2018). Rejecting or accepting parameter values in Bayesian estimation. <em>Advances in Methods and Practices in Psychological Science, 1</em>(2), 270-280. https://doi.org/10.1177/2515245918771304</p>
@@ -533,6 +577,7 @@
 <p>Mueller, M. J. I. (2024). <em>Meta-experiments: Improving experimentation through experimentation</em>. arXiv. https://doi.org/10.48550/arXiv.2406.16629</p>
 <p>Schultzberg, M., &amp; Frånberg, M. (2026). Bayesian inference procedures for A/B testing: An overview. <em>arXiv</em>. https://doi.org/10.48550/arXiv.2608.12949</p>
 <p>Sherman, J., &amp; Singh, J. (2021, November 4). Simulated bootstrapped A/A tests. <em>Twitch blog</em>. https://blog.twitch.tv/en/2021/11/04/simulated-bootstrapped-aa-tests-1/</p>
+<p>Smyth, G. K. (2004). Linear models and empirical Bayes methods for assessing differential expression in microarray experiments. <em>Statistical Applications in Genetics and Molecular Biology, 3</em>(1), 1-25. https://doi.org/10.2202/1544-6115.1027</p>
 </section><script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {
       var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);

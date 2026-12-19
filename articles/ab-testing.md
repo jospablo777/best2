@@ -237,7 +237,7 @@ best_assumptions(plan)
 #> 5 hold, 0 need attention, 2 for you to confirm
 #> 
 #> ? confirm The plan, the ROPE and the rules were fixed before the data.
-#>           Plan created 2026-12-19 02:43:48 UTC. Changing them after seeing
+#>           Plan created 2026-12-19 03:51:59 UTC. Changing them after seeing
 #>           results voids the error rates.
 #> ? confirm Every row adds the same information: the outcome's spread and the effect stay the same over the experiment.
 #>           Novelty or learning effects change the effect with time. The status
@@ -466,7 +466,66 @@ the data outweigh the prior.
 [`vignette("priors")`](https://jospablo777.github.io/best2/articles/priors.md)
 explains how to choose a prior.
 
-## 10. Many tests
+## 10. Testing a price
+
+A price test asks which price earns the most per visitor. Each visitor
+sees one price, assigned at random, and buys or not:
+
+``` r
+
+price_test <- data.frame(
+  price = c(9, 12, 15, 19),
+  visitors = c(1500, 1500, 1500, 1500),
+  buyers = c(141, 124, 96, 63)
+)
+prices <- best_price(price_test, price, buyers,
+  visitors = visitors, unit_cost = 3, rope = 0.05
+)
+prices
+#> Best tested price: 15 (profit 0.77 per visitor, 95% HDI 0.635 to 0.926)
+#>   earns the most with probability 54%; choosing it gives up 0.0329 per visitor on average
+#>   within 0.05 of the best with 95% probability: none yet
+#>   an untested price between 15 and 19 could earn at most 1.03 per visitor
+#> 
+#> # A tibble: 4 × 12
+#>   price visitors buyers demand demand_lower demand_upper profit profit_lower
+#>   <dbl>    <dbl>  <dbl>  <dbl>        <dbl>        <dbl>  <dbl>        <dbl>
+#> 1     9     1500    141 0.0945       0.0812       0.109   0.567        0.487
+#> 2    12     1500    124 0.0829       0.0702       0.0961  0.746        0.632
+#> 3    15     1500     96 0.0642       0.0529       0.0771  0.770        0.635
+#> 4    19     1500     63 0.0423       0.0329       0.0528  0.678        0.526
+#> # ℹ 4 more variables: profit_upper <dbl>, p_best <dbl>, expected_loss <dbl>,
+#> #   p_near_best <dbl>
+```
+
+``` r
+
+autoplot(prices)
+```
+
+![Share of visitors who buy and profit per visitor at four
+prices](ab-testing_files/figure-html/unnamed-chunk-19-1.png)
+
+More people buy at 9, but 12 and 15 earn more per visitor, since each
+sale leaves more after the cost of 3. I look at `expected_loss` first:
+it says how much profit per visitor I give up on average by choosing
+each price. Here 15 is the best bet, and 12 is close, so I would keep
+both in a longer test before closing the matter.
+
+Someone who buys at 15 would also have bought at 12, so the share who
+buy can only fall as the price rises, and
+[`best_price()`](https://jospablo777.github.io/best2/reference/best_price.md)
+uses that (Dunson & Neelon, 2003; Koenker & Gu, 2026, sec. 10.1.1). It
+helps most in small tests, where noise can make a higher price look more
+popular. The test only knows the prices I tried. The grey boxes show
+where demand can be between them, and the print gives the most an
+untested price could earn.
+
+Be careful with the long run. A short test doesn’t show refunds,
+customers who don’t come back, or the ones who talk to each other about
+who paid what.
+
+## 11. Many tests
 
 A team that runs many tests learns what effects to expect. The winner of
 a single test is partly lucky, so its estimate is too large.
@@ -513,12 +572,22 @@ shrunk
 autoplot(shrunk)
 ```
 
-![](ab-testing_files/figure-html/unnamed-chunk-19-1.png)
+![](ab-testing_files/figure-html/unnamed-chunk-21-1.png)
 
 Noisy estimates near the typical effect move most. The launch rule keeps
 the tests whose shrunken estimate exceeds the cost of a launch.
 Shrinkage improves the estimates as a group; it does not control the
 error rate of any one test.
+
+When some of the tests are small, with fewer than about 50 users, I also
+give
+[`best_shrink()`](https://jospablo777.github.io/best2/reference/best_shrink.md)
+the degrees of freedom of each standard error (`df`, about the number of
+users minus 2). A small test can show a tiny standard error by pure
+luck, and without `df` the model would trust it too much. If all the
+tests measure the same thing on similar users, such as one experiment
+read in many segments, `pool_se = TRUE` lets them share what they know
+about its spread (Smyth, 2004).
 
 Shrinkage is only as good as the record behind it. I keep every finished
 test, the ones that shipped and the ones that didn’t, in a registry
@@ -548,7 +617,7 @@ quality
 #> 
 #> Design
 #> ✔ ok      A plan was fixed before the data
-#>           Plan a328a937, created 2026-12-19 02:43:48 UTC, with ROPE [-0.25,
+#>           Plan a328a937, created 2026-12-19 03:51:59 UTC, with ROPE [-0.25,
 #>           0.25] and 4 looks.
 #> ! warn    Power for effects that matter
 #>           Ships an effect of -0.5 (twice the ROPE limit) with probability
@@ -652,6 +721,10 @@ Empirical Bayes estimation of treatment effects with many A/B tests: An
 overview. *AEA Papers and Proceedings, 109*, 43-47.
 https://doi.org/10.1257/pandp.20191003
 
+Dunson, D. B., & Neelon, B. (2003). Bayesian inference on
+order-constrained parameters in generalized linear models. *Biometrics,
+59*(2), 286-295. https://doi.org/10.1111/1541-0420.00035
+
 Koenker, R., & Gu, J. (2026). *Empirical Bayes: Some tools, rules and
 duals*. Cambridge University Press.
 
@@ -691,3 +764,8 @@ https://doi.org/10.48550/arXiv.2608.12949
 Sherman, J., & Singh, J. (2021, November 4). Simulated bootstrapped A/A
 tests. *Twitch blog*.
 https://blog.twitch.tv/en/2021/11/04/simulated-bootstrapped-aa-tests-1/
+
+Smyth, G. K. (2004). Linear models and empirical Bayes methods for
+assessing differential expression in microarray experiments.
+*Statistical Applications in Genetics and Molecular Biology, 3*(1),
+1-25. https://doi.org/10.2202/1544-6115.1027
