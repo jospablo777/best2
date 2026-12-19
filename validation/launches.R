@@ -1,13 +1,13 @@
-# Are the launches of best_shrink(effects = "nonparametric") as good as it
-# says? With fdr = 0.1 the launched tests should include at most 10% whose true
+# Are the launches of best_shrink() as good as it says? With fdr = 0.1 the launched tests should include at most 10% whose true
 # effect doesn't beat the cost. Each program draws its true effects from a
 # known distribution and estimates them with normal noise and standard errors
-# between 0.15 and 0.45; the cost is 0.05. Three ways to get the probability
+# between 0.15 and 0.45; the cost is 0.05. Four ways to get the probability
 # that a test beats the cost are compared:
 #
-#   points    from the nonparametric fit, a few points with mass
-#   smooth    from the smooth distribution behind the intervals
+#   points    effects = "nonparametric", from the fit, a few points with mass
+#   smooth    from the smooth distribution behind its intervals
 #   smaller   the smaller of the two, which the package uses
+#   t         effects = "t", the default
 #
 # Columns: the share of launched tests that don't beat the cost (`false`), the
 # launches per program, and `gap`, the mean probability minus the real share
@@ -51,9 +51,21 @@ one <- function(seed, draw, tests) {
   )
   probability$smaller <- pmin(probability$points, probability$smooth)
   mean <- drop(points %*% fit$grid)
+  past <- data.frame(lift = x, se = se)
+  student <- suppressMessages(suppressWarnings(best_shrink(past, lift, se,
+    cost = cost, fdr = 0.1, seed = seed,
+    sampler = best_sampler(
+      chains = 2, iter = 1500, warmup = 500, cores = 1, adapt_delta = 0.95
+    )
+  )))$experiments
+  probability$t <- student$p_above_cost
   do.call(rbind, lapply(names(probability), function(name) {
     p <- probability[[name]]
-    launched <- launch_rule(mean, p, cost, 0.1)
+    launched <- if (name == "t") {
+      student$launch
+    } else {
+      launch_rule(mean, p, cost, 0.1)
+    }
     sure <- p >= 0.7
     data.frame(
       rule = name, launches = sum(launched),

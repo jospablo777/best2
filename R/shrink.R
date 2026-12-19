@@ -145,7 +145,10 @@
 #'   `lower` and `upper` (Koenker & Gu, 2026, sec. 11.2).
 #' @param fdr `NULL` (default) launches when the shrunken estimate beats
 #'   `cost`. A number between 0 and 1 launches the longest list whose
-#'   estimated share of false launches is at most `fdr`.
+#'   estimated share of false launches is at most `fdr`. The estimate leans on
+#'   the distribution of the effects. In simulations where 80% of the changes
+#'   did nothing, lists asked for 10% held 15% to 21% of useless changes
+#'   (`vignette("when-to-trust")`).
 #' @param df Optional column with the degrees of freedom of each standard
 #'   error, about the total rows minus 2 for a difference of two means. A
 #'   small test can look precise by luck; with `df` its estimate gets the t
@@ -470,7 +473,7 @@ shrink_nonparametric <- function(x, se, cost, df = Inf) {
   # (Koenker & Gu, 2026, secs. 11.3 and 11.5). The probability of beating the
   # cost is the smaller of the two. The points alone are too sure: a point just
   # above the cost gives all its tests a probability near 1, and a list asked
-  # for 10% of false launches had 18% to 25% (validation/launches.R).
+  # for 10% of false launches had 18% to 28% (validation/launches.R).
   smooth <- smooth_prior(fit, x, se, df)
   smooth_posterior <- npmle_posterior(smooth, x, se, df)
   population <- npmle_atoms(fit)
