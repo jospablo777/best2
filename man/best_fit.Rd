@@ -18,6 +18,7 @@ best_fit(
   exposure = NULL,
   event = NULL,
   horizon = NULL,
+  pair = NULL,
   allocation = NULL,
   missing_covariate = c("error", "indicator"),
   priors = best_priors(),
@@ -34,8 +35,7 @@ best_fit(
 \item{outcome}{Numeric column with the outcome.}
 
 \item{group}{Column with the arm of each row. Leave it out to compare the
-center of one group with the value given in \code{reference}, for example
-paired differences against 0.}
+center of one group with the value given in \code{reference}.}
 
 \item{...}{These dots are for future extensions and must be empty.}
 
@@ -126,6 +126,13 @@ are compared over, in the units of \code{outcome}, such as day 30 of a
 retention test. Fix it before looking at the data. Some units of every
 arm must be followed that long; \code{best_fit()} warns when none was, because
 the rest of the curve is then a guess.}
+
+\item{pair}{A column that links two rows, one in each of two arms: the
+person measured before and after, the twins, the matched stores. The
+differences within the pairs are then compared with zero (Imbens &
+Rubin, 2015, ch. 10). Without it the two arms count as different units,
+and the spread between pairs hides the effect. Pairs with a row in only
+one arm are left out.}
 
 \item{allocation}{Planned share of each arm, used to check that the arm sizes
 match the assignment (a sample ratio mismatch check). With two arms, one
@@ -293,6 +300,10 @@ best_effects(fit)
 }
 }
 \references{
+Imbens, G. W., & Rubin, D. B. (2015). \emph{Causal inference for statistics,
+social, and biomedical sciences}. Cambridge University Press.
+\doi{10.1017/CBO9781139025751}
+
 Kruschke, J. K. (2013). Bayesian estimation supersedes the \emph{t} test.
 \emph{Journal of Experimental Psychology: General, 142}(2), 573-603.
 \doi{10.1037/a0029146}

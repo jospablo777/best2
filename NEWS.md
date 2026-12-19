@@ -89,6 +89,10 @@ versions.
 
 ## Fitting
 
+* New `best_fit(pair = )` for the same units measured twice, twins or matched
+  stores: it compares the differences within the pairs (Imbens & Rubin, 2015,
+  ch. 10). On the television experiment of their table 10.1 it gives the
+  published effect, and the interval is about half as wide as without pairs.
 * Covariates can be categories. A text or factor column, such as the device or
   the country, gets one slope per level except the most common; it used to be
   an error that asked for indicator columns.

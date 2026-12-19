@@ -105,6 +105,7 @@ best_sensitivity <- function(fit, method = c("powerscale", "refit"),
       )
     }
     check_fit_data(fit, data)
+    data <- fit_data(fit, data)
     refit_priors(
       fit, data, priors %||% default_alternatives(fit, data), contrast
     )

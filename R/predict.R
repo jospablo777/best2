@@ -131,6 +131,7 @@ log_lik.best2_fit <- function(object, newdata, ndraws = NULL, ...) {
       class = "best2_error_bad_argument"
     )
   }
+  newdata <- fit_data(object, newdata)
   if (identical(object$family, "survival")) {
     return(survival_log_lik(object, newdata, ndraws))
   }
@@ -217,6 +218,7 @@ prediction_rows <- function(object, newdata, ndraws,
     x <- NULL
   } else {
     check_data_frame(newdata)
+    newdata <- fit_data(object, newdata)
     group <- object$names$group
     if (!is.null(group) && !group %in% names(newdata)) {
       best2_abort(

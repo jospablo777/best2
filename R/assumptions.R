@@ -176,6 +176,7 @@ best_assumptions.best2_fit <- function(x, data = NULL, cluster = NULL, ...) {
     return(rows)
   }
   check_fit_data(x, data)
+  data <- fit_data(x, data)
   answer <- function(rows, pattern, row) {
     at <- grep(pattern, rows$assumption)
     if (length(at) == 1) rows[at, names(row)] <- row
@@ -376,7 +377,11 @@ distinct_values <- function(fit) {
 
 assumption_metric <- function(fit) {
   k <- max(distinct_values(fit))
-  ordinal <- k <= defaults$ordinal_max_levels
+  # Whole numbers that repeat; a handful of rows has few values of anything.
+  values <- fit$points$value
+  whole <- all(abs(values - round(values)) < 1e-8 * max(1, abs(values)))
+  ordinal <- k <= defaults$ordinal_max_levels && whole &&
+    max(fit$arms$n) >= 2 * k
   assumption_row(
     "The outcome is a measurement, not an ordinal rating.",
     if (ordinal) "warning" else "ok",

@@ -71,6 +71,10 @@ assumption_clusters <- function(fit, data, cluster, statement) {
   })
   worst <- tests[[which.max(vapply(tests, `[[`, numeric(1), "z"))]]
   bad <- worst$z > stats::qnorm(0.999) && worst$effect > 1
+  # A paired design: most clusters have one row in each arm.
+  rows <- table(match(id, unique(id)), arm)
+  shared <- ncol(rows) > 1 && max(rows) == 1 &&
+    mean(rowSums(rows) > 1) > 0.5
   wider <- sqrt(worst$effect)
   text <- if (!worst$repeated) {
     paste0("Each ", cluster, " has one row.")
@@ -95,6 +99,22 @@ assumption_clusters <- function(fit, data, cluster, statement) {
         )
       }
     )
+  }
+  if (shared) {
+    return(assumption_row(
+      statement, "warning",
+      paste0(
+        "Each ", cluster, " has one row in each arm, so this is a paired ",
+        "design analysed as separate units. The variance of the difference ",
+        "within pairs is ", signif(worst$effect, 2), " times the one this ",
+        "fit takes."
+      ),
+      "Imbens & Rubin (2015, ch. 10)",
+      fix = paste0(
+        "Compare within each ", cluster, ": best_fit(pair = ", cluster, ")."
+      ),
+      see = "?best_fit, argument pair"
+    ))
   }
   assumption_row(
     statement, if (bad) "warning" else "ok", text,
@@ -140,5 +160,9 @@ assumption_balance <- function(fit, data) {
 # Deng, A., Knoblich, U., & Lu, J. (2018). Applying the delta method in metric
 # analytics: A practical guide with novel ideas. KDD '18, 233-242.
 # https://doi.org/10.1145/3219819.3219919
+#
+# Imbens, G. W., & Rubin, D. B. (2015). Causal inference for statistics,
+# social, and biomedical sciences. Cambridge University Press.
+# https://doi.org/10.1017/CBO9781139025751
 #
 # Kish, L. (1965). Survey sampling. Wiley.

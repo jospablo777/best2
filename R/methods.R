@@ -77,6 +77,9 @@ print.best2_fit <- function(x, ...) {
     )
     cat(format_adjustment(x, difference, u), "\n", sep = "")
   }
+  if (is_paired(x) && is.finite(x$pair$correlation)) {
+    cat(ui_muted(format_pairs(x)), "\n\n", sep = "")
+  }
   cat(format_probabilities(x, x$draws$difference, digits), sep = "\n")
   cat("\n", ui_muted(format_footer(x)), "\n", sep = "")
   invisible(x)
@@ -110,7 +113,12 @@ format_adjustment <- function(x, difference, unadjusted) {
 
 format_header <- function(x) {
   arms <- x$arms
-  header <- if (nrow(arms) == 1) {
+  header <- if (is_paired(x)) {
+    paste0(
+      x$names$outcome, ": ", x$pair$treatment, " minus ", x$pair$reference,
+      ", within pairs"
+    )
+  } else if (nrow(arms) == 1) {
     paste0(
       x$names$outcome, ": ", center_name(x), " minus ",
       format(arms$reference_value)
@@ -137,7 +145,12 @@ format_probabilities <- function(x, difference, digits) {
   } else {
     mean(difference < 0)
   }
-  lines <- if (nrow(arms) == 1) {
+  lines <- if (is_paired(x)) {
+    paste0(
+      "  ", x$pair$treatment, " ", word, " with probability ",
+      format_percent(p_better)
+    )
+  } else if (nrow(arms) == 1) {
     side <- if (x$better == "higher") "above" else "below"
     paste0(
       "  ", capitalize(center_name(x)), " ", side, " ",
@@ -251,7 +264,9 @@ format_footer <- function(x) {
     )
     return(paste0(sizes, ". Lognormal model; means compared."))
   }
-  sizes <- if (nrow(arms) == 1) {
+  sizes <- if (is_paired(x)) {
+    paste0(format(arms$n, big.mark = ","), " pairs")
+  } else if (nrow(arms) == 1) {
     paste0(format(arms$n, big.mark = ","), " rows")
   } else {
     paste0(arms$name, ": ", format(arms$n, big.mark = ","), " rows",
@@ -260,7 +275,8 @@ format_footer <- function(x) {
   }
   model <- if (is.infinite(x$priors$nu$value %||% 1)) "Normal" else "Student-t"
   paste0(
-    sizes, ". ", model, " model, ", priors_label(x$priors),
+    sizes, ". ", model, " model",
+    if (is_paired(x)) " of the differences", ", ", priors_label(x$priors),
     if (means_only(x)) "; means compared", "."
   )
 }

@@ -120,8 +120,7 @@
 #' @param data A data frame with one row per observation.
 #' @param outcome Numeric column with the outcome.
 #' @param group Column with the arm of each row. Leave it out to compare the
-#'   center of one group with the value given in `reference`, for example
-#'   paired differences against 0.
+#'   center of one group with the value given in `reference`.
 #' @param ... These dots are for future extensions and must be empty.
 #' @param reference Value of `group` used as reference. For a factor the first
 #'   level is used, and for a logical column `FALSE`. Required for other types.
@@ -202,6 +201,12 @@
 #'   retention test. Fix it before looking at the data. Some units of every
 #'   arm must be followed that long; `best_fit()` warns when none was, because
 #'   the rest of the curve is then a guess.
+#' @param pair A column that links two rows, one in each of two arms: the
+#'   person measured before and after, the twins, the matched stores. The
+#'   differences within the pairs are then compared with zero (Imbens &
+#'   Rubin, 2015, ch. 10). Without it the two arms count as different units,
+#'   and the spread between pairs hides the effect. Pairs with a row in only
+#'   one arm are left out.
 #' @param allocation Planned share of each arm, used to check that the arm sizes
 #'   match the assignment (a sample ratio mismatch check). With two arms, one
 #'   number is the share of the treatment.
@@ -228,6 +233,10 @@
 #'   [best_decide()], [tidy()][best2_fit-methods], [as_draws_df()] and
 #'   [autoplot()][autoplot.best2_fit] to read it.
 #' @references
+#' Imbens, G. W., & Rubin, D. B. (2015). *Causal inference for statistics,
+#' social, and biomedical sciences*. Cambridge University Press.
+#' \doi{10.1017/CBO9781139025751}
+#'
 #' Kruschke, J. K. (2013). Bayesian estimation supersedes the *t* test.
 #' *Journal of Experimental Psychology: General, 142*(2), 573-603.
 #' \doi{10.1037/a0029146}
@@ -288,6 +297,7 @@ best_fit <- function(data,
                      exposure = NULL,
                      event = NULL,
                      horizon = NULL,
+                     pair = NULL,
                      allocation = NULL,
                      missing_covariate = c("error", "indicator"),
                      priors = best_priors(),
@@ -326,6 +336,35 @@ best_fit <- function(data,
     error_call = rlang::current_env()
   ))
   has_covariates <- length(covariate_names) > 0
+  pair_quo <- rlang::enquo(pair)
+  if (!rlang::quo_is_null(pair_quo)) {
+    group_quo <- rlang::enquo(group)
+    if (rlang::quo_is_missing(group_quo)) {
+      best2_abort(
+        "{.arg pair} needs a {.arg group} with the two arms to compare.",
+        class = "best2_error_bad_argument"
+      )
+    }
+    if (!family %in% c("student", "mean") || has_covariates ||
+      !is.null(allocation)) {
+      best2_abort(
+        c(
+          "{.arg pair} works with {.code family = \"student\"} and
+           {.code family = \"mean\"}, without {.arg covariates} or
+           {.arg allocation}.",
+          "i" = "For 0/1 outcomes and counts of pairs use
+                 {.code family = \"mean\"}: it compares their means."
+        ),
+        class = "best2_error_unsupported"
+      )
+    }
+    return(fit_paired(
+      data, select_column(data, rlang::enquo(outcome), "outcome"),
+      select_column(data, group_quo, "group"),
+      select_column(data, pair_quo, "pair"), reference, rope, better, family,
+      priors, sampler, prior_only, seed, scaling, match.call()
+    ))
+  }
   if (family == "mean") {
     group_quo <- rlang::enquo(group)
     outcome_name <- select_column(data, rlang::enquo(outcome), "outcome")

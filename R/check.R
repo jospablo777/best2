@@ -133,6 +133,7 @@ best_check <- function(fit, data = NULL) {
   check_fit(fit)
   if (!is.null(data)) {
     check_fit_data(fit, data)
+    data <- fit_data(fit, data)
   }
   derived <- c("binomial", "lognormal", "hurdle", "count", "survival")
   if ((fit$family %||% "student") %in% derived) {

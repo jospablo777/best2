@@ -179,6 +179,7 @@ best_frequentist <- function(fit, data = NULL, rope = fit$rope, trim = 0.2,
       )
     }
     check_fit_data(fit, data)
+    data <- fit_data(fit, data)
   }
   labels <- contrast_labels(fit)
   if (family != "binomial" && min(fit$arms$n) < 10) {

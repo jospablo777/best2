@@ -117,6 +117,7 @@ autoplot.best2_fit <- function(object,
   check_fit(object)
   if (!is.null(data)) {
     check_data_frame(data)
+    data <- fit_data(object, data)
   }
   rlang::check_dots_empty()
   style <- resolve_style(style)
@@ -369,7 +370,8 @@ chart_context <- function(fit, metric, rope, contrast, style) {
     check_rope(rope)
   }
   arms <- fit$arms
-  one_group <- nrow(arms) == 1
+  # A paired fit has one group of differences and reads as two arms.
+  one_group <- nrow(arms) == 1 && !is_paired(fit)
   treatment <- fit$contrasts$treatment[contrast]
   reference <- fit$contrasts$reference[contrast]
   comparison <- if (metric %in% c("scale_ratio", "odds_ratio", "rate_ratio")) {

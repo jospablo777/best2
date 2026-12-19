@@ -154,7 +154,18 @@ report_data <- function(fit, cite) {
     paste0(arms$name[k], " (", format(arms$n[k], big.mark = ","), " rows)")
   }
   what <- if (means_only(fit)) "mean" else "center"
-  text <- if (nrow(arms) == 1) {
+  text <- if (is_paired(fit)) {
+    cite("imbens_rubin")
+    paste0(
+      "The analysis estimated the ", what, " of the differences in ", outcome,
+      " between ", fit$pair$treatment, " and ", fit$pair$reference,
+      " within ", format(arms$n, big.mark = ","), " pairs (", fit$pair$column,
+      "; Imbens & Rubin, 2015, ch. 10)",
+      if (fit$pair$dropped > 0) {
+        paste0("; ", fit$pair$dropped, " incomplete pairs were left out")
+      }, "."
+    )
+  } else if (nrow(arms) == 1) {
     paste0(
       "The analysis estimated the difference between the ", what, " of ",
       outcome, " (", format(arms$n, big.mark = ","), " rows) and the value ",
@@ -301,7 +312,12 @@ report_model <- function(fit, cite) {
   }
   text <- paste(
     text,
-    if (nrow(fit$arms) == 1) {
+    if (is_paired(fit)) {
+      paste(
+        "The center of the differences is the quantity of interest; the scale",
+        "and nu are ancillary."
+      )
+    } else if (nrow(fit$arms) == 1) {
       paste(
         "The difference between the center and the comparison value is the",
         "quantity of interest; the scale and nu are ancillary."
@@ -433,7 +449,9 @@ report_priors <- function(fit, cite) {
   effect <- fit_effect_prior(fit)
   effect_text <- format(effect)
   what <- if (means_only(fit)) "mean" else "center"
-  first <- if (nrow(fit$arms) == 1) {
+  first <- if (is_paired(fit)) {
+    paste0("the ", what, " of the differences ", effect_text)
+  } else if (nrow(fit$arms) == 1) {
     paste0(
       "the ", what, " minus the comparison value ", effect_text
     )
@@ -576,7 +594,7 @@ report_results <- function(fit, mass) {
 }
 
 contrast_report_label <- function(fit, k) {
-  if (nrow(fit$arms) == 1) {
+  if (nrow(fit$arms) == 1 && !is_paired(fit)) {
     paste(fit$arms$name, "-", format(fit$arms$reference_value))
   } else {
     contrast_labels(fit)[k]
@@ -661,7 +679,7 @@ report_decision <- function(fit, decision, cite) {
     }, character(1)), collapse = "; "),
     "."
   )
-  if (nrow(fit$arms) == 1) {
+  if (nrow(fit$arms) == 1 && !is_paired(fit)) {
     loss <- ""
   }
   paste(rope_text, rule_text, statements, loss)
@@ -796,6 +814,11 @@ report_references <- c(
     "Hjort, N. L. (1990). Nonparametric Bayes estimators based on beta ",
     "processes in models for life history data. The Annals of Statistics, ",
     "18(3), 1259-1294. https://doi.org/10.1214/aos/1176347749"
+  ),
+  imbens_rubin = paste0(
+    "Imbens, G. W., & Rubin, D. B. (2015). Causal inference for statistics, ",
+    "social, and biomedical sciences. Cambridge University Press. ",
+    "https://doi.org/10.1017/CBO9781139025751"
   ),
   muller = paste0(
     "M\u00fcller, U. K. (2013). Risk of Bayesian inference in misspecified ",
