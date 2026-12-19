@@ -1,5 +1,22 @@
 # best2 0.0.0.9000
 
+## The console
+
+* Fitting no longer fills the console with "package 'rstan' was built under R
+  version ...". In consoles that can't fork, such as Positron, RStudio and those
+  of Windows, `rstan` started new R processes for each fit, which took seconds
+  and printed their loading warnings. The chains now run in background sessions
+  that start once, stay for the next fits and print nothing. `fit$version` keeps
+  those versions, with the R version that each package was built under.
+* A fit that takes more than half a second shows what it is doing: its stage
+  (starting, warming up, sampling), how many chains are ready, the share done,
+  the time so far and the time left.
+* `best_power()`, `best_aa(method = "model")` and the refits of
+  `best_sensitivity()` use all the cores by themselves, without
+  `future::plan()`.
+* `best_monitor()` repeats a doubtful look with more draws by itself and no
+  longer asks you to do it.
+
 ## Messages
 
 * A fit keeps its warnings and messages. Its print says how many there are, and
@@ -24,6 +41,20 @@
   contradict it, a new check with a known error rate (Box, 1980). The old one
   rang in 12% of the fits whose prior was right.
 * Long lines of the prints break at the width of the console.
+* Every print of an effect says what the number estimates: a difference in
+  centers, in means, in rates or in restricted mean times.
+* `best_decide()` says when a treatment that looks better or worse would not for
+  a reader with a skeptical prior, and gives that answer in the column
+  `skeptical` (Kruschke, 2021, p. 1288). `cost_ratio` takes two numbers, the
+  cost of a wrong difference and the one of a wrong equivalence (Schwaferts &
+  Augustin, 2020, sec. 3.2).
+* `best_monitor()` gives, with Bayes factor looks, an interval that holds the
+  difference at every look at once (Johari et al., 2017, eqs. 10 and 11).
+* `best_bayes_factor()` gives `prior_needed`, how likely the favoured hypothesis
+  had to be before the data for a posterior probability of 95% (Kruschke, 2021,
+  fig. 2).
+* `autoplot(best_diagnose(fit), type = "ecdf")` compares the chains without bins,
+  with the simultaneous band of Säilynoja et al. (2022).
 
 ## Documentation
 
@@ -81,6 +112,11 @@ versions.
   group the smallest effective sample size of 48 data sets went from 208 to
   990, and with the priors of `BEST` the share of fits with divergences from
   100% to 17%. The posterior is the same.
+* Fits with covariates are four to five times faster, and others up to twice: the
+  likelihood is computed arm by arm, and the chains start at the least squares
+  slopes. The example of `?checkout` with 1,600 rows went from 19 to 4 seconds on
+  one core. The bins that stand for the rows of large tests are 100 and no
+  longer 200; their error stays below 0.0004 standard errors.
 * Comparisons of means and fits of lognormal and hurdle outcomes are about
   three times faster with thousands of rows: the normal likelihood needs only
   the mean, the count and the sum of squares of each group, so the fit takes

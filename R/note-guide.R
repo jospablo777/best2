@@ -208,7 +208,7 @@ note_guide <- function() {
     c(
       "note", "best2_message_time",
       "This run will take a while.",
-      "Use several cores with future::plan(future::multisession).",
+      "Wait, or use fewer simulations with n_sims.",
       "?best_power"
     ),
     # Derived numbers

@@ -151,7 +151,7 @@ best2 checks how much the center really varies in your data and widens the inter
 
 ## best2 with millions of rows
 
-best2 doesn't read every row in each step. It sorts each group in at most 200 bins and keeps the count, the mean and the spread of each one (`vignette("model")`). Is something lost there? An error so small that nobody sees it with 1,000 rows can be larger than the whole interval with 10 million. So we measured it against that interval:
+best2 doesn't read every row in each step. It sorts each group in at most 100 bins and keeps the count, the mean and the spread of each one (`vignette("model")`). Is something lost there? An error so small that nobody sees it with 1,000 rows can be larger than the whole interval with 10 million. So we measured it against that interval:
 
 ```{r}
 #| echo: false

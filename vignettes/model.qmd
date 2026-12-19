@@ -89,7 +89,7 @@ The likelihood of a large arm is computed from a few hundred points. Each point 
 
 1. Up to 1,000 rows, every row is a point.
 2. Above that, an arm with at most 500 distinct values keeps each value with its count, and the likelihood is exact.
-3. Otherwise the rows go into 200 bins of equal width on $\operatorname{asinh}((y - \hat m)/\hat s)$, narrow near the median and wide in the tails, where the log density changes slowly.
+3. Otherwise the rows go into 100 bins of equal width on $\operatorname{asinh}((y - \hat m)/\hat s)$, narrow near the median and wide in the tails, where the log density changes slowly.
 
 For a bin, the log density is expanded to second order around the bin mean. With $z_j = (\bar y_j - \mu)/\sigma$ and $q_j = 1 + z_j^2/\nu$,
 

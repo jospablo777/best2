@@ -49,8 +49,8 @@ likelihood matters), prior-data conflict (both matter), or weak data
 scale priors of \code{best_priors("classic")}.
 \item \code{"refit"} fits the model again under other priors and reports the
 estimate and the ROPE probabilities under each, as the reporting
-guidelines of Kruschke (2021) ask. It needs the data. With \code{future.apply}
-installed, the fits run in parallel under the user's \code{future::plan()}.
+guidelines of Kruschke (2021) ask. It needs the data. Long fits are
+shared out among the cores.
 }
 }
 \section{Formulas}{

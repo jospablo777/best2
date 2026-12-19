@@ -409,22 +409,18 @@ shrink_parametric <- function(x, se, cost, effects, sampler, seed,
   if (!is.finite(unit) || unit == 0) {
     unit <- stats::median(se)
   }
-  stanfit <- withCallingHandlers(
-    rstan::sampling(
-      stanmodels$shrink,
-      data = list(
-        J = length(x), estimate = x / unit, se = se / unit,
-        gaussian = as.integer(effects == "normal"),
-        known_se = as.integer(all(df >= max_df)),
-        df = as.array(pmin(df, max_df))
-      ),
-      chains = sampler$chains, iter = sampler$iter, warmup = sampler$warmup,
-      cores = resolve_cores(sampler, length(x)), seed = seed,
-      control = list(adapt_delta = sampler$adapt_delta),
-      pars = c("location", "scale", "nu", "effect"),
-      refresh = 0, show_messages = FALSE
-    ),
-    warning = function(w) invokeRestart("muffleWarning")
+  stanfit <- sample_stan(
+    "shrink",
+    list(
+      J = length(x), estimate = x / unit, se = se / unit,
+      gaussian = as.integer(effects == "normal"),
+      known_se = as.integer(all(df >= max_df)),
+      df = as.array(pmin(df, max_df))
+    ), sampler, seed,
+    # Two parameters per test, whose steps are short.
+    work = 10 * length(x),
+    label = paste("Learning from", length(x), "tests"),
+    pars = c("location", "scale", "nu", "effect"), include = TRUE
   )
   raw <- posterior::as_draws_df(as.array(stanfit))
   effect <- as.matrix(posterior::subset_draws(

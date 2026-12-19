@@ -8,7 +8,7 @@
 #' @section Large data:
 #' Sampling time grows with the number of rows. An arm with more than 1,000
 #' rows is reduced to its distinct values when it has at most `max_points` of
-#' them (see [best_sampler()]), which is exact, or otherwise to 200 bins that
+#' them (see [best_sampler()]), which is exact, or otherwise to 100 bins that
 #' keep each bin's mean, count and sum of squares. The bins enter the
 #' likelihood through a second-order expansion, exact for the normal
 #' likelihood and for tied values. `best_sampler(max_points = Inf)` uses every
@@ -21,6 +21,25 @@
 #' lose precision against no adjustment (Lin, 2013). When an arm has more than
 #' 1,000 rows, the slopes are estimated first by least squares and the
 #' adjusted outcome is fitted, as in CUPED (Deng et al., 2013).
+#'
+#' @section What the difference estimates:
+#' Every print says it in one line. The difference is in
+#'
+#' * `"student"`: centers, the location of a Student-t distribution. They are
+#'   the means only if the values are symmetric.
+#' * `"mean"`: means, whatever the shape of the values.
+#' * `"binomial"`: rates, a risk difference. The log odds ratio is in the draws.
+#' * `"count"`: mean counts per unit, or per unit of `exposure`. The rate ratio
+#'   is in the draws.
+#' * `"lognormal"`: means, if the values are lognormal. The ratio of medians is
+#'   in the draws.
+#' * `"hurdle"`: means per row, zeros included, if the values above zero are
+#'   lognormal.
+#' * `"survival"`: mean time without the event up to `horizon`. The difference
+#'   in survival at the horizon is in the draws.
+#'
+#' With `covariates` the difference compares groups with the same covariates,
+#' and it is the one of the population that the rows come from.
 #'
 #' @section Formulas:
 #' `family = "student"`. For row \eqn{i} in arm \eqn{k}, with covariates
@@ -661,23 +680,18 @@ best_fit <- function(data,
     nu_lower = nu_lower_limit(priors)
   )
   stan_data <- as_stan_data(prepared, priors, prior_only)
-  # Below this size a fit takes about a second or less.
-  if (nrow(prepared$points) * sampler$iter * sampler$chains > 2e7) {
-    say_working(paste0(
-      "Sampling ", sampler$chains, " chains of ",
-      format(sampler$iter, big.mark = ","), " steps for ", outcome_name,
-      " in ", nrow(prepared$arms), " arms, ",
-      format(nrow(prepared$points), big.mark = ","), " points"
-    ))
-  }
-  stanfit <- run_sampler(stan_data, sampler, seed)
+  adjusted <- length(covariate_names) > 0
+  stanfit <- run_sampler(
+    stan_data, sampler, seed,
+    paste0(outcome_name, if (adjusted) " (1 of 2)")
+  )
   draws <- rescale_draws(stanfit, prepared, priors, stan_data)
   stretch <- attr(draws, "stretch")
   shift <- attr(draws, "shift")
   attr(draws, "stretch") <- NULL
   attr(draws, "shift") <- NULL
   diagnostics <- diagnose_fit(draws, stanfit, nrow(prepared$arms))
-  unadjusted <- if (length(covariate_names) > 0) {
+  unadjusted <- if (adjusted) {
     fit_unadjusted(
       data, outcome_name, group_name, reference,
       sampler, priors, prior_only, seed,
@@ -787,7 +801,9 @@ fit_unadjusted <- function(data, outcome, group, reference, sampler, priors,
     scaling = scaling
   )))
   stan_data <- as_stan_data(prepared, priors, prior_only)
-  stanfit <- run_sampler(stan_data, sampler, seed)
+  stanfit <- run_sampler(
+    stan_data, sampler, seed, paste(outcome, "(2 of 2)")
+  )
   draws <- rescale_draws(stanfit, prepared, priors, stan_data)
   lapply(variable_names(nrow(prepared$arms))$difference, function(v) {
     draws[[v]]
@@ -946,13 +962,14 @@ prepare_data <- function(data, outcome, group, reference, covariates,
     # the raw one; scaling by the raw spread left the sampler stuck at its
     # first step size. The residuals of per-arm least squares give the
     # scales the posterior has.
-    residual <- if (covariate_info$method == "model") {
-      adjust_two_stage(z, covariate_info$x_scaled, index, arms)$z
-    } else {
-      z
+    # The chains also start at their slopes, and sample around them.
+    squares <- if (covariate_info$method == "model") {
+      adjust_two_stage(z, covariate_info$x_scaled, index, arms)
     }
+    residual <- squares$z %||% z
     check_exact_covariates(residual, z, index, arms, covariate_info$names)
     robust <- robust_estimates(residual, index, arms)
+    robust$slopes <- unname(squares$slopes)
     points <- build_points(z, index, arms, covariate_info, max_points)
   }
   covariate_info$x <- if (covariate_info$method == "model") {
@@ -1499,12 +1516,7 @@ new_best2_fit <- function(draws, prepared, names, rope, better, priors,
       seed = seed,
       diagnostics = diagnostics,
       stanfit = stanfit,
-      version = list(
-        best2 = as.character(utils::packageVersion("best2")),
-        rstan = as.character(utils::packageVersion("rstan")),
-        stan = rstan::stan_version(),
-        r = paste(R.version$major, R.version$minor, sep = ".")
-      ),
+      version = fit_versions(),
       call = call
     ),
     class = "best2_fit"

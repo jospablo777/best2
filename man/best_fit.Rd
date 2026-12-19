@@ -181,7 +181,7 @@ minus reference, in the units of the outcome.
 
 Sampling time grows with the number of rows. An arm with more than 1,000
 rows is reduced to its distinct values when it has at most \code{max_points} of
-them (see \code{\link[=best_sampler]{best_sampler()}}), which is exact, or otherwise to 200 bins that
+them (see \code{\link[=best_sampler]{best_sampler()}}), which is exact, or otherwise to 100 bins that
 keep each bin's mean, count and sum of squares. The bins enter the
 likelihood through a second-order expansion, exact for the normal
 likelihood and for tied values. \code{best_sampler(max_points = Inf)} uses every
@@ -196,6 +196,28 @@ centers compare arms at the same covariate values and adjustment cannot
 lose precision against no adjustment (Lin, 2013). When an arm has more than
 1,000 rows, the slopes are estimated first by least squares and the
 adjusted outcome is fitted, as in CUPED (Deng et al., 2013).
+}
+
+\section{What the difference estimates}{
+
+Every print says it in one line. The difference is in
+\itemize{
+\item \code{"student"}: centers, the location of a Student-t distribution. They are
+the means only if the values are symmetric.
+\item \code{"mean"}: means, whatever the shape of the values.
+\item \code{"binomial"}: rates, a risk difference. The log odds ratio is in the draws.
+\item \code{"count"}: mean counts per unit, or per unit of \code{exposure}. The rate ratio
+is in the draws.
+\item \code{"lognormal"}: means, if the values are lognormal. The ratio of medians is
+in the draws.
+\item \code{"hurdle"}: means per row, zeros included, if the values above zero are
+lognormal.
+\item \code{"survival"}: mean time without the event up to \code{horizon}. The difference
+in survival at the horizon is in the draws.
+}
+
+With \code{covariates} the difference compares groups with the same covariates,
+and it is the one of the population that the rows come from.
 }
 
 \section{Formulas}{

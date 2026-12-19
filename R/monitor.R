@@ -24,20 +24,39 @@
 #' treatment; the estimate, the probabilities and the timeline are those of
 #' the leading one.
 #'
+#' A plan with Bayes factor looks (`best_looks(type = "bayes_factor")`) also
+#' gives `status$always_valid`, an interval that holds the true difference at
+#' every look at once with probability `1 - alpha`, whatever the schedule and
+#' the reason to stop. It collects the differences that the mixture sequential
+#' probability ratio test of Johari et al. (2017, eqs. 10 and 11) does not
+#' reject. The posterior interval has no such guarantee: it is narrower, and it
+#' answers for one analysis. With \eqn{d} and \eqn{v} the estimate and its
+#' variance, \eqn{\tau}{tau} the SD of the prior of the plan and
+#' \eqn{\alpha}{alpha} its error rate, the limits are
+#' \deqn{d \pm \sqrt{\frac{v (v + \tau^2)}{\tau^2}
+#'   \left(2 \log\frac{1}{\alpha} + \log\frac{v + \tau^2}{v}\right)}.}{
+#'   d +/- sqrt(v (v + tau^2) / tau^2 (2 log(1 / alpha) +
+#'   log((v + tau^2) / v))).}
+#'
 #' @param plan A plan from [best_plan()].
 #' @param data All rows collected so far, with the plan's outcome, group and
 #'   guardrail columns.
 #' @param previous The status of the previous look, or `NULL` at the first.
 #' @param at Time of the look, recorded in the status.
-#' @param sampler Sampler settings for this look, to rerun a look that
-#'   returned `"retry"` with more draws, such as
-#'   `best_sampler("precise")`. `NULL` uses the plan's. The sampler changes
-#'   only the precision of the fit, not the plan.
+#' @param sampler Sampler settings for this look. `NULL` uses the plan's, and
+#'   repeats the look by itself with `best_sampler("precise")` when the first
+#'   fit did not converge or a probability falls on the edge of the rule. The
+#'   sampler changes only the precision of the fit and leaves the plan as it is.
 #' @returns An object of class `best2_status`, a list with `action`, `look`,
 #'   `fraction`, `threshold`, the probabilities, the estimate, the guardrails,
 #'   the `history` of all looks, the fit and an `explanation` in words.
 #'   `autoplot()` draws the timeline of the looks.
 #' @references
+#' Johari, R., Koomen, P., Pekelis, L., & Walsh, D. (2017). Peeking at A/B
+#' tests: Why it matters, and what to do about it. In *Proceedings of the 23rd
+#' ACM SIGKDD International Conference on Knowledge Discovery and Data Mining*
+#' (pp. 1517-1525). \doi{10.1145/3097983.3097992}
+#'
 #' Lan, K. K. G., & DeMets, D. L. (1983). Discrete sequential boundaries for
 #' clinical trials. *Biometrika, 70*(3), 659-663.
 #' \doi{10.1093/biomet/70.3.659}
@@ -155,11 +174,19 @@ best_monitor <- function(plan, data, previous = NULL, at = Sys.time(),
   }
   unreliable <- !isTRUE(fit$diagnostics$converged) ||
     any(vapply(judged, `[[`, logical(1), "near"))
+  # A probability on the edge of the rule, or chains that did not converge, get
+  # ten times the draws before anybody is asked to do anything.
+  if (unreliable && is.null(sampler)) {
+    return(best_monitor(plan, data, previous, at,
+      sampler = best_sampler("precise", cores = plan$sampler$cores)
+    ))
+  }
   action <- if (unreliable) "retry" else together$action
   leader <- judged[[lead]]
   status$probabilities <- leader$probabilities
   status$estimate <- leader$estimate
   status$bayes_factor <- leader$bayes_factor
+  status$always_valid <- leader$always_valid
   status$arm <- fit$contrasts$treatment[lead]
   if (treatments > 1) {
     status$arms <- tibble::tibble(
@@ -222,12 +249,25 @@ judge_arm <- function(fit, contrast, look, plan) {
     likelihood$estimate, likelihood$variance,
     attr(plan$looks, "prior")$sd, rope, plan$better
   )
+  out$always_valid <- always_valid_interval(
+    likelihood$estimate, likelihood$variance, attr(plan$looks, "prior")$sd,
+    attr(plan$looks, "alpha")
+  )
   out$bayes_factor <- c(ship = exp(log_bf$ship), harm = exp(log_bf$harm))
   out$action <- look_action_bf(
     log_bf, look$bayes_factor, look$sided, above, below, look$threshold,
     final = look$final, equivalence = diff(rope) > 0
   )
   out
+}
+
+# The differences whose mixture likelihood ratio has not passed 1 / alpha
+# (Johari et al., 2017, eqs. 10 and 11, p. 1521), solved for the limits.
+always_valid_interval <- function(estimate, variance, tau, alpha) {
+  total <- variance + tau^2
+  evidence <- 2 * log(1 / alpha) + log(total / variance)
+  half <- sqrt(variance * total / tau^2 * evidence)
+  c(lower = estimate - half, upper = estimate + half)
 }
 
 # Normal approximation of the likelihood of the difference from the fit's
@@ -526,10 +566,9 @@ explain_status <- function(status, plan) {
       "was read. Find the cause before trusting this experiment."
     ),
     retry = paste0(
-      "The fit is not reliable enough to act on: it did not converge, or a ",
-      "decision probability is within Monte Carlo error of the rule. Run the ",
-      "look again on the same data with best_monitor(plan, data, status, ",
-      "sampler = best_sampler(\"precise\"))."
+      "No decision yet. Even with ten times the draws the fit did not ",
+      "converge, or a decision probability is on the edge of the rule. Look ",
+      "again when more rows arrive."
     ),
     ship = paste0(
       "Ship ", treatment, if (several) ", the best of those that pass",
@@ -685,6 +724,15 @@ print.best2_status <- function(x, ...) {
   cat("Action: ", ui_action(x$action), "\n\n", sep = "")
   lines <- strwrap(x$explanation, width = getOption("width"))
   cat(lines, sep = "\n")
+  if (!is.null(x$fit)) cat_estimand(x$fit)
+  if (!is.null(x$always_valid)) {
+    cat("\n")
+    cat_wrapped(paste0(
+      "Valid at every look: ", format_limit(signif(x$always_valid[[1]], 3)),
+      " to ", format_limit(signif(x$always_valid[[2]], 3)), ". This interval ",
+      "holds the difference however often you look and whenever you stop."
+    ))
+  }
   if (!is.null(x$arms)) {
     cat("\nTreatments:\n")
     number <- function(v) format_limit(signif(v, 3))
@@ -734,6 +782,11 @@ print.best2_status <- function(x, ...) {
 }
 
 # References ----------------------------------------------------------------
+#
+# Johari, R., Koomen, P., Pekelis, L., & Walsh, D. (2017). Peeking at A/B tests:
+# Why it matters, and what to do about it. In Proceedings of the 23rd ACM SIGKDD
+# International Conference on Knowledge Discovery and Data Mining (pp.
+# 1517-1525). https://doi.org/10.1145/3097983.3097992
 #
 # Vehtari, A., Gelman, A., Simpson, D., Carpenter, B., & Buerkner, P.-C.
 # (2021). Rank-normalization, folding, and localization: An improved R-hat for

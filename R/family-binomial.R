@@ -90,12 +90,7 @@ fit_binomial <- function(data, outcome, group, reference, trials, rope,
       seed = seed,
       diagnostics = diagnostics,
       stanfit = if (isTRUE(sampler$keep_stanfit)) stanfit,
-      version = list(
-        best2 = as.character(utils::packageVersion("best2")),
-        rstan = as.character(utils::packageVersion("rstan")),
-        stan = rstan::stan_version(),
-        r = paste(R.version$major, R.version$minor, sep = ".")
-      ),
+      version = fit_versions(),
       call = call
     ),
     class = "best2_fit"
@@ -196,22 +191,11 @@ binomial_stan_data <- function(arms, priors, prior_only) {
 }
 
 run_binomial <- function(stan_data, sampler, seed) {
-  stanfit <- withCallingHandlers(
-    rstan::sampling(
-      stanmodels$binomial,
-      data = stan_data,
-      chains = sampler$chains,
-      iter = sampler$iter,
-      warmup = sampler$warmup,
-      cores = 1,
-      seed = seed,
-      control = list(adapt_delta = sampler$adapt_delta),
-      pars = c("psi_free", "psi", "log_odds"),
-      include = FALSE,
-      refresh = 0,
-      show_messages = FALSE
-    ),
-    warning = function(w) invokeRestart("muffleWarning")
+  # The likelihood has one term per arm, so this never needs other processes.
+  stanfit <- sample_stan(
+    "binomial", stan_data, sampler, seed,
+    work = stan_data$K, label = "Fitting the rates",
+    pars = c("psi_free", "psi", "log_odds"), include = FALSE
   )
   if (stanfit@mode != 0) {
     best2_abort(

@@ -14,11 +14,12 @@ defaults <- list(
   # its threshold is reported as unstable.
   decision_mcse_band = 2,
 
-  # Weighted points (R/compress.R). The accuracy study of
-  # validation/compression.R sets these values.
+  # Weighted points (R/compress.R). With 100 bins the center moves by less than
+  # 0.0004 standard errors in nine shapes of up to a million rows; 200 bins cost
+  # twice the time. validation/compression.R and large-samples.R check it.
   max_rows_exact = 1000,
   max_distinct_exact = 500,
-  n_bins = 200,
+  n_bins = 100,
 
   # Data checks
   # A value holding more than this share of a group is a point mass

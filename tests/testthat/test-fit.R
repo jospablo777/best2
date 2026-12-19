@@ -214,7 +214,10 @@ test_that("covariates in large arms use the two-stage path", {
 test_that("the fit records how to repeat it", {
   fit <- local_example_fit()
   expect_equal(fit$seed, 1L)
-  expect_named(fit$version, c("best2", "rstan", "stan", "r"))
+  expect_named(fit$version, c(
+    "best2", "rstan", "stan", "r", "stanheaders", "rstan_built_under_r",
+    "stanheaders_built_under_r", "platform"
+  ))
   expect_equal(fit$schema, fit_schema)
   expect_no_error(validate_best2_fit(fit))
 })
