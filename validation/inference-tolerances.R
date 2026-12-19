@@ -44,7 +44,7 @@ tolerances <- rbind(
     "bias_ratio", "all", -0.1, 0.1,
     paste(
       "Bias over the spread of the estimates. At 0.1 a 95% normal interval",
-      "still covers 94.9%, so the bias cannot be noticed."
+      "still covers 94.9%."
     )
   ),
   row(
@@ -59,33 +59,37 @@ tolerances <- rbind(
     "The sampler must work without help in at least 99 of 100 tests."
   ),
   row(
-    "bias_ratio", "small", -0.3, 0.1,
+    "bias_ratio", "small", -0.1, 0.1, "As in the other scenarios.",
     paste(
-      "With 15 rows per arm the prior pulls a difference of 0.5 SD toward",
-      "zero by design; about -0.18 is expected."
+      "Was -0.3 to 0.1, written for a prior of 1 SD that pulled a difference of",
+      "0.5 SD by about -0.18. The default is 2.5 SDs since 2026-12-19 and its",
+      "pull is 2% with 15 rows per arm, so the limit is now the general one."
     )
   ),
   row(
-    "spread_ratio", "small", 0.9, 1.3,
+    "spread_ratio", "small", 0.9, 1.1, "As in the other scenarios.",
     paste(
-      "The same pull makes the estimates vary less than the posterior says;",
-      "a wider interval is the safe side."
+      "Was 0.9 to 1.3, for the same pull of the old prior; now the general",
+      "limit."
     )
   ),
   row(
-    "coverage", "small", 0.925, 1,
-    "Covering too often is the safe side of the same pull."
-  ),
-  row(
-    "miss_low", "small", 0, 0.05,
+    "coverage", "small", 0.925, 0.975, "As in the other scenarios.",
     paste(
-      "Upper limit only; the true difference is positive, so intervals pulled",
-      "toward zero miss more often below it."
+      "Was 0.925 to 1, for the same pull of the old prior; now the general",
+      "limit."
     )
   ),
   row(
-    "miss_high", "small", 0, 0.0375,
-    "Upper limit only, for the same reason."
+    "miss_low", "small", 0.0125, 0.0375, "As in the other scenarios.",
+    paste(
+      "Was 0 to 0.05, for the same pull of the old prior; now the general",
+      "limit."
+    )
+  ),
+  row(
+    "miss_high", "small", 0.0125, 0.0375, "As in the other scenarios.",
+    "Was 0 to 0.0375, for the same pull of the old prior; now the general limit."
   ),
   row(
     "coverage", "wrong_model", 0, 0.5,
@@ -371,8 +375,116 @@ tolerances <- rbind(
   )
 )
 
+# Covariates, validation/adjustment.R, written before its first run.
+adjustment <- function(quantity, lower, upper, why) {
+  row(quantity, "adjustment", lower, upper, why)
+}
+tolerances <- rbind(
+  tolerances,
+  adjustment(
+    "coverage", 0.925, 0.975,
+    "Bradley's (1978) liberal criterion for the effect on the population."
+  ),
+  adjustment(
+    "width_ratio_useless", 0, 1.05,
+    paste(
+      "Mean width with a covariate that says nothing, over the width without",
+      "it. Adjustment with a slope per arm cannot lose precision in large",
+      "samples (Lin, 2013, corollary 1.1, p. 302); 5% is what a finite sample",
+      "may cost."
+    )
+  ),
+  adjustment(
+    "bias_ratio", -0.1, 0.1,
+    paste(
+      "As in the main study. The adjusted estimate has a bias of order 1 / n",
+      "(Freedman, 2008, p. 189), which must not be noticed."
+    )
+  )
+)
+
+# Calibration, very small samples, effects of a population and revenue with
+# zeros: validation/sbc.R, small-samples.R, population.R and zeros.R. Written
+# before their first run with the present scripts.
+tolerances <- rbind(
+  tolerances,
+  row(
+    "p_holm", "sbc", 0.05, 1,
+    paste(
+      "Smallest p-value of a design after the correction of Holm (1979). A",
+      "correct design fails in 5% of the runs."
+    )
+  ),
+  row(
+    "p_holm", "sbc_control", 0, 0.05,
+    paste(
+      "Negative controls: a wrong prior and ignored rows must be found (Talts",
+      "et al., 2018, sec. 6.1; Modrak et al., 2025, case study 4)."
+    )
+  ),
+  row(
+    "coverage", "small_samples", 0.925, 1,
+    paste(
+      "Default prior, at each difference and spread. Bradley's (1978) lower",
+      "limit; covering too often is the safe side of the pull of a prior. The",
+      "smallest size from which every cell passes sets the message of",
+      "best_fit() about small arms."
+    )
+  ),
+  row(
+    "coverage_95", "population", 0.925, 0.975,
+    paste(
+      "Average over a population of effects, with the default prior and with",
+      "the prior of the population; Bradley's (1978) liberal criterion."
+    )
+  ),
+  row(
+    "called", "zeros", 0.025, 0.075,
+    paste(
+      "False positives of the default route without an effect; Bradley's (1978)",
+      "liberal criterion."
+    )
+  ),
+  row(
+    "power_gap", "zeros", 0, 0.1,
+    paste(
+      "Power of the best method that respects the limits of the false",
+      "positives, minus the power of the default route, at each lift."
+    )
+  )
+)
+
 utils::write.csv(
   tolerances, "inst/validation/inference-tolerances.csv",
   row.names = FALSE
 )
 print(tolerances[, 1:4], row.names = FALSE)
+
+# References -------------------------------------------------------------------
+#
+# Bradley, J. V. (1978). Robustness? British Journal of Mathematical and
+# Statistical Psychology, 31(2), 144-152.
+# https://doi.org/10.1111/j.2044-8317.1978.tb00581.x
+#
+# Freedman, D. A. (2008). On regression adjustments to experimental data.
+# Advances in Applied Mathematics, 40(2), 180-193.
+# https://doi.org/10.1016/j.aam.2006.12.003
+#
+# Holm, S. (1979). A simple sequentially rejective multiple test procedure.
+# Scandinavian Journal of Statistics, 6(2), 65-70.
+#
+# Koenker, R., & Gu, J. (2026). Empirical Bayes: Some tools, rules and duals.
+# Cambridge University Press.
+#
+# Lin, W. (2013). Agnostic notes on regression adjustments to experimental data:
+# Reexamining Freedman's critique. Annals of Applied Statistics, 7(1), 295-318.
+# https://doi.org/10.1214/12-AOAS583
+#
+# Modrak, M., Moon, A. H., Kim, S., Burkner, P., Huurre, N., Faltejskova, K.,
+# Gelman, A., & Vehtari, A. (2025). Simulation-based calibration checking for
+# Bayesian computation: The choice of test quantities shapes sensitivity.
+# Bayesian Analysis, 20(2), 461-488. https://doi.org/10.1214/23-BA1404
+#
+# Talts, S., Betancourt, M., Simpson, D., Vehtari, A., & Gelman, A. (2018).
+# Validating Bayesian inference algorithms with simulation-based calibration.
+# arXiv. https://doi.org/10.48550/arXiv.1804.06788
