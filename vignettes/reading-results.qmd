@@ -38,6 +38,8 @@ Here the new page is faster by more than a quarter of a minute with probability 
 * **undecided**: none of the three zones is probable enough. This is not the same as equivalent. It means the test could not tell, usually because it was too small for the ROPE, and best2 says how many rows equivalence would need.
 * **invalid**: the arm sizes don't match the planned allocation, so the assignment is suspect and no effect is read.
 
+So close to the rule, 94% and 96% are the same evidence, even if one ships and the other doesn't. Gelman and Stern (2006) showed the same for p-values: the difference between a significant result and one that is not is often not significant itself. [Optimizely](https://www.optimizely.com/field-notes/articles/p-value-rules-that-mislead-and-the-rule-that-helps) points out what it costs (Zhang, 2026): the test with p = 0.06 goes to the archive, and nobody learns from it. We keep the rule, because it holds the error rate over many tests, and we read the size and the interval to know what this one found.
+
 We find it useful to say "undecided" out loud in meetings. "No significant difference" gets heard as "no difference", and those are very different claims.
 
 ## 2. Where in the distribution it acted
@@ -116,6 +118,8 @@ One design sits in between. When users can't be split, because a change applies 
 
 Deng, A., Knoblich, U., & Lu, J. (2018). Applying the delta method in metric analytics: A practical guide with novel ideas. In *Proceedings of the 24th ACM SIGKDD International Conference on Knowledge Discovery & Data Mining* (pp. 233-242). https://doi.org/10.1145/3219819.3219919
 
+Gelman, A., & Stern, H. (2006). The difference between "significant" and "not significant" is not itself statistically significant. *The American Statistician, 60*(4), 328-331. https://doi.org/10.1198/000313006X152649
+
 Imbens, G. W., & Rubin, D. B. (2015). *Causal inference for statistics, social, and biomedical sciences: An introduction*. Cambridge University Press. https://doi.org/10.1017/CBO9781139025751
 
 Jeng, M. (2023, August 2). *A/B interactions: A call to relax*. Microsoft Research, Experimentation Platform. https://www.microsoft.com/en-us/research/articles/a-b-interactions-a-call-to-relax/
@@ -127,3 +131,5 @@ Saveski, M., Pouget-Abadie, J., Saint-Jacques, G., Duan, W., Ghosh, S., Xu, Y., 
 Schultzberg, M., Ankargren, S., & Frånberg, M. (2024). Risk-aware product decisions in A/B tests with multiple metrics. *arXiv*. https://doi.org/10.48550/arXiv.2402.11609
 
 Xu, Y., Chen, N., Fernandez, A., Sinno, O., & Bhasin, A. (2015). From infrastructure to culture: A/B testing challenges in large scale social networks. In *Proceedings of the 21th ACM SIGKDD International Conference on Knowledge Discovery and Data Mining* (pp. 2227-2236). https://doi.org/10.1145/2783258.2788602
+
+Zhang, Q. (2026, July 28). The broken compass of p-values: The rule that misleads and the rule that helps. *Optimizely Field Notes*. https://www.optimizely.com/field-notes/articles/p-value-rules-that-mislead-and-the-rule-that-helps

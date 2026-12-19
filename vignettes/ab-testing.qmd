@@ -140,6 +140,27 @@ autoplot(status)
 
 The timeline shows the estimate at each look. An estimate that drifts across looks points to effects that change with time, such as novelty; the status warns about it.
 
+The calendar is one clock, and the age of each user in the test is another. People click on something new because it is new, or they do worse until they learn it. When we have one row per user and day, `best_exposure()` lines up every user at the first day they met the change:
+
+```{r}
+set.seed(1)
+daily <- expand.grid(user = 1:600, day = -3:13)
+daily$arm <- ifelse(daily$user %% 2 == 0, "new", "old")
+habit <- rnorm(600, 20, 4)
+curiosity <- ifelse(daily$day < 0, 0, 1 + 4 * exp(-daily$day / 2))
+daily$minutes <- habit[daily$user] + rnorm(nrow(daily), 0, 4) +
+  ifelse(daily$arm == "new", curiosity, 0)
+exposure <- best_exposure(daily, minutes, arm, user, day, reference = "old")
+exposure
+```
+
+```{r}
+#| fig-alt: "Difference between the pages by days since the first exposure"
+autoplot(exposure)
+```
+
+We drew these data with an effect that starts at 5 minutes and ends at 1. A test of three days would have promised more than three times what stays. [Monzo](https://monzo.com/blog/how-we-measured-change-aversion-with-our-new-home-screen) followed a new home screen in the same way: the time of a session rose 11% by the second day and settled by day 14, so they measured the effect from there (Bryant, 2024). The grey days before the change are a free test of the comparison, since nothing had changed yet and the difference must be near zero.
+
 A status is a list: `status$action` is one of `"continue"`, `"ship"`, `"stop_equivalent"`, `"stop_harm"`, `"stop_srm"`, `"stop_undecided"` or `"retry"`, ready for a scheduler, and `status$explanation` says the same in words. `"retry"` means the fit can't be trusted, because it did not converge or a probability sits within Monte Carlo error of the rule.
 
 ## 7. Decide once
@@ -339,6 +360,8 @@ And is a new result believable? `best_decide(fit, history = shrunk)` adds the sh
 André, Q. (2022). Outlier exclusion procedures must be blind to the researcher's hypothesis. *Journal of Experimental Psychology: General, 151*(1), 213-223. https://doi.org/10.1037/xge0001069
 
 Azevedo, E. M., Deng, A., Montiel Olea, J. L., & Weyl, E. G. (2019). Empirical Bayes estimation of treatment effects with many A/B tests: An overview. *AEA Papers and Proceedings, 109*, 43-47. https://doi.org/10.1257/pandp.20191003
+
+Bryant, K. (2024, April 26). How we measured change aversion with our new home screen. *Monzo blog*. https://monzo.com/blog/how-we-measured-change-aversion-with-our-new-home-screen
 
 Dunson, D. B., & Neelon, B. (2003). Bayesian inference on order-constrained parameters in generalized linear models. *Biometrics, 59*(2), 286-295. https://doi.org/10.1111/1541-0420.00035
 
