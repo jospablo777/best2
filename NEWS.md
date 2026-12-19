@@ -107,6 +107,25 @@
   of the raw estimates, which the winner's curse makes too large.
   `autoplot()` draws both. It warns when the outcome is skewed and the
   centers are not the means a total needs.
+* More than two groups: `best_pairs()` compares every arm with every other,
+  with intervals for one pair and a band that holds all of them at once, and
+  `pool = TRUE` pulls like arms toward each other, which takes the luck out of
+  the winner (Gelman et al., 2012). `autoplot(type = "arms")` is a new chart of
+  every treatment against the reference, and `"groups"`, `"estimation"`,
+  `"overview"` and `"survival"` now draw any number of arms. `best_power()`
+  takes one `difference` per treatment and says how often the best one is
+  picked. `best_plan(treatments = )` splits the error rate among the
+  treatments and `best_monitor()` ships the best of those that pass; a plan
+  used with three or more arms used to fail with an obscure error. See
+  `vignette("many-groups")`.
+* `best_exposure()` shows the effect by days since each unit's first exposure,
+  finds the day from which it no longer moves, and gives the effect that
+  stays. It separates a first impression (novelty or aversion) from the long
+  run (Hohnhold et al., 2015; Sadeghi et al., 2022), tests the days before the
+  exposure, and warns when the change makes units leave. `autoplot()` draws
+  the days.
+* `best_simulate()` draws experiments whose truth is known, from nine kinds of
+  outcome, to try an analysis or a plan before trusting it with real data.
 * `best_check_data(outcome = )` compares the units that never reached the
   change. They must look like an A/A test; a difference among them means
   that the trigger or the logging is wrong (Machmouchi & Gupta, 2021).

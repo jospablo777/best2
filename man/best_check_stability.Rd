@@ -95,6 +95,7 @@ Other checks:
 \code{\link[=best_check_interaction]{best_check_interaction()}},
 \code{\link[=best_check_interference]{best_check_interference()}},
 \code{\link[=best_check_overlap]{best_check_overlap()}},
+\code{\link[=best_exposure]{best_exposure()}},
 \code{\link[=best_frequentist]{best_frequentist()}},
 \code{\link[=best_metric]{best_metric()}},
 \code{\link[=best_quality]{best_quality()}},

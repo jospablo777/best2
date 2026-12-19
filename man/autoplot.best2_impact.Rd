@@ -33,6 +33,7 @@ gap between the two lines is the winner's curse.
 }
 \seealso{
 Other charts:
+\code{\link[=autoplot.best2_exposure]{autoplot.best2_exposure()}},
 \code{\link[=autoplot.best2_fit]{autoplot.best2_fit()}},
 \code{\link[=autoplot.best2_pairs]{autoplot.best2_pairs()}},
 \code{\link[=autoplot.best2_shrink]{autoplot.best2_shrink()}},

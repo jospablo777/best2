@@ -67,6 +67,7 @@ duals}. Cambridge University Press.
 }
 \seealso{
 Other charts:
+\code{\link[=autoplot.best2_exposure]{autoplot.best2_exposure()}},
 \code{\link[=autoplot.best2_fit]{autoplot.best2_fit()}},
 \code{\link[=autoplot.best2_impact]{autoplot.best2_impact()}},
 \code{\link[=autoplot.best2_pairs]{autoplot.best2_pairs()}},

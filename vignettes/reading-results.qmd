@@ -81,7 +81,7 @@ layout_fit <- best_fit(layouts, minutes, layout,
 best_rank(layout_fit)
 ```
 
-Here C is probably the fastest, but B is within the ROPE of the best almost half the time, so if B is cheaper to keep, the data don't argue against it.
+Here C is probably the fastest, but B is within the ROPE of the best almost half the time, so if B is cheaper to keep, the data don't argue against it. `vignette("many-groups")` goes on from here: every pair of arms, how much of the winner's lead is luck, and how to plan such a test.
 
 Some metrics are ratios: revenue per session, clicks per impression. When the randomized unit is the user and users have many sessions, the sessions are not independent, and treating them as rows understates the uncertainty. We sum each user's numerator and denominator with `best_aggregate()` and compare the ratios with `best_ratio()`, which uses the delta method for the standard error (Deng et al., 2018):
 

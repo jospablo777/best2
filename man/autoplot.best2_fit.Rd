@@ -134,6 +134,7 @@ Recommendations for visual predictive checks in Bayesian workflow.
 }
 \seealso{
 Other charts:
+\code{\link[=autoplot.best2_exposure]{autoplot.best2_exposure()}},
 \code{\link[=autoplot.best2_impact]{autoplot.best2_impact()}},
 \code{\link[=autoplot.best2_pairs]{autoplot.best2_pairs()}},
 \code{\link[=autoplot.best2_shrink]{autoplot.best2_shrink()}},

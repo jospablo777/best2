@@ -67,6 +67,7 @@ reference:
     contents:
       - best_check
       - best_check_stability
+      - best_exposure
       - best_check_interference
       - best_check_interaction
       - best_check_overlap
@@ -96,6 +97,7 @@ reference:
       - autoplot.best2_shrink
       - autoplot.best2_impact
       - autoplot.best2_pairs
+      - autoplot.best2_exposure
       - planning-charts
       - prior-charts
       - best_style
@@ -111,6 +113,7 @@ articles:
       - best2
       - ab-testing
       - reading-results
+      - many-groups
   - title: More
     navbar: More
     contents:
