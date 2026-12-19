@@ -1,18 +1,29 @@
-# Times to an event: coverage of the 95% intervals of the difference in
-# restricted mean survival time (RMST) and in survival at the horizon, next
-# to the Kaplan-Meier RMST with a grouped jackknife SE on the same data; the
-# width of the Bayesian interval over the Kaplan-Meier one; and how often
-# the censoring check warns when both arms are censored alike. Units join
-# the test at uniform times, so their follow-up varies. 1,000 tests per
-# scenario, horizon 30.
+# Do the intervals of times to an event hold the truth for any hazard?
+#
+# Aims. Check the intervals of family = "survival" for hazards that its
+#   model of pieces does not contain exactly.
+# Data-generating mechanisms. Seven scenarios with a horizon of 30:
+#   exponential times with and without a difference, a hazard that rises
+#   slowly or steeply, gamma frailty under a constant effect on every unit
+#   (Koenker & Gu, 2026, p. 144), 100 units per arm, and heavy censoring.
+#   Units join at uniform times, so their follow-up varies.
+# Estimand. The difference in restricted mean survival time up to the
+#   horizon, and the difference in survival at the horizon.
+# Methods. best_fit() with defaults, and the Kaplan-Meier restricted mean
+#   with a grouped jackknife SE on the same data.
+# Performance measures. Coverage of the three 95% intervals, the median
+#   ratio of widths, and how often the censoring check warns although both
+#   arms are censored alike.
+# Number of experiments. 1,000 per scenario: the MCSE of a coverage of 95%
+#   is 0.7 points, a third of the distance to the limit of 92.5%.
 #
 #   Rscript validation/survival-family.R
-# Results: validation/scratch/survival-family.csv (one row per test) and
-# inst/validation/survival-family.csv (one row per scenario).
+# Results: inst/validation/survival-family.csv, one row per scenario.
 #
 # Depends: survival R/defaults.R R/check.R R/frequentist.R
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
+source("validation/ademp.R")
 quiet <- function(expr) suppressMessages(suppressWarnings(expr))
 horizon <- 30
 
@@ -78,9 +89,10 @@ truth <- function(s) {
   c(rmst = rmst[2] - rmst[1], survival = at[2] - at[1])
 }
 
-one <- function(name, rep) {
+sampler <- best_sampler(cores = 1)
+
+one <- function(rep, name) {
   s <- scenarios[[name]]
-  set.seed(11000 + rep)
   arm <- rep(c("old", "new"), each = s$n)
   event_time <- c(s$arms[[1]]$draw(s$n), s$arms[[2]]$draw(s$n))
   followed <- stats::runif(2 * s$n, s$follow[1], s$follow[2])
@@ -91,7 +103,7 @@ one <- function(name, rep) {
   started <- Sys.time()
   fit <- quiet(best_fit(data, time, arm,
     reference = "old", family = "survival", event = event,
-    horizon = horizon, seed = rep
+    horizon = horizon, seed = rep, sampler = sampler
   ))
   seconds <- as.numeric(Sys.time() - started, units = "secs")
   target <- truth(s)
@@ -113,28 +125,22 @@ one <- function(name, rep) {
   )
 }
 
-reps <- 1000
-results <- do.call(rbind, lapply(names(scenarios), function(name) {
-  do.call(rbind, parallel::mclapply(
-    seq_len(reps), function(rep) one(name, rep),
-    mc.cores = max(1, parallel::detectCores() - 2)
+results <- do.call(rbind, lapply(seq_along(scenarios), function(j) {
+  do.call(rbind, run_experiments(
+    1000, one, 11000 + j,
+    name = names(scenarios)[j]
   ))
 }))
-dir.create("validation/scratch", showWarnings = FALSE)
-utils::write.csv(results, "validation/scratch/survival-family.csv",
-  row.names = FALSE
-)
 summary <- do.call(rbind, lapply(split(results, results$scenario), function(r) {
   data.frame(
     scenario = r$scenario[1],
     tests = nrow(r),
-    coverage = mean(r$covered),
-    survival_coverage = mean(r$survival_covered),
-    km_coverage = mean(r$km_covered),
-    mc_se = sqrt(0.95 * 0.05 / nrow(r)),
-    median_width_ratio = stats::median(r$width_ratio),
-    censoring_flags = mean(r$censoring_flag),
-    converged = mean(r$converged),
+    measure("coverage", share_mcse(r$covered)),
+    measure("survival_coverage", share_mcse(r$survival_covered)),
+    measure("km_coverage", share_mcse(r$km_covered)),
+    measure("median_width_ratio", quantile_mcse(r$width_ratio)),
+    measure("censoring_flags", share_mcse(r$censoring_flag)),
+    measure("converged", share_mcse(r$converged)),
     median_seconds = stats::median(r$seconds)
   )
 }))
@@ -144,7 +150,11 @@ utils::write.csv(summary, "inst/validation/survival-family.csv",
 )
 print(summary, row.names = FALSE)
 
-# References ----------------------------------------------------------------
+# References -------------------------------------------------------------------
 #
-# Koenker, R., & Gu, J. (2026). Empirical Bayes: Some tools, rules and duals.
-# Cambridge University Press.
+# Koenker, R., & Gu, J. (2026). Empirical Bayes: Some tools, rules and
+# duals. Cambridge University Press.
+#
+# Morris, T. P., White, I. R., & Crowther, M. J. (2019). Using simulation
+# studies to evaluate statistical methods. Statistics in Medicine, 38(11),
+# 2074-2102. https://doi.org/10.1002/sim.8086

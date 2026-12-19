@@ -4,6 +4,7 @@
 #   Rscript validation/run.R --all          every study of validation/studies.csv
 #   Rscript validation/run.R --stale        the studies that --all would run
 #   Rscript validation/run.R --check sbc.R  run again and compare, store nothing
+#   Rscript validation/run.R --try sbc.R    run 24 experiments, store nothing
 #
 # A run adds one row to validation/manifest.csv for every file it writes in
 # inst/validation/: the command, the commit of the code, the date, the minutes,
@@ -51,20 +52,24 @@ run_study <- function(study, options) {
   script <- file.path("validation", study)
   stopifnot(file.exists(script))
   dirty <- git("status", "--porcelain", depends_on(script))
-  if (length(dirty) > 0) {
+  if (length(dirty) > 0 && !nzchar(Sys.getenv("BEST2_TRY"))) {
     stop(
       "Commit these first, so the run can be repeated:\n",
       paste(dirty, collapse = "\n")
     )
   }
+  # A study wrote the files whose time changed. Comparing with the start of the
+  # run takes the files of a fresh checkout for its own.
+  before <- file.mtime(result_files())
+  names(before) <- result_files()
   started <- Sys.time()
   status <- system2("Rscript", c(script, shQuote(options)))
   if (status != 0) {
     stop("The study ", study, " failed.")
   }
   files <- result_files()
-  # File systems keep times with different precision: allow one second.
-  files <- files[file.mtime(files) >= started - 1]
+  old <- before[files]
+  files <- files[is.na(old) | file.mtime(files) != old]
   if (length(files) == 0) {
     stop("The study ", study, " wrote no result.")
   }
@@ -103,8 +108,16 @@ check <- function(study, options) {
   stored <- result_files()
   copies <- file.path(backup, gsub("/", "_", stored))
   file.copy(stored, copies, copy.date = TRUE)
-  on.exit(file.copy(copies, stored, overwrite = TRUE, copy.date = TRUE))
+  on.exit({
+    file.copy(copies, stored, overwrite = TRUE, copy.date = TRUE)
+    unlink(setdiff(result_files(), stored))
+  })
   files <- run_study(study, options)$files
+  # A trial says only whether the study works.
+  if (nzchar(Sys.getenv("BEST2_TRY"))) {
+    message("It works: ", toString(basename(files)))
+    return(invisible())
+  }
   for (file in intersect(files, stored)) {
     read <- function(path) {
       table <- utils::read.csv(path)
@@ -141,6 +154,9 @@ if (arguments[1] %in% c("--all", "--stale")) {
       error = function(e) message(conditionMessage(e))
     )
   }
+} else if (identical(arguments[1], "--try")) {
+  Sys.setenv(BEST2_TRY = "24")
+  check(arguments[2], arguments[-(1:2)])
 } else if (identical(arguments[1], "--check")) {
   check(arguments[2], arguments[-(1:2)])
 } else {

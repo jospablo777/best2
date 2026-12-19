@@ -47,6 +47,14 @@ rmse_mcse <- function(estimate, truth) {
   )
 }
 
+# Bias over the empirical SE. The MCSE is that of a mean over an SD, for normal
+# estimates.
+standard_bias <- function(error) {
+  n <- length(error)
+  ratio <- mean(error) / stats::sd(error)
+  c(value = ratio, mcse = sqrt(1 / n + ratio^2 / (2 * (n - 1))))
+}
+
 # Average posterior SD over the empirical SE, 1 when the model states its own
 # uncertainty correctly.
 spread_ratio <- function(estimate, sd) {
@@ -68,6 +76,24 @@ unbiased_coverage <- function(estimate, lower, upper) {
   share_mcse(lower <= centre & centre <= upper)
 }
 
+# Ratio of two means over the same experiments, by the delta method.
+ratio_mcse <- function(x, y) {
+  ratio <- mean(x) / mean(y)
+  c(
+    value = ratio,
+    mcse = stats::sd(x - ratio * y) / sqrt(length(x)) / abs(mean(y))
+  )
+}
+
+# A quantile. Its rank among n values has an SE of sqrt(n p (1 - p)), and the
+# values one SE to each side give the MCSE.
+quantile_mcse <- function(x, p = 0.5) {
+  n <- length(x)
+  se <- sqrt(p * (1 - p) / n)
+  sides <- stats::quantile(x, pmin(pmax(p + c(-se, se), 0), 1), names = FALSE)
+  c(value = stats::quantile(x, p, names = FALSE), mcse = diff(sides) / 2)
+}
+
 # Experiments needed for a share p with a given MCSE (Morris et al., 2019,
 # eq. 1, p. 2089).
 experiments_for <- function(p, mcse) {
@@ -83,22 +109,35 @@ measure <- function(name, value) {
   )
 }
 
+# The mean and the MCSE of each column of `runs`, which has one row per
+# experiment. Missing values are left out.
+measure_columns <- function(runs) {
+  runs <- as.data.frame(runs)
+  do.call(cbind, unname(lapply(names(runs), function(name) {
+    x <- runs[[name]][!is.na(runs[[name]])]
+    measure(name, if (is.logical(x)) share_mcse(x) else mean_mcse(x))
+  })))
+}
+
 # Random numbers ---------------------------------------------------------------
 
 # Runs one(i) for each experiment on several cores. Each experiment has its own
 # L'Ecuyer stream, so no two overlap (Morris et al., 2019, sec. 4.1.1, p. 2083)
-# and the results do not depend on the number of cores.
-run_experiments <- function(n, one, seed, ...,
+# and the results do not depend on the number of cores. With the environment
+# variable BEST2_TRY (validation/run.R --try) a study runs only that many, to see
+# that it works.
+run_experiments <- function(experiments, one, seed, ...,
                             cores = max(1, parallel::detectCores() - 2)) {
+  experiments <- min(experiments, as.numeric(Sys.getenv("BEST2_TRY", "Inf")))
   kind <- RNGkind("L'Ecuyer-CMRG")
   on.exit(RNGkind(kind[1], kind[2], kind[3]))
   set.seed(seed)
-  streams <- vector("list", n)
+  streams <- vector("list", experiments)
   streams[[1]] <- .Random.seed
-  for (i in seq_len(n)[-1]) {
+  for (i in seq_len(experiments)[-1]) {
     streams[[i]] <- parallel::nextRNGStream(streams[[i - 1]])
   }
-  runs <- parallel::mclapply(seq_len(n), function(i) {
+  runs <- parallel::mclapply(seq_len(experiments), function(i) {
     assign(".Random.seed", streams[[i]], envir = globalenv())
     one(i, ...)
   }, mc.cores = cores)

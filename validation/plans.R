@@ -1,18 +1,25 @@
 # Error rates of plans with the Student-t model.
 #
-# The boundaries of best_looks() come from the normal distribution and treat
-# the posterior probability as Phi(z), which holds for a flat prior. This
-# study measures the rate at which plans ship when the true difference lies
-# on the upper ROPE limit, where shipping is a false positive, with the full
-# t model, heavy-tailed data (t with 4 degrees of freedom) and interim looks.
-# The target is the alpha spent on that side: 0.025 for the two-sided plans
-# with alpha 0.05, and 0.05 for one look with the 0.95 rule.
+# Aims. Check that the boundaries of best_looks(), which come from the
+#   normal distribution and treat the posterior probability as Phi(z), keep
+#   their error rate with the full t model, heavy tails and informative
+#   priors.
+# Data-generating mechanisms. Data from a t with 4 degrees of freedom, 400
+#   rows per arm, and a true difference on the upper ROPE limit, 0.2, where
+#   shipping is a false positive.
+# Estimand. The probability that the plan ships.
+# Methods. One look with the 0.95 rule, and four looks with O'Brien-Fleming,
+#   Pocock spending and a constant limit, each with the default prior, a
+#   skeptical one centred at 0 and an optimistic one centred at twice the
+#   ROPE limit.
+# Performance measures. Share of tests that ship, with its exact 95%
+#   interval and its MCSE, against the alpha spent on that side: 0.025 for
+#   the two-sided plans with alpha 0.05, and 0.05 for one look. Expected
+#   rows per test.
+# Number of experiments. 1,000 tests per cell: the MCSE is 0.5 points at 2.5%
+#   and 0.7 at 5%, against limits 1.25 and 2.5 points away. Four looks take 2 to
+#   3 seconds of one core per test, so the study is about two hours long.
 #
-# Priors on the difference: the default, a skeptical one centred at 0 and an
-# optimistic one centred at twice the ROPE limit, which the boundaries don't
-# account for. Each row is written as soon as it is done.
-#
-# Run from the package root:
 #   Rscript validation/plans.R
 # Results: inst/validation/plans.csv
 #
@@ -20,7 +27,7 @@
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
 
-n_sims <- 600
+n_sims <- min(2000, as.numeric(Sys.getenv("BEST2_TRY", "Inf")))
 n <- 400
 rope <- 0.2
 nu <- 4
@@ -72,6 +79,10 @@ for (plan_name in names(plans)) {
       ship = power$probability[power$decision == "better"],
       lower = power$lower[power$decision == "better"],
       upper = power$upper[power$decision == "better"],
+      ship_mcse = sqrt(
+        power$probability[power$decision == "better"] *
+          (1 - power$probability[power$decision == "better"]) / n_sims
+      ),
       expected_rows = attr(power, "rows")[["expected"]],
       seconds = seconds
     )
@@ -88,3 +99,9 @@ results <- do.call(rbind, results)
 dir.create("inst/validation", showWarnings = FALSE, recursive = TRUE)
 utils::write.csv(results, "inst/validation/plans.csv", row.names = FALSE)
 unlink(partial)
+
+# References -------------------------------------------------------------------
+#
+# Morris, T. P., White, I. R., & Crowther, M. J. (2019). Using simulation
+# studies to evaluate statistical methods. Statistics in Medicine, 38(11),
+# 2074-2102. https://doi.org/10.1002/sim.8086

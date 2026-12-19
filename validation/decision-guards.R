@@ -1,15 +1,28 @@
-# Checks of the decision guards added from the industry literature:
+# Do the decision guards from the industry literature work?
 #
-# 1. Optional stopping (Schultzberg & Franberg, 2026, setting A, scaled
-#    down): with no effect, a flat-prior rule P(B > A) > 0.95 checked after
-#    every pair of rows, against stopping when the Bayes factor of
-#    best_bayes_factor() passes 1 / (2 alpha) in favour of B.
-# 2. best_false_positive_risk() against Kohavi et al. (2022, table 2).
-# 3. Classical CUPED with three arms: centring at the mean of the two
-#    compared arms against the mean over all arms (Zhang et al., 2026,
-#    sec. 6).
-# 4. best_bayes_factor() on Stan fits against the closed form applied to the
-#    classical estimate and standard error.
+# Aims. Check four claims about decisions: what optional stopping does to a
+#   flat-prior rule and to a Bayes factor, the false positive risk, the
+#   centring of covariates with three arms, and the Bayes factors of fitted
+#   draws.
+# Data-generating mechanisms. 1: pairs of normal outcomes without effect, up
+#   to 1,000, looked at after every pair (setting A of Schultzberg &
+#   Franberg, 2026, scaled down). 2: none. 3: a fixed population of 2,000
+#   units in three arms whose covariate has another slope in each (Zhang et
+#   al., 2026, sec. 6), assigned at random. 4: normal data with a difference
+#   of 0.15 SD.
+# Estimands. 1: the share of tests without effect that ever declare a
+#   winner. 2: the risk of Kohavi et al. (2022, table 2). 3: the false
+#   positives and the empirical SE of the adjusted estimate. 4: the log
+#   Bayes factor of the closed form.
+# Methods. 1: P(B > A) > 0.95 with a flat prior, and the Bayes factor of
+#   best_bayes_factor() above 1 / (2 alpha) = 10. 2:
+#   best_false_positive_risk(). 3: lin_regression() centred at the two
+#   compared arms and at all the arms. 4: best_bayes_factor() on fits.
+# Performance measures. The shares and the empirical SEs with their MCSE,
+#   next to the published number in `reference`; for 4, the difference of
+#   the log Bayes factors.
+# Number of experiments. 4,000 for 1 and 3: the MCSE of a share of 5% is
+#   0.35 points. 100 data sets for 4, whose gaps have an SD near 0.05.
 #
 #   Rscript validation/decision-guards.R
 # Results: inst/validation/decision-guards.csv
@@ -17,6 +30,7 @@
 # Depends: fit R/bayes-factor.R R/false-positive-risk.R R/decide.R
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
+source("validation/ademp.R")
 quiet <- function(expr) suppressMessages(suppressWarnings(expr))
 results <- list()
 add <- function(check, setting, value, mcse = NA_real_, reference = NA) {
@@ -30,7 +44,7 @@ add <- function(check, setting, value, mcse = NA_real_, reference = NA) {
 # Running means of N(0, 1) outcomes in each arm; the estimate after n pairs
 # is the difference of means with variance 2 / n.
 set.seed(2026)
-n_sims <- 2000
+n_sims <- 4000
 n_max <- 1000
 looks <- 11:n_max
 flat_hits <- bf_hits <- logical(n_sims)
@@ -77,7 +91,7 @@ w0 <- z + stats::rnorm(m, 0, 0.5)
 w1 <- -z + stats::rnorm(m, 0, 0.5)
 w1 <- w1 - mean(w1) + mean(w0)
 w2 <- 3 * z + stats::rnorm(m, 0, 0.5)
-reps <- replicate(2000, {
+reps <- replicate(4000, {
   arm <- sample(rep(0:2, times = c(500, 500, 1000)))
   w <- ifelse(arm == 0, w0, ifelse(arm == 1, w1, w2))
   keep <- arm %in% c(0, 1)
@@ -91,27 +105,29 @@ reps <- replicate(2000, {
     local_estimate = local$estimate, full_estimate = full$estimate
   )
 })
-p_local <- mean(reps["local", ])
-p_full <- mean(reps["full", ])
+p_local <- share_mcse(reps["local", ])
+p_full <- share_mcse(reps["full", ])
 add(
-  "three-arm CUPED", "false positives, centre of the two arms", p_local,
-  sqrt(p_local * (1 - p_local) / 2000), "inflated (theorem 6.2)"
+  "three-arm CUPED", "false positives, centre of the two arms", p_local[[1]],
+  p_local[[2]], "inflated (theorem 6.2)"
 )
 add(
-  "three-arm CUPED", "false positives, centre of all arms", p_full,
-  sqrt(p_full * (1 - p_full) / 2000), "at most 0.05"
+  "three-arm CUPED", "false positives, centre of all arms", p_full[[1]],
+  p_full[[2]], "at most 0.05"
 )
+spread_local <- empirical_se(reps["local_estimate", ])
+spread_full <- empirical_se(reps["full_estimate", ])
 add(
   "three-arm CUPED", "SD of estimate, centre of the two arms",
-  stats::sd(reps["local_estimate", ])
+  spread_local[[1]], spread_local[[2]]
 )
 add(
   "three-arm CUPED", "SD of estimate, centre of all arms",
-  stats::sd(reps["full_estimate", ])
+  spread_full[[1]], spread_full[[2]]
 )
 
 # 4. Bayes factors of Stan fits ------------------------------------------------
-for (rep in 1:20) {
+for (rep in 1:100) {
   set.seed(500 + rep)
   n <- 400
   d <- data.frame(

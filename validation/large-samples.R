@@ -1,28 +1,39 @@
-# What happens to the intervals when the samples get large and very large?
+# Do the intervals shrink as they must up to 10 million rows?
 #
-# An interval must shrink with the square root of the number of rows: 100
-# times the rows, a tenth of the width. Shrinking faster would be false
-# certainty, and any error that does not shrink (the bins that stand for the
-# rows, the sampler, a prior, the wrong shape) ends up larger than the interval
-# itself. Three parts:
-#
-#   bins      the maximum of the t likelihood from the bins of best_fit() against
-#             every row, up to 10 million: the error of the center in standard
-#             errors
-#   width     one fit per family from 100 rows per arm to 10 million: the width
-#             of the 95% HDI over the width that theory gives, 2 * 1.96 standard
-#             errors of the estimator for the distribution the data come from
-#   coverage  repeated experiments with 100,000 and 1,000,000 rows per arm:
-#             share of HDIs that hold the truth, mean posterior SD over the
-#             real spread of the estimates, and bias over that spread
+# Aims. An interval must shrink with the square root of the number of rows.
+#   Shrinking faster would be false certainty, and an error that does not
+#   shrink (the bins that stand for the rows, the sampler, a prior, the
+#   wrong shape) ends up larger than the interval itself. This study looks
+#   for both.
+# Data-generating mechanisms. Part `bins`: six shapes with 10^4 to 10^7
+#   values. Parts `width` and `coverage`: ten families and models, two arms
+#   with a known difference, 10^2 to 10^7 rows per arm (10^9 trials for
+#   conversions).
+# Estimands. `bins`: the maximum of the t likelihood over every row. `width`
+#   and `coverage`: the true difference.
+# Methods. `bins`: the same maximum from the bins of best_fit(). Otherwise
+#   best_fit() with the defaults, and with the priors of BEST for skewed
+#   data, a negative control that lacks the correction of the spread.
+# Performance measures. `bins`: the error of the center in standard errors.
+#   `width`: the width of the 95% HDI of one fit over the width that theory
+#   gives, 2 * 1.96 standard errors of the estimator for the distribution of
+#   the data. `coverage`: the share of HDIs that hold the truth, the mean
+#   posterior SD over the empirical SE, and the bias over that SE, with
+#   100,000 and 1,000,000 rows per arm.
+# Number of experiments. `bins` and `width`: one, since an error that does
+#   not shrink is not hidden by sampling (Morris et al., 2019, p. 2089); the
+#   width of one fit has a Monte Carlo error of about 3%. `coverage`: 1,000
+#   with 100,000 rows (MCSE 0.7 points) and 400 with a million (1.1 points),
+#   a third and less than half of the 2.5 points to the limits (scenario
+#   "large" of inference-tolerances.csv).
 #
 #   Rscript validation/large-samples.R [experiments] [parts...]
-# The limits are in inst/validation/inference-tolerances.csv, scenario "large".
 # Results: inst/validation/large-{bins,width,coverage}.csv
 #
 # Depends: fit binomial count lognormal survival
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
+source("validation/ademp.R")
 arguments <- commandArgs(trailingOnly = TRUE)
 experiments <- as.integer(c(arguments, 1000)[1])
 parts <- if (length(arguments) > 1) {
@@ -178,9 +189,7 @@ families$survival$sd <- sqrt(
 )
 
 fit_one <- function(family, n, seed) {
-  set.seed(seed)
   f <- families[[family]]
-  started <- Sys.time()
   data <- f$draw(n)
   drawn <- Sys.time()
   fit <- quiet(do.call(best_fit, c(
@@ -203,6 +212,7 @@ if ("width" %in% parts) {
   for (family in names(families)) {
     largest <- families[[family]]$largest %||% 1e7
     for (n in 10^(2:log10(largest))) {
+      set.seed(1)
       fit <- fit_one(family, n, 1)
       se <- families[[family]]$sd / sqrt(n)
       rows[[length(rows) + 1]] <- data.frame(
@@ -226,21 +236,26 @@ if ("coverage" %in% parts) {
       # the experiments.
       large <- n > 1e5 && is.null(families[[family]]$largest)
       count <- if (large) ceiling(0.4 * experiments) else experiments
-      runs <- parallel::mclapply(seq_len(count), function(i) {
-        unlist(fit_one(family, n, 1000 + i))
-      }, mc.cores = if (large) max(1, cores %/% 2) else cores)
-      failed <- vapply(runs, inherits, logical(1), "try-error")
-      if (any(failed)) stop(runs[[which(failed)[1]]])
+      runs <- run_experiments(count, function(i) unlist(fit_one(family, n, i)),
+        5000 + length(rows),
+        cores = if (large) max(1, cores %/% 2) else cores
+      )
       runs <- as.data.frame(do.call(rbind, runs))
-      spread <- stats::sd(runs$error)
       rows[[length(rows) + 1]] <- data.frame(
         family = family, rows = n, experiments = count,
-        coverage = mean(runs$held), spread_ratio = mean(runs$sd) / spread,
-        bias_ratio = mean(runs$error) / spread,
-        converged = mean(runs$converged)
+        measure("coverage", share_mcse(runs$held)),
+        measure("spread_ratio", spread_ratio(runs$error, runs$sd)),
+        measure("bias_ratio", standard_bias(runs$error)),
+        measure("converged", share_mcse(runs$converged))
       )
       print(rows[[length(rows)]], digits = 3, row.names = FALSE)
     }
   }
   save_rows(rows, "coverage")
 }
+
+# References -------------------------------------------------------------------
+#
+# Morris, T. P., White, I. R., & Crowther, M. J. (2019). Using simulation
+# studies to evaluate statistical methods. Statistics in Medicine, 38(11),
+# 2074-2102. https://doi.org/10.1002/sim.8086

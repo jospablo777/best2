@@ -48,6 +48,14 @@ commit_time <- function(paths = NULL, commit = NULL) {
   ))
 }
 
+# Time of the commit that wrote each row of a CSV file without line breaks inside
+# its fields. Rows that are not committed have the present time.
+row_times <- function(path) {
+  blame <- system2("git", c("blame", "--line-porcelain", path), stdout = TRUE)
+  times <- grep("^committer-time ", blame, value = TRUE, useBytes = TRUE)
+  as.numeric(sub("^committer-time ", "", times))[-1]
+}
+
 # Paths with a commit newer than `commit`.
 newer_files <- function(paths, commit) {
   limit <- commit_time(commit = commit)

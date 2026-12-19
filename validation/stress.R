@@ -1,25 +1,30 @@
-# Where does it stop being right? The main study (validation/inference.R) uses
-# comfortable sizes and rates. This one maps every family over its range:
-# tiny and large samples, rare and common events, strong skew, unequal arms,
-# other priors, and data of a shape the model does not have. Each condition is
-# fitted many times with the defaults and every number is compared with its
-# truth:
+# Where does each family stop being right?
 #
-#   hdi, eti      share of 95% highest density and equal-tailed intervals that
-#                 hold the true difference
-#   wrong_ship    share with P(difference > truth) above 0.95, and
-#   wrong_stop    with P(difference < truth) above 0.95: 5% each
-#   bias          mean error of the median over its spread
-#   spread        mean posterior SD over the real spread of the medians
-#   arm_error     mean relative error of the estimate of the reference arm
-#   lift          share of intervals of the relative lift that hold the truth
-#   width         median width of the HDI over that of Welch's interval
-#   converged     share of fits that passed the sampler checks
-#
-# A condition is flagged when an interval or an error rate leaves Bradley's
-# (1978) liberal limits by more than two simulation errors, an arm is off by
-# more than 5%, or more than 1% of the fits fail to converge. Flags are
-# findings to explain, fix or document; they are not all defects.
+# Aims. Map every family over its range, since validation/inference.R uses
+#   comfortable sizes and rates.
+# Data-generating mechanisms. About 180 conditions: 5 to 20,000 rows, rare
+#   and common events, strong skew, unequal arms and spreads, other priors,
+#   and data of a shape that the model does not have.
+# Estimand. The true difference in means, or in centers for the Student-t
+#   model; for shifted skewed shapes, the shift.
+# Methods. best_fit() with the defaults, except where the name of the
+#   condition says otherwise.
+# Performance measures. `hdi` and `eti`, the coverage of the 95% highest
+#   density and equal-tailed intervals; `wrong_ship` and `wrong_stop`, the
+#   shares with P(difference > truth) and P(difference < truth) above 0.95,
+#   5% each; `bias`, the mean error of the median over its spread; `spread`,
+#   the mean posterior SD over the empirical SE; `arm_error`, the mean
+#   relative error of the reference arm; `lift`, the coverage of the
+#   relative lift; `width`, the median width of the HDI over that of the
+#   interval of Welch; `converged`; and `refused`, the experiments that
+#   best_fit() did not accept.
+# Flags. A condition is flagged when an interval or an error rate leaves the
+#   liberal limits of Bradley (1978) by more than two MCSEs, an arm is off
+#   by more than 5%, or more than 1% of the fits fail to converge. Flags are
+#   findings to explain, fix or document; they are not all defects.
+# Number of experiments. 500 per condition: the MCSE of a coverage of 95% is
+#   1 point. With two MCSEs of margin a condition whose true coverage is
+#   92.5% is flagged in 2.5% of the runs, about five of the 180 at worst.
 #
 #   Rscript validation/stress.R [experiments] [pattern]
 # Results: inst/validation/stress.csv
@@ -27,11 +32,11 @@
 # Depends: fit binomial count lognormal survival
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
+source("validation/ademp.R")
 
 arguments <- commandArgs(trailingOnly = TRUE)
 experiments <- as.integer(c(arguments, 500)[1])
 pattern <- if (length(arguments) > 1) arguments[2] else "."
-cores <- max(1, parallel::detectCores() - 2)
 quiet <- function(expr) suppressMessages(suppressWarnings(expr))
 
 cells <- list()
@@ -353,7 +358,6 @@ cells <- cells[!vapply(cells, function(c) all(is.na(c$truth)), logical(1))]
 # Runs -------------------------------------------------------------------------
 
 one <- function(seed, cell) {
-  set.seed(seed)
   data <- cell$draw()
   fit <- tryCatch(
     quiet(do.call(best_fit, c(
@@ -409,27 +413,26 @@ one <- function(seed, cell) {
 
 path <- "inst/validation/stress.csv"
 results <- if (file.exists(path)) utils::read.csv(path)
+if (!"hdi_mcse" %in% names(results)) results <- NULL
 wanted <- grep(pattern, names(cells), value = TRUE)
 for (name in wanted) {
-  runs <- parallel::mclapply(
-    seq_len(experiments), one,
-    cell = cells[[name]], mc.cores = cores
+  runs <- run_experiments(
+    experiments, one, match(name, names(cells)),
+    cell = cells[[name]]
   )
-  failed <- vapply(runs, inherits, logical(1), "try-error")
-  if (any(failed)) stop(runs[[which(failed)[1]]])
   fitted <- do.call(rbind, runs)
   if (is.null(fitted)) next
-  mean_of <- function(column) mean(fitted[, column], na.rm = TRUE)
-  spread <- stats::sd(fitted[, "error"])
+  known <- function(column) fitted[!is.na(fitted[, column]), column]
+  share_of <- function(column) measure(column, share_mcse(known(column)))
   row <- data.frame(
     condition = name, experiments = nrow(fitted),
     refused = experiments - nrow(fitted),
-    hdi = mean_of("hdi"), eti = mean_of("eti"),
-    wrong_ship = mean_of("wrong_ship"), wrong_stop = mean_of("wrong_stop"),
-    bias = mean_of("error") / spread, spread = mean_of("sd") / spread,
-    arm_error = mean_of("arm_error"), lift = mean_of("lift"),
-    width = stats::median(fitted[, "width"], na.rm = TRUE),
-    converged = mean_of("converged")
+    share_of("hdi"), share_of("eti"),
+    share_of("wrong_ship"), share_of("wrong_stop"),
+    measure("bias", standard_bias(fitted[, "error"])),
+    measure("spread", spread_ratio(fitted[, "error"], fitted[, "sd"])),
+    measure("arm_error", mean_mcse(known("arm_error"))), share_of("lift"),
+    measure("width", quantile_mcse(known("width"))), share_of("converged")
   )
   noise <- function(p) 2 * sqrt(p * (1 - p) / nrow(fitted))
   low <- noise(0.925)
@@ -460,3 +463,13 @@ for (name in wanted) {
     row$spread, row$arm_error, row$lift, row$width, row$converged, row$flags
   ))
 }
+
+# References -------------------------------------------------------------------
+#
+# Bradley, J. V. (1978). Robustness? British Journal of Mathematical and
+# Statistical Psychology, 31(2), 144-152.
+# https://doi.org/10.1111/j.2044-8317.1978.tb00581.x
+#
+# Morris, T. P., White, I. R., & Crowther, M. J. (2019). Using simulation
+# studies to evaluate statistical methods. Statistics in Medicine, 38(11),
+# 2074-2102. https://doi.org/10.1002/sim.8086

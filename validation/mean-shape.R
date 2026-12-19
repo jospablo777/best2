@@ -1,14 +1,22 @@
 # Two warnings about means, tested on data of known shape (R/mean-shape.R).
 #
-# 1. lognormal: how often lognormal_gap() says that the lognormal mean is wrong,
-#    for data that are lognormal (false alarms, wanted 1%) and for data that
-#    are not, with the size of the error of the mean it is there to catch.
-# 2. skewness: how often a difference in means is called at the 5% level on
-#    each side when the two arms have the same distribution, with arms of
-#    equal and unequal size, and how often mean_skewness() passes its limit.
-#    The normal model of family = "mean" gives Welch's interval in samples of
-#    these sizes, so Welch's statistic stands in for thousands of fits; the
-#    cells "mean ..." of validation/stress.R repeat part of it with fits.
+# Aims. Check that the warnings about lognormal means and about skewed means
+#   come when the answer is wrong and stay quiet when it is right.
+# Data-generating mechanisms. Study `lognormal`: three lognormal shapes and
+#   four that are not, with 30, 100 and 1,000 rows. Study `skewness`: seven
+#   shapes, the same in both arms, with arms of 50 to 45,000 rows, equal and
+#   unequal.
+# Estimand. The mean of the data, and the difference in means, which is 0.
+# Methods. lognormal_gap() and mean_skewness(). The normal model of family =
+#   "mean" gives Welch's interval in samples of these sizes, so Welch's
+#   statistic stands in for thousands of fits; the cells "mean ..." of
+#   validation/stress.R repeat part of it with fits.
+# Performance measures. Median of the lognormal mean over the observed one;
+#   the share of tests that call a difference at the 5% level on each side
+#   (`too_high`, `too_low`); and the share of warnings, which for lognormal
+#   data should be at most 1%.
+# Number of experiments. 4,000 per cell of `skewness` (MCSE of 5%: 0.3
+#   points) and 2,000 of `lognormal` (MCSE of 1%: 0.2 points).
 #
 #   Rscript validation/mean-shape.R [experiments]
 # Results: inst/validation/mean-shape.csv
@@ -16,9 +24,9 @@
 # Depends: R/defaults.R R/mean-shape.R R/family-lognormal.R
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
+source("validation/ademp.R")
 
 experiments <- as.integer(c(commandArgs(trailingOnly = TRUE), 4000)[1])
-cores <- max(1, parallel::detectCores() - 2)
 
 positive <- list(
   "lognormal, log SD 0.5" = function(n) stats::rlnorm(n, 0, 0.5),
@@ -39,27 +47,23 @@ any_shape <- c(positive[c(1, 2, 4)], list(
   "revenue, 5% buy, log SD 1.5" = function(n) purchases(n, 1.5)
 ))
 
-# Every experiment sets its own seed, so the results don't depend on the number
-# of cores.
-run <- function(one, reps) {
-  do.call(rbind, parallel::mclapply(seq_len(reps), function(i) {
-    set.seed(i)
-    one()
-  }, mc.cores = cores))
-}
-
 rows <- list()
+run <- function(one, reps) {
+  do.call(rbind, run_experiments(reps, function(i) one(), 600 + length(rows)))
+}
+none <- c(value = NA, mcse = NA)
 for (shape in names(positive)) {
   for (n in c(30, 100, 1000)) {
     out <- run(function() {
       test <- lognormal_gap(positive[[shape]](n))
       bad <- test$p < 0.01 && abs(test$ratio - 1) > 0.02
       c(test$ratio, bad)
-    }, experiments %/% 4)
+    }, experiments %/% 2)
     rows[[length(rows) + 1]] <- data.frame(
       study = "lognormal", shape = shape, n_reference = n, n_treatment = n,
-      mean_ratio = stats::median(out[, 1]), too_high = NA, too_low = NA,
-      warned = mean(out[, 2])
+      measure("mean_ratio", quantile_mcse(out[, 1])),
+      measure("too_high", none), measure("too_low", none),
+      measure("warned", share_mcse(out[, 2]))
     )
   }
 }
@@ -83,15 +87,23 @@ for (shape in names(any_shape)) {
         abs(skewness) > mean_skewness_limit
       )
     }, experiments)
+    # An arm whose values are all equal has no test.
+    out <- out[!is.na(out[, 1]), ]
     rows[[length(rows) + 1]] <- data.frame(
       study = "skewness", shape = shape, n_reference = n[1],
-      n_treatment = n[2], mean_ratio = NA,
-      too_high = mean(out[, 1], na.rm = TRUE),
-      too_low = mean(out[, 2], na.rm = TRUE),
-      warned = mean(out[, 3], na.rm = TRUE)
+      n_treatment = n[2], measure("mean_ratio", none),
+      measure("too_high", share_mcse(out[, 1])),
+      measure("too_low", share_mcse(out[, 2])),
+      measure("warned", share_mcse(out[, 3]))
     )
   }
 }
 results <- do.call(rbind, rows)
 utils::write.csv(results, "inst/validation/mean-shape.csv", row.names = FALSE)
 print(results, digits = 2)
+
+# References -------------------------------------------------------------------
+#
+# Morris, T. P., White, I. R., & Crowther, M. J. (2019). Using simulation
+# studies to evaluate statistical methods. Statistics in Medicine, 38(11),
+# 2074-2102. https://doi.org/10.1002/sim.8086

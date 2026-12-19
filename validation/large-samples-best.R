@@ -1,23 +1,32 @@
 # Does the original BEST shrink its intervals too much in large samples?
 #
-# BEST 0.5.4 and best2 with BEST's priors, best_priors("classic"), analyse the
-# same data: two groups from 100 to 100,000 rows each whose centers differ by
-# 0.1. Their model and their priors are the same, so a gap in the width of the
-# 95% HDI comes from the sampler. The width times the square root of the rows
-# says whether an interval shrinks as it must.
+# Aims. Compare the intervals of BEST 0.5.4 with those of best2 as the rows
+#   grow.
+# Data-generating mechanisms. Nine shapes
+#   (validation/original-best/shapes.R), two groups of 100 to 100,000 rows
+#   each whose centers differ by 0.1.
+# Estimand. The width of the posterior of the difference.
+# Methods. BEST in a container, and best2 with the priors of BEST,
+#   best_priors("classic"), on the same data. The model and the priors are
+#   the same, so a gap in the width comes from the sampler. best2 with its
+#   defaults is a third column.
+# Performance measures. The ratio of the widths of the 95% HDIs, the gap of
+#   the centers in posterior SDs, and the width times the square root of the
+#   rows, constant when an interval shrinks as it must. The widths of best2
+#   are empty where it refuses the data.
+# Number of experiments. Five data sets with up to 1,000 rows, three with
+#   10,000 and one with 100,000, where one run takes 25 minutes. The width
+#   varies little between data sets: its relative SD is about 1 / sqrt(2 n).
+# Steps. BEST keeps 10,000 steps (3,000 with 100,000 rows) instead of its
+#   default of 100,000, which would take a day; the effective sample sizes
+#   are in the table.
 #
-# BEST runs in a container, see validation/original-best/Dockerfile:
-#
-#   docker build --load -t best-original validation/original-best
 #   Rscript validation/large-samples-best.R
-#
-# The widths of best2 are empty where it refuses the data.
-#
-# Each finished run of BEST is added to inst/validation/large-best-runs.csv,
-# and a run that is there is not repeated. Delete the file to start again.
-# BEST keeps 10,000 steps (3,000 with 100,000 rows) instead of its default of
-# 100,000, which would take a day; the effective sample sizes are in the table.
-# Results: inst/validation/large-best.csv, one row per data set.
+# Results: inst/validation/large-best-runs.csv, one row per run of BEST, and
+# inst/validation/large-best.csv, one row per data set. A run that is in the
+# first file is not repeated; delete the file to start again. The container is
+# built with
+#   docker build --load -t best-original validation/original-best
 #
 # Depends: fit validation/original-best
 

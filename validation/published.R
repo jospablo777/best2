@@ -1,15 +1,23 @@
-# Four published analyses of real experiments, all in Imbens & Rubin (2015),
-# repeated with best2. Each one tests another part of the package:
+# Do we get the published answers from published data?
 #
-#   job training     means of an outcome with 31% of zeros (sec. 8.10)
-#   television       eight pairs of classes (table 10.1, sec. 10.5)
-#   small classes    16 schools as a category, 68 classes (sec. 9.5.2)
-#   vitamin A        the effect on those who took what was offered (sec. 23.7)
-#
-# The data of the last three are printed in the book. Those of the first one
-# belong to Dehejia & Wahba (1999) and LaLonde (1986) and are free for
-# non-commercial use with attribution, so the script downloads them from
-# https://users.nber.org/~rdehejia/nswdata2.html and stores only the results.
+# Aims. Repeat four published analyses of real experiments, all in Imbens &
+#   Rubin (2015); each one tests another part of the package.
+# Data. Job training, an outcome with 31% of zeros (sec. 8.10); television,
+#   eight pairs of classes (table 10.1, sec. 10.5); small classes, 16
+#   schools with 68 classes (sec. 9.5.2); vitamin A, the effect on those who
+#   took what was offered (sec. 23.7). The last three are printed in the
+#   book. Those of the first one belong to Dehejia & Wahba (1999) and
+#   LaLonde (1986) and are free for non-commercial use with attribution, so
+#   the script downloads them from
+#   https://users.nber.org/~rdehejia/nswdata2.html and stores only the
+#   results.
+# Estimand. The one of each published analysis, always a mean.
+# Methods. family = "mean", pair = and covariates = of best_fit(), and
+#   best_uptake(). One row uses a wrong shape on purpose, the lognormal, and
+#   must be far away.
+# Performance measures. The posterior mean and SD next to the published
+#   estimate and standard error. Nothing is simulated; `best2_mcse` is the
+#   Monte Carlo error of the draws.
 #
 #   Rscript validation/published.R
 # Results: inst/validation/published.csv
@@ -22,7 +30,8 @@ quiet <- function(expr) suppressMessages(suppressWarnings(expr))
 row <- function(study, what, call, published, published_se, draws) {
   data.frame(
     study = study, effect_of = what, call = call, published = published,
-    published_se = published_se, best2 = mean(draws), best2_sd = stats::sd(draws)
+    published_se = published_se, best2 = mean(draws),
+    best2_mcse = posterior::mcse_mean(draws), best2_sd = stats::sd(draws)
   )
 }
 
@@ -117,7 +126,7 @@ results <- rbind(
     study = "Sommer & Zeger (1991)",
     effect_of = "vitamin A on survival, for the children who took it",
     call = "best_uptake()", published = 0.0032, published_se = 0.0012,
-    best2 = takers$median, best2_sd = (takers$upper - takers$lower) / (2 * z)
+    best2 = takers$median, best2_mcse = NA, best2_sd = (takers$upper - takers$lower) / (2 * z)
   )
 )
 utils::write.csv(results, "inst/validation/published.csv", row.names = FALSE)

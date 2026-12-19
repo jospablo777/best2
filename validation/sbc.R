@@ -1,79 +1,582 @@
-# Simulation-based calibration (Talts et al., 2018) of the default model.
+# Simulation-based calibration of the models and of their sampler.
 #
-# Parameters are drawn from the prior on the standardized scale, data are
-# simulated from them, and the model is fitted with the scaling constants
-# fixed at 0 and 1, so the prior does not depend on the simulated data. For a
-# correct sampler the rank of each true value among thinned posterior draws is
-# uniform.
+# Aims. Check that the draws come from the posterior of the model as it is
+#   written: Stan code, reparameterizations, sampler and the functions that draw
+#   without a chain. It says nothing about data that the model does not describe
+#   or about the default priors, whose scale comes from the data; those are the
+#   subject of validation/inference.R, stress.R and population.R.
+# Data-generating mechanisms. Parameters drawn from the prior and data drawn
+#   from the model, with the constants that scale the prior fixed. Student-t with
+#   5, 20 and 200 rows per arm, without and with one covariate, and the normal
+#   model on the log scale (lognormal), the hurdle, binomial, count and survival
+#   families with 20. Covariates with the other families are analysed with the
+#   normal linear model of the design "lognormal, covariate". When a family
+#   cannot be fitted to the data (an arm without two positive values, counts
+#   without events) the true values and the data are drawn again, which keeps
+#   the ranks uniform because the rule looks at the data only.
+# Target. For the exact posterior the rank of the true value among L draws is
+#   uniform on 0 to L (Talts et al., 2018, theorem 1, p. 5).
+# Methods. The raw draws of each model with the default sampler. The stretch that
+#   rescale_draws() gives to the centers when the data do not fit the model
+#   changes the draws on purpose, so the difference after it is in a row of its
+#   own, outside the tests.
+# Test quantities. Every parameter, and the quantities that a user reads: the
+#   difference, the effect size, the log ratio of the scales; with the log
+#   likelihood, the log prior and the log likelihood of the rows of one arm,
+#   which reveal errors that no parameter shows (Modrak et al., 2025, sec. 6.1,
+#   p. 483, and case studies 2 and 4, pp. 474-476).
+# Thinning. Algorithm 2 of Talts et al. (2018, p. 9): the draws kept are no more
+#   than half of the smallest effective sample size, taken over 19 quantiles of
+#   each quantity and its bulk and tail, and the sampler runs again with twice
+#   the draws when there are not enough. L = 127, so the 128 ranks split in equal
+#   bins (Talts et al., 2018, p. 6).
+# Performance measures. The gamma statistic of the ECDF of the ranks (Modrak et
+#   al., 2025, eq. 7, p. 473; Sailynoja et al., 2022, eq. 13), its p-value from
+#   uniform samples, and that p-value with the correction of Holm (1979) within
+#   each design, which needs no assumption on the dependence between quantities.
+#   A design passes when no corrected p-value is below 0.05. The chi-square test
+#   over 16 bins is kept to compare with earlier versions; Talts et al. (2018,
+#   p. 15) find it weak.
+# Negative controls. "wrong prior": the true values come from priors twice as
+#   wide as the fitted ones. "ignored rows": the model does not see the last
+#   quarter of the rows of one arm. Both must fail.
+# Number of experiments. 1,000 per design, with 127 draws each: about as many as
+#   draws, as Modrak et al. (2025, p. 484) advise. The 95% simultaneous band for
+#   the ECDF is then 4.5 points wide to each side at its widest.
 #
-# Run from the package root:
-#   Rscript validation/sbc.R
-# Results: validation/scratch/sbc.csv (every rank) and inst/validation/sbc.csv
+#   Rscript validation/sbc.R [experiments]
+# Results: inst/validation/sbc.csv, one row per design and quantity, and
+# inst/validation/sbc-ecdf.csv, the ECDF of the ranks at 32 points.
 #
-# Depends: fit
+# Depends: fit binomial count lognormal survival R/chart-pit.R
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
+source("validation/ademp.R")
+quiet <- function(expr) suppressMessages(suppressWarnings(expr))
+experiments <- as.integer(c(commandArgs(trailingOnly = TRUE), 1000)[1])
+n_ranks <- 127
 
-n_sims <- 1000
-n_per_arm <- 50
-n_ranks <- 99 # thinned draws per fit; ranks take values 0..99
+# Student-t and normal models --------------------------------------------------
 
-simulate_one <- function(i) {
-  set.seed(1000 + i)
-  truth <- list(
-    mu_reference = stats::rnorm(1, 0, 1),
-    difference = stats::rnorm(1, 0, defaults$effect_scale),
-    sigma_reference = abs(stats::rnorm(1, 0, 1)),
-    sigma_treatment = abs(stats::rnorm(1, 0, 1)),
-    nu = 1 + stats::rexp(1, 1 / 29)
-  )
-  y <- c(
-    truth$mu_reference + truth$sigma_reference * stats::rt(n_per_arm, truth$nu),
-    truth$mu_reference + truth$difference +
-      truth$sigma_treatment * stats::rt(n_per_arm, truth$nu)
-  )
-  data <- data.frame(y = y, g = rep(c("a", "b"), each = n_per_arm))
-  prepared <- suppressMessages(suppressWarnings(prepare_data(
-    data, "y", "g", "a", character(), "error", NULL, 500,
-    scaling = list(center = 0, scale = 1)
-  )))
-  stan_data <- as_stan_data(prepared, best_priors(), FALSE)
-  stanfit <- run_sampler(stan_data, best_sampler(cores = 1), seed = i)
-  draws <- rescale_draws(stanfit, prepared, best_priors(), stan_data)
-  keep <- round(seq(1, posterior::ndraws(draws), length.out = n_ranks))
-  ranks <- vapply(names(truth), function(v) {
-    sum(draws[[v]][keep] < truth[[v]])
-  }, numeric(1))
-  data.frame(sim = i, variable = names(truth), rank = ranks)
-}
-
-apply_fun <- if (requireNamespace("future.apply", quietly = TRUE)) {
-  workers <- max(1, parallel::detectCores() - 1)
-  # Forked workers inherit the library paths and the loaded package.
-  if (parallelly::supportsMulticore()) {
-    future::plan(future::multicore, workers = workers)
-  } else {
-    future::plan(future::multisession, workers = workers)
+# `fitted` are the scales of the priors that the model uses; `drawn` those that
+# the true values come from.
+student <- function(n, covariate = FALSE, gaussian = FALSE, widen = 1,
+                    ignore = 0) {
+  force(list(n, covariate, gaussian, widen, ignore))
+  priors <- if (gaussian) best_priors(nu = prior_fixed(Inf)) else best_priors()
+  draw_truth <- function() {
+    c(
+      list(
+        mu_reference = stats::rnorm(1, 0, widen),
+        difference = stats::rnorm(1, 0, widen * defaults$effect_scale),
+        sigma_reference = abs(stats::rnorm(1, 0, widen)),
+        sigma_treatment = abs(stats::rnorm(1, 0, widen)),
+        nu = if (gaussian) Inf else 1 + stats::rexp(1, 1 / (widen * 29))
+      ),
+      if (covariate) {
+        list(
+          b_reference = stats::rnorm(1, 0, widen),
+          b_treatment = stats::rnorm(1, 0, widen)
+        )
+      }
+    )
   }
-  function(x, f) future.apply::future_lapply(x, f, future.seed = TRUE)
-} else {
-  lapply
-}
-results <- do.call(rbind, apply_fun(seq_len(n_sims), simulate_one))
-
-# Uniformity of ranks in 10 bins, chi-square test per variable.
-summary <- do.call(rbind, lapply(split(results, results$variable), function(r) {
-  counts <- tabulate(findInterval(r$rank, seq(0, n_ranks + 1, length.out = 11),
-    rightmost.closed = TRUE
-  ), nbins = 10)
-  test <- stats::chisq.test(counts)
-  data.frame(
-    variable = r$variable[1], chisq = unname(test$statistic),
-    p_value = test$p.value, min_bin = min(counts), max_bin = max(counts)
+  noise <- function(nu) if (gaussian) stats::rnorm(n) else stats::rt(n, nu)
+  draw_data <- function(p) {
+    # The slopes belong to a covariate with mean 0 and SD 1 in the sample.
+    x <- as.numeric(scale(stats::rnorm(2 * n)))
+    slope <- if (covariate) c(p$b_reference, p$b_treatment) else c(0, 0)
+    data.frame(
+      g = rep(c("a", "b"), each = n), x = x,
+      y = c(
+        p$mu_reference + slope[1] * x[1:n] + p$sigma_reference * noise(p$nu),
+        p$mu_reference + p$difference + slope[2] * x[n + 1:n] +
+          p$sigma_treatment * noise(p$nu)
+      )
+    )
+  }
+  run <- function(data, sampler, seed) {
+    seen <- data[seq_len(nrow(data) - ignore), ]
+    prepared <- quiet(prepare_data(
+      seen, "y", "g", "a", if (covariate) "x" else character(), "error", NULL,
+      500,
+      scaling = list(center = 0, scale = 1), nu_lower = nu_lower_limit(priors)
+    ))
+    stan_data <- as_stan_data(prepared, priors, FALSE)
+    stanfit <- run_sampler(stan_data, sampler, seed)
+    raw <- posterior::as_draws_df(as.array(stanfit))
+    draws <- list(
+      mu_reference = raw[["mu[1]"]], difference = raw[["delta[1]"]],
+      sigma_reference = raw[["sigma[1]"]], sigma_treatment = raw[["sigma[2]"]],
+      nu = if (gaussian) rep(Inf, nrow(raw)) else raw$nu
+    )
+    if (covariate) {
+      draws$b_reference <- raw[["beta[1,1]"]]
+      draws$b_treatment <- raw[["beta[2,1]"]]
+    }
+    if (!covariate && !gaussian) {
+      draws$reported <- quiet(
+        rescale_draws(stanfit, prepared, priors, stan_data)
+      )$difference
+    }
+    draws$stan_log_prior <- raw$lprior
+    draws$stan_log_lik <- raw$log_lik
+    draws
+  }
+  # One value per row of `p`, a data frame of parameters.
+  quantities <- function(p, data) {
+    row_density <- function(i) {
+      treated <- data$g[i] == "b"
+      sigma <- if (treated) p$sigma_treatment else p$sigma_reference
+      center <- p$mu_reference + treated * p$difference
+      if (covariate) {
+        center <- center + data$x[i] *
+          (if (treated) p$b_treatment else p$b_reference)
+      }
+      z <- (data$y[i] - center) / sigma
+      (if (gaussian) stats::dnorm(z, log = TRUE) else log_t(z, p$nu)) -
+        log(sigma)
+    }
+    each <- vapply(seq_len(nrow(data)), row_density, numeric(nrow(p)))
+    each <- matrix(each, nrow(p))
+    log_prior <- stats::dnorm(p$mu_reference, log = TRUE) +
+      stats::dnorm(p$difference, 0, defaults$effect_scale, log = TRUE) +
+      stats::dnorm(p$sigma_reference, log = TRUE) +
+      stats::dnorm(p$sigma_treatment, log = TRUE) + 2 * log(2)
+    if (!gaussian) {
+      log_prior <- log_prior + stats::dexp(p$nu - 1, 1 / 29, log = TRUE)
+    }
+    if (covariate) {
+      log_prior <- log_prior + stats::dnorm(p$b_reference, log = TRUE) +
+        stats::dnorm(p$b_treatment, log = TRUE)
+    }
+    out <- data.frame(
+      effect_size = p$difference /
+        sqrt((p$sigma_reference^2 + p$sigma_treatment^2) / 2),
+      log_scale_ratio = log(p$sigma_treatment / p$sigma_reference),
+      log_likelihood = rowSums(each), log_prior = log_prior,
+      log_likelihood_treatment = rowSums(each[, data$g == "b", drop = FALSE])
+    )
+    if (gaussian) {
+      # What family = "lognormal" reports.
+      means <- function(center, sigma) exp(center + sigma^2 / 2)
+      out$difference_in_means <-
+        means(p$mu_reference + p$difference, p$sigma_treatment) -
+        means(p$mu_reference, p$sigma_reference)
+    }
+    out
+  }
+  list(
+    truth = draw_truth, data = draw_data, run = run, quantities = quantities,
+    checked = ignore == 0
   )
-}))
-dir.create("validation/scratch", showWarnings = FALSE, recursive = TRUE)
-utils::write.csv(results, "validation/scratch/sbc.csv", row.names = FALSE)
-dir.create("inst/validation", showWarnings = FALSE, recursive = TRUE)
-utils::write.csv(summary, "inst/validation/sbc.csv", row.names = FALSE)
-print(summary, row.names = FALSE)
+}
+log_t <- function(z, nu) {
+  lgamma((nu + 1) / 2) - lgamma(nu / 2) - 0.5 * log(nu * pi) -
+    (nu + 1) / 2 * log1p(z^2 / nu)
+}
+
+# Conversions ------------------------------------------------------------------
+
+binomial_model <- function(n) {
+  force(n)
+  center <- prior_normal(-1, 1)
+  list(
+    truth = function() {
+      list(
+        mean_log_odds = stats::rnorm(1, -1, 1),
+        log_odds_ratio = stats::rnorm(1)
+      )
+    },
+    data = function(p) {
+      rate <- stats::plogis(p$mean_log_odds + c(-1, 1) * p$log_odds_ratio / 2)
+      stats::rbinom(2, n, rate)
+    },
+    run = function(data, sampler, seed) {
+      arms <- data.frame(name = c("a", "b"), successes = data, n = n)
+      stan_data <- binomial_stan_data(arms, best_priors(center = center), FALSE)
+      draws <- binomial_draws(run_binomial(stan_data, sampler, seed), 2)
+      logit <- stats::qlogis(cbind(draws$mu_reference, draws$mu_treatment))
+      list(
+        mean_log_odds = rowMeans(logit), log_odds_ratio = draws$log_odds_ratio,
+        stan_log_prior = draws$lprior, stan_log_lik = draws$log_lik
+      )
+    },
+    quantities = function(p, data) {
+      a <- stats::plogis(p$mean_log_odds - p$log_odds_ratio / 2)
+      b <- stats::plogis(p$mean_log_odds + p$log_odds_ratio / 2)
+      treated <- stats::dbinom(data[2], n, b, log = TRUE)
+      data.frame(
+        rate_reference = a, rate_treatment = b, difference = b - a,
+        log_likelihood = stats::dbinom(data[1], n, a, log = TRUE) + treated,
+        log_prior = stats::dnorm(p$mean_log_odds, -1, 1, log = TRUE) +
+          stats::dnorm(p$log_odds_ratio, log = TRUE),
+        log_likelihood_treatment = treated
+      )
+    },
+    checked = TRUE
+  )
+}
+
+# Revenue with zeros: the share of buyers and the log of what they spend.
+hurdle_model <- function(n) {
+  share <- binomial_model(n)
+  size <- student(n, gaussian = TRUE)
+  list(
+    truth = function() c(share$truth(), size$truth()),
+    data = function(p) {
+      buyers <- share$data(p)
+      if (any(buyers < 2)) {
+        return(NULL)
+      }
+      values <- function(k, center, sigma) {
+        center + sigma * stats::rnorm(buyers[k])
+      }
+      list(buyers = buyers, sizes = data.frame(
+        g = rep(c("a", "b"), buyers), x = 0,
+        y = c(
+          values(1, p$mu_reference, p$sigma_reference),
+          values(2, p$mu_reference + p$difference, p$sigma_treatment)
+        )
+      ))
+    },
+    run = function(data, sampler, seed) {
+      one <- share$run(data$buyers, sampler, seed)
+      two <- size$run(data$sizes, sampler, seed)
+      for (name in c("stan_log_prior", "stan_log_lik")) {
+        two[[name]] <- one[[name]] + two[[name]]
+        one[[name]] <- NULL
+      }
+      c(one, two)
+    },
+    quantities = function(p, data) {
+      one <- share$quantities(p, data$buyers)
+      two <- size$quantities(p, data$sizes)
+      a <- one$rate_reference * exp(p$mu_reference + p$sigma_reference^2 / 2)
+      b <- one$rate_treatment *
+        exp(p$mu_reference + p$difference + p$sigma_treatment^2 / 2)
+      data.frame(
+        mean_reference = a, difference_in_means = b - a,
+        log_likelihood = one$log_likelihood + two$log_likelihood,
+        log_prior = one$log_prior + two$log_prior,
+        log_likelihood_treatment =
+          one$log_likelihood_treatment + two$log_likelihood_treatment
+      )
+    },
+    checked = TRUE
+  )
+}
+
+# Counts -----------------------------------------------------------------------
+
+count_model <- function(n) {
+  force(n)
+  shape <- defaults$count_phi_prior[["shape"]]
+  scale <- defaults$count_phi_prior[["scale"]]
+  priors <- best_priors(center = prior_normal(1, 1))
+  list(
+    truth = function() {
+      list(
+        mean_log_rate = stats::rnorm(1, 1, 1), log_rate_ratio = stats::rnorm(1),
+        overdispersion_reference = stats::rgamma(1, shape, scale),
+        overdispersion_treatment = stats::rgamma(1, shape, scale)
+      )
+    },
+    data = function(p) {
+      rate <- exp(p$mean_log_rate + c(-1, 1) * p$log_rate_ratio / 2)
+      over <- c(p$overdispersion_reference, p$overdispersion_treatment)
+      y <- stats::rnbinom(
+        2 * n,
+        mu = rep(rate, each = n), size = 1 / rep(over, each = n)
+      )
+      # check_counts() refuses data without events.
+      if (sum(y) > 0) y
+    },
+    run = function(data, sampler, seed) {
+      index <- rep(1:2, each = n)
+      points <- count_points(index, data, rep(0, 2 * n))
+      arms <- data.frame(
+        n = n, events = c(sum(data[1:n]), sum(data[n + 1:n])), exposure = n
+      )
+      stanfit <- run_count(
+        count_stan_data(points, arms, priors, FALSE), sampler, seed
+      )
+      raw <- posterior::as_draws_df(as.array(stanfit))
+      list(
+        mean_log_rate = (raw[["eta[1]"]] + raw[["eta[2]"]]) / 2,
+        log_rate_ratio = raw[["eta[2]"]] - raw[["eta[1]"]],
+        overdispersion_reference = 1 / raw[["phi[1]"]],
+        overdispersion_treatment = 1 / raw[["phi[2]"]],
+        stan_log_prior = raw$lprior, stan_log_lik = raw$log_lik
+      )
+    },
+    quantities = function(p, data) {
+      rates <- cbind(
+        exp(p$mean_log_rate - p$log_rate_ratio / 2),
+        exp(p$mean_log_rate + p$log_rate_ratio / 2)
+      )
+      phi <- 1 / cbind(p$overdispersion_reference, p$overdispersion_treatment)
+      arm <- function(k) {
+        rowSums(matrix(vapply(data[(k - 1) * n + 1:n], function(y) {
+          stats::dnbinom(y, mu = rates[, k], size = phi[, k], log = TRUE)
+        }, numeric(nrow(p))), nrow(p)))
+      }
+      gamma_prior <- function(x) {
+        shape * log(scale) - lgamma(shape) - (shape + 1) * log(x) - scale / x
+      }
+      data.frame(
+        difference = rates[, 2] - rates[, 1],
+        log_likelihood = arm(1) + arm(2),
+        log_prior = stats::dnorm(p$mean_log_rate, 1, 1, log = TRUE) +
+          stats::dnorm(p$log_rate_ratio, log = TRUE) +
+          rowSums(gamma_prior(phi)),
+        log_likelihood_treatment = arm(2)
+      )
+    },
+    checked = TRUE
+  )
+}
+
+# Survival ---------------------------------------------------------------------
+
+# The beta process needs a curve to center its prior, which best_fit() takes
+# from the pooled data. Here the curve is fixed: the same chance p of an event at
+# each of five times, with the weight of half a unit that the package uses.
+survival_model_check <- function(n, p = 0.2, steps = 5) {
+  force(list(n, p, steps))
+  weight <- defaults$survival_weight
+  named <- function(m, arm) {
+    stats::setNames(as.list(m), paste0("hazard_", arm, seq_len(steps)))
+  }
+  hazards <- function(p, arm) {
+    as.matrix(p[paste0("hazard_", arm, seq_len(steps))])
+  }
+  list(
+    truth = function() {
+      draw <- function() stats::rbeta(steps, weight * p, weight * (1 - p))
+      c(named(draw(), "reference"), named(draw(), "treatment"))
+    },
+    data = function(q) {
+      one <- function(arm) {
+        risk <- events <- numeric(steps)
+        left <- n
+        for (j in seq_len(steps)) {
+          risk[j] <- left
+          events[j] <- stats::rbinom(1, left, q[[paste0("hazard_", arm, j)]])
+          left <- left - events[j]
+        }
+        data.frame(events, risk, prior = p, area = 0, moment = 0)
+      }
+      list(one("reference"), one("treatment"))
+    },
+    run = function(data, sampler, seed) {
+      curve <- list(arms = data, tail = list(from = steps), horizon = steps)
+      draws <- survival_draws(curve, sampler, seed, FALSE)
+      columns <- function(k, arm) {
+        step <- draws[[k]]$step
+        stats::setNames(
+          lapply(seq_len(steps), function(j) step[, j]),
+          paste0("hazard_", arm, seq_len(steps))
+        )
+      }
+      c(columns(1, "reference"), columns(2, "treatment"))
+    },
+    quantities = function(q, data) {
+      curves <- lapply(c("reference", "treatment"), function(arm) {
+        h <- hazards(q, arm)
+        left <- 1 - h
+        for (j in seq_len(steps)[-1]) left[, j] <- left[, j - 1] * (1 - h[, j])
+        left
+      })
+      # Area under a curve that falls at the end of each unit of time.
+      area <- function(s) 1 + rowSums(s[, -steps, drop = FALSE])
+      log_lik <- function(k, arm) {
+        step_density(
+          hazards(q, arm), data[[k]]$events, data[[k]]$risk - data[[k]]$events
+        )
+      }
+      data.frame(
+        difference = area(curves[[2]]) - area(curves[[1]]),
+        survival_difference = curves[[2]][, steps] - curves[[1]][, steps],
+        log_likelihood = log_lik(1, "reference") + log_lik(2, "treatment"),
+        log_likelihood_treatment = log_lik(2, "treatment")
+      )
+    },
+    checked = FALSE
+  )
+}
+
+designs <- list(
+  "Student-t, 5 rows" = student(5),
+  "Student-t, 20 rows" = student(20),
+  "Student-t, 200 rows" = student(200),
+  "Student-t, 5 rows, covariate" = student(5, covariate = TRUE),
+  "Student-t, 20 rows, covariate" = student(20, covariate = TRUE),
+  "Student-t, 200 rows, covariate" = student(200, covariate = TRUE),
+  "lognormal, 20 rows" = student(20, gaussian = TRUE),
+  "lognormal, 20 rows, covariate" =
+    student(20, covariate = TRUE, gaussian = TRUE),
+  "hurdle, 20 rows" = hurdle_model(20),
+  "binomial, 20 rows" = binomial_model(20),
+  "count, 20 rows" = count_model(20),
+  "survival, 20 rows" = survival_model_check(20),
+  "control: wrong prior" = student(20, widen = 2),
+  "control: ignored rows" = student(20, ignore = 5)
+)
+
+# Runs -------------------------------------------------------------------------
+
+# Smallest effective sample size over 19 quantiles (Talts et al., 2018, p. 9),
+# the bulk and the tail (Sailynoja et al., 2022, appendix A, p. 20).
+smallest_ess <- function(draws, chains) {
+  each <- vapply(draws, function(x) {
+    if (!all(is.finite(x)) || stats::sd(x) == 0) {
+      return(Inf)
+    }
+    x <- matrix(x, ncol = chains)
+    min(
+      posterior::ess_quantile(x, (1:19) / 20), posterior::ess_bulk(x),
+      posterior::ess_tail(x)
+    )
+  }, numeric(1))
+  min(each)
+}
+
+one <- function(seed, design) {
+  repeat {
+    truth <- design$truth()
+    data <- design$data(truth)
+    if (!is.null(data)) break
+  }
+  iter <- 2000
+  repeat {
+    sampler <- best_sampler(iter = iter, warmup = 1000, cores = 1)
+    draws <- design$run(data, sampler, seed)
+    ess <- smallest_ess(draws, sampler$chains)
+    if (ess >= 2 * n_ranks || iter >= 16000) break
+    iter <- 1000 + 2 * (iter - 1000)
+  }
+  kept <- round(seq(1, length(draws[[1]]), length.out = n_ranks))
+  draws <- as.data.frame(lapply(draws, function(x) x[kept]))
+  parameters <- names(truth)
+  true <- as.data.frame(truth)
+  derived <- design$quantities(draws[parameters], data)
+  if (design$checked) {
+    # The densities written here are those that Stan samples, up to a constant.
+    gap <- function(a, b) diff(range(a - b))
+    stopifnot(
+      gap(derived$log_prior, draws$stan_log_prior) < 1e-6,
+      gap(derived$log_likelihood, draws$stan_log_lik) < 1e-5
+    )
+  }
+  mine <- cbind(draws[parameters], derived)
+  true <- cbind(true, design$quantities(true, data))
+  if (!is.null(draws$reported)) {
+    mine$reported <- draws$reported
+    true$reported <- true$difference
+  }
+  # Ties are broken at random (Modrak et al., 2025, sec. 1.2, p. 463).
+  ranks <- vapply(names(mine), function(v) {
+    below <- sum(mine[[v]] < true[[v]])
+    below + sample.int(sum(mine[[v]] == true[[v]]) + 1, 1) - 1
+  }, numeric(1))
+  ranks <- ranks[vapply(mine, function(x) all(is.finite(x)), logical(1))]
+  c(ranks, .ess = ess)
+}
+
+# The gamma statistic -----------------------------------------------------------
+
+at <- seq_len(n_ranks) / (n_ranks + 1)
+# Smallest two-sided binomial probability of the ECDF at the 127 points
+# (Sailynoja et al., 2022, eq. 13). `counts` holds the values up to each point.
+gamma_of <- function(counts) {
+  2 * min(
+    stats::pbinom(counts, experiments, at),
+    1 - stats::pbinom(counts - 1, experiments, at)
+  )
+}
+counts_of <- function(ranks) cumsum(tabulate(ranks + 1, n_ranks + 1))[-128]
+set.seed(22)
+uniform <- replicate(20000, gamma_of(counts_of(
+  sample.int(n_ranks + 1, experiments, replace = TRUE) - 1
+)))
+
+rows <- list()
+curves <- list()
+shown <- seq(4, 124, by = 4)
+for (j in seq_along(designs)) {
+  name <- names(designs)[j]
+  started <- Sys.time()
+  runs <- do.call(rbind, run_experiments(
+    experiments, one, 100 + j,
+    design = designs[[j]]
+  ))
+  quantities <- setdiff(colnames(runs), ".ess")
+  table <- do.call(rbind, lapply(quantities, function(q) {
+    counts <- counts_of(runs[, q])
+    gamma <- gamma_of(counts)
+    bins <- tabulate(runs[, q] %/% 8 + 1, 16)
+    data.frame(
+      design = name, quantity = q, experiments = experiments, gamma = gamma,
+      p_value = mean(uniform <= gamma * (1 + 1e-9)), p_holm = NA,
+      chisq_p = stats::chisq.test(bins)$p.value,
+      largest_gap = max(abs(counts / experiments - at)),
+      gap_mcse = sqrt(0.25 / experiments),
+      smallest_ess = min(runs[, ".ess"])
+    )
+  }))
+  # The difference after the stretch is no draw of the model: no test.
+  tested <- table$quantity != "reported"
+  table$p_holm[tested] <- stats::p.adjust(table$p_value[tested], "holm")
+  rows[[j]] <- table
+  curves[[j]] <- do.call(rbind, lapply(quantities, function(q) {
+    data.frame(
+      design = name, quantity = q,
+      t(stats::setNames(counts_of(runs[, q])[shown], paste0("at_", shown)))
+    )
+  }))
+  message(sprintf(
+    "%-32s smallest p %.4f, after Holm %.4f (%.0f s)", name,
+    min(table$p_value[tested]), min(table$p_holm, na.rm = TRUE),
+    as.numeric(Sys.time() - started, units = "secs")
+  ))
+}
+utils::write.csv(do.call(rbind, rows), "inst/validation/sbc.csv",
+  row.names = FALSE
+)
+band <- pit_band(experiments, shown / (n_ranks + 1), n_sims = 10000)
+limits <- function(side, name) {
+  data.frame(
+    design = "band", quantity = name,
+    t(stats::setNames(
+      round(experiments * (side + shown / (n_ranks + 1))), paste0("at_", shown)
+    ))
+  )
+}
+utils::write.csv(
+  rbind(
+    do.call(rbind, curves), limits(band$lower, "lower"),
+    limits(band$upper, "upper")
+  ),
+  "inst/validation/sbc-ecdf.csv",
+  row.names = FALSE
+)
+
+# References -------------------------------------------------------------------
+#
+# Holm, S. (1979). A simple sequentially rejective multiple test procedure.
+# Scandinavian Journal of Statistics, 6(2), 65-70.
+#
+# Modrak, M., Moon, A. H., Kim, S., Burkner, P., Huurre, N., Faltejskova, K.,
+# Gelman, A., & Vehtari, A. (2025). Simulation-based calibration checking for
+# Bayesian computation: The choice of test quantities shapes sensitivity.
+# Bayesian Analysis, 20(2), 461-488. https://doi.org/10.1214/23-BA1404
+#
+# Sailynoja, T., Burkner, P.-C., & Vehtari, A. (2022). Graphical test for
+# discrete uniformity and its applications in goodness-of-fit evaluation and
+# multiple sample comparison. Statistics and Computing, 32, 32.
+# https://doi.org/10.1007/s11222-022-10090-6
+#
+# Talts, S., Betancourt, M., Simpson, D., Vehtari, A., & Gelman, A. (2018).
+# Validating Bayesian inference algorithms with simulation-based calibration.
+# arXiv. https://doi.org/10.48550/arXiv.1804.06788

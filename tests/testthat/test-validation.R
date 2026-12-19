@@ -55,25 +55,41 @@ test_that("no file that a result depends on is newer than the result", {
   }
 })
 
+# The scenario of the tolerances that judge each result.
+judges <- list(
+  "inference.csv" = c(
+    "all", "small", "wrong_model"
+  ),
+  "count-family.csv" = "all", "survival-family.csv" = "all",
+  "effects.csv" = "all",
+  "inference-functions.csv" = "functions",
+  "large-coverage.csv" = "large", "large-width.csv" = "large",
+  "large-bins.csv" = "large",
+  "adjustment.csv" = "adjustment",
+  "sbc.csv" = c("sbc", "sbc_control"),
+  "small-samples.csv" = "small_samples",
+  "population.csv" = "population",
+  "zeros.csv" = "zeros"
+)
+
 test_that("the tolerances were written before the results they judge", {
   skip_if(Sys.which("git") == "", "git is not available")
   withr::local_dir(root)
   path <- file.path("inst", "validation", tolerance_file)
   tolerances <- utils::read.csv(path)
+  written <- row_times(path)
+  skip_if(length(written) != nrow(tolerances), "the history is not available")
+  expect_setequal(unlist(judges), tolerances$scenario)
   # A limit changed after its result needs the old value, the new one and the
   # reason in the column `changed`.
-  expect_true("changed" %in% names(tolerances))
-  judged <- c(
-    "inference.csv", "inference-functions.csv", "large-coverage.csv"
-  )
-  rows <- manifest[basename(manifest$result) %in% judged, ]
-  explained <- any(nzchar(tolerances$changed) & !is.na(tolerances$changed))
-  for (i in seq_len(nrow(rows))) {
-    newer <- newer_files(path, rows$commit[i])
-    if (!explained) {
-      expect_equal(newer, character(), label = paste(
-        "tolerances newer than", rows$result[i]
-      ))
-    }
+  explained <- nzchar(tolerances$changed) & !is.na(tolerances$changed)
+  for (result in names(judges)) {
+    run <- manifest$commit[basename(manifest$result) == result]
+    if (length(run) == 0) next
+    late <- tolerances$scenario %in% judges[[result]] & !explained &
+      written > commit_time(commit = run)
+    expect_equal(tolerances$quantity[late], character(), label = paste(
+      "tolerances written after", result
+    ))
   }
 })

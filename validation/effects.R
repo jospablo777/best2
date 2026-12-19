@@ -1,13 +1,21 @@
-# Every metric of best_effects() against its truth. The difference is covered
-# by validation/inference.R; this study looks at the others: lift, effect
-# sizes, ratio of scales, probability of superiority, overlap, odds and rate
-# ratios, and survival at the horizon. The truths of superiority and overlap
-# come from two million raw values of each arm and not from the formulas of the
-# package, so an error in a formula would show.
+# Every metric of best_effects() against its truth.
 #
-# Columns: the share of 95% HDIs and equal-tailed intervals that hold the
-# truth, and the mean error of the median as a share of the truth. Limits as in
-# validation/inference-tolerances.R, 92.5% to 97.5%.
+# Aims. Check the metrics that validation/inference.R leaves out: lift,
+#   effect sizes, ratio of scales, probability of superiority, overlap, odds
+#   and rate ratios, and survival at the horizon.
+# Data-generating mechanisms. Eight cases, at least one per family, with two
+#   arms of 200 to 5,000 rows.
+# Estimands. The metrics. The truths of superiority and overlap come from
+#   two million raw values of each arm and from no formula of the package,
+#   so an error in a formula would show.
+# Methods. best_fit() with the family of the data and best_effects() with
+#   both kinds of interval.
+# Performance measures. Coverage of the 95% HDI and of the equal-tailed
+#   interval, the mean error of the median as a share of the truth, and the
+#   share of undefined values. The limits are those of
+#   inference-tolerances.csv, 92.5% to 97.5%.
+# Number of experiments. 1,000 per case: the MCSE of a coverage of 95% is
+#   0.7 points, a third of the distance to the limits.
 #
 #   Rscript validation/effects.R [experiments]
 # Results: inst/validation/effects.csv
@@ -15,8 +23,8 @@
 # Depends: fit binomial count lognormal survival R/metrics.R
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
+source("validation/ademp.R")
 experiments <- as.integer(c(commandArgs(trailingOnly = TRUE), 1000)[1])
-cores <- max(1, parallel::detectCores() - 2)
 quiet <- function(expr) suppressMessages(suppressWarnings(expr))
 
 # Superiority with ties counted half, and the area shared by two samples.
@@ -128,8 +136,7 @@ rows <- lapply(names(cases), function(name) {
     truth <- c(truth, superiority = shared[1])
     if (name != "revenue") truth <- c(truth, overlap = shared[2])
   }
-  runs <- parallel::mclapply(seq_len(experiments), function(seed) {
-    set.seed(seed)
+  runs <- run_experiments(experiments, seed = 1500, one = function(i) {
     parts <- lapply(1:2, function(arm) case$draw(case$n, arm))
     data <- if (survival) do.call(rbind, parts) else data.frame(y = unlist(parts))
     names(data)[1] <- "y"
@@ -154,18 +161,26 @@ rows <- lapply(names(cases), function(name) {
       hdi$lower <= truth & truth <= hdi$upper,
       eti$lower <= truth & truth <= eti$upper, hdi$median
     )
-  }, mc.cores = cores)
+  })
   each <- simplify2array(runs)
-  data.frame(
-    case = name, metric = names(truth), experiments = experiments,
-    truth = truth, hdi = rowMeans(each[, 1, ], na.rm = TRUE),
-    eti = rowMeans(each[, 2, ], na.rm = TRUE),
-    error = rowMeans(each[, 3, ], na.rm = TRUE) / truth - 1,
-    undefined = rowMeans(is.na(each[, 3, ]))
-  )
+  do.call(rbind, lapply(seq_along(truth), function(m) {
+    values <- each[m, , ]
+    known <- values[, !is.na(values[3, ]), drop = FALSE]
+    data.frame(
+      case = name, metric = names(truth)[m], experiments = experiments,
+      truth = truth[[m]], measure("hdi", share_mcse(known[1, ])),
+      measure("eti", share_mcse(known[2, ])),
+      measure("error", mean_mcse(known[3, ] / truth[[m]] - 1)),
+      undefined = mean(is.na(values[3, ]))
+    )
+  }))
 })
 summary <- do.call(rbind, rows)
-if (experiments >= 1000) {
-  utils::write.csv(summary, "inst/validation/effects.csv", row.names = FALSE)
-}
+utils::write.csv(summary, "inst/validation/effects.csv", row.names = FALSE)
 print(summary, row.names = FALSE, digits = 3)
+
+# References -------------------------------------------------------------------
+#
+# Morris, T. P., White, I. R., & Crowther, M. J. (2019). Using simulation
+# studies to evaluate statistical methods. Statistics in Medicine, 38(11),
+# 2074-2102. https://doi.org/10.1002/sim.8086

@@ -1,13 +1,22 @@
-# Does the value that best_more_data() promises arrive? True differences are
-# drawn from a normal prior, a test of 60 rows per arm is fitted, extended by
-# 120 rows per arm and fitted again. The realised value is the gain of the
-# second decision minus the gain of the first, averaged over 4,000 tests; the
-# promised value is the mean of `value`. For normal data the gain uses the
-# mean of the true difference given all the data, which is exact here and less
-# noisy than the true difference itself and has the same average. Four
-# settings: a fit with the prior the effects come from, the default prior,
-# t-distributed data with 4 degrees of freedom, and effects half as spread as
-# the prior of the fit believes. Units are SDs of the outcome.
+# Does the value that best_more_data() promises arrive?
+#
+# Aims. Check the expected value of more rows against the value that they
+#   bring.
+# Data-generating mechanisms. The true difference is drawn from a normal
+#   prior, a test of 60 rows per arm is fitted, extended by 120 rows per arm
+#   and fitted again. Four settings: a fit with the prior that the effects
+#   come from, the default prior, t-distributed data with 4 degrees of
+#   freedom, and effects half as spread as the prior of the fit believes.
+#   Units are SDs of the outcome.
+# Estimand. The gain of the second decision minus the gain of the first.
+# Methods. best_more_data() on the first fit. The realised gain of normal
+#   data uses the mean of the true difference given all the data, which is
+#   exact here, has the same average as the true difference and less noise.
+# Performance measures. Mean promised and realised value, and the share of
+#   decisions that change against the promised share. `z` is the realised
+#   minus the promised value over the MCSE of their difference.
+# Number of experiments. 4,000 tests per setting, so the MCSE of the
+#   realised value is about 2% of the spread of the effects.
 #
 #   Rscript validation/more-data.R
 # Results: inst/validation/more-data.csv
@@ -15,6 +24,7 @@
 # Depends: fit R/more-data.R
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
+source("validation/ademp.R")
 quiet <- function(expr) suppressMessages(suppressWarnings(expr))
 
 settings <- list(
@@ -25,7 +35,6 @@ settings <- list(
 )
 
 one <- function(seed, setting) {
-  set.seed(seed)
   true <- stats::rnorm(1, 0, setting$spread)
   noise <- function(n) {
     if (is.infinite(setting$nu)) stats::rnorm(n) else stats::rt(n, setting$nu)
@@ -71,20 +80,26 @@ one <- function(seed, setting) {
   )
 }
 
-cores <- max(1, parallel::detectCores() - 2)
-rows <- lapply(names(settings), function(name) {
-  runs <- do.call(rbind, parallel::mclapply(
-    seq_len(4000), one,
-    setting = settings[[name]], mc.cores = cores
+rows <- lapply(seq_along(settings), function(i) {
+  runs <- do.call(rbind, run_experiments(
+    4000, one, 800 + i,
+    setting = settings[[i]]
   ))
+  gap <- bias_mcse(runs[, "realised"], runs[, "promised"])
   data.frame(
-    setting = name, regret = mean(runs[, "regret"]),
-    promised = mean(runs[, "promised"]), realised = mean(runs[, "realised"]),
-    realised_se = stats::sd(runs[, "realised"]) / sqrt(nrow(runs)),
-    p_change = mean(runs[, "p_change"]), changed = mean(runs[, "changed"])
+    setting = names(settings)[i], tests = nrow(runs),
+    measure_columns(runs[, c(
+      "regret", "promised", "realised", "p_change", "changed"
+    )]),
+    z = gap[["value"]] / gap[["mcse"]]
   )
 })
 summary <- do.call(rbind, rows)
-summary$z <- (summary$realised - summary$promised) / summary$realised_se
 utils::write.csv(summary, "inst/validation/more-data.csv", row.names = FALSE)
 print(summary, row.names = FALSE, digits = 3)
+
+# References -------------------------------------------------------------------
+#
+# Morris, T. P., White, I. R., & Crowther, M. J. (2019). Using simulation
+# studies to evaluate statistical methods. Statistics in Medicine, 38(11),
+# 2074-2102. https://doi.org/10.1002/sim.8086
