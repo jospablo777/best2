@@ -59,7 +59,7 @@ fit_binomial <- function(data, outcome, group, reference, trials, rope,
   diagnostics$seconds <- diagnostics$seconds %||%
     as.numeric(Sys.time() - started, units = "secs")
   names <- variable_names(nrow(arms))
-  structure(
+  fit <- structure(
     list(
       schema = fit_schema,
       family = "binomial",
@@ -100,6 +100,8 @@ fit_binomial <- function(data, outcome, group, reference, trials, rope,
     ),
     class = "best2_fit"
   )
+  warn_diagnostics(fit)
+  fit
 }
 
 # Successes and trials per arm.

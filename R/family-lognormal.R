@@ -142,9 +142,9 @@ lognormal_fit <- function(log_fit, rope, better, priors, call,
   fit$priors <- priors
   fit$rope <- rope
   fit$better <- better
-  fit$diagnostics <- diagnose_fit(fit$draws, NULL, k)
-  fit$diagnostics$divergences <- log_fit$diagnostics$divergences
-  fit$diagnostics$seconds <- log_fit$diagnostics$seconds
+  fit$diagnostics <- join_sampler_reports(
+    diagnose_fit(fit$draws, NULL, k), list(log_fit)
+  )
   fit$call <- call
   fit
 }
@@ -231,11 +231,11 @@ fit_hurdle <- function(data, outcome, group, reference, rope, better,
   fit$better <- better
   fit$allocation <- rate_fit$allocation
   fit$srm_p <- rate_fit$srm_p
-  fit$diagnostics <- diagnose_fit(fit$draws, NULL, k)
+  fit$diagnostics <- join_sampler_reports(
+    diagnose_fit(fit$draws, NULL, k), list(rate_fit, size_fit)
+  )
   fit$diagnostics$converged <- isTRUE(rate_fit$diagnostics$converged) &&
     isTRUE(size_fit$diagnostics$converged)
-  fit$diagnostics$seconds <- (rate_fit$diagnostics$seconds %||% 0) +
-    (size_fit$diagnostics$seconds %||% 0)
   fit$call <- call
   fit
 }

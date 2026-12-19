@@ -164,6 +164,14 @@
   run (Hohnhold et al., 2015; Sadeghi et al., 2022), tests the days before the
   exposure, and warns when the change makes units leave. `autoplot()` draws
   the days.
+* `best_diagnose()` shows whether the sampler did its job: R-hat, bulk and tail
+  effective sample sizes and Monte Carlo error of every parameter, divergences,
+  treedepth, energy, and how much the limits of the interval would move with
+  another seed (Vehtari et al., 2021; Betancourt, 2016, 2018). `autoplot()`
+  draws rank histograms, traces, autocorrelation and the growth of the
+  effective sample size.
+* Fixed: a hurdle fit forgot the divergences of its two parts, and a conversion
+  fit that did not converge gave no warning.
 * `best_switchback()` plans an experiment where a whole market takes turns
   between two versions (Bojinov et al., 2023), with a mirror of every block at
   the same hour and weekday and a washout after each switch. `best_blocks()`

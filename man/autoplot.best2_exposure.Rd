@@ -24,6 +24,7 @@ stays. Days before the exposure are drawn in grey and must lie around zero.
 }
 \seealso{
 Other charts:
+\code{\link[=autoplot.best2_diagnosis]{autoplot.best2_diagnosis()}},
 \code{\link[=autoplot.best2_fit]{autoplot.best2_fit()}},
 \code{\link[=autoplot.best2_impact]{autoplot.best2_impact()}},
 \code{\link[=autoplot.best2_pairs]{autoplot.best2_pairs()}},

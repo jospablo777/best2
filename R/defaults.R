@@ -5,6 +5,8 @@ defaults <- list(
   # Convergence (Vehtari et al., 2021, pp. 671-672)
   rhat_max = 1.01,
   ess_min = 400,
+  # Energy of the chains below which they move too slowly (Betancourt, 2016).
+  bfmi_min = 0.3,
 
   # Decisions: ROPE-only rule at 95% (Schwaferts & Augustin, 2020, sec. 3.3)
   decision_threshold = 0.95,
@@ -57,6 +59,9 @@ defaults <- list(
 )
 
 # References ----------------------------------------------------------------
+#
+# Betancourt, M. (2016). Diagnosing suboptimal cotangent disintegrations in
+# Hamiltonian Monte Carlo. arXiv. https://doi.org/10.48550/arXiv.1604.00695
 #
 # Liddell, T. M., & Kruschke, J. K. (2018). Analyzing ordinal data with metric
 # models: What could possibly go wrong? Journal of Experimental Social

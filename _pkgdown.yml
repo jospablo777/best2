@@ -67,6 +67,7 @@ reference:
     desc: Whether the fit can be trusted and what it assumes.
     contents:
       - best_check
+      - best_diagnose
       - best_check_stability
       - best_exposure
       - best_check_interference
@@ -100,6 +101,7 @@ reference:
       - autoplot.best2_pairs
       - autoplot.best2_exposure
       - autoplot.best2_switchback
+      - autoplot.best2_diagnosis
       - planning-charts
       - prior-charts
       - best_style

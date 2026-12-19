@@ -1144,12 +1144,25 @@ diagnose_fit <- function(draws, stanfit, k_arms) {
     } else {
       rstan::get_num_max_treedepth(stanfit)
     },
+    bfmi = if (!is.null(stanfit)) rstan::get_bfmi(stanfit),
     seconds = if (is.null(stanfit)) {
       NULL
     } else {
       sum(rstan::get_elapsed_time(stanfit))
     }
   )
+}
+
+# A fit made of other fits keeps what went wrong in their samplers.
+join_sampler_reports <- function(diagnostics, parts) {
+  field <- function(name) {
+    unlist(lapply(parts, function(p) p$diagnostics[[name]]))
+  }
+  diagnostics$divergences <- sum(field("divergences"))
+  diagnostics$max_treedepth <- sum(field("max_treedepth"))
+  diagnostics$bfmi <- field("bfmi")
+  diagnostics$seconds <- sum(field("seconds"))
+  diagnostics
 }
 
 warn_diagnostics <- function(fit) {
