@@ -5,6 +5,9 @@
 * The README and `vignette("best2")` introduce best2 as a way to compare any
   groups without p-values, with an example from a study next to the A/B
   test.
+* The site has a dark mode. The charts of its home page follow the theme of
+  the site; they used to follow the theme of the computer, with pale text on
+  a white page.
 * best2 has a logo: a drinking cap with one bottle per group, whose tubes
   meet in the posterior of their difference.
 * `validation/compare-best.R` compares 16 runs of `best2` with 16 runs of
