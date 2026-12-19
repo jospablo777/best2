@@ -372,15 +372,16 @@ check_predictive <- function(fit, data, n_replications = 200,
       "Predictive statistics: no data stored; pass data."
     ))
   }
-  if (length(fit$names$covariates) > 0) {
+  if (means_only(fit)) {
     return(check_row(
       "predictive", "skipped",
       paste(
-        "Predictive statistics: not computed for fits with covariates, whose",
-        "arms are mixtures over the covariate values."
+        "Predictive statistics: this fit compares means with a normal model,",
+        "which doesn't describe single values."
       )
     ))
   }
+  adjusted <- if (length(fit$names$covariates) > 0) " after adjustment" else ""
   draws <- fit$draws
   rows_draws <- round(seq(1, posterior::ndraws(draws),
     length.out = n_replications
@@ -424,7 +425,7 @@ check_predictive <- function(fit, data, n_replications = 200,
         if (extreme) "warning" else "ok",
         paste0(
           "Predictive ", statistics[[stat]]$label, " of ",
-          arms$name[k], ": observed ", signif(t_obs, 3), ", ",
+          arms$name[k], adjusted, ": observed ", signif(t_obs, 3), ", ",
           format_percent(p), " of simulated data sets are larger.",
           if (extreme) " The model does not reproduce it." else ""
         ),
@@ -435,8 +436,13 @@ check_predictive <- function(fit, data, n_replications = 200,
   dplyr::bind_rows(out)
 }
 
+# The data the model describes, per arm: the outcome, or the outcome adjusted
+# to the average covariates. Without `data`, the sample the fit keeps.
 observed_values <- function(fit, data) {
   if (!is.null(data)) {
+    if (length(fit$names$covariates) > 0) {
+      return(adjusted_values(fit, data))
+    }
     if (nrow(fit$arms) == 1) {
       return(tibble::tibble(
         arm = fit$arms$name,
@@ -700,6 +706,12 @@ check_superiority <- function(fit, data) {
     return(check_row(
       "superiority", "skipped",
       "Empirical superiority: computed for two arms."
+    ))
+  }
+  if (means_only(fit)) {
+    return(check_row(
+      "superiority", "skipped",
+      "Superiority: not part of a fit that compares means."
     ))
   }
   values <- observed_values(fit, data)

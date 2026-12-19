@@ -162,13 +162,18 @@ metric_table <- list(
   )
 )
 
-# Metrics that apply to a fit: all but those tied to another family.
+# Metrics that apply to a fit: all but those tied to another family. A fit
+# that compares means with a normal model, such as conversions with
+# covariates, says nothing about two random values.
 metrics_for <- function(fit) {
   family <- fit$family %||% "student"
-  names(metric_table)[vapply(metric_table, function(m) {
+  metrics <- names(metric_table)[vapply(metric_table, function(m) {
     is.null(m$families) || family %in% m$families
   }, logical(1))]
+  if (means_only(fit)) setdiff(metrics, value_metrics) else metrics
 }
+
+value_metrics <- c("superiority", "overlap")
 
 undefined <- function(reason, class = NULL) {
   structure(NA_real_, reason = reason, message_class = class)

@@ -308,9 +308,7 @@ covariate_effect <- function(object, x, index, rows) {
   info <- object$covariates
   arms <- object$arms
   if (info$method == "two_stage") {
-    slopes <- matrix(
-      info$slopes$slope, nrow(arms), length(info$names)
-    )
+    slopes <- covariate_slopes(object)
     effect <- rowSums(x * slopes[index, , drop = FALSE])
     return(matrix(effect, length(rows), length(index), byrow = TRUE))
   }

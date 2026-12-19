@@ -42,9 +42,9 @@ example to 0.99, when the fit reports divergent transitions.}
 Larger arms are reduced to weighted bins (see Details of \code{\link[=best_fit]{best_fit()}}).
 \code{Inf} keeps every row.}
 
-\item{keep_sample}{If \code{TRUE}, keep up to 500 raw values per arm for the
-charts that draw observations. These are raw data; set \code{FALSE} to drop
-them.}
+\item{keep_sample}{If \code{TRUE}, keep up to 500 values per arm for the charts
+that draw observations. These are raw data (adjusted for the covariates
+when there are any); set \code{FALSE} to drop them.}
 
 \item{keep_stanfit}{If \code{TRUE}, keep the \code{stanfit} object. Its parameters
 are on the standardized scale.}

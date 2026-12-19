@@ -56,13 +56,6 @@ draw_groups <- function(ctx) {
   data <- compute_groups(ctx)
   style <- ctx$style
   fit <- ctx$fit
-  if (length(fit$names$covariates) > 0) {
-    best2_inform(
-      "The curves are residual distributions at equal covariate values, not
-       the raw groups.",
-      class = "best2_message_residual_scale"
-    )
-  }
   arm_colors <- stats::setNames(
     c(style$reference, style$treatment), fit$arms$name
   )
@@ -87,7 +80,8 @@ draw_groups <- function(ctx) {
     },
     if (!is.null(fit$sample) && any(fit$arms$n > 500)) {
       " Up to 500 points per arm are shown."
-    }
+    },
+    adjusted_sentence(fit)
   ))
   ggplot2::ggplot(
     data$curves,
@@ -119,7 +113,7 @@ draw_groups <- function(ctx) {
     ggplot2::labs(
       title = title,
       subtitle = subtitle,
-      x = fit$names$outcome,
+      x = outcome_label(fit),
       y = NULL,
       alt = paste0(
         "Fitted distributions of ", ctx$reference, " and ", ctx$treatment,

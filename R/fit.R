@@ -575,6 +575,9 @@ best_fit <- function(data,
     call = match.call()
   )
   fit$unadjusted <- unadjusted
+  if (length(covariate_names) > 0) {
+    fit <- store_adjusted_outcome(fit, data)
+  }
   fit$settings <- list(missing_covariate = missing_covariate)
   warn_diagnostics(fit)
   fit
@@ -589,7 +592,7 @@ fit_linear <- function(data, outcome, group, reference, covariates, rope,
                        sampler, prior_only, seed, scaling) {
   normal <- priors
   normal$nu <- prior_fixed(Inf)
-  withr::with_options(
+  fit <- withr::with_options(
     list(best2.linear_adjustment = TRUE),
     best_fit(
       data, !!rlang::sym(outcome), !!rlang::sym(group),
@@ -600,6 +603,13 @@ fit_linear <- function(data, outcome, group, reference, covariates, rope,
       scaling = scaling
     )
   )
+  # The model is about the means; it does not describe single values.
+  fit$means_only <- TRUE
+  fit
+}
+
+means_only <- function(fit) {
+  isTRUE(fit$means_only)
 }
 
 # The same model without covariates, so the adjusted and unadjusted
@@ -938,7 +948,7 @@ slopes_to_outcome_units <- function(slopes, scale, covariate_sd, arms) {
   )
 }
 
-# Up to 500 raw values per arm, for the charts that draw observations. Drawn
+# Up to 500 values per arm, for the charts that draw observations. Drawn
 # with a fixed seed so the user's random stream is not touched.
 sample_values <- function(profiles, arms, size = 500) {
   with_package_seed(1, {
@@ -969,6 +979,50 @@ arm_quantiles <- function(profiles, arms) {
     )
   })
   dplyr::bind_rows(pieces)
+}
+
+# With covariates the model describes the outcome at the average covariates:
+# its scales are residual scales. The sample and the quantiles a fit keeps are
+# compared with the model by the charts and the assumption checks, so they
+# hold the adjusted outcome.
+store_adjusted_outcome <- function(fit, data) {
+  values <- adjusted_values(fit, data)
+  profiles <- lapply(fit$arms$name, function(a) {
+    list(sorted = sort(values$value[values$arm == a]))
+  })
+  if (!is.null(fit$sample)) {
+    fit$sample <- sample_values(profiles, fit$arms)
+  }
+  fit$quantiles <- arm_quantiles(profiles, fit$arms)
+  fit
+}
+
+# Outcome minus the effect of the centred covariates, with the posterior
+# median of each arm's slopes, or the least squares slopes of large fits.
+adjusted_values <- function(fit, data) {
+  arm <- as.character(data[[fit$names$group]])
+  index <- match(arm, fit$arms$name)
+  x <- suppressMessages(covariates_for(fit, data))
+  effect <- rowSums(x * covariate_slopes(fit)[index, , drop = FALSE])
+  tibble::tibble(
+    arm = arm, value = as.numeric(data[[fit$names$outcome]]) - effect
+  )
+}
+
+# Slopes in outcome units, one row per arm and one column per covariate.
+covariate_slopes <- function(fit) {
+  info <- fit$covariates
+  k_arms <- nrow(fit$arms)
+  if (info$method == "two_stage") {
+    return(matrix(info$slopes$slope, k_arms, length(info$names)))
+  }
+  suffix <- variable_names(k_arms)$suffix
+  slopes <- vapply(info$names, function(p) {
+    vapply(suffix, function(s) {
+      stats::median(fit$draws[[paste0("b_", p, s)]])
+    }, numeric(1))
+  }, numeric(k_arms))
+  matrix(slopes, k_arms, length(info$names))
 }
 
 # Draws ------------------------------------------------------------------------

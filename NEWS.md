@@ -17,6 +17,20 @@
 
 ## Fitting
 
+* Fixed: charts of fits with covariates drew the raw outcome against a model
+  of the adjusted outcome, so a good fit looked far too narrow. The
+  `"predictive"`, `"groups"`, `"estimation"`, `"prior_predictive"` and
+  Kruschke-style charts now draw the adjusted outcome and say so on the
+  axis. `best_check()` compares the adjusted outcome too, and runs its
+  predictive statistics on fits with covariates, which it used to skip;
+  `best_assumptions()` judges symmetry and tails after the adjustment.
+* The predictive chart keeps its axis on the central data and states how many
+  dots lie beyond it, so one extreme value no longer squeezes the rest into
+  a few columns.
+* Conversions, counts and revenue with covariates compare means with a
+  normal model. These fits no longer report `superiority` and `overlap`,
+  draw charts of single values, or warn about the shape of the outcome,
+  since that model describes the means only.
 * Fixed: predictions of lognormal and hurdle fits came from a normal
   distribution, with negative values and no zeros. `posterior_predict()`,
   `posterior_epred()` and `log_lik()` now use each family's own

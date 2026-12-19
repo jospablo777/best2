@@ -95,7 +95,7 @@ The print shows the unadjusted estimate next to the adjusted one, so the effect 
 best_effects(adjusted)
 ```
 
-`lift_pct` is the difference as a percentage of the reference center. `superiority` is the probability that a random user of the new page takes longer than a random user of the old one; one minus it is the chance they are faster.
+`lift_pct` is the difference as a percentage of the reference center. `superiority` is the probability that a random user of the new page takes longer than a random user of the old one; one minus it is the chance they are faster. Since this fit is adjusted, the two users are ones with the same checkout time in the week before.
 
 ## 8. Check the fit
 
@@ -109,6 +109,8 @@ glance(adjusted)
 #| fig-alt: "Data of each arm and the model's predictions"
 autoplot(adjusted, type = "predictive")
 ```
+
+Where the black ticks sit on top of the dots, the model reproduces the data. The fit is adjusted, so the dots show each user's time at the average `minutes_before`, the outcome this model describes.
 
 ## 9. Compare with classical results
 

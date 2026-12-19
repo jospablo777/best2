@@ -61,7 +61,6 @@ condition_classes <- c(
   best2_message_infinite_sd = "best2_message_info",
   best2_message_loo_skipped = "best2_message_info",
   best2_message_lower_bound = "best2_message_info",
-  best2_message_residual_scale = "best2_message_info",
   best2_message_shift_small_n = "best2_message_info",
   best2_message_powerscale_uniform = "best2_message_info",
   best2_message_powerscale_unreliable = "best2_message_info",

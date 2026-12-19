@@ -66,7 +66,10 @@
 #'
 #' With covariates, the scales are residual scales, so the last four metrics
 #' compare values at equal covariate values, and a row `difference_unadjusted`
-#' gives the difference without covariates (Freedman, 2008).
+#' gives the difference without covariates (Freedman, 2008). Conversions,
+#' counts and revenue with covariates are fitted with a normal model of the
+#' means, which says nothing about two random values, so `superiority` and
+#' `overlap` are left out.
 #' @references
 #' Etz, A., `r "Ch\u00e1vez"` de la `r "Pe\u00f1a"`, A. F., Baroja, L.,
 #' Medriano, K., &

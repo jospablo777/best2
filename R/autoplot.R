@@ -29,6 +29,10 @@
 #' see how the result depends on the priors, draw `autoplot()` of a
 #' [best_sensitivity()] refit.
 #'
+#' With covariates, the charts that show the data draw the adjusted outcome:
+#' each value minus the effect of its covariates' distance from their
+#' average. That is the outcome the model describes, and the axis says so.
+#'
 #' Quantile dotplots with 20 dots gave the most precise probability readings
 #' of the designs tested by Kay et al. (2016). Readers tend to judge effect
 #' size from the distance between distributions (Kale et al., 2021), so every
@@ -125,6 +129,17 @@ autoplot.best2_fit <- function(object,
         "Chart {.val {type}} is not available for {.code family =
          \"{family}\"}.",
         "i" = "Charts for this family: {.val {usable}}."
+      ),
+      class = "best2_error_unsupported"
+    )
+  }
+  if (means_only(object) && type %in% value_charts) {
+    best2_abort(
+      c(
+        "Chart {.val {type}} compares single values with the model, and this
+         fit compares means with a normal model.",
+        "i" = "Draw {.val {c('effect', 'rope', 'dots', 'exceedance')}} for
+               the difference in means."
       ),
       class = "best2_error_unsupported"
     )
@@ -273,6 +288,11 @@ chart_table <- list(
     styles = "modern", metrics = "difference", arms = 1:20,
     families = "student"
   )
+)
+
+# Charts of single values against the fitted distribution.
+value_charts <- c(
+  "groups", "predictive", "overview", "prior_predictive", "shift", "pit"
 )
 
 all_families <- c(
@@ -507,6 +527,31 @@ finish_chart <- function(plot, ctx) {
 # Wraps titles and subtitles so they fit a chart about 7 inches wide.
 wrap_text <- function(x, width = 90) {
   paste(strwrap(x, width = width), collapse = "\n")
+}
+
+# Name of the outcome on an axis. With covariates the charts show the outcome
+# each unit would have at the average covariates.
+outcome_label <- function(fit) {
+  outcome <- fit$names$outcome
+  if (length(fit$names$covariates) > 0) {
+    paste0(outcome, ", adjusted")
+  } else {
+    outcome
+  }
+}
+
+# Sentence for the subtitle of a chart that shows the adjusted outcome.
+adjusted_sentence <- function(fit) {
+  covariates <- fit$names$covariates
+  if (length(covariates) == 0) {
+    return(NULL)
+  }
+  named <- if (length(covariates) <= 3) {
+    cli::format_inline("{covariates}")
+  } else {
+    paste(length(covariates), "covariates")
+  }
+  paste0(" Values are adjusted to the average of ", named, ".")
 }
 
 # Wraps arm names at spaces, then shortens with an ellipsis.

@@ -10,7 +10,7 @@ draw_overview <- function(ctx) {
     ggplot2::labs(
       title = wrap_text(
         superiority_sentence(ctx, superiority, "The groups: a random "),
-        width = 48
+        width = 38
       ),
       subtitle = NULL
     ) +
