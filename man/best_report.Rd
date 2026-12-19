@@ -44,6 +44,9 @@ the ROPE and the decision, and the sensitivity to the prior. The text states
 facts and leaves the conclusion to the author.
 }
 \details{
+The warnings that \code{\link[=best_fit]{best_fit()}} gave are part of the report (see
+\code{\link[=best_notes]{best_notes()}}).
+
 Pass the results of \code{\link[=best_decide]{best_decide()}}, \code{\link[=best_sensitivity]{best_sensitivity()}} and \code{\link[=best_check]{best_check()}}
 to include them. Without a decision, the report gives the probability of
 each ROPE zone and says that no decision rule was applied, since a reader

@@ -149,6 +149,26 @@ print.best2_rank <- function(x, ...) {
       sep = ""
     )
   }
+  top <- which.max(x$p_best)
+  hints <- c(
+    if (x$p_best[top] < 0.95) {
+      paste0(
+        "No arm is clearly the best: ", x$arm[top], " leads with ",
+        format_percent(x$p_best[top]), "."
+      )
+    },
+    # The leader was picked by the same data that measured it.
+    if (nrow(x) > 2) {
+      paste(
+        "Part of a lead is luck, more so with many arms:",
+        "best_pairs(fit, pool = TRUE) takes some of it away."
+      )
+    }
+  )
+  if (length(hints) > 0) {
+    cat("\n")
+    cat_wrapped(ui_muted(hints), exdent = 2)
+  }
   invisible(x)
 }
 

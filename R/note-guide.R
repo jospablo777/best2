@@ -2,6 +2,8 @@
 # per class of R/conditions.R; tests/testthat/test-notes.R checks that none is
 # missing. best_notes() and vignette("good-practices") read it.
 
+# One sentence per line, so the texts are easy to read and to change.
+# nolint start: line_length_linter.
 note_guide <- function() {
   article <- function(name) paste0("vignette(\"", name, "\")")
   trust <- article("when-to-trust")
@@ -290,6 +292,18 @@ note_guide <- function() {
       "?best_bayes_factor"
     ),
     c(
+      "warning", "best2_warning_only_winners",
+      "The record has only significant results. The lost ones are what teaches how often a change does nothing.",
+      "Add every finished test to the record.",
+      "?best_shrink"
+    ),
+    c(
+      "note", "best2_message_few_tests",
+      "With so few tests the spread of the true effects is nearly a guess.",
+      "Use it as a careful correction, and keep adding tests with best_registry_add().",
+      "?best_shrink"
+    ),
+    c(
       "note", "best2_message_robust_known_se",
       "These intervals trust the standard errors of small tests too much.",
       "Read `lower` and `upper`, which use the degrees of freedom.",
@@ -325,3 +339,4 @@ note_guide <- function() {
   names(out) <- c("type", "class", "means", "do", "read")
   tibble::as_tibble(out)
 }
+# nolint end

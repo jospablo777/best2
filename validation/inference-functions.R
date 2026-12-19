@@ -156,7 +156,7 @@ studies <- list(
         notes_sizes_detected = "best2_message_group_sizes" %in% said(lost),
         notes_covariate_detected =
           "best2_message_covariate_moved" %in%
-          said(moved, covariates = during),
+            said(moved, covariates = during),
         sample_ratio_by_unit_false_alarm =
           ratio$status[ratio$check == "sample_ratio"] == "warning"
       )

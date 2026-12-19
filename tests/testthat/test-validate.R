@@ -136,10 +136,16 @@ test_that("ordinal outcomes are flagged", {
 
 test_that("point masses are reported", {
   arms <- tibble::tibble(arm = 1, name = "a")
-  y <- c(rep(0, 40), seq(1, 100, length.out = 60))
+  y <- c(rep(0, 10), seq(1, 100, length.out = 90))
   expect_message(
     check_point_mass(profiles_of(y), arms, "y"),
     class = "best2_message_point_mass"
+  )
+  # From a quarter of the rows on it moves the center, so it is a warning.
+  y <- c(rep(0, 40), seq(1, 100, length.out = 60))
+  expect_warning(
+    check_point_mass(profiles_of(y), arms, "y"),
+    class = "best2_warning_large_mass"
   )
   expect_silent(check_point_mass(
     profiles_of(seq(0, 1, length.out = 100)), arms, "y"
@@ -153,8 +159,8 @@ test_that("a mass the t model can't describe stops the fit", {
     class = "best2_error_point_mass"
   )
   # A higher lower limit for nu moves the limit up.
-  expect_message(check_point_mass(profiles_of(y), arms, "y", nu_lower = 2.5),
-    class = "best2_message_point_mass"
+  expect_warning(check_point_mass(profiles_of(y), arms, "y", nu_lower = 2.5),
+    class = "best2_warning_large_mass"
   )
   expect_equal(degenerate_share(1), 0.45)
   expect_equal(degenerate_share(Inf), 0.9)

@@ -102,7 +102,9 @@ Most of the good practices happen before the data arrive. By the time you fit th
 ```{r}
 #| echo: false
 #| fig-height: 4.6
-#| fig-alt: "Three steps of a test, before, during and after, with the functions of each one"
+#| fig-alt: >-
+#|   Three steps of a test, before, during and after, with the functions of
+#|   each one
 phases <- rbind(
   box(1.5, 4.55, "BEFORE", "#D5E5FB", 2.6, 0.5),
   box(4.5, 4.55, "DURING", "#FBE3D3", 2.6, 0.5),
@@ -115,7 +117,9 @@ phases <- rbind(
   box(4.5, 1.1, "Novelty, or here to stay?\nbest_exposure()", w = 2.6, h = 0.9),
   box(7.5, 3.5, "One row per user, then fit\nbest_fit()", w = 2.6, h = 0.9),
   box(7.5, 2.3, "Any warning?\nbest_notes()  best_check()", w = 2.6, h = 0.9),
-  box(7.5, 1.1, "One decision, written down\nbest_decide()  best_report()", w = 2.6, h = 0.9)
+  box(7.5, 1.1, "One decision, written down\nbest_decide()  best_report()",
+    w = 2.6, h = 0.9
+  )
 )
 down <- do.call(rbind, lapply(c(1.5, 4.5, 7.5), function(x) {
   rbind(arrow_to(x, 3.05, x, 2.78), arrow_to(x, 1.85, x, 1.58))
@@ -135,7 +139,8 @@ Start from the question, not from the histogram:
 ```{r}
 #| echo: false
 #| fig-height: 5.4
-#| fig-alt: "Decision tree from the question to the argument family of best_fit()"
+#| fig-alt: >-
+#|   Decision tree from the question to the argument family of best_fit()
 leaf <- "#D5E5FB"
 tree <- rbind(
   box(4.5, 6, "What is one value of your outcome?", "#EDE9F8", 4, 0.6),
@@ -148,7 +153,10 @@ tree <- rbind(
   box(2.7, 2.9, "\"count\"", leaf, 1.5, 0.6),
   box(4.5, 2.9, "best_ratings()", leaf, 1.6, 0.6),
   box(6.3, 2.9, "\"survival\"", leaf, 1.5, 0.6),
-  box(8.4, 2.6, "Will somebody multiply\nit by the number\nof customers?", "#EDE9F8", 2.3, 1.1),
+  box(8.4, 2.6, "Will somebody multiply\nit by the number\nof customers?",
+    "#EDE9F8",
+    w = 2.3, h = 1.1
+  ),
   box(6.8, 0.8, "\"mean\"", leaf, 1.6, 0.6),
   box(9.3, 0.8, "\"student\"\nthe default", leaf, 1.6, 0.75)
 )
@@ -174,7 +182,9 @@ You assigned users, but the table has one row per session. Ten sessions of the s
 ```{r}
 #| echo: false
 #| fig-height: 5
-#| fig-alt: "Intervals of forty tests without effect, by row and by user. Many more of the intervals by row miss zero"
+#| fig-alt: >-
+#|   Intervals of forty tests without effect, by row and by user. Many more
+#|   of the intervals by row miss zero
 set.seed(12)
 one_test <- function(i) {
   users <- data.frame(id = 1:200, arm = rep(0:1, 100), own = rnorm(200))
@@ -237,7 +247,9 @@ fit <- best_fit(sessions, minutes, page, reference = "old", seed = 1)
 
 ```{r}
 #| echo: false
-#| fig-alt: "Probability that B is better in twenty tests without effect, as rows arrive. Several cross 95 percent at some moment"
+#| fig-alt: >-
+#|   Probability that B is better in twenty tests without effect, as rows
+#|   arrive. Several cross 95 percent at some moment
 set.seed(7)
 days <- 1:60
 path <- do.call(rbind, lapply(1:20, function(i) {
@@ -256,14 +268,19 @@ ggplot(path, aes(day, p, group = test, color = won)) +
   geom_line(linewidth = 0.5, alpha = 0.8) +
   geom_point(data = first, color = bad, size = 2.6) +
   scale_color_manual(
-    values = c("Would have \"won\" some day" = bad, "Never crossed" = "#B9B8B2"),
+    values = c(
+      "Would have \"won\" some day" = bad, "Never crossed" = "#B9B8B2"
+    ),
     name = NULL
   ) +
   scale_y_continuous(labels = function(x) paste0(100 * x, "%")) +
   labs(
     x = "Day of the test", y = "Probability that B is better",
     title = paste(nrow(first), "of 20 tests with no effect cross 95% some day"),
-    caption = "Simulated. The dots mark the day on which somebody would have stopped."
+    caption = paste(
+      "Simulated. The dots mark the day on which somebody would have",
+      "stopped."
+    )
   ) +
   clean
 ```
@@ -279,7 +296,9 @@ A result has two questions: how sure are we, and is it large enough? The region 
 ```{r}
 #| echo: false
 #| fig-height: 4.6
-#| fig-alt: "Six intervals against the region of practical equivalence, with what can be said about each one"
+#| fig-alt: >-
+#|   Six intervals against the region of practical equivalence, with what can
+#|   be said about each one
 cases <- data.frame(
   row = 6:1,
   middle = c(3, 0.45, 0.1, 1.15, 0.6, -2.6),
@@ -325,7 +344,9 @@ The second row is the trap of large samples: "certainly" above zero, and useless
 ```{r}
 #| echo: false
 #| fig-height: 3.8
-#| fig-alt: "Two skewed distributions. Their centers are nearly equal and their means are not"
+#| fig-alt: >-
+#|   Two skewed distributions. Their centers are nearly equal and their means
+#|   are not
 x <- seq(0.01, 12, length.out = 600)
 skewed <- rbind(
   data.frame(x, page = "Old page", y = dlnorm(x, 0.55, 0.65)),
@@ -336,7 +357,9 @@ marks <- data.frame(
   median = exp(c(0.55, 0.45)), mean = exp(c(0.55, 0.45) + c(0.65, 1.05)^2 / 2)
 )
 long <- rbind(
-  data.frame(page = marks$page, at = marks$median, what = "Typical value (median)"),
+  data.frame(
+    page = marks$page, at = marks$median, what = "Typical value (median)"
+  ),
   data.frame(page = marks$page, at = marks$mean, what = "Mean")
 )
 skewed$page <- factor(skewed$page, c("Old page", "New page"))
@@ -368,7 +391,9 @@ Revenue per visitor is mostly zeros. With more than half of the rows on one valu
 ```{r}
 #| echo: false
 #| fig-height: 3.4
-#| fig-alt: "The intervals of two groups overlap and the interval of their difference doesn't hold zero"
+#| fig-alt: >-
+#|   The intervals of two groups overlap and the interval of their difference
+#|   doesn't hold zero
 pieces <- data.frame(
   label = factor(
     c("Group A", "Group B", "B minus A"), c("B minus A", "Group B", "Group A")
@@ -403,14 +428,18 @@ Adjusting for the behaviour before the test is the cheapest way to get a narrowe
 ```{r}
 #| echo: false
 #| fig-height: 2.9
-#| fig-alt: "A covariate measured before the change helps. One measured after the change takes away part of the effect"
+#| fig-alt: >-
+#|   A covariate measured before the change helps. One measured after the
+#|   change takes away part of the effect
 timeline <- rbind(
   box(1.3, 2, "Spend last month", "#D5E5FB", 2.2, 0.7),
   box(4.5, 2, "The change", "#EDE9F8", 1.8, 0.7),
   box(7.2, 2, "Pages visited", "#FBE3D3", 1.9, 0.7),
   box(9.9, 2, "Spend", "#F1F0EC", 1.6, 0.7),
   box(1.3, 0.9, "Adjust for it:\nnarrower interval", "white", 2.2, 0.7),
-  box(7.2, 0.9, "Don't adjust for it:\npart of the effect goes here", "white", 2.9, 0.7)
+  box(7.2, 0.9, "Don't adjust for it:\npart of the effect goes here", "white",
+    w = 2.9, h = 0.7
+  )
 )
 steps <- rbind(
   arrow_to(5.4, 2, 6.2, 2), arrow_to(8.15, 2, 9.05, 2),
@@ -437,12 +466,16 @@ If the new page makes people visit more pages, and you adjust for the number of 
 ```{r}
 #| echo: false
 #| fig-height: 4.4
-#| fig-alt: "Estimates of sixty tests against their true effects. The ones that look best are mostly above the line"
+#| fig-alt: >-
+#|   Estimates of sixty tests against their true effects. The ones that look
+#|   best are mostly above the line
 set.seed(21)
 program <- data.frame(true = rnorm(60, 0, 1))
 program$estimate <- program$true + rnorm(60, 0, 1)
 program$rank <- rank(-program$estimate)
-program$kind <- ifelse(program$rank <= 8, "The eight that look best", "The others")
+program$kind <- ifelse(
+  program$rank <= 8, "The eight that look best", "The others"
+)
 top <- program[program$rank <= 8, ]
 ggplot(program, aes(true, estimate, color = kind)) +
   geom_abline(slope = 1, color = grey, linetype = "22") +
@@ -460,7 +493,9 @@ ggplot(program, aes(true, estimate, color = kind)) +
       "The winners promise %.1f on average and bring %.1f",
       mean(top$estimate), mean(top$true)
     ),
-    caption = "Simulated: 60 tests. On the dashed line the estimate is the truth."
+    caption = paste(
+      "Simulated: 60 tests. On the dashed line the estimate is the truth."
+    )
   ) +
   clean
 ```
@@ -478,8 +513,8 @@ A careful rollout gives the change to 10% of the users. With revenue, the small 
 #| fig-height: 3.4
 #| fig-alt: "False alarms by size of the treatment group, for skewed revenue"
 tail <- stored("mean-shape.csv")
-tail <- tail[tail$study == "skewness" &
-  tail$shape == "revenue, 5% buy, log SD 1", ]
+tail <- tail[tail$study == "skewness", ]
+tail <- tail[tail$shape == "revenue, 5% buy, log SD 1", ]
 ten <- tail[tail$n_reference == 5000 & tail$n_treatment == 500, ]
 equal <- tail[tail$n_reference == tail$n_treatment, ]
 equal <- equal[which.max(equal$n_reference), ]

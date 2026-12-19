@@ -268,6 +268,7 @@ A study where everything comes out right teaches little. Ours didn't. Each row b
 | The total of a program of launches | 13% to 29% too high | `best_impact()` repeats the selection and subtracts its luck |
 | The effect that stays after a novelty | With a slow fade, the days that looked settled held the truth in 14% of the tests | `best_exposure()` models the fading: 94% to 97% |
 | The check of the group sizes counted visits and not users | A change that brings people back looked like a broken split | It counts users |
+| "The prior matters" read as "the prior is wrong" | It rang in 12% of the fits whose prior was right | A check of the contradiction itself (Box, 1980) |
 | "The estimate drifts" after three looks | It rang in half of the healthy tests | It tests the new rows of each look, and rings in 1% |
 
 We fixed them, we ran the studies again, and the numbers in this article are the ones after the fix.
@@ -296,6 +297,8 @@ Every time the tests of the package run, they check the stored results against t
 You can do the same with your own pipeline, and we recommend it before a test that matters. Draw data that look like yours with `best_simulate()`, with an effect that you choose, run your code from start to end, and see if it finds what you put there.
 
 ## References
+
+Box, G. E. P. (1980). Sampling and Bayes' inference in scientific modelling and robustness. *Journal of the Royal Statistical Society: Series A, 143*(4), 383-430. https://doi.org/10.2307/2982063
 
 Bradley, J. V. (1978). Robustness? *British Journal of Mathematical and Statistical Psychology, 31*(2), 144-152. https://doi.org/10.1111/j.2044-8317.1978.tb00581.x
 

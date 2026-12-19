@@ -208,12 +208,14 @@ format_probabilities <- function(x, difference, digits) {
   lines
 }
 
+commas <- function(n) format(n, big.mark = ",", trim = TRUE)
+
 format_footer <- function(x) {
   arms <- x$arms
   if (identical(x$family, "binomial")) {
     sizes <- paste0(
-      arms$name, ": ", format(arms$successes, big.mark = ",", trim = TRUE), " of ",
-      format(arms$n, big.mark = ",", trim = TRUE), " (",
+      arms$name, ": ", commas(arms$successes), " of ",
+      commas(arms$n), " (",
       sprintf("%.1f%%", 100 * arms$successes / arms$n), ")",
       collapse = ", "
     )
@@ -226,8 +228,8 @@ format_footer <- function(x) {
   }
   if (identical(x$family, "hurdle")) {
     sizes <- paste0(
-      arms$name, ": ", format(arms$n, big.mark = ",", trim = TRUE), " rows, ",
-      format(arms$positives, big.mark = ",", trim = TRUE), " above zero",
+      arms$name, ": ", commas(arms$n), " rows, ",
+      commas(arms$positives), " above zero",
       collapse = "; "
     )
     return(paste0(
@@ -238,8 +240,8 @@ format_footer <- function(x) {
   if (identical(x$family, "survival")) {
     horizon <- format(signif(x$horizon, 4))
     sizes <- paste0(
-      arms$name, ": ", format(arms$events, big.mark = ",", trim = TRUE),
-      " events in ", format(arms$n, big.mark = ",", trim = TRUE),
+      arms$name, ": ", commas(arms$events),
+      " events in ", commas(arms$n),
       " units by ", horizon,
       collapse = ", "
     )
@@ -251,8 +253,8 @@ format_footer <- function(x) {
   if (identical(x$family, "count")) {
     per <- if (is.null(x$names$exposure)) "per unit" else "per unit of exposure"
     sizes <- paste0(
-      arms$name, ": ", format(arms$events, big.mark = ",", trim = TRUE), " events in ",
-      format(arms$n, big.mark = ",", trim = TRUE), " rows (",
+      arms$name, ": ", commas(arms$events), " events in ",
+      commas(arms$n), " rows (",
       signif(arms$events / arms$exposure, 3), " ", per, ")",
       collapse = ", "
     )
@@ -261,17 +263,17 @@ format_footer <- function(x) {
     ))
   }
   if (identical(x$family, "lognormal")) {
-    sizes <- paste0(arms$name, ": ", format(arms$n, big.mark = ",", trim = TRUE), " rows",
+    sizes <- paste0(arms$name, ": ", commas(arms$n), " rows",
       collapse = ", "
     )
     return(paste0(sizes, ". Lognormal model; means compared."))
   }
   sizes <- if (is_paired(x)) {
-    paste0(format(arms$n, big.mark = ",", trim = TRUE), " pairs")
+    paste0(commas(arms$n), " pairs")
   } else if (nrow(arms) == 1) {
-    paste0(format(arms$n, big.mark = ",", trim = TRUE), " rows")
+    paste0(commas(arms$n), " rows")
   } else {
-    paste0(arms$name, ": ", format(arms$n, big.mark = ",", trim = TRUE), " rows",
+    paste0(arms$name, ": ", commas(arms$n), " rows",
       collapse = ", "
     )
   }

@@ -134,3 +134,24 @@ test_that("the print says when a clear difference is small or uncertain", {
   fit <- quick_fit(few, y, g, reference = "a")
   expect_output(print(fit), "Few rows")
 })
+
+test_that("a record of winners, or a short one, is told", {
+  expect_warning(
+    warn_record(c(2, 2.5, 3, -2.2, 4, 2.1, 2.3, 2.6, 3.1, 5)),
+    class = "best2_warning_only_winners"
+  )
+  expect_message(warn_record(c(0.1, 1, 2)), class = "best2_message_few_tests")
+  expect_no_message(warn_record(withr::with_seed(1, stats::rnorm(40, 0, 2))))
+})
+
+test_that("the report has the warnings of the fit", {
+  data <- withr::with_seed(1, user_rows())
+  fit <- suppressWarnings(
+    best_fit(data, spend, page, reference = "old", rope = 0.2, seed = 1)
+  )
+  report <- suppressMessages(best_report(fit))
+  expect_match(report[["warnings"]], "`user` repeats.*times as wide")
+  expect_no_match(report[["warnings"]], "best_aggregate")
+  fit$notes <- fit$notes[0, ]
+  expect_false("warnings" %in% names(suppressMessages(best_report(fit))))
+})

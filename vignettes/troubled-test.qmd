@@ -39,8 +39,8 @@ buys <- rbinom(nrow(visits), 1, plogis(-2.2 + 0.7 * visits$own - 1.2 * slow))
 visits$spend <- buys * round(rlnorm(nrow(visits), 3 + 0.2 * visits$own, 0.4), 2)
 silent <- users$user[users$phone == "old" & users$page == "new"]
 silent <- sample(silent, 0.5 * length(silent))
-visits <- visits[!visits$user %in% silent, c("user", "page", "day", "phone", "spend")]
-visits <- as_tibble(visits)
+visits <- as_tibble(visits[!visits$user %in% silent, ]) |>
+  select(user, page, day, phone, spend)
 ```
 
 ## The table
@@ -72,7 +72,10 @@ best_fit(visits, spend, page, reference = "old")
 ## Second try
 
 ```{r}
-fit <- best_fit(visits, spend, page, reference = "old", family = "mean", seed = 1)
+fit <- best_fit(
+  visits, spend, page,
+  reference = "old", family = "mean", seed = 1
+)
 fit
 ```
 
@@ -89,7 +92,10 @@ best_notes(fit)
 ```{r}
 by_user <- best_aggregate(visits, user, page, spend, rows = "visits")
 by_user
-fit <- best_fit(by_user, spend, page, reference = "old", family = "mean", seed = 1)
+fit <- best_fit(
+  by_user, spend, page,
+  reference = "old", family = "mean", seed = 1
+)
 fit
 ```
 
@@ -100,18 +106,25 @@ It's still positive, and quite sure. Now the message is about the size of the gr
 We should have asked this first. Before any effect, `best_check_data()` looks at the data themselves:
 
 ```{r}
-check <- best_check_data(visits, page, unit = user, segments = phone, time = day)
+check <- best_check_data(
+  visits, page,
+  unit = user, segments = phone, time = day
+)
 check
 ```
 
 **The third trap, and the worst one: there are users missing.** We sent half of the users to each page, and the new page has too few of them. Chance doesn't do that. And the check by segment says where they are: among the old phones.
 
 ```{r}
-#| fig-alt: "Users by page and phone. The new page has far fewer users with an old phone"
+#| fig-alt: >-
+#|   Users by page and phone. The new page has far fewer users with an old
+#|   phone
 users <- distinct(visits, user, page, phone)
 ggplot(count(users, page, phone), aes(n, phone, fill = page)) +
   geom_col(position = "dodge", width = 0.6) +
-  scale_fill_manual(values = c(new = "#E06C2C", old = "#2F7FE6"), name = "Page") +
+  scale_fill_manual(
+    values = c(new = "#E06C2C", old = "#2F7FE6"), name = "Page"
+  ) +
   labs(
     x = "Users", y = "Phone",
     title = "The new page lost its users with old phones"
@@ -152,7 +165,9 @@ best_decide(fit)
 
 ```{r}
 #| fig-height: 4.4
-#| fig-alt: "Posterior of the difference in spend per user, inside the region of practical equivalence"
+#| fig-alt: >-
+#|   Posterior of the difference in spend per user, inside the region of
+#|   practical equivalence
 autoplot(fit)
 ```
 

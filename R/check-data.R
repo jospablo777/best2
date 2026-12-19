@@ -337,12 +337,15 @@ segment_row <- function(table, overall_p) {
     local <- vapply(places, `[[`, logical(1), "local")
     paste0(
       "Sample ratio by segment: mismatch in ",
-      paste(c(text[names(text) %in% names(places)[local]],
-        text[!names(text) %in% names(places)[local]]), collapse = " and in "),
+      paste(c(
+        text[names(text) %in% names(places)[local]],
+        text[!names(text) %in% names(places)[local]]
+      ), collapse = " and in "),
       ". ",
       if (any(local)) {
         paste0("Look for the cause in ", paste(
-          unlist(lapply(places[local], `[[`, "text")), collapse = " and "
+          unlist(lapply(places[local], `[[`, "text")),
+          collapse = " and "
         ), ".")
       } else {
         "Widespread, so the cause is likely systemic."

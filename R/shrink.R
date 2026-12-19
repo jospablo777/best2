@@ -286,6 +286,7 @@ best_shrink <- function(data,
     )
   }
   noise <- resolve_noise(data, se, rlang::enquo(df), pool_se)
+  warn_record(x / se)
   fitted <- if (effects == "nonparametric") {
     shrink_nonparametric(x, noise$se, cost, noise$df)
   } else {
@@ -468,6 +469,32 @@ shrink_parametric <- function(x, se, cost, effects, sampler, seed,
     certificate = NULL,
     converged = converged
   )
+}
+
+# A record with only winners teaches that every change works. A program where
+# half of the tests reach 1.96 gives ten of them in a row once in a thousand.
+warn_record <- function(z) {
+  n <- length(z)
+  if (n >= 10 && all(abs(z) > 1.96)) {
+    best2_warn(
+      c(
+        "All the {n} tests of this record are significant.",
+        "x" = "If the others were left out, the fit learns that every change
+               works and hardly corrects the winners.",
+        "i" = "Add every finished test, whatever its result."
+      ),
+      class = "best2_warning_only_winners"
+    )
+  } else if (n < 20) {
+    best2_inform(
+      c(
+        "{n} tests say little about how true effects are spread.",
+        "i" = "The correction leans on the shape chosen in {.arg effects}. From
+               20 tests on, the record speaks for itself."
+      ),
+      class = "best2_message_few_tests"
+    )
+  }
 }
 
 # At most 1,000 draws of each effect, for sums over experiments: 8 KB each.

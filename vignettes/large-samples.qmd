@@ -49,7 +49,9 @@ We ran `BEST` 0.5.4 (Kruschke, 2013) on data from known shapes. The two groups d
 ```{r}
 #| echo: false
 #| fig-height: 4.8
-#| fig-alt: "Width of the 95% HDI of the original BEST by rows per group, for three kinds of data"
+#| fig-alt: >-
+#|   Width of the 95% HDI of the original BEST by rows per group, for three
+#|   kinds of data
 kinds <- c(
   normal = "Normal", skewed = "Skewed (gamma)",
   zeros_60 = "60% zeros, as in revenue"
@@ -173,7 +175,8 @@ small <- half(1e5)
 big <- half(1e6)
 knitr::kable(
   data.frame(
-    small$family, percent(small$coverage, 1), sprintf("%.2f", small$spread_ratio),
+    small$family,
+    percent(small$coverage, 1), sprintf("%.2f", small$spread_ratio),
     percent(big$coverage, 1), sprintf("%.2f", big$spread_ratio)
   ),
   row.names = FALSE, align = "lrrrr",

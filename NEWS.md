@@ -16,6 +16,13 @@
 * The print of a fit warns that a clear difference from few rows tends to be
   too large, and asks whether a clear and tiny one matters when there is no
   ROPE.
+* `best_shrink()` warns when its record has only significant tests, and says
+  when the tests are too few to learn from. `best_rank()` says when no arm is
+  clearly the best. `best_report()` includes the warnings of the fit.
+* `best_check()` separates two questions about a prior of your own: whether it
+  moves the result, which is for you to confirm, and whether the data
+  contradict it, a new check with a known error rate (Box, 1980). The old one
+  rang in 12% of the fits whose prior was right.
 * Long lines of the prints break at the width of the console.
 
 ## Documentation

@@ -335,7 +335,10 @@ test_that("rows of one user that resemble each other are found", {
     )
   })
   status <- function(outcome) {
-    fit <- best_fit(data, {{ outcome }}, page, reference = "old", seed = 1)
+    # best_fit() warns too; that is tested in test-notes.R.
+    fit <- suppressWarnings(
+      best_fit(data, {{ outcome }}, page, reference = "old", seed = 1)
+    )
     out <- best_assumptions(fit, data = data, cluster = user)
     out[grepl("independent", out$assumption), ]
   }

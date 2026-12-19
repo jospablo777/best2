@@ -11,14 +11,14 @@ keeping_notes <- function() {
 # checks of the design, which look at the columns the model doesn't use.
 keep_notes <- function(expr, data, call) {
   withr::local_options(best2.keeping_notes = TRUE)
-  kept <- list()
+  kept <- new.env()
+  kept$notes <- no_notes
   keep <- function(cnd) {
-    class <- intersect(class(cnd), names(condition_classes))[1]
-    kept[[length(kept) + 1]] <<- tibble::tibble(
+    kept$notes <- dplyr::bind_rows(kept$notes, tibble::tibble(
       type = if (inherits(cnd, "warning")) "warning" else "note",
-      class = class,
+      class = intersect(class(cnd), names(condition_classes))[1],
       message = unwrap_message(conditionMessage(cnd))
-    )
+    ))
   }
   # Errors show the call that the user wrote, not the one inside.
   as_called <- function(cnd) {
@@ -41,7 +41,7 @@ keep_notes <- function(expr, data, call) {
     best2_message_info = keep
   )
   fit$call <- call
-  fit$notes <- dplyr::distinct(dplyr::bind_rows(no_notes, kept))
+  fit$notes <- dplyr::distinct(kept$notes)
   fit
 }
 
@@ -63,7 +63,7 @@ no_notes <- tibble::tibble(
   type = character(), class = character(), message = character()
 )
 
-# The design of the test ---------------------------------------------------------
+# The design of the test -------------------------------------------------------
 
 # Two mistakes that no model can see, because they are not in the outcome.
 check_design <- function(fit, data) {
@@ -236,29 +236,34 @@ inform_moved_covariates <- function(fit, data) {
   )
 }
 
-# Hints under the print of a fit -------------------------------------------------
+# Hints under the print of a fit -----------------------------------------------
 
 # What a reader should know before quoting the number. At most one line of each.
 format_hints <- function(x) {
   if (x$prior_only) {
     return(character())
   }
-  draws <- x$draws$difference
-  limits <- posterior_interval(draws)
-  clear <- limits[1] > 0 || limits[2] < 0
-  small_groups <- any(x$arms$n < 20)
+  c(if (nrow(x$arms) <= 2) hints_of_size(x), hint_of_notes(x$notes))
+}
+
+# About one difference: a clear one from few rows, or a clear and tiny one.
+hints_of_size <- function(x) {
+  limits <- posterior_interval(x$draws$difference)
+  if (limits[1] <= 0 && limits[2] >= 0) {
+    return(character())
+  }
+  family <- x$family %||% "student"
   # The fits of measured values are scaled by the SD of the outcome.
-  measured <- is.null(x$family) || x$family == "student"
-  has_sd <- measured && nrow(x$arms) == 2 && !is_paired(x)
-  size <- if (has_sd) max(abs(limits)) / x$scaling$scale else NA
-  lines <- c(
-    if (clear && small_groups && !identical(x$family, "binomial")) {
+  size <- max(abs(limits)) / x$scaling$scale
+  measured <- family == "student" && nrow(x$arms) == 2
+  c(
+    if (any(x$arms$n < 20) && family != "binomial") {
       paste(
         "Few rows: an estimate that stands out here is often larger than the",
         "truth. Read the whole interval."
       )
     },
-    if (clear && is.null(x$rope) && !is.na(size) && size < 0.1) {
+    if (measured && is.null(x$rope) && size < 0.1) {
       paste0(
         "A clear difference, and a small one: less than ",
         ceiling(100 * size) / 100, " SDs. Does it matter? The argument ",
@@ -266,22 +271,24 @@ format_hints <- function(x) {
       )
     }
   )
-  notes <- x$notes
-  if (!is.null(notes) && nrow(notes) > 0) {
-    warnings <- sum(notes$type == "warning")
-    others <- nrow(notes) - warnings
-    count <- function(n, word) {
-      if (n > 0) paste0(n, " ", word, if (n > 1) "s")
-    }
-    line <- paste0(
-      paste(c(count(warnings, "warning"), count(others, "note")),
-        collapse = " and "
-      ),
-      " about this fit: best_notes(fit)"
-    )
-    lines <- c(lines, if (warnings > 0) ui_warn(paste("!", line)) else line)
+}
+
+hint_of_notes <- function(notes) {
+  if (is.null(notes) || nrow(notes) == 0) {
+    return(character())
   }
-  lines
+  warnings <- sum(notes$type == "warning")
+  others <- nrow(notes) - warnings
+  count <- function(n, word) {
+    if (n > 0) paste0(n, " ", word, if (n > 1) "s")
+  }
+  line <- paste0(
+    paste(c(count(warnings, "warning"), count(others, "note")),
+      collapse = " and "
+    ),
+    " about this fit: best_notes(fit)"
+  )
+  if (warnings > 0) ui_warn(paste("!", line)) else line
 }
 
 cat_hints <- function(x) {
@@ -292,7 +299,7 @@ cat_hints <- function(x) {
   }
 }
 
-# best_notes() -------------------------------------------------------------------
+# best_notes() -----------------------------------------------------------------
 
 #' Read the warnings of a fit again
 #'

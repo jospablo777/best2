@@ -36,6 +36,8 @@ condition_classes <- c(
   best2_warning_ordinal = "best2_warning_data",
   best2_warning_srm = "best2_warning_data",
   best2_warning_large_mass = "best2_warning_data",
+  best2_warning_only_winners = "best2_warning_data",
+  best2_message_few_tests = "best2_message_info",
   best2_warning_repeated_units = "best2_warning_data",
   best2_message_group_sizes = "best2_message_info",
   best2_message_covariate_moved = "best2_message_info",
