@@ -13,7 +13,7 @@ best_fit(
   covariates = NULL,
   rope = NULL,
   better = c("higher", "lower"),
-  family = c("student", "binomial", "lognormal", "hurdle", "count", "survival"),
+  family = c("student", "mean", "binomial", "lognormal", "hurdle", "count", "survival"),
   trials = NULL,
   exposure = NULL,
   event = NULL,
@@ -65,6 +65,15 @@ fitted as a normal model of the 0/1 outcome with a slope per arm, the
 linear adjustment CUPED applies to conversion metrics; it estimates the
 difference in proportions and suits large tests (Lin, 2013).
 
+\code{"mean"} for the difference in means of an outcome of any shape: a
+normal model of the values, whose estimates are the sample means with
+their standard errors. In large samples it is right whatever the
+distribution, so it is the safe choice for revenue or time that no
+family describes. It gives up the resistance of the t model to
+outliers, and with few rows and long tails its intervals run narrow.
+It describes the means and not the single values, so it has no
+predictions or charts of them.
+
 \code{"lognormal"} for positive, right-skewed outcomes such as spend per
 buyer or time on task: log(y) is normal in each arm, and the difference
 is the difference in means, exp(mu + sigma^2 / 2), in outcome units. The
@@ -92,7 +101,7 @@ estimates the difference in mean counts whatever their distribution
 
 \code{"survival"} for the time until an event, such as churn or a first
 purchase, with units still waiting when the data were taken (right
-censoring): a piecewise exponential model in each arm. The difference
+censoring): a survival curve of any shape in each arm. The difference
 is in restricted mean survival time, the mean time without the event up
 to \code{horizon} (Royston & Parmar, 2013), and survival at the horizon is
 in the draws as \verb{survival_*}. Hazard ratios are not reported, since they
@@ -114,7 +123,9 @@ as an event.}
 
 \item{horizon}{For \code{family = "survival"}, the end of the window the arms
 are compared over, in the units of \code{outcome}, such as day 30 of a
-retention test. Fix it before looking at the data.}
+retention test. Fix it before looking at the data. Some units of every
+arm must be followed that long; \code{best_fit()} warns when none was, because
+the rest of the curve is then a guess.}
 
 \item{allocation}{Planned share of each arm, used to check that the arm sizes
 match the assignment (a sample ratio mismatch check). With two arms, one
@@ -193,7 +204,18 @@ priors are
   Exponential(1/29),}
 and \eqn{\beta_k \sim N(0, 1)}{beta_k ~ N(0, 1)} in SDs of the outcome
 per SD of the covariate. The prior on \eqn{\nu} is that of Kruschke (2013,
-appendix A, p. 597); see \code{\link[=best_priors]{best_priors()}} for the others.
+appendix A, p. 597); see \code{\link[=best_priors]{best_priors()}} for the others. When the values
+are skewed this model is too sure about the centers. Their draws are then
+stretched to the covariance \eqn{H^{-1} J H^{-1}}{H^-1 J H^-1}, with
+\eqn{H^{-1}}{H^-1} the covariance of the draws and \eqn{J} that of the
+scores of the rows (Müller, 2013), and a message says how much
+wider the interval is. The draws are never narrowed, and the classic
+priors, made to repeat BEST, are left alone.
+
+\code{family = "mean"}. The same model and priors with \eqn{\nu =
+\infty}{nu = Inf}, a normal distribution with its own SD in each arm, so
+\eqn{\mu_k}{mu_k} is the mean of the arm whatever the shape of the
+outcome.
 
 \code{family = "binomial"}. With \eqn{x_k} successes in \eqn{n_k} trials,
 \eqn{x_k \sim \mathrm{Binomial}(n_k, p_k)}{x_k ~ Binomial(n_k, p_k)} and,
@@ -203,8 +225,8 @@ for two arms,
   logit p_1 = beta - psi/2, logit p_2 = beta + psi/2, beta ~ N(b, 2),
   psi ~ N(0, 1),}
 so \eqn{\psi}{psi} is the log odds ratio (Gronau et al., 2021), and
-\eqn{b} the log odds of the pooled rate. The difference is \eqn{p_2 - p_1}. \code{best_priors("independent")} gives each
-\eqn{p_k} a Beta(1, 1) prior.
+\eqn{b} the log odds of the pooled rate. The difference is \eqn{p_2 - p_1}.
+\code{best_priors("independent")} gives each \eqn{p_k} a Beta(1, 1) prior.
 
 \code{family = "lognormal"}. \eqn{\log y_i \sim N(\mu_k, \sigma_k)}{log y_i ~
 N(mu_k, sigma_k)}, the student model with \eqn{\nu = \infty}{nu = Inf}
@@ -244,19 +266,19 @@ counts vary more than the model allows, the spread of its log rate is
 widened to the observed variance, the sandwich variance of the mean
 (Müller, 2013); it is never narrowed.
 
-\code{family = "survival"}. The window from 0 to the horizon is cut into
-pieces \eqn{[c_{j-1}, c_j)}{[c_(j-1), c_j)} at quantiles of the event
-times, and arm \eqn{k} has hazard \eqn{\lambda_{kj}}{lambda_kj} in
-piece \eqn{j}. With \eqn{d_{kj}}{d_kj} events and \eqn{E_{kj}}{E_kj}
-time at risk, a \eqn{\mathrm{Gamma}(a, b)}{Gamma(a, b)} prior gives the
-posterior \eqn{\mathrm{Gamma}(a + d_{kj}, b + E_{kj})}{Gamma(a + d_kj,
-b + E_kj)}, drawn exactly. The shape \eqn{a = 1/2} is the Jeffreys prior
-of a Poisson rate (Jeffreys, 1946), and \eqn{b} puts the prior mean at
-the pooled hazard, so the prior is worth half an event in each piece.
+\code{family = "survival"}. No shape is assumed for the survival curve. At
+each event time \eqn{t_j} the curve of arm \eqn{k} falls by a share
+\eqn{h_{kj}}{h_kj}. With \eqn{n_{kj}}{n_kj} units at risk,
+\eqn{d_{kj}}{d_kj} events and \eqn{\bar h_j}{hbar_j} the share of the
+pooled arms, a beta process prior (Hjort, 1990) worth half a unit gives
+\deqn{h_{kj} \sim \mathrm{Beta}\left(\tfrac{1}{2} \bar h_j + d_{kj},
+  \tfrac{1}{2} (1 - \bar h_j) + n_{kj} - d_{kj}\right),}{h_kj ~
+  Beta(hbar_j / 2 + d_kj, (1 - hbar_j) / 2 + n_kj - d_kj),}
+drawn exactly, so the posterior is centred at the Kaplan-Meier curve.
 The restricted mean survival time is
-\deqn{\mu_k = \int_0^h S_k(t)\, dt, \quad S_k(t) = \exp\left(-\int_0^t
-  \lambda_k(u)\, du\right),}{mu_k = integral from 0 to h of S_k(t) dt,
-  S_k(t) = exp(-cumulative hazard),}
+\deqn{\mu_k = \int_0^h S_k(t)\, dt, \quad S_k(t) = \prod_{t_j \le t} (1 -
+  h_{kj}),}{mu_k = integral from 0 to h of S_k(t) dt, S_k(t) = product
+  over t_j <= t of (1 - h_kj),}
 the area under the survival curve up to the horizon \eqn{h} (Royston &
 Parmar, 2013), and the difference is \eqn{\mu_k - \mu_1}{mu_k - mu_1}.
 \code{vignette("model")} gives the sampling parameterization and the
@@ -291,9 +313,9 @@ Müller, U. K. (2013). Risk of Bayesian inference in misspecified
 models, and the sandwich covariance matrix. \emph{Econometrica, 81}(5),
 1805-1849. \doi{10.3982/ECTA9097}
 
-Jeffreys, H. (1946). An invariant form for the prior probability in
-estimation problems. \emph{Proceedings of the Royal Society of London. Series
-A, 186}(1007), 453-461. \doi{10.1098/rspa.1946.0056}
+Hjort, N. L. (1990). Nonparametric Bayes estimators based on beta
+processes in models for life history data. \emph{The Annals of Statistics,
+18}(3), 1259-1294. \doi{10.1214/aos/1176347749}
 
 Royston, P., & Parmar, M. K. B. (2013). Restricted mean survival time: An
 alternative to the hazard ratio for the design and analysis of randomized

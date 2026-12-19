@@ -76,10 +76,21 @@ From day \eqn{s} to the last, the differences agree when
   V_s^-1 (delta_s - dbar_s 1) ~ chi-square(m - 1),}
 with \eqn{m} the number of days and \eqn{\bar\delta_s}{dbar_s} their
 generalized least squares mean. The effect settles on the first day whose
-\eqn{Q_s} has a p-value above 0.05, and the effect from then on is the
-difference between the arms of each unit's mean over those days. Both
-need at least three days. The interval does not count the uncertainty about
+\eqn{Q_s} has a p-value above 0.05 and from which the differences have no
+slope (generalized least squares, p above 0.2). The effect from then on is
+the difference between the arms of each unit's mean over those days. It
+needs at least three days. The interval does not count the uncertainty about
 the settling day itself.
+}
+
+\section{How far to trust it}{
+
+In simulations of 15 days with 300 and 1,000 units per arm, the 95\% interval
+of what stays held the truth in 94\% to 95\% of the tests when the effect was
+constant or halved every day, in 89\% to 91\% when it faded by 20\% a day, and
+in 54\% to 77\% when it faded by 10\% a day. Such a slow fade looks like a
+plateau in two weeks. Look at the chart, and if the last days still lean to
+one side, run longer.
 }
 
 \examples{

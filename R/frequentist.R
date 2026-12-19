@@ -330,7 +330,8 @@ frequentist_contrast <- function(fit, data, k, label, rope, trim, mass,
   rows <- list(
     with_tost(welch_two(x, z, mass), "Welch t", label, rope)
   )
-  if (family == "student") {
+  # Trimmed means estimate the center, not the mean.
+  if (family == "student" && !means_only(fit)) {
     rows <- c(rows, list(
       with_tost(yuen_two(x, z, trim, mass), "Yuen trimmed", label, rope)
     ))
@@ -349,12 +350,14 @@ frequentist_contrast <- function(fit, data, k, label, rope, trim, mass,
     x_keep <- x[keep, , drop = FALSE]
     treated <- g[keep] == treatment
     lin <- lin_regression(y[keep], treated, x_keep, mass, centre)
-    adjusted <- cuped_outcome(y[keep], x_keep, treated, centre)
-    cuped <- yuen_two(adjusted[!treated], adjusted[treated], trim, mass)
-    rows <- c(rows, list(
-      with_tost(lin, "Lin regression (HC2)", label, rope),
-      with_tost(cuped, "Yuen trimmed, CUPED", label, rope)
-    ))
+    rows <- c(rows, list(with_tost(lin, "Lin regression (HC2)", label, rope)))
+    if (!means_only(fit)) {
+      adjusted <- cuped_outcome(y[keep], x_keep, treated, centre)
+      cuped <- yuen_two(adjusted[!treated], adjusted[treated], trim, mass)
+      rows <- c(rows, list(
+        with_tost(cuped, "Yuen trimmed, CUPED", label, rope)
+      ))
+    }
   }
   dplyr::bind_rows(rows)
 }

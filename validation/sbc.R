@@ -6,11 +6,11 @@
 # correct sampler the rank of each true value among thinned posterior draws is
 # uniform.
 #
-# Run from the package root with an installed build:
+# Run from the package root:
 #   Rscript validation/sbc.R
 # Results: validation/results/sbc.csv
 
-library(best2)
+pkgload::load_all(quiet = TRUE, debug = FALSE)
 
 n_sims <- 500
 n_per_arm <- 50
@@ -20,7 +20,7 @@ simulate_one <- function(i) {
   set.seed(1000 + i)
   truth <- list(
     mu_reference = stats::rnorm(1, 0, 1),
-    difference = stats::rnorm(1, 0, 1),
+    difference = stats::rnorm(1, 0, defaults$effect_scale),
     sigma_reference = abs(stats::rnorm(1, 0, 1)),
     sigma_treatment = abs(stats::rnorm(1, 0, 1)),
     nu = 1 + stats::rexp(1, 1 / 29)
@@ -31,13 +31,13 @@ simulate_one <- function(i) {
       truth$sigma_treatment * stats::rt(n_per_arm, truth$nu)
   )
   data <- data.frame(y = y, g = rep(c("a", "b"), each = n_per_arm))
-  prepared <- suppressMessages(suppressWarnings(best2:::prepare_data(
+  prepared <- suppressMessages(suppressWarnings(prepare_data(
     data, "y", "g", "a", character(), "error", NULL, 500,
     scaling = list(center = 0, scale = 1)
   )))
-  stan_data <- best2:::as_stan_data(prepared, best_priors(), FALSE)
-  stanfit <- best2:::run_sampler(stan_data, best_sampler(cores = 1), seed = i)
-  draws <- best2:::rescale_draws(stanfit, prepared, best_priors())
+  stan_data <- as_stan_data(prepared, best_priors(), FALSE)
+  stanfit <- run_sampler(stan_data, best_sampler(cores = 1), seed = i)
+  draws <- rescale_draws(stanfit, prepared, best_priors())
   keep <- round(seq(1, posterior::ndraws(draws), length.out = n_ranks))
   ranks <- vapply(names(truth), function(v) {
     sum(draws[[v]][keep] < truth[[v]])

@@ -14,7 +14,7 @@
 #'   event, they are times cut at the horizon, `posterior_epred()` gives the
 #'   restricted mean of each row's arm, and `log_lik()` reads `event` to tell
 #'   events from censored times; all three use the up to 1,000 draws of the
-#'   hazards the fit keeps.
+#'   survival curves the fit keeps.
 #' @param ndraws Number of posterior draws to use. `NULL` uses all of them.
 #' @param ... Unused.
 #' @returns A matrix with one row per draw and one column per row of data.
@@ -99,8 +99,8 @@ posterior_epred.best2_fit <- function(object, newdata = NULL, ndraws = NULL,
   }
   if (identical(object$family, "survival")) {
     parts <- survival_rows(object, newdata, ndraws)
-    rmst <- vapply(parts$rate, function(r) {
-      survival_summaries(r, object$breaks)$rmst
+    rmst <- vapply(seq_along(parts$steps), function(k) {
+      survival_summaries(parts$steps[[k]], object$curve, k)$rmst
     }, numeric(length(parts$rows)))
     rmst <- matrix(rmst, nrow = length(parts$rows))
     return(rmst[, parts$index, drop = FALSE])

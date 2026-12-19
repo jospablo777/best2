@@ -13,7 +13,7 @@ knitr:
     dpi: 96
 ---
 
-By default, `best_fit()` describes each arm with a symmetric t distribution and compares their centers. But many outcomes in experiments are not symmetric at all: spend, time on a task, counts of events. In this vignette we will look at how to tell when the center answers your question, and which family to use when it doesn't. We have `"binomial"` for conversions, `"lognormal"` for positive skewed values, `"hurdle"` for values with many zeros and `"count"` for counts of events. At the end, we also cover outcomes with a hard limit and ordinal ratings.
+By default, `best_fit()` describes each arm with a symmetric t distribution and compares their centers. But many outcomes in experiments are not symmetric at all: spend, time on a task, counts of events. In this vignette we will look at how to tell when the center answers your question, and which family to use when it doesn't. We have `"mean"` for the means of values of any shape, `"lognormal"` for positive skewed values, `"hurdle"` for values with many zeros, `"binomial"` for conversions and `"count"` for counts of events. At the end, we also cover outcomes with a hard limit and ordinal ratings.
 
 ```{r}
 library(best2)
@@ -106,7 +106,50 @@ A model that only moves and stretches a symmetric shape implies a band that chan
 
 The center answers "how much does a typical buyer spend?". It follows the bulk of the data and pays little attention to the rare large baskets. For times and scores this is often what we want, because a few extreme values there come from errors or from a different process.
 
-The mean answers "how much revenue does a buyer bring?". Revenue adds up, so the totals depend on the tail that the center ignores. If your decision rests on totals (and in a shop it usually does), the difference in centers is the wrong number, and we need a model of the whole distribution.
+The mean answers "how much revenue does a buyer bring?". Revenue adds up, so the totals depend on the tail that the center ignores. If your decision rests on totals (and in a shop it usually does), the difference in centers is the wrong number, and we need a model of the means.
+
+## Means, whatever the shape
+
+The simplest way to compare means makes no promise about the shape of the data. `family = "mean"` fits a normal distribution to each arm. The values are not normal, and that's fine: the mean of many of them is, so the estimate is the sample mean and the interval has its standard error. It works for spend, for times and also for all the visits, zeros included:
+
+```{r}
+mean_fit <- best_fit(visits, spend, page, family = "mean", seed = 1)
+mean_fit
+```
+
+In the simulation the mean revenue per visit is 16.4 on the old page and 19.9 on the new one, so the true gain of 3.5 is inside the interval.
+
+How many rows make "many"? We expected a hard answer and found a pleasant one. With two arms of the same size, the skewness of one mean cancels that of the other, and in our simulations 50 rows per arm were enough even for very skewed values. With unequal arms it doesn't cancel. This is the usual start of a rollout, with 10% of the users on the new version. With 5,000 visits against 500, where 5% of them buy, the small arm looked worse in about 13% of the tests where nothing had changed, instead of 5%. `best_fit()` measures this and warns you, and the cure is more rows in the small arm.
+
+```{r}
+shapes <- utils::read.csv(
+  system.file("validation", "mean-shape.csv", package = "best2")
+)
+skewness <- shapes[shapes$study == "skewness", ]
+skewness <- skewness[
+  skewness$n_reference %in% c(500, 5000, 45000) &
+    !grepl("0.5|1.5", skewness$shape),
+]
+knitr::kable(
+  data.frame(
+    values = skewness$shape,
+    rows = paste(
+      format(skewness$n_reference, big.mark = ","), "and",
+      format(skewness$n_treatment, big.mark = ",")
+    ),
+    better = sprintf("%.1f%%", 100 * skewness$too_high),
+    worse = sprintf("%.1f%%", 100 * skewness$too_low),
+    warned = sprintf("%.0f%%", 100 * skewness$warned)
+  ),
+  col.names = c(
+    "Values", "Rows in each arm", "Looks better (wanted 5%)",
+    "Looks worse (wanted 5%)", "Tests with a warning"
+  ),
+  row.names = FALSE
+)
+```
+
+The price is precision. A model of the shape, when the shape is right, squeezes more out of the same rows. That is what the next two families are for.
 
 ## Positive skewed values
 
@@ -124,7 +167,30 @@ ratio <- as_draws_df(spend_fit)$ratio_medians
 quantile(ratio, c(0.025, 0.5, 0.975))
 ```
 
-The typical basket on the new page is about 89% of the old one, while the mean basket is probably higher. Which one you report depends on the decision you have to make. Before you report either, run `best_assumptions(spend_fit)`: it checks that the log of each arm is close to symmetric, which is what the lognormal family assumes.
+The typical basket on the new page is about 89% of the old one, while the mean basket is probably higher. Which one you report depends on the decision you have to make.
+
+::: {.callout-warning}
+## The lognormal mean is only as good as the shape
+
+The formula $\exp(\mu + \sigma^2 / 2)$ gives the mean when the logs are normal, and something else when they aren't. Many tiny amounts are enough to break it. We fitted data from a gamma distribution, which to the eye is one more skewed shape, and the model gave means more than three times the real ones. That's why `best_fit()` compares the mean of the model with the mean of the data in each arm and warns you when they disagree by more than chance (a specification test in the sense of Hausman, 1978). If you see that warning, use `family = "mean"`.
+:::
+
+```{r}
+lognormal <- shapes[shapes$study == "lognormal", ]
+knitr::kable(
+  data.frame(
+    values = lognormal$shape, rows = lognormal$n_reference,
+    ratio = sprintf("%.2f", lognormal$mean_ratio),
+    warned = sprintf("%.0f%%", 100 * lognormal$warned)
+  ),
+  col.names = c(
+    "Values", "Rows", "Lognormal mean over the mean of the data",
+    "Tests with a warning"
+  )
+)
+```
+
+With 30 rows the warning misses most of these cases, because nobody can tell the shapes apart with 30 rows. In samples that small prefer `family = "mean"`, unless you know from past data that the logs are normal.
 
 When we have each buyer's spend from before the test, we add its log as a covariate: `best_fit(buyers, spend, page, family = "lognormal", covariates = log_spend_before)`. The slopes are on the log scale, one per arm, so the interval narrows as it does with CUPED. The difference stays a difference in means: each arm's mean is averaged over the covariates of every buyer in the test. The mean at the average buyer would be lower on a skewed outcome.
 
@@ -137,7 +203,7 @@ revenue_fit <- best_fit(visits, spend, page, family = "hurdle", seed = 1)
 revenue_fit
 ```
 
-In the simulation the mean revenue per visit is 16.4 on the old page and 19.9 on the new one, so the true gain of 3.5 is inside the interval. The draws keep both parts, `rate_*` for the share of buyers and `positive_mu_*` for the mean basket, so we can see where the gain comes from with the same fit:
+The answer is close to that of the model of the means above. What we gain here are the two parts in the draws, `rate_*` for the share of buyers and `positive_mu_*` for the mean basket, so we can see where the gain comes from with the same fit:
 
 ```{r}
 draws <- as_draws_df(revenue_fit)
@@ -197,6 +263,8 @@ Ratings on a scale of a few points are ordered categories, and the distances bet
 Deng, A., Knoblich, U., & Lu, J. (2018). Applying the delta method in metric analytics: A practical guide with novel ideas. *KDD '18*, 233-242. https://doi.org/10.1145/3219819.3219919
 
 Gronau, Q. F., Raj K. N., A., & Wagenmakers, E.-J. (2021). Informed Bayesian inference for the A/B test. *Journal of Statistical Software, 100*(17), 1-39. https://doi.org/10.18637/jss.v100.i17
+
+Hausman, J. A. (1978). Specification tests in econometrics. *Econometrica, 46*(6), 1251-1271. https://doi.org/10.2307/1913827
 
 Lin, W. (2013). Agnostic notes on regression adjustments to experimental data: Reexamining Freedman's critique. *The Annals of Applied Statistics, 7*(1), 295-318. https://doi.org/10.1214/12-AOAS583
 

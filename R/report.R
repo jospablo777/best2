@@ -196,14 +196,13 @@ report_model <- function(fit, cite) {
   if (identical(fit$family, "survival")) {
     cite("royston_parmar")
     return(paste0(
-      "The time to the event in each arm was modelled with a piecewise ",
-      "constant hazard over ", ncol(fit$pieces$events), " pieces of the ",
-      "window up to the horizon, cut at quantiles of the event times, with ",
-      "units still waiting at the end of their follow-up treated as ",
-      "censored. The restricted mean survival time, the area under each ",
-      "arm's survival curve up to the horizon, and its difference between ",
-      "arms are the quantities of interest (Royston & Parmar, 2013); ",
-      "survival at the horizon is reported with them."
+      "The survival curve of each arm was estimated without assuming a ",
+      "shape, from the share of the units at risk that had the event at ",
+      "each event time, with units still waiting at the end of their ",
+      "follow-up treated as censored. The restricted mean survival time, ",
+      "the area under each arm's survival curve up to the horizon, and its ",
+      "difference between arms are the quantities of interest (Royston & ",
+      "Parmar, 2013); survival at the horizon is reported with them."
     ))
   }
   if (identical(fit$family, "count")) {
@@ -325,15 +324,10 @@ report_model <- function(fit, cite) {
 report_priors <- function(fit, cite) {
   priors <- fit$priors
   if (identical(fit$family, "survival")) {
-    cite("jeffreys")
-    pooled <- sum(fit$arms$events) / sum(fit$arms$exposure)
-    pieces <- ncol(fit$pieces$events)
+    cite("hjort")
     return(paste0(
-      "Each of the ", pieces, " pieces' hazards had a gamma prior with ",
-      "shape 1/2, the Jeffreys prior of a Poisson rate (Jeffreys, 1946), ",
-      "and mean ",
-      signif(pooled, 3), ", the pooled hazard, so the prior is worth half ",
-      "an event in each piece."
+      "Each arm's survival curve had a beta process prior (Hjort, 1990) ",
+      "centred at the pooled curve of all arms and worth half a unit."
     ))
   }
   if (identical(fit$family, "count")) {
@@ -756,10 +750,10 @@ report_plan <- function(fit, plan, cite) {
 }
 
 report_references <- c(
-  jeffreys = paste0(
-    "Jeffreys, H. (1946). An invariant form for the prior probability in ",
-    "estimation problems. Proceedings of the Royal Society of London. ",
-    "Series A, 186(1007), 453-461. https://doi.org/10.1098/rspa.1946.0056"
+  hjort = paste0(
+    "Hjort, N. L. (1990). Nonparametric Bayes estimators based on beta ",
+    "processes in models for life history data. The Annals of Statistics, ",
+    "18(3), 1259-1294. https://doi.org/10.1214/aos/1176347749"
   ),
   royston_parmar = paste0(
     "Royston, P., & Parmar, M. K. B. (2013). Restricted mean survival time: ",

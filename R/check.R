@@ -141,6 +141,7 @@ best_check <- function(fit, data = NULL) {
     rows <- list(
       check_convergence(fit),
       check_sample_ratio(fit),
+      check_lognormal_mean(fit),
       if (identical(fit$family, "count")) check_count_shape(fit),
       if (identical(fit$family, "survival")) check_censoring(fit),
       check_prior_sensitivity(fit),
@@ -155,6 +156,7 @@ best_check <- function(fit, data = NULL) {
     check_convergence(fit),
     check_centers(fit, data),
     check_sample_ratio(fit),
+    if (means_only(fit)) check_mean_skewness(fit),
     check_predictive(fit, data),
     check_prior_sensitivity(fit),
     check_prior_conflict(fit),
@@ -183,6 +185,9 @@ check_row <- function(check, status, detail, value = NA_real_,
 
 #' @export
 print.best2_check <- function(x, ...) {
+  if (!all(c("status", "detail") %in% names(x))) {
+    return(NextMethod())
+  }
   lines <- paste0(ui_status(x$status), " ", x$detail)
   cat(lines, sep = "\n")
   n_warn <- sum(x$status == "warning")
@@ -194,6 +199,61 @@ print.best2_check <- function(x, ...) {
     ui_warn(paste0("! ", n_warn, " checks need attention."))
   }, "\n", sep = "")
   invisible(x)
+}
+
+# Shape of the outcome behind the means ----------------------------------------
+
+check_lognormal_mean <- function(fit) {
+  test <- fit$mean_test
+  if (is.null(test)) {
+    return(NULL)
+  }
+  rows <- lapply(seq_len(nrow(test)), function(k) {
+    one <- test[k, ]
+    bad <- nrow(wrong_lognormal_means(one)) > 0
+    check_row(
+      "lognormal_mean", if (bad) "warning" else "ok",
+      paste0(
+        "Lognormal mean of ", one$arm, ": ", signif(one$model, 3),
+        " in the model, ", signif(one$mean, 3), " in the data (p = ",
+        signif(one$p, 2), ").",
+        if (bad) {
+          paste(
+            " The shape doesn't fit, so the difference in means can be",
+            "wrong; refit with family = \"mean\"."
+          )
+        } else {
+          ""
+        }
+      ),
+      value = one$ratio, arm = one$arm
+    )
+  })
+  dplyr::bind_rows(rows)
+}
+
+check_mean_skewness <- function(fit) {
+  skewness <- fit$mean_skewness
+  if (length(skewness) == 0 || anyNA(skewness)) {
+    return(NULL)
+  }
+  worst <- skewness[which.max(abs(skewness))]
+  bad <- abs(worst) > mean_skewness_limit
+  check_row(
+    "mean_skewness", if (bad) "warning" else "ok",
+    paste0(
+      "Skewness of the difference in means: ", sprintf("%.2f", worst),
+      if (bad) {
+        paste0(
+          ", above ", mean_skewness_limit, ". The small arm is too small for ",
+          "values with so long a tail; its mean looks too low too often."
+        )
+      } else {
+        ", small enough for a normal approximation."
+      }
+    ),
+    value = worst
+  )
 }
 
 # Convergence ------------------------------------------------------------------
@@ -765,17 +825,24 @@ check_balance <- function(fit, data) {
   rows <- lapply(colnames(x), function(cov) {
     ref <- x[group == fit$arms$name[1], cov]
     trt <- x[group != fit$arms$name[1], cov]
-    # Standardized mean difference; above 0.1 is a common sign of imbalance.
     smd <- (mean(trt) - mean(ref)) /
       sqrt((stats::var(trt) + stats::var(ref)) / 2)
-    bad <- abs(smd) > 0.1
+    # Random assignment leaves differences too, larger in small samples, so
+    # the limit is a test at the level of best_check_data().
+    z <- (mean(trt) - mean(ref)) / sqrt(
+      stats::var(trt) / length(trt) + stats::var(ref) / length(ref)
+    )
+    bad <- ncol(x) * 2 * stats::pnorm(-abs(z)) < defaults$srm_p
     check_row(
       "balance", if (bad) "warning" else "ok",
       paste0(
         "Balance of ", cov, ": standardized difference between arms ",
         round(smd, 3), ".",
         if (bad) {
-          " Check that it was measured before assignment."
+          paste(
+            " Chance doesn't explain it. Check that it was measured before",
+            "assignment."
+          )
         } else {
           ""
         }
@@ -865,6 +932,12 @@ check_frequentist <- function(fit, data) {
     "Delta method ratio"
   } else if (family %in% c("lognormal", "hurdle", "count")) {
     "Welch t"
+  } else if (means_only(fit)) {
+    if (length(fit$names$covariates) > 0) {
+      "Lin regression (HC2)"
+    } else {
+      "Welch t"
+    }
   } else if (length(fit$names$covariates) > 0) {
     "Yuen trimmed, CUPED"
   } else {

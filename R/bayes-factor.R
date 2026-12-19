@@ -57,8 +57,8 @@
 #'   log rate ratio for counts).
 #'   `NULL` (default) uses the effect prior given to the fit, or a normal with
 #'   an SD of one SD of the outcome when the fit used the default. Fix it
-#'   before the data, from the size of effects you expect; a prior centred at 0 with
-#'   a scale near the effects that matter is a common choice.
+#'   before the data, from the size of effects you expect; a prior centred at 0
+#'   with a scale near the effects that matter is a common choice.
 #' @param direction `"two_sided"` (default) for an effect in either
 #'   direction; `"better"` or `"worse"` for an effect only in that
 #'   direction, as set by `better` in [best_fit()].

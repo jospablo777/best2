@@ -27,6 +27,45 @@
   2017, 2024), Kendall's tau (Kendall, 1938) and the trimmed t of Yuen and
   Dixon (1973).
 
+## Changes that came out of testing best2 against the truth
+
+`vignette("inference-tests")` describes how. Each of these gave wrong answers
+in data that people have, so results can differ from those of earlier
+versions.
+
+* The default prior on a difference is now 2.5 SDs of the outcome wide; it was
+  1 SD. With 5 to 20 rows per arm and a large true difference, the narrow one
+  pulled the estimate toward zero, and the 95% interval missed the truth in
+  up to 13% of the studies. `vignette("priors")` shows both.
+* Fixed: a fit of one group with a distant reference was pulled to it. Ten
+  values around 102 compared with 0 gave a center of 50.
+* The centers of the t model now have the spread that the data support
+  (Müller, 2013). With skewed values the model alone was too sure: the 95%
+  interval held the difference in 82% to 93% of the tests. `best_fit()` says
+  when it widened an interval. Nothing changes for symmetric data.
+* New `best_fit(family = "mean")`: the difference in means for values of any
+  shape, zeros included.
+* `best_fit()` warns when the mean of a lognormal or hurdle fit is not the mean
+  of the data. With amounts of another shape, such as many tiny ones, the
+  model gave means more than three times too high.
+* `family = "survival"` estimates the curves without assuming a shape (Hjort,
+  1990). Its constant hazard over 20 pieces was biased when the hazard rises,
+  and with 5,000 units per arm the interval could miss the truth in 73% of
+  the tests. `best_fit()` also warns when no unit of an arm was followed up to
+  the `horizon`.
+* Conversions: the prior on the mean of the log odds is centred at the pooled
+  rate. Centred at 50%, it inflated the rates of rare events.
+* `best_shrink(effects = "nonparametric")` gives more careful probabilities of
+  beating the cost, so its list of launches has fewer false ones, and
+  `best_impact()` no longer overstates the total of such a program.
+* `best_assumptions(fit, data = , cluster = )` tests whether the rows of one
+  user, store or day resemble each other, and says how much wider the
+  interval should be. With `data` it also compares the covariates of the arms.
+* `best_check()` judged the balance of the covariates by a fixed limit, which
+  rang by chance in small samples; it now uses a test.
+* Fixed: `best_assumptions()` missed a value that repeats, such as zeros, in
+  arms with fewer than 1,000 rows.
+
 ## Fitting
 
 * Covariates can be categories. A text or factor column, such as the device or
@@ -66,8 +105,8 @@
   and `loo` read these fits correctly.
 * `best_fit(family = "survival")` compares the time until an event, such as
   churn or a first purchase, when some units are still waiting (right
-  censoring): a piecewise constant hazard in each arm with an exact gamma
-  posterior, compared by the restricted mean survival time up to a
+  censoring): a survival curve in each arm with an exact posterior, compared
+  by the restricted mean survival time up to a
   `horizon` and by survival at the horizon (Royston & Parmar, 2013).
   Hazard ratios are left out: under heterogeneity they drift over time even
   for a constant effect (Koenker & Gu, 2026, p. 144). `best_check()` adds

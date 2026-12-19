@@ -70,7 +70,8 @@ best_diagnose <- function(fit, ...) {
   exact <- is_exact(fit)
   parameters <- posterior::summarise_draws(
     posterior::subset_draws(draws, variable = variables[varies %in% TRUE]),
-    "rhat", "ess_bulk", "ess_tail", mcse = posterior::mcse_mean,
+    "rhat", "ess_bulk", "ess_tail",
+    mcse = posterior::mcse_mean,
     sd = stats::sd
   )
   parameters <- tibble::as_tibble(parameters)
@@ -395,7 +396,8 @@ draw_ranks <- function(values, verdict, style, bins = 20) {
       title = verdict,
       subtitle = wrap_text(paste0(
         "Where the draws of each chain rank among all the draws, from lowest ",
-        "to highest. Chains that agree give flat bars. Grey band: where 99% of ",
+        "to highest. Chains that agree give flat bars. Grey band: where 99% ",
+        "of ",
         "the bars of independent draws fall; bars outside it change color. ",
         "Effective draws are fewer than draws, so a few outside are normal."
       )),

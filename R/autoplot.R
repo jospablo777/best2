@@ -25,8 +25,9 @@
 #'
 #' With three or more arms, `"centers"`, `"arms"`, `"groups"`, `"estimation"`
 #' and `"overview"` show all of them at once; `"estimation"` is then the
-#' shared-control plot of Ho et al. (2019). The other charts compare one treatment with the reference,
-#' chosen with `contrast`. [best_pairs()] draws every pair of arms.
+#' shared-control plot of Ho et al. (2019). The other charts compare one
+#' treatment with the reference, chosen with `contrast`. [best_pairs()] draws
+#' every pair of arms.
 #'
 #' The prior predictive chart draws data sets from the priors alone, on the
 #' axis of the observed data (Gabry et al., 2019). The shift chart compares

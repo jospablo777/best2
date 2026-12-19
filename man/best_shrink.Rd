@@ -113,9 +113,9 @@ experiments: read the shrunken estimates, not the points (Koenker & Gu,
 from a smooth version of the distribution (Efron, 2016), since intervals from
 a few points can miss the estimate they surround (Koenker & Gu, 2026, secs.
 11.3 and 11.5). The probability of beating the cost is the smaller of the
-two, because the points alone are too sure of it. The fit is a plug-in estimate, so
-its intervals leave out the uncertainty about the distribution itself. It
-needs many experiments; use it with 50 or more.
+two, because the points alone are too sure of it. The fit is a plug-in
+estimate, so its intervals leave out the uncertainty about the distribution
+itself. It needs many experiments; use it with 50 or more.
 
 The estimates must not be shrunk already: take them from tests analysed
 one at a time with flat or weak priors, on a common scale such as percent

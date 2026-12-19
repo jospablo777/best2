@@ -77,8 +77,9 @@ with the usual \code{ggplot2} layers, scales and themes.
 
 With three or more arms, \code{"centers"}, \code{"arms"}, \code{"groups"}, \code{"estimation"}
 and \code{"overview"} show all of them at once; \code{"estimation"} is then the
-shared-control plot of Ho et al. (2019). The other charts compare one treatment with the reference,
-chosen with \code{contrast}. \code{\link[=best_pairs]{best_pairs()}} draws every pair of arms.
+shared-control plot of Ho et al. (2019). The other charts compare one
+treatment with the reference, chosen with \code{contrast}. \code{\link[=best_pairs]{best_pairs()}} draws
+every pair of arms.
 
 The prior predictive chart draws data sets from the priors alone, on the
 axis of the observed data (Gabry et al., 2019). The shift chart compares

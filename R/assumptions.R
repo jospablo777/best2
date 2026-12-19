@@ -12,7 +12,8 @@
 #'   measured (not ordinal) outcome without large point masses, symmetric
 #'   arms with similar tails (the arms share `nu`), covariates measured before
 #'   assignment, no interference between arms, convergence and a prior that
-#'   the data dominate.
+#'   the data dominate. Give `data` and `cluster` to test whether the rows
+#'   are independent.
 #' * For a plan from [best_plan()]: decisions fixed before the data, a fixed
 #'   maximum size, estimates close to normal at each look (the boundaries come
 #'   from the normal distribution; Pocock, 1977, checked this down to 5 rows
@@ -39,6 +40,13 @@
 #'
 #' @param x A fit, plan, status, shrinkage result, decision, power result or
 #'   set of priors.
+#' @param data For a fit, the data it was fitted to. With it the covariates
+#'   are compared between the arms, and `cluster` can be given.
+#' @param cluster For a fit, the column of `data` that says which rows belong
+#'   together, such as the user, the store or the day. Rows that resemble each
+#'   other hold less information than their number says. The variance of the
+#'   difference is then compared with that of independent rows, and a warning
+#'   says how much wider the interval should be.
 #' @param ... For a [best_shrink()] result, optional vectors with one value
 #'   per experiment, in the order given to [best_shrink()], that turn
 #'   questions into checks: `shipped` (logical: whether it launched),
@@ -47,6 +55,10 @@
 #' @returns A tibble of class `best2_assumptions` with `assumption`,
 #'   `status`, `detail`, `fix`, `see` and `source`.
 #' @references
+#' Deng, A., Knoblich, U., & Lu, J. (2018). Applying the delta method in
+#' metric analytics: A practical guide with novel ideas. *KDD '18*, 233-242.
+#' \doi{10.1145/3219819.3219919}
+#'
 #' Koenker, R., & Gu, J. (2026). *Empirical Bayes: Some tools, rules and
 #' duals*. Cambridge University Press.
 #'
@@ -69,6 +81,16 @@
 #'   looks = best_looks(4), baseline = checkout$minutes_before
 #' )
 #' best_assumptions(plan)
+#' \donttest{
+#' # Three sessions per user, analysed as if they were nine hundred users.
+#' set.seed(1)
+#' users <- data.frame(user = 1:300, page = rep(c("old", "new"), 150))
+#' users$taste <- rnorm(300)
+#' sessions <- users[rep(1:300, each = 3), ]
+#' sessions$minutes <- 10 + sessions$taste + rnorm(900)
+#' fit <- best_fit(sessions, minutes, page, reference = "old", seed = 1)
+#' best_assumptions(fit, data = sessions, cluster = user)
+#' }
 best_assumptions <- function(x, ...) {
   UseMethod("best_assumptions")
 }
@@ -102,6 +124,9 @@ new_assumptions <- function(rows) {
 
 #' @export
 print.best2_assumptions <- function(x, ...) {
+  if (!all(c("assumption", "status", "detail", "fix", "see") %in% names(x))) {
+    return(NextMethod())
+  }
   n_ok <- sum(x$status == "ok")
   n_warn <- sum(x$status == "warning")
   n_confirm <- sum(x$status == "confirm")
@@ -134,10 +159,48 @@ print.best2_assumptions <- function(x, ...) {
 
 # Fits -------------------------------------------------------------------------
 
+#' @rdname best_assumptions
 #' @export
-best_assumptions.best2_fit <- function(x, ...) {
+best_assumptions.best2_fit <- function(x, data = NULL, cluster = NULL, ...) {
   rlang::check_dots_empty()
-  new_assumptions(fit_assumptions(x))
+  rows <- new_assumptions(fit_assumptions(x))
+  cluster <- rlang::enquo(cluster)
+  by_cluster <- !rlang::quo_is_null(cluster)
+  if (is.null(data)) {
+    if (by_cluster) {
+      best2_abort(
+        "{.arg cluster} is a column of {.arg data}; give {.arg data} too.",
+        class = "best2_error_bad_argument"
+      )
+    }
+    return(rows)
+  }
+  check_fit_data(x, data)
+  answer <- function(rows, pattern, row) {
+    at <- grep(pattern, rows$assumption)
+    if (length(at) == 1) rows[at, names(row)] <- row
+    rows
+  }
+  if (by_cluster) {
+    if (!is.null(x$names$trials)) {
+      best2_abort(
+        "The fit has one row per arm or group of tries, so it can't be
+         checked by {.arg cluster}. Fit one row per try.",
+        class = "best2_error_unsupported"
+      )
+    }
+    pattern <- "each unit appears once"
+    rows <- answer(rows, pattern, assumption_clusters(
+      x, data, select_column(data, cluster, "cluster"),
+      rows$assumption[grep(pattern, rows$assumption)]
+    ))
+  }
+  if (length(x$names$covariates) > 0) {
+    rows <- answer(
+      rows, "^Covariates were measured before", assumption_balance(x, data)
+    )
+  }
+  rows
 }
 
 fit_assumptions <- function(fit) {
@@ -332,17 +395,32 @@ assumption_metric <- function(fit) {
 }
 
 assumption_point_mass <- function(fit) {
-  shares <- vapply(fit$arms$name, function(a) {
+  masses <- lapply(fit$arms$name, function(a) {
     p <- fit$points[fit$points$arm == a, ]
     exact <- p$ss == 0
     if (!any(exact)) {
-      return(0)
+      return(list(share = 0, stands_out = FALSE))
     }
-    max(p$weight[exact]) / sum(p$weight)
-  }, numeric(1))
+    # Small arms keep one point per row, so equal values are added up here,
+    # in the order of the values.
+    count <- rowsum(p$weight[exact], p$value[exact], reorder = TRUE)[, 1]
+    top <- which.max(count)
+    near <- count[setdiff(c(top - 1, top + 1), c(0, length(count) + 1))]
+    # Rounded values repeat too, each about as often as its neighbors,
+    # up to chance (a Poisson count).
+    list(
+      share = max(count) / sum(p$weight),
+      stands_out = max(count) >= 5 &&
+        (any(!exact) ||
+          max(count) > 2 * mean(near) + 4 * sqrt(mean(near)))
+    )
+  })
+  shares <- vapply(masses, `[[`, numeric(1), "share")
+  names(shares) <- fit$arms$name
+  out <- vapply(masses, `[[`, logical(1), "stands_out")
   worst <- max(shares)
   many_values <- min(distinct_values(fit)) > defaults$ordinal_max_levels
-  mass <- many_values && worst > defaults$point_mass_share
+  mass <- many_values && any(out & shares > defaults$point_mass_share)
   assumption_row(
     "No single value holds a large share of an arm.",
     if (mass) "warning" else "ok",
@@ -377,8 +455,32 @@ quantile_tail_ratio <- function(q) {
 # Conversions, counts and revenue with covariates: the normal model holds for
 # the means, whatever the shape of the outcome, so the shape is not checked.
 assumption_normal_means <- function(fit) {
+  statement <-
+    "The arms are large enough for their means to be close to normal."
+  skewness <- fit$mean_skewness
+  if (length(skewness) > 0 && !anyNA(skewness)) {
+    worst <- skewness[which.max(abs(skewness))]
+    bad <- abs(worst) > mean_skewness_limit
+    return(assumption_row(
+      statement,
+      if (bad) "warning" else "ok",
+      paste0(
+        "The standardized difference in means has a skewness of ",
+        sprintf("%.2f", worst), " (0 when normal, at most ",
+        mean_skewness_limit, "). It is 0 with arms of equal size, whatever ",
+        "the shape of the values, and grows when one arm is small and the ",
+        "values have a long tail."
+      ),
+      "Lin (2013)",
+      fix = paste(
+        "Collect more rows in the small arm, or assign the arms in equal",
+        "shares."
+      ),
+      see = "best_aa() on past data of the metric"
+    ))
+  }
   assumption_row(
-    "The arms are large enough for their means to be close to normal.",
+    statement,
     "confirm",
     paste0(
       "The smallest arm has ", format(min(fit$arms$n), big.mark = ","),
@@ -428,8 +530,8 @@ assumption_symmetry <- function(fit) {
     ),
     "Rousselet et al. (2017)",
     fix = paste(
-      "If the decision rests on means or totals of a positive outcome, refit",
-      "with family = \"lognormal\" (or \"hurdle\" with zeros). Otherwise",
+      "If the decision rests on means or totals, refit with family = \"mean\".",
+      "Otherwise",
       "report the difference in centers as the difference of typical values."
     ),
     see = paste0(
@@ -1602,6 +1704,35 @@ survival_assumptions <- function(fit) {
   )
 }
 
+# The means of a lognormal fit against those of the data.
+assumption_lognormal_mean <- function(fit) {
+  test <- fit$mean_test
+  if (is.null(test)) {
+    return(NULL)
+  }
+  bad <- nrow(wrong_lognormal_means(test)) > 0
+  worst <- test[which.max(abs(log(test$ratio))), ]
+  assumption_row(
+    "The lognormal shape gives the right means.",
+    if (bad) "warning" else "ok",
+    paste0(
+      "The mean of ", worst$arm, " is ", signif(worst$model, 3),
+      " in the model and ", signif(worst$mean, 3), " in the data, ",
+      if (bad) {
+        "which chance doesn't explain"
+      } else if (worst$p < 0.01) {
+        "a gap too small to matter"
+      } else {
+        "a gap that chance explains"
+      },
+      " (p = ", signif(worst$p, 2), ")."
+    ),
+    "Hausman (1978)",
+    fix = "Refit with family = \"mean\", which needs no shape.",
+    see = "vignette(\"skewed-outcomes\")"
+  )
+}
+
 # Lognormal and hurdle fits: the log of the positive values should be close
 # to normal in each arm. The stored quantiles are on the log scale.
 skewed_assumptions <- function(fit) {
@@ -1636,8 +1767,8 @@ skewed_assumptions <- function(fit) {
         }
       ),
       fix = paste(
-        "Report the ratio of medians (ratio_medians in the draws) next to the",
-        "difference in means, and compare it with Welch's test."
+        "For the means, refit with family = \"mean\" and compare. For typical",
+        "values, report the ratio of medians (ratio_medians in the draws)."
       ),
       see = "best_frequentist(fit, data)"
     )
@@ -1665,6 +1796,7 @@ skewed_assumptions <- function(fit) {
       )
     ),
     assumption_allocation(fit),
+    assumption_lognormal_mean(fit),
     log_shape,
     spread,
     assumption_row(

@@ -72,8 +72,9 @@ best_assumptions(retention_fit)
 * **Censoring is unrelated to the outcome.** Users still active when the data were taken are censored, and that is fine. Users removed for a reason tied to churn (refunds, banned accounts) are not, and they bias the comparison. The check compares the censoring hazards of the arms piece by piece; an arm that loses users to censoring faster is a warning sign.
 * **Time starts at assignment.** Count from the moment a user entered the arm. If users signed up before they were assigned, their sign-up date is too early.
 * **The horizon is fixed before the data.** The restricted mean depends on the horizon, and a horizon chosen after seeing the curves can make any gap look large. We pick it from the decision: "30-day retention" because that is the number the business tracks.
+* **Some users were followed up to the horizon.** If the test has run for 25 days, nobody knows what happens on day 30. `best_fit()` warns you when no user of an arm was seen that long.
 
-The model behind the fit is a piecewise constant hazard, cut at quantiles of the churn times, with an exact posterior; `vignette("model")` writes it out with its validation. For a classical view, `best_frequentist()` gives the Kaplan-Meier restricted mean with a jackknife standard error, which agrees closely with the Bayesian estimate here:
+The model behind the fit makes no assumption about the shape of the curves, and its posterior is exact; `vignette("model")` writes it out with its validation. For a classical view, `best_frequentist()` gives the Kaplan-Meier restricted mean with a jackknife standard error, which agrees closely with the Bayesian estimate here:
 
 ```{r}
 best_frequentist(retention_fit, users)

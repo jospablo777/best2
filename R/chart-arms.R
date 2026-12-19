@@ -472,7 +472,9 @@ draw_overview_arms <- function(ctx) {
   } else {
     what <- center_name(ctx$fit)
     draw_centers(ctx) +
-      ggplot2::labs(title = paste("The", what, "of each arm"), subtitle = NULL) +
+      ggplot2::labs(
+        title = paste("The", what, "of each arm"), subtitle = NULL
+      ) +
       small_title
   }
   left$labels <- wrap_labels(left$labels, half)

@@ -22,8 +22,8 @@ the units of the difference (the log odds ratio for conversions, the
 log rate ratio for counts).
 \code{NULL} (default) uses the effect prior given to the fit, or a normal with
 an SD of one SD of the outcome when the fit used the default. Fix it
-before the data, from the size of effects you expect; a prior centred at 0 with
-a scale near the effects that matter is a common choice.}
+before the data, from the size of effects you expect; a prior centred at 0
+with a scale near the effects that matter is a common choice.}
 
 \item{direction}{\code{"two_sided"} (default) for an effect in either
 direction; \code{"better"} or \code{"worse"} for an effect only in that

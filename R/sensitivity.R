@@ -110,6 +110,7 @@ best_sensitivity <- function(fit, method = c("powerscale", "refit"),
     )
   }
   attr(out, "method") <- method
+  attr(out, "family") <- fit$family %||% "student"
   class(out) <- c("best2_sensitivity", class(out))
   out
 }
@@ -120,11 +121,8 @@ powerscale_table <- function(fit) {
   names <- variable_names(nrow(fit$arms))
   variables <- c(names$mu, names$sigma, names$difference)
   if (identical(fit$family, "survival")) {
-    # The arms' restricted means sum many pieces whose rate priors all move
-    # the same way under power-scaling, so they show a sensitivity of about
-    # 0.1 even though, over 30 simulated tests, the prior shifted them by
-    # less than 0.05 posterior SD from the Kaplan-Meier estimate. The
-    # comparisons are measured instead.
+    # The comparisons only: the prior is centred at the pooled curve, so it
+    # moves the arms toward each other.
     k <- nrow(fit$arms)
     variables <- c(names$difference, if (k == 2) {
       "survival_difference"
@@ -357,7 +355,11 @@ print.best2_sensitivity <- function(x, ...) {
     } else {
       ui_warn(paste0(
         "! The prior matters for ", paste(sensitive, collapse = ", "),
-        ". Compare priors with method = \"refit\"."
+        if (identical(attr(x, "family"), "survival")) {
+          ". The events are few; wait for more."
+        } else {
+          ". Compare priors with method = \"refit\"."
+        }
       ))
     }, "\n\n", sep = "")
   } else {

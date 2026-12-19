@@ -37,7 +37,18 @@
 #'   Exponential(1/29),}
 #' and \eqn{\beta_k \sim N(0, 1)}{beta_k ~ N(0, 1)} in SDs of the outcome
 #' per SD of the covariate. The prior on \eqn{\nu} is that of Kruschke (2013,
-#' appendix A, p. 597); see [best_priors()] for the others.
+#' appendix A, p. 597); see [best_priors()] for the others. When the values
+#' are skewed this model is too sure about the centers. Their draws are then
+#' stretched to the covariance \eqn{H^{-1} J H^{-1}}{H^-1 J H^-1}, with
+#' \eqn{H^{-1}}{H^-1} the covariance of the draws and \eqn{J} that of the
+#' scores of the rows (`r "M\u00fcller"`, 2013), and a message says how much
+#' wider the interval is. The draws are never narrowed, and the classic
+#' priors, made to repeat BEST, are left alone.
+#'
+#' `family = "mean"`. The same model and priors with \eqn{\nu =
+#' \infty}{nu = Inf}, a normal distribution with its own SD in each arm, so
+#' \eqn{\mu_k}{mu_k} is the mean of the arm whatever the shape of the
+#' outcome.
 #'
 #' `family = "binomial"`. With \eqn{x_k} successes in \eqn{n_k} trials,
 #' \eqn{x_k \sim \mathrm{Binomial}(n_k, p_k)}{x_k ~ Binomial(n_k, p_k)} and,
@@ -47,8 +58,8 @@
 #'   logit p_1 = beta - psi/2, logit p_2 = beta + psi/2, beta ~ N(b, 2),
 #'   psi ~ N(0, 1),}
 #' so \eqn{\psi}{psi} is the log odds ratio (Gronau et al., 2021), and
-#' \eqn{b} the log odds of the pooled rate. The difference is \eqn{p_2 - p_1}. `best_priors("independent")` gives each
-#' \eqn{p_k} a Beta(1, 1) prior.
+#' \eqn{b} the log odds of the pooled rate. The difference is \eqn{p_2 - p_1}.
+#' `best_priors("independent")` gives each \eqn{p_k} a Beta(1, 1) prior.
 #'
 #' `family = "lognormal"`. \eqn{\log y_i \sim N(\mu_k, \sigma_k)}{log y_i ~
 #' N(mu_k, sigma_k)}, the student model with \eqn{\nu = \infty}{nu = Inf}
@@ -88,19 +99,19 @@
 #' widened to the observed variance, the sandwich variance of the mean
 #' (`r "M\u00fcller"`, 2013); it is never narrowed.
 #'
-#' `family = "survival"`. The window from 0 to the horizon is cut into
-#' pieces \eqn{[c_{j-1}, c_j)}{[c_(j-1), c_j)} at quantiles of the event
-#' times, and arm \eqn{k} has hazard \eqn{\lambda_{kj}}{lambda_kj} in
-#' piece \eqn{j}. With \eqn{d_{kj}}{d_kj} events and \eqn{E_{kj}}{E_kj}
-#' time at risk, a \eqn{\mathrm{Gamma}(a, b)}{Gamma(a, b)} prior gives the
-#' posterior \eqn{\mathrm{Gamma}(a + d_{kj}, b + E_{kj})}{Gamma(a + d_kj,
-#' b + E_kj)}, drawn exactly. The shape \eqn{a = 1/2} is the Jeffreys prior
-#' of a Poisson rate (Jeffreys, 1946), and \eqn{b} puts the prior mean at
-#' the pooled hazard, so the prior is worth half an event in each piece.
+#' `family = "survival"`. No shape is assumed for the survival curve. At
+#' each event time \eqn{t_j} the curve of arm \eqn{k} falls by a share
+#' \eqn{h_{kj}}{h_kj}. With \eqn{n_{kj}}{n_kj} units at risk,
+#' \eqn{d_{kj}}{d_kj} events and \eqn{\bar h_j}{hbar_j} the share of the
+#' pooled arms, a beta process prior (Hjort, 1990) worth half a unit gives
+#' \deqn{h_{kj} \sim \mathrm{Beta}\left(\tfrac{1}{2} \bar h_j + d_{kj},
+#'   \tfrac{1}{2} (1 - \bar h_j) + n_{kj} - d_{kj}\right),}{h_kj ~
+#'   Beta(hbar_j / 2 + d_kj, (1 - hbar_j) / 2 + n_kj - d_kj),}
+#' drawn exactly, so the posterior is centred at the Kaplan-Meier curve.
 #' The restricted mean survival time is
-#' \deqn{\mu_k = \int_0^h S_k(t)\, dt, \quad S_k(t) = \exp\left(-\int_0^t
-#'   \lambda_k(u)\, du\right),}{mu_k = integral from 0 to h of S_k(t) dt,
-#'   S_k(t) = exp(-cumulative hazard),}
+#' \deqn{\mu_k = \int_0^h S_k(t)\, dt, \quad S_k(t) = \prod_{t_j \le t} (1 -
+#'   h_{kj}),}{mu_k = integral from 0 to h of S_k(t) dt, S_k(t) = product
+#'   over t_j <= t of (1 - h_kj),}
 #' the area under the survival curve up to the horizon \eqn{h} (Royston &
 #' Parmar, 2013), and the difference is \eqn{\mu_k - \mu_1}{mu_k - mu_1}.
 #' `vignette("model")` gives the sampling parameterization and the
@@ -134,6 +145,15 @@
 #'   linear adjustment CUPED applies to conversion metrics; it estimates the
 #'   difference in proportions and suits large tests (Lin, 2013).
 #'
+#'   `"mean"` for the difference in means of an outcome of any shape: a
+#'   normal model of the values, whose estimates are the sample means with
+#'   their standard errors. In large samples it is right whatever the
+#'   distribution, so it is the safe choice for revenue or time that no
+#'   family describes. It gives up the resistance of the t model to
+#'   outliers, and with few rows and long tails its intervals run narrow.
+#'   It describes the means and not the single values, so it has no
+#'   predictions or charts of them.
+#'
 #'   `"lognormal"` for positive, right-skewed outcomes such as spend per
 #'   buyer or time on task: log(y) is normal in each arm, and the difference
 #'   is the difference in means, exp(mu + sigma^2 / 2), in outcome units. The
@@ -161,7 +181,7 @@
 #'
 #'   `"survival"` for the time until an event, such as churn or a first
 #'   purchase, with units still waiting when the data were taken (right
-#'   censoring): a piecewise exponential model in each arm. The difference
+#'   censoring): a survival curve of any shape in each arm. The difference
 #'   is in restricted mean survival time, the mean time without the event up
 #'   to `horizon` (Royston & Parmar, 2013), and survival at the horizon is
 #'   in the draws as `survival_*`. Hazard ratios are not reported, since they
@@ -179,7 +199,9 @@
 #'   as an event.
 #' @param horizon For `family = "survival"`, the end of the window the arms
 #'   are compared over, in the units of `outcome`, such as day 30 of a
-#'   retention test. Fix it before looking at the data.
+#'   retention test. Fix it before looking at the data. Some units of every
+#'   arm must be followed that long; `best_fit()` warns when none was, because
+#'   the rest of the curve is then a guess.
 #' @param allocation Planned share of each arm, used to check that the arm sizes
 #'   match the assignment (a sample ratio mismatch check). With two arms, one
 #'   number is the share of the treatment.
@@ -226,9 +248,9 @@
 #' models, and the sandwich covariance matrix. *Econometrica, 81*(5),
 #' 1805-1849. \doi{10.3982/ECTA9097}
 #'
-#' Jeffreys, H. (1946). An invariant form for the prior probability in
-#' estimation problems. *Proceedings of the Royal Society of London. Series
-#' A, 186*(1007), 453-461. \doi{10.1098/rspa.1946.0056}
+#' Hjort, N. L. (1990). Nonparametric Bayes estimators based on beta
+#' processes in models for life history data. *The Annals of Statistics,
+#' 18*(3), 1259-1294. \doi{10.1214/aos/1176347749}
 #'
 #' Royston, P., & Parmar, M. K. B. (2013). Restricted mean survival time: An
 #' alternative to the hazard ratio for the design and analysis of randomized
@@ -259,8 +281,8 @@ best_fit <- function(data,
                      rope = NULL,
                      better = c("higher", "lower"),
                      family = c(
-                       "student", "binomial", "lognormal", "hurdle", "count",
-                       "survival"
+                       "student", "mean", "binomial", "lognormal", "hurdle",
+                       "count", "survival"
                      ),
                      trials = NULL,
                      exposure = NULL,
@@ -304,6 +326,21 @@ best_fit <- function(data,
     error_call = rlang::current_env()
   ))
   has_covariates <- length(covariate_names) > 0
+  if (family == "mean") {
+    group_quo <- rlang::enquo(group)
+    outcome_name <- select_column(data, rlang::enquo(outcome), "outcome")
+    if (is.logical(data[[outcome_name]])) {
+      data[[outcome_name]] <- as.numeric(data[[outcome_name]])
+    }
+    return(fit_linear(
+      data, outcome_name,
+      if (!rlang::quo_is_missing(group_quo)) {
+        select_column(data, group_quo, "group")
+      },
+      reference, covariate_names, rope, better, allocation,
+      missing_covariate, priors, sampler, prior_only, seed, scaling
+    ))
+  }
   exposure_quo <- rlang::enquo(exposure)
   if (!rlang::quo_is_null(exposure_quo) && family != "count") {
     best2_abort(
@@ -558,7 +595,9 @@ best_fit <- function(data,
     ))
   }
   stanfit <- run_sampler(stan_data, sampler, seed)
-  draws <- rescale_draws(stanfit, prepared, priors)
+  draws <- rescale_draws(stanfit, prepared, priors, stan_data)
+  stretch <- attr(draws, "stretch")
+  attr(draws, "stretch") <- NULL
   diagnostics <- diagnose_fit(draws, stanfit, nrow(prepared$arms))
   unadjusted <- if (length(covariate_names) > 0) {
     fit_unadjusted(
@@ -591,14 +630,23 @@ best_fit <- function(data,
     fit <- store_adjusted_outcome(fit, data)
   }
   fit$settings <- list(missing_covariate = missing_covariate)
+  if (!is.null(stretch)) {
+    # How many times wider the intervals are than those of the t model alone.
+    fit$stretch <- stats::setNames(
+      stretch, if (nrow(fit$arms) == 1) fit$arms$name else fit$arms$name[-1]
+    )
+    inform_stretch(fit$stretch, names(fit$stretch))
+  }
   warn_diagnostics(fit)
   fit
 }
 
-# Conversions and counts with covariates: the normal model of the outcome
-# with a slope per arm (Lin, 2013). The option turns off the checks that
-# guard the t model against 0/1, ordinal and tied outcomes, which this model
-# takes on purpose.
+# The means of outcomes of any shape, and conversions, counts and revenue with
+# covariates: the normal model of the outcome, with a slope per arm (Lin,
+# 2013). Its posterior of each mean is centred at the sample mean with the
+# standard error s / sqrt(n), so in large samples it is right whatever the
+# distribution. The option turns off the checks that guard the t model
+# against 0/1, ordinal and tied outcomes, which this model takes on purpose.
 fit_linear <- function(data, outcome, group, reference, covariates, rope,
                        better, allocation, missing_covariate, priors,
                        sampler, prior_only, seed, scaling) {
@@ -606,17 +654,41 @@ fit_linear <- function(data, outcome, group, reference, covariates, rope,
   normal$nu <- prior_fixed(Inf)
   fit <- withr::with_options(
     list(best2.linear_adjustment = TRUE),
-    best_fit(
-      data, !!rlang::sym(outcome), !!rlang::sym(group),
-      reference = reference, covariates = tidyselect::all_of(covariates),
-      rope = rope, better = better, allocation = allocation,
-      missing_covariate = missing_covariate, priors = normal,
-      sampler = sampler, prior_only = prior_only, seed = seed,
-      scaling = scaling
-    )
+    if (is.null(group)) {
+      best_fit(
+        data, !!rlang::sym(outcome),
+        reference = reference,
+        covariates = tidyselect::all_of(covariates), rope = rope,
+        better = better, priors = normal, sampler = sampler,
+        prior_only = prior_only, seed = seed, scaling = scaling
+      )
+    } else {
+      best_fit(
+        data, !!rlang::sym(outcome), !!rlang::sym(group),
+        reference = reference, covariates = tidyselect::all_of(covariates),
+        rope = rope, better = better, allocation = allocation,
+        missing_covariate = missing_covariate, priors = normal,
+        sampler = sampler, prior_only = prior_only, seed = seed,
+        scaling = scaling
+      )
+    }
   )
   # The model is about the means; it does not describe single values.
   fit$means_only <- TRUE
+  if (!prior_only) {
+    values <- if (length(covariates) > 0) {
+      adjusted_values(fit, data)$value
+    } else {
+      as.numeric(data[[outcome]])
+    }
+    arm <- if (is.null(group)) {
+      rep(fit$arms$name, length(values))
+    } else {
+      as.character(data[[group]])
+    }
+    fit$mean_skewness <- mean_skewness(values, arm, fit$arms$name)
+    warn_mean_skewness(fit$mean_skewness, one_group = is.null(group))
+  }
   fit
 }
 
@@ -636,7 +708,7 @@ fit_unadjusted <- function(data, outcome, group, reference, sampler, priors,
   )))
   stan_data <- as_stan_data(prepared, priors, prior_only)
   stanfit <- run_sampler(stan_data, sampler, seed)
-  draws <- rescale_draws(stanfit, prepared, priors)
+  draws <- rescale_draws(stanfit, prepared, priors, stan_data)
   lapply(variable_names(nrow(prepared$arms))$difference, function(v) {
     draws[[v]]
   })
@@ -1064,8 +1136,23 @@ variable_names <- function(k_arms) {
   }
 }
 
-rescale_draws <- function(stanfit, prepared, priors) {
+rescale_draws <- function(stanfit, prepared, priors, stan_data) {
   raw <- posterior::as_draws_df(as.array(stanfit))
+  # Skewed values: see R/center-spread.R.
+  stretch <- NULL
+  if (takes_stretch(stan_data)) {
+    compared <- if (stan_data$K == 1) {
+      function(mu) mu
+    } else {
+      function(mu) mu[, -1, drop = FALSE] - mu[, 1]
+    }
+    stretched <- stretch_centers(raw, stan_data)
+    if (!is.null(stretched)) {
+      raw <- apply_stretch(raw, stretched, stan_data)
+      stretch <- apply(compared(stretched$new), 2, stats::sd) /
+        apply(compared(stretched$old), 2, stats::sd)
+    }
+  }
   k_arms <- nrow(prepared$arms)
   names <- variable_names(k_arms)
   center <- prepared$scaling$center
@@ -1100,9 +1187,11 @@ rescale_draws <- function(stanfit, prepared, priors) {
   }
   variables$lprior <- raw[["lprior"]]
   variables$log_lik <- raw[["log_lik"]]
-  rlang::inject(
+  out <- rlang::inject(
     posterior::draws_df(!!!variables, .nchains = posterior::nchains(raw))
   )
+  attr(out, "stretch") <- stretch
+  out
 }
 
 # Diagnostics ------------------------------------------------------------------

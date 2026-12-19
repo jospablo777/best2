@@ -8,7 +8,7 @@ compute_survival <- function(ctx) {
   fit <- ctx$fit
   times <- seq(0, fit$horizon, length.out = 120)
   curves <- dplyr::bind_rows(lapply(seq_len(nrow(fit$arms)), function(k) {
-    draws <- survival_curve(fit$hazards[[k]], fit$breaks, times)
+    draws <- survival_curve(fit$steps[[k]], fit$curve, times)
     tibble::tibble(
       arm = fit$arms$name[k],
       time = times,

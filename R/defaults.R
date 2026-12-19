@@ -36,10 +36,10 @@ defaults <- list(
   srm_p = 0.001,
 
   # Width of the default prior on a difference, in SDs of the outcome, the
-  # default of rstanarm for coefficients (Gabry & Goodrich, 2026). At 1 SD, as in
-  # the first versions, the 95% interval held a difference of 2 SD in 87% of
-  # the studies with 5 rows per arm and 93% with 20. At 2.5 it holds 94.5% to
-  # 97% for differences from 0 to 4 SD (validation/default-prior.R).
+  # default of rstanarm for coefficients (Gabry & Goodrich, 2026). At 1 SD, as
+  # in the first versions, the 95% interval held a difference of 2 SD in 87%
+  # of the studies with 5 rows per arm and 93% with 20. At 2.5 it holds 94.5%
+  # to 97% for differences from 0 to 4 SD (validation/default-prior.R).
   effect_scale = 2.5,
 
   # Counts (R/family-count.R): the inverse gamma prior on the dispersion
@@ -47,10 +47,13 @@ defaults <- list(
   # (Simpson et al., 2017; Stan Development Team, Prior Choice
   # Recommendations, section "Prior for the shape parameter in
   # negative-binomial distribution").
-  # Survival (R/family-survival.R): largest number of pieces of the
-  # piecewise constant hazard, with about ten events per piece.
-  survival_pieces = 20,
   count_phi_prior = c(shape = 0.4, scale = 0.3),
+
+  # Survival (R/family-survival.R): the prior weighs as half a unit that
+  # follows the pooled curve; the checks count events in at most 20 pieces of
+  # the window, with about ten events in each.
+  survival_weight = 0.5,
+  survival_pieces = 20,
 
   # Arms beyond which pooling is recommended
   many_arms = 20,

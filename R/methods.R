@@ -225,8 +225,8 @@ format_footer <- function(x) {
       collapse = ", "
     )
     return(paste0(
-      sizes, ". Piecewise exponential model with ", ncol(x$pieces$events),
-      " pieces; mean time without the event up to ", horizon, " compared."
+      sizes, ". Survival curves of any shape; mean time without the event ",
+      "up to ", horizon, " compared."
     ))
   }
   if (identical(x$family, "count")) {

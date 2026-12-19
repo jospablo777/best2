@@ -21,7 +21,8 @@
 fit_lognormal <- function(data, outcome, group, reference, rope, better,
                           allocation, priors, sampler, prior_only, seed,
                           call, covariates = character(),
-                          missing_covariate = "error") {
+                          missing_covariate = "error",
+                          values = "its data") {
   y <- data[[outcome]]
   check_outcome(y, outcome, call = call)
   if (any(y <= 0)) {
@@ -40,7 +41,12 @@ fit_lognormal <- function(data, outcome, group, reference, rope, better,
     data, outcome, group, reference, allocation,
     priors, sampler, prior_only, seed, covariates, missing_covariate
   )
-  lognormal_fit(log_fit, rope, better, priors, call, data)
+  fit <- lognormal_fit(log_fit, rope, better, priors, call, data)
+  if (!prior_only) {
+    fit$mean_test <- lognormal_mean_test(log_fit, data, outcome, group)
+    warn_lognormal_mean(fit$mean_test, values)
+  }
+  fit
 }
 
 # The normal model on log(y), through the Student-t family with nu fixed.
@@ -186,7 +192,8 @@ fit_hurdle <- function(data, outcome, group, reference, rope, better,
   }
   size_fit <- fit_lognormal(
     positives, outcome, group, reference, NULL, better, NULL, priors,
-    sampler, prior_only, seed, call
+    sampler, prior_only, seed, call,
+    values = "its values above zero"
   )
   k <- nrow(rate_fit$arms)
   names <- variable_names(k)
