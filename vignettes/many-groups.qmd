@@ -60,7 +60,7 @@ Each row is a program against the current one. The grey band is the ROPE, and th
 
 ```{r}
 #| fig-height: 5.5
-#| fig-alt: "Scores of each program above and differences from the current below"
+#| fig-alt: "Scores of each program above, differences from the current below"
 autoplot(fit, type = "estimation")
 ```
 

@@ -308,7 +308,8 @@ print.best2_exposure <- function(x, ...) {
     bad <- p_before < 0.01
     line <- paste0(
       "  Before the exposure the arms ",
-      if (bad) "already differed" else "looked alike", " (p = ", signif(p_before, 2), ").",
+      if (bad) "already differed" else "looked alike",
+      " (p = ", signif(p_before, 2), ").",
       if (bad) " The later differences can't be read as an effect."
     )
     cat(if (bad) ui_bad(line) else ui_muted(line), "\n", sep = "")

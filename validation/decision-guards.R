@@ -91,14 +91,22 @@ reps <- replicate(2000, {
 })
 p_local <- mean(reps["local", ])
 p_full <- mean(reps["full", ])
-add("three-arm CUPED", "false positives, centre of the two arms", p_local,
-  sqrt(p_local * (1 - p_local) / 2000), "inflated (theorem 6.2)")
-add("three-arm CUPED", "false positives, centre of all arms", p_full,
-  sqrt(p_full * (1 - p_full) / 2000), "at most 0.05")
-add("three-arm CUPED", "SD of estimate, centre of the two arms",
-  stats::sd(reps["local_estimate", ]))
-add("three-arm CUPED", "SD of estimate, centre of all arms",
-  stats::sd(reps["full_estimate", ]))
+add(
+  "three-arm CUPED", "false positives, centre of the two arms", p_local,
+  sqrt(p_local * (1 - p_local) / 2000), "inflated (theorem 6.2)"
+)
+add(
+  "three-arm CUPED", "false positives, centre of all arms", p_full,
+  sqrt(p_full * (1 - p_full) / 2000), "at most 0.05"
+)
+add(
+  "three-arm CUPED", "SD of estimate, centre of the two arms",
+  stats::sd(reps["local_estimate", ])
+)
+add(
+  "three-arm CUPED", "SD of estimate, centre of all arms",
+  stats::sd(reps["full_estimate", ])
+)
 
 # 4. Bayes factors of Stan fits ------------------------------------------------
 for (rep in 1:20) {
@@ -108,22 +116,27 @@ for (rep in 1:20) {
     g = rep(c("a", "b"), each = n),
     y = c(stats::rnorm(n), stats::rnorm(n, 0.15))
   )
-  fit <- quiet(best_fit(d, y, g, reference = "a", seed = rep,
-    priors = best_priors(nu = prior_fixed(Inf))))
+  fit <- quiet(best_fit(d, y, g,
+    reference = "a", seed = rep,
+    priors = best_priors(nu = prior_fixed(Inf))
+  ))
   bf <- best_bayes_factor(fit, prior = prior_normal(0, 0.3))
   welch <- stats::t.test(d$y[d$g == "b"], d$y[d$g == "a"])
   se_w <- unname(diff(welch$conf.int) / (2 * stats::qt(0.975, welch$parameter)))
   closed <- log_bf10_normal(
     unname(welch$estimate[1] - welch$estimate[2]), se_w^2, 0.3
   )
-  add("Bayes factor from a fit", paste("data set", rep),
-    bf$log_bf10 - closed, NA, "log BF10 minus closed form on Welch")
+  add(
+    "Bayes factor from a fit", paste("data set", rep),
+    bf$log_bf10 - closed, NA, "log BF10 minus closed form on Welch"
+  )
 }
 
 out <- do.call(rbind, results)
 dir.create("validation/results", showWarnings = FALSE)
 utils::write.csv(out, "validation/results/decision-guards.csv",
-  row.names = FALSE)
+  row.names = FALSE
+)
 print(out[out$check != "Bayes factor from a fit", ], row.names = FALSE)
 gaps <- out$value[out$check == "Bayes factor from a fit"]
 cat(sprintf(
