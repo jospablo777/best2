@@ -130,6 +130,12 @@
   treatments and `best_monitor()` ships the best of those that pass; a plan
   used with three or more arms used to fail with an obscure error. See
   `vignette("many-groups")`.
+* Fixed: `best_registry_add()` appended rows to a file of an older version,
+  which had fewer columns, under the wrong names. It now completes the old
+  rows. Names such as "007" stay text.
+* `best_check()`, `best_frequentist()` and `best_quantile_effects()` refuse
+  data that are not those of the fit. They used to compare the fit with the
+  wrong rows, or stop with an obscure error.
 * `best_exposure()` shows the effect by days since each unit's first exposure,
   finds the day from which it no longer moves, and gives the effect that
   stays. It separates a first impression (novelty or aversion) from the long

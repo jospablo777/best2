@@ -93,3 +93,39 @@ test_that("only the Student-t prior is divided out of the difference", {
   # A Normal(0, 0.01) prior divided out would move the estimate far away.
   expect_equal(best_registry_read(path)$estimate, 0.2, tolerance = 0.02)
 })
+
+test_that("a registry from an older version keeps its columns in place", {
+  path <- withr::local_tempfile(fileext = ".csv")
+  fit <- local_example_fit()
+  best_registry_add(path, fit, experiment = "007", metric = "iq")
+  # The same file as a version without two of the columns wrote it.
+  old <- utils::read.csv(path, colClasses = "character")
+  old <- old[setdiff(names(old), c("quality", "srm_p"))]
+  utils::write.csv(old, path, row.names = FALSE)
+  best_registry_add(path, fit, experiment = "second", metric = "iq")
+  out <- best_registry_read(path)
+  expect_equal(out$experiment, c("007", "second"))
+  expect_equal(out$estimate[1], out$estimate[2])
+  expect_true(all(c("quality", "srm_p") %in% names(out)))
+  expect_equal(out$version[1], out$version[2])
+  best_registry_add(path, fit, experiment = "third", metric = "iq")
+  expect_equal(best_registry_read(path)$n_reference, rep(42L, 3))
+  expect_length(list.files(dirname(path), "^registry"), 0)
+})
+
+test_that("a file that is not a registry is left alone", {
+  path <- withr::local_tempfile(fileext = ".csv")
+  writeLines(c("a,b", "1,2"), path)
+  bad <- "best2_error_bad_argument"
+  expect_error(
+    best_registry_add(path, local_example_fit(), "a", "b"),
+    "not a registry",
+    class = bad
+  )
+  expect_equal(readLines(path), c("a,b", "1,2"))
+  expect_error(
+    best_registry_add("/no/such/dir/x.csv", local_example_fit(), "a", "b"),
+    "doesn't exist",
+    class = bad
+  )
+})

@@ -169,6 +169,21 @@ fit_hurdle <- function(data, outcome, group, reference, rope, better,
     allocation, rate_priors, sampler, prior_only, seed, call
   )
   positives <- data[y > 0, , drop = FALSE]
+  empty <- setdiff(
+    as.character(unique(data[[group]])), as.character(positives[[group]])
+  )
+  if (length(empty) > 0) {
+    best2_abort(
+      c(
+        "{.val {empty}} {?has/have} no value above zero, so the size of the
+         positive values can't be compared.",
+        "i" = "Compare the share above zero instead, with
+               {.code family = \"binomial\"}?"
+      ),
+      class = "best2_error_group_levels",
+      call = call
+    )
+  }
   size_fit <- fit_lognormal(
     positives, outcome, group, reference, NULL, better, NULL, priors,
     sampler, prior_only, seed, call

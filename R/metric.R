@@ -103,6 +103,12 @@ best_metric <- function(data,
   y <- data[[outcome]]
   check_outcome(y, outcome)
   y <- as.numeric(y)
+  if (length(unique(y)) < 2) {
+    best2_abort(
+      "{.var {outcome}} needs two or more different values to judge.",
+      class = "best2_error_too_few_rows"
+    )
+  }
   ok <- is.numeric(caps) && length(caps) >= 1 && !anyNA(caps) &&
     all(caps > 0.5 & caps < 1)
   if (!ok) {

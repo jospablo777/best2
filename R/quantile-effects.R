@@ -92,7 +92,7 @@ best_quantile_effects <- function(fit, data = NULL, contrast = 1) {
       class = "best2_error_bad_argument"
     )
   }
-  if (!is.null(data)) check_data_frame(data)
+  if (!is.null(data)) check_fit_data(fit, data)
   shift <- compute_shift(list(fit = fit, contrast = contrast, data = data))
   table <- shift$table
   out <- tibble::tibble(

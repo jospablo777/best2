@@ -178,7 +178,7 @@ best_frequentist <- function(fit, data = NULL, rope = fit$rope, trim = 0.2,
         class = "best2_error_bad_argument"
       )
     }
-    check_data_frame(data)
+    check_fit_data(fit, data)
   }
   labels <- contrast_labels(fit)
   if (family != "binomial" && min(fit$arms$n) < 10) {

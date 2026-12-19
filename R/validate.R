@@ -38,6 +38,43 @@ check_data_frame <- function(data, call = rlang::caller_env()) {
   }
 }
 
+# The data given next to a fit must be those it was made from: the same
+# columns, arms and rows per arm.
+check_fit_data <- function(fit, data, call = rlang::caller_env()) {
+  check_data_frame(data, call = call)
+  names <- fit$names
+  needed <- c(names$outcome, names$group, names$covariates)
+  missing <- setdiff(needed, names(data))
+  if (length(missing) > 0) {
+    best2_abort(
+      c(
+        "{.arg data} lacks the column{?s} {.var {missing}} of the fit.",
+        "i" = "Give the data that {.fn best_fit} was run on."
+      ),
+      class = "best2_error_missing_column",
+      call = call
+    )
+  }
+  # Conversions given as counts have one row per arm, and one group has no
+  # column to count.
+  if (is.null(names$group) || !is.null(names$trials)) {
+    return(invisible())
+  }
+  counts <- table(factor(as.character(data[[names$group]]), fit$arms$name))
+  if (any(as.vector(counts) != fit$arms$n)) {
+    best2_abort(
+      c(
+        "{.arg data} is not the data of the fit.",
+        "x" = "Rows per arm: {as.vector(counts)} in {.arg data},
+               {fit$arms$n} in the fit.",
+        "i" = "If the fit used {.arg weights}, give one row per unit."
+      ),
+      class = "best2_error_bad_argument",
+      call = call
+    )
+  }
+}
+
 select_column <- function(data, column, arg, call = rlang::caller_env()) {
   if (rlang::quo_is_missing(column)) {
     best2_abort(
@@ -118,7 +155,7 @@ check_outcome <- function(x, name, call = rlang::caller_env()) {
 }
 
 # Codes the arms. The reference is arm 1; the others follow the order of the
-# factor levels, or of first appearance for other types.
+# factor levels, or sorted order for other types.
 code_arms <- function(x, name, reference, minimum = 2,
                       call = rlang::caller_env()) {
   if (anyNA(x)) {
@@ -269,6 +306,16 @@ check_allocation <- function(allocation, arms, call = rlang::caller_env()) {
     )
   }
   if (!is.null(names(allocation))) {
+    if (!setequal(names(allocation), arms$name)) {
+      best2_abort(
+        c(
+          "The names of {.arg allocation} must be the arms.",
+          "x" = "Names: {.val {names(allocation)}}; arms: {.val {arms$name}}."
+        ),
+        class = "best2_error_bad_argument",
+        call = call
+      )
+    }
     allocation <- allocation[arms$name]
   }
   unname(allocation)
