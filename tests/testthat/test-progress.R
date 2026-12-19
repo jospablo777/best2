@@ -17,7 +17,7 @@ test_that("progress never changes a result and can be turned off", {
   expected <- as.list((1:30)^2)
   seen <- new.env()
   note <- function(done) {
-    seen$done <- length(done)
+    seen$done <- c(seen$done, length(done))
     "x"
   }
   expect_equal(map_fits(1:30, f, best_sampler()), expected)
@@ -32,7 +32,7 @@ test_that("progress never changes a result and can be turned off", {
       expected
     )
   })
-  expect_equal(seen, 1:30)
+  expect_equal(seen$done, 1:30)
   withr::local_options(best2.progress = FALSE)
   expect_equal(map_fits(1:30, f, best_sampler(), label = "a"), expected)
   # A function may return NULL for an element.
