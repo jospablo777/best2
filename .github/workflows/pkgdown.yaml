@@ -37,6 +37,11 @@ jobs:
         with:
           extra-packages: any::pkgdown, local::.
           needs: website
+      # The charts use the first modern font they find; the runner has none.
+      - name: Install the chart font
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y fonts-inter
       - name: Build site
         run: pkgdown::build_site_github_pages(new_process = FALSE, install = FALSE)
         shell: Rscript {0}
