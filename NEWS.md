@@ -134,6 +134,9 @@
   rare conversions, when a day or a segment had no event in either arm. They
   now pool the variance of each arm over the days for 0/1 outcomes, which also
   keeps the rate of false alarms at its level.
+* Fixed: `best_summarise()` divided by the center of the group, and not by the
+  reference value, in the lift of a fit with one group.
+* `best_sql()` takes a schema and a table, `c("sales", "orders")`.
 * `best_check_data()` reads the names of `allocation`; it used to take the
   shares in sorted order of the arms whatever their names.
 * `best_aggregate()` says which rows have no unit or no arm; one missing

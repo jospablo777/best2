@@ -14,7 +14,8 @@
 #' common databases share. Names are quoted with double quotes, the SQL
 #' standard; check the dialect of your database.
 #'
-#' @param table Name of the table or view, quoted as given.
+#' @param table Name of the table or view, quoted as given. For a table in a
+#'   schema give both names, `c("sales", "orders")`.
 #' @param outcome,group Names of the outcome and arm columns.
 #' @param family `"student"` (default) for a measured outcome, `"count"`
 #'   for counts of events per unit, or `"binomial"` for a 0/1 conversion
@@ -36,7 +37,17 @@ best_sql <- function(table,
                      digits = NULL,
                      where = NULL) {
   family <- rlang::arg_match(family)
-  for (arg in c("table", "outcome", "group")) {
+  named <- is.character(table) && length(table) %in% 1:3 && all(nzchar(table))
+  if (!isTRUE(named)) {
+    best2_abort(
+      c(
+        "{.arg table} must be a name, or up to three of them.",
+        "i" = "Give the schema first: {.code c(\"sales\", \"orders\")}."
+      ),
+      class = "best2_error_bad_argument"
+    )
+  }
+  for (arg in c("outcome", "group")) {
     value <- get(arg)
     if (!is.character(value) || length(value) != 1 || !nzchar(value)) {
       best2_abort(
@@ -47,6 +58,7 @@ best_sql <- function(table,
   }
   if (!is.null(digits)) check_count(digits, "digits", min = 0)
   quote <- function(x) paste0('"', gsub('"', '""', x, fixed = TRUE), '"')
+  source <- paste(quote(table), collapse = ".")
   filter <- if (is.null(where)) "" else paste0("\nWHERE ", where)
   g <- quote(group)
   y <- quote(outcome)
@@ -55,7 +67,7 @@ best_sql <- function(table,
       "SELECT ", g, ",\n",
       "       SUM(", y, ") AS successes,\n",
       "       COUNT(*) AS trials\n",
-      "FROM ", quote(table), filter, "\n",
+      "FROM ", source, filter, "\n",
       "GROUP BY ", g
     ))
   }
@@ -64,7 +76,7 @@ best_sql <- function(table,
     "SELECT ", g, ",\n",
     "       ", value, " AS ", y, ",\n",
     "       COUNT(*) AS n\n",
-    "FROM ", quote(table), filter, "\n",
+    "FROM ", source, filter, "\n",
     "GROUP BY ", g, ", ", value
   )
 }

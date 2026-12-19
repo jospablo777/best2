@@ -25,3 +25,20 @@ test_that("summaries can be JSON", {
   expect_equal(back$contrast, "b - a")
   expect_true(is.na(back$decision))
 })
+
+test_that("the summary gives the numbers of best_effects()", {
+  data <- data.frame(y = withr::with_seed(1, stats::rnorm(100, 12, 1)))
+  one <- suppressMessages(suppressWarnings(best_fit(
+    data, y,
+    reference = 10, seed = 1,
+    sampler = best_sampler(chains = 2, iter = 1000, warmup = 500)
+  )))
+  for (fit in list(one, local_example_fit())) {
+    s <- best_summarise(fit)
+    e <- suppressMessages(best_effects(fit))
+    expect_equal(s$median, e$median[e$metric == "difference"])
+    expect_equal(s$lift_pct, e$median[e$metric == "lift_pct"])
+  }
+  # 12 is 20% above 10.
+  expect_equal(best_summarise(one)$lift_pct, 20, tolerance = 0.15)
+})
