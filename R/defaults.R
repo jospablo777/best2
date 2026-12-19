@@ -31,8 +31,9 @@ defaults <- list(
   ordinal_max_levels = 11,
   # Share of tied pairs across groups that triggers the ties message.
   tie_share = 0.2,
-  # Rows per covariate in an arm below which adjustment is unreliable
-  # (Lin, 2013, p. 301).
+  # Rows per covariate in an arm below which best_fit() warns. Lin (2013, p.
+  # 301) asks for groups "much larger than the number of covariates" and gives
+  # no number; this one is measured in validation/adjustment.R.
   rows_per_covariate = 10,
   # P-value below which group sizes are reported as a sample ratio mismatch.
   srm_p = 0.001,

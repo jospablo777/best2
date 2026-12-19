@@ -143,3 +143,67 @@ test_that("the adjustment chart goes from the raw to the adjusted estimate", {
     class = "best2_error_unsupported"
   )
 })
+
+# Two arms of `n` units with slopes of 0 and 2 on one covariate. The effect on
+# the population is 0; on the units of the test it is twice their mean of x.
+different_slopes <- function(n) {
+  x <- stats::rnorm(2 * n)
+  g <- rep(c("a", "b"), each = n)
+  data.frame(g, x, y = ifelse(g == "a", 0, 2) * x + stats::rnorm(2 * n))
+}
+
+test_that("the adjusted effect is the one on the population", {
+  skip_on_cran()
+  for (n in c(200, 1500)) {
+    data <- withr::with_seed(3, different_slopes(n))
+    fit <- suppressMessages(suppressWarnings(
+      best_fit(data, y, g, reference = "a", covariates = x, seed = 1)
+    ))
+    # Residual variance of each arm and 2^2 times the variance of the mean of
+    # x over the 2 n units (Lin, 2013, p. 307).
+    theory <- sqrt(2 / n + 4 / (2 * n))
+    expect_equal(stats::sd(fit$draws$difference), theory, tolerance = 0.06)
+    expect_equal(
+      fit$draws$mu_treatment - fit$draws$mu_reference, fit$draws$difference
+    )
+  }
+})
+
+test_that("the population adds nothing when the slopes are equal", {
+  skip_on_cran()
+  data <- withr::with_seed(4, {
+    x <- stats::rnorm(400)
+    data.frame(g = rep(c("a", "b"), 200), x, y = x + stats::rnorm(400))
+  })
+  fit <- suppressMessages(suppressWarnings(
+    best_fit(data, y, g, reference = "a", covariates = x, seed = 1)
+  ))
+  expect_equal(stats::sd(fit$draws$difference), 0.1, tolerance = 0.06)
+})
+
+test_that("predictions for a row use its own covariates", {
+  skip_on_cran()
+  data <- withr::with_seed(5, different_slopes(100))
+  fit <- suppressMessages(suppressWarnings(
+    best_fit(data, y, g, reference = "a", covariates = x, seed = 1)
+  ))
+  at_means <- fit
+  at_means$draws$mu_reference <- sample_centers(fit, 1)
+  at_means$draws$mu_treatment <- sample_centers(fit, 2)
+  at_means$covariates$shift <- NULL
+  expect_equal(posterior_epred(fit, data), posterior_epred(at_means, data))
+  expect_equal(log_lik(fit, data), log_lik(at_means, data))
+})
+
+test_that("the population shift has the covariance of a sample mean", {
+  s <- matrix(c(4, 1, 1, 1), 2, dimnames = list(NULL, c("p", "q")))
+  shift <- population_shift(s, 50, 1000)
+  expect_equal(colMeans(shift), c(p = 0, q = 0))
+  expect_equal(stats::cov(shift), s / 50, ignore_attr = TRUE)
+  # A covariate that repeats another one leaves a covariance of rank 1.
+  repeated <- matrix(1, 2, 2)
+  expect_equal(
+    stats::cov(population_shift(repeated, 10, 500)), repeated / 10,
+    ignore_attr = TRUE
+  )
+})

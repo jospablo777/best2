@@ -46,7 +46,10 @@ Without \code{group}, the number the center is compared with (default 0).}
 \item{covariates}{Columns used for adjustment, as a tidy selection, all of
 them measured before the test. Numbers get one slope per arm. Categories
 (text or factors, up to 20 levels) get one for each level except the most
-common.}
+common. The difference is the effect on the population that the units come
+from, as it is without covariates: the interval includes the uncertainty
+about the mean of the covariates in that population, which matters when
+the slopes of the arms differ (Lin, 2013, p. 307).}
 
 \item{rope}{Region of practical equivalence, in outcome units: one positive
 number \code{w} for the region from \code{-w} to \code{w}, or two limits. Differences

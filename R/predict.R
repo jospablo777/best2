@@ -332,10 +332,21 @@ covariates_for <- function(object, newdata) {
 covariate_effect <- function(object, x, index, rows) {
   info <- object$covariates
   arms <- object$arms
+  # The centers of the draws are at the population means of the covariates
+  # (population_shift() in R/fit.R), and `x` is centered at the sample ones.
+  shift <- info$shift
+  if (is.null(shift)) {
+    shift <- matrix(0, posterior::ndraws(object$draws), length(info$names))
+  }
+  shift <- shift[rows, , drop = FALSE]
   if (info$method == "two_stage") {
     slopes <- covariate_slopes(object)
     effect <- rowSums(x * slopes[index, , drop = FALSE])
-    return(matrix(effect, length(rows), length(index), byrow = TRUE))
+    moved <- shift %*% t(slopes)
+    return(
+      matrix(effect, length(rows), length(index), byrow = TRUE) -
+        moved[, index, drop = FALSE]
+    )
   }
   suffix <- variable_names(nrow(arms))$suffix
   out <- matrix(0, length(rows), length(index))
@@ -344,7 +355,7 @@ covariate_effect <- function(object, x, index, rows) {
       cols <- which(index == k)
       if (length(cols) == 0) next
       b <- object$draws[[paste0("b_", info$names[p], suffix[k])]][rows]
-      out[, cols] <- out[, cols] + outer(b, x[cols, p])
+      out[, cols] <- out[, cols] + outer(b, x[cols, p]) - b * shift[, p]
     }
   }
   out

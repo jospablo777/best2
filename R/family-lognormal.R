@@ -78,7 +78,8 @@ fit_log_scale <- function(data, outcome, group, reference, allocation,
 #' exp(sum_p b_kp (x_ip - xbar_p)): the outcome is averaged over everyone's
 #' covariates, not evaluated at their mean, which would give the median
 #' unit's mean instead (standardization). Up to 2,000 rows enter the
-#' average, drawn with a fixed seed.
+#' average, drawn with a fixed seed. The average over the population is known
+#' up to its sampling error, which population_factors() adds.
 #' @noRd
 covariate_factor <- function(log_fit, data, k) {
   info <- log_fit$covariates
@@ -102,6 +103,31 @@ covariate_factor <- function(log_fit, data, k) {
   rowMeans(exp(b %*% t(x)))
 }
 
+# The factors of all the arms for the population that the units come from. The
+# averages over N units vary between samples with the covariance of their terms
+# over N, taken at the median slopes, and the arms share the units.
+population_factors <- function(log_fit, data, factors) {
+  x <- covariates_for(log_fit, data)
+  terms <- exp(x %*% t(covariate_slopes(log_fit)))
+  noise <- population_shift(
+    stats::cov(terms), nrow(x), length(log_fit$draws$nu)
+  )
+  lapply(seq_along(factors), function(k) factors[[k]] + noise[, k])
+}
+
+# Centers at the sample means of the covariates, as the lognormal means need
+# them: population_factors() brings the population in.
+sample_centers <- function(fit, k) {
+  names <- variable_names(nrow(fit$arms))
+  mu <- fit$draws[[names$mu[k]]]
+  shift <- fit$covariates$shift
+  if (is.null(shift)) {
+    return(mu)
+  }
+  at_sample_means <- matrix(0, 1, ncol(shift))
+  mu + drop(covariate_effect(fit, at_sample_means, k, seq_along(mu)))
+}
+
 # Means and SDs on the outcome scale from the log-scale draws.
 lognormal_moments <- function(log_mu, log_sigma) {
   mean <- exp(log_mu + log_sigma^2 / 2)
@@ -115,10 +141,17 @@ lognormal_fit <- function(log_fit, rope, better, priors, call,
   raw <- log_fit$draws
   variables <- list()
   means <- list()
+  adjusted <- !is.null(data) && length(log_fit$covariates$names) > 0
+  factors <- lapply(seq_len(k), function(j) {
+    if (adjusted) covariate_factor(log_fit, data, j) else 1
+  })
+  if (adjusted && !log_fit$prior_only) {
+    factors <- population_factors(log_fit, data, factors)
+  }
   for (j in seq_len(k)) {
-    moments <- lognormal_moments(raw[[names$mu[j]]], raw[[names$sigma[j]]])
-    factor <- if (is.null(data)) 1 else covariate_factor(log_fit, data, j)
-    means[[j]] <- moments$mean * factor
+    log_mu <- sample_centers(log_fit, j)
+    moments <- lognormal_moments(log_mu, raw[[names$sigma[j]]])
+    means[[j]] <- moments$mean * factors[[j]]
     variables[[names$mu[j]]] <- means[[j]]
     variables[[names$sigma[j]]] <- moments$sd
     variables[[paste0("log_", names$mu[j])]] <- raw[[names$mu[j]]]

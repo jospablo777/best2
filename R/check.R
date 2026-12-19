@@ -500,7 +500,7 @@ check_predictive <- function(fit, data, n_replications = 200,
     if (is.na(grid) || top_share(y) < defaults$point_mass_share) {
       statistics$top_share <- NULL
     }
-    mu <- draws[[names$mu[k]]][rows_draws]
+    mu <- sample_centers(fit, k)[rows_draws]
     sigma <- draws[[names$sigma[k]]][rows_draws]
     nu <- draws$nu[rows_draws]
     replicated <- with_package_seed(4, {

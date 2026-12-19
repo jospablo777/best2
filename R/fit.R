@@ -128,7 +128,10 @@
 #' @param covariates Columns used for adjustment, as a tidy selection, all of
 #'   them measured before the test. Numbers get one slope per arm. Categories
 #'   (text or factors, up to 20 levels) get one for each level except the most
-#'   common.
+#'   common. The difference is the effect on the population that the units come
+#'   from, as it is without covariates: the interval includes the uncertainty
+#'   about the mean of the covariates in that population, which matters when
+#'   the slopes of the arms differ (Lin, 2013, p. 307).
 #' @param rope Region of practical equivalence, in outcome units: one positive
 #'   number `w` for the region from `-w` to `w`, or two limits. Differences
 #'   inside it are too small to matter. Set it before looking at the results.
@@ -670,7 +673,9 @@ best_fit <- function(data,
   stanfit <- run_sampler(stan_data, sampler, seed)
   draws <- rescale_draws(stanfit, prepared, priors, stan_data)
   stretch <- attr(draws, "stretch")
+  shift <- attr(draws, "shift")
   attr(draws, "stretch") <- NULL
+  attr(draws, "shift") <- NULL
   diagnostics <- diagnose_fit(draws, stanfit, nrow(prepared$arms))
   unadjusted <- if (length(covariate_names) > 0) {
     fit_unadjusted(
@@ -699,6 +704,8 @@ best_fit <- function(data,
     call = match.call()
   )
   fit$unadjusted <- unadjusted
+  # The predictions for a row use its own covariates, so they take this out.
+  fit$covariates$shift <- shift
   if (length(covariate_names) > 0) {
     fit <- store_adjusted_outcome(fit, data)
   }
@@ -915,6 +922,7 @@ prepare_data <- function(data, outcome, group, reference, covariates,
     }
     covariate_info$x_scaled <- x_scaled
     covariate_info$arm_means <- rowsum(x, index) / as.vector(table(index))
+    covariate_info$covariance <- stats::cov(x)
     covariate_info$gain <- adjustment_gain(
       (y - scaling$center) / scaling$scale, x_scaled, index, arms
     )
@@ -1258,13 +1266,71 @@ rescale_draws <- function(stanfit, prepared, priors, stan_data) {
       }
     }
   }
+  shift <- if (covariates$method != "none" && stan_data$prior_only == 0) {
+    population_shift(
+      covariates$covariance, sum(prepared$arms$n), length(nu)
+    )
+  }
+  if (!is.null(shift)) {
+    variables <- move_to_population(variables, covariates, names, shift)
+  }
   variables$lprior <- raw[["lprior"]]
   variables$log_lik <- raw[["log_lik"]]
   out <- rlang::inject(
     posterior::draws_df(!!!variables, .nchains = posterior::nchains(raw))
   )
   attr(out, "stretch") <- stretch
+  attr(out, "shift") <- shift
   out
+}
+
+# The model centers the covariates at their mean over the units of the test, so
+# its difference is the effect on those units. When the slopes differ between
+# the arms, the effect on the population the units come from also depends on the
+# mean of the covariates there, which the test only estimates. Lin (2013, p.
+# 307, remark vi) notes that the variance of the adjusted estimate leaves this
+# part out. With slopes of 0 and 2 the 95% interval held the population effect
+# in 82% of 300 tests.
+#
+# Draws of the population means around the sample ones: normal with covariance
+# S_x / N. Their sample mean and covariance are made exact, so they add no Monte
+# Carlo error of their own.
+population_shift <- function(covariance, n, draws) {
+  p <- ncol(covariance)
+  z <- with_package_seed(7, matrix(stats::rnorm(draws * p), draws, p))
+  z <- sweep(z, 2, colMeans(z))
+  z <- z %*% solve(chol(stats::cov(z)))
+  # An eigenvalue of 0 is a covariate that repeats the others.
+  parts <- eigen(covariance / n, symmetric = TRUE)
+  root <- parts$vectors %*% (sqrt(pmax(parts$values, 0)) * t(parts$vectors))
+  out <- z %*% root
+  colnames(out) <- colnames(covariance)
+  out
+}
+
+# Moves the center of each arm from the sample to the population means of the
+# covariates, along the slopes of the arm.
+move_to_population <- function(variables, covariates, names, shift) {
+  moved <- lapply(seq_along(names$mu), function(k) {
+    slopes <- if (covariates$method == "two_stage") {
+      arms <- unique(covariates$slopes$arm)
+      own <- covariates$slopes$slope[covariates$slopes$arm == arms[k]]
+      matrix(own, nrow(shift), ncol(shift), byrow = TRUE)
+    } else {
+      vapply(covariates$names, function(name) {
+        variables[[paste0("b_", name, names$suffix[k])]]
+      }, numeric(nrow(shift)))
+    }
+    rowSums(slopes * shift)
+  })
+  for (k in seq_along(names$mu)) {
+    variables[[names$mu[k]]] <- variables[[names$mu[k]]] + moved[[k]]
+  }
+  for (k in seq_along(names$difference)) {
+    variables[[names$difference[k]]] <- variables[[names$difference[k]]] +
+      moved[[k + 1]] - moved[[1]]
+  }
+  variables
 }
 
 # Diagnostics ------------------------------------------------------------------

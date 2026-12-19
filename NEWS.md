@@ -71,6 +71,11 @@ versions.
   1 SD. With 5 to 20 rows per arm and a large true difference, the narrow one
   pulled the estimate toward zero, and the 95% interval missed the truth in
   up to 13% of the studies. `vignette("priors")` shows both.
+* Fixed: with covariates whose slopes differ between the arms, the interval was
+  that of the effect on the units of the test. It left out the uncertainty
+  about the mean of the covariates in their population (Lin, 2013, p. 307). With
+  slopes of 0 and 2 and 200 rows per arm, the 95% interval held the population
+  effect in 82% of the tests. With equal slopes nothing changes.
 * Fixed: a fit of one group with a distant reference was pulled to it. Ten
   values around 102 compared with 0 gave a center of 50.
 * The centers of the t model now have the spread that the data support
