@@ -107,6 +107,10 @@ fit <- best_fit(checkout, minutes, arm,
   rope = 0.25, better = "lower",
   seed = 1
 )
+```
+
+```{r}
+#| eval: !expr requireNamespace("priorsense", quietly = TRUE)
 best_sensitivity(fit)
 ```
 

@@ -62,6 +62,7 @@ autoplot(classic, type = "prior_predictive")
 The classic priors put most simulated values hundreds of points from any IQ score. With these data the two sets give the same estimate, and power-scaling finds that the data dominate the default priors:
 
 ```{r}
+#| eval: !expr requireNamespace("priorsense", quietly = TRUE)
 best_sensitivity(fit)
 ```
 
