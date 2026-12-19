@@ -189,7 +189,7 @@ best2 succeeds the `BEST` package by John Kruschke and Mike Meredith, archived o
 
 ## Authors
 
-Little Mai supervises from the table. She is a big fan of Kruschke (2015).
+Little Mai supervises the project, she is a big fan of John Kruschke.
 
 <img src="man/figures/little-mai.jpg" width="320" alt="Little Mai, a small dog with white fur, next to a copy of Doing Bayesian Data Analysis by John K. Kruschke, with four dogs on its cover">
 
@@ -232,8 +232,6 @@ Koenker, R., & Gu, J. (2026). *Empirical Bayes: Some tools, rules and duals*. Ca
 Kohavi, R., Deng, A., & Vermeer, L. (2022). A/B testing intuition busters: Common misunderstandings in online controlled experiments. In *Proceedings of the 28th ACM SIGKDD Conference on Knowledge Discovery and Data Mining* (pp. 3168-3177). <https://doi.org/10.1145/3534678.3539160>
 
 Kruschke, J. K. (2013). Bayesian estimation supersedes the *t* test. *Journal of Experimental Psychology: General, 142*(2), 573-603. <https://doi.org/10.1037/a0029146>
-
-Kruschke, J. K. (2015). *Doing Bayesian data analysis: A tutorial with R, JAGS, and Stan* (2nd ed.). Academic Press. <https://doi.org/10.1016/C2012-0-00477-2>
 
 Kruschke, J. K. (2018). Rejecting or accepting parameter values in Bayesian estimation. *Advances in Methods and Practices in Psychological Science, 1*(2), 270-280. <https://doi.org/10.1177/2515245918771304>
 
