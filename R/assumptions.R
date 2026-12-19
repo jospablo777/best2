@@ -588,7 +588,8 @@ plan_assumptions <- function(plan) {
       } else {
         "Fixed in the plan from the baseline."
       },
-      "de Heide & Gruenwald (2021)"
+      "de Heide & Gruenwald (2021)",
+      see = "best_plan(baseline = )"
     ),
     assumption_row(
       "Arms keep their planned shares at every look.",
@@ -598,7 +599,8 @@ plan_assumptions <- function(plan) {
       } else {
         "Each look tests the arm sizes before reading the effect."
       },
-      "Larsen et al. (2024)"
+      "Larsen et al. (2024)",
+      see = "best_plan(allocation = )"
     ),
     assumption_row(
       paste(
@@ -1171,13 +1173,14 @@ shrink_size_row <- function(x, j) {
         if (few) {
           paste(
             " The nonparametric fit learns the shape from the experiments",
-            "alone; with fewer than 50 use effects = \"t\"."
+            "alone, and fewer than 50 say little about it."
           )
         } else {
           ""
         }
       ),
-      "Koenker & Gu (2026, ch. 4)"
+      "Koenker & Gu (2026, ch. 4)",
+      fix = "Use effects = \"t\", the default, until there are 50."
     ))
   }
   few <- j < 20 && x$effects == "t"
@@ -1188,7 +1191,12 @@ shrink_size_row <- function(x, j) {
       j, " experiments.",
       if (few) " With fewer than 20, nu is mostly set by its prior." else ""
     ),
-    "Azevedo et al. (2019)"
+    "Azevedo et al. (2019)",
+    fix = paste(
+      "Read the largest shrunken estimates as rough, and compare them with",
+      "effects = \"normal\"."
+    ),
+    see = "autoplot(shrink, type = \"compare\", other = )"
   )
 }
 
@@ -1201,7 +1209,12 @@ shrink_convergence_row <- function(x) {
         "Largest Gateaux derivative ", signif(x$certificate, 2),
         "; at the maximum it is at most 0."
       ),
-      "Koenker & Gu (2026, p. 230)"
+      "Koenker & Gu (2026, p. 230)",
+      fix = paste(
+        "Check the data for standard errors that are far smaller than the",
+        "rest, or use effects = \"t\"."
+      ),
+      see = "autoplot(shrink, type = \"certificate\")"
     ))
   }
   assumption_row(
@@ -1210,9 +1223,12 @@ shrink_convergence_row <- function(x) {
     if (isTRUE(x$converged)) {
       "R-hat below 1.01 and bulk ESS of at least 400 for the distribution."
     } else {
-      "Refit with a larger adapt_delta and more draws."
+      "R-hat or the bulk ESS of the distribution missed its limit."
     },
-    "Vehtari et al. (2021)"
+    "Vehtari et al. (2021)",
+    fix = paste(
+      "Refit with sampler = best_sampler(\"precise\", adapt_delta = 0.99)."
+    )
   )
 }
 
@@ -1432,15 +1448,21 @@ count_assumptions <- function(fit) {
         ), ").",
         if (any(wide)) {
           paste(
-            " The interval widths rest on the model's variance; compare",
-            "with best_frequentist(), whose Welch interval uses the observed",
-            "variance."
+            " Where an arm varies more than the model allows, its interval",
+            "already uses the observed variance; where it varies less, its",
+            "interval is wider than needed."
           )
         } else {
           ""
         }
       ),
-      "Gelman, Meng & Stern (1996)"
+      "Gelman, Meng & Stern (1996)",
+      fix = paste(
+        "The difference in means stays valid. Look for a few very heavy",
+        "units, such as bots or resellers, and compare the interval with",
+        "best_frequentist()."
+      ),
+      see = "best_check(fit)"
     )
     many <- off(shape$zeros_p)
     zeros <- assumption_row(
@@ -1456,15 +1478,18 @@ count_assumptions <- function(fit) {
         if (any(many)) {
           paste(
             " More zeros than the model allows suggest two kinds of units,",
-            "such as users who never buy; the mean is still the arm's mean,",
-            "but read the shape-based metrics (superiority, overlap) with",
-            "care."
+            "such as users who never buy."
           )
         } else {
           ""
         }
       ),
-      "Gelman, Meng & Stern (1996)"
+      "Gelman, Meng & Stern (1996)",
+      fix = paste(
+        "The difference in means stays valid. Leave superiority and overlap",
+        "out of the report, since they rest on the shape."
+      ),
+      see = "best_check(fit)"
     )
   }
   list(
@@ -1518,7 +1543,13 @@ survival_assumptions <- function(fit) {
         "removed for reasons tied to the event (support tickets, refunds)",
         "are not, and bias the comparison."
       ),
-      "Royston & Parmar (2013)"
+      "Royston & Parmar (2013)",
+      fix = paste(
+        "Find out why one arm loses units sooner: late entry, a tracking",
+        "fault, or people who leave because of the treatment. If leaving is",
+        "part of the effect, count it as the event."
+      ),
+      see = "autoplot(fit, type = \"survival\")"
     ),
     assumption_row(
       "Each piece of the hazard has enough events.",
@@ -1531,6 +1562,10 @@ survival_assumptions <- function(fit) {
         } else {
           ""
         }
+      ),
+      fix = paste(
+        "Wait for more events, or choose a shorter horizon before looking at",
+        "the curves again."
       )
     ),
     assumption_row(
@@ -1582,13 +1617,17 @@ skewed_assumptions <- function(fit) {
         if (bad) {
           paste(
             " The means rest on the lognormal shape; with heavier tails a",
-            "few large values drive them. Report the ratio of medians",
-            "(ratio_medians) as well."
+            "few large values drive them."
           )
         } else {
           ""
         }
-      )
+      ),
+      fix = paste(
+        "Report the ratio of medians (ratio_medians in the draws) next to the",
+        "difference in means, and compare it with Welch's test."
+      ),
+      see = "best_frequentist(fit, data)"
     )
   }
   spread <- if (length(fit$names$covariates) > 0) {

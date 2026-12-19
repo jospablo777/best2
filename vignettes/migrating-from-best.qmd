@@ -79,17 +79,19 @@ The Kruschke style follows the figures of the 2013 paper, with two changes: the 
 
 ## Priors
 
-`best_priors("classic")` gives the priors of the paper. They are broad enough that the data decide the posterior, and `best2` with these priors reproduces `BEST`. The table compares `best2` with posterior summaries from `BEST` 0.5.4 on four data sets: the gap, in combined Monte Carlo standard errors, for the mean and the 2.5% and 97.5% quantiles of each quantity.
+`best_priors("classic")` gives the priors of the paper. They are broad enough that the data decide the posterior, and `best2` with these priors reproduces `BEST`. The table compares the two on four data sets, with 16 runs of `BEST` 0.5.4 and 16 of `best2` on each. `gap_mean`, `gap_q025` and `gap_q975` are the gaps of the mean and of the 2.5% and 97.5% quantiles, in posterior standard deviations, and `max_abs_z` is the largest of the three in Monte Carlo standard errors.
 
 ```{r}
 agreement <- utils::read.csv(system.file(
   "validation", "compare-best-agreement.csv",
   package = "best2"
 ))
-agreement[, c("data", "variable", "best", "best2", "max_abs_z")]
+columns <- c("gap_mean", "gap_q025", "gap_q975", "max_abs_z")
+agreement[columns] <- round(agreement[columns], 3)
+agreement[, c("data", "variable", columns)]
 ```
 
-Gaps below 3 or 4 are what two runs of a correct sampler show.
+The largest of the 48 gaps is about 2% of a posterior standard deviation, and none reaches 2 standard errors. That is what two correct samplers show when they draw from the same posterior.
 
 The default priors of `best2` are weakly informative and scaled to the data. The classic priors imply data sets hundreds of standard deviations away from anything observed, which `autoplot(fit, type = "prior_predictive")` shows. With moderate data the two give the same answer, and `best_sensitivity()` checks whether that holds for yours. `vignette("model")` writes out both sets.
 

@@ -24,6 +24,46 @@ compute_exceedance <- function(ctx) {
   )
 }
 
+# Where the label of each mark goes. A falling curve leaves room at its upper
+# right, so labels sit to the right of their point, above it, or below it
+# where the line is flat near 100%. A rising curve leaves room at its upper
+# left and its lower right: the left mark takes the first and the right mark
+# the second, unless the text would not fit there. `width` is the width of
+# the figure in inches.
+exceedance_labels <- function(marks, rising, limits, width = chart_width) {
+  span <- diff(limits)
+  marks <- marks[order(marks$x), ]
+  if (!rising) {
+    marks$hjust <- ifelse(marks$x > limits[2] - 0.3 * span, 1.1, -0.1)
+    marks$vjust <- ifelse(marks$y > 0.9, 1.6, -0.6)
+    # Two marks at similar heights: the right one is lower, so its label is
+    # the lower one when both hang below the line, and they swap when both
+    # sit above it.
+    if (nrow(marks) == 2 && abs(diff(marks$y)) < 0.12) {
+      marks$vjust <- if (any(marks$y > 0.9)) c(1.6, 3.2) else c(-2.2, -0.6)
+    }
+    return(marks)
+  }
+  # About 0.075 inches per character, in a panel 0.6 inches narrower than the
+  # figure. Labels that don't fit beside their point in one line take two.
+  share <- function(label) {
+    lines <- strsplit(label, "\n", fixed = TRUE)
+    longest <- vapply(lines, function(l) max(nchar(l)), numeric(1))
+    longest * 0.075 / (width - 0.6)
+  }
+  left <- if (nrow(marks) == 2) c(TRUE, FALSE) else FALSE
+  room <- ifelse(left, marks$x - limits[1], limits[2] - marks$x) / span
+  tight <- room < share(marks$label)
+  marks$label[tight] <- sub(" ", "\n", marks$label[tight], fixed = TRUE)
+  left <- ifelse(room < share(marks$label), !left, left)
+  marks$hjust <- ifelse(left, 1.12, -0.1)
+  marks$vjust <- ifelse(left, 0.4, 1.4)
+  if (nrow(marks) == 2 && left[1] == left[2]) {
+    marks$vjust[2] <- 3.4
+  }
+  marks
+}
+
 draw_exceedance <- function(ctx) {
   data <- compute_exceedance(ctx)
   style <- ctx$style
@@ -37,22 +77,11 @@ draw_exceedance <- function(ctx) {
     format_percent(marks$y), " ", data$word, " ",
     format_limit(marks$x)
   )
-  # Labels near the right edge sit to the left of their point.
-  span <- diff(data$view$limits)
-  marks$hjust <- ifelse(marks$x > data$view$limits[2] - 0.3 * span, 1.1, -0.1)
-  # Labels sit to the right of the point, or below it where the line is flat
-  # near 100%.
-  marks$vjust <- ifelse(marks$y > 0.9, 1.6, -0.6)
-  # Marks at similar heights get staggered labels so they never overlap.
-  if (nrow(marks) > 1) {
-    marks <- marks[order(marks$x), ]
-    for (i in seq_len(nrow(marks))[-1]) {
-      if (abs(marks$y[i] - marks$y[i - 1]) < 0.12) {
-        step <- if (marks$y[i] > 0.9) 1.6 else -1.6
-        marks$vjust[i] <- marks$vjust[i - 1] + step
-      }
-    }
-  }
+  marks <- exceedance_labels(
+    marks,
+    rising = data$word == "below", limits = data$view$limits,
+    width = ctx$figure_width %||% style$width %||% chart_width
+  )
   plot <- ggplot2::ggplot(data$line, ggplot2::aes(.data$x, .data$y))
   if (!is.null(ctx$rope)) {
     plot <- plot + ggplot2::annotate(
@@ -77,7 +106,7 @@ draw_exceedance <- function(ctx) {
         label = .data$label, vjust = .data$vjust,
         hjust = .data$hjust
       ),
-      size = 3.5, color = style$ink
+      size = 3.5, color = style$ink, lineheight = 0.95
     ) +
     ggplot2::scale_y_continuous(
       breaks = seq(0, 1, 0.25), labels = function(v) paste0(100 * v, "%"),

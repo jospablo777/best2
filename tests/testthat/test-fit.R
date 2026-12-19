@@ -19,14 +19,12 @@ test_that("the classic priors reproduce the posterior of BEST", {
       expected <- case$summary[i, ]
       draws <- posterior::extract_variable_matrix(fit$draws, expected$variable)
       # A statistic agrees when it is within 4 combined Monte Carlo standard
-      # errors, or when its gap is small in posterior SDs: 5% for the mean
-      # and 15% for the interval ends. Over 30 seeds the four cases agreed
-      # within 4 MCSE except the 97.5% quantile of sigma_reference in
-      # smart_drug, which sits 0.05 to 0.14 SD above the single BEST run of
-      # the fixture on every seed (about 0.02 IQ points).
+      # errors, or when its gap is below 2% of a posterior SD. The reference
+      # averages 16 runs of BEST. Against 16 seeds of best2 the largest of
+      # the 48 gaps was 2% of a posterior SD, as Monte Carlo error allows.
       z <- compute_z_scores(draws, expected)
       gap <- compute_gaps(draws, expected) / stats::sd(draws)
-      agree <- abs(gap) < c(0.05, 0.15, 0.15) | abs(z) < 4
+      agree <- abs(gap) < 0.02 | abs(z) < 4
       expect_true(
         all(agree),
         label = paste(

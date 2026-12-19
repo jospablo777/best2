@@ -283,3 +283,43 @@ test_that("a t fit of few experiments says the tails rest on the prior", {
   expect_equal(tails$status, "warning")
   expect_true(any(checks$assumption == "The sampler converged."))
 })
+
+test_that("every assumption that can fail says what to do", {
+  # covr adds its counters to the code this test reads.
+  skip_on_covr()
+  # Finds the calls of assumption_row() in the package whose status can be
+  # something other than "ok" or "confirm", and asks each for a fix.
+  namespace <- environment(best_assumptions)
+  lacking <- character()
+  strings <- function(x) {
+    if (is.character(x)) {
+      x
+    } else if (is.call(x)) {
+      unlist(lapply(as.list(x), strings))
+    }
+  }
+  walk <- function(x, name) {
+    if (!is.call(x)) {
+      return(invisible())
+    }
+    if (identical(x[[1]], quote(assumption_row))) {
+      call <- match.call(assumption_row, x)
+      possible <- strings(call$status)
+      can_fail <- length(possible) == 0 ||
+        !all(possible %in% c("ok", "confirm"))
+      if (can_fail && is.null(call$fix)) {
+        lacking <<- c(lacking, paste0(name, ": ", deparse1(call$assumption)))
+      }
+    }
+    for (part in as.list(x)) {
+      if (!missing(part)) walk(part, name)
+    }
+  }
+  for (name in ls(namespace, all.names = TRUE)) {
+    object <- get(name, envir = namespace)
+    if (is.function(object) && !is.primitive(object)) {
+      walk(body(object), name)
+    }
+  }
+  expect_identical(lacking, character())
+})

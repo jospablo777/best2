@@ -3,9 +3,10 @@
 # Agreement. The four data sets of tests/testthat/fixtures/best_reference.rds
 # (posterior summaries from BEST with its default priors, made by
 # data-raw/best_reference.R) are fitted with best_priors("classic") and the
-# precise sampler. The table gives, for the mean and the 2.5% and 97.5%
-# quantiles of the difference, the two scales and nu, the gap in combined
-# Monte Carlo standard errors.
+# precise sampler, 16 seeds each. The table gives, for the mean and the 2.5%
+# and 97.5% quantiles of the difference, the two scales and nu, the gap in
+# posterior SDs, and the largest and the root mean square gap in Monte Carlo
+# standard errors, which come from the spread between seeds.
 #
 # Speed and memory. best2 with its defaults on the smart drug data and on two
 # arms of t-distributed data from 100 to 10^6 rows per arm: elapsed time,
@@ -25,49 +26,50 @@ quiet <- function(expr) suppressMessages(suppressWarnings(expr))
 # Agreement --------------------------------------------------------------------
 
 cases <- readRDS("tests/testthat/fixtures/best_reference.rds")
+statistics <- function(x) {
+  c(
+    mean = mean(x), q025 = stats::quantile(x, 0.025, names = FALSE),
+    q975 = stats::quantile(x, 0.975, names = FALSE), sd = stats::sd(x)
+  )
+}
+seeds <- 1:16
 agreement <- do.call(rbind, lapply(names(cases), function(name) {
   case <- cases[[name]]
+  variables <- case$summary$variable
   data <- data.frame(
     g = rep(c("a", "b"), c(length(case$reference), length(case$treatment))),
     y = c(case$reference, case$treatment)
   )
-  fit <- quiet(best_fit(data, y, g,
-    reference = "a",
-    priors = best_priors("classic"),
-    sampler = best_sampler("precise"), seed = 2
-  ))
-  do.call(rbind, lapply(seq_len(nrow(case$summary)), function(i) {
-    expected <- case$summary[i, ]
-    draws <- posterior::extract_variable_matrix(fit$draws, expected$variable)
-    z <- function(estimate, value, se, mcse) {
-      (estimate - value) / sqrt(se^2 + mcse^2)
-    }
-    data.frame(
-      data = name,
-      variable = expected$variable,
-      best = expected$mean,
-      best2 = mean(draws),
-      z_mean = z(
-        mean(draws), expected$mean, expected$mean_se,
-        posterior::mcse_mean(draws)
-      ),
-      z_q025 = z(
-        stats::quantile(draws, 0.025), expected$q025,
-        expected$q025_se, posterior::mcse_quantile(draws, 0.025)
-      ),
-      z_q975 = z(
-        stats::quantile(draws, 0.975), expected$q975,
-        expected$q975_se, posterior::mcse_quantile(draws, 0.975)
-      )
-    )
+  runs <- simplify2array(lapply(seeds, function(seed) {
+    fit <- quiet(best_fit(data, y, g,
+      reference = "a",
+      priors = best_priors("classic"),
+      sampler = best_sampler("precise"), seed = seed
+    ))
+    vapply(variables, function(v) statistics(fit$draws[[v]]), numeric(4))
   }))
+  center <- apply(runs, 1:2, mean)
+  error <- apply(runs, 1:2, stats::sd) / sqrt(length(seeds))
+  sd <- center["sd", ]
+  columns <- c("mean", "q025", "q975")
+  best <- t(as.matrix(case$summary[columns]))
+  best_error <- t(as.matrix(case$summary[paste0(columns, "_se")]))
+  gap <- center[columns, ] - best
+  z <- gap / sqrt(error[columns, ]^2 + best_error^2)
+  data.frame(
+    data = name, variable = variables,
+    best = best["mean", ], best2 = center["mean", ],
+    gap_mean = gap["mean", ] / sd, gap_q025 = gap["q025", ] / sd,
+    gap_q975 = gap["q975", ] / sd,
+    max_abs_z = apply(abs(z), 2, max), rms_z = sqrt(colMeans(z^2)),
+    row.names = NULL
+  )
 }))
-agreement$max_abs_z <- apply(
-  abs(agreement[, c("z_mean", "z_q025", "z_q975")]), 1, max
-)
 cat(
-  "Agreement with BEST, largest |z|:", round(max(agreement$max_abs_z), 2),
-  "\n"
+  "Agreement with BEST, largest gap in posterior SDs:",
+  signif(max(abs(agreement[, c("gap_mean", "gap_q025", "gap_q975")])), 2),
+  "largest |z|:", signif(max(agreement$max_abs_z), 3),
+  "root mean square z:", signif(sqrt(mean(agreement$rms_z^2)), 3), "\n"
 )
 
 # Speed and memory ---------------------------------------------------------------
