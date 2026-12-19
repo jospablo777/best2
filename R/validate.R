@@ -509,7 +509,8 @@ check_point_mass <- function(profiles, arms, outcome, nu_lower = 1,
     share <- p$top_count / p$n
     value <- format(p$top_value)
     limit <- degenerate_share(nu_lower)
-    if (share >= limit && p$n_distinct > 1) {
+    # With two rows each value holds half of the arm, and nothing repeats.
+    if (share >= limit && p$top_count > 1 && p$n_distinct > 1) {
       best2_abort(
         c(
           "{round(100 * share)}% of {.val {arms$name[k]}} is the single value

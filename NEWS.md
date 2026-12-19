@@ -76,6 +76,19 @@ versions.
   about the mean of the covariates in their population (Lin, 2013, p. 307). With
   slopes of 0 and 2 and 200 rows per arm, the 95% interval held the population
   effect in 82% of the tests. With equal slopes nothing changes.
+* Fits with very few rows are sampled better: the center is now sampled
+  relative to the current scale and not to a fixed one. With three rows per
+  group the smallest effective sample size of 48 data sets went from 208 to
+  990, and with the priors of `BEST` the share of fits with divergences from
+  100% to 17%. The posterior is the same.
+* Comparisons of means and fits of lognormal and hurdle outcomes are about
+  three times faster with thousands of rows: the normal likelihood needs only
+  the mean, the count and the sum of squares of each group, so the fit takes
+  one point per group and gives the same posterior.
+* Fixed: with the classic priors, two nearly equal values in a group of three
+  stopped `best_fit()` with "The sampler failed to start".
+* Fixed: `best_fit()` refused groups of two rows, saying that half of the rows
+  had the same value.
 * Fixed: a fit of one group with a distant reference was pulled to it. Ten
   values around 102 compared with 0 gave a center of 50.
 * The centers of the t model now have the spread that the data support

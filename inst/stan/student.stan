@@ -84,7 +84,10 @@ data {
   int<lower=0, upper=1> prior_only;
   // Robust estimates of each arm's center and scale and the arm sizes. The
   // parameters are expressed relative to them, so the posterior has about
-  // unit scale and warmup is short however many rows the data have.
+  // unit scale and warmup is short however many rows the data have. The step
+  // of a center is the current sigma over the root of the rows: with few rows
+  // the spread of mu follows sigma, and a fixed step makes a funnel that the
+  // sampler crosses slowly.
   vector[K] m_hat;
   vector<lower=0>[K] s_hat;
   vector<lower=0>[K] n_arm;
@@ -92,7 +95,7 @@ data {
 transformed data {
   real w_total = sum(w);
   // Prior-only fits use no rescaling, because the prior is wide.
-  vector[K] mu_step = prior_only ? rep_vector(1, K) : s_hat ./ sqrt(n_arm);
+  vector[K] root_n = sqrt(n_arm);
   vector[K] log_sigma_step = prior_only ? rep_vector(1, K)
                                         : inv_sqrt(2 * n_arm);
   vector[K] raw_lower = classic
@@ -110,8 +113,8 @@ parameters {
 }
 transformed parameters {
   real nu = nu_type > 0 ? nu_free[1] : nu_value;
-  vector[K] mu = m_hat + mu_step .* mu_raw;
   vector[K] sigma = s_hat .* exp(log_sigma_step .* sigma_raw);
+  vector[K] mu = m_hat + (prior_only ? mu_raw : sigma ./ root_n .* mu_raw);
   real mu_ref = mu[1];
   vector[K - 1] delta = mu[2:K] - mu[1];
   // Log prior density with constants, for power-scaling sensitivity.
@@ -139,8 +142,9 @@ transformed parameters {
   }
 }
 model {
-  // Jacobian of sigma = s_hat * exp(step * sigma_raw); mu is a linear map.
-  target += lprior + sum(log(sigma));
+  // Jacobian of sigma = s_hat * exp(step * sigma_raw), and of mu, whose step
+  // is proportional to sigma.
+  target += lprior + (prior_only ? 1 : 2) * sum(log(sigma));
   if (!prior_only) {
     vector[N] center = mu[arm];
     if (P > 0) {
