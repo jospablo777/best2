@@ -85,6 +85,21 @@ fit_count <- function(data, outcome, group, reference, exposure, rope,
       class = "best2_message_count_widened"
     )
   }
+  # Counts with many structural zeros vary less than a negative binomial with
+  # the same share of zeros. The interval is then too wide: 1.5 times in
+  # validation/stress.R with half of the units always at zero.
+  if (!prior_only && all(ratio < 0.7) && min(arms$n) >= 100) {
+    best2_inform(
+      c(
+        "The counts vary less than the negative binomial says, so the
+         intervals are about {sprintf('%.1f', 1 / sqrt(mean(ratio)))} times as
+         wide as they need to be.",
+        "i" = "{.code family = \"mean\"} compares the mean counts with their
+               observed spread."
+      ),
+      class = "best2_message_count_too_wide"
+    )
+  }
   diagnostics <- diagnose_fit(draws, stanfit, nrow(arms))
   diagnostics$seconds <- diagnostics$seconds %||%
     as.numeric(Sys.time() - started, units = "secs")
@@ -154,8 +169,7 @@ check_counts <- function(y, outcome, call = rlang::caller_env()) {
       c(
         "{.var {outcome}} must hold counts: whole numbers of zero or more.",
         "i" = "For measured outcomes use the default family, or
-               {.code family = \"lognormal\"} or {.code \"hurdle\"} for
-               skewed ones."
+               {.code family = \"mean\"} to compare means."
       ),
       class = "best2_error_outcome_type",
       call = call
@@ -234,7 +248,7 @@ count_estimates <- function(points, k) {
 count_stan_data <- function(points, arms, priors, prior_only) {
   k <- nrow(arms)
   effect <- priors$effect %||% prior_normal(0, 1)
-  components <- effect_components(effect, 1)
+  components <- effect_components(effect, 1, 1)
   pooled <- sum(arms$events) / sum(arms$exposure)
   center <- priors$center %||% prior_normal(log(pooled), 2)
   table <- stats::aggregate(

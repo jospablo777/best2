@@ -369,8 +369,8 @@ decision_statement <- function(fit, k, zone, rope, rule, threshold, mass, p) {
   arms <- fit$arms
   treatment <- fit$contrasts$treatment[k]
   reference <- fit$contrasts$reference[k]
-  if (nrow(arms) == 1) {
-    treatment <- "The center"
+  if (nrow(arms) == 1 && !is_paired(fit)) {
+    treatment <- paste("The", center_name(fit))
   }
   how <- if (zone == "undecided") {
     ""

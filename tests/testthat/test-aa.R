@@ -1,8 +1,8 @@
 test_that("each split's Welch test matches t.test()", {
   withr::local_seed(1)
   y <- stats::rexp(300) + 1000
-  splits <- list(sample.int(300, 150), sample.int(300, 100))
-  sims <- welch_splits(y, splits)
+  sims <- withr::with_seed(8, welch_splits(y, 100, 5))
+  splits <- withr::with_seed(8, lapply(1:5, function(i) sample.int(300, 100)))
   for (i in seq_along(splits)) {
     b <- splits[[i]]
     reference <- stats::t.test(y[b], y[-b])
@@ -96,4 +96,11 @@ test_that("the model method applies best_decide() to each split", {
   expect_true(all(aa$sims$decision %in% verdicts))
   expect_true(all(aa$sims$p_higher >= 0 & aa$sims$p_higher <= 1))
   expect_output(print(aa), "best_decide\\(\\) declared")
+})
+
+test_that("the most common value is found whatever its digits", {
+  # 0.1 + 0.2 is not the number that its text, 0.3, stands for.
+  y <- c(rep(0.1 + 0.2, 95), 1:5)
+  causes <- aa_causes(y)
+  expect_match(causes$detail[causes$cause == "rare"], "Only 5 rows")
 })

@@ -149,3 +149,13 @@ test_that("price results print and draw", {
   expect_null(attr(free, "between"))
   expect_no_warning(patchwork::patchworkGrob(autoplot(free)))
 })
+
+test_that("a price that nobody saw is left out", {
+  data <- data.frame(p = 1:3, v = c(100, 0, 80), b = c(20, 0, 9))
+  out <- best_price(data, p, b, visitors = v)
+  expect_equal(out$price, c(1, 3))
+  expect_false(anyNA(out$demand))
+  expect_error(best_price(data[1:2, ], p, b, visitors = v),
+    class = "best2_error_group_levels"
+  )
+})

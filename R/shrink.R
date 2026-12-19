@@ -29,12 +29,13 @@
 #' normal shapes pull estimates toward the wrong value (Koenker & Gu, 2026,
 #' ch. 4). The points are a device for the estimates, not groups of
 #' experiments: read the shrunken estimates, not the points (Koenker & Gu,
-#' 2026, sec. 5.3). Shrunken estimates and probabilities come from the
-#' points; intervals come from a smooth version of the distribution (Efron,
-#' 2016), since intervals from a few points can miss the estimate they surround
-#' (Koenker & Gu, 2026, secs. 11.3 and 11.5). The fit is a plug-in estimate, so
-#' its intervals leave out the uncertainty about the distribution itself. It
-#' needs many experiments; use it with 50 or more.
+#' 2026, sec. 5.3). Shrunken estimates come from the points; intervals come
+#' from a smooth version of the distribution (Efron, 2016), since intervals from
+#' a few points can miss the estimate they surround (Koenker & Gu, 2026, secs.
+#' 11.3 and 11.5). The probability of beating the cost is the smaller of the
+#' two, because the points alone are too sure of it. The fit is a plug-in
+#' estimate, so its intervals leave out the uncertainty about the distribution
+#' itself. It needs many experiments; use it with 50 or more.
 #'
 #' The estimates must not be shrunk already: take them from tests analysed
 #' one at a time with flat or weak priors, on a common scale such as percent
@@ -144,7 +145,12 @@
 #'   `lower` and `upper` (Koenker & Gu, 2026, sec. 11.2).
 #' @param fdr `NULL` (default) launches when the shrunken estimate beats
 #'   `cost`. A number between 0 and 1 launches the longest list whose
-#'   estimated share of false launches is at most `fdr`.
+#'   estimated share of false launches is at most `fdr`. The estimate leans on
+#'   the distribution of the effects, which fewer than 50 experiments say
+#'   little about. From 50 on, the probability of beating the cost is the
+#'   smaller of the one from `effects` and the nonparametric one. Even so, in
+#'   simulations where 80% of the changes did nothing, lists asked for 10%
+#'   held about 15% of useless changes (`vignette("when-to-trust")`).
 #' @param df Optional column with the degrees of freedom of each standard
 #'   error, about the total rows minus 2 for a difference of two means. A
 #'   small test can look precise by luck; with `df` its estimate gets the t
@@ -283,7 +289,10 @@ best_shrink <- function(data,
   fitted <- if (effects == "nonparametric") {
     shrink_nonparametric(x, noise$se, cost, noise$df)
   } else {
-    shrink_parametric(x, noise$se, cost, effects, sampler, seed, noise$df)
+    careful_probability(
+      shrink_parametric(x, noise$se, cost, effects, sampler, seed, noise$df),
+      x, noise$se, cost, noise$df
+    )
   }
   experiments <- tibble::tibble(
     label = labels,
@@ -327,6 +336,7 @@ best_shrink <- function(data,
       experiments = experiments,
       distribution = fitted$distribution,
       hyper = fitted$hyper,
+      effect_draws = fitted$effect_draws,
       population = fitted$population,
       certificate = fitted$certificate,
       npmle = fitted$npmle,
@@ -371,6 +381,23 @@ resolve_noise <- function(data, se, df_quo, pool, call = rlang::caller_env()) {
     se = pooled$se, df = pooled$df, estimated = TRUE,
     pooling = pooled[c("prior_df", "prior_sd")]
   )
+}
+
+#' The probability of beating the cost when no single shape is sure
+#'
+#' A t distribution of effects can't say that most changes do nothing and the
+#' rest work. When that is the truth its probabilities are too high: lists
+#' asked for 10% of false launches held 20% to 33% with 200 experiments
+#' (validation/launches.R). From 50 experiments on, the nonparametric fit can
+#' tell, and the smaller of the two probabilities is used.
+#' @noRd
+careful_probability <- function(fitted, x, se, cost, df) {
+  if (length(x) < 50) {
+    return(fitted)
+  }
+  free <- suppressWarnings(shrink_nonparametric(x, se, cost, df))
+  fitted$p_above_cost <- pmin(fitted$p_above_cost, free$p_above_cost)
+  fitted
 }
 
 #' Fit a t or normal distribution of effects with Stan
@@ -436,10 +463,17 @@ shrink_parametric <- function(x, se, cost, effects, sampler, seed,
       upper = vapply(hyper, stats::quantile, numeric(1), 0.975)
     ),
     hyper = hyper,
+    effect_draws = thin_effects(effect),
     population = NULL,
     certificate = NULL,
     converged = converged
   )
+}
+
+# At most 1,000 draws of each effect, for sums over experiments: 8 KB each.
+thin_effects <- function(effect, size = 1000L) {
+  keep <- unique(round(seq(1, nrow(effect), length.out = size)))
+  unname(effect[keep, , drop = FALSE])
 }
 
 #' Fit the distribution of effects by nonparametric maximum likelihood
@@ -457,18 +491,26 @@ shrink_nonparametric <- function(x, se, cost, df = Inf) {
     )
   }
   posterior <- npmle_posterior(fit, x, se, df)
-  # Means and tail probabilities come from the fitted points; intervals
-  # from a smooth distribution (Koenker & Gu, 2026, secs. 11.3 and 11.5).
+  # Means come from the fitted points and intervals from a smooth distribution
+  # (Koenker & Gu, 2026, secs. 11.3 and 11.5). The probability of beating the
+  # cost is the smaller of the two. The points alone are too sure: a point just
+  # above the cost gives all its tests a probability near 1, and a list asked
+  # for 10% of false launches had 18% to 28% (validation/launches.R).
   smooth <- smooth_prior(fit, x, se, df)
   smooth_posterior <- npmle_posterior(smooth, x, se, df)
   population <- npmle_atoms(fit)
+  above <- fit$grid > cost
+  p_above <- pmin(
+    rowSums(posterior[, above, drop = FALSE]),
+    rowSums(smooth_posterior[, above, drop = FALSE])
+  )
   location <- sum(population$effect * population$mass)
   spread <- sqrt(sum(population$mass * (population$effect - location)^2))
   list(
     mean = drop(posterior %*% fit$grid),
     lower = discrete_quantile(smooth_posterior, fit$grid, 0.025),
     upper = discrete_quantile(smooth_posterior, fit$grid, 0.975),
-    p_above_cost = rowSums(posterior[, fit$grid > cost, drop = FALSE]),
+    p_above_cost = p_above,
     distribution = tibble::tibble(
       parameter = c("location", "scale"),
       median = c(location, spread),
@@ -480,7 +522,8 @@ shrink_nonparametric <- function(x, se, cost, df = Inf) {
     certificate = fit$certificate,
     npmle = list(
       grid = fit$grid, mass = fit$mass,
-      derivative = npmle_derivative(fit, x, se, df)
+      derivative = npmle_derivative(fit, x, se, df),
+      smooth_mass = smooth$mass
     ),
     converged = fit$converged
   )

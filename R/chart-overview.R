@@ -5,15 +5,26 @@ draw_overview <- function(ctx) {
   style <- ctx$style
   effect <- draw_effect(ctx) +
     ggplot2::theme(plot.margin = ggplot2::margin(8, 14, 14, 12))
-  superiority <- stats::median(compare_groups(ctx$draws)$superiority)
-  groups <- suppressMessages(draw_groups(ctx)) +
-    ggplot2::labs(
-      title = wrap_text(
-        superiority_sentence(ctx, superiority, "The groups: a random "),
-        width = 41
-      ),
-      subtitle = NULL
-    ) +
+  values <- (ctx$fit$family %||% "student") == "student" &&
+    !means_only(ctx$fit)
+  groups <- if (values) {
+    superiority <- stats::median(compare_groups(ctx$draws)$superiority)
+    suppressMessages(draw_groups(ctx)) +
+      ggplot2::labs(
+        title = wrap_text(
+          superiority_sentence(ctx, superiority, "The groups: a random "),
+          width = 41
+        ),
+        subtitle = NULL
+      )
+  } else {
+    centers <- draw_centers(ctx)
+    centers +
+      ggplot2::labs(
+        title = wrap_text(centers$labels$title, width = 41), subtitle = NULL
+      )
+  }
+  groups <- groups +
     ggplot2::theme(plot.title = ggplot2::element_text(size = ggplot2::rel(0.9)))
   # The lower panels have half the width of the figure each.
   narrow <- ctx

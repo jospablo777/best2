@@ -64,6 +64,9 @@ with the usual \code{ggplot2} layers, scales and themes.
    \code{"estimation"} \tab Data and difference on one scale (Ho et al., 2019) \cr
    \code{"groups"} \tab How much the two populations overlap \cr
    \code{"predictive"} \tab Fit of the model to the data \cr
+   \code{"centers"} \tab How each arm did on its own: its center, mean or rate \cr
+   \code{"arms"} \tab Every treatment against the reference, in one chart \cr
+   \code{"adjustment"} \tab What each covariate did to the estimate \cr
    \code{"rope"} \tab How the answer depends on the width of the ROPE \cr
    \code{"overview"} \tab One figure to share: effect, groups and exceedance \cr
    \code{"prior_predictive"} \tab Data the priors expect before seeing any \cr
@@ -71,6 +74,12 @@ with the usual \code{ggplot2} layers, scales and themes.
    \code{"pit"} \tab Calibration of the model's predictions (needs \code{data}) \cr
 }
 
+
+With three or more arms, \code{"centers"}, \code{"arms"}, \code{"groups"}, \code{"estimation"}
+and \code{"overview"} show all of them at once; \code{"estimation"} is then the
+shared-control plot of Ho et al. (2019). The other charts compare one
+treatment with the reference, chosen with \code{contrast}. \code{\link[=best_pairs]{best_pairs()}} draws
+every pair of arms.
 
 The prior predictive chart draws data sets from the priors alone, on the
 axis of the observed data (Gabry et al., 2019). The shift chart compares
@@ -84,6 +93,9 @@ see how the result depends on the priors, draw \code{autoplot()} of a
 With covariates, the charts that show the data draw the adjusted outcome:
 each value minus the effect of its covariates' distance from their
 average. That is the outcome the model describes, and the axis says so.
+\code{"adjustment"} goes from the raw difference to the adjusted one in one step
+per covariate. The steps come from the slopes of the full model, so their
+order does not matter (Gelbach, 2016).
 
 Quantile dotplots with 20 dots gave the most precise probability readings
 of the designs tested by Kay et al. (2016). Readers tend to judge effect
@@ -111,6 +123,9 @@ Ho, J., Tumkaya, T., Aryal, S., Choi, H., & Claridge-Chang, A. (2019).
 Moving beyond P values: data analysis with estimation graphics. \emph{Nature
 Methods, 16}, 565-566. \doi{10.1038/s41592-019-0470-3}
 
+Gelbach, J. B. (2016). When do covariates matter? And which ones, and how
+much? \emph{Journal of Labor Economics, 34}(2), 509-543. \doi{10.1086/683668}
+
 Gabry, J., Simpson, D., Vehtari, A., Betancourt, M., & Gelman, A. (2019).
 Visualization in Bayesian workflow. \emph{Journal of the Royal Statistical
 Society: Series A, 182}(2), 389-402. \doi{10.1111/rssa.12378}
@@ -127,7 +142,13 @@ Recommendations for visual predictive checks in Bayesian workflow.
 }
 \seealso{
 Other charts:
+\code{\link[=autoplot.best2_diagnosis]{autoplot.best2_diagnosis()}},
+\code{\link[=autoplot.best2_exposure]{autoplot.best2_exposure()}},
+\code{\link[=autoplot.best2_impact]{autoplot.best2_impact()}},
+\code{\link[=autoplot.best2_pairs]{autoplot.best2_pairs()}},
+\code{\link[=autoplot.best2_ratings]{autoplot.best2_ratings()}},
 \code{\link[=autoplot.best2_shrink]{autoplot.best2_shrink()}},
+\code{\link[=autoplot.best2_switchback]{autoplot.best2_switchback()}},
 \code{\link[=best_style]{best_style()}},
 \code{\link{planning-charts}}
 }

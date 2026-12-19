@@ -132,6 +132,7 @@ print.best2_rank <- function(x, ...) {
     "Arms ranked by ", attr(x, "outcome"), " (", attr(x, "better"),
     " is better)"
   )), "\n\n", sep = "")
+  width <- max(nchar(x$arm))
   for (i in seq_len(nrow(x))) {
     near <- if (is.na(x$p_near_best[i])) {
       ""
@@ -139,8 +140,12 @@ print.best2_rank <- function(x, ...) {
       paste0(", within the ROPE of the best ", format_percent(x$p_near_best[i]))
     }
     cat(
-      "  ", sprintf("%-10s", x$arm[i]), " best ", format_percent(x$p_best[i]),
-      ", expected rank ", sprintf("%.1f", x$expected_rank[i]), near, "\n",
+      "  ", formatC(x$arm[i], width = -width), "  ",
+      progress_bar(x$p_best[i], 20), " best ",
+      formatC(format_percent(x$p_best[i]), width = 4),
+      ui_muted(paste0(
+        ", expected rank ", sprintf("%.1f", x$expected_rank[i]), near
+      )), "\n",
       sep = ""
     )
   }

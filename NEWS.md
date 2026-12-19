@@ -27,8 +27,105 @@
   2017, 2024), Kendall's tau (Kendall, 1938) and the trimmed t of Yuen and
   Dixon (1973).
 
+## Changes that came out of testing best2 against the truth
+
+`vignette("inference-tests")` describes how. Each of these gave wrong answers
+in data that people have, so results can differ from those of earlier
+versions.
+
+* The default prior on a difference is now 2.5 SDs of the outcome wide; it was
+  1 SD. With 5 to 20 rows per arm and a large true difference, the narrow one
+  pulled the estimate toward zero, and the 95% interval missed the truth in
+  up to 13% of the studies. `vignette("priors")` shows both.
+* Fixed: a fit of one group with a distant reference was pulled to it. Ten
+  values around 102 compared with 0 gave a center of 50.
+* The centers of the t model now have the spread that the data support
+  (Müller, 2013). With skewed values the model alone was too sure: the 95%
+  interval held the difference in 82% to 93% of the tests. `best_fit()` says
+  when it widened an interval. Nothing changes for symmetric data.
+* New `best_fit(family = "mean")`: the difference in means for values of any
+  shape, zeros included.
+* `best_fit()` warns when the mean of a lognormal or hurdle fit is not the mean
+  of the data. With amounts of another shape, such as many tiny ones, the
+  model gave means more than three times too high.
+* `family = "survival"` estimates the curves without assuming a shape (Hjort,
+  1990). Its constant hazard over 20 pieces was biased when the hazard rises,
+  and with 5,000 units per arm the interval could miss the truth in 73% of
+  the tests. `best_fit()` also warns when no unit of an arm was followed up to
+  the `horizon`.
+* Conversions: the prior on the mean of the log odds is centred at the pooled
+  rate. Centred at 50%, it inflated the rates of rare events.
+* `best_shrink()` gives more careful probabilities of beating the cost, so its
+  list of launches has fewer false ones. With 200 tests where most changes did
+  nothing, lists asked for 10% held 20% to 33%. And
+  `best_impact()` no longer overstates the total of such a program.
+* `best_assumptions(fit, data = , cluster = )` tests whether the rows of one
+  user, store or day resemble each other, and says how much wider the
+  interval should be. With `data` it also compares the covariates of the arms.
+* `best_check()` judged the balance of the covariates by a fixed limit, which
+  rang by chance in small samples; it now uses a test.
+* `best_exposure()` estimates the effect that stays with a model of how the first
+  impression fades (Hohnhold et al., 2015). The average of the days that
+  looked settled held the true lasting effect in 14% of the tests when the
+  novelty halved every five days.
+* Fixed: the guardrails of `best_plan()` took the priors of the main metric, in
+  its units, and could not be 0/1. They now use default priors and the
+  binomial model for 0/1 metrics; `best_guardrail(family = )` sets another.
+* `best_plan()`, `best_monitor()` and `best_power()` take `family = "mean"`.
+* Fixed: `best_sensitivity(method = "refit")` refitted a comparison of means as
+  one of centers, and its priors "half" and "twice as wide" were not those of
+  the default.
+* `best_fit(family = "mean")` and `best_ratio()` warn when one arm is too small
+  for values with a long tail. In a rollout to 10% of the users the small arm
+  looked worse in 13% to 25% of the tests without a difference, instead of 5%.
+* Fixed: `best_check(fit, data)` and the predictions with `newdata` failed for
+  a fit of one group.
+* `posterior_predict()` and `best_quantile_effects()` refuse fits that compare
+  means with a normal model, which doesn't describe single values.
+* Fixed: the status of a test warned of a drifting effect when the last three
+  estimates moved in one direction, which half of the tests with a constant
+  effect do. It now compares the rows that arrived between the looks and
+  rings by chance in 1% of the tests.
+* Fixed: `best_report()` called its highest density intervals equal-tailed, and
+  wrote "center" for fits that compare means. It also tells when the spread of
+  the centers or of the counts was widened.
+* Hints for skewed values and zeros point to `family = "mean"` first; they used
+  to send to the lognormal families.
+* `best_effects()` prints a table that names its interval and each metric; it is
+  still a tibble. Ranks and pairs line up their numbers, and ranks have bars.
+* Fixed: `best_impact()` stopped with an error when one estimate of a
+  nonparametric program lay dozens of standard errors from the others.
+* `best_assumptions()` of a shrinkage result finds standard errors that are too
+  large, such as SDs given by mistake (Efron, 2010, ch. 6).
+* Fixed: `best_assumptions()` missed a value that repeats, such as zeros, in
+  arms with fewer than 1,000 rows.
+
 ## Fitting
 
+* New `best_fit(pair = )` for the same units measured twice, twins or matched
+  stores: it compares the differences within the pairs (Imbens & Rubin, 2015,
+  ch. 10). On the television experiment of their table 10.1 it gives the
+  published effect, and the interval is about half as wide as without pairs.
+* New `best_uptake()`: the effect on the people who took the treatment, when only
+  part of those who were offered it did (Angrist et al., 1996). Comparing the
+  people who used a feature with the rest is not an answer; in the published
+  trial of the example it doubles the effect.
+* New `best_ratings()` compares stars, satisfaction and other ratings with their
+  order alone (Cliff, 1993; Chechile, 2020), and its chart shows the share of
+  each answer. `best_fit()` used to say "use an ordinal model" and leave it
+  there.
+* Covariates can be categories. A text or factor column, such as the device or
+  the country, gets one slope per level except the most common; it used to be
+  an error that asked for indicator columns.
+* Fixed: a covariate whose name has a space stopped `best_fit()` with an
+  obscure error.
+* Fixed: a prediction for new rows with a missing covariate filled it with the
+  mean of those new rows, and gave `NaN` for a single one. It now takes the
+  mean of the data of the fit.
+* `autoplot(type = "adjustment")` goes from the raw difference to the adjusted
+  one, one step per covariate, with steps that do not depend on their order
+  (Gelbach, 2016). `best_check()` warns when the adjusted estimate lies
+  outside the raw interval and names the covariate behind it.
 * Fixed: charts of fits with covariates drew the raw outcome against a model
   of the adjusted outcome, so a good fit looked far too narrow. The
   `"predictive"`, `"groups"`, `"estimation"`, `"prior_predictive"` and
@@ -54,8 +151,8 @@
   and `loo` read these fits correctly.
 * `best_fit(family = "survival")` compares the time until an event, such as
   churn or a first purchase, when some units are still waiting (right
-  censoring): a piecewise constant hazard in each arm with an exact gamma
-  posterior, compared by the restricted mean survival time up to a
+  censoring): a survival curve in each arm with an exact posterior, compared
+  by the restricted mean survival time up to a
   `horizon` and by survival at the horizon (Royston & Parmar, 2013).
   Hazard ratios are left out: under heterogeneity they drift over time even
   for a constant effect (Koenker & Gu, 2026, p. 144). `best_check()` adds
@@ -94,6 +191,91 @@
   program can follow its quality over time. A low-power alert at one week
   of runtime raised the share of well-powered tests by 10 points at
   Booking.com (Mueller, 2024).
+* `best_more_data()` says whether it is worth collecting more data: the
+  expected regret of deciding today, how much of it more rows would remove,
+  and, given how many units the decision will reach, the number of extra
+  rows that earns the most (Raiffa & Schlaifer, 1961; Feit & Berman, 2019).
+  `autoplot()` draws the curve.
+* `best_impact()` says what a test, or a year of launches, brings in total.
+  For one test it takes the difference per unit to the units it will reach,
+  to money after the cost, and to the whole business (Deng & Hu, 2015), with
+  the uncertainty of the effect and of how long it lasts. For a program it
+  adds up the shrunken effects of the launches, over time, next to the sum
+  of the raw estimates, which the winner's curse makes too large.
+  `autoplot()` draws both. It warns when the outcome is skewed and the
+  centers are not the means a total needs.
+* More than two groups: `best_pairs()` compares every arm with every other,
+  with intervals for one pair and a band that holds all of them at once, and
+  `pool = TRUE` pulls like arms toward each other, which takes the luck out of
+  the winner (Gelman et al., 2012). `autoplot(type = "arms")` is a new chart of
+  every treatment against the reference, and `"groups"`, `"estimation"`,
+  `"overview"` and `"survival"` now draw any number of arms. `best_power()`
+  takes one `difference` per treatment and says how often the best one is
+  picked. `best_plan(treatments = )` splits the error rate among the
+  treatments and `best_monitor()` ships the best of those that pass; a plan
+  used with three or more arms used to fail with an obscure error. See
+  `vignette("many-groups")`.
+* Fixed: `best_check_stability()` and `best_check_interaction()` failed with
+  rare conversions, when a day or a segment had no event in either arm. They
+  now pool the variance of each arm over the days for 0/1 outcomes, which also
+  keeps the rate of false alarms at its level.
+* Fixed: `best_summarise()` divided by the center of the group, and not by the
+  reference value, in the lift of a fit with one group.
+* `best_sql()` takes a schema and a table, `c("sales", "orders")`.
+* `best_check_data()` reads the names of `allocation`; it used to take the
+  shares in sorted order of the arms whatever their names.
+* Conversion rates: the default prior on the mean log odds is centred at the
+  pooled rate, with an SD of 2, as it was for counts. The old one, Normal(0, 1)
+  as in Gronau et al. (2021), is centred on a rate of 50% and pulled rare rates
+  up: by 18% with 20 conversions per arm and a rate of 0.1%. Results with
+  hundreds of conversions don't change. Use
+  `best_priors(center = prior_normal(0, 1))` for the old prior.
+* Fixed: `best_metric()` gave `NA`, and not `FALSE`, as its recommendation when
+  no version of the metric passed, and `best_price()` failed when nobody had
+  seen one of the prices.
+* `best_aa()` takes a fifth of the memory on large data, with the same results.
+* `best_aggregate()` says which rows have no unit or no arm; one missing
+  identifier used to stop it with an obscure error. It is eight times faster
+  on millions of rows and keeps the type of the identifiers.
+* Fixed: `best_registry_add()` appended rows to a file of an older version,
+  which had fewer columns, under the wrong names. It now completes the old
+  rows. Names such as "007" stay text.
+* `best_check()`, `best_frequentist()` and `best_quantile_effects()` refuse
+  data that are not those of the fit. They used to compare the fit with the
+  wrong rows, or stop with an obscure error.
+* `best_exposure()` shows the effect by days since each unit's first exposure,
+  finds the day from which it no longer moves, and gives the effect that
+  stays. It separates a first impression (novelty or aversion) from the long
+  run (Hohnhold et al., 2015; Sadeghi et al., 2022), tests the days before the
+  exposure, and warns when the change makes units leave. `autoplot()` draws
+  the days.
+* Long runs show a progress bar in the console, with the time left and the
+  answer so far, such as the share of tests that decide "better" while
+  `best_power()` simulates. It stays out of scripts and reports. Turn it off
+  with `options(best2.progress = FALSE)`.
+* `best_diagnose()` shows whether the sampler did its job: R-hat, bulk and tail
+  effective sample sizes and Monte Carlo error of every parameter, divergences,
+  treedepth, energy, and how much the limits of the interval would move with
+  another seed (Vehtari et al., 2021; Betancourt, 2016, 2018). `autoplot()`
+  draws rank histograms, traces, autocorrelation and the growth of the
+  effective sample size.
+* Fixed: a hurdle fit forgot the divergences of its two parts, and a conversion
+  fit that did not converge gave no warning.
+* `best_switchback()` plans an experiment where a whole market takes turns
+  between two versions (Bojinov et al., 2023), with a mirror of every block at
+  the same hour and weekday and a washout after each switch. `best_blocks()`
+  turns the events into one difference per pair of blocks, ready for
+  `best_fit()`.
+* `autoplot(type = "centers")` draws each arm on its own, and
+  `type = "overview"` works for every family, with rates as percentages.
+* `best_simulate()` draws experiments whose truth is known, from nine kinds of
+  outcome, to try an analysis or a plan before trusting it with real data.
+* `best_check_data(outcome = )` compares the units that never reached the
+  change. They must look like an A/A test; a difference among them means
+  that the trigger or the logging is wrong (Machmouchi & Gupta, 2021).
+* `best_ratio()` tests the denominators of the arms and says when they
+  differ, since the ratio can then move on its own (Machmouchi & Gupta,
+  2021).
 * `best_price()` reads a price test: the share who buy at each tested price,
   the profit per visitor after a unit cost, the probability that each price
   earns the most and the profit given up by choosing it. The share who buy is

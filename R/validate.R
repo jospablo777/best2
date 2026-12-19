@@ -38,6 +38,43 @@ check_data_frame <- function(data, call = rlang::caller_env()) {
   }
 }
 
+# The data given next to a fit must be those it was made from: the same
+# columns, arms and rows per arm.
+check_fit_data <- function(fit, data, call = rlang::caller_env()) {
+  check_data_frame(data, call = call)
+  names <- fit$names
+  needed <- c(names$outcome, names$group, names$covariates)
+  missing <- setdiff(needed, names(data))
+  if (length(missing) > 0) {
+    best2_abort(
+      c(
+        "{.arg data} lacks the column{?s} {.var {missing}} of the fit.",
+        "i" = "Give the data that {.fn best_fit} was run on."
+      ),
+      class = "best2_error_missing_column",
+      call = call
+    )
+  }
+  # Conversions given as counts have one row per arm, and one group has no
+  # column to count.
+  if (is.null(names$group) || !is.null(names$trials)) {
+    return(invisible())
+  }
+  counts <- table(factor(as.character(data[[names$group]]), fit$arms$name))
+  if (any(as.vector(counts) != fit$arms$n)) {
+    best2_abort(
+      c(
+        "{.arg data} is not the data of the fit.",
+        "x" = "Rows per arm: {as.vector(counts)} in {.arg data},
+               {fit$arms$n} in the fit.",
+        "i" = "If the fit used {.arg weights}, give one row per unit."
+      ),
+      class = "best2_error_bad_argument",
+      call = call
+    )
+  }
+}
+
 select_column <- function(data, column, arg, call = rlang::caller_env()) {
   if (rlang::quo_is_missing(column)) {
     best2_abort(
@@ -118,7 +155,7 @@ check_outcome <- function(x, name, call = rlang::caller_env()) {
 }
 
 # Codes the arms. The reference is arm 1; the others follow the order of the
-# factor levels, or of first appearance for other types.
+# factor levels, or sorted order for other types.
 code_arms <- function(x, name, reference, minimum = 2,
                       call = rlang::caller_env()) {
   if (anyNA(x)) {
@@ -269,6 +306,16 @@ check_allocation <- function(allocation, arms, call = rlang::caller_env()) {
     )
   }
   if (!is.null(names(allocation))) {
+    if (!setequal(names(allocation), arms$name)) {
+      best2_abort(
+        c(
+          "The names of {.arg allocation} must be the arms.",
+          "x" = "Names: {.val {names(allocation)}}; arms: {.val {arms$name}}."
+        ),
+        class = "best2_error_bad_argument",
+        call = call
+      )
+    }
     allocation <- allocation[arms$name]
   }
   unname(allocation)
@@ -286,12 +333,16 @@ check_covariates <- function(data, names, used, missing_covariate,
   }
   for (name in names) {
     x <- data[[name]]
-    if (!is.numeric(x)) {
+    if (is_category(x)) {
+      check_category(x, name, call)
+      next
+    }
+    if (!is.numeric(x) && !is.logical(x)) {
       best2_abort(
         c(
-          "Covariate {.var {name}} must be numeric, not
+          "Covariate {.var {name}} must hold numbers or categories, not
            {.obj_type_friendly {x}}.",
-          "i" = "Code categories as indicator columns?"
+          "i" = "Turn a date into a number, such as days since sign-up?"
         ),
         class = "best2_error_covariate",
         call = call
@@ -326,12 +377,29 @@ check_covariates <- function(data, names, used, missing_covariate,
   }
 }
 
-# Covariate matrix with missing values replaced by the mean and an indicator
-# added for each covariate that had any (Deng et al., 2013, p. 127).
-build_covariates <- function(data, names) {
+# Covariate matrix. A category becomes one 0/1 column per level except its most
+# common one, and missing categories are a level of their own. Missing numbers
+# take the mean, with an indicator column (Deng et al., 2013, p. 127). With
+# `info`, the covariates of a fit, new data get the levels and means of the
+# data it was fitted to.
+build_covariates <- function(data, names, info = NULL) {
   columns <- list()
+  flags <- list()
+  levels <- list()
   for (name in names) {
-    x <- as.numeric(data[[name]])
+    x <- data[[name]]
+    if (is_category(x)) {
+      x <- as.character(x)
+      x[is.na(x)] <- "missing"
+      keep <- info$levels[[name]] %||%
+        names(sort(table(x), decreasing = TRUE))[-1]
+      levels[[name]] <- keep
+      for (level in keep) {
+        columns[[paste0(name, "_", level)]] <- as.numeric(x == level)
+      }
+      next
+    }
+    x <- as.numeric(x)
     missing <- is.na(x)
     if (any(missing)) {
       best2_inform(
@@ -339,17 +407,46 @@ build_covariates <- function(data, names) {
          the mean and an indicator.",
         class = "best2_message_missing_covariate"
       )
-      x[missing] <- mean(x, na.rm = TRUE)
-      columns[[paste0(name, "_missing")]] <- as.numeric(missing)
+      x[missing] <- if (is.null(info)) {
+        mean(x, na.rm = TRUE)
+      } else {
+        info$mean[[name]]
+      }
+      flags[[paste0(name, "_missing")]] <- as.numeric(missing)
     }
     columns[[name]] <- x
   }
+  columns <- c(columns, flags)
   if (length(columns) == 0) {
     return(matrix(numeric(), nrow = nrow(data), ncol = 0))
   }
-  ordered <- c(names, setdiff(names(columns), names))
-  as.matrix(as.data.frame(columns)[ordered])
+  out <- do.call(cbind, columns)
+  attr(out, "levels") <- levels
+  out
 }
+
+check_category <- function(x, name, call) {
+  levels <- unique(as.character(x))
+  if (length(levels) < 2) {
+    best2_abort(
+      "Covariate {.var {name}} is constant.",
+      class = "best2_error_covariate", call = call
+    )
+  }
+  if (length(levels) > defaults$max_levels) {
+    best2_abort(
+      c(
+        "Covariate {.var {name}} has {length(levels)} categories; the most is
+         {defaults$max_levels}.",
+        "i" = "Each one costs a slope per arm. Join the rare ones, or leave the
+               covariate out if it identifies the units."
+      ),
+      class = "best2_error_covariate", call = call
+    )
+  }
+}
+
+is_category <- function(x) is.factor(x) || is.character(x)
 
 # Data checks ------------------------------------------------------------------
 
@@ -382,7 +479,8 @@ check_ordinal <- function(y, outcome, profiles = NULL) {
         "i" = "If it counts events, such as orders per user, it is not a
                rating: use {.code family = \"count\"}, which compares mean
                counts.",
-        "i" = "Treat the result with care, or use an ordinal model?"
+        "i" = "If it is a rating, {.fn best_ratings} compares it using only
+               its order."
       ),
       class = "best2_warning_ordinal"
     )
@@ -456,18 +554,21 @@ check_point_mass <- function(profiles, arms, outcome, nu_lower = 1,
 
 #' Hint for an outcome with a point mass
 #'
-#' Zeros below positive values (revenue per visitor) fit the hurdle family;
-#' any other mass gets the general advice.
+#' Zeros below positive values (revenue per visitor) have two families; any
+#' other mass gets the general advice.
 #' @noRd
 point_mass_hint <- function(profile, value) {
   zeros_below <- profile$top_value == 0 && profile$sorted[1] >= 0
   if (zeros_below) {
-    return(c("i" = "Use {.code family = \"hurdle\"}: it models the share
-                    above zero and the positive values in two parts, and
-                    compares the means per row."))
+    return(c(
+      "i" = "Use {.code family = \"mean\"}: it compares the means per row,
+             zeros included.",
+      "i" = "{.code family = \"hurdle\"} also tells the share above zero from
+             the size of the other values, which must be lognormal."
+    ))
   }
-  c("i" = "Consider analysing the share at {value} and the other values
-           separately?")
+  c("i" = "For the means use {.code family = \"mean\"}. Or analyse the share at
+           {value} and the other values separately?")
 }
 
 # Share of pairs (reference, treatment) with equal values, from the runs of

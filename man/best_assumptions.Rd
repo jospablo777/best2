@@ -2,9 +2,12 @@
 % Please edit documentation in R/assumptions.R
 \name{best_assumptions}
 \alias{best_assumptions}
+\alias{best_assumptions.best2_fit}
 \title{Check the assumptions behind a result}
 \usage{
 best_assumptions(x, ...)
+
+\method{best_assumptions}{best2_fit}(x, data = NULL, cluster = NULL, ...)
 }
 \arguments{
 \item{x}{A fit, plan, status, shrinkage result, decision, power result or
@@ -15,6 +18,15 @@ per experiment, in the order given to \code{\link[=best_shrink]{best_shrink()}},
 questions into checks: \code{shipped} (logical: whether it launched),
 \code{time} (when it ended), \code{program} (team or product area) and \code{metric}
 (the metric's name). Not used otherwise.}
+
+\item{data}{For a fit, the data it was fitted to. With it the covariates
+are compared between the arms, and \code{cluster} can be given.}
+
+\item{cluster}{For a fit, the column of \code{data} that says which rows belong
+together, such as the user, the store or the day. Rows that resemble each
+other hold less information than their number says. The variance of the
+difference is then compared with that of independent rows, and a warning
+says how much wider the interval should be.}
 }
 \value{
 A tibble of class \code{best2_assumptions} with \code{assumption},
@@ -35,7 +47,8 @@ count of each status and lists the warnings first.
 measured (not ordinal) outcome without large point masses, symmetric
 arms with similar tails (the arms share \code{nu}), covariates measured before
 assignment, no interference between arms, convergence and a prior that
-the data dominate.
+the data dominate. Give \code{data} and \code{cluster} to test whether the rows
+are independent.
 \item For a plan from \code{\link[=best_plan]{best_plan()}}: decisions fixed before the data, a fixed
 maximum size, estimates close to normal at each look (the boundaries come
 from the normal distribution; Pocock, 1977, checked this down to 5 rows
@@ -48,7 +61,8 @@ the plan for the assumptions of the design.
 \item For a result of \code{\link[=best_shrink]{best_shrink()}}: independent estimates on one scale,
 normal with known standard errors, not shrunk already, experiments that
 belong together, true effects that do not depend on the standard errors
-(Koenker & Gu, 2026, sec. 6.2), how much the true effects vary, a
+(Koenker & Gu, 2026, sec. 6.2), standard errors that are not too large
+(Efron, 2010, ch. 6), how much the true effects vary, a
 normal-looking ensemble when \code{effects = "normal"}, and enough
 experiments for the chosen distribution.
 \item For a decision from \code{\link[=best_decide]{best_decide()}}: a ROPE and costs fixed before the
@@ -68,8 +82,26 @@ plan <- best_plan(
   looks = best_looks(4), baseline = checkout$minutes_before
 )
 best_assumptions(plan)
+\donttest{
+# Three sessions per user, analysed as if they were nine hundred users.
+set.seed(1)
+users <- data.frame(user = 1:300, page = rep(c("old", "new"), 150))
+users$taste <- rnorm(300)
+sessions <- users[rep(1:300, each = 3), ]
+sessions$minutes <- 10 + sessions$taste + rnorm(900)
+fit <- best_fit(sessions, minutes, page, reference = "old", seed = 1)
+best_assumptions(fit, data = sessions, cluster = user)
+}
 }
 \references{
+Deng, A., Knoblich, U., & Lu, J. (2018). Applying the delta method in
+metric analytics: A practical guide with novel ideas. \emph{KDD '18}, 233-242.
+\doi{10.1145/3219819.3219919}
+
+Efron, B. (2010). \emph{Large-scale inference: Empirical Bayes methods for
+estimation, testing, and prediction}. Cambridge University Press.
+\doi{10.1017/CBO9780511761362}
+
 Koenker, R., & Gu, J. (2026). \emph{Empirical Bayes: Some tools, rules and
 duals}. Cambridge University Press.
 
@@ -94,6 +126,8 @@ Other checks:
 \code{\link[=best_check_interference]{best_check_interference()}},
 \code{\link[=best_check_overlap]{best_check_overlap()}},
 \code{\link[=best_check_stability]{best_check_stability()}},
+\code{\link[=best_diagnose]{best_diagnose()}},
+\code{\link[=best_exposure]{best_exposure()}},
 \code{\link[=best_frequentist]{best_frequentist()}},
 \code{\link[=best_metric]{best_metric()}},
 \code{\link[=best_quality]{best_quality()}},

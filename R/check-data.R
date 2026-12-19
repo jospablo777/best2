@@ -19,7 +19,13 @@
 #'   that would have), the share triggered must be the same in every arm,
 #'   and the sample ratio is tested again among the triggered units. A
 #'   mismatch only among them points to the trigger condition or its
-#'   logging (Fabijan et al., 2019, sec. 6, rule 1).
+#'   logging (Fabijan et al., 2019, sec. 6, rule 1). With `outcome` as well,
+#'   the units that were not triggered are compared between the arms: they
+#'   never saw the change, so they must look like an A/A test. A difference
+#'   among them, flagged at p below 0.01, means that the trigger misses users
+#'   the change reached, that the logging differs, or that users influence
+#'   each other, and the triggered analysis can't be trusted (Machmouchi &
+#'   Gupta, 2021, the "triggered-complement" analysis).
 #' * **Balance.** With `covariates`, measured before assignment, the
 #'   standardized difference of each between the arms and Welch's test,
 #'   adjusted by Benjamini-Hochberg. Random assignment makes small
@@ -52,6 +58,8 @@
 #'   as a tidy selection.
 #' @param trigger Optional logical column: whether each unit was triggered,
 #'   that is, reached the part of the product that changed.
+#' @param outcome Optional numeric column with the metric of the test, to
+#'   compare the units that were not triggered. Needs `trigger`.
 #' @returns A tibble of class `best2_data_check` with `check`, `status`
 #'   (`"ok"` or `"warning"`), `detail` and `value`. The attribute `counts`
 #'   holds the observed and expected counts of each arm, and `segments` the
@@ -68,6 +76,11 @@
 #' In *Proceedings of the 25th ACM SIGKDD International Conference on
 #' Knowledge Discovery & Data Mining* (pp. 2156-2164).
 #' \doi{10.1145/3292500.3330722}
+#'
+#' Machmouchi, W., & Gupta, S. (2021). *Patterns of trustworthy
+#' experimentation: Post-experiment stage*. Microsoft Experimentation
+#' Platform.
+#' <https://www.microsoft.com/en-us/research/articles/patterns-of-trustworthy-experimentation-post-experiment-stage/>
 #' @family checks
 #' @export
 #' @examples
@@ -87,7 +100,8 @@ best_check_data <- function(data,
                             segments = NULL,
                             time = NULL,
                             covariates = NULL,
-                            trigger = NULL) {
+                            trigger = NULL,
+                            outcome = NULL) {
   check_data_frame(data)
   group <- one_column(data, rlang::enquo(group), "group")
   unit <- one_column(data, rlang::enquo(unit), "unit", optional = TRUE)
@@ -95,6 +109,19 @@ best_check_data <- function(data,
   trigger <- one_column(data, rlang::enquo(trigger), "trigger",
     optional = TRUE
   )
+  outcome <- one_column(data, rlang::enquo(outcome), "outcome",
+    optional = TRUE
+  )
+  if (!is.null(outcome) && is.null(trigger)) {
+    best2_abort(
+      c(
+        "{.arg outcome} needs {.arg trigger}.",
+        "i" = "It compares the units that never reached the change. To read
+               the effect of the test, use {.fn best_fit}."
+      ),
+      class = "best2_error_bad_argument"
+    )
+  }
   segments <- names(tidyselect::eval_select(rlang::enquo(segments), data))
   covariates <- names(tidyselect::eval_select(rlang::enquo(covariates), data))
   g <- data[[group]]
@@ -122,6 +149,18 @@ best_check_data <- function(data,
       class = "best2_error_bad_argument"
     )
   }
+  if (!is.null(names(allocation))) {
+    if (!setequal(names(allocation), as.character(arms))) {
+      best2_abort(
+        c(
+          "The names of {.arg allocation} must be the arms.",
+          "x" = "Names: {.val {names(allocation)}}; arms: {.val {arms}}."
+        ),
+        class = "best2_error_bad_argument"
+      )
+    }
+    shares <- unname(shares[as.character(arms)])
+  }
   shares <- shares / sum(shares)
   counts <- as.numeric(table(factor(g, levels = arms)))
   srm <- srm_row(counts, shares, arms)
@@ -139,6 +178,11 @@ best_check_data <- function(data,
   }
   if (!is.null(trigger)) {
     rows <- c(rows, trigger_rows(data[[trigger]], g, arms, shares, trigger))
+  }
+  if (!is.null(outcome)) {
+    rows <- c(rows, list(
+      untriggered_row(data[[outcome]], data[[trigger]], g, arms, outcome)
+    ))
   }
   if (!is.null(unit)) {
     rows <- c(rows, unit_rows(data[[unit]], g, unit))
@@ -328,13 +372,71 @@ trigger_rows <- function(triggered, g, arms, shares, name,
   list(rate_row, inside)
 }
 
+# Units that never reached the change: an A/A comparison by Welch's test, over
+# all arms at once (Welch's one-way analysis for more than two).
+untriggered_row <- function(y, triggered, g, arms, name,
+                            call = rlang::caller_env()) {
+  y <- if (is.logical(y)) as.numeric(y) else y
+  check_outcome(y, name, call = call)
+  y <- y[!triggered]
+  g <- factor(g[!triggered], levels = arms)
+  if (any(table(g) < 2)) {
+    return(data_check_row(
+      "untriggered_effect", "ok",
+      "Units not triggered: too few to compare the arms."
+    ))
+  }
+  spread <- tapply(y, g, stats::var)
+  means <- tapply(y, g, mean)
+  p <- if (all(spread == 0)) {
+    as.numeric(length(unique(means)) == 1)
+  } else {
+    stats::oneway.test(y ~ g, var.equal = any(spread == 0))$p.value
+  }
+  bad <- p < 0.01
+  data_check_row(
+    "untriggered_effect", if (bad) "warning" else "ok",
+    paste0(
+      "Units not triggered, mean ", name, ": ",
+      paste0(arms, " ", signif(means, 3), collapse = ", "), " (",
+      format_p(p, "p"), ").",
+      if (bad) {
+        paste(
+          " They never saw the change and still differ: the trigger misses",
+          "users, the logging differs, or users influence each other."
+        )
+      } else {
+        ""
+      }
+    ),
+    p
+  )
+}
+
 unit_rows <- function(units, g, unit_name) {
-  arms_per_unit <- tapply(g, units, function(x) length(unique(x)))
-  crossing <- names(arms_per_unit)[arms_per_unit > 1]
-  share <- length(crossing) / length(arms_per_unit)
-  key <- paste(units, g, sep = "\r")
-  repeated <- unique(units[duplicated(key)])
-  list(
+  unknown <- sum(is.na(units))
+  g <- g[!is.na(units)]
+  units <- units[!is.na(units)]
+  # Integer codes: with millions of rows, splitting by unit takes seconds.
+  known <- unique(units)
+  key <- match(units, known)
+  first <- match(seq_along(known), key)
+  crossing <- unique(units[g != g[first][key]])
+  share <- length(crossing) / max(length(known), 1)
+  arm <- match(g, unique(g))
+  repeated <- unique(units[duplicated(key + (arm - 1) * length(known))])
+  missing_row <- if (unknown > 0) {
+    list(data_check_row(
+      "units_known", "warning",
+      paste0(
+        unknown, if (unknown == 1) " row has" else " rows have", " no ",
+        unit_name, ", so nothing says whose they are. They are left out of ",
+        "the two checks below."
+      ),
+      unknown
+    ))
+  }
+  c(missing_row, list(
     data_check_row(
       "units_in_one_arm",
       if (length(crossing) > 0) "warning" else "ok",
@@ -366,7 +468,7 @@ unit_rows <- function(units, g, unit_name) {
       },
       length(repeated)
     )
-  )
+  ))
 }
 
 balance_row <- function(data, g, arms, covariates) {

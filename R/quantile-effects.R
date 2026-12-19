@@ -74,13 +74,20 @@
 best_quantile_effects <- function(fit, data = NULL, contrast = 1) {
   check_fit(fit)
   unsupported <- !identical(fit$family %||% "student", "student") ||
-    nrow(fit$arms) < 2 || length(fit$names$covariates) > 0
+    nrow(fit$arms) < 2 || length(fit$names$covariates) > 0 ||
+    means_only(fit)
   if (unsupported) {
     best2_abort(
       c(
         "{.fn best_quantile_effects} needs a fit of two or more arms with the
          Student-t family and no covariates.",
-        "i" = "With covariates, fit the same data without them."
+        if (means_only(fit)) {
+          c("i" = "A fit with {.code family = \"mean\"} describes the means
+                   only; fit the same data with the default family.")
+        },
+        if (length(fit$names$covariates) > 0) {
+          c("i" = "With covariates, fit the same data without them.")
+        }
       ),
       class = "best2_error_unsupported"
     )
@@ -92,7 +99,7 @@ best_quantile_effects <- function(fit, data = NULL, contrast = 1) {
       class = "best2_error_bad_argument"
     )
   }
-  if (!is.null(data)) check_data_frame(data)
+  if (!is.null(data)) check_fit_data(fit, data)
   shift <- compute_shift(list(fit = fit, contrast = contrast, data = data))
   table <- shift$table
   out <- tibble::tibble(

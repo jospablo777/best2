@@ -55,9 +55,10 @@
 #'   with [prior_normal()], [prior_student_t()] or [prior_mixture()], in
 #'   the units of the difference (the log odds ratio for conversions, the
 #'   log rate ratio for counts).
-#'   `NULL` (default) uses the effect prior of the fit. Fix it before the
-#'   data, from the size of effects you expect; a prior centred at 0 with
-#'   a scale near the effects that matter is a common choice.
+#'   `NULL` (default) uses the effect prior given to the fit, or a normal with
+#'   an SD of one SD of the outcome when the fit used the default. Fix it
+#'   before the data, from the size of effects you expect; a prior centred at 0
+#'   with a scale near the effects that matter is a common choice.
 #' @param direction `"two_sided"` (default) for an effect in either
 #'   direction; `"better"` or `"worse"` for an effect only in that
 #'   direction, as set by `better` in [best_fit()].
@@ -130,18 +131,16 @@ best_bayes_factor <- function(fit,
   # Conversions and counts carry their effect prior on the log odds ratio and
   # the log rate ratio.
   binomial <- family %in% c("binomial", "count")
-  fitted_prior <- if (classic) {
-    NULL
-  } else if (binomial) {
-    resolve_prior(fit$priors$effect %||% prior_normal(0, 1), 1)
-  } else {
-    resolve_prior(
-      fit$priors$effect %||% prior_normal(0, fit$scaling$scale),
-      fit$scaling$scale
-    )
-  }
-  alternative <- if (is.null(prior)) {
+  fitted_prior <- fit_effect_prior(fit)
+  alternative <- if (is.null(prior) && !is.null(fit$priors$effect)) {
     fitted_prior
+  } else if (is.null(prior) && !classic) {
+    # The default prior of the fit is wide so that it does not touch the
+    # estimate. As an alternative hypothesis it would expect huge effects and
+    # favour no effect (Lindley, 1957), so one SD is used here.
+    prior_normal(0, if (binomial) 1 else fit$scaling$scale)
+  } else if (is.null(prior)) {
+    NULL
   } else {
     resolve_prior(prior, if (binomial) 1 else fit$scaling$scale)
   }

@@ -4,8 +4,8 @@
       best_priors()
     Output
       Priors: default
-        difference: 95% of the prior lies between -2 SD and 2 SD, centred on no
-                    difference. It counts as about 2 rows per arm of data.
+        difference: 95% of the prior lies between -4.9 SD and 4.9 SD, centred on no
+                    difference. It counts as less than 1 row per arm of data.
         scales:     each arm's spread is half-normal; 95% of it lies below 2 SD.
         normality:  nu, from heavy tails to normal, follows 1 + Exponential(mean
                     29): 27% of the prior on clear outliers (nu below 10), 37% on

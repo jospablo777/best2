@@ -62,3 +62,49 @@ test_that("best_ratio() rejects data it can't use", {
     class = "best2_error_too_few_rows"
   )
 })
+
+test_that("a denominator that moves is reported", {
+  users <- withr::with_seed(5, data.frame(
+    arm = rep(c("old", "new"), each = 1500),
+    sessions = stats::rpois(3000, rep(c(5, 6), each = 1500)) + 1
+  ))
+  users$clicks <- withr::with_seed(6, stats::rpois(3000, 4))
+  expect_message(
+    out <- best_ratio(users, clicks, sessions, arm, reference = "old"),
+    class = "best2_message_denominator_moved"
+  )
+  expect_lt(out$denominator_p, 0.01)
+  # Clicks per user did not change; clicks per session fell.
+  expect_lt(out$upper, 0)
+  users$sessions <- withr::with_seed(7, stats::rpois(3000, 5) + 1)
+  expect_no_message(
+    out <- best_ratio(users, clicks, sessions, arm, reference = "old")
+  )
+  expect_gt(out$denominator_p, 0.01)
+  users$sessions <- 1
+  expect_no_message(
+    out <- best_ratio(users, clicks, sessions, arm, reference = "old")
+  )
+  expect_equal(out$denominator_p, 1)
+})
+
+test_that("best_ratio() refuses missing arms", {
+  users <- data.frame(arm = c("a", "a", "b", "b", NA), y = 1:5, n = 1)
+  expect_error(best_ratio(users, y, n, arm), "missing arm",
+    class = "best2_error_missing_values"
+  )
+})
+
+test_that("a small arm with a long tail gives a warning", {
+  data <- withr::with_seed(1, data.frame(
+    arm = rep(c("a", "b"), c(5000, 300)),
+    revenue = stats::rlnorm(5300, 0, 1.5) * stats::rbinom(5300, 1, 0.1),
+    sessions = 1 + stats::rpois(5300, 2)
+  ))
+  expect_warning(
+    best_ratio(data, revenue, sessions, arm),
+    class = "best2_warning_mean_skewness"
+  )
+  equal <- data[c(1:300, 5001:5300), ]
+  expect_no_warning(best_ratio(equal, revenue, sessions, arm))
+})

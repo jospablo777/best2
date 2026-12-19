@@ -147,17 +147,20 @@ print.best2_prior <- function(x, ...) {
 #'   Beta(1, 1) prior on its own, with exact draws from the posterior.
 #'
 #'   For conversion rates the default is the model of Gronau et al. (2021):
-#'   the mean log odds of the arms has prior `center`, Normal(0, 1), and the
-#'   log odds ratio of each arm against the reference has prior `effect`,
-#'   Normal(0, 1), so the rates are dependent a priori.
+#'   the mean log odds of the arms has prior `center` and the log odds ratio
+#'   of each arm against the reference has prior `effect`, Normal(0, 1), so the
+#'   rates are dependent a priori.
 #' @param effect Prior on the difference between treatment and reference, in
 #'   outcome units, made with [prior_normal()] or [prior_student_t()], or
 #'   taken from past experiments with [as_prior()]. `NULL` uses a normal prior
-#'   with mean 0 and the pooled standard deviation of the outcome. It cannot
-#'   be combined with the classic preset.
+#'   with mean 0 and 2.5 times the standard deviation of the outcome over all
+#'   the arms, wide enough to leave the estimate to the data from 5 rows per
+#'   arm on. With one group the distance to the reference is added to that SD.
+#'   It cannot be combined with the classic preset.
 #' @param center For conversion rates, the prior on the mean log odds of the
-#'   arms, made with [prior_normal()]. `NULL` uses Normal(0, 1) (Gronau et
-#'   al., 2021, p. 7).
+#'   arms, made with [prior_normal()]. `NULL` centres it at the pooled rate
+#'   with an SD of 2, as for counts. Gronau et al. (2021, p. 7) use
+#'   `prior_normal(0, 1)`, centred on a rate of 50%, which pulls rare rates up.
 #' @param nu Prior on the degrees of freedom of the t distribution, made with
 #'   [prior_exponential()], [prior_gamma()] or [prior_fixed()]. Limits below 1
 #'   are rejected because the mean of the t distribution does not exist there.

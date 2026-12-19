@@ -156,7 +156,63 @@ best_effects <- function(fit, mass = 0.95, interval = interval_type(),
       )
     }
   }
-  dplyr::bind_rows(rows)
+  out <- dplyr::bind_rows(rows)
+  attr(out, "mass") <- mass
+  attr(out, "interval") <- interval
+  attr(out, "outcome") <- fit$names$outcome
+  class(out) <- c("best2_effects", class(out))
+  out
+}
+
+#' @export
+print.best2_effects <- function(x, ...) {
+  needed <- c("contrast", "metric", "median", "lower", "upper")
+  known <- c(names(metric_table), "difference_unadjusted")
+  whole <- all(needed %in% names(x)) && !is.null(attr(x, "mass"))
+  if (!whole || !all(x$metric %in% known)) {
+    return(NextMethod())
+  }
+  label <- vapply(x$metric, function(m) {
+    if (m == "difference_unadjusted") {
+      "Difference without covariates"
+    } else {
+      metric_table[[m]]$label
+    }
+  }, character(1))
+  number <- function(v) {
+    ifelse(is.na(v), "undefined", format_limit(signif(v, 3)))
+  }
+  middle <- number(x$median)
+  limits <- ifelse(is.na(x$median), "", paste0(
+    "[", number(x$lower), ", ", number(x$upper), "]"
+  ))
+  width <- max(nchar(label))
+  wide <- max(nchar(middle))
+  for (contrast in unique(x$contrast)) {
+    cat(
+      ui_strong(contrast), ui_muted(paste0(
+        "  median and ",
+        interval_label(attr(x, "mass"), attr(x, "interval")), " of ",
+        attr(x, "outcome")
+      )), "\n",
+      sep = ""
+    )
+    for (i in which(x$contrast == contrast)) {
+      line <- paste0(
+        "  ", formatC(label[i], width = -width), "  ",
+        formatC(middle[i], width = wide), "  ", limits[i]
+      )
+      cat(if (x$metric[i] == "difference") ui_strong(line) else line, "\n",
+        sep = ""
+      )
+    }
+    cat("\n")
+  }
+  cat(ui_muted(paste(
+    "The columns are contrast, metric, median, lower and upper; see",
+    "?best_effects for what each metric means."
+  )), "\n", sep = "")
+  invisible(x)
 }
 
 report_undefined <- function(value, metric) {

@@ -23,14 +23,14 @@ library(best2)
 
 ## What the default believes
 
-The prior that matters most is the one on the difference between the arms. The default is a normal distribution centred at no difference, with the standard deviation of the outcome as its spread. Print the priors with the outcome's scale to see what that means in your units:
+The prior that matters most is the one on the difference between the arms. The default is a normal distribution centred at no difference, with 2.5 times the standard deviation of the outcome as its spread. Print the priors with the outcome's scale to see what that means in your units:
 
 ```{r}
 baseline <- checkout$minutes_before
 print(best_priors(), scale = sd(baseline))
 ```
 
-For checkout times, with an SD of about 2.5 minutes, the default gives most of its weight to differences within about 5 minutes either way and makes differences of 10 minutes or more very unlikely. Near zero it is almost flat: a difference of half a minute is 98% as plausible as none. Real effects of a checkout page are that small, so the prior barely moves the estimate:
+For checkout times, with an SD of about 2.5 minutes, the default gives most of its weight to differences within about 12 minutes either way. That is far more than any page can do, and it is on purpose. Between no difference and one of half a minute it is flat for all practical matters, so it doesn't move the estimate:
 
 ```{r}
 autoplot(best_priors(), baseline = baseline, rope = 0.25)
@@ -40,7 +40,7 @@ The other priors are on the spread of each arm (a half-normal on the scale of th
 
 ## Measuring the strength of a prior
 
-The easiest way to judge a prior is to ask how much data it is worth. best2 reports it as rows per arm: the amount of data that would carry as much information about the difference as the prior does (Morita et al., 2008). The default counts as about 2 rows per arm, so a study with a few hundred rows is decided by its data. A prior worth as many rows as the study itself is a strong claim and needs a source.
+The easiest way to judge a prior is to ask how much data it is worth. best2 reports it as rows per arm: the amount of data that would carry as much information about the difference as the prior does (Morita et al., 2008). The default counts as a third of a row per arm, so even a small study is decided by its data. A prior worth as many rows as the study itself is a strong claim and needs a source.
 
 ## When to choose something else
 
@@ -68,7 +68,7 @@ fit <- best_fit(checkout, minutes, arm, priors = guide$priors[[2]])
 
 The cases where another prior helps:
 
-- **Very small studies.** With a handful of rows per arm, the data alone allow wild estimates. If you can say how large a difference could plausibly be, `plausible = ` gives a prior that keeps the estimate in that range. The study at the end of this vignette shows how the default and the classic priors behave in samples that small.
+- **Very small studies.** With a handful of rows per arm, the data alone allow wild estimates. If you can say how large a difference could plausibly be, `plausible = ` gives a prior that keeps the estimate in that range. The study at the end of this vignette shows what the default does in samples that small.
 - **What you expect from earlier work.** State a best guess and how far from it a difference would surprise you, in outcome units or as a percent of the baseline mean, and `prior_from_beliefs()` finds the prior. `prior_from_quantiles()` takes statements such as "below -1 with probability 10%, below 2 with probability 90%" and matches them, as Gronau et al. (2021) do for A/B tests. Give the result to the guide as `beliefs = ` to see how strong it is.
 
 ```{r}
@@ -131,28 +131,52 @@ With a robust prior from past experiments, `best_check()` adds one more line: th
 
 And `best_assumptions()` checks the prior along with the other assumptions; for a plan it warns when the prior is strong next to the data at the first look, or centred away from no difference.
 
-## Small samples: default against classic
+## How wide must a default be?
 
-The package's study fits normal data with 5 to 10 rows per arm, under the default and the classic priors. `bias` is the average error of the estimate, `rmse` its typical size, and `coverage` how often the 95% interval contains the true difference:
+A default prior works for people who will never read this page, so it has to be right in silence. We learned this the hard way. The first versions of best2 used a narrower one, with a spread of 1 SD. It looked sensible, since few experiments move anything by a whole SD, and it made small studies more precise. Then we tested it against the truth: we drew thousands of studies of every size, with true differences from none to huge, and counted how often the 95% interval held them.
 
 ```{r}
-small <- utils::read.csv(system.file(
-  "validation", "small-samples.csv",
+#| fig-height: 4.4
+#| fig-alt: "Coverage of the 95% interval by true difference for two priors"
+library(ggplot2)
+study <- utils::read.csv(system.file(
+  "validation", "default-prior.csv",
   package = "best2"
 ))
-small[, c(
-  "rows_per_arm", "difference", "prior", "bias", "rmse",
-  "coverage", "width"
-)]
+two <- study[
+  study$prior %in% c("sd_1", "sd_2.5") & study$rows_per_arm <= 20,
+]
+two$prior <- ifelse(two$prior == "sd_1", "1 SD wide", "2.5 SDs wide")
+two$size <- factor(
+  paste(two$rows_per_arm, "rows per arm"),
+  paste(c(5, 10, 20), "rows per arm")
+)
+ggplot(two, aes(factor(difference), coverage, color = prior, group = prior)) +
+  geom_hline(yintercept = 0.95, linetype = "22") +
+  geom_line(linewidth = 1) +
+  geom_point(size = 2) +
+  facet_wrap(~size) +
+  scale_color_manual(values = c("#E06C2C", "#2F7FE6"), name = NULL) +
+  scale_y_continuous(labels = function(x) paste0(100 * x, "%")) +
+  labs(
+    x = "True difference, in SDs", y = NULL,
+    title = "How often the 95% interval holds the truth"
+  ) +
+  theme_minimal() +
+  theme(legend.position = "bottom", panel.grid.minor = element_blank())
 ```
 
-For differences up to 1 SD the default is the more accurate choice: smaller errors and intervals about half as wide at 5 rows per arm. A difference of 2 SD is another matter. The default counts as 2 rows per arm, a fifth of a 10-row arm, and it pulls such a difference toward zero: 25% too small at 5 rows per arm, 12% at 10, with 95% intervals that miss it 10-15% of the time. The classic priors stay unbiased there, with wider intervals.
+When the true difference was large, the narrow prior pulled the estimate toward zero, and the interval missed the truth in up to `r round(100 * (1 - min(study$coverage[study$prior == "sd_1"])))`% of the studies instead of 5%. With 2.5 SDs, the width that rstanarm uses for its coefficients ([Gabry & Goodrich, 2026](https://mc-stan.org/rstanarm/articles/priors.html)), the worst case over all the sizes and differences is `r round(100 * (1 - min(study$coverage[study$prior == "sd_2.5"])), 1)`%. Heavier tails were not the answer: a Student-t of the same width as the narrow prior failed almost as much.
 
-So: with fewer than about 20 rows per arm, ask whether differences of 2 SD or more are possible. If they are, give the guide your plausible range or use the classic priors, and compare with `best_sensitivity(method = "refit")`. `best_assumptions(fit)` warns when the prior is heavy next to the data. A heavier-tailed default was tested and didn't help: the pull comes from the prior's scale, and heavier tails don't reduce it.
+The wide default has a price, and it is small. With 5 rows per arm and no real difference, its estimates are about a quarter less precise. If you have so few data and you know how large a difference can be, say it with `plausible = ` in the guide, and you get that precision back with a reason behind it. From 50 rows per arm on nobody will notice which of the two was used.
 
-Why do the intervals miss the large differences more often? A 95% credible interval covers the truth 95% of the time on average over the differences the prior expects. For one fixed difference far from the prior's center, its frequentist coverage is lower, and for differences near the center it is higher; Koenker and Gu (2026, sec. 11.2, Fig. 11.1) show this for a normal prior. With enough data the prior stops mattering and the two kinds of coverage meet. In small samples, if you need the frequentist guarantee for every possible difference, `best_frequentist()` gives the classical intervals next to the posterior.
+With one group there was a second trap. The prior sits around the reference, so a group with values near 100 compared with a reference of 0 was pulled toward 0, and 10 values around 102 came out as 50. Now the distance to the reference counts in the width of the prior, and the answer doesn't depend on how far the reference is.
+
+Why would an interval that is right 95% of the time miss some differences more often? Because the 95% of a credible interval is an average over the differences that the prior expects. For one fixed difference far from its center the coverage is lower, and near the center it is higher; Koenker and Gu (2026, sec. 11.2, Fig. 11.1) show it for a normal prior. A wide prior makes the two kinds of coverage meet, also in small samples. `best_frequentist()` gives the classical intervals next to the posterior for those who want to compare.
 
 ## References
+
+Gabry, J., & Goodrich, B. (2026). *Prior distributions for rstanarm models*. https://mc-stan.org/rstanarm/articles/priors.html
 
 Koenker, R., & Gu, J. (2026). *Empirical Bayes: Some tools, rules and duals*. Cambridge University Press.
 

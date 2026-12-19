@@ -12,7 +12,8 @@
 #'   measured (not ordinal) outcome without large point masses, symmetric
 #'   arms with similar tails (the arms share `nu`), covariates measured before
 #'   assignment, no interference between arms, convergence and a prior that
-#'   the data dominate.
+#'   the data dominate. Give `data` and `cluster` to test whether the rows
+#'   are independent.
 #' * For a plan from [best_plan()]: decisions fixed before the data, a fixed
 #'   maximum size, estimates close to normal at each look (the boundaries come
 #'   from the normal distribution; Pocock, 1977, checked this down to 5 rows
@@ -25,7 +26,8 @@
 #' * For a result of [best_shrink()]: independent estimates on one scale,
 #'   normal with known standard errors, not shrunk already, experiments that
 #'   belong together, true effects that do not depend on the standard errors
-#'   (Koenker & Gu, 2026, sec. 6.2), how much the true effects vary, a
+#'   (Koenker & Gu, 2026, sec. 6.2), standard errors that are not too large
+#'   (Efron, 2010, ch. 6), how much the true effects vary, a
 #'   normal-looking ensemble when `effects = "normal"`, and enough
 #'   experiments for the chosen distribution.
 #' * For a decision from [best_decide()]: a ROPE and costs fixed before the
@@ -39,6 +41,13 @@
 #'
 #' @param x A fit, plan, status, shrinkage result, decision, power result or
 #'   set of priors.
+#' @param data For a fit, the data it was fitted to. With it the covariates
+#'   are compared between the arms, and `cluster` can be given.
+#' @param cluster For a fit, the column of `data` that says which rows belong
+#'   together, such as the user, the store or the day. Rows that resemble each
+#'   other hold less information than their number says. The variance of the
+#'   difference is then compared with that of independent rows, and a warning
+#'   says how much wider the interval should be.
 #' @param ... For a [best_shrink()] result, optional vectors with one value
 #'   per experiment, in the order given to [best_shrink()], that turn
 #'   questions into checks: `shipped` (logical: whether it launched),
@@ -47,6 +56,14 @@
 #' @returns A tibble of class `best2_assumptions` with `assumption`,
 #'   `status`, `detail`, `fix`, `see` and `source`.
 #' @references
+#' Deng, A., Knoblich, U., & Lu, J. (2018). Applying the delta method in
+#' metric analytics: A practical guide with novel ideas. *KDD '18*, 233-242.
+#' \doi{10.1145/3219819.3219919}
+#'
+#' Efron, B. (2010). *Large-scale inference: Empirical Bayes methods for
+#' estimation, testing, and prediction*. Cambridge University Press.
+#' \doi{10.1017/CBO9780511761362}
+#'
 #' Koenker, R., & Gu, J. (2026). *Empirical Bayes: Some tools, rules and
 #' duals*. Cambridge University Press.
 #'
@@ -69,6 +86,16 @@
 #'   looks = best_looks(4), baseline = checkout$minutes_before
 #' )
 #' best_assumptions(plan)
+#' \donttest{
+#' # Three sessions per user, analysed as if they were nine hundred users.
+#' set.seed(1)
+#' users <- data.frame(user = 1:300, page = rep(c("old", "new"), 150))
+#' users$taste <- rnorm(300)
+#' sessions <- users[rep(1:300, each = 3), ]
+#' sessions$minutes <- 10 + sessions$taste + rnorm(900)
+#' fit <- best_fit(sessions, minutes, page, reference = "old", seed = 1)
+#' best_assumptions(fit, data = sessions, cluster = user)
+#' }
 best_assumptions <- function(x, ...) {
   UseMethod("best_assumptions")
 }
@@ -102,6 +129,9 @@ new_assumptions <- function(rows) {
 
 #' @export
 print.best2_assumptions <- function(x, ...) {
+  if (!all(c("assumption", "status", "detail", "fix", "see") %in% names(x))) {
+    return(NextMethod())
+  }
   n_ok <- sum(x$status == "ok")
   n_warn <- sum(x$status == "warning")
   n_confirm <- sum(x$status == "confirm")
@@ -134,10 +164,49 @@ print.best2_assumptions <- function(x, ...) {
 
 # Fits -------------------------------------------------------------------------
 
+#' @rdname best_assumptions
 #' @export
-best_assumptions.best2_fit <- function(x, ...) {
+best_assumptions.best2_fit <- function(x, data = NULL, cluster = NULL, ...) {
   rlang::check_dots_empty()
-  new_assumptions(fit_assumptions(x))
+  rows <- new_assumptions(fit_assumptions(x))
+  cluster <- rlang::enquo(cluster)
+  by_cluster <- !rlang::quo_is_null(cluster)
+  if (is.null(data)) {
+    if (by_cluster) {
+      best2_abort(
+        "{.arg cluster} is a column of {.arg data}; give {.arg data} too.",
+        class = "best2_error_bad_argument"
+      )
+    }
+    return(rows)
+  }
+  check_fit_data(x, data)
+  data <- fit_data(x, data)
+  answer <- function(rows, pattern, row) {
+    at <- grep(pattern, rows$assumption)
+    if (length(at) == 1) rows[at, names(row)] <- row
+    rows
+  }
+  if (by_cluster) {
+    if (!is.null(x$names$trials)) {
+      best2_abort(
+        "The fit has one row per arm or group of tries, so it can't be
+         checked by {.arg cluster}. Fit one row per try.",
+        class = "best2_error_unsupported"
+      )
+    }
+    pattern <- "[Ee]ach unit (appears|counts) once"
+    rows <- answer(rows, pattern, assumption_clusters(
+      x, data, select_column(data, cluster, "cluster"),
+      rows$assumption[grep(pattern, rows$assumption)]
+    ))
+  }
+  if (length(x$names$covariates) > 0) {
+    rows <- answer(
+      rows, "^Covariates were measured before", assumption_balance(x, data)
+    )
+  }
+  rows
 }
 
 fit_assumptions <- function(fit) {
@@ -231,16 +300,16 @@ fit_assumptions <- function(fit) {
   ))
 }
 
-# A prior's worth in rows per arm against the smallest arm. In the package's
-# small-sample study (validation/small-samples.R) the default, worth 2 rows
-# per arm, estimated a 2-SD difference 25%, 16% and 12% too small at 5, 8 and
-# 10 rows per arm, with 95% intervals covering it 85-90% of the time.
+# A prior's worth in rows per arm against the smallest arm. A normal prior
+# with an SD of 1 SD of the outcome is worth 2 rows: with 5 to 20 rows per arm
+# its 95% interval held a difference of 2 SD in 87% to 93% of the studies
+# (validation/default-prior.R). The default is worth a third of a row.
 assumption_prior_weight <- function(fit) {
   if (fit$priors$preset == "classic" || nrow(fit$arms) == 1) {
     return(NULL)
   }
   scale <- fit$scaling$scale
-  prior <- resolve_prior(fit$priors$effect %||% prior_normal(0, scale), scale)
+  prior <- fit_effect_prior(fit)
   worth <- prior_rows(prior, scale)
   n <- min(fit$arms$n)
   heavy <- worth > 0.1 * n
@@ -252,18 +321,18 @@ assumption_prior_weight <- function(fit) {
       format(n, big.mark = ","), " in the smallest arm.",
       if (heavy) {
         paste(
-          " It can pull a large difference toward zero: in the package's",
-          "study, a difference of 2 SD with 5 to 10 rows per arm was",
-          "estimated 12-25% too small."
+          " It can pull a large difference toward its center: in the",
+          "package's study, a prior worth 2 rows missed a difference of 2 SD",
+          "in 13% of the studies with 5 rows per arm."
         )
       } else {
         ""
       }
     ),
-    "validation/small-samples.R",
+    "validation/default-prior.R",
     fix = paste(
-      "If differences that large are possible, compare the result with",
-      "best_priors(\"classic\") or a wider prior."
+      "If differences that large are possible, compare the result with the",
+      "default prior or best_priors(\"classic\")."
     ),
     see = paste(
       "best_sensitivity(fit, method = \"refit\", data = ) and",
@@ -313,7 +382,11 @@ distinct_values <- function(fit) {
 
 assumption_metric <- function(fit) {
   k <- max(distinct_values(fit))
-  ordinal <- k <= defaults$ordinal_max_levels
+  # Whole numbers that repeat; a handful of rows has few values of anything.
+  values <- fit$points$value
+  whole <- all(abs(values - round(values)) < 1e-8 * max(1, abs(values)))
+  ordinal <- k <= defaults$ordinal_max_levels && whole &&
+    max(fit$arms$n) >= 2 * k
   assumption_row(
     "The outcome is a measurement, not an ordinal rating.",
     if (ordinal) "warning" else "ok",
@@ -326,23 +399,38 @@ assumption_metric <- function(fit) {
       "The outcome takes many distinct values."
     },
     "Liddell & Kruschke (2018)",
-    fix = "Fit an ordinal model (cumulative logit or probit) to ratings.",
+    fix = "Compare ratings with best_ratings(), which uses only their order.",
     see = "vignette(\"skewed-outcomes\")"
   )
 }
 
 assumption_point_mass <- function(fit) {
-  shares <- vapply(fit$arms$name, function(a) {
+  masses <- lapply(fit$arms$name, function(a) {
     p <- fit$points[fit$points$arm == a, ]
     exact <- p$ss == 0
     if (!any(exact)) {
-      return(0)
+      return(list(share = 0, stands_out = FALSE))
     }
-    max(p$weight[exact]) / sum(p$weight)
-  }, numeric(1))
+    # Small arms keep one point per row, so equal values are added up here,
+    # in the order of the values.
+    count <- rowsum(p$weight[exact], p$value[exact], reorder = TRUE)[, 1]
+    top <- which.max(count)
+    near <- count[setdiff(c(top - 1, top + 1), c(0, length(count) + 1))]
+    # Rounded values repeat too, each about as often as its neighbors,
+    # up to chance (a Poisson count).
+    usual <- 2 * mean(near) + 4 * sqrt(mean(near))
+    unusual <- any(!exact) || max(count) > usual
+    list(
+      share = max(count) / sum(p$weight),
+      stands_out = max(count) >= 5 && unusual
+    )
+  })
+  shares <- vapply(masses, `[[`, numeric(1), "share")
+  names(shares) <- fit$arms$name
+  out <- vapply(masses, `[[`, logical(1), "stands_out")
   worst <- max(shares)
   many_values <- min(distinct_values(fit)) > defaults$ordinal_max_levels
-  mass <- many_values && worst > defaults$point_mass_share
+  mass <- many_values && any(out & shares > defaults$point_mass_share)
   assumption_row(
     "No single value holds a large share of an arm.",
     if (mass) "warning" else "ok",
@@ -353,8 +441,8 @@ assumption_point_mass <- function(fit) {
     ),
     "Saeilynoja et al. (2025)",
     fix = paste(
-      "For zeros below positive values use family = \"hurdle\"; otherwise",
-      "analyse the common value and the other values separately."
+      "To compare means use family = \"mean\". Otherwise analyse the common",
+      "value and the other values separately."
     ),
     see = "vignette(\"skewed-outcomes\")"
   )
@@ -377,8 +465,32 @@ quantile_tail_ratio <- function(q) {
 # Conversions, counts and revenue with covariates: the normal model holds for
 # the means, whatever the shape of the outcome, so the shape is not checked.
 assumption_normal_means <- function(fit) {
+  statement <-
+    "The arms are large enough for their means to be close to normal."
+  skewness <- fit$mean_skewness
+  if (length(skewness) > 0 && !anyNA(skewness)) {
+    worst <- skewness[which.max(abs(skewness))]
+    bad <- abs(worst) > mean_skewness_limit
+    return(assumption_row(
+      statement,
+      if (bad) "warning" else "ok",
+      paste0(
+        "The standardized difference in means has a skewness of ",
+        sprintf("%.2f", worst), " (0 when normal, at most ",
+        mean_skewness_limit, "). It is 0 with arms of equal size, whatever ",
+        "the shape of the values, and grows when one arm is small and the ",
+        "values have a long tail."
+      ),
+      "Lin (2013)",
+      fix = paste(
+        "Collect more rows in the small arm, or assign the arms in equal",
+        "shares."
+      ),
+      see = "best_aa() on past data of the metric"
+    ))
+  }
   assumption_row(
-    "The arms are large enough for their means to be close to normal.",
+    statement,
     "confirm",
     paste0(
       "The smallest arm has ", format(min(fit$arms$n), big.mark = ","),
@@ -428,8 +540,8 @@ assumption_symmetry <- function(fit) {
     ),
     "Rousselet et al. (2017)",
     fix = paste(
-      "If the decision rests on means or totals of a positive outcome, refit",
-      "with family = \"lognormal\" (or \"hurdle\" with zeros). Otherwise",
+      "If the decision rests on means or totals, refit with family = \"mean\".",
+      "Otherwise",
       "report the difference in centers as the difference of typical values."
     ),
     see = paste0(
@@ -609,8 +721,8 @@ plan_assumptions <- function(plan) {
       ),
       "confirm",
       paste(
-        "Novelty or learning effects change the effect with time. The",
-        "status warns when estimates drift across looks."
+        "Novelty or learning effects change the effect with time. From the",
+        "second look on, the status tests it."
       ),
       "Larsen et al. (2024)"
     )
@@ -647,10 +759,14 @@ assumption_plan_prior <- function(plan, first_rows) {
     ))
   }
   sd <- plan$scaling$scale %||% plan$sd
+  # Conversions and counts have their prior on the log odds or the log rate
+  # ratio.
+  logged <- (plan$family %||% "student") %in% c("binomial", "count")
+  spread <- if (logged) 1 else default_spread(sd)
   effect <- if (plan$priors$preset == "classic") {
     NULL
   } else {
-    resolve_prior(plan$priors$effect %||% prior_normal(0, sd), sd)
+    resolve_prior(plan$priors$effect %||% prior_normal(0, spread), sd, spread)
   }
   prior_sd <- if (is.null(effect)) {
     Inf
@@ -658,7 +774,15 @@ assumption_plan_prior <- function(plan, first_rows) {
     diff(prior_quantile(effect, c(0.025, 0.975))) / (2 * stats::qnorm(0.975))
   }
   se <- plan_sd(plan) * sqrt(2 / max(first_rows, 2))
-  ratio <- se / prior_sd
+  if (identical(plan$family, "binomial")) {
+    # A rate with SD sqrt(p (1 - p)): the log odds move 1 / (p (1 - p)) as
+    # much.
+    se <- se / plan$sd^2
+  } else if (identical(plan$family, "count")) {
+    center <- plan$priors$center$mean
+    se <- if (is.null(center)) NA_real_ else se / exp(center)
+  }
+  ratio <- if (is.na(se)) 0 else se / prior_sd
   centre <- if (is.null(effect)) 0 else prior_centre(effect)
   if (centre != 0) {
     return(assumption_row(
@@ -717,18 +841,16 @@ best_assumptions.best2_status <- function(x, ...) {
       see = "best_check(status$fit)"
     )))
   }
-  h <- x$history[!is.na(x$history$median), ]
-  if (nrow(h) >= 3) {
-    steps <- diff(utils::tail(h$median, 3))
-    drift <- all(steps > 0) || all(steps < 0)
+  drift <- look_drift(x$history)
+  if (!is.null(drift)) {
+    bad <- drift$p < 0.01
     rows <- c(rows, list(assumption_row(
-      "The effect is stable across looks.",
-      if (drift) "warning" else "ok",
-      if (drift) {
-        "The estimate moved in one direction over the last three looks."
-      } else {
-        "No steady drift over the last three looks."
-      },
+      "The effect is the same over the test.",
+      if (bad) "warning" else "ok",
+      paste0(
+        describe_drift(drift), ". The slope over the ", drift$looks,
+        " looks has p = ", signif(drift$p, 2), "."
+      ),
       "Larsen et al. (2024)",
       fix = paste(
         "Novelty or learning effects may be fading or growing; let the test",
@@ -837,6 +959,7 @@ best_assumptions.best2_shrink <- function(x, ...,
     if (!is.null(program)) shrink_program_row(x, program),
     if (!is.null(time)) shrink_drift_row(x, time),
     if (!is.null(metric)) shrink_metric_row(metric),
+    shrink_error_row(x),
     shrink_independence_row(x),
     shrink_variation_row(x),
     shrink_shape_row(x),
@@ -1091,6 +1214,44 @@ shrink_independence_row <- function(x) {
       "differ (smaller tests on riskier ideas, for example)."
     ),
     see = "autoplot(shrink, type = \"forest\")"
+  )
+}
+
+# Estimates vary at least as much as their noise: the differences between
+# true effects can only add to it. So a sum of squared z values in the low
+# tail of its chi-square distribution says that the standard errors are too
+# large, as Efron (2010, ch. 6) looks at the width of the central z values to
+# see whether their null distribution is right.
+shrink_error_row <- function(x) {
+  e <- x$experiments
+  noise <- experiment_noise(e)
+  w <- 1 / noise$se^2
+  center <- sum(w * e$estimate) / sum(w)
+  q <- sum(w * (e$estimate - center)^2)
+  p <- stats::pchisq(q, nrow(e) - 1)
+  large <- p < 0.01
+  assumption_row(
+    "The noise of the estimates is not overstated.",
+    if (large) "warning" else "ok",
+    paste0(
+      "The estimates vary ", sprintf("%.2f", q / (nrow(e) - 1)),
+      " times as much as their standard errors alone would make them (1 or ",
+      "more when the errors are right).",
+      if (large) {
+        paste(
+          " Less than noise is not possible, so the standard errors are too",
+          "large and every estimate is pulled too far."
+        )
+      } else {
+        ""
+      }
+    ),
+    "Efron (2010, ch. 6)",
+    fix = paste(
+      "Check that the column holds the standard error of each difference and",
+      "not the SD of the outcome, and that it comes from the same analysis as",
+      "the estimate, such as CUPED for both."
+    )
   )
 }
 
@@ -1590,6 +1751,35 @@ survival_assumptions <- function(fit) {
   )
 }
 
+# The means of a lognormal fit against those of the data.
+assumption_lognormal_mean <- function(fit) {
+  test <- fit$mean_test
+  if (is.null(test)) {
+    return(NULL)
+  }
+  bad <- nrow(wrong_lognormal_means(test)) > 0
+  worst <- test[which.max(abs(log(test$ratio))), ]
+  assumption_row(
+    "The lognormal shape gives the right means.",
+    if (bad) "warning" else "ok",
+    paste0(
+      "The mean of ", worst$arm, " is ", signif(worst$model, 3),
+      " in the model and ", signif(worst$mean, 3), " in the data, ",
+      if (bad) {
+        "which chance doesn't explain"
+      } else if (worst$p < 0.01) {
+        "a gap too small to matter"
+      } else {
+        "a gap that chance explains"
+      },
+      " (p = ", signif(worst$p, 2), ")."
+    ),
+    "Hausman (1978)",
+    fix = "Refit with family = \"mean\", which needs no shape.",
+    see = "vignette(\"skewed-outcomes\")"
+  )
+}
+
 # Lognormal and hurdle fits: the log of the positive values should be close
 # to normal in each arm. The stored quantiles are on the log scale.
 skewed_assumptions <- function(fit) {
@@ -1624,8 +1814,8 @@ skewed_assumptions <- function(fit) {
         }
       ),
       fix = paste(
-        "Report the ratio of medians (ratio_medians in the draws) next to the",
-        "difference in means, and compare it with Welch's test."
+        "For the means, refit with family = \"mean\" and compare. For typical",
+        "values, report the ratio of medians (ratio_medians in the draws)."
       ),
       see = "best_frequentist(fit, data)"
     )
@@ -1653,6 +1843,7 @@ skewed_assumptions <- function(fit) {
       )
     ),
     assumption_allocation(fit),
+    assumption_lognormal_mean(fit),
     log_shape,
     spread,
     assumption_row(

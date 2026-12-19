@@ -21,7 +21,8 @@
 fit_lognormal <- function(data, outcome, group, reference, rope, better,
                           allocation, priors, sampler, prior_only, seed,
                           call, covariates = character(),
-                          missing_covariate = "error") {
+                          missing_covariate = "error",
+                          values = "its data") {
   y <- data[[outcome]]
   check_outcome(y, outcome, call = call)
   if (any(y <= 0)) {
@@ -40,7 +41,12 @@ fit_lognormal <- function(data, outcome, group, reference, rope, better,
     data, outcome, group, reference, allocation,
     priors, sampler, prior_only, seed, covariates, missing_covariate
   )
-  lognormal_fit(log_fit, rope, better, priors, call, data)
+  fit <- lognormal_fit(log_fit, rope, better, priors, call, data)
+  if (!prior_only) {
+    fit$mean_test <- lognormal_mean_test(log_fit, data, outcome, group)
+    warn_lognormal_mean(fit$mean_test, values)
+  }
+  fit
 }
 
 # The normal model on log(y), through the Student-t family with nu fixed.
@@ -142,9 +148,9 @@ lognormal_fit <- function(log_fit, rope, better, priors, call,
   fit$priors <- priors
   fit$rope <- rope
   fit$better <- better
-  fit$diagnostics <- diagnose_fit(fit$draws, NULL, k)
-  fit$diagnostics$divergences <- log_fit$diagnostics$divergences
-  fit$diagnostics$seconds <- log_fit$diagnostics$seconds
+  fit$diagnostics <- join_sampler_reports(
+    diagnose_fit(fit$draws, NULL, k), list(log_fit)
+  )
   fit$call <- call
   fit
 }
@@ -169,9 +175,25 @@ fit_hurdle <- function(data, outcome, group, reference, rope, better,
     allocation, rate_priors, sampler, prior_only, seed, call
   )
   positives <- data[y > 0, , drop = FALSE]
+  empty <- setdiff(
+    as.character(unique(data[[group]])), as.character(positives[[group]])
+  )
+  if (length(empty) > 0) {
+    best2_abort(
+      c(
+        "{.val {empty}} {?has/have} no value above zero, so the size of the
+         positive values can't be compared.",
+        "i" = "Compare the share above zero instead, with
+               {.code family = \"binomial\"}?"
+      ),
+      class = "best2_error_group_levels",
+      call = call
+    )
+  }
   size_fit <- fit_lognormal(
     positives, outcome, group, reference, NULL, better, NULL, priors,
-    sampler, prior_only, seed, call
+    sampler, prior_only, seed, call,
+    values = "its values above zero"
   )
   k <- nrow(rate_fit$arms)
   names <- variable_names(k)
@@ -216,11 +238,11 @@ fit_hurdle <- function(data, outcome, group, reference, rope, better,
   fit$better <- better
   fit$allocation <- rate_fit$allocation
   fit$srm_p <- rate_fit$srm_p
-  fit$diagnostics <- diagnose_fit(fit$draws, NULL, k)
+  fit$diagnostics <- join_sampler_reports(
+    diagnose_fit(fit$draws, NULL, k), list(rate_fit, size_fit)
+  )
   fit$diagnostics$converged <- isTRUE(rate_fit$diagnostics$converged) &&
     isTRUE(size_fit$diagnostics$converged)
-  fit$diagnostics$seconds <- (rate_fit$diagnostics$seconds %||% 0) +
-    (size_fit$diagnostics$seconds %||% 0)
   fit$call <- call
   fit
 }

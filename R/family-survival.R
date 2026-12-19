@@ -2,9 +2,18 @@
 #
 # The outcome is the time from assignment to an event (churn, a first
 # purchase), with `event` telling an event from a unit still waiting when
-# the data were taken (right censoring). Each arm has a piecewise constant
-# hazard over pieces of the window [0, horizon]; with a gamma prior on each
-# piece's hazard the posterior is gamma, so the draws are exact.
+# the data were taken (right censoring). The survival curve of each arm takes
+# no shape: it has a beta process prior (Hjort, 1990), so the share of the
+# units at risk that have the event at each event time has a beta posterior and
+# the draws are exact. The prior weighs as half a unit that follows the pooled
+# curve of all arms. Its limit without prior is the Bayesian bootstrap for
+# censored data (Lo, 1993), centred at the Kaplan-Meier curve.
+#
+# The first versions used a constant hazard over at most 20 pieces of the
+# window. Inside a piece the hazard can rise, and with a rising hazard (a
+# Weibull distribution with shape 4) the 95% interval of the difference held
+# the truth in 27% of the tests with 5,000 units per arm, and more units made
+# it worse. See validation/survival-family.R.
 #
 # The arms are compared by the restricted mean survival time (RMST), the
 # mean of min(T, horizon), the area under the survival curve up to the
@@ -72,6 +81,8 @@ fit_survival <- function(data, outcome, group, reference, event, horizon,
       call = call
     )
   }
+  warn_horizon(restricted, within, index, horizon, arms$name)
+  # Events and censoring by pieces of the window, for the checks.
   breaks <- survival_breaks(restricted[within], horizon, pieces)
   table <- survival_table(restricted, within, index, breaks, nrow(arms))
   arms$events <- rowSums(table$events)
@@ -81,8 +92,9 @@ fit_survival <- function(data, outcome, group, reference, event, horizon,
     nbins = nrow(arms)
   ))
   started <- Sys.time()
-  hazards <- survival_draws(table, sampler, seed, prior_only)
-  draws <- survival_named_draws(hazards, breaks, table, sampler$chains)
+  curve <- survival_model(restricted, within, index, horizon, nrow(arms))
+  steps <- survival_draws(curve, sampler, seed, prior_only)
+  draws <- survival_named_draws(steps, curve, sampler$chains)
   diagnostics <- diagnose_fit(draws, NULL, nrow(arms))
   diagnostics$seconds <- as.numeric(Sys.time() - started, units = "secs")
   names <- variable_names(nrow(arms))
@@ -108,10 +120,12 @@ fit_survival <- function(data, outcome, group, reference, event, horizon,
       covariates = list(method = "none"),
       scaling = list(center = 0, scale = 1),
       horizon = horizon,
-      breaks = breaks,
       pieces = table,
-      hazards = lapply(hazards$rate, function(h) {
-        h[unique(round(seq(1, nrow(h), length.out = 1000))), , drop = FALSE]
+      curve = curve,
+      # Up to 1,000 draws of the curves, for the charts and predictions.
+      steps = lapply(steps, function(s) {
+        rows <- unique(round(seq(1, nrow(s$step), length.out = 1000)))
+        list(step = s$step[rows, , drop = FALSE], tail = s$tail[rows])
       }),
       rope = rope,
       better = better,
@@ -196,71 +210,218 @@ survival_table <- function(time, event, index, breaks, k) {
   )
 }
 
-# Exact draws of each piece's hazard: Gamma(a + d, b + E) for a Gamma(a, b)
-# prior with d events and E time at risk. The shape is 1/2, the Jeffreys
-# prior of a Poisson rate, proportional to lambda^(-1/2) (Jeffreys, 1946),
-# with a rate that puts its mean at the pooled hazard, so the prior is worth
-# half an event in each piece. A shape of 1 / pieces, worth one event in
-# all, left a density so steep at zero that power-scaling flagged the
-# restricted means as sensitive to it.
-survival_draws <- function(table, sampler, seed, prior_only) {
-  n_draws <- sampler$chains * (sampler$iter - sampler$warmup)
-  pooled <- sum(table$events) / sum(table$exposure)
-  shape <- 1 / 2
-  rate <- shape / pooled
-  rates <- with_package_seed(seed, {
-    lapply(seq_len(nrow(table$events)), function(k) {
-      vapply(seq_len(ncol(table$events)), function(p) {
-        if (prior_only) {
-          stats::rgamma(n_draws, shape, rate)
-        } else {
-          stats::rgamma(
-            n_draws, shape + table$events[k, p],
-            rate + table$exposure[k, p]
-          )
-        }
-      }, numeric(n_draws))
-    })
-  })
-  rates <- lapply(rates, function(r) matrix(r, nrow = n_draws))
-  list(rate = rates, shape = shape, prior_rate = rate)
+# The time after the last unit seen is not in the data.
+warn_horizon <- function(time, event, index, horizon, names,
+                         call = rlang::caller_env()) {
+  last <- vapply(seq_along(names), function(k) {
+    max(time[index == k])
+  }, numeric(1))
+  waiting <- vapply(seq_along(names), function(k) {
+    any(index == k & !event & time == last[k])
+  }, logical(1))
+  short <- last < horizon & waiting
+  if (!any(short)) {
+    return(invisible())
+  }
+  arm <- which(short)[which.min(last[short])]
+  best2_warn(
+    c(
+      "No unit of {.val {names[arm]}} was followed up to the horizon of
+       {horizon}: the last one was seen at {signif(last[arm], 3)}.",
+      "x" = "What happens after that is a guess, not data.",
+      "i" = "Use a {.arg horizon} of at most {signif(min(last[short]), 3)}, or
+             wait until some units of every arm reach {horizon}."
+    ),
+    class = "best2_warning_horizon",
+    call = call
+  )
 }
 
-# RMST, the SD of min(T, horizon) and survival at the horizon for each draw
-# of the hazards of one arm (a matrix, draws by pieces). Within a piece from
-# a to b with hazard l and survival S(a) at its start,
-#   int_a^b S(t) dt = S(a) (1 - exp(-l w)) / l,  w = b - a,
-#   int_a^b t S(t) dt = S(a) (a (1 - exp(-x)) / l + (1 - exp(-x) (1 + x)) / l^2)
-# with x = l w; E min(T, h)^2 = 2 int_0^h t S(t) dt.
-survival_summaries <- function(rate, breaks) {
-  width <- diff(breaks)
-  start <- breaks[-length(breaks)]
-  survival <- rep(1, nrow(rate))
-  area <- rep(0, nrow(rate))
-  moment <- rep(0, nrow(rate))
-  for (p in seq_len(ncol(rate))) {
-    l <- rate[, p]
-    x <- l * width[p]
-    first <- ifelse(x < 1e-8, width[p] * (1 - x / 2), -expm1(-x) / l)
-    second <- ifelse(x < 1e-4,
-      width[p]^2 * (1 / 2 - x / 3 + x^2 / 8),
-      (-expm1(-x) - x * exp(-x)) / l^2
+# The steps of the curves. Each event time of any arm is a step: there the
+# survival of arm k falls by the share of its units at risk that have the
+# event. With more than `groups` event times, neighbors are joined in groups
+# with about the same number of events. The share of a group is the fall of
+# the arm's Kaplan-Meier curve over it, its number at risk is the one that
+# gives a beta distribution the same mean for the events seen, and the fall
+# inside the group follows the shape of the Kaplan-Meier curve.
+#
+# For each arm: events, number at risk and the prior share of each step, and
+# the integrals over the step of F(t) and t F(t), where F goes from 0 to 1 as
+# the events of the group happen. They are 0 when all happen at the end.
+survival_model <- function(time, event, index, horizon, k, groups = 100) {
+  times <- sort(unique(time[event]))
+  grouped <- length(times) > groups
+  end <- if (grouped) {
+    unique(stats::quantile(times, seq_len(groups) / groups,
+      names = FALSE, type = 1
+    ))
+  } else {
+    times
+  }
+  grid <- list(
+    times = times, grouped = grouped,
+    start = c(0, end[-length(end)]), end = end,
+    group = findInterval(times, end, left.open = TRUE) + 1
+  )
+  pooled <- survival_steps(time, event, grid)
+  arms <- lapply(seq_len(k), function(j) {
+    own <- index == j
+    steps <- survival_steps(time[own], event[own], grid)
+    empty <- is.na(steps$area)
+    steps$area[empty] <- pooled$area[empty]
+    steps$moment[empty] <- pooled$moment[empty]
+    steps$prior <- pooled$share
+    # Units at risk when the step begins that don't have their event in it.
+    first <- times[!duplicated(grid$group)]
+    steps$passed <- sum(own) -
+      findInterval(first, sort(time[own]), left.open = TRUE) - steps$events
+    steps
+  })
+  list(
+    start = grid$start, end = end, grouped = grouped,
+    first = times[!duplicated(grid$group)], horizon = horizon, arms = arms,
+    tail = survival_tail(time, event, index, horizon, k)
+  )
+}
+
+survival_steps <- function(time, event, grid) {
+  events <- tabulate(match(time[event], grid$times),
+    nbins = length(grid$times)
+  )
+  risk <- length(time) - findInterval(grid$times, sort(time), left.open = TRUE)
+  share <- ifelse(risk > 0, events / pmax(risk, 1), 0)
+  if (!grid$grouped) {
+    return(data.frame(
+      events = events, risk = risk, share = share, area = 0, moment = 0
+    ))
+  }
+  members <- split(seq_along(grid$times), grid$group)
+  rows <- vapply(seq_along(members), function(g) {
+    i <- members[[g]]
+    left <- cumprod(1 - share[i])
+    fall <- 1 - left[length(left)]
+    total <- sum(events[i])
+    if (total == 0) {
+      return(c(0, risk[i[1]], 0, NA, NA))
+    }
+    shape <- (1 - left) / fall
+    t <- grid$times[i]
+    after <- c(t[-1], grid$end[g])
+    c(
+      total, total / fall, fall, sum(shape * (after - t)),
+      sum(shape * (after^2 - t^2) / 2)
     )
+  }, numeric(5))
+  data.frame(
+    events = rows[1, ], risk = rows[2, ], share = rows[3, ],
+    area = rows[4, ], moment = rows[5, ]
+  )
+}
+
+# Past the last unit seen the curve goes on with a constant hazard, that of
+# the arm after the third quartile of the event times, with the Jeffreys
+# prior of a rate (Jeffreys, 1946) centred at the pooled hazard there.
+survival_tail <- function(time, event, index, horizon, k) {
+  seen <- max(time)
+  if (seen >= horizon) {
+    return(list(from = horizon))
+  }
+  cut <- stats::quantile(time[event], 0.75, names = FALSE, type = 1)
+  # The events at the quartile itself count, so there is always one.
+  late <- event & time >= cut
+  exposure <- pmax(time - cut, 0)
+  by_arm <- function(x) {
+    vapply(seq_len(k), function(j) sum(x[index == j]), numeric(1))
+  }
+  list(
+    from = seen, events = by_arm(late), exposure = by_arm(exposure),
+    hazard = sum(late) / max(sum(exposure), seen / length(time))
+  )
+}
+
+# Draws of the steps of each arm: Beta(c p + d, c (1 - p) + n - d) with d
+# events, n units at risk, the pooled share p and a prior worth c units
+# (Hjort, 1990).
+survival_draws <- function(curve, sampler, seed, prior_only,
+                           weight = defaults$survival_weight) {
+  n_draws <- sampler$chains * (sampler$iter - sampler$warmup)
+  with_package_seed(seed, {
+    lapply(seq_along(curve$arms), function(k) {
+      arm <- curve$arms[[k]]
+      events <- if (prior_only) 0 else arm$events
+      others <- if (prior_only) 0 else pmax(arm$risk - arm$events, 0)
+      step <- matrix(stats::rbeta(
+        n_draws * nrow(arm),
+        rep(weight * arm$prior + events, each = n_draws),
+        rep(weight * (1 - arm$prior) + others, each = n_draws)
+      ), n_draws)
+      tail <- if (curve$tail$from < curve$horizon) {
+        seen <- if (prior_only) 0 else 1
+        stats::rgamma(
+          n_draws, 1 / 2 + seen * curve$tail$events[k],
+          1 / 2 / curve$tail$hazard + seen * curve$tail$exposure[k]
+        )
+      } else {
+        rep(NA_real_, n_draws)
+      }
+      list(step = step, tail = tail)
+    })
+  })
+}
+
+# RMST, the SD of min(T, horizon) and survival at the horizon for each draw.
+# Over the step from a to b with survival S at its start and fall H,
+#   int_a^b S(t) dt = S (b - a - H int_a^b F(t) dt)
+#   int_a^b t S(t) dt = S ((b^2 - a^2) / 2 - H int_a^b t F(t) dt)
+# and E min(T, h)^2 = 2 int_0^h t S(t) dt. After the last step the curve is
+# flat up to the last unit seen, and exponential after it.
+survival_summaries <- function(draws, curve, k) {
+  arm <- curve$arms[[k]]
+  start <- curve$start
+  end <- curve$end
+  survival <- rep(1, nrow(draws$step))
+  area <- moment <- rep(0, nrow(draws$step))
+  for (g in seq_along(end)) {
+    fall <- draws$step[, g]
+    area <- area + survival * (end[g] - start[g] - fall * arm$area[g])
+    moment <- moment + survival *
+      ((end[g]^2 - start[g]^2) / 2 - fall * arm$moment[g])
+    survival <- survival * (1 - fall)
+  }
+  last <- end[length(end)]
+  from <- curve$tail$from
+  area <- area + survival * (from - last)
+  moment <- moment + survival * (from^2 - last^2) / 2
+  if (from < curve$horizon) {
+    l <- draws$tail
+    x <- l * (curve$horizon - from)
+    first <- -expm1(-x) / l
     area <- area + survival * first
-    moment <- moment + 2 * survival * (start[p] * first + second)
+    moment <- moment + survival *
+      (from * first + (-expm1(-x) - x * exp(-x)) / l^2)
     survival <- survival * exp(-x)
   }
   list(
     rmst = area,
-    sd = sqrt(pmax(moment - area^2, 0)),
+    sd = sqrt(pmax(2 * moment - area^2, 0)),
     survival = survival
   )
 }
 
-survival_named_draws <- function(hazards, breaks, table, chains) {
-  k <- length(hazards$rate)
+# Log likelihood and log prior of the steps. The prior is written as the
+# likelihood of its pseudo-units, so power-scaling it changes their number.
+step_density <- function(step, events, others) {
+  step <- pmin(pmax(step, 1e-300), 1 - 1e-16)
+  drop(log(step) %*% events + log1p(-step) %*% others)
+}
+
+survival_named_draws <- function(steps, curve, chains,
+                                 weight = defaults$survival_weight) {
+  k <- length(steps)
   names <- variable_names(k)
-  parts <- lapply(hazards$rate, survival_summaries, breaks = breaks)
+  parts <- lapply(seq_len(k), function(j) {
+    survival_summaries(steps[[j]], curve, j)
+  })
   variables <- list()
   for (j in seq_len(k)) {
     variables[[names$mu[j]]] <- parts[[j]]$rmst
@@ -278,23 +439,17 @@ survival_named_draws <- function(hazards, breaks, table, chains) {
   for (j in seq_len(k)) {
     variables[[paste0("survival", names$suffix[j])]] <- parts[[j]]$survival
   }
-  n_draws <- length(parts[[1]]$rmst)
-  variables$nu <- rep(Inf, n_draws)
-  lprior <- rep(0, n_draws)
-  log_lik <- rep(0, n_draws)
-  for (j in seq_len(k)) {
-    rate <- hazards$rate[[j]]
-    for (p in seq_len(ncol(rate))) {
-      lprior <- lprior + stats::dgamma(rate[, p], hazards$shape,
-        hazards$prior_rate,
-        log = TRUE
-      )
-      log_lik <- log_lik + table$events[j, p] * log(rate[, p]) -
-        rate[, p] * table$exposure[j, p]
-    }
-  }
-  variables$lprior <- lprior
-  variables$log_lik <- log_lik
+  variables$nu <- rep(Inf, length(parts[[1]]$rmst))
+  variables$lprior <- Reduce(`+`, lapply(seq_len(k), function(j) {
+    prior <- curve$arms[[j]]$prior
+    step_density(steps[[j]]$step, weight * prior, weight * (1 - prior))
+  }))
+  variables$log_lik <- Reduce(`+`, lapply(seq_len(k), function(j) {
+    arm <- curve$arms[[j]]
+    step_density(
+      steps[[j]]$step, arm$events, pmax(arm$risk - arm$events, 0)
+    )
+  }))
   do.call(posterior::draws_df, c(variables, list(.nchains = chains)))
 }
 
@@ -332,65 +487,87 @@ km_rmst_jackknife <- function(time, event, horizon, groups = 200) {
   )
 }
 
-# Survival curve draws of one arm at `times` (draws by times).
-survival_curve <- function(rate, breaks, times) {
-  width <- diff(breaks)
-  cumulative <- cbind(0, t(apply(sweep(rate, 2, width, "*"), 1, cumsum)))
-  if (ncol(rate) == 1) {
-    cumulative <- cbind(0, rate[, 1] * width)
+# Survival curve draws of one arm at `times` (draws by times). Inside a group
+# of events the curve is drawn as a line.
+survival_curve <- function(draws, curve, times) {
+  end <- curve$end
+  steps <- draws$step
+  for (g in seq_len(ncol(steps))) {
+    steps[, g] <- if (g == 1) {
+      1 - steps[, g]
+    } else {
+      steps[, g - 1] * (1 - steps[, g])
+    }
   }
-  piece <- findInterval(times, breaks, rightmost.closed = TRUE)
-  piece[piece < 1] <- 1
-  piece[piece > ncol(rate)] <- ncol(rate)
+  at_end <- cbind(1, steps)
+  passed <- findInterval(times, end)
   vapply(seq_along(times), function(i) {
-    p <- piece[i]
-    exp(-(cumulative[, p] + rate[, p] * (times[i] - breaks[p])))
-  }, numeric(nrow(rate)))
+    g <- passed[i]
+    now <- at_end[, g + 1]
+    if (curve$grouped && g < length(end)) {
+      from <- curve$start[g + 1]
+      share <- (times[i] - from) / (end[g + 1] - from)
+      now <- now + share * (at_end[, g + 2] - now)
+    }
+    if (times[i] > curve$tail$from) {
+      now <- now * exp(-draws$tail * (times[i] - curve$tail$from))
+    }
+    now
+  }, numeric(nrow(steps)))
 }
 
-# Hazard draws, arm index and times of each row of `newdata` for the
-# predictions, from the up to 1,000 draws of the hazards the fit keeps.
+# Draws, arm index and times of each row of `newdata` for the predictions,
+# from the up to 1,000 draws of the curves the fit keeps.
 survival_rows <- function(object, newdata, ndraws) {
-  hazards <- object$hazards
-  at <- prediction_rows(object, newdata, ndraws, total = nrow(hazards[[1]]))
+  at <- prediction_rows(object, newdata, ndraws,
+    total = nrow(object$steps[[1]]$step)
+  )
   time <- if (!is.null(newdata)) newdata[[object$names$outcome]]
   list(
     rows = at$rows, index = at$index, time = time,
     event = if (!is.null(time)) check_event(newdata, object$names$event),
-    rate = lapply(hazards, function(h) h[at$rows, , drop = FALSE])
+    steps = lapply(object$steps, function(s) {
+      list(step = s$step[at$rows, , drop = FALSE], tail = s$tail[at$rows])
+    })
   )
 }
 
-# Draws by rows of min(T, horizon), simulated by inverting the cumulative
-# hazard at an exponential draw.
+# Draws by rows of min(T, horizon), simulated by inverting the survival curve
+# at a uniform draw. An event inside a group of events is placed at the mean
+# time of the group's events.
 survival_predict <- function(object, newdata, ndraws) {
   parts <- survival_rows(object, newdata, ndraws)
-  breaks <- object$breaks
-  width <- diff(breaks)
-  out <- matrix(object$horizon, length(parts$rows), length(parts$index))
+  curve <- object$curve
+  tail <- curve$tail$from
+  n <- length(parts$rows)
+  out <- matrix(object$horizon, n, length(parts$index))
   for (k in unique(parts$index)) {
     cols <- which(parts$index == k)
-    rate <- parts$rate[[k]]
-    target <- matrix(
-      stats::rexp(length(parts$rows) * length(cols)),
-      length(parts$rows)
-    )
-    cumulative <- 0
-    done <- matrix(FALSE, length(parts$rows), length(cols))
-    for (p in seq_len(ncol(rate))) {
-      piece <- rate[, p] * width[p]
-      hit <- !done & target <= cumulative + piece
-      time <- breaks[p] + (target - cumulative) / rate[, p]
-      out[, cols][hit] <- time[hit]
-      done <- done | hit
-      cumulative <- cumulative + piece
+    step <- parts$steps[[k]]$step
+    level <- matrix(stats::runif(n * length(cols)), n)
+    values <- matrix(object$horizon, n, length(cols))
+    place <- curve$end - curve$arms[[k]]$area
+    survival <- rep(1, n)
+    for (g in seq_along(place)) {
+      after <- survival * (1 - step[, g])
+      values[level < survival & level >= after] <- place[g]
+      survival <- after
     }
+    if (tail < object$horizon) {
+      time <- tail - log(level / survival) / parts$steps[[k]]$tail
+      hit <- level < survival & time < object$horizon
+      values[hit] <- time[hit]
+    }
+    out[, cols] <- values
   }
   out
 }
 
-# Log likelihood of each row for each draw: log hazard at an event within
-# the horizon, minus the cumulative hazard up to min(time, horizon).
+# Log likelihood of each row for each draw: the log share that has the event
+# at the unit's step, and log(1 - share) at each step it passed at risk. In a
+# group of events the units censored inside it are at risk for a part, so each
+# unit that passes counts as the mean of them, and the rows add up to the
+# `log_lik` of the draws.
 survival_log_lik <- function(object, newdata, ndraws) {
   parts <- survival_rows(object, newdata, ndraws)
   if (is.null(parts$time)) {
@@ -400,25 +577,30 @@ survival_log_lik <- function(object, newdata, ndraws) {
       class = "best2_error_missing_column"
     )
   }
-  breaks <- object$breaks
+  curve <- object$curve
   time <- pmin(parts$time, object$horizon)
   event <- parts$event & parts$time <= object$horizon
-  piece <- findInterval(time, breaks,
-    left.open = TRUE,
-    rightmost.closed = TRUE
-  )
-  piece[piece < 1] <- 1
   out <- matrix(0, length(parts$rows), length(time))
-  for (i in seq_along(time)) {
-    rate <- parts$rate[[parts$index[i]]]
-    exposure <- pmin(pmax(time[i] - breaks[-length(breaks)], 0), diff(breaks))
-    out[, i] <- -drop(rate %*% exposure) +
-      if (event[i]) log(rate[, piece[i]]) else 0
+  for (k in unique(parts$index)) {
+    cols <- which(parts$index == k)
+    arm <- curve$arms[[k]]
+    step <- pmin(pmax(parts$steps[[k]]$step, 1e-300), 1 - 1e-16)
+    at_risk <- outer(time[cols], curve$first, `>=`)
+    group <- findInterval(time[cols], curve$end, left.open = TRUE) + 1
+    had <- outer(group, seq_along(curve$end), `==`) & event[cols]
+    passed <- at_risk & !had
+    each <- pmax(arm$risk - arm$events, 0) / pmax(arm$passed, 1)
+    out[, cols] <- log(step) %*% t(had) +
+      log1p(-step) %*% (t(passed) * each)
   }
   out
 }
 
 # References ----------------------------------------------------------------
+#
+# Hjort, N. L. (1990). Nonparametric Bayes estimators based on beta processes
+# in models for life history data. The Annals of Statistics, 18(3),
+# 1259-1294. https://doi.org/10.1214/aos/1176347749
 #
 # Jeffreys, H. (1946). An invariant form for the prior probability in
 # estimation problems. Proceedings of the Royal Society of London. Series A,
@@ -426,6 +608,9 @@ survival_log_lik <- function(object, newdata, ndraws) {
 #
 # Koenker, R., & Gu, J. (2026). Empirical Bayes: Some tools, rules and duals.
 # Cambridge University Press.
+#
+# Lo, A. Y. (1993). A Bayesian bootstrap for censored data. The Annals of
+# Statistics, 21(1), 100-123. https://doi.org/10.1214/aos/1176349017
 #
 # Royston, P., & Parmar, M. K. B. (2013). Restricted mean survival time: An
 # alternative to the hazard ratio for the design and analysis of randomized

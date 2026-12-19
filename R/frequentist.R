@@ -178,7 +178,8 @@ best_frequentist <- function(fit, data = NULL, rope = fit$rope, trim = 0.2,
         class = "best2_error_bad_argument"
       )
     }
-    check_data_frame(data)
+    check_fit_data(fit, data)
+    data <- fit_data(fit, data)
   }
   labels <- contrast_labels(fit)
   if (family != "binomial" && min(fit$arms$n) < 10) {
@@ -291,7 +292,11 @@ frequentist_contrast <- function(fit, data, k, label, rope, trim, mass,
     reference <- fit$arms$reference_value[1] %||% 0
     return(dplyr::bind_rows(
       with_tost(welch_one(y, reference, mass), "Welch t", label, rope),
-      with_tost(yuen_one(y, reference, trim, mass), "Yuen trimmed", label, rope)
+      if (!means_only(fit)) {
+        with_tost(
+          yuen_one(y, reference, trim, mass), "Yuen trimmed", label, rope
+        )
+      }
     ))
   }
   g <- as.character(data[[fit$names$group]])
@@ -330,7 +335,8 @@ frequentist_contrast <- function(fit, data, k, label, rope, trim, mass,
   rows <- list(
     with_tost(welch_two(x, z, mass), "Welch t", label, rope)
   )
-  if (family == "student") {
+  # Trimmed means estimate the center, not the mean.
+  if (family == "student" && !means_only(fit)) {
     rows <- c(rows, list(
       with_tost(yuen_two(x, z, trim, mass), "Yuen trimmed", label, rope)
     ))
@@ -340,18 +346,23 @@ frequentist_contrast <- function(fit, data, k, label, rope, trim, mass,
     # with more than two arms the mean of the two compared arms loses
     # precision and the usual variance understates the error (Zhang et
     # al., 2026, sec. 6, theorems 6.1 and 6.2).
-    x <- as.matrix(data[g %in% arms$name, covariates, drop = FALSE])
-    centre <- colMeans(x)
+    x <- suppressMessages(
+      build_covariates(data, covariates, fit$covariates)
+    )
+    x <- x[, fit$covariates$names %||% colnames(x), drop = FALSE]
+    centre <- colMeans(x[g %in% arms$name, , drop = FALSE])
     keep <- g %in% c(reference, treatment)
-    x_keep <- as.matrix(data[keep, covariates, drop = FALSE])
+    x_keep <- x[keep, , drop = FALSE]
     treated <- g[keep] == treatment
     lin <- lin_regression(y[keep], treated, x_keep, mass, centre)
-    adjusted <- cuped_outcome(y[keep], x_keep, treated, centre)
-    cuped <- yuen_two(adjusted[!treated], adjusted[treated], trim, mass)
-    rows <- c(rows, list(
-      with_tost(lin, "Lin regression (HC2)", label, rope),
-      with_tost(cuped, "Yuen trimmed, CUPED", label, rope)
-    ))
+    rows <- c(rows, list(with_tost(lin, "Lin regression (HC2)", label, rope)))
+    if (!means_only(fit)) {
+      adjusted <- cuped_outcome(y[keep], x_keep, treated, centre)
+      cuped <- yuen_two(adjusted[!treated], adjusted[treated], trim, mass)
+      rows <- c(rows, list(
+        with_tost(cuped, "Yuen trimmed, CUPED", label, rope)
+      ))
+    }
   }
   dplyr::bind_rows(rows)
 }

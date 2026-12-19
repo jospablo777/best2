@@ -75,7 +75,7 @@ Schmidli et al., 2014). Gives the most accurate estimates when there are
 
 Each option says how many rows per arm of data it counts as, by matching
 the curvature of its log density (Morita et al., 2008). The default counts
-as about 2: the data outweigh it quickly.
+as a third of a row: the data decide from the start.
 \itemize{
 \item \strong{skeptical}: centred at no difference and narrow, for readers who want
 strong evidence first. Fewer false positives, less power.
@@ -99,10 +99,10 @@ matched to the information \eqn{n/(2\sigma^2)}{n / (2 sigma^2)} that a
 difference of means with \eqn{n} rows per arm carries (Morita et al.,
 2008). For a normal prior with SD \eqn{\tau}{tau} it is
 \eqn{2\sigma^2/\tau^2}{2 sigma^2 / tau^2}, so the default
-(\eqn{\tau = \sigma}{tau = sigma}) counts as 2 rows. The prior from past
-experiments is the mixture
-\deqn{p(\delta) = 0.8\, g(\delta) + 0.2\, N(\delta \mid 0, \sigma),}{p(delta)
-  = 0.8 g(delta) + 0.2 N(delta | 0, sigma),}
+(\eqn{\tau = 2.5\sigma}{tau = 2.5 sigma}) counts as a third of a row. The
+prior from past experiments is the mixture
+\deqn{p(\delta) = 0.8\, g(\delta) + 0.2\, N(\delta \mid 0,
+  2.5\sigma),}{p(delta) = 0.8 g(delta) + 0.2 N(delta | 0, 2.5 sigma),}
 with \eqn{g} the predictive distribution of a new effect from
 \code{\link[=best_shrink]{best_shrink()}} (Schmidli et al., 2014).
 }

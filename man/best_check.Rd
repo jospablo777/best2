@@ -55,6 +55,10 @@ leave-one-out (\code{loo}, up to 5,000 rows per arm; Vehtari et al., 2017,
 2024), the \strong{empirical
 superiority} with ties counted half (Vargha & Delaney, 2000), and the
 \strong{balance} of covariates between arms.
+\item \strong{Adjustment.} With covariates, whether the adjusted estimate lies inside
+the interval without them. Adjustment should make the interval narrower
+and not tell another story (Eppo, 2026, gives the same advice). Draw
+\code{autoplot(fit, type = "adjustment")} to see which covariate moved it.
 }
 
 Without \code{data}, the predictive statistics use the up to 500 values per arm
@@ -106,6 +110,9 @@ best_check(fit, data = checkout)
 }
 }
 \references{
+Eppo. (2026). \emph{CUPED++}. Eppo documentation. Retrieved December 19, 2026,
+from \url{https://docs.geteppo.com/statistics/cuped/}
+
 Gabry, J., Simpson, D., Vehtari, A., Betancourt, M., & Gelman, A. (2019).
 Visualization in Bayesian workflow. \emph{Journal of the Royal Statistical
 Society: Series A, 182}(2), 389-402. \doi{10.1111/rssa.12378}
@@ -149,6 +156,8 @@ Other checks:
 \code{\link[=best_check_interference]{best_check_interference()}},
 \code{\link[=best_check_overlap]{best_check_overlap()}},
 \code{\link[=best_check_stability]{best_check_stability()}},
+\code{\link[=best_diagnose]{best_diagnose()}},
+\code{\link[=best_exposure]{best_exposure()}},
 \code{\link[=best_frequentist]{best_frequentist()}},
 \code{\link[=best_metric]{best_metric()}},
 \code{\link[=best_quality]{best_quality()}},

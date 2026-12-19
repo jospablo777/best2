@@ -25,10 +25,9 @@ as_stan_data <- function(prepared, priors, prior_only) {
 }
 
 # Priors on the standardized outcome. The default prior on each difference is
-# Normal(0, pooled SD) in outcome units, which is Normal(0, 1) here.
+# Normal(0, 2.5 SD) in outcome units, which is Normal(0, 2.5) here.
 as_stan_priors <- function(priors, scale, prepared = NULL) {
   nu <- priors$nu
-  effect <- priors$effect %||% prior_normal(0, scale)
   # One group: the prior on the center is the effect prior shifted to the
   # comparison value, so the null value is plausible a priori.
   arms <- prepared$arms
@@ -38,7 +37,9 @@ as_stan_priors <- function(priors, scale, prepared = NULL) {
   } else {
     0
   }
-  components <- effect_components(effect, scale)
+  spread <- default_spread(scale, shift * scale)
+  effect <- priors$effect %||% prior_normal(0, spread)
+  components <- effect_components(effect, scale, spread)
   is_gaussian <- nu$dist == "fixed" && is.infinite(nu$value)
   list(
     classic = as.integer(priors$preset == "classic"),
@@ -66,12 +67,12 @@ as_stan_priors <- function(priors, scale, prepared = NULL) {
 
 # The components of the prior on the effect, in outcome units, each with a
 # mean, an SD and degrees of freedom (Inf for normal). A component of a
-# mixture without an SD takes the default, the SD of the outcome.
-effect_components <- function(effect, scale) {
+# mixture without an SD takes `default`.
+effect_components <- function(effect, scale, default) {
   one <- function(p) {
     list(
       mean = p$mean %||% 0,
-      sd = p$sd %||% scale,
+      sd = p$sd %||% default,
       df = if (identical(p$dist, "student_t")) p$df else Inf
     )
   }

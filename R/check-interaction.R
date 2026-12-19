@@ -102,27 +102,24 @@ best_check_interaction <- function(data, outcome, group, other,
   parts <- lapply(outcomes, function(name) {
     y <- data[[name]]
     check_outcome(y, name, call = call)
-    per_arm <- lapply(strata, function(s) {
-      a <- y[h == s & g == arms[1]]
-      b <- y[h == s & g == arms[2]]
-      if (length(a) < 2 || length(b) < 2) {
-        best2_abort(
-          "Each arm of {.var {other}} needs 2 rows or more in each arm of
-           {.var {group}}.",
-          class = "best2_error_too_few_rows",
-          call = call
-        )
-      }
-      estimate <- mean(b) - mean(a)
-      se <- sqrt(stats::var(a) / length(a) + stats::var(b) / length(b))
-      tibble::tibble(
-        outcome = name, other_arm = s, rows = length(a) + length(b),
-        estimate = estimate, std_error = se,
-        lower = estimate - stats::qnorm(1 - alpha / 2) * se,
-        upper = estimate + stats::qnorm(1 - alpha / 2) * se
+    cells <- cell_differences(
+      y, g == as.character(arms[2]), match(h, as.character(strata)), name,
+      call = call
+    )
+    if (nrow(cells) < length(strata)) {
+      best2_abort(
+        "Each arm of {.var {other}} needs 2 rows or more in each arm of
+         {.var {group}}.",
+        class = "best2_error_too_few_rows",
+        call = call
       )
-    })
-    table <- dplyr::bind_rows(per_arm)
+    }
+    margin <- stats::qnorm(1 - alpha / 2) * cells$std_error
+    table <- tibble::tibble(
+      outcome = name, other_arm = strata[cells$part], rows = cells$rows,
+      estimate = cells$estimate, std_error = cells$std_error,
+      lower = cells$estimate - margin, upper = cells$estimate + margin
+    )
     w <- 1 / table$std_error^2
     pooled <- sum(w * table$estimate) / sum(w)
     q <- sum(w * (table$estimate - pooled)^2)

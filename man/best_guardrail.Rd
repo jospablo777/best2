@@ -4,7 +4,7 @@
 \alias{best_guardrail}
 \title{Guardrail metrics}
 \usage{
-best_guardrail(outcome, harm, better = c("higher", "lower"))
+best_guardrail(outcome, harm, better = c("higher", "lower"), family = NULL)
 }
 \arguments{
 \item{outcome}{Name of the guardrail column.}
@@ -12,6 +12,12 @@ best_guardrail(outcome, harm, better = c("higher", "lower"))
 \item{harm}{Smallest worsening that matters, in the guardrail's units.}
 
 \item{better}{\code{"higher"} or \code{"lower"}: which direction is an improvement.}
+
+\item{family}{The model of the metric, as in \code{\link[=best_fit]{best_fit()}}. \code{NULL}
+(default) takes \code{"binomial"} for 0/1 and logical values and \code{"student"}
+for the others. The t model of \code{"student"} pays little attention to rare
+large values; give \code{"mean"} when those are the harm you fear, such as a
+few very slow pages.}
 }
 \value{
 An object of class \code{best2_guardrail}.
@@ -32,12 +38,15 @@ Other planning:
 \code{\link[=best_false_positive_risk]{best_false_positive_risk()}},
 \code{\link[=best_looks]{best_looks()}},
 \code{\link[=best_monitor]{best_monitor()}},
+\code{\link[=best_more_data]{best_more_data()}},
 \code{\link[=best_plan]{best_plan()}},
 \code{\link[=best_power]{best_power()}},
 \code{\link[=best_predictive_success]{best_predictive_success()}},
 \code{\link[=best_registry_add]{best_registry_add()}},
 \code{\link[=best_rope]{best_rope()}},
 \code{\link[=best_shrink]{best_shrink()}},
+\code{\link[=best_simulate]{best_simulate()}},
+\code{\link[=best_switchback]{best_switchback()}},
 \code{\link[=best_threshold_sweep]{best_threshold_sweep()}}
 }
 \concept{planning}

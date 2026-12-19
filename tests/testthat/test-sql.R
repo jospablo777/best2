@@ -22,3 +22,14 @@ test_that("names are quoted and checked", {
     class = "best2_error_bad_argument"
   )
 })
+
+test_that("tables can live in a schema", {
+  expect_match(
+    best_sql(c("sales", "orders"), "y", "arm"), 'FROM "sales"."orders"',
+    fixed = TRUE
+  )
+  expect_match(best_sql("a.b", "y", "arm"), 'FROM "a.b"', fixed = TRUE)
+  expect_error(best_sql(letters[1:4], "y", "arm"),
+    class = "best2_error_bad_argument"
+  )
+})

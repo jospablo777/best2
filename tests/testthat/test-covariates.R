@@ -1,0 +1,145 @@
+# `extra`: visits that the new arm made on top, before the test.
+shop <- function(n = 300, seed = 3, extra = 0.4) {
+  withr::with_seed(seed, {
+    arm <- rep(c("old", "new"), each = n)
+    d <- data.frame(arm = factor(arm, levels = c("old", "new")))
+    d$visits <- stats::rpois(2 * n, 8) + stats::rbinom(2 * n, 1, extra) *
+      (arm == "new")
+    d$device <- sample(
+      c("phone", "desktop", "tablet"), 2 * n, TRUE, c(0.6, 0.3, 0.1)
+    )
+    d$spent <- 20 + 1.5 * d$visits + (arm == "new") +
+      c(phone = 0, desktop = 4, tablet = 2)[d$device] +
+      stats::rnorm(2 * n, 0, 3)
+    d
+  })
+}
+
+fit_shop <- function(data = shop(), covariates = c("visits", "device"), ...) {
+  suppressMessages(suppressWarnings(best_fit(
+    data, spent, arm,
+    covariates = tidyselect::all_of(covariates), seed = 1,
+    sampler = best_sampler(chains = 2, iter = 2000, warmup = 1000), ...
+  )))
+}
+
+test_that("a category becomes one column per level except the most common", {
+  d <- shop()
+  x <- build_covariates(d, c("visits", "device"))
+  expect_equal(colnames(x), c("visits", "device_desktop", "device_tablet"))
+  expect_equal(x[, "device_tablet"], as.numeric(d$device == "tablet"),
+    ignore_attr = TRUE
+  )
+  expect_equal(attr(x, "levels"), list(device = c("desktop", "tablet")))
+  d$device[1:3] <- NA
+  expect_true("device_missing" %in% colnames(build_covariates(d, "device")))
+})
+
+test_that("a fit with categories agrees with least squares", {
+  d <- shop()
+  fit <- fit_shop(d)
+  x <- scale(stats::model.matrix(~ visits + device, d)[, -1], scale = FALSE)
+  treated <- d$arm == "new"
+  ols <- stats::lm(d$spent ~ treated * x)
+  estimate <- stats::coef(summary(ols))["treatedTRUE", ]
+  difference <- fit$draws$difference
+  expect_lt(
+    abs(mean(difference) - estimate[["Estimate"]]),
+    0.3 * estimate[["Std. Error"]]
+  )
+  expect_equal(stats::sd(difference), estimate[["Std. Error"]],
+    tolerance = 0.15
+  )
+})
+
+test_that("names with spaces work in every step", {
+  d <- shop()
+  names(d)[2] <- "visits before"
+  fit <- fit_shop(d, c("visits before", "device"))
+  same <- fit_shop()
+  expect_equal(mean(fit$draws$difference), mean(same$draws$difference),
+    tolerance = 0.02
+  )
+  expect_equal(dim(posterior_epred(fit, d[1:4, ])), c(2000, 4))
+  expect_s3_class(suppressWarnings(best_check(fit, d)), "best2_check")
+})
+
+test_that("new rows take the categories and means of the fit", {
+  d <- shop()
+  d$visits[c(2, 9)] <- NA
+  fit <- fit_shop(d, missing_covariate = "indicator")
+  new <- data.frame(
+    arm = "old", visits = c(NA, 30), device = c("tablet", "phone")
+  )
+  together <- suppressMessages(posterior_epred(fit, new))
+  alone <- suppressMessages(posterior_epred(fit, new[1, ]))
+  expect_false(anyNA(alone))
+  expect_equal(together[, 1], alone[, 1])
+})
+
+test_that("covariates that can't be used are explained", {
+  d <- shop()
+  d$id <- paste0("user", seq_len(nrow(d)))
+  d$one <- "same"
+  d$day <- as.Date("2026-01-01")
+  bad <- "best2_error_covariate"
+  expect_error(best_fit(d, spent, arm, covariates = id), "600 categories",
+    class = bad
+  )
+  expect_error(best_fit(d, spent, arm, covariates = one), class = bad)
+  expect_error(best_fit(d, spent, arm, covariates = day), "days since",
+    class = bad
+  )
+})
+
+test_that("the parts of the adjustment add up to the move", {
+  d <- shop()
+  fit <- fit_shop(d)
+  parts <- adjustment_parts(fit, 1)
+  expect_equal(parts$covariate, fit$covariates$names)
+  # With a normal model the identity is exact; the t model weighs the tails.
+  means <- tapply(d$spent, d$arm, mean)
+  adjusted <- means[["new"]] - means[["old"]] + sum(parts$change)
+  expect_equal(adjusted, mean(fit$draws$difference), tolerance = 0.05)
+  # The new arm had more visits, which the adjustment takes away.
+  expect_lt(parts$change[parts$covariate == "visits"], 0)
+  # The same for large data, where the slopes come from least squares.
+  large <- shop(n = 1200)
+  fit <- fit_shop(large)
+  expect_equal(fit$covariates$method, "two_stage")
+  means <- tapply(large$spent, large$arm, mean)
+  adjusted <- means[["new"]] - means[["old"]] +
+    sum(adjustment_parts(fit, 1)$change)
+  expect_equal(adjusted, mean(fit$draws$difference), tolerance = 0.05)
+})
+
+test_that("an adjustment that tells another story gets a warning", {
+  d <- shop(extra = 0)
+  fit <- fit_shop(d)
+  row <- check_adjustment(fit)
+  expect_equal(row$status, "ok")
+  # A covariate that the treatment itself moved takes the effect away.
+  d$clicks <- d$spent + stats::rnorm(nrow(d), 0, 0.5) +
+    4 * (d$arm == "new")
+  fit <- fit_shop(d, "clicks")
+  row <- check_adjustment(fit)
+  expect_equal(row$status, "warning")
+  expect_match(row$detail, "mostly because of clicks")
+  expect_null(check_adjustment(local_example_fit()))
+})
+
+test_that("the adjustment chart goes from the raw to the adjusted estimate", {
+  fit <- fit_shop()
+  context <- chart_context(fit, "difference", NULL, 1, resolve_style("modern"))
+  data <- compute_adjustment(context)
+  last <- data$parts$to[nrow(data$parts)]
+  expect_equal(last, stats::median(fit$draws$difference), tolerance = 0.05)
+  expect_equal(data$points$median[1], stats::median(fit$unadjusted[[1]]))
+  plot <- autoplot(fit, "adjustment")
+  expect_match(plot$labels$title, "Adjustment moves the estimate")
+  expect_no_error(ggplot2::ggplot_build(plot))
+  expect_error(
+    autoplot(local_example_fit(), "adjustment"),
+    class = "best2_error_unsupported"
+  )
+})

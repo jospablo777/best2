@@ -11,7 +11,7 @@ best_power(
   nu = Inf,
   rope = NULL,
   better = c("higher", "lower"),
-  family = c("student", "binomial", "count"),
+  family = c("student", "mean", "binomial", "count"),
   rate = NULL,
   dispersion = NULL,
   correlation = NULL,
@@ -27,8 +27,9 @@ best_power(
 \arguments{
 \item{n}{Rows per arm. Ignored with \code{plan}, which sets it.}
 
-\item{difference}{True difference, treatment minus reference. Or a
-design prior for it, such as \code{prior_normal(0.5, 0.2)}: each simulated
+\item{difference}{True difference, treatment minus reference. Several
+numbers, one per treatment, plan a test with more than two arms. Or a
+design prior, such as \code{prior_normal(0.5, 0.2)}: each simulated
 test then draws its own true difference, and the shares become the
 assurance, the chance of each decision averaged over what is believed
 about the effect before the test (O'Hagan et al., 2005). The design
@@ -43,9 +44,9 @@ the fits use, and the two need not match.}
 
 \item{better}{\code{"higher"} or \code{"lower"}.}
 
-\item{family}{\code{"student"}, \code{"binomial"} for conversion rates, or
-\code{"count"} for counts of events per unit. With a plan, the plan's
-family.}
+\item{family}{\code{"student"}, \code{"mean"} for the means of values of any shape,
+\code{"binomial"} for conversion rates, or \code{"count"} for counts of events per
+unit. With a plan, the plan's family.}
 
 \item{rate}{For conversion rates, the rate of the reference arm; the
 treatment converts at \code{rate + difference}. For counts, the mean count
@@ -84,6 +85,12 @@ of the true difference) and the exaggeration ratio (how many times the
 true difference the estimates of the right decisions were), as defined
 by Gelman and Carlin (2014). Exaggeration above 1 means the winners of
 tests this size overstate their effect; see \code{\link[=best_design]{best_design()}}.
+
+With several treatments, a tibble of class \code{best2_power_arms} with one
+row per treatment and decision: \code{arm}, \code{difference}, \code{decision},
+\code{probability}, \code{lower} and \code{upper}. The attribute \code{test} is a tibble
+with the same columns for the whole test: \code{picks_best}, \code{any_better} and
+\code{false_better}.
 }
 \description{
 Simulates the experiment many times, fits each simulated data set, and
@@ -110,6 +117,13 @@ an experiment planned with 3\% power a p-value of 0.009 turns into a
 "post-hoc power" of 74\% (Kohavi et al., 2022, sec. 5). A pilot is a
 different case: its posterior, passed as \code{fit}, carries the uncertainty
 of the effect into the power of the next experiment.
+
+With several treatments the question changes from "will we see it?" to
+"will we pick the right one?", so the result adds how often the arm that
+looks best is the one that is best, how often some treatment is declared
+better, and how often a treatment that does not beat the ROPE is declared
+better. The last one grows with the number of treatments: each has its own
+chance to be lucky.
 
 Fits run in parallel with \code{future.apply} when it is installed, following
 the user's \code{future::plan()}.
@@ -183,11 +197,14 @@ Other planning:
 \code{\link[=best_guardrail]{best_guardrail()}},
 \code{\link[=best_looks]{best_looks()}},
 \code{\link[=best_monitor]{best_monitor()}},
+\code{\link[=best_more_data]{best_more_data()}},
 \code{\link[=best_plan]{best_plan()}},
 \code{\link[=best_predictive_success]{best_predictive_success()}},
 \code{\link[=best_registry_add]{best_registry_add()}},
 \code{\link[=best_rope]{best_rope()}},
 \code{\link[=best_shrink]{best_shrink()}},
+\code{\link[=best_simulate]{best_simulate()}},
+\code{\link[=best_switchback]{best_switchback()}},
 \code{\link[=best_threshold_sweep]{best_threshold_sweep()}}
 }
 \concept{planning}

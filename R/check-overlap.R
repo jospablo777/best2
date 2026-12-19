@@ -61,6 +61,12 @@ best_check_overlap <- function(data, outcome, first, second, alpha = 0.01) {
   two_arms <- function(column) {
     g <- data[[column]]
     arms <- if (is.factor(g)) levels(droplevels(g)) else sort(unique(g))
+    if (anyNA(g)) {
+      best2_abort(
+        "{sum(is.na(g))} row{?s} ha{?s/ve} no {.var {column}}.",
+        class = "best2_error_missing_values"
+      )
+    }
     if (length(arms) != 2) {
       best2_abort(
         "{.var {column}} must have two arms; it has {length(arms)}.",
@@ -88,6 +94,12 @@ best_check_overlap <- function(data, outcome, first, second, alpha = 0.01) {
   covariance <- bread %*% meat %*% bread
   gamma <- unname(fit$coefficients[4])
   se <- sqrt(covariance[4, 4])
+  if (!is.finite(se) || se == 0) {
+    best2_abort(
+      "{.var {outcome}} is constant, so there is nothing to compare.",
+      class = "best2_error_constant_group"
+    )
+  }
   p <- 2 * stats::pnorm(-abs(gamma / se))
   z <- stats::qnorm(0.975)
   effect_in <- function(k) {

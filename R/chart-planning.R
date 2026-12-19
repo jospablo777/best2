@@ -229,7 +229,10 @@ draw_timeline <- function(status, style) {
         "(circle) and nested 50%, 80% and 95% intervals, thicker for the ",
         "inner ones, coloured by the action taken. Shaded: the ROPE, ",
         format_limit(rope[1]), " to ",
-        format_limit(rope[2]), "."
+        format_limit(rope[2]), ".",
+        if (!is.null(status$arms)) {
+          paste0(" At each look, the leading treatment; now ", status$arm, ".")
+        }
       )),
       x = "Share of the planned rows",
       y = "Difference",

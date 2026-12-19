@@ -75,16 +75,7 @@ best_registry_add <- function(path,
   # Only the Student-t family puts its effect prior on the difference
   # itself; the others place it on another scale (log odds, log rates, log
   # values), so their draws of the difference are used as they are.
-  fitted <- if (identical(fit$priors$preset, "classic")) {
-    NULL
-  } else if (family != "student") {
-    NULL
-  } else {
-    resolve_prior(
-      fit$priors$effect %||% prior_normal(0, fit$scaling$scale),
-      fit$scaling$scale
-    )
-  }
+  fitted <- if (family == "student") fit_effect_prior(fit)
   labels <- contrast_labels(fit)
   rows <- lapply(seq_along(labels), function(k) {
     draws <- contrast_draws(fit, k)$difference
@@ -109,12 +100,52 @@ best_registry_add <- function(path,
     )
   })
   out <- do.call(rbind, rows)
-  exists <- file.exists(path)
-  utils::write.table(out, path,
-    sep = ",", row.names = FALSE, col.names = !exists, append = exists,
-    qmethod = "double"
-  )
+  append_rows(out, path)
   invisible(tibble::as_tibble(out))
+}
+
+# Adds rows to the file. A file from an older version can have fewer columns;
+# appending to it would put values under the wrong names, so it is read,
+# completed and written again.
+append_rows <- function(rows, path, call = rlang::caller_env()) {
+  if (!dir.exists(dirname(path))) {
+    best2_abort(
+      "The folder {.path {dirname(path)}} doesn't exist.",
+      class = "best2_error_bad_argument", call = call
+    )
+  }
+  write <- function(x, to, append = FALSE) {
+    utils::write.table(x, to,
+      sep = ",", row.names = FALSE, col.names = !append, append = append,
+      qmethod = "double"
+    )
+  }
+  if (!file.exists(path) || file.size(path) == 0) {
+    return(write(rows, path))
+  }
+  header <- names(utils::read.csv(path, nrows = 1, check.names = FALSE))
+  if (identical(header, names(rows))) {
+    return(write(rows, path, append = TRUE))
+  }
+  if (!all(c("experiment", "metric", "estimate", "std_error") %in% header)) {
+    best2_abort(
+      c(
+        "{.path {path}} is not a registry of best2.",
+        "i" = "Its columns are {.var {header}}."
+      ),
+      class = "best2_error_bad_argument", call = call
+    )
+  }
+  # Everything is kept as text, so a name such as "007" survives.
+  old <- utils::read.csv(path, check.names = FALSE, colClasses = "character")
+  rows <- as.data.frame(lapply(rows, as.character))
+  old[setdiff(names(rows), header)] <- NA
+  rows[setdiff(header, names(rows))] <- NA
+  both <- rbind(old[names(rows)], rows)
+  # Written next to the file first, so a failure never loses the record.
+  draft <- tempfile("registry", dirname(path), ".csv")
+  write(both, draft)
+  file.rename(draft, path)
 }
 
 #' @rdname best_registry_add
@@ -126,7 +157,13 @@ best_registry_read <- function(path, metric = NULL, program = NULL) {
       class = "best2_error_bad_argument"
     )
   }
-  out <- tibble::as_tibble(utils::read.csv(path, stringsAsFactors = FALSE))
+  header <- names(utils::read.csv(path, nrows = 1))
+  # Names stay text even when they look like numbers.
+  text <- intersect(c("experiment", "metric", "program", "contrast"), header)
+  out <- tibble::as_tibble(utils::read.csv(
+    path,
+    colClasses = stats::setNames(rep("character", length(text)), text)
+  ))
   if (!is.null(metric)) out <- out[out$metric %in% metric, ]
   if (!is.null(program)) out <- out[out$program %in% program, ]
   out

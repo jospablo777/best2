@@ -12,11 +12,11 @@
 # optimistic one centred at twice the ROPE limit, which the boundaries don't
 # account for. Each row is written as soon as it is done.
 #
-# Run from the package root with an installed build:
+# Run from the package root:
 #   Rscript validation/plans.R
 # Results: validation/results/plans.csv and inst/validation/plans.csv
 
-library(best2)
+pkgload::load_all(quiet = TRUE, debug = FALSE)
 
 n_sims <- 600
 n <- 400

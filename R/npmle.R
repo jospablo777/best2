@@ -101,16 +101,25 @@ npmle_fit <- function(x, se, df = Inf, grid_size = 300L, tol = 1e-6) {
 #' EM step, the certificate and the posterior.
 #' @noRd
 npmle_likelihood <- function(x, se, grid, df = Inf) {
+  exp(npmle_log_likelihood(x, se, grid, df))
+}
+
+npmle_log_likelihood <- function(x, se, grid, df = Inf) {
   # One df per row of the matrix; df = Inf is the normal density.
-  lik <- stats::dt(outer(x, grid, "-") / se, rep_len(df, length(x))) / se
-  lik / apply(lik, 1, max)
+  log_lik <- stats::dt(outer(x, grid, "-") / se, rep_len(df, length(x)),
+    log = TRUE
+  )
+  log_lik - apply(log_lik, 1, max)
 }
 
 #' Posterior of each effect on the grid: row i holds P(theta_i = t_j | x_i).
 #' @noRd
 npmle_posterior <- function(fit, x, se, df = Inf) {
-  lik <- npmle_likelihood(x, se, fit$grid, df)
-  joint <- sweep(lik, 2, fit$mass, "*")
+  # On the log scale: an estimate many standard errors away from the grid has
+  # a likelihood of 0 at every point, and 0 / 0 is not a probability.
+  joint <- npmle_log_likelihood(x, se, fit$grid, df)
+  joint <- sweep(joint, 2, log(fit$mass), "+")
+  joint <- exp(joint - apply(joint, 1, max))
   joint / rowSums(joint)
 }
 

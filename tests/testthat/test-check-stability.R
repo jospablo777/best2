@@ -63,3 +63,72 @@ test_that("best_check_stability() needs two arms and two periods", {
     class = "best2_error_bad_argument"
   )
 })
+
+rare_sales <- function() {
+  withr::with_seed(1, {
+    n <- 2000
+    d <- data.frame(
+      arm = rep(c("a", "b"), n / 2), day = sample(10, n, TRUE),
+      segment = sample(c("x", "y"), n, TRUE)
+    )
+    d$buy <- stats::rbinom(n, 1, 0.01)
+    d$buy[d$day == 3 | d$segment == "y"] <- 0
+    d
+  })
+}
+
+test_that("days without any event don't break the check", {
+  out <- best_check_stability(rare_sales(), buy, arm, day)
+  expect_false(anyNA(attr(out, "checks")$value))
+  expect_equal(nrow(out), 10)
+  expect_true(all(out$std_error > 0))
+  interaction <- best_check_interaction(rare_sales(), buy, arm, segment)
+  expect_equal(interaction$status, "ok")
+  expect_error(
+    best_check_stability(transform(rare_sales(), buy = 0), buy, arm, day),
+    "nothing to\\s+compare",
+    class = "best2_error_constant_group"
+  )
+})
+
+test_that("cells agree with Welch's test when they have their own variance", {
+  withr::local_seed(2)
+  d <- data.frame(
+    y = stats::rnorm(300), t = rep(1:3, 100), b = stats::runif(300) < 0.4
+  )
+  cells <- cell_differences(d$y, d$b, d$t, "y")
+  for (part in 1:3) {
+    welch <- stats::t.test(
+      d$y[d$t == part & d$b], d$y[d$t == part & !d$b]
+    )
+    expect_equal(cells$estimate[part], -diff(unname(welch$estimate)))
+    expect_equal(cells$std_error[part], unname(welch$stderr))
+  }
+  # 0/1 outcomes pool the variance of each arm over the parts.
+  d$z <- as.numeric(d$y > 1)
+  cells <- cell_differences(d$z, d$b, d$t, "z")
+  within <- function(arm) {
+    v <- tapply(d$z[d$b == arm], d$t[d$b == arm], stats::var)
+    n <- tapply(d$z[d$b == arm], d$t[d$b == arm], length)
+    sum(v * (n - 1)) / sum(n - 1)
+  }
+  n <- table(d$t, d$b)
+  expect_equal(
+    cells$std_error,
+    as.vector(sqrt(within(FALSE) / n[, 1] + within(TRUE) / n[, 2]))
+  )
+})
+
+test_that("healthy rare conversions seldom ring the alarm", {
+  skip_on_cran()
+  rings <- vapply(1:400, function(seed) {
+    d <- withr::with_seed(seed, data.frame(
+      arm = rep(c("a", "b"), 1500), day = rep(1:10, each = 300),
+      buy = stats::rbinom(3000, 1, 0.01)
+    ))
+    checks <- attr(best_check_stability(d, buy, arm, day), "checks")
+    checks$status[checks$check == "heterogeneity"] == "warning"
+  }, logical(1))
+  # A level of 1%: more than 13 alarms in 400 happens once in 10,000 runs.
+  expect_lte(sum(rings), stats::qbinom(1 - 1e-4, 400, 0.01))
+})
