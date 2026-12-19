@@ -240,6 +240,23 @@ arm_moments <- function(fit) {
   do.call(rbind, out)
 }
 
+# Difference of the raw means next to the difference of the centers. The raw
+# means are noisy under heavy tails, so the gap is judged against the
+# uncertainty of both estimates.
+mean_gap <- function(fit, contrast,
+                     difference = contrast_draws(fit, contrast)$difference) {
+  moments <- arm_moments(fit)[c(1, contrast + 1), ]
+  raw <- moments[[2, "mean"]] - moments[[1, "mean"]]
+  center <- stats::median(difference)
+  se <- sqrt(
+    stats::var(difference) + sum(moments[, "variance"] / moments[, "n"])
+  )
+  list(
+    raw = raw, center = center,
+    outside = abs(raw - center) > stats::qnorm(0.995) * se
+  )
+}
+
 check_centers <- function(fit, data) {
   if (nrow(fit$arms) == 1 || length(fit$names$covariates) > 0) {
     return(check_row(
@@ -250,18 +267,13 @@ check_centers <- function(fit, data) {
       )
     ))
   }
-  moments <- arm_moments(fit)
   rows <- lapply(seq_len(nrow(fit$contrasts)), function(k) {
-    arm <- k + 1
-    raw <- moments[arm, "mean"] - moments[1, "mean"]
     difference <- contrast_draws(fit, k)$difference
     limits <- stats::quantile(difference, c(0.005, 0.995), names = FALSE)
-    # The raw means are noisy under heavy tails, so the gap is judged against
-    # the uncertainty of both estimates.
-    variances <- moments[c(1, arm), "variance"] / moments[c(1, arm), "n"]
-    se <- sqrt(stats::var(difference) + sum(variances))
-    center <- stats::median(difference)
-    outside <- abs(raw - center) > stats::qnorm(0.995) * se
+    gap <- mean_gap(fit, k, difference)
+    raw <- gap$raw
+    center <- gap$center
+    outside <- gap$outside
     label <- contrast_labels(fit)[k]
     digits <- choose_digits(difference, limits)
     detail <- paste0(

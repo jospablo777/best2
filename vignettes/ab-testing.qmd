@@ -164,6 +164,48 @@ The plans above are the way to look more than once. For a single analysis we som
 best_bayes_factor(fit_600, prior = prior_normal(0, 0.5))
 ```
 
+### When it ends undecided
+
+The next question in the meeting is always the same: do we run it one more week? `best_more_data()` answers it with numbers. Say that we stopped early, with 40 users on each page, and that 20,000 checkouts will go through the winner:
+
+```{r}
+first_days <- checkout[c(1:40, 801:840), ]
+early_fit <- best_fit(first_days, minutes, arm, better = "lower", seed = 1)
+more <- best_more_data(early_fit, reach = 20000)
+more
+```
+
+```{r}
+#| fig-alt: "Total gain of collecting more rows against deciding today"
+autoplot(more)
+```
+
+The expected regret is what we expect to lose, per checkout, if we decide today and are wrong. More rows remove part of it, but they also cost something: half of the new users see the worse page while the test runs, and fewer are left to enjoy the answer. The curve adds it all up, and its top is the size that earns the most (Feit & Berman, 2019).
+
+One warning before you take that number to a meeting. It rests on the prior, and the default prior of best2 is vague on purpose: it takes large effects for likely, so it expects to learn more than it will. In our simulations, with the small effects that most tests have, it promised about 1.4 times the value that arrived (`vignette("model")` has the table). With a prior built from your past tests the promise and the reality agree, so use one if you have it.
+
+Two companies reason in the same way. [Deliveroo](https://deliveroo.engineering/2025/02/06/experimentation-principles.html) has a principle that says to experiment only if the value of the experiment outweighs its cost, and [Datadog](https://docs.datadoghq.com/experiments/statistics/expected_regret_and_evsi/) shows its users what one more week is worth. Here both sides are in the units of your metric. Ask it once, to plan the next step. Asking it every morning and stopping when the answer is convenient is still peeking, and the error rates of the test no longer hold.
+
+### What it brings in total
+
+After "which one won" comes "how much is that a year". `best_impact()` takes the difference per checkout to the whole. Say that 200,000 checkouts go through the page each year, that a minute of waiting costs us 0.10 dollars, that the change costs 5,000, and that somewhere between half and all of the effect will last:
+
+```{r}
+impact <- best_impact(fit_600,
+  reach = 200000, value = 0.1, cost = 5000, persistence = c(0.5, 1)
+)
+impact
+```
+
+```{r}
+#| fig-alt: "Posterior of the net value of the new checkout page"
+autoplot(impact)
+```
+
+The whole posterior goes through the arithmetic, so we get the probability that the change pays for itself, and not one number that looks certain. Read the line about the raw means as well. A total is a sum, so it lives on means, and here a few very slow checkouts pull the raw means away from the centers that the model estimates. When the two differ a lot, `best_impact()` warns and points to a model for skewed data.
+
+When the test ran on a part of the business, `coverage` gives the effect on all of it. Coverage is the share of the metric that comes from that part, and not the share of the users: [Datadog](https://docs.datadoghq.com/experiments/statistics/global_lift/) and [Canva](https://canva.dev/blog/engineering/measuring-commerical-impact-at-scale) both explain it with a small example, where a lift of 10% in a part that brings 20% of the metric lifts the whole by 2%.
+
 ## 8. The share of wins that are real
 
 A significant result is not right 95% of the time. If only one idea in ten really works, as reported for Booking.com, Google Ads and Netflix, about 22% of significant wins at the usual 5% level and 80% power are false (Kohavi et al., 2022, table 2):
@@ -243,7 +285,7 @@ When some of the tests are small, with fewer than about 50 users, we also give `
 
 Shrinkage is only as good as the record behind it. We keep every finished test, the ones that shipped and the ones that didn't, in a registry file; `best_registry_add()` stores each result with the prior of its fit divided out, and `best_registry_read()` gives them back for `best_shrink()`.
 
-Before a test goes into the registry, we score it. `best_quality()` reads the plan, the fit and the decision, and checks each stage: was there a plan before the data, did it have the power to find effects that matter, did the arms keep their shares, did the decision use the planned rule, and was the test decided once or only at planned looks. Booking.com treats this kind of quality as the main measure of its experimentation platform, and in a test on its own process, telling experimenters after a week that their test was underpowered raised the share of well-powered tests by 10 points (Mueller, 2024):
+Before a test goes into the registry, we score it. `best_quality()` reads the plan, the fit and the decision, and checks each stage: was there a plan before the data, did it have the power to find effects that matter, did the arms keep their shares, did the decision use the planned rule, and was the test decided once or only at planned looks. Booking.com [treats this kind of quality as the main measure](https://medium.com/booking-product/why-we-use-experimentation-quality-as-the-main-kpi-for-our-experimentation-platform-f4c1ce381b81) of its experimentation platform (Perrin et al., 2021), and in a test on its own process, telling experimenters after a week that their test was underpowered raised the share of well-powered tests by 10 points (Mueller, 2024):
 
 ```{r}
 quality <- best_quality(plan, fit_600, decision_600)
@@ -272,6 +314,22 @@ sweep
 
 Here the most lenient bar gives the largest expected gain, at the price of about a quarter of the launches doing nothing. Look at the raw gain next to it: the raw estimates of the same launches promise more than twice as much. That gap is the winner's curse, and it is why we plan with the shrunken numbers.
 
+A lenient bar sounds reckless until we count what a strict one leaves behind. Agoda [makes this argument in public](https://medium.com/agoda-engineering/why-we-use-lenient-p-value-thresholds-like-0-4-for-a-b-experiments-at-agoda-part-2-a50481cad144): they ship with p-values up to 0.3 or 0.45, because the goal is the largest sum of true improvements and not the smallest number of duds (Intaraprasonk, 2023). They also name the two limits. Every launch has a maintenance cost, which is the `cost` of `best_shrink()`, and the sum of the raw lifts of what they shipped is too high, so it needs a correction or a second run. Their calculation takes the true effects as normal; ours uses the distribution that `best_shrink()` estimated. We would add a third limit: where one bad launch can do lasting harm, the sum over many launches is the wrong goal, and a strict bar is right.
+
+The second question is what all those launches brought. The tempting answer adds up the estimates of the winners, and it is too high, because every winner was a little lucky. `best_impact()` adds up the shrunken effects and draws the two sums next to each other:
+
+```{r}
+year <- best_impact(shrunk, date = as.Date("2026-01-05") + 7 * 0:39)
+year
+```
+
+```{r}
+#| fig-alt: "Sum of the shrunken effects over the year, below the raw sum"
+autoplot(year)
+```
+
+We simulated these tests, so for once we know the answer: the true effects of the launched changes add up to `r round(sum(true[shrunk$experiments$launch]), 2)`. The shrunken total is close to it and the raw one is almost twice as large. The line on what the program avoided needs more care. It is true only if every rejected change would have shipped without a test, and teams that don't test are often more careful than that, so we report it apart and never add it to the gain (Stotz et al., 2026).
+
 Do the shrunken predictions hold up after launch? When some launched changes were measured again by a holdback group, `best_calibrate(shrunk, holdbacks, lift, se, label = test)` compares each holdback with its predictive interval and widens (or narrows) all the intervals so the holdbacks fall inside at the level we ask for. The guarantee holds in finite samples, whatever the shrinkage model, as long as the new tests are like the ones measured again (Koenker & Gu, 2026, sec. 11.6).
 
 And is a new result believable? `best_decide(fit, history = shrunk)` adds the share of the effects past tests predict that are at least as large as the new estimate. When that share is tiny, we check the implementation, the logging and the sample ratio before we celebrate.
@@ -283,6 +341,10 @@ André, Q. (2022). Outlier exclusion procedures must be blind to the researcher'
 Azevedo, E. M., Deng, A., Montiel Olea, J. L., & Weyl, E. G. (2019). Empirical Bayes estimation of treatment effects with many A/B tests: An overview. *AEA Papers and Proceedings, 109*, 43-47. https://doi.org/10.1257/pandp.20191003
 
 Dunson, D. B., & Neelon, B. (2003). Bayesian inference on order-constrained parameters in generalized linear models. *Biometrics, 59*(2), 286-295. https://doi.org/10.1111/1541-0420.00035
+
+Feit, E. M., & Berman, R. (2019). Test & roll: Profit-maximizing A/B tests. *Marketing Science, 38*(6), 1038-1058. https://doi.org/10.1287/mksc.2019.1194
+
+Intaraprasonk, V. (2023, December). Why we use lenient p-value thresholds like 0.4 for A/B experiments at Agoda. *Agoda Engineering blog*. [Part 1](https://medium.com/agoda-engineering/why-we-use-lenient-p-value-thresholds-like-0-4-for-a-b-experiments-at-agoda-part-1-e93c7c56e666) and [part 2](https://medium.com/agoda-engineering/why-we-use-lenient-p-value-thresholds-like-0-4-for-a-b-experiments-at-agoda-part-2-a50481cad144).
 
 Koenker, R., & Gu, J. (2026). *Empirical Bayes: Some tools, rules and duals*. Cambridge University Press.
 
@@ -298,8 +360,12 @@ Mitchell, C., Drake, A., Litz, J., & Vaz, G. (2020, October 21). p-Values for yo
 
 Mueller, M. J. I. (2024). *Meta-experiments: Improving experimentation through experimentation*. arXiv. https://doi.org/10.48550/arXiv.2406.16629
 
+Perrin, C., Mueller, M., & Vermeer, L. (2021, May 12). Why we use experimentation quality as the main KPI for our experimentation platform. *Booking Product blog*. https://medium.com/booking-product/why-we-use-experimentation-quality-as-the-main-kpi-for-our-experimentation-platform-f4c1ce381b81
+
 Schultzberg, M., & Frånberg, M. (2026). Bayesian inference procedures for A/B testing: An overview. *arXiv*. https://doi.org/10.48550/arXiv.2608.12949
 
 Sherman, J., & Singh, J. (2021, November 4). Simulated bootstrapped A/A tests. *Twitch blog*. https://blog.twitch.tv/en/2021/11/04/simulated-bootstrapped-aa-tests-1/
 
 Smyth, G. K. (2004). Linear models and empirical Bayes methods for assessing differential expression in microarray experiments. *Statistical Applications in Genetics and Molecular Biology, 3*(1), 1-25. https://doi.org/10.2202/1544-6115.1027
+
+Stotz, N., Müller, M. J. I., Alvarez, A., Anderson, K., Filev, R., Gregory, D., Haydon, M., et al. (2026). *Top challenges in online experimentation: Insights from the 2026 Booking.com Experimentation Conference*. https://www.researchgate.net/publication/418210679_Top_Challenges_in_Online_Experimentation_Insights_from_the_2026_Bookingcom_Experimentation_Conference

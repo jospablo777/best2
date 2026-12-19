@@ -327,6 +327,7 @@ best_shrink <- function(data,
       experiments = experiments,
       distribution = fitted$distribution,
       hyper = fitted$hyper,
+      effect_draws = fitted$effect_draws,
       population = fitted$population,
       certificate = fitted$certificate,
       npmle = fitted$npmle,
@@ -436,10 +437,17 @@ shrink_parametric <- function(x, se, cost, effects, sampler, seed,
       upper = vapply(hyper, stats::quantile, numeric(1), 0.975)
     ),
     hyper = hyper,
+    effect_draws = thin_effects(effect),
     population = NULL,
     certificate = NULL,
     converged = converged
   )
+}
+
+# At most 1,000 draws of each effect, for sums over experiments: 8 KB each.
+thin_effects <- function(effect, size = 1000L) {
+  keep <- unique(round(seq(1, nrow(effect), length.out = size)))
+  unname(effect[keep, , drop = FALSE])
 }
 
 #' Fit the distribution of effects by nonparametric maximum likelihood
@@ -480,7 +488,8 @@ shrink_nonparametric <- function(x, se, cost, df = Inf) {
     certificate = fit$certificate,
     npmle = list(
       grid = fit$grid, mass = fit$mass,
-      derivative = npmle_derivative(fit, x, se, df)
+      derivative = npmle_derivative(fit, x, se, df),
+      smooth_posterior = smooth_posterior
     ),
     converged = fit$converged
   )

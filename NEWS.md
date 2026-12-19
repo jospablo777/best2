@@ -94,6 +94,25 @@
   program can follow its quality over time. A low-power alert at one week
   of runtime raised the share of well-powered tests by 10 points at
   Booking.com (Mueller, 2024).
+* `best_more_data()` says whether it is worth collecting more data: the
+  expected regret of deciding today, how much of it more rows would remove,
+  and, given how many units the decision will reach, the number of extra
+  rows that earns the most (Raiffa & Schlaifer, 1961; Feit & Berman, 2019).
+  `autoplot()` draws the curve.
+* `best_impact()` says what a test, or a year of launches, brings in total.
+  For one test it takes the difference per unit to the units it will reach,
+  to money after the cost, and to the whole business (Deng & Hu, 2015), with
+  the uncertainty of the effect and of how long it lasts. For a program it
+  adds up the shrunken effects of the launches, over time, next to the sum
+  of the raw estimates, which the winner's curse makes too large.
+  `autoplot()` draws both. It warns when the outcome is skewed and the
+  centers are not the means a total needs.
+* `best_check_data(outcome = )` compares the units that never reached the
+  change. They must look like an A/A test; a difference among them means
+  that the trigger or the logging is wrong (Machmouchi & Gupta, 2021).
+* `best_ratio()` tests the denominators of the arms and says when they
+  differ, since the ratio can then move on its own (Machmouchi & Gupta,
+  2021).
 * `best_price()` reads a price test: the share who buy at each tested price,
   the profit per visitor after a unit cost, the probability that each price
   earns the most and the profit given up by choosing it. The share who buy is
