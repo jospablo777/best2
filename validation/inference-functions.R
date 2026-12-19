@@ -538,6 +538,54 @@ studies <- list(
       )
     }))
   },
+  # Two weeks of one-hour blocks in one market. Waiting times have a daily and a
+  # weekly pattern, the level of the market drifts from block to block, and the
+  # effect of a switch arrives and leaves with a half-life of five minutes.
+  switchback = function() {
+    shares(repeat_experiments(1000, function(seed) {
+      schedule <- best_switchback("2026-03-02",
+        days = 14, hours = 1, seed = seed
+      )
+      late <- best_switchback("2026-03-02",
+        days = 14, hours = 1, washout = 0.5, seed = seed
+      )
+      events <- 20000
+      hours <- sort(stats::runif(events, 0, 336))
+      block <- floor(hours) + 1
+      on <- schedule$arm == "on"
+      # Share of the change present at each moment.
+      before <- c(FALSE, on)[block]
+      since <- 60 * (hours - floor(hours))
+      present <- on[block] + (before - on[block]) * 0.5^(since / 5)
+      drift <- as.numeric(stats::arima.sim(
+        list(ar = 0.6), 336,
+        sd = 0.5
+      ))
+      pattern <- 2 * sin(2 * pi * hours / 24) + sin(2 * pi * hours / 168)
+      trips <- data.frame(
+        when = schedule$starts[1] + hours * 3600,
+        wait = 10 + pattern + drift[block] + present +
+          stats::rnorm(events, 0, 3)
+      )
+      held <- function(y) {
+        fit <- quiet(best_fit(
+          data.frame(y = y), y,
+          reference = 0, sampler = quick, seed = 1
+        ))
+        limits <- stats::quantile(fit$draws$difference, c(0.025, 0.975))
+        inside(1, limits[[1]], limits[[2]])
+      }
+      read <- best_blocks(trips, wait, when, late)
+      everything <- best_blocks(trips, wait, when, schedule)
+      arm <- on[block]
+      welch <- stats::t.test(trips$wait[arm], trips$wait[!arm])$conf.int
+      c(
+        switchback_coverage = held(read$difference),
+        switchback_events_coverage = inside(1, welch[1], welch[2]),
+        switchback_no_washout_coverage = held(everything$difference)
+      )
+    }))
+  },
   interference = function() {
     shares(repeat_experiments(1000, function(seed) {
       units <- normal_fit(

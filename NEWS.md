@@ -154,6 +154,13 @@
   run (Hohnhold et al., 2015; Sadeghi et al., 2022), tests the days before the
   exposure, and warns when the change makes units leave. `autoplot()` draws
   the days.
+* `best_switchback()` plans an experiment where a whole market takes turns
+  between two versions (Bojinov et al., 2023), with a mirror of every block at
+  the same hour and weekday and a washout after each switch. `best_blocks()`
+  turns the events into one difference per pair of blocks, ready for
+  `best_fit()`.
+* `autoplot(type = "centers")` draws each arm on its own, and
+  `type = "overview"` works for every family, with rates as percentages.
 * `best_simulate()` draws experiments whose truth is known, from nine kinds of
   outcome, to try an analysis or a plan before trusting it with real data.
 * `best_check_data(outcome = )` compares the units that never reached the

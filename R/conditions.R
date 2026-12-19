@@ -39,6 +39,7 @@ condition_classes <- c(
   best2_warning_early_look = "best2_warning_data",
   best2_warning_weak_surrogate = "best2_warning_data",
   best2_message_denominator_moved = "best2_message_info",
+  best2_message_empty_blocks = "best2_message_info",
   best2_message_demand_rises = "best2_message_info",
   best2_message_robust_known_se = "best2_message_info",
   best2_message_small_reference = "best2_message_info",

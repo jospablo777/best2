@@ -93,7 +93,9 @@ test_that("days without any event don't break the check", {
 
 test_that("cells agree with Welch's test when they have their own variance", {
   withr::local_seed(2)
-  d <- data.frame(y = stats::rnorm(300), t = rep(1:3, 100), b = runif(300) < 0.4)
+  d <- data.frame(
+    y = stats::rnorm(300), t = rep(1:3, 100), b = stats::runif(300) < 0.4
+  )
   cells <- cell_differences(d$y, d$b, d$t, "y")
   for (part in 1:3) {
     welch <- stats::t.test(

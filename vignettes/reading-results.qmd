@@ -112,9 +112,24 @@ Tests can also interfere with each other. Most platforms let a user take part in
 
 Matched control groups, before-and-after comparisons and staged rollouts by region are useful, but they are not random assignment. best2 estimates the difference between the groups it is given; with random assignment that difference is the effect of the change, and without it the groups can differ for reasons that have nothing to do with the change. Methods for that case rest on assumptions about how units ended up in each group (Imbens & Rubin, 2015, part III), and best2 does not make them. We report such comparisons as differences between groups and keep the word effect for randomized tests.
 
-One design sits in between. When users can't be split, because a change applies to a whole market at once (prices, dispatch, a ranking that every user shares), the arms can be randomized over time instead: each hour or day, the market runs one version, chosen at random. That is a switchback test. The randomized unit is then the time block, so we analyse one row per block: `best_aggregate()` with the block as the unit, and the block's outcome per user. Blocks next to each other are not independent, and a change can carry over into the next block, so we leave a short stretch at the start of each block out of its outcome, and we want enough blocks in each arm for the interval to mean something.
+One design sits in between. When users can't be split, because a change applies to a whole market at once (prices, dispatch, a ranking that every user shares), the arms can take turns: the market runs one version for an hour, then the other, in an order chosen at random. That is a switchback experiment (Bojinov et al., 2023), and `best_switchback()` writes its schedule:
+
+```{r}
+#| fig-height: 4.6
+#| fig-alt: "Schedule of two weeks of two-hour blocks, each colored by its arm"
+schedule <- best_switchback("2026-03-02",
+  days = 14, hours = 2, washout = 0.25, arms = c("old", "new"), seed = 1
+)
+autoplot(schedule)
+```
+
+Look at the picture as a photo and its negative. The second week repeats the first with the colors swapped, so each block has a mirror at the same hour of the same weekday. [Bolt](https://medium.com/bolt-labs/tips-and-considerations-for-switchback-test-designs-d1bd7c493024) pairs its days in this way (O'Connell & Bentes, 2022). When we subtract one block from its mirror, Friday night goes away by itself. The first 15 minutes of each block run and are not read, because the market still remembers the previous one; [Statsig](https://www.statsig.com/blog/switchback-experiments) calls it the burn-in (Stewart, 2023).
+
+`best_blocks(trips, wait, when, schedule)` takes the events, drops those 15 minutes, and returns one row per pair with its `difference`. That column goes to `best_fit()` as one group with `reference = 0`. The sample is the number of pairs, 84 here, even if there were a million trips. It feels like a waste, and it is the honest number: trips of the same hour share the same weather, the same traffic and the same version.
 
 ## References
+
+Bojinov, I., Simchi-Levi, D., & Zhao, J. (2023). Design and analysis of switchback experiments. *Management Science, 69*(7), 3759-3777. https://doi.org/10.1287/mnsc.2022.4583
 
 Deng, A., Knoblich, U., & Lu, J. (2018). Applying the delta method in metric analytics: A practical guide with novel ideas. In *Proceedings of the 24th ACM SIGKDD International Conference on Knowledge Discovery & Data Mining* (pp. 233-242). https://doi.org/10.1145/3219819.3219919
 
@@ -126,9 +141,13 @@ Jeng, M. (2023, August 2). *A/B interactions: A call to relax*. Microsoft Resear
 
 Kohavi, R., Deng, A., & Vermeer, L. (2022). A/B testing intuition busters: Common misunderstandings in online controlled experiments. In *Proceedings of the 28th ACM SIGKDD Conference on Knowledge Discovery and Data Mining* (pp. 3168-3177). https://doi.org/10.1145/3534678.3539160
 
+O'Connell, G., & Bentes, C. (2022, November 24). Tips and considerations for switchback test designs. *Bolt Labs*. https://medium.com/bolt-labs/tips-and-considerations-for-switchback-test-designs-d1bd7c493024
+
 Saveski, M., Pouget-Abadie, J., Saint-Jacques, G., Duan, W., Ghosh, S., Xu, Y., & Airoldi, E. M. (2017). Detecting network effects: Randomizing over randomized experiments. In *Proceedings of the 23rd ACM SIGKDD International Conference on Knowledge Discovery and Data Mining* (pp. 1027-1035). https://doi.org/10.1145/3097983.3098192
 
 Schultzberg, M., Ankargren, S., & Frånberg, M. (2024). Risk-aware product decisions in A/B tests with multiple metrics. *arXiv*. https://doi.org/10.48550/arXiv.2402.11609
+
+Stewart, M. (2023, November 14). Switchback experiments: Overview and considerations. *Statsig blog*. https://www.statsig.com/blog/switchback-experiments
 
 Xu, Y., Chen, N., Fernandez, A., Sinno, O., & Bhasin, A. (2015). From infrastructure to culture: A/B testing challenges in large scale social networks. In *Proceedings of the 21th ACM SIGKDD International Conference on Knowledge Discovery and Data Mining* (pp. 2227-2236). https://doi.org/10.1145/2783258.2788602
 

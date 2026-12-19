@@ -77,6 +77,7 @@ Other planning:
 \code{\link[=best_registry_add]{best_registry_add()}},
 \code{\link[=best_rope]{best_rope()}},
 \code{\link[=best_shrink]{best_shrink()}},
-\code{\link[=best_simulate]{best_simulate()}}
+\code{\link[=best_simulate]{best_simulate()}},
+\code{\link[=best_switchback]{best_switchback()}}
 }
 \concept{planning}

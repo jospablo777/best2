@@ -71,6 +71,7 @@ Other charts:
 \code{\link[=autoplot.best2_fit]{autoplot.best2_fit()}},
 \code{\link[=autoplot.best2_impact]{autoplot.best2_impact()}},
 \code{\link[=autoplot.best2_pairs]{autoplot.best2_pairs()}},
+\code{\link[=autoplot.best2_switchback]{autoplot.best2_switchback()}},
 \code{\link[=best_style]{best_style()}},
 \code{\link{planning-charts}}
 }

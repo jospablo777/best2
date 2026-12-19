@@ -140,7 +140,8 @@ test_that("refits can look at any treatment", {
   data <- best_simulate("normal",
     n = 60, lift = c(0, 0.4), arms = c("a", "b", "c"), seed = 1
   )
-  fit <- suppressMessages(suppressWarnings(best_fit(data, y, arm,
+  fit <- suppressMessages(suppressWarnings(best_fit(
+    data, y, arm,
     seed = 1, sampler = best_sampler(chains = 2, iter = 1000, warmup = 500)
   )))
   priors <- list(default = best_priors())

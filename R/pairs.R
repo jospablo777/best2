@@ -16,7 +16,8 @@
 #' * `pool = TRUE` pulls the arms toward their common mean, as much as their
 #'   spread suggests. When the arms look alike, the best of them was probably
 #'   lucky, and its estimate moves the most. It takes away most of that luck
-#'   and not all of it (`vignette("inference-tests")`). Gelman, Hill, and Yajima (2012)
+#'   and not all of it (`vignette("inference-tests")`). Gelman, Hill, and
+#'   Yajima (2012)
 #'   show that this deals with many comparisons better than making every
 #'   interval wider. It suits arms that are versions of the same idea, such as
 #'   five colors of a button, and not a list of unrelated treatments with a

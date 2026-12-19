@@ -53,6 +53,7 @@ reference:
       - best_power
       - best_design
       - best_simulate
+      - best_switchback
       - best_false_positive_risk
   - title: During the test
     desc: Check the data and follow the plan look by look.
@@ -98,6 +99,7 @@ reference:
       - autoplot.best2_impact
       - autoplot.best2_pairs
       - autoplot.best2_exposure
+      - autoplot.best2_switchback
       - planning-charts
       - prior-charts
       - best_style
@@ -114,6 +116,7 @@ articles:
       - ab-testing
       - reading-results
       - many-groups
+      - inference-tests
   - title: More
     navbar: More
     contents:
