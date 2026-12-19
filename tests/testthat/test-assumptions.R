@@ -285,6 +285,8 @@ test_that("a t fit of few experiments says the tails rest on the prior", {
 })
 
 test_that("every assumption that can fail says what to do", {
+  # covr adds its counters to the code this test reads.
+  skip_on_covr()
   # Finds the calls of assumption_row() in the package whose status can be
   # something other than "ok" or "confirm", and asks each for a fix.
   namespace <- environment(best_assumptions)
