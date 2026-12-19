@@ -298,7 +298,9 @@ studies <- list(
       )))
       stated <- stated$probability[stated$decision == "better"]
       runs <- repeat_experiments(1000, function(seed) {
-        data <- do.call(best_simulate, c(case$scenario, seed = seed))
+        # Far from the seeds of best_power(): close ones gave both sides the
+        # same data sets, and a comparison that could not fail.
+        data <- do.call(best_simulate, c(case$scenario, seed = 5e5 + seed))
         fit <- quiet(best_fit(data, y, arm,
           sampler = quick, seed = 1, family = case$call$family %||% "student"
         ))
@@ -320,7 +322,7 @@ studies <- list(
     runs <- repeat_experiments(1000, function(seed) {
       data <- best_simulate("normal",
         n = 250, lift = difference / 100, arms = c("a", "b", "c", "d"),
-        seed = seed
+        seed = 5e5 + seed
       )
       fit <- quiet(best_fit(data, y, arm, sampler = quick, seed = 1))
       centers <- arm_centers(fit)
