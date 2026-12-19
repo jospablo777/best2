@@ -138,3 +138,36 @@ test_that("influence is skipped above 5,000 rows per arm", {
   )
   expect_equal(row$status, "skipped")
 })
+
+test_that("the check of the prior is Box's, and knows whose prior it is", {
+  skip_on_cran()
+  data <- withr::with_seed(8, data.frame(
+    g = rep(c("a", "b"), each = 100), y = stats::rnorm(200)
+  ))
+  fit_with <- function(mean, sd) {
+    best_fit(data, y, g,
+      reference = "a", seed = 1, sampler = best_sampler(cores = 1),
+      priors = best_priors(effect = prior_normal(mean, sd))
+    )
+  }
+  fit <- fit_with(0, 0.3)
+  likelihood <- likelihood_from_draws(
+    fit$draws$difference, prior_normal(0, 0.3)
+  )
+  z <- likelihood$estimate / sqrt(likelihood$variance + 0.3^2)
+  expect_equal(
+    prior_predictive_p(fit, 1), 2 * stats::pnorm(-abs(z)),
+    tolerance = 0.01
+  )
+  expect_equal(check_prior_conflict(fit)$status, "ok")
+  far <- fit_with(2, 0.3)
+  expect_equal(check_prior_conflict(far)$status, "warning")
+  skip_if_not_installed("priorsense")
+  # A strong prior of the user is a matter to defend; it isn't an alarm.
+  expect_equal(check_prior_sensitivity(far)$status, "confirm")
+  # Nothing to contradict in the default prior.
+  default <- best_fit(data, y, g,
+    reference = "a", seed = 1, sampler = best_sampler(cores = 1)
+  )
+  expect_null(check_prior_conflict(default))
+})

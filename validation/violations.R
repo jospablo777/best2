@@ -129,7 +129,7 @@ studies <- list(
     },
     ring = function(d) {
       priors <- best_priors(effect = prior_normal(attr(d, "center"), 0.3))
-      warns(best_check(fit_t(d, priors = priors), d), "prior_sensitivity")
+      warns(best_check(fit_t(d, priors = priors), d), "prior_conflict")
     }
   ),
   "Counts like a negative binomial" = list(
