@@ -272,7 +272,9 @@ refit_priors <- function(fit, data, priors, contrast = 1) {
     )
   }
   labels <- names(priors)
-  rows <- map_fits(labels, one, fit$sampler)
+  rows <- map_fits(labels, one, fit$sampler,
+    label = "Fitting with other priors"
+  )
   dplyr::bind_rows(rows)
 }
 

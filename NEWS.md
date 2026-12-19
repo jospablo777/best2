@@ -164,6 +164,10 @@
   run (Hohnhold et al., 2015; Sadeghi et al., 2022), tests the days before the
   exposure, and warns when the change makes units leave. `autoplot()` draws
   the days.
+* Long runs show a progress bar in the console, with the time left and the
+  answer so far, such as the share of tests that decide "better" while
+  `best_power()` simulates. It stays out of scripts and reports. Turn it off
+  with `options(best2.progress = FALSE)`.
 * `best_diagnose()` shows whether the sampler did its job: R-hat, bulk and tail
   effective sample sizes and Monte Carlo error of every parameter, divergences,
   treedepth, energy, and how much the limits of the interval would move with

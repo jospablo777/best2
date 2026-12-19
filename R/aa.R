@@ -192,7 +192,9 @@ welch_splits <- function(y, n_b, n_sims) {
   total <- sum(y)
   total_sq <- sum(y^2)
   n_a <- n - n_b
+  tick <- start_progress(n_sims, "Splitting the data into A/A tests")
   rows <- lapply(seq_len(n_sims), function(i) {
+    tick()
     b <- sample.int(n, n_b)
     sum_b <- sum(y[b])
     sq_b <- sum(y[b]^2)
@@ -237,7 +239,9 @@ model_splits <- function(y, splits, rope, seed) {
       p_higher = mean(fit$draws$difference > 0)
     )
   }
-  values <- map_fits(seq_along(splits), fit_one, best_sampler())
+  values <- map_fits(seq_along(splits), fit_one, best_sampler(),
+    label = "Fitting simulated A/A tests"
+  )
   tibble::tibble(
     decision = vapply(values, `[[`, character(1), "decision"),
     p_higher = as.numeric(vapply(values, `[[`, character(1), "p_higher"))

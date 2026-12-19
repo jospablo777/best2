@@ -548,6 +548,15 @@ best_fit <- function(data,
     nu_lower = nu_lower_limit(priors)
   )
   stan_data <- as_stan_data(prepared, priors, prior_only)
+  # Below this size a fit takes about a second or less.
+  if (nrow(prepared$points) * sampler$iter * sampler$chains > 2e7) {
+    say_working(paste0(
+      "Sampling ", sampler$chains, " chains of ",
+      format(sampler$iter, big.mark = ","), " steps for ", outcome_name,
+      " in ", nrow(prepared$arms), " arms, ",
+      format(nrow(prepared$points), big.mark = ","), " points"
+    ))
+  }
   stanfit <- run_sampler(stan_data, sampler, seed)
   draws <- rescale_draws(stanfit, prepared, priors)
   diagnostics <- diagnose_fit(draws, stanfit, nrow(prepared$arms))

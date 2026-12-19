@@ -316,7 +316,9 @@ best_power <- function(n = NULL,
   }
   inform_power_time(n_sims, plan)
   base <- if (is.null(plan)) sampler else plan$sampler
-  results <- map_fits(seq_len(n_sims), one, base)
+  results <- map_fits(seq_len(n_sims), one, base,
+    label = "Simulating tests", so_far = share_better
+  )
   decisions <- vapply(results, `[[`, character(1), "decision")
   out <- summarise_power(decisions, results, plan, n)
   if (is.null(fit) && family != "binomial" && !is.function(difference)) {
@@ -325,6 +327,11 @@ best_power <- function(n = NULL,
     )
   }
   out
+}
+
+share_better <- function(done) {
+  decisions <- vapply(done, `[[`, character(1), "decision")
+  paste("better", format_percent(mean(decisions == "better")))
 }
 
 # Conversions: 0/1 outcomes at the reference rate and at rate + difference.
@@ -651,6 +658,7 @@ power_arms <- function(n, difference, sd, nu, rope, better, family, rate,
   k <- length(truth)
   arms <- c("reference", paste("treatment", seq_along(difference)))
   draw_arm <- arm_sampler(family, rate, truth, sd, nu, dispersion, call)
+  oriented <- if (better == "lower") -truth else truth
   one <- function(i, sampler) {
     data <- with_package_seed(seed + i, data.frame(
       g = factor(rep(arms, each = n), levels = arms),
@@ -670,7 +678,15 @@ power_arms <- function(n, difference, sd, nu, rope, better, family, rate,
     )
     list(decision = decision, best = which.max(best_arm(fit)$p_best))
   }
-  results <- map_fits(seq_len(n_sims), one, sampler)
+  results <- map_fits(seq_len(n_sims), one, sampler,
+    label = paste0("Simulating tests, ", k - 1, " treatments"),
+    so_far = function(done) {
+      right <- vapply(done, function(r) {
+        oriented[r$best] == max(oriented)
+      }, logical(1))
+      paste("best picked", format_percent(mean(right)))
+    }
+  )
   decisions <- vapply(
     results, `[[`, character(k - 1), "decision"
   )
@@ -684,7 +700,6 @@ power_arms <- function(n, difference, sd, nu, rope, better, family, rate,
     )
   })
   out <- dplyr::bind_rows(rows)
-  oriented <- if (better == "lower") -truth else truth
   limit <- if (better == "lower") -rope[1] else rope[2]
   chosen <- vapply(results, `[[`, numeric(1), "best")
   wins <- decisions == "better"

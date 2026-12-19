@@ -437,7 +437,9 @@ program_draws <- function(shrink, launched, seed, replays = 200L) {
       other = sum((mean - true)[!launch])
     )
   }
+  tick <- start_progress(replays, "Replaying the program")
   runs <- with_package_seed(seed, lapply(seq_len(replays), function(i) {
+    tick()
     replay()
   }))
   draws <- do.call(rbind, lapply(runs, `[[`, "draws"))

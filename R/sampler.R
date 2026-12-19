@@ -162,13 +162,41 @@ loo_cores <- function() {
 # on one core: parallel chains inside forked workers can deadlock, and the
 # workers already use the cores. Results don't depend on the mode, because
 # callers set the seed of every fit.
-map_fits <- function(x, f, sampler) {
+#
+# With `label` a bar shows the progress, and `so_far`, a function of the
+# results at hand, can say what they show. In parallel the runs go out in
+# batches, so the bar moves after each one.
+map_fits <- function(x, f, sampler, label = NULL, so_far = NULL) {
   parallel <- requireNamespace("future.apply", quietly = TRUE) &&
     requireNamespace("future", quietly = TRUE) &&
     future::nbrOfWorkers() > 1
+  tick <- if (is.null(label)) {
+    function(...) invisible()
+  } else {
+    start_progress(length(x), label)
+  }
+  out <- vector("list", length(x))
+  note <- function(done) if (!is.null(so_far)) so_far(out[seq_len(done)])
   if (!parallel) {
-    return(lapply(x, f, sampler))
+    for (i in seq_along(x)) {
+      value <- f(x[[i]], sampler)
+      if (!is.null(value)) out[[i]] <- value
+      tick(1, note(i))
+    }
+    return(out)
   }
   sampler$cores <- 1
-  future.apply::future_lapply(x, f, sampler, future.seed = TRUE)
+  size <- if (is.null(label)) {
+    length(x)
+  } else {
+    max(4 * future::nbrOfWorkers(), ceiling(length(x) / 25))
+  }
+  for (batch in split(seq_along(x), ceiling(seq_along(x) / size))) {
+    out[batch] <- future.apply::future_lapply(
+      x[batch], f, sampler,
+      future.seed = TRUE
+    )
+    tick(length(batch), note(max(batch)))
+  }
+  out
 }
