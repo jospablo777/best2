@@ -1,0 +1,294 @@
+---
+title: "When to trust the numbers"
+vignette: >
+  %\VignetteIndexEntry{When to trust the numbers}
+  %\VignetteEngine{quarto::html}
+  %\VignetteEncoding{UTF-8}
+knitr:
+  opts_chunk:
+    collapse: true
+    comment: "#>"
+    fig.width: 7
+    fig.height: 4.4
+    dpi: 96
+---
+
+Every method has a place where it works and a place where it doesn't, and most packages keep quiet about the second one. We looked for it on purpose. We simulated experiments with a known truth, made them smaller, rarer, more skewed and more unequal until something broke, and wrote down where. This article is the map that came out: what you can trust, what you can't, and what to do instead.
+
+The short version: **with a few dozen rows per group and the model that fits your data, the intervals are right. The wrong model, a tiny arm with a long tail, repeated users and the winners of many tests are what can fool you.** best2 checks for most of these and warns you. The rest of the article is for the day you see one of those warnings.
+
+```{r}
+#| message: false
+library(best2)
+library(ggplot2)
+stored <- function(name) {
+  read.csv(system.file("validation", name, package = "best2"))
+}
+map <- stored("stress.csv")
+percent <- function(x, digits = 0) sprintf("%.*f%%", digits, 100 * x)
+signed <- function(x) sub("^[+-]0%$", "0%", sprintf("%+.0f%%", 100 * x))
+```
+
+## Which family for which data?
+
+The first decision is also the one that matters the most. Start from the question and not from the shape of the data:
+
+| You want to compare | Use | Holds from about | Watch out for |
+|---|---|---|---|
+| The typical value, with outliers that should not count | `"student"` (the default) | 10 rows per group | The center is not the mean when the values are skewed |
+| The mean or the total: revenue, time, cost | `"mean"` | 50 rows per group of the same size | A small group next to a large one |
+| The mean, with few rows and values that you know are lognormal | `"lognormal"`, or `"hurdle"` with zeros | 20 rows per group | Any other shape |
+| A conversion rate | `"binomial"` | A handful of conversions | Several rows per user |
+| Counts of events per user | `"count"` | 50 rows per group | A few users with most of the events |
+| Ratings: stars, satisfaction | [best_ratings()](https://jospablo777.github.io/best2/reference/best_ratings.html) | 20 ratings per group | Several ratings per person |
+| The time until something happens | `"survival"` | 100 units per group | A horizon that nobody has reached yet |
+
+## The map
+
+Each point below is one kind of data, analysed hundreds of times with the defaults. It shows how often the 95% interval held the true difference. The grey band is the error we accept, 92.5% to 97.5% (Bradley, 1978).
+
+```{r}
+#| echo: false
+#| fig-height: 6.4
+#| fig-alt: "Coverage of the 95% interval for each kind of data, by family"
+map$family <- sub(" .*", "", map$condition)
+names <- c(
+  t = "student", conv = "binomial", count = "count", mean = "mean",
+  lognormal = "lognormal", revenue = "hurdle", survival = "survival",
+  covariate = "with covariates"
+)
+map <- map[map$family %in% names(names), ]
+map$family <- factor(names[map$family], unname(names))
+wrong <- grepl("^(lognormal|revenue) shape", map$condition)
+guess <- grepl("^survival.*followed 5-25", map$condition)
+small <- grepl("sizes (5000|45000)", map$condition)
+map$kind <- "The family fits the question"
+map$kind[wrong] <- "The shape is not the family's"
+map$kind[guess] <- "Nobody reached the horizon"
+map$kind[small] <- "A small group with a long tail"
+set.seed(1)
+ggplot(map, aes(hdi, family, color = kind)) +
+  annotate("rect",
+    xmin = 0.925, xmax = 0.975, ymin = -Inf, ymax = Inf, fill = "#E8E7E3"
+  ) +
+  geom_vline(xintercept = 0.95, linetype = "22", color = "#6B6A65") +
+  geom_jitter(height = 0.22, width = 0, size = 2, alpha = 0.8) +
+  scale_color_manual(
+    values = c("#2F7FE6", "#E06C2C", "#C2317B", "#2E7D32"), name = NULL,
+    limits = c(
+      "The family fits the question", "The shape is not the family's",
+      "Nobody reached the horizon", "A small group with a long tail"
+    ),
+    guide = guide_legend(nrow = 2)
+  ) +
+  scale_x_continuous(labels = function(x) paste0(100 * x, "%")) +
+  scale_y_discrete(limits = rev) +
+  labs(
+    x = "95% HDIs that hold the true difference", y = NULL,
+    title = "Where the intervals are right"
+  ) +
+  theme_minimal() +
+  theme(
+    legend.position = "top", legend.justification = "left",
+    panel.grid.minor = element_blank()
+  )
+```
+
+```{r}
+#| include: false
+good <- map[map$kind == "The family fits the question", ]
+bad <- map[map$kind == "The shape is not the family's", ]
+beta <- map$arm_error[match(
+  paste0("conv rate", c(0.002, 0.01), " n1000 lift0 independent"), map$condition
+)]
+```
+
+Of the `r nrow(good)` kinds of data where the family answers the question, the interval was right in `r percent(min(good$hdi))` to `r percent(max(good$hdi))` of the tests. The orange points are the ones to fear: there the interval can be right in as few as `r percent(min(bad$hdi))` of them. Let's go through the problems one by one.
+
+## 1. A lognormal or hurdle model for data that aren't lognormal
+
+Revenue is skewed, the lognormal is skewed, so people put them together. But the mean of a lognormal comes from a formula, $\exp(\mu + \sigma^2/2)$, and not from the data. With another shape the formula gives another number:
+
+```{r}
+#| echo: false
+of_shape <- grepl("^(revenue shape|mean revenue)", map$condition)
+shapes <- map[of_shape & !grepl("sizes", map$condition), ]
+pick <- function(pattern) shapes[grepl(pattern, shapes$condition), ]
+kinds <- c(
+  gamma_half = "Gamma, shape 0.5 (many tiny values)",
+  weibull = "Weibull, shape 0.7", gamma2 = "Gamma, shape 2",
+  two_groups = "Two kinds of buyers"
+)
+rows <- do.call(rbind, lapply(names(kinds), function(k) {
+  hurdle <- pick(paste0("^revenue shape ", k, " n20000"))
+  mean <- pick(paste0("^mean revenue ", k, " n20000"))
+  data.frame(
+    kinds[[k]], signed(hurdle$arm_error),
+    percent(hurdle$hdi), percent(hurdle$wrong_ship),
+    signed(mean$arm_error), percent(mean$hdi),
+    percent(mean$wrong_ship)
+  )
+}))
+names(rows) <- c(
+  "Revenue, 20,000 visits per group, 10% buy", "`hurdle`: error of the mean",
+  "Right intervals", "Wrong launches", "`mean`: error of the mean",
+  "Right intervals", "Wrong launches"
+)
+knitr::kable(rows, row.names = FALSE, align = "lrrrrrr")
+```
+
+A wrong launch is a probability above 95% that the effect is larger than it really is; it should happen in 5% of the tests.
+
+**What best2 does.** `best_fit()` compares the mean of the model with the mean of the data in each group, and warns you when they disagree by more than chance. **What to do.** Use `family = "mean"`. You lose a little precision when the data are really lognormal, and you lose nothing otherwise. `vignette("skewed-outcomes")` goes through an example.
+
+## 2. A small group next to a large one
+
+Many tests begin by giving the change to 10% of the users. With skewed values, such as revenue, the mean of a small group is usually *below* its true value, and now and then far above it, when a big buyer falls in it. With groups of equal size both sides suffer the same, and it cancels. With a small one it doesn't:
+
+```{r}
+#| echo: false
+tail <- stored("mean-shape.csv")
+tail <- tail[tail$study == "skewness" & tail$n_reference >= 500, ]
+tail <- tail[tail$shape == "revenue, 5% buy, log SD 1", ]
+knitr::kable(
+  data.frame(
+    format(tail$n_reference, big.mark = ","),
+    format(tail$n_treatment, big.mark = ","),
+    percent(tail$too_low, 1), percent(tail$too_high, 1), percent(tail$warned)
+  ),
+  row.names = FALSE, align = "rrrrr",
+  col.names = c(
+    "Rows in the reference", "Rows in the treatment",
+    "Treatment looks worse", "Treatment looks better", "Tests with a warning"
+  )
+)
+```
+
+These are tests where nothing changed, so both columns should say 5%.
+
+**What best2 does.** Fits with `family = "mean"` and `best_ratio()` measure this and warn you. **What to do.** Don't stop a rollout because revenue "looks worse" in the first 10%. Wait for more rows in the small group, or look at conversions, which need far fewer.
+
+## 3. Rows that are not independent
+
+Ten visits of one user are not ten users. If you analyse visits as if they were, the interval is too narrow, and no amount of data fixes it. This is the one that we can't see from the outside, so tell us who is who:
+
+```{r}
+#| message: false
+set.seed(1)
+users <- data.frame(user = 1:300, page = rep(c("old", "new"), 150))
+users$taste <- rnorm(300)
+visits <- users[rep(1:300, each = 5), ]
+visits$minutes <- 10 + visits$taste + rnorm(1500)
+fit <- best_fit(visits, minutes, page, reference = "old", seed = 1)
+assumptions <- best_assumptions(fit, data = visits, cluster = user)
+warning <- assumptions[grepl("independent", assumptions$assumption), ]
+cat(strwrap(warning$detail, 72), sep = "\n")
+```
+
+**What to do.** One row per user. `best_aggregate()` adds them up and `best_ratio()` compares ratios such as revenue per visit. The same goes for stores, classrooms and days.
+
+There is a kinder version of this problem: the same people in *both* groups, such as before and after. There the interval is too wide, and the effect hides behind the differences between people. Give `best_fit(pair = )` the column that links the two rows.
+
+## 4. Very few rows
+
+With 5 to 20 rows per group the default prior still gives honest intervals, and that took us some work: `vignette("priors")` tells the story. But honest doesn't mean useful. The interval will be wide, and a wide interval that excludes zero tends to come with an estimate that is too large. Look at the whole interval and not at its middle, and before the test ask `best_power()` how many rows you need.
+
+Rare conversions are the same problem with another face. Three conversions against seven say very little, whatever the number of visitors.
+
+## 5. A prior that counts more than you think
+
+`best_priors("independent")` gives each conversion rate a Beta(1, 1) prior. It looks innocent: any rate is as likely as any other. In truth it says that a rate of 60% is as likely as one of 1%, and with rare events that counts. With 2 conversions expected in 1,000 visitors it made the rates about `r percent(beta[1])` too high, and with 10, `r percent(beta[2])`.
+
+**What to do.** Keep the default, which looks at the pooled rate first. And when you bring your own prior, run `best_sensitivity()` and see if the answer moves.
+
+## 6. A horizon that nobody has reached
+
+If the test has run for 25 days, retention at day 30 is a guess. `best_fit(family = "survival")` warns you and guesses with a constant rate. When the real rate was rising, the interval held the truth in as few as `r percent(min(map$hdi[map$kind == "Nobody reached the horizon"]))` of the tests. **What to do.** Choose a horizon that some users of every group have reached.
+
+## 7. The winners of many tests
+
+One honest test is honest. The best of forty is not: we picked it because it was the best, and part of that was luck. Its estimate is too large on average, and its interval is wrong more often than 5% of the time. This is true for forty tests and also for the best of eight treatments in one test.
+
+**What best2 does.** `best_shrink()` corrects a collection of tests, `best_pairs(pool = TRUE)` the groups of one test, and `best_impact()` the total that a program of launches will bring.
+
+**What it can't do.** When most changes do nothing at all, which is common, nobody can tell the few good ones apart with certainty. We asked `best_shrink()` for a list of launches with at most 10% of useless ones:
+
+```{r}
+#| echo: false
+launches <- stored("launches.csv")
+launches <- launches[launches$tests == 200, ]
+by_default <- launches[launches$rule == "t", ]
+launches <- launches[launches$rule == "smaller", ]
+worlds <- c(
+  normal = "Effects from a bell curve", tails = "A few large effects",
+  exponential = "Many small effects, some large",
+  sparse = "80% of the changes do nothing",
+  two_values = "80% do nothing, the rest all the same"
+)
+knitr::kable(
+  data.frame(
+    worlds[launches$effects], percent(by_default$false, 1),
+    round(by_default$launches, 1), percent(launches$false, 1),
+    round(launches$launches, 1)
+  ),
+  row.names = FALSE, align = "lrrrr",
+  col.names = c(
+    "200 tests where the true effects are", "Useless, `\"t\"` (default)",
+    "Launches", "Useless, `\"nonparametric\"`", "Launches"
+  )
+)
+```
+
+If you suspect that you live in the world of the last two rows, ask for a stricter list, such as `fdr = 0.05`.
+
+## 8. Looking before the end
+
+Looking at the results every day for two weeks, and stopping the first time that they look clear, turns an error of 5% into one of 22%, and 28% after four weeks. Bayesian probabilities don't save you from it. With `best_plan()` and `best_monitor()` you can look as often as the plan says, with the error under control; `vignette("ab-testing")` shows how. Without a plan, choose the size first and look once.
+
+## 9. The people who used it
+
+We offer a feature to half of the users and some of them try it. Comparing those who tried it with those who didn't says more about the people than about the feature. Compare the groups as they were assigned, with `best_fit()`, and use `best_uptake()` for the effect on those who tried it. `vignette("reading-results")` has a trial where the wrong comparison doubles the effect.
+
+## Do the warnings ring?
+
+A check that never rings is a decoration. So we broke each assumption on purpose, hundreds of times, and counted the warnings. We also counted them in data where everything was fine:
+
+```{r}
+#| echo: false
+checks <- stored("violations.csv")
+knitr::kable(
+  data.frame(
+    checks$assumption, checks$broken,
+    format(checks$rows_per_arm, big.mark = ","),
+    percent(checks$alarms, 1), percent(checks$detected)
+  ),
+  row.names = FALSE, align = "llrrr",
+  col.names = c(
+    "Assumption", "How we broke it", "Rows per group",
+    "Warns when it holds", "Warns when it's broken"
+  )
+)
+```
+
+They are good at finding large problems in samples of this size. In a small sample they will miss most of them, because the data can't show their shape yet. No warning means "we didn't find a problem". It doesn't mean "there is no problem".
+
+## A checklist
+
+Before the test:
+
+1. Decide what you compare, the mean or the typical value, and pick the family.
+2. Set the ROPE: the smallest difference that would change what you do.
+3. Plan the size with `best_power()`, and the looks with `best_plan()`.
+
+After the test, and before you read the result:
+
+4. `best_check_data()` on the raw data: is the split right, is anybody in two groups?
+5. One row per user.
+6. Read the warnings of `best_fit()`. Each one says what to do.
+7. `best_assumptions(fit, data, cluster = )` for what you take for granted.
+
+And when the decision is large, simulate data like yours with `best_simulate()`, run your own analysis on them, and see if it finds the truth that you planted. It's the best hour you can spend.
+
+## References
+
+Bradley, J. V. (1978). Robustness? *British Journal of Mathematical and Statistical Psychology, 31*(2), 144-152. https://doi.org/10.1111/j.2044-8317.1978.tb00581.x

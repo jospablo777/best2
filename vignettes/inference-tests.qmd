@@ -1,0 +1,302 @@
+---
+title: "Is the answer right? The inference tests"
+vignette: >
+  %\VignetteIndexEntry{Is the answer right? The inference tests}
+  %\VignetteEngine{quarto::html}
+  %\VignetteEncoding{UTF-8}
+knitr:
+  opts_chunk:
+    collapse: true
+    comment: "#>"
+    fig.width: 7
+    fig.height: 4.4
+    dpi: 96
+---
+
+Software can run without an error and still give a wrong number. Unit tests don't see it: they check that the code does what its author meant, and the author may have meant the wrong thing. Statistical software needs one more kind of test. We draw data from a distribution whose truth we know, we run the analysis that a user would run, and we ask if the answer is right. We call them inference tests.
+
+This article shows what we tested, the error we accept, and what came out, with the cases that failed. The tables and charts read the stored results of the studies, and the package fails its own checks if one of them leaves its limits.
+
+```{r}
+#| message: false
+library(best2)
+library(ggplot2)
+stored <- function(name) {
+  read.csv(system.file("validation", name, package = "best2"))
+}
+limits <- stored("inference-tolerances.csv")
+study <- stored("inference.csv")
+claims <- stored("inference-functions.csv")
+```
+
+## 1. Where the data come from
+
+`best_simulate()` draws experiments of nine kinds. Each one is a distribution that others have used to describe that type of outcome:
+
+| Scenario | Distribution | What it stands for | Source |
+|---|---|---|---|
+| `normal` | Normal | Scores and measurements | The textbook case. Real scores are seldom so tidy (Micceri, 1989) |
+| `heavy_tails` | Student-t, 3 degrees of freedom | Measurements with more extremes | Kruschke (2013), the model of this package |
+| `outliers` | 90% normal, 10% from a normal five times as wide | A few broken readings | The contaminated normal |
+| `skewed` | Lognormal | Times, sizes and amounts | Limpert et al. (2001) |
+| `revenue` | 90% zeros, the rest lognormal | Spend per visitor | A hurdle on the lognormal |
+| `conversion` | Bernoulli | Yes or no | |
+| `orders` | Negative binomial | Counts of purchases | Greenwood and Yule (1920); Ehrenberg (1959) |
+| `retention` | Weibull, seen until the follow-up ends | Time until a customer leaves | Weibull (1951) |
+| `before_after` | Two correlated normals | An outcome and its value before the test | |
+
+```{r}
+#| fig-height: 5.6
+#| fig-alt: "Histograms of nine simulated outcomes, one panel per scenario"
+names <- c(
+  "normal", "heavy_tails", "outliers", "skewed", "revenue", "conversion",
+  "orders", "retention", "before_after"
+)
+drawn <- do.call(rbind, lapply(names, function(name) {
+  data <- best_simulate(name, n = 2000, lift = 0, seed = 1)
+  y <- if (name == "retention") data$time else data$y
+  # Each panel shows the middle 99% of its values.
+  range <- quantile(y, c(0.005, 0.995))
+  data.frame(scenario = name, y = y[y >= range[1] & y <= range[2]])
+}))
+drawn$scenario <- factor(drawn$scenario, levels = names)
+ggplot(drawn, aes(y)) +
+  geom_histogram(bins = 30, fill = "#2F7FE6") +
+  facet_wrap(~scenario, scales = "free") +
+  labs(x = NULL, y = NULL, title = "The nine outcomes of best_simulate()") +
+  theme_minimal() +
+  theme(axis.text.y = element_blank(), panel.grid = element_blank())
+```
+
+The truth travels with the data, so anyone can repeat the exercise at home:
+
+```{r}
+visits <- best_simulate("revenue", n = 5000, lift = 0.15, seed = 7)
+attr(visits, "truth")
+```
+
+## 2. How much error we accept
+
+We wrote the limits before we ran any study, and the history of the repository shows it: the file with the limits was committed first. Without that order it is easy to fall in love with our results and accept whatever they say.
+
+```{r}
+#| echo: false
+general <- limits[limits$scenario == "all", ]
+knitr::kable(
+  data.frame(
+    Quantity = general$quantity, From = format(general$lower, digits = 3),
+    To = format(general$upper, digits = 3), Reason = general$why
+  ),
+  row.names = FALSE
+)
+```
+
+The criterion of Bradley (1978) is the anchor. It says that a procedure meant to err 5% of the time is acceptable when it errs between 2.5% and 7.5%. The other limits follow from it, or are stricter.
+
+## 3. Exact answers
+
+Some posteriors can be computed without any sampler. With two groups, the center of one meets the other only in the prior, so we can add up the whole posterior on a grid of numbers, in plain R. It takes longer and it works only in small problems, but it shares no code with Stan. The tests of the package compute it for the Student-t model with all its priors, for conversion rates and for the shrinkage of many experiments, and the fits must agree within their Monte Carlo error. They do.
+
+We also compare with the software that came before. In 16 runs on each of four data sets, the posteriors of best2 and of `BEST` (Kruschke, 2013) differ by 2% of a posterior standard deviation at most, which is what two runs of `BEST` differ from each other. And simulation-based calibration (Talts et al., 2018) draws the parameters from the prior, simulates the data, and checks that the truth falls anywhere in the posterior with the same frequency. Both studies are in `vignette("model")`.
+
+And then real studies, whose answers were published long before best2 existed. Imbens and Rubin (2015) print the data, or tell where to find them, of four experiments on people: job training for men out of work (LaLonde, 1986; [data of Dehejia and Wahba](https://users.nber.org/~rdehejia/nswdata2.html), 1999), a television program that teaches to read, small classes in schools of Tennessee, and vitamin A for children (Sommer & Zeger, 1991). We repeated each analysis with the function made for it:
+
+```{r}
+#| echo: false
+published <- stored("published.csv")
+estimate <- function(x, se) paste0(signif(x, 3), " (", signif(se, 2), ")")
+knitr::kable(
+  data.frame(
+    `Effect of` = published$effect_of, `With` = published$call,
+    Published = estimate(published$published, published$published_se),
+    best2 = estimate(published$best2, published$best2_sd), check.names = FALSE
+  ),
+  align = "llrr",
+  caption = "Estimate and, in brackets, its standard error or posterior SD"
+)
+```
+
+They agree, with the exception that we put there on purpose. The earnings of these men include 31% of zeros and the rest are not lognormal, so the hurdle model gives a much wider answer, and `best_fit()` warns about it.
+
+## 4. Thousands of experiments
+
+Now the question that matters to a user: with the defaults, how often is the 95% interval right? For each scenario we drew `r format(min(study$experiments), big.mark = ",")` experiments, fitted each one, and compared it with its truth.
+
+```{r}
+#| echo: false
+#| fig-height: 5
+#| fig-alt: "Share of intervals that hold the truth in each scenario"
+shown <- study[study$scenario != "wrong_model", ]
+shown$scenario <- factor(shown$scenario, levels = rev(shown$scenario))
+noise <- 1.96 * sqrt(shown$coverage * (1 - shown$coverage) / shown$experiments)
+ggplot(shown, aes(coverage, scenario)) +
+  annotate("rect",
+    xmin = 0.925, xmax = 0.975, ymin = -Inf, ymax = Inf, fill = "#E8E7E3"
+  ) +
+  geom_vline(xintercept = 0.95, linetype = "22", color = "#6B6A65") +
+  geom_linerange(
+    aes(xmin = coverage - noise, xmax = coverage + noise),
+    linewidth = 0.8
+  ) +
+  geom_point(shape = 21, size = 3, fill = "white", stroke = 1) +
+  scale_x_continuous(
+    labels = function(x) paste0(100 * x, "%"), limits = c(0.9, 1)
+  ) +
+  labs(
+    title = "95% intervals that hold the truth",
+    subtitle = paste(
+      "Circle: share of the experiments. Line: its simulation error (95%).",
+      "\nGrey band: the limits written before the study."
+    ),
+    x = NULL, y = NULL
+  ) +
+  theme_minimal() +
+  theme(panel.grid.minor = element_blank())
+```
+
+```{r}
+#| echo: false
+table <- study[study$scenario != "wrong_model", ]
+knitr::kable(
+  data.frame(
+    Scenario = table$scenario,
+    Coverage = sprintf("%.1f%%", 100 * table$coverage),
+    `Misses below` = sprintf("%.1f%%", 100 * table$miss_low),
+    `Misses above` = sprintf("%.1f%%", 100 * table$miss_high),
+    `Wrong ships` = sprintf("%.1f%%", 100 * table$false_ship),
+    `Bias / SE` = sub("^-0.00$", "0.00", sprintf("%.2f", table$bias_ratio)),
+    `Posterior SD / real spread` = sprintf("%.2f", table$spread_ratio),
+    check.names = FALSE
+  ),
+  row.names = FALSE, align = "lrrrrrr"
+)
+```
+
+A *wrong ship* is the worst case for a decision: the true effect lies exactly on the limit of the ROPE, where shipping is an error, and the rule asks for 95%. It should happen in 5% of the experiments or fewer.
+
+`revenue` and `revenue_mean` are the same data with two families, `"hurdle"` and `"mean"`. `small` has 15 rows per group, and there the prior counts. It pulls a difference of half a standard deviation toward zero, as it should do with so little data, and the intervals are a bit wider than needed. We set other limits for that row before running it, and they are in the file.
+
+### Ugly data
+
+Real data are seldom as tidy as these nine. So we also gave the default model data from shapes that it doesn't have: one value in a hundred fifty times too large, two separate peaks, skewed values, a Cauchy distribution, which has no mean at all. Each row is 500 experiments with 300 rows per group:
+
+```{r}
+#| echo: false
+ugly <- stored("stress.csv")
+ugly <- ugly[grepl("^t shape .* n300$", ugly$condition), ]
+ugly$shape <- sub("^t shape (.*) n300$", "\\1", ugly$condition)
+shapes <- c(
+  outliers_1pc = "Normal, 1% of outliers",
+  one_sided_outliers = "Normal, 5% of outliers on one side",
+  t2 = "Student-t, 2.2 degrees of freedom", cauchy = "Cauchy",
+  uniform = "Uniform", two_peaks = "Two separate peaks",
+  skewed_shift = "Lognormal, log SD 0.8",
+  strong_skew_shift = "Lognormal, log SD 1.5",
+  gamma_shift = "Gamma, shape 0.5"
+)
+ugly <- ugly[match(names(shapes), ugly$shape), ]
+knitr::kable(
+  data.frame(
+    Data = unname(shapes), Coverage = sprintf("%.1f%%", 100 * ugly$hdi),
+    Width = sprintf("%.0f%%", 100 * ugly$width)
+  ),
+  row.names = FALSE, align = "lrr",
+  col.names = c(
+    "Data", "95% HDIs that hold the truth", "Width against Welch's interval"
+  )
+)
+```
+
+The last column is the reason to use this model. Here the change moves every value by the same amount, so both intervals look for the same number. Welch's is also right for most of these data, but an outlier makes it huge. With one outlier in a hundred, the interval of best2 is about four times narrower, and it holds the truth just as often. It's like having sixteen times the data for free.
+
+### A test that has to fail
+
+If every test passes, we should ask if the tests can fail at all. So we planted an error: we gave the Student-t model data on revenue and compared its answer with the difference in means. That model estimates the center of the group, and the center of revenue is far from its mean. The interval held the truth in `r sprintf("%.0f%%", 100 * study$coverage[study$scenario == "wrong_model"])` of the experiments. Good: the test sees the problem. `best_check()` sees it too, and points to the model that fits.
+
+## 5. One claim for each function
+
+A fit is only the beginning. The functions around it also promise things: that a probability is a probability, that an alarm rings when it should and stays quiet when it shouldn't. Each promise has its own simulated experiments and its own limits:
+
+```{r}
+#| echo: false
+own <- limits[limits$scenario == "functions", ]
+row <- match(own$quantity, claims$quantity)
+value <- claims$value[row]
+knitr::kable(
+  data.frame(
+    Claim = gsub("_", " ", own$quantity),
+    Result = sprintf("%.3f", value),
+    Limits = paste(own$lower, "to", own$upper),
+    Experiments = format(claims$experiments[row], big.mark = ","),
+    Reason = own$why
+  ),
+  row.names = FALSE, align = "lrlrl"
+)
+```
+
+## 6. What the tests taught us
+
+A study where everything comes out right teaches little. Ours didn't. Each row below gave wrong answers in data that people have, and none of them made the code stop or complain:
+
+| What was wrong | What it did | What we did |
+|---|---|---|
+| The default prior on a difference was 1 SD wide | With 5 to 20 rows per group and a large effect, the interval missed the truth in up to 13% of the tests | It is now 2.5 SDs wide (`vignette("priors")`) |
+| One group far from its reference | Ten values around 102 compared with 0 gave a center of 50 | The distance counts in the width of the prior |
+| The prior on conversion rates was centred at 50% | It inflated the rates of rare events | It is centred at the rate of all the groups together |
+| The t model with skewed values | It was too sure: 82% of its intervals held the truth in the worst case | The interval takes the spread that the data support (Müller, 2013) |
+| Lognormal means of values that aren't lognormal | Revenue three times too high | A warning, and `family = "mean"` |
+| Constant hazards in pieces for the time to an event | With a hazard that rises, 27% of the intervals held the truth | Curves without a shape (Hjort, 1990) |
+| Launches chosen with the points of a nonparametric prior | Twice as many useless launches as promised | The smaller of two probabilities |
+| The total of a program of launches | 13% to 29% too high | `best_impact()` repeats the selection and subtracts its luck |
+| "The estimate drifts" after three looks | It rang in half of the healthy tests | It tests the new rows of each look, and rings in 1% |
+
+We fixed them, we ran the studies again, and the numbers in this article are the ones after the fix.
+
+Some limits remain, and they are not bugs. They are the edge of what data can say: groups of very different size with long tails, horizons that nobody has reached, the winners of a search where most changes do nothing. `vignette("when-to-trust")` is the map of those edges, with what best2 does at each one and what you can do.
+
+## 7. Run them yourself
+
+The studies are scripts in the `validation` folder of the repository. They use all the cores but two:
+
+```{r}
+#| eval: false
+# From the root of the repository:
+# Rscript validation/inference.R
+# Rscript validation/inference-functions.R
+# One function only, with a tenth of the experiments:
+# Rscript validation/inference-functions.R 0.1 ratio
+```
+
+Every time the tests of the package run, they check the stored results against the limits, fit the first experiment of each scenario again to see that the model still gives the stored answer, and draw 240 new experiments. If we change a model and forget to run the studies again, the tests fail.
+
+You can do the same with your own pipeline, and we recommend it before a test that matters. Draw data that look like yours with `best_simulate()`, with an effect that you choose, run your code from start to end, and see if it finds what you put there.
+
+## References
+
+Bradley, J. V. (1978). Robustness? *British Journal of Mathematical and Statistical Psychology, 31*(2), 144-152. https://doi.org/10.1111/j.2044-8317.1978.tb00581.x
+
+Dehejia, R. H., & Wahba, S. (1999). Causal effects in nonexperimental studies: Reevaluating the evaluation of training programs. *Journal of the American Statistical Association, 94*(448), 1053-1062. https://doi.org/10.1080/01621459.1999.10473858
+
+Ehrenberg, A. S. C. (1959). The pattern of consumer purchases. *Applied Statistics, 8*(1), 26-41. https://doi.org/10.2307/2985810
+
+Greenwood, M., & Yule, G. U. (1920). An inquiry into the nature of frequency distributions representative of multiple happenings. *Journal of the Royal Statistical Society, 83*(2), 255-279. https://doi.org/10.2307/2341080
+
+Hjort, N. L. (1990). Nonparametric Bayes estimators based on beta processes in models for life history data. *The Annals of Statistics, 18*(3), 1259-1294. https://doi.org/10.1214/aos/1176347749
+
+Imbens, G. W., & Rubin, D. B. (2015). *Causal inference for statistics, social, and biomedical sciences*. Cambridge University Press. https://doi.org/10.1017/CBO9781139025751
+
+Kruschke, J. K. (2013). Bayesian estimation supersedes the t test. *Journal of Experimental Psychology: General, 142*(2), 573-603. https://doi.org/10.1037/a0029146
+
+LaLonde, R. J. (1986). Evaluating the econometric evaluations of training programs with experimental data. *The American Economic Review, 76*(4), 604-620.
+
+Limpert, E., Stahel, W. A., & Abbt, M. (2001). Log-normal distributions across the sciences: Keys and clues. *BioScience, 51*(5), 341-352. https://doi.org/10.1641/0006-3568(2001)051[0341:LNDATS]2.0.CO;2
+
+Micceri, T. (1989). The unicorn, the normal curve, and other improbable creatures. *Psychological Bulletin, 105*(1), 156-166. https://doi.org/10.1037/0033-2909.105.1.156
+
+Morris, T. P., White, I. R., & Crowther, M. J. (2019). Using simulation studies to evaluate statistical methods. *Statistics in Medicine, 38*(11), 2074-2102. https://doi.org/10.1002/sim.8086
+
+Müller, U. K. (2013). Risk of Bayesian inference in misspecified models, and the sandwich covariance matrix. *Econometrica, 81*(5), 1805-1849. https://doi.org/10.3982/ECTA9097
+
+Talts, S., Betancourt, M., Simpson, D., Vehtari, A., & Gelman, A. (2018). Validating Bayesian inference algorithms with simulation-based calibration. *arXiv*. https://doi.org/10.48550/arXiv.1804.06788
+
+Weibull, W. (1951). A statistical distribution function of wide applicability. *Journal of Applied Mechanics, 18*(3), 293-297. https://doi.org/10.1115/1.4010337
