@@ -10,6 +10,21 @@
 
 Compares groups, from studies and experiments to A/B tests, as an alternative to hypothesis tests based on p-values. Estimates the size of the difference between two or more groups with the Student-t model of Kruschke (2013) \doi{10.1037/a0029146}, fitted with 'Stan', and with models for conversions, counts, skewed outcomes and times to an event. Takes a data frame and returns tidy summaries of the effect in outcome units, with covariate adjustment, effect-size metrics, checks and plots of the effect and its uncertainty. Plans and monitors A/B tests, decides them against a region of practical equivalence, and learns what effects to expect from past tests. Reproduces the posterior of the archived 'BEST' package when its priors are requested.
 }
+\section{Options}{
+
+Set them with \code{\link[=options]{options()}}, in a script or in your \code{.Rprofile}:
+\itemize{
+\item \code{best2.interval}: \code{"hdi"} (default) or \code{"eti"}, the kind of interval in
+prints, charts and reports.
+\item \code{best2.style}: the style of the charts, a preset name or the result of
+\code{\link[=best_style]{best_style()}}.
+\item \code{best2.progress}: \code{FALSE} hides the progress bars of long runs, which show
+only in a live console.
+\item \code{best2.peeking}: \code{FALSE} turns off the warning of \code{\link[=best_decide]{best_decide()}} when an
+experiment is decided again with more rows.
+}
+}
+
 \section{Platforms}{
 
 best2 runs on Linux, macOS and Windows, and R CMD check runs on all three

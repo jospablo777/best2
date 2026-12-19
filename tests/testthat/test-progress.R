@@ -21,9 +21,17 @@ test_that("progress never changes a result and can be turned off", {
     "x"
   }
   expect_equal(map_fits(1:30, f, best_sampler()), expected)
+  # The note is computed only when there is a console to show it.
   expect_equal(
     map_fits(1:30, f, best_sampler(), label = "a {b}", so_far = note), expected
   )
+  expect_length(seen, 0)
+  withr::with_options(list(cli.dynamic = TRUE), {
+    expect_equal(
+      map_fits(1:30, f, best_sampler(), label = "a {b}", so_far = note),
+      expected
+    )
+  })
   expect_equal(seen, 1:30)
   withr::local_options(best2.progress = FALSE)
   expect_equal(map_fits(1:30, f, best_sampler(), label = "a"), expected)
