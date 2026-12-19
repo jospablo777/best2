@@ -6,11 +6,13 @@
 
 [![R-CMD-check](https://github.com/jospablo777/best2/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/jospablo777/best2/actions/workflows/R-CMD-check.yaml) [![lint](https://github.com/jospablo777/best2/actions/workflows/lint.yaml/badge.svg)](https://github.com/jospablo777/best2/actions/workflows/lint.yaml) [![Codecov test coverage](https://codecov.io/gh/jospablo777/best2/graph/badge.svg)](https://app.codecov.io/gh/jospablo777/best2) <!-- badges: end -->
 
-best2 estimates how much two groups differ, with the Bayesian model of Kruschke (2013) fitted by Stan. We built it for A/B tests and experiments: it takes a data frame, tells you the size of the difference in the units of your outcome with its uncertainty, says whether the difference is large enough to matter, and draws charts that a reader understands without a statistics course.
+best2 compares groups. It estimates how much they differ, with the Bayesian model of Kruschke (2013) fitted by Stan. It takes a data frame, tells you the size of the difference in the units of your outcome with its uncertainty, says whether the difference is large enough to matter, and draws charts that a reader understands without a statistics course. The groups can come from an A/B test, a clinical trial, a lab experiment or a classroom study.
 
 The documentation, with articles, worked examples and every function, is at **<https://jospablo777.github.io/best2/>**.
 
-The model uses a t distribution for each group, so a few extreme values do not distort the result, and it gives each group its own spread (Kruschke, 2013). Around it, best2 carries the checks that make an A/B result trustworthy: the metric before the test, the data before the effect, the plan before the looks, and the classical tests next to the posterior for anyone who wants a second view.
+best2 is an alternative to hypothesis tests based on p-values. A p-value says how unusual the data would be if the groups were the same. best2 gives the probability that one group is higher, the size of the difference, and the probability that the difference is too small to matter. That last number also lets you conclude that two groups are practically equal, which a large p-value can't show (Kruschke, 2013).
+
+The model uses a t distribution for each group, so a few extreme values do not distort the result, and it gives each group its own spread (Kruschke, 2013). For A/B tests, best2 adds the checks that make a result trustworthy: the metric before the test, the data before the effect, the plan before the looks. The classical tests are there as a second view for readers who ask for them.
 
 ## Installation
 
@@ -29,13 +31,45 @@ Installing from GitHub compiles the package's Stan models once, so you need a C+
 
 The compilation takes a few minutes and up to about 5 GB of memory (2 to 3 minutes and 5.1 GB on Ubuntu 26.04 for ARM64), so a machine with less memory needs swap.
 
-## Example
+## Compare two groups
 
-`checkout` holds checkout times from a simulated test of a new page. Shorter is better, and differences under a quarter of a minute are too small to matter.
+`smart_drug` holds the fictitious IQ scores of 47 people who took a drug and 42 who took a placebo, the example of Kruschke (2013). We take differences under one IQ point as too small to matter:
 
 ``` r
 library(best2)
 
+iq_fit <- best_fit(smart_drug, iq, group, rope = 1, seed = 1)
+iq_fit
+#> iq: drug minus placebo
+#> 
+#>   1.02  95% HDI [0.14, 1.89]
+#> 
+#>   drug higher with probability 99%
+#>   Inside +/-1 (too small to matter): 48%
+#>   Higher by more than 1: 52%
+#>   Lower by more than 1: <1%
+#> 
+#> placebo: 42 rows, drug: 47 rows. Student-t model, default priors.
+```
+
+The drug group scores higher with 99% probability, by about one point, and that point may or may not be large enough to matter: the two are about equally likely. A *t* test on the same data gives p = 0.11, which says nothing about the size of the difference. The chart shows it, next to the people behind it:
+
+``` r
+autoplot(iq_fit, type = "estimation")
+```
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="man/figures/README-estimation-dark.png">
+  <img src="man/figures/README-estimation-light.png" alt="IQ scores of the placebo and drug groups, next to the posterior of their difference" width="100%">
+</picture>
+
+`best_effects()` gives the size of the difference in other units, such as a standardized effect size and the probability that a random person of one group scores above a random person of the other. The same code compares three or more groups with a reference, or one group with a fixed value.
+
+## Run an A/B test
+
+`checkout` holds checkout times from a simulated test of a new page. Shorter is better, and differences under a quarter of a minute are too small to matter.
+
+``` r
 fit <- best_fit(
   checkout, minutes, arm,
   covariates = minutes_before,

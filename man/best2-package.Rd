@@ -8,7 +8,7 @@
 \description{
 \if{html}{\figure{logo.png}{options: style='float: right' alt='logo' width='120'}}
 
-Estimates the difference between two or more groups with the Student-t model of Kruschke (2013) \doi{10.1037/a0029146}, fitted with 'Stan', and with models for conversions, counts, skewed outcomes and times to an event. Takes a data frame and returns tidy summaries of the effect in outcome units, with covariate adjustment, effect-size metrics, checks and plots. Plans and monitors A/B tests, decides them against a region of practical equivalence, and learns what effects to expect from past tests. Reproduces the posterior of the archived 'BEST' package when its priors are requested.
+Compares groups, from studies and experiments to A/B tests, as an alternative to hypothesis tests based on p-values. Estimates the size of the difference between two or more groups with the Student-t model of Kruschke (2013) \doi{10.1037/a0029146}, fitted with 'Stan', and with models for conversions, counts, skewed outcomes and times to an event. Takes a data frame and returns tidy summaries of the effect in outcome units, with covariate adjustment, effect-size metrics, checks and plots of the effect and its uncertainty. Plans and monitors A/B tests, decides them against a region of practical equivalence, and learns what effects to expect from past tests. Reproduces the posterior of the archived 'BEST' package when its priors are requested.
 }
 \section{Platforms}{
 

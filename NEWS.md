@@ -2,6 +2,9 @@
 
 ## Documentation
 
+* The README and `vignette("best2")` introduce best2 as a way to compare any
+  groups without p-values, with an example from a study next to the A/B
+  test.
 * best2 has a logo: a drinking cap with one bottle per group, whose tubes
   meet in the posterior of their difference.
 * `validation/compare-best.R` compares 16 runs of `best2` with 16 runs of
