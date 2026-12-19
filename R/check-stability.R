@@ -100,26 +100,18 @@ best_check_stability <- function(data,
     when
   }
   periods <- sort(unique(key[!is.na(key)]))
-  rows <- lapply(seq_along(periods), function(i) {
-    keep <- !is.na(key) & key == periods[i]
-    a <- y[keep & g == arms[1]]
-    b <- y[keep & g == arms[2]]
-    if (length(a) < 2 || length(b) < 2) {
-      return(NULL)
-    }
-    se <- sqrt(stats::var(a) / length(a) + stats::var(b) / length(b))
-    estimate <- mean(b) - mean(a)
-    tibble::tibble(
-      period = if (dated) format(periods[i]) else as.character(periods[i]),
-      order = i,
-      rows = sum(keep),
-      estimate = estimate,
-      std_error = se,
-      lower = estimate - stats::qnorm(0.975) * se,
-      upper = estimate + stats::qnorm(0.975) * se
-    )
-  })
-  table <- dplyr::bind_rows(rows)
+  cells <- cell_differences(y, g == arms[2], match(key, periods), outcome)
+  table <- tibble::tibble(
+    period = if (dated) {
+      format(periods[cells$part])
+    } else {
+      as.character(periods[cells$part])
+    },
+    order = cells$part, rows = cells$rows, estimate = cells$estimate,
+    std_error = cells$std_error,
+    lower = cells$estimate - stats::qnorm(0.975) * cells$std_error,
+    upper = cells$estimate + stats::qnorm(0.975) * cells$std_error
+  )
   if (nrow(table) < 2) {
     best2_abort(
       "Stability needs two or more periods with 2 rows per arm or more.",
@@ -140,6 +132,64 @@ best_check_stability <- function(data,
   attr(out, "arms") <- arms
   class(out) <- c("best2_stability", class(out))
   out
+}
+
+# Difference of two arms in each part of the data (a day, an arm of another
+# test), for the parts with 2 rows or more per arm. Each part has its own
+# variance. For 0/1 outcomes, and when some part has no variation at all, such
+# as a day without sales, the variance of each arm is pooled over the parts:
+# a variance estimated from one or two events is noise, and one of 0 would
+# give the part an infinite weight. In simulations with rates from 0.1% to 5%
+# the test of equal effects then keeps its level.
+cell_differences <- function(y, treated, part, name,
+                             call = rlang::caller_env()) {
+  if (anyNA(treated)) {
+    best2_abort(
+      "{sum(is.na(treated))} row{?s} ha{?s/ve} no arm.",
+      class = "best2_error_missing_values", call = call
+    )
+  }
+  keep <- !is.na(part)
+  y <- as.numeric(y[keep])
+  treated <- treated[keep]
+  part <- part[keep]
+  parts <- max(part)
+  cell <- part + parts * treated
+  bins <- 2 * parts
+  n <- tabulate(cell, bins)
+  total <- numeric(bins)
+  found <- sort(unique(cell))
+  total[found] <- rowsum(y, cell)[, 1]
+  mean <- ifelse(n > 0, total / n, NA)
+  squares <- numeric(bins)
+  squares[found] <- rowsum((y - mean[cell])^2, cell)[, 1]
+  arm <- rep(1:2, each = parts)
+  usable <- n[arm == 1] >= 2 & n[arm == 2] >= 2
+  variance <- ifelse(n >= 2, squares / (n - 1), NA)
+  binary <- all(y %in% c(0, 1))
+  flat <- variance[arm == 1] + variance[arm == 2] == 0
+  if (binary || any(flat[usable])) {
+    used <- rep(usable, 2)
+    pooled <- vapply(1:2, function(a) {
+      sum(squares[used & arm == a]) / sum(n[used & arm == a] - 1)
+    }, numeric(1))
+    variance <- pooled[arm]
+  }
+  if (any(usable) && sum(variance[rep(usable, 2)]) == 0) {
+    best2_abort(
+      "{.var {name}} is constant in both arms, so there is nothing to
+       compare.",
+      class = "best2_error_constant_group", call = call
+    )
+  }
+  error <- sqrt(
+    variance[arm == 1] / n[arm == 1] + variance[arm == 2] / n[arm == 2]
+  )
+  tibble::tibble(
+    part = which(usable), rows = (n[arm == 1] + n[arm == 2])[usable],
+    estimate = (mean[arm == 2] - mean[arm == 1])[usable],
+    std_error = error[usable]
+  )
 }
 
 stability_checks <- function(table, span, arms) {

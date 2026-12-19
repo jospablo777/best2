@@ -132,3 +132,15 @@ test_that("the chart marks what stays and the days before", {
   expect_match(plot$labels$subtitle, "Grey: days before")
   expect_no_error(ggplot2::ggplot_build(plot))
 })
+
+test_that("a day without activity does not break the analysis", {
+  d <- visits(n = 200)
+  d$minutes[d$day == 2] <- 0
+  out <- best_exposure(d, minutes, arm, user, day)
+  expect_false(anyNA(out$std_error))
+  expect_gt(out$std_error[out$day == 2], 0)
+  d$minutes <- 1
+  expect_error(best_exposure(d, minutes, arm, user, day),
+    class = "best2_error_constant_group"
+  )
+})

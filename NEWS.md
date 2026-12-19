@@ -130,6 +130,12 @@
   treatments and `best_monitor()` ships the best of those that pass; a plan
   used with three or more arms used to fail with an obscure error. See
   `vignette("many-groups")`.
+* Fixed: `best_check_stability()` and `best_check_interaction()` failed with
+  rare conversions, when a day or a segment had no event in either arm. They
+  now pool the variance of each arm over the days for 0/1 outcomes, which also
+  keeps the rate of false alarms at its level.
+* `best_check_data()` reads the names of `allocation`; it used to take the
+  shares in sorted order of the arms whatever their names.
 * `best_aggregate()` says which rows have no unit or no arm; one missing
   identifier used to stop it with an obscure error. It is eight times faster
   on millions of rows and keeps the type of the identifiers.

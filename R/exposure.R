@@ -166,8 +166,8 @@ best_exposure <- function(data, outcome, group, unit, day, reference = NULL,
     wide[complete & treated, , drop = FALSE]
   )
   estimate <- colMeans(moments[[2]]) - colMeans(moments[[1]])
-  covariance <- stats::cov(moments[[1]]) / size[1] +
-    stats::cov(moments[[2]]) / size[2]
+  covariance <- day_covariance(moments[[1]], outcome) / size[1] +
+    day_covariance(moments[[2]], outcome) / size[2]
   se <- sqrt(diag(covariance))
   after <- which(days >= 0)
   p_from <- vapply(after, function(s) {
@@ -213,6 +213,22 @@ best_exposure <- function(data, outcome, group, unit, day, reference = NULL,
   attr(out, "arms") <- arms
   attr(out, "units") <- size
   class(out) <- c("best2_exposure", class(out))
+  out
+}
+
+# Covariance of the days within one arm. A day where no unit did anything has
+# a variance of 0, which would give it an infinite weight; it takes the mean
+# variance of the other days.
+day_covariance <- function(wide, name, call = rlang::caller_env()) {
+  out <- stats::cov(wide)
+  flat <- diag(out) == 0
+  if (all(flat)) {
+    best2_abort(
+      "{.var {name}} is constant in one arm, so there is nothing to compare.",
+      class = "best2_error_constant_group", call = call
+    )
+  }
+  diag(out)[flat] <- mean(diag(out)[!flat])
   out
 }
 
