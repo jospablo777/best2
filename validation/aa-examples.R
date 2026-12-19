@@ -2,9 +2,9 @@
 # and after capping at the 99.9th percentile. 1,000 splits each.
 #
 #   Rscript validation/aa-examples.R
-# Results: validation/results/aa-examples.csv
+# Results: inst/validation/aa-examples.csv
 
-devtools::load_all(quiet = TRUE)
+pkgload::load_all(quiet = TRUE, debug = FALSE)
 set.seed(1)
 revenue <- c(rep(0, 9000), stats::rlnorm(1000, 3, 1.5))
 cases <- list(
@@ -24,6 +24,5 @@ rows <- lapply(names(cases), function(name) {
   )
 })
 out <- do.call(rbind, rows)
-dir.create("validation/results", showWarnings = FALSE)
-utils::write.csv(out, "validation/results/aa-examples.csv", row.names = FALSE)
+utils::write.csv(out, "inst/validation/aa-examples.csv", row.names = FALSE)
 print(out, row.names = FALSE)

@@ -1,80 +1,131 @@
-# Runs a study and writes down what produced its results.
+# Runs the studies and writes down what produced each result.
 #
-#   Rscript validation/run.R stress.R 500
+#   Rscript validation/run.R stress.R 500   one study, with its arguments
+#   Rscript validation/run.R --all          every study of validation/studies.csv
+#   Rscript validation/run.R --check sbc.R  run again and compare, store nothing
 #
-# is the same as `Rscript validation/stress.R 500`, and adds one row to
-# validation/manifest.csv for every file of inst/validation/ that changed: the
-# command, the commit of the code, the versions of R, best2, rstan and Stan,
-# the system, the cores, the minutes it took and the MD5 sum of the file. A test
-# (tests/testthat/test-inference.R) checks that every stored result is the one
-# of its row, so a result can't be edited by hand or left behind.
+# A run adds one row to inst/validation/manifest.csv for every file it writes:
+# the command, the commit of the code, the date, the minutes, the versions of R,
+# rstan and Stan, the system, the cores and the MD5 sum of the file. A test
+# (tests/testthat/test-inference.R) compares the sums, so a result can't be
+# edited by hand or left behind.
 #
-# A study that was run in another way is recorded with
-#
-#   Rscript validation/run.R --record <commit> <minutes> <file.csv> <command>
+# The code has to be in a commit, or the run could not be repeated. `--all`
+# skips the studies already recorded for the current commit, so it can be
+# stopped and started again. See validation/README.md.
 
 arguments <- commandArgs(trailingOnly = TRUE)
-manifest <- "validation/manifest.csv"
-folder <- "inst/validation"
+manifest <- "inst/validation/manifest.csv"
+folders <- c("inst/validation", "validation/results")
 
-sums <- function() {
-  files <- list.files(folder, "\\.csv$", full.names = TRUE)
-  tools::md5sum(files)
+result_files <- function() {
+  files <- list.files(folders, "\\.csv$", full.names = TRUE)
+  setdiff(files, manifest)
 }
 git <- function(...) {
   system2("git", c(...), stdout = TRUE)
 }
-record <- function(files, command, commit, minutes, when = Sys.time()) {
-  rows <- data.frame(
-    result = basename(files), command = command, commit = commit,
-    date = format(when, "%Y-%m-%d"), minutes = minutes,
-    r = paste(R.version$major, R.version$minor, sep = "."),
-    rstan = as.character(utils::packageVersion("rstan")),
-    stan = rstan::stan_version(),
-    system = paste(Sys.info()[["sysname"]], R.version$arch),
-    cores = parallel::detectCores(),
-    md5 = unname(tools::md5sum(files))
-  )
-  old <- if (file.exists(manifest)) {
+read_manifest <- function() {
+  if (file.exists(manifest)) {
     utils::read.csv(manifest, colClasses = "character")
   }
-  all <- rbind(old[!old$result %in% rows$result, ], rows)
-  all <- all[order(all$result), ]
-  utils::write.csv(all, manifest, row.names = FALSE)
 }
+head_commit <- git("rev-parse", "--short=10", "HEAD")
 
-if (identical(arguments[1], "--record")) {
-  record(
-    file.path(folder, arguments[4]),
-    paste(arguments[-(1:4)], collapse = " "), arguments[2],
-    as.numeric(arguments[3])
-  )
-} else {
-  script <- file.path("validation", arguments[1])
+# Runs a study. Returns the files it wrote and the minutes it took.
+run_study <- function(study, options) {
+  script <- file.path("validation", study)
   stopifnot(file.exists(script))
-  commit <- git("rev-parse", "--short", "HEAD")
-  # Results of code that is not in a commit can't be repeated by anybody.
-  dirty <- git("status", "--porcelain", "R", "inst/stan", script)
+  dirty <- git("status", "--porcelain", "R", "src", "inst/stan", script)
   if (length(dirty) > 0) {
     stop(
       "Commit these first, so the run can be repeated:\n",
       paste(dirty, collapse = "\n")
     )
   }
-  before <- sums()
   started <- Sys.time()
-  status <- system2("Rscript", c(script, shQuote(arguments[-1])))
-  if (status != 0) stop("The study failed.")
-  after <- sums()
-  changed <- names(after)[is.na(match(names(after), names(before))) |
-    after != before[names(after)]]
-  # A study that gives the same file again keeps its row, with the new date.
-  same <- names(after)[file.mtime(names(after)) >= started]
-  files <- union(changed, same)
-  if (length(files) == 0) stop("The study wrote no result.")
-  record(
-    files, paste("Rscript", paste(c(script, arguments[-1]), collapse = " ")),
-    commit, round(as.numeric(Sys.time() - started, units = "mins"), 1)
+  status <- system2("Rscript", c(script, shQuote(options)))
+  if (status != 0) {
+    stop("The study ", study, " failed.")
+  }
+  files <- result_files()
+  # File systems keep times with different precision: allow one second.
+  files <- files[file.mtime(files) >= started - 1]
+  if (length(files) == 0) {
+    stop("The study ", study, " wrote no result.")
+  }
+  list(
+    files = files,
+    minutes = round(as.numeric(Sys.time() - started, units = "mins"), 1)
   )
-  message("Recorded: ", paste(basename(files), collapse = ", "))
+}
+
+record <- function(study, options) {
+  run <- run_study(study, options)
+  rows <- data.frame(
+    result = run$files,
+    command = trimws(paste(c("Rscript", file.path("validation", study), options),
+      collapse = " "
+    )),
+    commit = head_commit, date = format(Sys.Date()), minutes = run$minutes,
+    r = paste(R.version$major, R.version$minor, sep = "."),
+    rstan = as.character(utils::packageVersion("rstan")),
+    stan = rstan::stan_version(),
+    system = paste(Sys.info()[["sysname"]], R.version$arch),
+    cores = parallel::detectCores(),
+    md5 = unname(tools::md5sum(run$files))
+  )
+  old <- read_manifest()
+  all <- rbind(old[!old$result %in% rows$result, ], rows)
+  utils::write.csv(all[order(all$result), ], manifest, row.names = FALSE)
+  message("Recorded: ", paste(basename(run$files), collapse = ", "))
+}
+
+# Runs a study again, compares every number with the stored ones and puts the
+# stored files back. Columns of seconds are left out: no run repeats them.
+check <- function(study, options) {
+  backup <- tempfile()
+  dir.create(backup)
+  stored <- result_files()
+  copies <- file.path(backup, gsub("/", "_", stored))
+  file.copy(stored, copies, copy.date = TRUE)
+  on.exit(file.copy(copies, stored, overwrite = TRUE, copy.date = TRUE))
+  files <- run_study(study, options)$files
+  for (file in intersect(files, stored)) {
+    read <- function(path) {
+      table <- utils::read.csv(path)
+      table[!grepl("second|speed|times", names(table))]
+    }
+    same <- all.equal(read(copies[stored == file]), read(file))
+    message(
+      basename(file), ": ",
+      if (isTRUE(same)) "the same numbers" else paste(same, collapse = "; ")
+    )
+  }
+}
+
+split_options <- function(x) strsplit(trimws(x), " +")[[1]]
+
+if (identical(arguments[1], "--all")) {
+  studies <- utils::read.csv("validation/studies.csv", colClasses = "character")
+  for (i in seq_len(nrow(studies))) {
+    options <- split_options(studies$arguments[i])
+    script <- file.path("validation", studies$study[i])
+    command <- trimws(paste(c("Rscript", script, options), collapse = " "))
+    old <- read_manifest()
+    if (any(old$command == command & old$commit == head_commit)) {
+      message("Already recorded: ", command)
+      next
+    }
+    message(format(Sys.time(), "%H:%M "), command)
+    # A study that fails leaves no row, and the others still run.
+    tryCatch(
+      record(studies$study[i], options),
+      error = function(e) message(conditionMessage(e))
+    )
+  }
+} else if (identical(arguments[1], "--check")) {
+  check(arguments[2], arguments[-(1:2)])
+} else {
+  record(arguments[1], arguments[-1])
 }

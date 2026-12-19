@@ -1,9 +1,9 @@
 # Lognormal outcomes with a covariate: coverage of the 95% interval of the
 # difference in means and its width against the unadjusted fit, with no
-# true difference. 100 tests of 600 users per arm.
+# true difference. 1,000 tests of 600 users per arm.
 #
 #   Rscript validation/lognormal-covariates.R
-# Results: validation/results/lognormal-covariates.csv
+# Results: inst/validation/lognormal-covariates.csv
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
 quiet <- function(expr) suppressMessages(suppressWarnings(expr))
@@ -27,13 +27,13 @@ one <- function(rep) {
     width_ratio = unname(diff(a) / diff(p))
   )
 }
-results <- do.call(rbind, lapply(1:100, one))
-dir.create("validation/results", showWarnings = FALSE)
-utils::write.csv(results, "validation/results/lognormal-covariates.csv",
-  row.names = FALSE
-)
-cat(sprintf(
-  "coverage %.3f (MC SE %.3f); median width ratio %.2f\n",
-  mean(results$covered), sqrt(0.95 * 0.05 / nrow(results)),
-  stats::median(results$width_ratio)
+results <- do.call(rbind, parallel::mclapply(1:1000, one,
+  mc.cores = max(1, parallel::detectCores() - 2)
 ))
+summary <- data.frame(
+  tests = nrow(results), coverage = mean(results$covered),
+  mc_se = sqrt(0.95 * 0.05 / nrow(results)),
+  median_width_ratio = stats::median(results$width_ratio)
+)
+utils::write.csv(summary, "inst/validation/lognormal-covariates.csv", row.names = FALSE)
+print(summary, digits = 3, row.names = FALSE)

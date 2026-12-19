@@ -4,9 +4,9 @@
 # difference 0.3 SD, 50 data sets each, default priors and sampler.
 #
 #   Rscript validation/frequentist-agreement.R
-# Results: validation/results/frequentist-agreement.csv
+# Results: inst/validation/frequentist-agreement.csv
 
-devtools::load_all(quiet = TRUE)
+pkgload::load_all(quiet = TRUE, debug = FALSE)
 settings <- expand.grid(
   n = c(20, 50, 200, 1000), data = c("normal", "t3"),
   rep = 1:50, stringsAsFactors = FALSE
@@ -34,8 +34,7 @@ rows <- lapply(seq_len(nrow(settings)), function(i) {
   )
 })
 results <- do.call(rbind, rows)
-dir.create("validation/results", showWarnings = FALSE)
-utils::write.csv(results, "validation/results/frequentist-agreement.csv",
+utils::write.csv(results, "inst/validation/frequentist-agreement.csv",
   row.names = FALSE
 )
 summary <- stats::aggregate(

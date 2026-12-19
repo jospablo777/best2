@@ -445,6 +445,9 @@ for (name in wanted) {
   )
   row$flags <- paste(flags, collapse = ", ")
   results <- rbind(results[results$condition != name, ], row)
+  # In the order of the list, without conditions that are not in it any more.
+  results <- results[results$condition %in% names(cells), ]
+  results <- results[order(match(results$condition, names(cells))), ]
   utils::write.csv(results, path, row.names = FALSE)
   cat(sprintf(
     paste(

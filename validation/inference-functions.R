@@ -744,5 +744,7 @@ for (name in wanted) {
   ), sep = "")
   cat("  (", name, ", ", round(seconds), " s)\n", sep = "")
   results <- rbind(results[!results$quantity %in% rows$quantity, ], rows)
+  results <- results[results$function_group %in% names(studies), ]
+  results <- results[order(match(results$function_group, names(studies))), ]
   if (scale >= 1) utils::write.csv(results, path, row.names = FALSE)
 }

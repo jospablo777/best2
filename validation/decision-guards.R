@@ -12,9 +12,9 @@
 #    classical estimate and standard error.
 #
 #   Rscript validation/decision-guards.R
-# Results: validation/results/decision-guards.csv
+# Results: inst/validation/decision-guards.csv
 
-devtools::load_all(quiet = TRUE)
+pkgload::load_all(quiet = TRUE, debug = FALSE)
 quiet <- function(expr) suppressMessages(suppressWarnings(expr))
 results <- list()
 add <- function(check, setting, value, mcse = NA_real_, reference = NA) {
@@ -133,8 +133,7 @@ for (rep in 1:20) {
 }
 
 out <- do.call(rbind, results)
-dir.create("validation/results", showWarnings = FALSE)
-utils::write.csv(out, "validation/results/decision-guards.csv",
+utils::write.csv(out, "inst/validation/decision-guards.csv",
   row.names = FALSE
 )
 print(out[out$check != "Bayes factor from a fit", ], row.names = FALSE)

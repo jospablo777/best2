@@ -15,11 +15,11 @@
 # otherwise the table keeps the BEST times measured when the package was
 # planned (BEST 0.5.4, 100,000 saved draws, one core).
 #
-# Run from the package root with an installed build:
+# Run from the package root:
 #   Rscript validation/compare-best.R
-# Results: validation/results/compare-best-*.csv and inst/validation/.
+# Results: inst/validation/compare-best-{agreement,speed}.csv
 
-library(best2)
+pkgload::load_all(quiet = TRUE, debug = FALSE)
 
 quiet <- function(expr) suppressMessages(suppressWarnings(expr))
 
@@ -131,13 +131,6 @@ speed <- do.call(rbind, lapply(cases, function(case) {
   row
 }))
 
-dir.create("validation/results", showWarnings = FALSE, recursive = TRUE)
-utils::write.csv(agreement, "validation/results/compare-best-agreement.csv",
-  row.names = FALSE
-)
-utils::write.csv(speed, "validation/results/compare-best-speed.csv",
-  row.names = FALSE
-)
 dir.create("inst/validation", showWarnings = FALSE, recursive = TRUE)
 utils::write.csv(agreement, "inst/validation/compare-best-agreement.csv",
   row.names = FALSE

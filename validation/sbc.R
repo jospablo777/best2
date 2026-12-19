@@ -8,11 +8,11 @@
 #
 # Run from the package root:
 #   Rscript validation/sbc.R
-# Results: validation/results/sbc.csv
+# Results: validation/results/sbc.csv (every rank) and inst/validation/sbc.csv
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
 
-n_sims <- 500
+n_sims <- 1000
 n_per_arm <- 50
 n_ranks <- 99 # thinned draws per fit; ranks take values 0..99
 
@@ -37,7 +37,7 @@ simulate_one <- function(i) {
   )))
   stan_data <- as_stan_data(prepared, best_priors(), FALSE)
   stanfit <- run_sampler(stan_data, best_sampler(cores = 1), seed = i)
-  draws <- rescale_draws(stanfit, prepared, best_priors())
+  draws <- rescale_draws(stanfit, prepared, best_priors(), stan_data)
   keep <- round(seq(1, posterior::ndraws(draws), length.out = n_ranks))
   ranks <- vapply(names(truth), function(v) {
     sum(draws[[v]][keep] < truth[[v]])
@@ -72,7 +72,6 @@ summary <- do.call(rbind, lapply(split(results, results$variable), function(r) {
 }))
 dir.create("validation/results", showWarnings = FALSE, recursive = TRUE)
 utils::write.csv(results, "validation/results/sbc.csv", row.names = FALSE)
-utils::write.csv(summary, "validation/results/sbc-summary.csv", row.names = FALSE)
 dir.create("inst/validation", showWarnings = FALSE, recursive = TRUE)
 utils::write.csv(summary, "inst/validation/sbc.csv", row.names = FALSE)
 print(summary, row.names = FALSE)

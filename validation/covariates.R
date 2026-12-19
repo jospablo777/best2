@@ -15,11 +15,12 @@
 # effects as heterogeneous as these, nominal 95% intervals for the
 # finite-population effect cover more than 95% (Lin, 2013, p. 310).
 #
-# Run from the package root with an installed build:
+# Run from the package root:
 #   Rscript validation/covariates.R
-# Results: validation/results/covariates.csv
+# Results: validation/results/covariates.csv (one row per randomization) and
+# inst/validation/covariates.csv
 
-library(best2)
+pkgload::load_all(quiet = TRUE, debug = FALSE)
 
 n_reps <- 300
 set.seed(2013)
@@ -102,9 +103,6 @@ summary <- do.call(rbind, lapply(split(results, results$p_treated), function(r) 
 }))
 dir.create("validation/results", showWarnings = FALSE, recursive = TRUE)
 utils::write.csv(results, "validation/results/covariates.csv", row.names = FALSE)
-utils::write.csv(summary, "validation/results/covariates-summary.csv",
-  row.names = FALSE
-)
 dir.create("inst/validation", showWarnings = FALSE, recursive = TRUE)
 utils::write.csv(summary, "inst/validation/covariates.csv", row.names = FALSE)
 print(summary, row.names = FALSE)

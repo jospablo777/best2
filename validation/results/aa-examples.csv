@@ -1,5 +1,0 @@
-"data","rows","false_positive_rate","binomial_p","uniformity_p","causes"
-"checkout$minutes_before",1600,0.048,0.827829912070428,0.0553429727450533,""
-"smart_drug$iq",89,0.059,0.191198095017504,0.0151616751277487,"two_values"
-"revenue, 90% zeros, lognormal tail",10000,0.017,6.08124598218608e-08,1.52862256545457e-10,"one_value"
-"same revenue capped at 99.9th percentile",10000,0.048,0.827829912070428,0.466438740720548,""

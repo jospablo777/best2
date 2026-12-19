@@ -9,11 +9,12 @@
 # 20,000 draws and three seeds agreed to 0.012 SD), so the limit is the
 # Bonferroni value for all comparisons, about 3.66.
 #
-# Run from the package root with an installed build:
+# Run from the package root:
 #   Rscript validation/compression.R
-# Results: validation/results/compression.csv
+# Results: validation/results/compression.csv (every comparison) and
+# inst/validation/compression.csv
 
-library(best2)
+pkgload::load_all(quiet = TRUE, debug = FALSE)
 
 n_comparisons <- 32 * 4 * 3
 z_limit <- stats::qnorm(1 - 0.025 / n_comparisons)

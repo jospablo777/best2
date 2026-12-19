@@ -1,7 +1,7 @@
 # Default against classic priors in very small samples.
 #
-# The default prior on the difference is Normal(0, SD of the outcome). With 5
-# to 10 rows per arm it pulls large differences toward zero, while the
+# The default prior on the difference is normal with 2.5 SDs of the outcome.
+# With 5 to 10 rows per arm it pulls large differences toward zero, while the
 # classic priors of Kruschke (2013) leave the estimate to the data but leave
 # the scales poorly constrained. For normal data with differences of 0, 0.5,
 # 1 and 2 SD, this study reports the bias and RMSE of the posterior median,
@@ -9,8 +9,7 @@
 #
 # Run from the package root:
 #   Rscript validation/small-samples.R
-# Results: validation/results/small-samples.csv and
-# inst/validation/small-samples.csv
+# Results: inst/validation/small-samples.csv
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
 
@@ -75,10 +74,6 @@ for (n in sizes) {
   }
 }
 results <- do.call(rbind, rows)
-dir.create("validation/results", showWarnings = FALSE, recursive = TRUE)
-utils::write.csv(results, "validation/results/small-samples.csv",
-  row.names = FALSE
-)
 dir.create("inst/validation", showWarnings = FALSE, recursive = TRUE)
 utils::write.csv(results, "inst/validation/small-samples.csv",
   row.names = FALSE

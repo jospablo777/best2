@@ -14,7 +14,7 @@
 #
 # Run from the package root:
 #   Rscript validation/plans.R
-# Results: validation/results/plans.csv and inst/validation/plans.csv
+# Results: inst/validation/plans.csv
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
 
@@ -83,8 +83,6 @@ for (plan_name in names(plans)) {
   }
 }
 results <- do.call(rbind, results)
-dir.create("validation/results", showWarnings = FALSE, recursive = TRUE)
-utils::write.csv(results, "validation/results/plans.csv", row.names = FALSE)
 dir.create("inst/validation", showWarnings = FALSE, recursive = TRUE)
 utils::write.csv(results, "inst/validation/plans.csv", row.names = FALSE)
 unlink(partial)

@@ -117,6 +117,7 @@ summarise_runs <- function(name, runs) {
 update_rows <- function(new, path) {
   old <- if (file.exists(path)) utils::read.csv(path)
   both <- rbind(old[!old$scenario %in% new$scenario, ], new)
+  both <- both[both$scenario %in% names(scenarios), ]
   both <- both[order(match(both$scenario, names(scenarios))), ]
   utils::write.csv(both, path, row.names = FALSE)
 }

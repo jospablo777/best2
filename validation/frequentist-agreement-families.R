@@ -5,9 +5,9 @@
 # with a covariate (Lin's regression). 30 data sets each.
 #
 #   Rscript validation/frequentist-agreement-families.R
-# Results: validation/results/frequentist-agreement-families.csv
+# Results: inst/validation/frequentist-agreement-families.csv
 
-devtools::load_all(quiet = TRUE)
+pkgload::load_all(quiet = TRUE, debug = FALSE)
 quiet <- function(expr) suppressMessages(suppressWarnings(expr))
 one <- function(kind, n, rep) {
   set.seed(1000 * rep + n)
@@ -43,8 +43,7 @@ settings <- expand.grid(
   n = c(200, 2000), rep = 1:30, stringsAsFactors = FALSE
 )
 results <- do.call(rbind, Map(one, settings$kind, settings$n, settings$rep))
-dir.create("validation/results", showWarnings = FALSE)
-utils::write.csv(results, "validation/results/frequentist-agreement-families.csv",
+utils::write.csv(results, "inst/validation/frequentist-agreement-families.csv",
   row.names = FALSE
 )
 for (key in split(results, list(results$kind, results$n))) {
