@@ -125,27 +125,6 @@ check_count <- function(x, name, min = 1, call = rlang::caller_env()) {
   }
 }
 
-# Cores for a fit. Forked workers (macOS, Linux) start in milliseconds;
-# socket workers (Windows) take seconds, so they pay off only for long fits.
-resolve_cores <- function(sampler, n_points) {
-  if (!identical(sampler$cores, "auto")) {
-    return(min(sampler$cores, sampler$chains))
-  }
-  available <- parallel::detectCores(logical = FALSE)
-  if (is.na(available) || available < 2) {
-    return(1L)
-  }
-  # CRAN checks allow at most two cores.
-  if (nzchar(Sys.getenv("_R_CHECK_LIMIT_CORES_"))) {
-    available <- min(available, 2L)
-  }
-  threshold <- if (.Platform$OS.type == "windows") 20000 else 100
-  if (n_points < threshold) {
-    return(1L)
-  }
-  as.integer(min(sampler$chains, available))
-}
-
 # Cores for loo's importance sampling: forked workers where the platform has
 # them, at most 4, and at most 2 under CRAN checks.
 loo_cores <- function() {
@@ -157,46 +136,77 @@ loo_cores <- function() {
   as.integer(max(1L, min(available, limit)))
 }
 
-# Runs f(x_i, sampler) over x, in parallel with future.apply when the user's
-# future::plan() has more than one worker. Each fit then samples its chains
-# on one core: parallel chains inside forked workers can deadlock, and the
-# workers already use the cores. Results don't depend on the mode, because
-# callers set the seed of every fit.
+# Runs f(x_i, sampler) over x. The first run is timed here; when the rest would
+# take more than a few seconds they are shared out among the cores
+# (R/workers.R), or among the workers of future::plan() when the user set some.
+# Each fit then samples its chains on one core, since the fits already use the
+# others. Results don't depend on the mode, because callers set the seed of every
+# fit.
 #
 # With `label` a bar shows the progress, and `so_far`, a function of the
-# results at hand, can say what they show. In parallel the runs go out in
-# batches, so the bar moves after each one.
+# results at hand, can say what they show.
 map_fits <- function(x, f, sampler, label = NULL, so_far = NULL) {
-  parallel <- requireNamespace("future.apply", quietly = TRUE) &&
-    requireNamespace("future", quietly = TRUE) &&
-    future::nbrOfWorkers() > 1
   tick <- if (is.null(label)) {
     function(...) invisible()
   } else {
     start_progress(length(x), label)
   }
-  out <- vector("list", length(x))
-  note <- function(done) if (!is.null(so_far)) so_far(out[seq_len(done)])
-  if (!parallel) {
-    for (i in seq_along(x)) {
-      value <- f(x[[i]], sampler)
-      if (!is.null(value)) out[[i]] <- value
-      tick(1, note(i))
-    }
+  note <- function(out) {
+    out <- Filter(Negate(is.null), out)
+    if (!is.null(so_far) && length(out) > 0) so_far(out)
+  }
+  single <- sampler
+  single$cores <- 1
+  if (uses_future()) {
+    out <- map_with_future(x, f, single, tick, note, batches = !is.null(label))
     return(out)
   }
-  sampler$cores <- 1
-  size <- if (is.null(label)) {
-    length(x)
+  first <- system.time(head <- list(f(x[[1]], single)))[["elapsed"]]
+  tick(1, note(head))
+  if (length(x) == 1) {
+    return(head)
+  }
+  cores <- if (!identical(sampler$cores, "auto")) {
+    sampler$cores
+  } else if (first * (length(x) - 1) < 4) {
+    1
   } else {
+    many_fits_cores()
+  }
+  state <- new.env(parent = emptyenv())
+  state$moved <- 0
+  rest <- run_jobs(x[-1], function(i) f(i, single), cores, function(done, out) {
+    tick(done - state$moved, note(c(head, out)))
+    state$moved <- done
+  })
+  c(head, rest)
+}
+
+# One core stays free for the rest of the computer.
+many_fits_cores <- function() {
+  max(1, min(available_cores() - 1, 8))
+}
+
+uses_future <- function() {
+  requireNamespace("future.apply", quietly = TRUE) &&
+    requireNamespace("future", quietly = TRUE) &&
+    future::nbrOfWorkers() > 1
+}
+
+# The runs go out in batches, so the bar moves after each one.
+map_with_future <- function(x, f, sampler, tick, note, batches) {
+  out <- vector("list", length(x))
+  size <- if (batches) {
     max(4 * future::nbrOfWorkers(), ceiling(length(x) / 25))
+  } else {
+    length(x)
   }
   for (batch in split(seq_along(x), ceiling(seq_along(x) / size))) {
     out[batch] <- future.apply::future_lapply(
       x[batch], f, sampler,
       future.seed = TRUE
     )
-    tick(length(batch), note(max(batch)))
+    tick(length(batch), note(out))
   }
   out
 }

@@ -30,8 +30,7 @@ best_aa(
 \item{method}{\code{"welch"} (default) runs Welch's t test on each split, in
 a fraction of a second for most data. \code{"model"} also fits best2's
 Student-t model and applies \code{\link[=best_decide]{best_decide()}} with \code{rope}, which takes a
-second or more per split; fits run in parallel under the user's
-\code{future::plan()} when \code{future.apply} is installed.}
+second or more per split; the fits are shared out among the cores.}
 
 \item{rope}{Region of practical equivalence for \code{method = "model"}.}
 

@@ -97,41 +97,15 @@ create_inits <- function(stan_data) {
   )
 }
 
-# Runs the sampler. rstan's own warnings about divergences, R-hat and ESS are
-# replaced by the package's diagnostics, which name the quantity and the fix.
-run_sampler <- function(stan_data, sampler, seed) {
-  stanfit <- withCallingHandlers(
-    rstan::sampling(
-      stanmodels$student,
-      data = stan_data,
-      chains = sampler$chains,
-      iter = sampler$iter,
-      warmup = sampler$warmup,
-      cores = resolve_cores(sampler, stan_data$N),
-      seed = seed,
-      init = function() create_inits(stan_data),
-      # The unit-scale parameters and the copy of the reference center are
-      # not read back; leaving them out saves about 30% of the memory rstan
-      # allocates for the draws.
-      pars = c("mu_raw", "sigma_raw", "nu_free", "mu_ref"),
-      include = FALSE,
-      control = list(adapt_delta = sampler$adapt_delta),
-      refresh = 0,
-      show_messages = FALSE
-    ),
-    warning = function(cnd) {
-      message <- conditionMessage(cnd)
-      if (grepl(
-        paste(
-          "divergent|Bulk Effective|Tail Effective|R-hat|pairs\\(\\)",
-          "maximum treedepth|BFMI",
-          sep = "|"
-        ),
-        message
-      )) {
-        rlang::cnd_muffle(cnd)
-      }
-    }
+# The unit-scale parameters and the copy of the reference center are not read
+# back; leaving them out saves about 30% of the memory that rstan allocates for
+# the draws.
+run_sampler <- function(stan_data, sampler, seed, label = "the model") {
+  stanfit <- sample_stan(
+    "student", stan_data, sampler, seed,
+    work = stan_data$N, label = paste("Fitting", label),
+    pars = c("mu_raw", "sigma_raw", "nu_free", "mu_ref"), include = FALSE,
+    init = rep(list(create_inits(stan_data)), sampler$chains)
   )
   if (stanfit@mode != 0L) {
     best2_abort(

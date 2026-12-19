@@ -624,16 +624,10 @@ best_fit <- function(data,
     nu_lower = nu_lower_limit(priors)
   )
   stan_data <- as_stan_data(prepared, priors, prior_only)
-  # Below this size a fit takes about a second or less.
-  if (nrow(prepared$points) * sampler$iter * sampler$chains > 2e7) {
-    say_working(paste0(
-      "Sampling ", sampler$chains, " chains of ",
-      format(sampler$iter, big.mark = ","), " steps for ", outcome_name,
-      " in ", nrow(prepared$arms), " arms, ",
-      format(nrow(prepared$points), big.mark = ","), " points"
-    ))
-  }
-  stanfit <- run_sampler(stan_data, sampler, seed)
+  adjusted <- length(covariate_names) > 0
+  stanfit <- run_sampler(
+    stan_data, sampler, seed, paste0(outcome_name, if (adjusted) " (1 of 2)")
+  )
   draws <- rescale_draws(stanfit, prepared, priors, stan_data)
   stretch <- attr(draws, "stretch")
   attr(draws, "stretch") <- NULL
@@ -746,7 +740,9 @@ fit_unadjusted <- function(data, outcome, group, reference, sampler, priors,
     scaling = scaling
   )))
   stan_data <- as_stan_data(prepared, priors, prior_only)
-  stanfit <- run_sampler(stan_data, sampler, seed)
+  stanfit <- run_sampler(
+    stan_data, sampler, seed, paste(outcome, "(2 of 2)")
+  )
   draws <- rescale_draws(stanfit, prepared, priors, stan_data)
   lapply(variable_names(nrow(prepared$arms))$difference, function(v) {
     draws[[v]]
@@ -1399,12 +1395,7 @@ new_best2_fit <- function(draws, prepared, names, rope, better, priors,
       seed = seed,
       diagnostics = diagnostics,
       stanfit = stanfit,
-      version = list(
-        best2 = as.character(utils::packageVersion("best2")),
-        rstan = as.character(utils::packageVersion("rstan")),
-        stan = rstan::stan_version(),
-        r = paste(R.version$major, R.version$minor, sep = ".")
-      ),
+      version = fit_versions(),
       call = call
     ),
     class = "best2_fit"

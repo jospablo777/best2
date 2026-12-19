@@ -137,12 +137,7 @@ fit_survival <- function(data, outcome, group, reference, event, horizon,
       seed = seed,
       diagnostics = diagnostics,
       stanfit = NULL,
-      version = list(
-        best2 = as.character(utils::packageVersion("best2")),
-        rstan = as.character(utils::packageVersion("rstan")),
-        stan = rstan::stan_version(),
-        r = paste(R.version$major, R.version$minor, sep = ".")
-      ),
+      version = fit_versions(),
       call = call
     ),
     class = "best2_fit"
