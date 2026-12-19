@@ -228,6 +228,17 @@ tolerances <- rbind(
     )
   ),
   claim(
+    "rare_rate_error", -0.05, 0.05,
+    paste(
+      "Mean relative error of the conversion rate with 20 events per arm and a",
+      "rate of 0.1%. Written after a trial showed 18% with the old prior."
+    )
+  ),
+  claim(
+    "rare_coverage", 0.925, 0.975,
+    "The difference of those rates; Bradley's (1978) liberal criterion."
+  ),
+  claim(
     "switchback_coverage", 0.925, 0.975,
     paste(
       "Pairs of mirrored blocks with a daily pattern, correlated blocks and an",
