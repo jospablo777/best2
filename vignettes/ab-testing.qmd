@@ -211,6 +211,8 @@ autoplot(shrunk)
 
 Noisy estimates near the typical effect move most. The launch rule keeps the tests whose shrunken estimate exceeds the cost of a launch. Shrinkage improves the estimates as a group; it does not control the error rate of any one test.
 
+When some of the tests are small, with fewer than about 50 users, I also give `best_shrink()` the degrees of freedom of each standard error (`df`, about the number of users minus 2). A small test can show a tiny standard error by pure luck, and without `df` the model would trust it too much. If all the tests measure the same thing on similar users, such as one experiment read in many segments, `pool_se = TRUE` lets them share what they know about its spread (Smyth, 2004).
+
 Shrinkage is only as good as the record behind it. I keep every finished test, the ones that shipped and the ones that didn't, in a registry file; `best_registry_add()` stores each result with the prior of its fit divided out, and `best_registry_read()` gives them back for `best_shrink()`.
 
 Before a test goes into the registry, I score it. `best_quality()` reads the plan, the fit and the decision, and checks each stage: was there a plan before the data, did it have the power to find effects that matter, did the arms keep their shares, did the decision use the planned rule, and was the test decided once or only at planned looks. Booking.com treats this kind of quality as the main measure of its experimentation platform, and in a test on its own process, telling experimenters after a week that their test was underpowered raised the share of well-powered tests by 10 points (Mueller, 2024):
@@ -269,3 +271,5 @@ Mueller, M. J. I. (2024). *Meta-experiments: Improving experimentation through e
 Schultzberg, M., & Frånberg, M. (2026). Bayesian inference procedures for A/B testing: An overview. *arXiv*. https://doi.org/10.48550/arXiv.2608.12949
 
 Sherman, J., & Singh, J. (2021, November 4). Simulated bootstrapped A/A tests. *Twitch blog*. https://blog.twitch.tv/en/2021/11/04/simulated-bootstrapped-aa-tests-1/
+
+Smyth, G. K. (2004). Linear models and empirical Bayes methods for assessing differential expression in microarray experiments. *Statistical Applications in Genetics and Molecular Biology, 3*(1), 1-25. https://doi.org/10.2202/1544-6115.1027

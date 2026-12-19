@@ -45,13 +45,46 @@ test_that("the mean of the NPMLE posterior means is the sample mean", {
   expect_lt(abs(average - mean(s$x)), spacing / 10)
 })
 
-test_that("smoothing keeps the mass and widens a single point", {
-  fit <- list(grid = seq(-1, 1, length.out = 201), mass = rep(0, 201))
-  fit$mass[101] <- 1
-  smooth <- npmle_smooth(fit, rep(0.5, 100))
+test_that("the smooth distribution of effects is close to the true one", {
+  withr::local_seed(6)
+  se <- stats::runif(2000, 0.3, 0.9)
+  x <- stats::rnorm(2000, 1, 0.5) + stats::rnorm(2000, 0, se)
+  smooth <- smooth_prior(npmle_fit(x, se), x, se)
   expect_equal(sum(smooth$mass), 1)
-  expect_gt(sum(smooth$mass > 1e-6), 1)
-  expect_equal(sum(smooth$grid * smooth$mass), 0, tolerance = 1e-10)
+  expect_true(all(smooth$mass > 0))
+  location <- sum(smooth$grid * smooth$mass)
+  spread <- sqrt(sum(smooth$mass * (smooth$grid - location)^2))
+  expect_equal(location, 1, tolerance = 0.04)
+  expect_equal(spread, 0.5, tolerance = 0.12)
+})
+
+test_that("the smooth distribution does not depend on the units or the grid", {
+  withr::local_seed(7)
+  se <- stats::runif(200, 0.3, 0.9)
+  x <- stats::rnorm(200, 0, 0.5) + stats::rnorm(200, 0, se)
+  quantiles <- function(x, se, grid_size = 300L) {
+    fit <- smooth_prior(npmle_fit(x, se, grid_size = grid_size), x, se)
+    discrete_quantile(t(fit$mass), fit$grid, 0.9)
+  }
+  expect_equal(quantiles(100 * x, 100 * se), 100 * quantiles(x, se),
+    tolerance = 1e-3
+  )
+  expect_equal(quantiles(x, se, 600L), quantiles(x, se), tolerance = 0.03)
+})
+
+test_that("nonparametric intervals cover a smooth distribution of effects", {
+  skip_on_cran()
+  # A narrow kernel on the points of mass covered 80% to 87% here.
+  covered <- vapply(1:10, function(seed) {
+    withr::local_seed(seed)
+    true <- stats::rnorm(200, 0.1, 0.5)
+    se <- stats::runif(200, 0.3, 0.9)
+    data <- data.frame(x = true + stats::rnorm(200, 0, se), se = se)
+    e <- best_shrink(data, x, se, effects = "nonparametric")$experiments
+    mean(e$lower <= true & e$upper >= true)
+  }, numeric(1))
+  expect_gt(mean(covered), 0.93)
+  expect_lt(mean(covered), 0.98)
 })
 
 test_that("NPMLE posterior means increase with the estimate", {

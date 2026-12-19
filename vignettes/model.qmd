@@ -224,7 +224,21 @@ validation("hurdle-covariates")
 validation("survival-family")
 ```
 
+**Shrinkage across experiments.** The table gives the share of true effects inside the 95% intervals of `best_shrink()` for six shapes of the distribution of effects, and the width of the intervals over that of the raw ones. The nonparametric fit estimates the effects from a discrete distribution and takes its intervals from a smooth one (Efron, 2016). Coverage is within one point of 95% or above it for every shape, and the intervals are conservative when many effects are exactly equal.
+
+```{r}
+validation("shrink-intervals")
+```
+
+**Small tests.** Each data set has 400 tests of 3 to 30 rows per arm, and the fits differ in how they treat the standard errors: as known, with the t likelihood of their degrees of freedom (`df`), or pooled over the tests (`pool_se`; Smyth, 2004). `relative_error` is the mean squared error over that of a fit given the true standard errors, and `beats_known` the share of data sets where the error is below that of the first fit. With 3 rows per arm, taking the standard errors as known costs 34% more error; with 30 the choice no longer matters.
+
+```{r}
+validation("small-tests")
+```
+
 ## References
+
+Efron, B. (2016). Empirical Bayes deconvolution estimates. *Biometrika, 103*(1), 1-20. https://doi.org/10.1093/biomet/asv068
 
 Gelman, A., Meng, X.-L., & Stern, H. (1996). Posterior predictive assessment of model fitness via realized discrepancies. *Statistica Sinica, 6*(4), 733-807.
 
@@ -247,6 +261,8 @@ Jeffreys, H. (1946). An invariant form for the prior probability in estimation p
 Lin, W. (2013). Agnostic notes on regression adjustments to experimental data: Reexamining Freedman's critique. *The Annals of Applied Statistics, 7*(1), 295-318. https://doi.org/10.1214/12-AOAS583
 
 Simpson, D., Rue, H., Riebler, A., Martins, T. G., & Sørbye, S. H. (2017). Penalising model component complexity: A principled, practical approach to constructing priors. *Statistical Science, 32*(1), 1-28. https://doi.org/10.1214/16-STS576
+
+Smyth, G. K. (2004). Linear models and empirical Bayes methods for assessing differential expression in microarray experiments. *Statistical Applications in Genetics and Molecular Biology, 3*(1), 1-25. https://doi.org/10.2202/1544-6115.1027
 
 Stan Development Team. Prior choice recommendations, section "Prior for the shape parameter in negative-binomial distribution". https://github.com/stan-dev/stan/wiki/Prior-Choice-Recommendations
 

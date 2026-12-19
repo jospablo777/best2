@@ -123,7 +123,10 @@ draw_forest <- function(shrink, style) {
   e <- shrink$experiments
   e <- e[order(e$mean), ]
   e$label <- factor(e$label, levels = e$label)
-  z <- stats::qnorm(0.975)
+  noise <- experiment_noise(e)
+  half <- stats::qt(0.975, noise$df) * noise$se
+  e$raw_lower <- e$estimate - half
+  e$raw_upper <- e$estimate + half
   n_launch <- sum(e$launch)
   ggplot2::ggplot(e, ggplot2::aes(y = .data$label)) +
     ggplot2::geom_vline(
@@ -132,8 +135,7 @@ draw_forest <- function(shrink, style) {
     ) +
     ggplot2::geom_linerange(
       ggplot2::aes(
-        xmin = .data$estimate - z * .data$std.error,
-        xmax = .data$estimate + z * .data$std.error
+        xmin = .data$raw_lower, xmax = .data$raw_upper
       ),
       color = style$muted, linewidth = 0.4,
       position = ggplot2::position_nudge(y = 0.2)
@@ -238,27 +240,29 @@ draw_shrinkage <- function(shrink, style) {
 #' For the t and normal fits the rule uses the posterior medians of the
 #' location, scale and nu; for the nonparametric fit, its points of mass.
 #' @noRd
-shrink_curve <- function(shrink, x, se) {
+shrink_curve <- function(shrink, x, se, df = Inf) {
   if (identical(shrink$effects, "nonparametric")) {
     p <- shrink$population
     fit <- list(grid = p$effect, mass = p$mass)
-    return(drop(npmle_posterior(fit, x, rep(se, length(x))) %*% p$effect))
+    return(drop(npmle_posterior(fit, x, rep(se, length(x)), df) %*% p$effect))
   }
   d <- shrink$distribution
   nu <- if (identical(shrink$effects, "normal")) Inf else d$median[3]
-  if (is.infinite(nu)) {
+  if (is.infinite(nu) && is.infinite(df)) {
     w <- d$median[2]^2 / (d$median[2]^2 + se^2)
     return(d$median[1] + w * (x - d$median[1]))
   }
-  shrink_mean(x, se, d$median[1], d$median[2], nu)
+  shrink_mean(x, se, d$median[1], d$median[2], nu, df)
 }
 
 draw_shrink_curve <- function(shrink, style) {
   e <- shrink$experiments
-  se <- stats::median(e$std.error)
+  noise <- experiment_noise(e)
+  se <- stats::median(noise$se)
+  df <- stats::median(noise$df)
   limits <- range(e$estimate)
   x <- seq(limits[1], limits[2], length.out = 101)
-  curve <- tibble::tibble(estimate = x, mean = shrink_curve(shrink, x, se))
+  curve <- tibble::tibble(estimate = x, mean = shrink_curve(shrink, x, se, df))
   shape <- switch(shrink$effects,
     normal = "a normal",
     t = "a t",

@@ -30,10 +30,10 @@
 #' ch. 4). The points are a device for the estimates, not groups of
 #' experiments: read the shrunken estimates, not the points (Koenker & Gu,
 #' 2026, sec. 5.3). Shrunken estimates and probabilities come from the
-#' points; intervals come from the points smoothed with a biweight kernel,
-#' since intervals from a few points can miss the estimate they surround
-#' (Koenker & Gu, 2026, sec. 11.5). The fit is a plug-in estimate, so its
-#' intervals leave out the uncertainty about the distribution itself. It
+#' points; intervals come from a smooth version of the distribution (Efron,
+#' 2016), since intervals from a few points can miss the estimate they surround
+#' (Koenker & Gu, 2026, secs. 11.3 and 11.5). The fit is a plug-in estimate, so
+#' its intervals leave out the uncertainty about the distribution itself. It
 #' needs many experiments; use it with 50 or more.
 #'
 #' The estimates must not be shrunk already: take them from tests analysed
@@ -77,10 +77,29 @@
 #' \eqn{k}, with equality where \eqn{w_k > 0} (Koenker & Gu, 2026, p. 230);
 #' `autoplot(type = "certificate")` draws it. The posterior of experiment
 #' \eqn{j} puts mass \eqn{w_k \phi_{jk} / f_j}{w_k phi_jk / f_j} on
-#' \eqn{t_k}, and its mean is the shrunken estimate. Intervals use the
-#' masses smoothed by a biweight kernel with bandwidth
-#' \eqn{\max(0.9\, \mathrm{sd}(G), \mathrm{median}(s_j))\, J^{-1/5}}{max(0.9
-#' sd(G), median(s_j)) J^(-1/5)} (Koenker & Gu, 2026, sec. 11.5).
+#' \eqn{t_k}, and its mean is the shrunken estimate. Intervals use smooth
+#' masses on the same grid,
+#' \deqn{w_k \propto \exp(q(t_k)^\top \alpha),}{w_k proportional to
+#'   exp(q(t_k)' alpha),}
+#' with \eqn{q} a natural cubic spline basis with five degrees of freedom
+#' and \eqn{\alpha}{alpha} maximizing \eqn{\ell(w) - \lVert \alpha
+#' \rVert}{l(w) - |alpha|} (Efron, 2016; Koenker & Gu, 2026, sec. 3.3).
+#'
+#' *Estimated standard errors.* With `df`, the normal likelihood above is
+#' replaced by the t of the standard error's degrees of freedom \eqn{d_j},
+#' \deqn{(x_j - \theta_j) / s_j \sim t_{d_j},}{(x_j - theta_j) / s_j ~
+#'   t(d_j),}
+#' the likelihood left after integrating the unknown variance out of the
+#' normal model (Koenker & Gu, 2026, sec. 6.3, p. 105). With `pool_se`,
+#' each variance is first combined with the variance \eqn{s_0^2} of all the
+#' tests, which counts as \eqn{d_0} degrees of freedom (Smyth, 2004, sec.
+#' 3):
+#' \deqn{\tilde s_j^2 = \frac{d_0 s_0^2 + d_j s_j^2}{d_0 + d_j},}{s~_j^2 =
+#'   (d_0 s_0^2 + d_j s_j^2) / (d_0 + d_j),}
+#' and the likelihood has \eqn{d_0 + d_j} degrees of freedom. \eqn{d_0} and
+#' \eqn{s_0} come from the mean and variance of the log variances (Smyth,
+#' 2004, sec. 6.2). The squared standard errors are turned into variances
+#' of the outcome with the factor of two equal arms, \eqn{4 / (d_j + 2)}.
 #'
 #' *Launch rules.* With cost \eqn{c} and \eqn{P_j = P(\theta_j > c \mid
 #' x)}{P_j = P(theta_j > c | x)}, the default launches when
@@ -126,13 +145,24 @@
 #' @param fdr `NULL` (default) launches when the shrunken estimate beats
 #'   `cost`. A number between 0 and 1 launches the longest list whose
 #'   estimated share of false launches is at most `fdr`.
+#' @param df Optional column with the degrees of freedom of each standard
+#'   error, about the total rows minus 2 for a difference of two means. A
+#'   small test can look precise by luck; with `df` its estimate gets the t
+#'   likelihood that allows for it. Worth giving when some tests have fewer
+#'   than about 50 rows; with hundreds of rows it changes nothing.
+#' @param pool_se `TRUE` lets the tests share information on the spread of
+#'   the outcome, so a standard error that is small by luck is raised toward
+#'   what the other tests suggest (Smyth, 2004). Use it when every test
+#'   measures the same outcome on similar units, such as the segments of one
+#'   experiment. Needs `df`.
 #' @param sampler As in [best_fit()]. The default takes `adapt_delta = 0.95`,
 #'   since hierarchical models need small steps where the scale is small.
 #' @param seed Seed of the fit. Not used by `"nonparametric"`, which has no
 #'   random step.
 #' @returns An object of class `best2_shrink`: a tibble `experiments` with
 #'   `label`, `estimate`, `std.error`, the shrunken `mean`, its 95% interval
-#'   `lower` and `upper`, `p_above_cost` and `launch`; a tibble
+#'   `lower` and `upper`, `p_above_cost` and `launch` (with `df` and
+#'   `pooled_se` when those arguments are used); a tibble
 #'   `distribution` with the location and scale of the fitted distribution
 #'   of effects (and `nu` for the t); `false_launch_rate`, the estimated
 #'   share of launches that do not beat the cost; `expected_gain`, the sum
@@ -143,6 +173,9 @@
 #'   their masses in `population`. `autoplot()` draws the `"forest"` and
 #'   `"shrinkage"` charts.
 #' @references
+#' Efron, B. (2016). Empirical Bayes deconvolution estimates. *Biometrika,
+#' 103*(1), 1-20. \doi{10.1093/biomet/asv068}
+#'
 #' Johns, M. V., Jr. (1957). Non-parametric empirical Bayes procedures.
 #' *The Annals of Mathematical Statistics, 28*(3), 649-669.
 #' \doi{10.1214/aoms/1177706877}
@@ -174,6 +207,11 @@
 #' Eidels (Eds.), *The Oxford handbook of computational and mathematical
 #' psychology* (pp. 279-299). Oxford University Press.
 #' \doi{10.1093/oxfordhb/9780199957996.013.13}
+#'
+#' Smyth, G. K. (2004). Linear models and empirical Bayes methods for
+#' assessing differential expression in microarray experiments.
+#' *Statistical Applications in Genetics and Molecular Biology, 3*(1), 1-25.
+#' \doi{10.2202/1544-6115.1027}
 #' @family planning
 #' @export
 #' @examples
@@ -193,12 +231,20 @@ best_shrink <- function(data,
                         effects = c("t", "normal", "nonparametric"),
                         fdr = NULL,
                         robust_intervals = FALSE,
+                        df = NULL,
+                        pool_se = FALSE,
                         sampler = best_sampler(adapt_delta = 0.95),
                         seed = 1) {
   check_data_frame(data)
   effects <- rlang::arg_match(effects)
   check_number(cost, "cost")
   check_fdr(fdr)
+  if (!rlang::is_bool(pool_se)) {
+    best2_abort(
+      "{.arg pool_se} must be {.code TRUE} or {.code FALSE}.",
+      class = "best2_error_bad_argument"
+    )
+  }
   if (!rlang::is_bool(robust_intervals)) {
     best2_abort(
       "{.arg robust_intervals} must be {.code TRUE} or {.code FALSE}.",
@@ -233,10 +279,11 @@ best_shrink <- function(data,
       class = "best2_error_too_few_rows"
     )
   }
+  noise <- resolve_noise(data, se, rlang::enquo(df), pool_se)
   fitted <- if (effects == "nonparametric") {
-    shrink_nonparametric(x, se, cost)
+    shrink_nonparametric(x, noise$se, cost, noise$df)
   } else {
-    shrink_parametric(x, se, cost, effects, sampler, seed)
+    shrink_parametric(x, noise$se, cost, effects, sampler, seed, noise$df)
   }
   experiments <- tibble::tibble(
     label = labels,
@@ -248,8 +295,29 @@ best_shrink <- function(data,
     p_above_cost = fitted$p_above_cost,
     launch = launch_rule(fitted$mean, fitted$p_above_cost, cost, fdr)
   )
+  if (noise$estimated) {
+    experiments <- tibble::add_column(experiments,
+      df = noise$df, .after = "std.error"
+    )
+  }
+  if (pool_se) {
+    experiments <- tibble::add_column(experiments,
+      pooled_se = noise$se, .after = "std.error"
+    )
+  }
   if (robust_intervals) {
-    robust <- ebci_intervals(x, se)
+    if (min(noise$df) < 30) {
+      best2_inform(
+        c(
+          "The robust intervals take the standard errors as known.",
+          "i" = "Some have fewer than 30 degrees of freedom, so these
+                 intervals can be too narrow; {.field lower} and
+                 {.field upper} use {.arg df}."
+        ),
+        class = "best2_message_robust_known_se"
+      )
+    }
+    robust <- ebci_intervals(x, noise$se)
     experiments$robust_center <- robust$center
     experiments$robust_lower <- robust$lower
     experiments$robust_upper <- robust$upper
@@ -267,6 +335,7 @@ best_shrink <- function(data,
       false_launch_rate = false_launch_rate(experiments),
       expected_gain = expected_gain(experiments, cost),
       effects = effects,
+      pooling = noise$pooling,
       converged = fitted$converged,
       seed = seed
     ),
@@ -274,9 +343,40 @@ best_shrink <- function(data,
   )
 }
 
+#' Standard errors and degrees of freedom the fit uses
+#' @noRd
+resolve_noise <- function(data, se, df_quo, pool, call = rlang::caller_env()) {
+  if (rlang::quo_is_null(df_quo)) {
+    if (pool) {
+      best2_abort(
+        c(
+          "{.arg pool_se} needs {.arg df}.",
+          "i" = "The degrees of freedom say how much each standard error can
+                 be trusted on its own. For the difference of two means they
+                 are about the total number of rows minus 2."
+        ),
+        class = "best2_error_bad_argument",
+        call = call
+      )
+    }
+    return(list(se = se, df = rep(Inf, length(se)), estimated = FALSE))
+  }
+  name <- select_column(data, df_quo, "df", call = call)
+  df <- check_df(data[[name]], name, call = call)
+  if (!pool) {
+    return(list(se = se, df = df, estimated = TRUE))
+  }
+  pooled <- pool_variances(se, df)
+  list(
+    se = pooled$se, df = pooled$df, estimated = TRUE,
+    pooling = pooled[c("prior_df", "prior_sd")]
+  )
+}
+
 #' Fit a t or normal distribution of effects with Stan
 #' @noRd
-shrink_parametric <- function(x, se, cost, effects, sampler, seed) {
+shrink_parametric <- function(x, se, cost, effects, sampler, seed,
+                              df = rep(Inf, length(x))) {
   unit <- stats::sd(x)
   if (!is.finite(unit) || unit == 0) {
     unit <- stats::median(se)
@@ -286,7 +386,9 @@ shrink_parametric <- function(x, se, cost, effects, sampler, seed) {
       stanmodels$shrink,
       data = list(
         J = length(x), estimate = x / unit, se = se / unit,
-        gaussian = as.integer(effects == "normal")
+        gaussian = as.integer(effects == "normal"),
+        known_se = as.integer(all(df >= max_df)),
+        df = as.array(pmin(df, max_df))
       ),
       chains = sampler$chains, iter = sampler$iter, warmup = sampler$warmup,
       cores = resolve_cores(sampler, length(x)), seed = seed,
@@ -323,10 +425,10 @@ shrink_parametric <- function(x, se, cost, effects, sampler, seed) {
     )
   }
   list(
-    mean = colMeans(effect),
-    lower = apply(effect, 2, stats::quantile, 0.025, names = FALSE),
-    upper = apply(effect, 2, stats::quantile, 0.975, names = FALSE),
-    p_above_cost = colMeans(effect > cost),
+    mean = unname(colMeans(effect)),
+    lower = unname(apply(effect, 2, stats::quantile, 0.025, names = FALSE)),
+    upper = unname(apply(effect, 2, stats::quantile, 0.975, names = FALSE)),
+    p_above_cost = unname(colMeans(effect > cost)),
     distribution = tibble::tibble(
       parameter = c("location", "scale", "nu"),
       median = vapply(hyper, stats::median, numeric(1)),
@@ -342,8 +444,8 @@ shrink_parametric <- function(x, se, cost, effects, sampler, seed) {
 
 #' Fit the distribution of effects by nonparametric maximum likelihood
 #' @noRd
-shrink_nonparametric <- function(x, se, cost) {
-  fit <- npmle_fit(x, se)
+shrink_nonparametric <- function(x, se, cost, df = Inf) {
+  fit <- npmle_fit(x, se, df)
   if (!fit$converged) {
     best2_warn(
       c(
@@ -354,11 +456,11 @@ shrink_nonparametric <- function(x, se, cost) {
       class = "best2_warning_not_converged"
     )
   }
-  posterior <- npmle_posterior(fit, x, se)
+  posterior <- npmle_posterior(fit, x, se, df)
   # Means and tail probabilities come from the fitted points; intervals
-  # from a smoothed version of them (Koenker & Gu, 2026, sec. 11.5).
-  smooth <- npmle_smooth(fit, se)
-  smooth_posterior <- npmle_posterior(smooth, x, se)
+  # from a smooth distribution (Koenker & Gu, 2026, secs. 11.3 and 11.5).
+  smooth <- smooth_prior(fit, x, se, df)
+  smooth_posterior <- npmle_posterior(smooth, x, se, df)
   population <- npmle_atoms(fit)
   location <- sum(population$effect * population$mass)
   spread <- sqrt(sum(population$mass * (population$effect - location)^2))
@@ -378,7 +480,7 @@ shrink_nonparametric <- function(x, se, cost) {
     certificate = fit$certificate,
     npmle = list(
       grid = fit$grid, mass = fit$mass,
-      derivative = npmle_derivative(fit, x, se)
+      derivative = npmle_derivative(fit, x, se, df)
     ),
     converged = fit$converged
   )
@@ -469,6 +571,19 @@ print.best2_shrink <- function(x, ...) {
       sep = ""
     )
   }
+  if (!is.null(x$pooling)) {
+    cat("  standard errors pooled: ",
+      if (is.infinite(x$pooling$prior_df)) {
+        "every test gets the common spread of the outcome"
+      } else {
+        paste0(
+          "the other tests count as ", digits(x$pooling$prior_df),
+          " more degrees of freedom for each"
+        )
+      }, "\n",
+      sep = ""
+    )
+  }
   moved <- abs(e$mean - e$estimate)
   distance <- pmax(abs(e$estimate - d$median[1]), 1e-12)
   pulled <- stats::median(moved / distance)
@@ -549,12 +664,13 @@ effect_quantile <- function(shrink, p) {
 
 # Posterior mean of a true effect given an estimate x with standard error se,
 # under a fixed t distribution of effects (Azevedo et al., 2019, p. 44,
-# note 3), by numerical integration.
-shrink_mean <- function(x, se, location, scale, nu) {
+# note 3), by numerical integration. `df` are the degrees of freedom of the
+# standard error.
+shrink_mean <- function(x, se, location, scale, nu, df = Inf) {
   vapply(x, function(xi) {
     g <- function(y) {
       stats::dt((y - location) / scale, nu) / scale *
-        stats::dnorm((y - xi) / se)
+        stats::dt((y - xi) / se, df)
     }
     span <- 40 * max(scale, se)
     cuts <- c(
