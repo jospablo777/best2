@@ -149,6 +149,18 @@ best_check_data <- function(data,
       class = "best2_error_bad_argument"
     )
   }
+  if (!is.null(names(allocation))) {
+    if (!setequal(names(allocation), as.character(arms))) {
+      best2_abort(
+        c(
+          "The names of {.arg allocation} must be the arms.",
+          "x" = "Names: {.val {names(allocation)}}; arms: {.val {arms}}."
+        ),
+        class = "best2_error_bad_argument"
+      )
+    }
+    shares <- unname(shares[as.character(arms)])
+  }
   shares <- shares / sum(shares)
   counts <- as.numeric(table(factor(g, levels = arms)))
   srm <- srm_row(counts, shares, arms)
@@ -402,12 +414,29 @@ untriggered_row <- function(y, triggered, g, arms, name,
 }
 
 unit_rows <- function(units, g, unit_name) {
-  arms_per_unit <- tapply(g, units, function(x) length(unique(x)))
-  crossing <- names(arms_per_unit)[arms_per_unit > 1]
-  share <- length(crossing) / length(arms_per_unit)
-  key <- paste(units, g, sep = "\r")
-  repeated <- unique(units[duplicated(key)])
-  list(
+  unknown <- sum(is.na(units))
+  g <- g[!is.na(units)]
+  units <- units[!is.na(units)]
+  # Integer codes: with millions of rows, splitting by unit takes seconds.
+  known <- unique(units)
+  key <- match(units, known)
+  first <- match(seq_along(known), key)
+  crossing <- unique(units[g != g[first][key]])
+  share <- length(crossing) / max(length(known), 1)
+  arm <- match(g, unique(g))
+  repeated <- unique(units[duplicated(key + (arm - 1) * length(known))])
+  missing_row <- if (unknown > 0) {
+    list(data_check_row(
+      "units_known", "warning",
+      paste0(
+        unknown, if (unknown == 1) " row has" else " rows have", " no ",
+        unit_name, ", so nothing says whose they are. They are left out of ",
+        "the two checks below."
+      ),
+      unknown
+    ))
+  }
+  c(missing_row, list(
     data_check_row(
       "units_in_one_arm",
       if (length(crossing) > 0) "warning" else "ok",
@@ -439,7 +468,7 @@ unit_rows <- function(units, g, unit_name) {
       },
       length(repeated)
     )
-  )
+  ))
 }
 
 balance_row <- function(data, g, arms, covariates) {

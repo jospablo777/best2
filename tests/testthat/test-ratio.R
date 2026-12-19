@@ -87,3 +87,10 @@ test_that("a denominator that moves is reported", {
   )
   expect_equal(out$denominator_p, 1)
 })
+
+test_that("best_ratio() refuses missing arms", {
+  users <- data.frame(arm = c("a", "a", "b", "b", NA), y = 1:5, n = 1)
+  expect_error(best_ratio(users, y, n, arm), "missing arm",
+    class = "best2_error_missing_values"
+  )
+})

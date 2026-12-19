@@ -166,3 +166,27 @@ test_that("the comparison of untriggered units handles odd data", {
   out <- best_check_data(three, arm, trigger = triggered, outcome = spend)
   expect_equal(out$status[out$check == "untriggered_effect"], "warning")
 })
+
+test_that("the names of allocation decide which arm gets each share", {
+  data <- data.frame(arm = rep(c("new", "old"), c(100, 900)))
+  right <- best_check_data(data, arm, allocation = c(old = 0.9, new = 0.1))
+  expect_equal(right$status[1], "ok")
+  wrong <- best_check_data(data, arm, allocation = c(old = 0.1, new = 0.9))
+  expect_equal(wrong$status[1], "warning")
+  expect_error(
+    best_check_data(data, arm, allocation = c(a = 0.5, b = 0.5)),
+    "must be the arms",
+    class = "best2_error_bad_argument"
+  )
+})
+
+test_that("rows without a unit are counted", {
+  data <- data.frame(
+    arm = rep(c("a", "b"), 50), user = c(NA, NA, 3:99, 99)
+  )
+  out <- best_check_data(data, arm, unit = user)
+  expect_equal(out$value[out$check == "units_known"], 2)
+  expect_equal(out$status[out$check == "units_in_one_arm"], "warning")
+  clean <- best_check_data(data[3:98, ], arm, unit = user)
+  expect_false("units_known" %in% clean$check)
+})

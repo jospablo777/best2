@@ -104,6 +104,12 @@ best_ratio <- function(data,
   check_mass(threshold, "threshold")
   check_mass(mass)
   g <- data[[group]]
+  if (anyNA(g)) {
+    best2_abort(
+      "{.var {group}} has {sum(is.na(g))} missing arm{?s}.",
+      class = "best2_error_missing_values"
+    )
+  }
   arms <- if (is.factor(g)) levels(droplevels(g)) else sort(unique(g))
   arms <- as.character(arms)
   g <- as.character(g)
