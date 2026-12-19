@@ -200,33 +200,35 @@
 <p>The Kruschke style follows the figures of the 2013 paper, with two changes: the scale parameters are labelled as scales (the SD of a t distribution is larger than its scale), and labels sit outside the bars so they don’t cover the interval. The default style, <code>"modern"</code>, draws the charts chosen from studies of how readers judge uncertainty; <code><a href="../articles/best2.html">vignette("best2")</a></code> shows them.</p>
 </section><section class="level2"><h2 id="priors">Priors<a class="anchor" aria-label="anchor" href="#priors"></a>
 </h2>
-<p><code>best_priors("classic")</code> gives the priors of the paper. They are broad enough that the data decide the posterior, and <code>best2</code> with these priors reproduces <code>BEST</code>. The table compares <code>best2</code> with posterior summaries from <code>BEST</code> 0.5.4 on four data sets: the gap, in combined Monte Carlo standard errors, for the mean and the 2.5% and 97.5% quantiles of each quantity.</p>
+<p><code>best_priors("classic")</code> gives the priors of the paper. They are broad enough that the data decide the posterior, and <code>best2</code> with these priors reproduces <code>BEST</code>. The table compares the two on four data sets, with 16 runs of <code>BEST</code> 0.5.4 and 16 of <code>best2</code> on each. <code>gap_mean</code>, <code>gap_q025</code> and <code>gap_q975</code> are the gaps of the mean and of the 2.5% and 97.5% quantiles, in posterior standard deviations, and <code>max_abs_z</code> is the largest of the three in Monte Carlo standard errors.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">agreement</span> <span class="op">&lt;-</span> <span class="fu">utils</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.csv</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span></span>
 <span>  <span class="st">"validation"</span>, <span class="st">"compare-best-agreement.csv"</span>,</span>
 <span>  package <span class="op">=</span> <span class="st">"best2"</span></span>
 <span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">agreement</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"data"</span>, <span class="st">"variable"</span>, <span class="st">"best"</span>, <span class="st">"best2"</span>, <span class="st">"max_abs_z"</span><span class="op">)</span><span class="op">]</span></span>
-<span><span class="co">#&gt;             data        variable       best      best2 max_abs_z</span></span>
-<span><span class="co">#&gt; 1     smart_drug      difference  1.0259026  1.0217425 1.3121104</span></span>
-<span><span class="co">#&gt; 2     smart_drug sigma_reference  1.0469368  1.0494190 1.6915998</span></span>
-<span><span class="co">#&gt; 3     smart_drug sigma_treatment  2.0560213  2.0585245 1.3206692</span></span>
-<span><span class="co">#&gt; 4     smart_drug              nu  1.8301843  1.8357535 1.1849552</span></span>
-<span><span class="co">#&gt; 5   outliers_100      difference  2.4801472  2.4808066 2.4325301</span></span>
-<span><span class="co">#&gt; 6   outliers_100 sigma_reference  6.2894131  6.2857454 1.3715438</span></span>
-<span><span class="co">#&gt; 7   outliers_100 sigma_treatment  7.3978360  7.3890719 1.3185018</span></span>
-<span><span class="co">#&gt; 8   outliers_100              nu  2.8064098  2.8017930 0.8687610</span></span>
-<span><span class="co">#&gt; 9       normal_8      difference  0.8879061  0.8848809 0.4568222</span></span>
-<span><span class="co">#&gt; 10      normal_8 sigma_reference  1.0856772  1.0942516 2.1343074</span></span>
-<span><span class="co">#&gt; 11      normal_8 sigma_treatment  2.7683956  2.7704897 2.1279446</span></span>
-<span><span class="co">#&gt; 12      normal_8              nu 34.0848771 33.9247102 2.1422595</span></span>
-<span><span class="co">#&gt; 13 unequal_20_60      difference  0.9019822  0.8959196 1.9858446</span></span>
-<span><span class="co">#&gt; 14 unequal_20_60 sigma_reference  0.9771046  0.9741175 1.6866357</span></span>
-<span><span class="co">#&gt; 15 unequal_20_60 sigma_treatment  2.5013453  2.4983249 2.3928874</span></span>
-<span><span class="co">#&gt; 16 unequal_20_60              nu 32.7284587 32.2820062 1.3310352</span></span></code></pre></div>
+<span><span class="va">columns</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"gap_mean"</span>, <span class="st">"gap_q025"</span>, <span class="st">"gap_q975"</span>, <span class="st">"max_abs_z"</span><span class="op">)</span></span>
+<span><span class="va">agreement</span><span class="op">[</span><span class="va">columns</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">agreement</span><span class="op">[</span><span class="va">columns</span><span class="op">]</span>, <span class="fl">3</span><span class="op">)</span></span>
+<span><span class="va">agreement</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"data"</span>, <span class="st">"variable"</span>, <span class="va">columns</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt;             data        variable gap_mean gap_q025 gap_q975 max_abs_z</span></span>
+<span><span class="co">#&gt; 1     smart_drug      difference    0.001    0.002    0.008     1.624</span></span>
+<span><span class="co">#&gt; 2     smart_drug sigma_reference    0.001    0.001    0.005     0.501</span></span>
+<span><span class="co">#&gt; 3     smart_drug sigma_treatment    0.000    0.002    0.000     0.573</span></span>
+<span><span class="co">#&gt; 4     smart_drug              nu    0.001    0.004    0.000     1.308</span></span>
+<span><span class="co">#&gt; 5   outliers_100      difference   -0.002    0.001   -0.008     1.396</span></span>
+<span><span class="co">#&gt; 6   outliers_100 sigma_reference   -0.002   -0.001    0.002     0.879</span></span>
+<span><span class="co">#&gt; 7   outliers_100 sigma_treatment   -0.002    0.001   -0.003     0.829</span></span>
+<span><span class="co">#&gt; 8   outliers_100              nu   -0.002    0.000   -0.016     1.996</span></span>
+<span><span class="co">#&gt; 9       normal_8      difference    0.004    0.006    0.002     1.425</span></span>
+<span><span class="co">#&gt; 10      normal_8 sigma_reference    0.003    0.000    0.017     1.120</span></span>
+<span><span class="co">#&gt; 11      normal_8 sigma_treatment    0.001   -0.002    0.015     0.993</span></span>
+<span><span class="co">#&gt; 12      normal_8              nu   -0.003    0.000   -0.022     1.839</span></span>
+<span><span class="co">#&gt; 13 unequal_20_60      difference    0.001    0.001    0.001     0.517</span></span>
+<span><span class="co">#&gt; 14 unequal_20_60 sigma_reference    0.000    0.006    0.007     1.840</span></span>
+<span><span class="co">#&gt; 15 unequal_20_60 sigma_treatment   -0.001    0.002   -0.007     0.954</span></span>
+<span><span class="co">#&gt; 16 unequal_20_60              nu   -0.002    0.000   -0.010     0.881</span></span></code></pre></div>
 </div>
-<p>Gaps below 3 or 4 are what two runs of a correct sampler show.</p>
+<p>The largest of the 48 gaps is about 2% of a posterior standard deviation, and none reaches 2 standard errors. That is what two correct samplers show when they draw from the same posterior.</p>
 <p>The default priors of <code>best2</code> are weakly informative and scaled to the data. The classic priors imply data sets hundreds of standard deviations away from anything observed, which <code>autoplot(fit, type = "prior_predictive")</code> shows. With moderate data the two give the same answer, and <code><a href="../reference/best_sensitivity.html">best_sensitivity()</a></code> checks whether that holds for yours. <code><a href="../articles/model.html">vignette("model")</a></code> writes out both sets.</p>
 </section><section class="level2"><h2 id="other-differences">Other differences<a class="anchor" aria-label="anchor" href="#other-differences"></a>
 </h2>

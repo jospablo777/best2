@@ -102,10 +102,11 @@ shows them.
 
 `best_priors("classic")` gives the priors of the paper. They are broad
 enough that the data decide the posterior, and `best2` with these priors
-reproduces `BEST`. The table compares `best2` with posterior summaries
-from `BEST` 0.5.4 on four data sets: the gap, in combined Monte Carlo
-standard errors, for the mean and the 2.5% and 97.5% quantiles of each
-quantity.
+reproduces `BEST`. The table compares the two on four data sets, with 16
+runs of `BEST` 0.5.4 and 16 of `best2` on each. `gap_mean`, `gap_q025`
+and `gap_q975` are the gaps of the mean and of the 2.5% and 97.5%
+quantiles, in posterior standard deviations, and `max_abs_z` is the
+largest of the three in Monte Carlo standard errors.
 
 ``` r
 
@@ -113,27 +114,31 @@ agreement <- utils::read.csv(system.file(
   "validation", "compare-best-agreement.csv",
   package = "best2"
 ))
-agreement[, c("data", "variable", "best", "best2", "max_abs_z")]
-#>             data        variable       best      best2 max_abs_z
-#> 1     smart_drug      difference  1.0259026  1.0217425 1.3121104
-#> 2     smart_drug sigma_reference  1.0469368  1.0494190 1.6915998
-#> 3     smart_drug sigma_treatment  2.0560213  2.0585245 1.3206692
-#> 4     smart_drug              nu  1.8301843  1.8357535 1.1849552
-#> 5   outliers_100      difference  2.4801472  2.4808066 2.4325301
-#> 6   outliers_100 sigma_reference  6.2894131  6.2857454 1.3715438
-#> 7   outliers_100 sigma_treatment  7.3978360  7.3890719 1.3185018
-#> 8   outliers_100              nu  2.8064098  2.8017930 0.8687610
-#> 9       normal_8      difference  0.8879061  0.8848809 0.4568222
-#> 10      normal_8 sigma_reference  1.0856772  1.0942516 2.1343074
-#> 11      normal_8 sigma_treatment  2.7683956  2.7704897 2.1279446
-#> 12      normal_8              nu 34.0848771 33.9247102 2.1422595
-#> 13 unequal_20_60      difference  0.9019822  0.8959196 1.9858446
-#> 14 unequal_20_60 sigma_reference  0.9771046  0.9741175 1.6866357
-#> 15 unequal_20_60 sigma_treatment  2.5013453  2.4983249 2.3928874
-#> 16 unequal_20_60              nu 32.7284587 32.2820062 1.3310352
+columns <- c("gap_mean", "gap_q025", "gap_q975", "max_abs_z")
+agreement[columns] <- round(agreement[columns], 3)
+agreement[, c("data", "variable", columns)]
+#>             data        variable gap_mean gap_q025 gap_q975 max_abs_z
+#> 1     smart_drug      difference    0.001    0.002    0.008     1.624
+#> 2     smart_drug sigma_reference    0.001    0.001    0.005     0.501
+#> 3     smart_drug sigma_treatment    0.000    0.002    0.000     0.573
+#> 4     smart_drug              nu    0.001    0.004    0.000     1.308
+#> 5   outliers_100      difference   -0.002    0.001   -0.008     1.396
+#> 6   outliers_100 sigma_reference   -0.002   -0.001    0.002     0.879
+#> 7   outliers_100 sigma_treatment   -0.002    0.001   -0.003     0.829
+#> 8   outliers_100              nu   -0.002    0.000   -0.016     1.996
+#> 9       normal_8      difference    0.004    0.006    0.002     1.425
+#> 10      normal_8 sigma_reference    0.003    0.000    0.017     1.120
+#> 11      normal_8 sigma_treatment    0.001   -0.002    0.015     0.993
+#> 12      normal_8              nu   -0.003    0.000   -0.022     1.839
+#> 13 unequal_20_60      difference    0.001    0.001    0.001     0.517
+#> 14 unequal_20_60 sigma_reference    0.000    0.006    0.007     1.840
+#> 15 unequal_20_60 sigma_treatment   -0.001    0.002   -0.007     0.954
+#> 16 unequal_20_60              nu   -0.002    0.000   -0.010     0.881
 ```
 
-Gaps below 3 or 4 are what two runs of a correct sampler show.
+The largest of the 48 gaps is about 2% of a posterior standard
+deviation, and none reaches 2 standard errors. That is what two correct
+samplers show when they draw from the same posterior.
 
 The default priors of `best2` are weakly informative and scaled to the
 data. The classic priors imply data sets hundreds of standard deviations

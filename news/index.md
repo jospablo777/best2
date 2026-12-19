@@ -4,6 +4,10 @@
 
 ### Documentation
 
+- `validation/compare-best.R` compares 16 runs of `best2` with 16 runs
+  of `BEST` 0.5.4 on four data sets. The largest of the 48 gaps between
+  their posteriors is 2% of a posterior standard deviation, within Monte
+  Carlo error. The reference of the tests used to be one run of `BEST`.
 - `citation("best2")` gives the package and Kruschke (2013).
 - The vignettes and the README are Quarto documents (`.qmd`), built with
   the `quarto` vignette engine.
@@ -29,6 +33,11 @@
   on fits with covariates, which it used to skip;
   [`best_assumptions()`](https://jospablo777.github.io/best2/reference/best_assumptions.md)
   judges symmetry and tails after the adjustment.
+
+- The labels of the exceedance chart no longer overlap when lower is
+  better, also in the narrow panel of the overview, and dots shrink with
+  the width given to
+  [`best_style()`](https://jospablo777.github.io/best2/reference/best_style.md).
 
 - The predictive chart keeps its axis on the central data and states how
   many dots lie beyond it, so one extreme value no longer squeezes the
@@ -113,6 +122,12 @@
   (Koenker & Gu, 2026, sec. 10.1.1).
   [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
   draws the demand curve and the profit.
+
+- Every assumption of
+  [`best_assumptions()`](https://jospablo777.github.io/best2/reference/best_assumptions.md)
+  that can fail now says what to do about it; nine did not. The row on
+  the spread of counts still said that intervals rest on the model’s
+  variance, though they use the observed one where it is larger.
 
 - Fixed: the 95% intervals of `best_shrink(effects = "nonparametric")`
   were too narrow when true effects vary smoothly. They held 80% to 87%
