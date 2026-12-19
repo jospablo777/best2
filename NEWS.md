@@ -89,6 +89,10 @@
   error in small tests (`validation/price-tests.R`), and the result says how
   much an untested price between two others could earn at most (Koenker & Gu,
   2026, sec. 10.1.1). `autoplot()` draws the demand curve and the profit.
+* Every assumption of `best_assumptions()` that can fail now says what to do
+  about it; nine did not. The row on the spread of counts still said that
+  intervals rest on the model's variance, though they use the observed one
+  where it is larger.
 * Fixed: the 95% intervals of `best_shrink(effects = "nonparametric")` were
   too narrow when true effects vary smoothly. They held 80% to 87% of the
   true effects, because the kernel that smooths the fitted points was too
