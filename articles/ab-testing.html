@@ -44,6 +44,9 @@
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
+    <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
+    <li><a class="dropdown-item" href="../articles/inference-tests.html">Is the answer right? The inference tests</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
@@ -186,8 +189,8 @@
 <span><span class="co">#&gt;   ROPE: -0.25 to 0.25 (lower is better)</span></span>
 <span><span class="co">#&gt;   Rows per arm at the last look: 800</span></span>
 <span><span class="co">#&gt;   4 looks (O'Brien-Fleming spending, two-sided, alpha 0.05): rules 0.9999+, 0.9985, 0.9908, 0.9780</span></span>
-<span><span class="co">#&gt;   Prior on the difference: 95% of the prior lies between -4.8 and 4.8, centred on no difference. It counts as about 2 rows per arm of data.</span></span>
-<span><span class="co">#&gt;   Seed 1, plan a328a937</span></span>
+<span><span class="co">#&gt;   Prior on the difference: 95% of the prior lies between -12 and 12, centred on no difference. It counts as less than 1 row per arm of data.</span></span>
+<span><span class="co">#&gt;   Seed 1, plan 0c32162a</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; What the plan does, from 20,000 simulated experiments:</span></span>
 <span><span class="co">#&gt;  difference  ship  harm equivalent undecided rows per arm</span></span>
@@ -226,8 +229,8 @@
 <span><span class="co">#&gt;   ROPE: -0.25 to 0.25 (lower is better)</span></span>
 <span><span class="co">#&gt;   Rows per arm at the last look: 800</span></span>
 <span><span class="co">#&gt;   Bayes factor looks, two-sided, alpha 0.05: ship when the Bayes factor of an effect beyond the ROPE limit against one at it passes 40 (excess beyond the limit: half of Normal(0, 0.5)); 10 looks planned, more allowed</span></span>
-<span><span class="co">#&gt;   Prior on the difference: 95% of the prior lies between -4.8 and 4.8, centred on no difference. It counts as about 2 rows per arm of data.</span></span>
-<span><span class="co">#&gt;   Seed 1, plan 428c19b3</span></span>
+<span><span class="co">#&gt;   Prior on the difference: 95% of the prior lies between -12 and 12, centred on no difference. It counts as less than 1 row per arm of data.</span></span>
+<span><span class="co">#&gt;   Seed 1, plan b932aeee</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; What the plan does, from 20,000 simulated experiments:</span></span>
 <span><span class="co">#&gt;  difference  ship  harm equivalent undecided rows per arm</span></span>
@@ -248,11 +251,11 @@
 <span><span class="co">#&gt; 5 hold, 0 need attention, 2 for you to confirm</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; ? confirm The plan, the ROPE and the rules were fixed before the data.</span></span>
-<span><span class="co">#&gt;           Plan created 2026-12-19 05:23:15 UTC. Changing them after seeing</span></span>
+<span><span class="co">#&gt;           Plan created 2026-12-19 20:05:57 UTC. Changing them after seeing</span></span>
 <span><span class="co">#&gt;           results voids the error rates.</span></span>
 <span><span class="co">#&gt; ? confirm Every row adds the same information: the outcome's spread and the effect stay the same over the experiment.</span></span>
-<span><span class="co">#&gt;           Novelty or learning effects change the effect with time. The status</span></span>
-<span><span class="co">#&gt;           warns when estimates drift across looks.</span></span>
+<span><span class="co">#&gt;           Novelty or learning effects change the effect with time. From the</span></span>
+<span><span class="co">#&gt;           second look on, the status tests it.</span></span>
 <span><span class="co">#&gt; ✔ ok      The largest number of rows is fixed.</span></span>
 <span><span class="co">#&gt;           800 rows per arm. Looks may move or be skipped; extending the</span></span>
 <span><span class="co">#&gt;           experiment beyond this size raises the error rate.</span></span>
@@ -263,7 +266,7 @@
 <span><span class="co">#&gt;           validation/plans.R measures the error rates of the t model.</span></span>
 <span><span class="co">#&gt; ✔ ok      The prior is weak next to the data at the first look.</span></span>
 <span><span class="co">#&gt;           Standard error at the first look: 0.25; prior SD of the difference:</span></span>
-<span><span class="co">#&gt;           2.5. The rules treat the posterior probability as the z</span></span>
+<span><span class="co">#&gt;           6.1. The rules treat the posterior probability as the z</span></span>
 <span><span class="co">#&gt;           statistic's; that holds when the first is well below the second.</span></span>
 <span><span class="co">#&gt; ✔ ok      The scale of the priors does not move with the data.</span></span>
 <span><span class="co">#&gt;           Fixed in the plan from the baseline.</span></span>
@@ -290,9 +293,9 @@
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Look 1 at 25% of the planned rows (200 in the smallest arm). A decision at this</span></span>
 <span><span class="co">#&gt; look needs a probability above 99.99%. Continue: the probability that new is</span></span>
-<span><span class="co">#&gt; better by more than the ROPE is 99.12%. Next planned look at 50% (400 rows per</span></span>
+<span><span class="co">#&gt; better by more than the ROPE is 99.10%. Next planned look at 50% (400 rows per</span></span>
 <span><span class="co">#&gt; arm). If it runs to the planned size, the test is likely to end better with</span></span>
-<span><span class="co">#&gt; probability 94.51%, worse &lt;0.01%, equivalent &lt;0.01% and undecided 5.49% (Zaidi</span></span>
+<span><span class="co">#&gt; probability 93.46%, worse &lt;0.01%, equivalent &lt;0.01% and undecided 6.54% (Zaidi</span></span>
 <span><span class="co">#&gt; et al., 2025).</span></span></code></pre></div>
 </div>
 <p>The arm sizes are tested against the planned allocation before the effect is read, because a broken assignment biases every estimate (Larsen et al., 2024). Two more looks:</p>
@@ -313,9 +316,9 @@
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Looks so far:</span></span>
 <span><span class="co">#&gt;  look rows    rule                estimate   action</span></span>
-<span><span class="co">#&gt;     1  25% 0.9999+  -0.795 [-1.25, -0.343] continue</span></span>
-<span><span class="co">#&gt;     2  50%  0.9985 -0.523 [-0.833, -0.215] continue</span></span>
-<span><span class="co">#&gt;     3  75%  0.9908 -0.572 [-0.842, -0.326]    retry</span></span>
+<span><span class="co">#&gt;     1  25% 0.9999+  -0.796 [-1.27, -0.342] continue</span></span>
+<span><span class="co">#&gt;     2  50%  0.9985 -0.524 [-0.867, -0.201] continue</span></span>
+<span><span class="co">#&gt;     3  75%  0.9908 -0.569 [-0.837, -0.309]    retry</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">status</span><span class="op">)</span></span></code></pre></div>
 <div class="cell-output-display">
 <div>
@@ -324,13 +327,46 @@
 </div>
 </div>
 </div>
-<p>The timeline shows the estimate at each look. An estimate that drifts across looks points to effects that change with time, such as novelty; the status warns about it.</p>
+<p>The timeline shows the estimate at each look. The estimates of the looks share their data, so they wander a little even when nothing changes. To tell that from a real change, such as a novelty that wears off, the status compares the rows that arrived between the looks and warns you when the effect is not the same.</p>
+<p>The calendar is one clock, and the age of each user in the test is another. People click on something new because it is new, or they do worse until they learn it. When we have one row per user and day, <code><a href="../reference/best_exposure.html">best_exposure()</a></code> lines up every user at the first day they met the change:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
+<span><span class="va">daily</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/expand.grid.html" class="external-link">expand.grid</a></span><span class="op">(</span>user <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">600</span>, day <span class="op">=</span> <span class="op">-</span><span class="fl">3</span><span class="op">:</span><span class="fl">13</span><span class="op">)</span></span>
+<span><span class="va">daily</span><span class="op">$</span><span class="va">arm</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">daily</span><span class="op">$</span><span class="va">user</span> <span class="op"><a href="https://rdrr.io/r/base/Arithmetic.html" class="external-link">%%</a></span> <span class="fl">2</span> <span class="op">==</span> <span class="fl">0</span>, <span class="st">"new"</span>, <span class="st">"old"</span><span class="op">)</span></span>
+<span><span class="va">habit</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">600</span>, <span class="fl">20</span>, <span class="fl">4</span><span class="op">)</span></span>
+<span><span class="va">curiosity</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">daily</span><span class="op">$</span><span class="va">day</span> <span class="op">&lt;</span> <span class="fl">0</span>, <span class="fl">0</span>, <span class="fl">1</span> <span class="op">+</span> <span class="fl">4</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="op">-</span><span class="va">daily</span><span class="op">$</span><span class="va">day</span> <span class="op">/</span> <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">daily</span><span class="op">$</span><span class="va">minutes</span> <span class="op">&lt;-</span> <span class="va">habit</span><span class="op">[</span><span class="va">daily</span><span class="op">$</span><span class="va">user</span><span class="op">]</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">daily</span><span class="op">)</span>, <span class="fl">0</span>, <span class="fl">4</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">daily</span><span class="op">$</span><span class="va">arm</span> <span class="op">==</span> <span class="st">"new"</span>, <span class="va">curiosity</span>, <span class="fl">0</span><span class="op">)</span></span>
+<span><span class="va">exposure</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/best_exposure.html">best_exposure</a></span><span class="op">(</span><span class="va">daily</span>, <span class="va">minutes</span>, <span class="va">arm</span>, <span class="va">user</span>, <span class="va">day</span>, reference <span class="op">=</span> <span class="st">"old"</span><span class="op">)</span></span>
+<span><span class="va">exposure</span></span>
+<span><span class="co">#&gt; minutes: new minus old by days since the first exposure</span></span>
+<span><span class="co">#&gt; The effect moved at first and settled on day 5.</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;   whole window days 0 to 13: 2.11, 95% CI [1.45, 2.77]</span></span>
+<span><span class="co">#&gt;   first days   days 0 to 4: 3.16, 95% CI [2.45, 3.86]</span></span>
+<span><span class="co">#&gt;   settled      days 5 to 13: 1.53, 95% CI [0.851, 2.2]</span></span>
+<span><span class="co">#&gt;   what stays  : 1.47, 95% HDI [0.73, 2.16]; the first impression halves every 2.0 days</span></span>
+<span><span class="co">#&gt;   Before the exposure the arms looked alike (p = 0.16).</span></span>
+<span><span class="co">#&gt;   Seen on every day: &gt;99% of old and &gt;99% of new</span></span></code></pre></div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb15"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">exposure</span><span class="op">)</span></span></code></pre></div>
+<div class="cell-output-display">
+<div>
+<figure><p><img src="ab-testing_files/figure-html/unnamed-chunk-15-1.png" alt="Difference between the pages by days since the first exposure" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>We drew these data with an effect that starts at 5 minutes and ends at 1. A test of three days would have promised more than three times what stays. The line at the end is the number to take to the meeting: the effect once the first impression has gone. <code><a href="../reference/best_exposure.html">best_exposure()</a></code> doesn’t simply average the days that look settled, because a slow fade looks settled too. It models how the impression fades, and when it may not be over, the interval gets wider and the print tells you to run longer. <a href="https://monzo.com/blog/how-we-measured-change-aversion-with-our-new-home-screen" class="external-link">Monzo</a> followed a new home screen in the same way: the time of a session rose 11% by the second day and settled by day 14, so they measured the effect from there (Bryant, 2024). The grey days before the change are a free test of the comparison, since nothing had changed yet and the difference must be near zero.</p>
 <p>A status is a list: <code>status$action</code> is one of <code>"continue"</code>, <code>"ship"</code>, <code>"stop_equivalent"</code>, <code>"stop_harm"</code>, <code>"stop_srm"</code>, <code>"stop_undecided"</code> or <code>"retry"</code>, ready for a scheduler, and <code>status$explanation</code> says the same in words. <code>"retry"</code> means the fit can’t be trusted, because it did not converge or a probability sits within Monte Carlo error of the rule.</p>
 </section><section class="level2"><h2 id="decide-once">7. Decide once<a class="anchor" aria-label="anchor" href="#decide-once"></a>
 </h2>
 <p><code><a href="../reference/best_decide.html">best_decide()</a></code> answers one question at one moment: the test is over, what do the data say? If we call it again every morning on growing data and stop when it says “better”, we are peeking, and its error rates no longer hold. In the simulations of Schultzberg and Frånberg (2026, table 2), a rule that shipped when the probability of being better passed 95%, checked after every new pair of users with a flat prior, shipped 45% of changes that did nothing. best2 notices when we decide on the same experiment twice with more rows, and warns:</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_200</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/best_fit.html">best_fit</a></span><span class="op">(</span><span class="va">first</span>, <span class="va">minutes</span>, <span class="va">arm</span>,</span>
 <span>  rope <span class="op">=</span> <span class="fl">0.25</span>, better <span class="op">=</span> <span class="st">"lower"</span>, seed <span class="op">=</span> <span class="fl">1</span></span>
 <span><span class="op">)</span></span>
@@ -344,7 +380,7 @@
 <span><span class="co">#&gt; # A tibble: 1 × 10</span></span>
 <span><span class="co">#&gt;   contrast  rule  rope_lower rope_upper p_lower p_inside p_higher decision</span></span>
 <span><span class="co">#&gt;   &lt;chr&gt;     &lt;chr&gt;      &lt;dbl&gt;      &lt;dbl&gt;   &lt;dbl&gt;    &lt;dbl&gt;    &lt;dbl&gt; &lt;chr&gt;   </span></span>
-<span><span class="co">#&gt; 1 new - old rope       -0.25       0.25   0.990   0.0102        0 better  </span></span>
+<span><span class="co">#&gt; 1 new - old rope       -0.25       0.25   0.988    0.012        0 better  </span></span>
 <span><span class="co">#&gt; # ℹ 2 more variables: loss_treatment &lt;dbl&gt;, loss_reference &lt;dbl&gt;</span></span>
 <span><span class="va">decision_600</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/best_decide.html">best_decide</a></span><span class="op">(</span><span class="va">fit_600</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Warning: This experiment was decided before with 400 rows; it now has 1,200.</span></span>
@@ -355,34 +391,109 @@
 <span><span class="co">#&gt;   `best_monitor()`.</span></span>
 <span><span class="co">#&gt; ℹ Turn this check off with `options(best2.peeking = FALSE)`.</span></span>
 <span><span class="va">decision_600</span></span>
-<span><span class="co">#&gt; ✔ new is lower than old by more than 0.25 (probability &gt;99%).</span></span>
+<span><span class="co">#&gt; ✔ new is lower than old by more than 0.25 (probability 99%).</span></span>
 <span><span class="co">#&gt; Decided 2 times on growing data: the error rates of a single analysis no longer hold. Plan looks with best_plan().</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; # A tibble: 1 × 10</span></span>
 <span><span class="co">#&gt;   contrast  rule  rope_lower rope_upper p_lower p_inside p_higher decision</span></span>
 <span><span class="co">#&gt;   &lt;chr&gt;     &lt;chr&gt;      &lt;dbl&gt;      &lt;dbl&gt;   &lt;dbl&gt;    &lt;dbl&gt;    &lt;dbl&gt; &lt;chr&gt;   </span></span>
-<span><span class="co">#&gt; 1 new - old rope       -0.25       0.25   0.991    0.009        0 better  </span></span>
+<span><span class="co">#&gt; 1 new - old rope       -0.25       0.25   0.986   0.0135        0 better  </span></span>
 <span><span class="co">#&gt; # ℹ 2 more variables: loss_treatment &lt;dbl&gt;, loss_reference &lt;dbl&gt;</span></span></code></pre></div>
 </div>
 <p>The plans above are the way to look more than once. For a single analysis we sometimes want one more number: how much more likely the data are under an effect than under none. <code><a href="../reference/best_bayes_factor.html">best_bayes_factor()</a></code> gives it, for effects spread as the prior we state before the data:</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/best_bayes_factor.html">best_bayes_factor</a></span><span class="op">(</span><span class="va">fit_600</span>, prior <span class="op">=</span> <span class="fu"><a href="../reference/prior_distributions.html">prior_normal</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">0.5</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; new - old: BF10 = 1,250</span></span>
-<span><span class="co">#&gt;   With effects spread as Normal(0, 0.5) on the difference, the data are 1,250 times more likely under an effect than under none.</span></span>
+<span><span class="co">#&gt; new - old: BF10 = 527</span></span>
+<span><span class="co">#&gt;   With effects spread as Normal(0, 0.5) on the difference, the data are 527 times more likely under an effect than under none.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Stopping the first time BF10 exceeds 1 / alpha keeps false positives below alpha under any schedule of looks, if the prior was fixed before the data.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; # A tibble: 1 × 7</span></span>
 <span><span class="co">#&gt;   contrast  direction estimate std_error  bf10 log_bf10 prior         </span></span>
 <span><span class="co">#&gt;   &lt;chr&gt;     &lt;chr&gt;        &lt;dbl&gt;     &lt;dbl&gt; &lt;dbl&gt;    &lt;dbl&gt; &lt;chr&gt;         </span></span>
-<span><span class="co">#&gt; 1 new - old two_sided   -0.576     0.135 1252.     7.13 Normal(0, 0.5)</span></span></code></pre></div>
+<span><span class="co">#&gt; 1 new - old two_sided   -0.569     0.141  527.     6.27 Normal(0, 0.5)</span></span></code></pre></div>
 </div>
-</section><section class="level2"><h2 id="the-share-of-wins-that-are-real">8. The share of wins that are real<a class="anchor" aria-label="anchor" href="#the-share-of-wins-that-are-real"></a>
+<section class="level3"><h3 id="when-it-ends-undecided">When it ends undecided<a class="anchor" aria-label="anchor" href="#when-it-ends-undecided"></a>
+</h3>
+<p>The next question in the meeting is always the same: do we run it one more week? <code><a href="../reference/best_more_data.html">best_more_data()</a></code> answers it with numbers. Say that we stopped early, with 40 users on each page, and that 20,000 checkouts will go through the winner:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb18"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">first_days</span> <span class="op">&lt;-</span> <span class="va">checkout</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">40</span>, <span class="fl">801</span><span class="op">:</span><span class="fl">840</span><span class="op">)</span>, <span class="op">]</span></span>
+<span><span class="va">early_fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/best_fit.html">best_fit</a></span><span class="op">(</span><span class="va">first_days</span>, <span class="va">minutes</span>, <span class="va">arm</span>, better <span class="op">=</span> <span class="st">"lower"</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="co">#&gt; The values are skewed, so the t model alone is too sure about the centers. The</span></span>
+<span><span class="co">#&gt; interval of "new" was widened by 15%, to the spread the data support (Müller,</span></span>
+<span><span class="co">#&gt; 2013).</span></span>
+<span><span class="co">#&gt; ℹ For means or totals, use `family = "mean"`.</span></span>
+<span><span class="va">more</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/best_more_data.html">best_more_data</a></span><span class="op">(</span><span class="va">early_fit</span>, reach <span class="op">=</span> <span class="fl">20000</span><span class="op">)</span></span>
+<span><span class="va">more</span></span>
+<span><span class="co">#&gt; Today: ship new</span></span>
+<span><span class="co">#&gt;   expected regret 0.119 minutes per unit, the most that more data can save</span></span>
+<span><span class="co">#&gt;   84 more rows would save 0.0569 of it and change the decision with probability 20%</span></span>
+<span><span class="co">#&gt;   for 20,000 units, 695 more rows earn the most: 1,920 minutes in total over deciding now</span></span>
+<span><span class="co">#&gt;   With the default prior this is an upper estimate; a prior from past tests is sharper.</span></span>
+<span><span class="co">#&gt;   A guide for one decision. To look again and again, use best_plan().</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; # A tibble: 41 × 5</span></span>
+<span><span class="co">#&gt;     rows   value regret_left p_change net_gain</span></span>
+<span><span class="co">#&gt;    &lt;dbl&gt;   &lt;dbl&gt;       &lt;dbl&gt;    &lt;dbl&gt;    &lt;dbl&gt;</span></span>
+<span><span class="co">#&gt;  1     8 0.00192      0.117    0.0243     36.7</span></span>
+<span><span class="co">#&gt;  2     9 0.00264      0.117    0.0308     50.9</span></span>
+<span><span class="co">#&gt;  3    11 0.00431      0.115    0.0436     83.9</span></span>
+<span><span class="co">#&gt;  4    13 0.00618      0.113    0.0559    121. </span></span>
+<span><span class="co">#&gt;  5    15 0.00817      0.111    0.0673    160. </span></span>
+<span><span class="co">#&gt;  6    17 0.0102       0.109    0.0778    201. </span></span>
+<span><span class="co">#&gt;  7    20 0.0133       0.106    0.0919    262. </span></span>
+<span><span class="co">#&gt;  8    24 0.0174       0.102    0.108     342. </span></span>
+<span><span class="co">#&gt;  9    28 0.0213       0.0980   0.122     419. </span></span>
+<span><span class="co">#&gt; 10    33 0.0258       0.0934   0.136     509. </span></span>
+<span><span class="co">#&gt; # ℹ 31 more rows</span></span></code></pre></div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb19"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">more</span><span class="op">)</span></span></code></pre></div>
+<div class="cell-output-display">
+<div>
+<figure><p><img src="ab-testing_files/figure-html/unnamed-chunk-19-1.png" alt="Total gain of collecting more rows against deciding today" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>The expected regret is what we expect to lose, per checkout, if we decide today and are wrong. More rows remove part of it, but they also cost something: half of the new users see the worse page while the test runs, and fewer are left to enjoy the answer. The curve adds it all up, and its top is the size that earns the most (Feit &amp; Berman, 2019).</p>
+<p>One warning before you take that number to a meeting. It rests on the prior, and the default prior of best2 is vague on purpose: it takes large effects for likely, so it expects to learn more than it will. In our simulations, with the small effects that most tests have, it promised about 1.4 times the value that arrived (<code><a href="../articles/model.html">vignette("model")</a></code> has the table). With a prior built from your past tests the promise and the reality agree, so use one if you have it.</p>
+<p>Two companies reason in the same way. <a href="https://deliveroo.engineering/2025/02/06/experimentation-principles.html" class="external-link">Deliveroo</a> has a principle that says to experiment only if the value of the experiment outweighs its cost, and <a href="https://docs.datadoghq.com/experiments/statistics/expected_regret_and_evsi/" class="external-link">Datadog</a> shows its users what one more week is worth. Here both sides are in the units of your metric. Ask it once, to plan the next step. Asking it every morning and stopping when the answer is convenient is still peeking, and the error rates of the test no longer hold.</p>
+</section><section class="level3"><h3 id="what-it-brings-in-total">What it brings in total<a class="anchor" aria-label="anchor" href="#what-it-brings-in-total"></a>
+</h3>
+<p>After “which one won” comes “how much is that a year”. <code><a href="../reference/best_impact.html">best_impact()</a></code> takes the difference per checkout to the whole. Say that 200,000 checkouts go through the page each year, that a minute of waiting costs us 0.10 dollars, that the change costs 5,000, and that somewhere between half and all of the effect will last:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb20"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">impact</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/best_impact.html">best_impact</a></span><span class="op">(</span><span class="va">fit_600</span>,</span>
+<span>  reach <span class="op">=</span> <span class="fl">200000</span>, value <span class="op">=</span> <span class="fl">0.1</span>, cost <span class="op">=</span> <span class="fl">5000</span>, persistence <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.5</span>, <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">impact</span></span>
+<span><span class="co">#&gt; Impact of new against old</span></span>
+<span><span class="co">#&gt;   minutes over 200,000 units: -83,700, 95% HDI [-140,000, -36,900]</span></span>
+<span><span class="co">#&gt;   from the centers of the arms; the raw means, which outliers can move, give -45,500. For a total of means refit with family = "mean".</span></span>
+<span><span class="co">#&gt;   net value after a cost of 5,000: 3,370, 95% HDI [-1,310, 8,990]; it pays off with probability 91%</span></span>
+<span><span class="co">#&gt;   Assumes that between 50% and 100% of the effect lasts.</span></span></code></pre></div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb21"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">impact</span><span class="op">)</span></span></code></pre></div>
+<div class="cell-output-display">
+<div>
+<figure><p><img src="ab-testing_files/figure-html/unnamed-chunk-21-1.png" alt="Posterior of the net value of the new checkout page" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>The whole posterior goes through the arithmetic, so we get the probability that the change pays for itself, and not one number that looks certain. Read the line about the raw means as well. A total is a sum, so it lives on means, and here a few very slow checkouts pull the raw means away from the centers that the model estimates. When the two differ a lot, <code><a href="../reference/best_impact.html">best_impact()</a></code> warns and points to a model for skewed data.</p>
+<p>When the test ran on a part of the business, <code>coverage</code> gives the effect on all of it. Coverage is the share of the metric that comes from that part, and not the share of the users: <a href="https://docs.datadoghq.com/experiments/statistics/global_lift/" class="external-link">Datadog</a> and <a href="https://canva.dev/blog/engineering/measuring-commerical-impact-at-scale" class="external-link">Canva</a> both explain it with a small example, where a lift of 10% in a part that brings 20% of the metric lifts the whole by 2%.</p>
+</section></section><section class="level2"><h2 id="the-share-of-wins-that-are-real">8. The share of wins that are real<a class="anchor" aria-label="anchor" href="#the-share-of-wins-that-are-real"></a>
 </h2>
 <p>A significant result is not right 95% of the time. If only one idea in ten really works, as reported for Booking.com, Google Ads and Netflix, about 22% of significant wins at the usual 5% level and 80% power are false (Kohavi et al., 2022, table 2):</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/best_false_positive_risk.html">best_false_positive_risk</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.33</span>, <span class="fl">0.20</span>, <span class="fl">0.10</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; # A tibble: 3 × 4</span></span>
 <span><span class="co">#&gt;   success_rate alpha power false_positive_risk</span></span>
@@ -396,17 +507,17 @@
 </h2>
 <p>The rules come from the normal distribution. With the t model, heavy-tailed data and interim looks, they hold approximately. The package’s validation study measures how often each plan ships when the true difference lies on the ROPE limit, where shipping is a false positive, with three priors on the difference:</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">rates</span> <span class="op">&lt;-</span> <span class="fu">utils</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.csv</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span></span>
 <span>  <span class="st">"validation"</span>, <span class="st">"plans.csv"</span>,</span>
 <span>  package <span class="op">=</span> <span class="st">"best2"</span></span>
 <span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">rates</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"plan"</span>, <span class="st">"prior"</span>, <span class="st">"target"</span>, <span class="st">"ship"</span>, <span class="st">"lower"</span>, <span class="st">"upper"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt;                        plan      prior target       ship      lower       upper</span></span>
-<span><span class="co">#&gt; 1                  one look    default  0.050 0.03666667 0.02353402 0.053756905</span></span>
+<span><span class="co">#&gt; 1                  one look    default  0.050 0.03833333 0.02487263 0.055736436</span></span>
 <span><span class="co">#&gt; 2                  one look  skeptical  0.050 0.00000000 0.00000000 0.004972177</span></span>
 <span><span class="co">#&gt; 3                  one look optimistic  0.050 0.29666667 0.26107555 0.333986196</span></span>
-<span><span class="co">#&gt; 4  O'Brien-Fleming, 4 looks    default  0.025 0.02666667 0.01569651 0.041688231</span></span>
+<span><span class="co">#&gt; 4  O'Brien-Fleming, 4 looks    default  0.025 0.02833333 0.01697601 0.043725994</span></span>
 <span><span class="co">#&gt; 5  O'Brien-Fleming, 4 looks  skeptical  0.025 0.00000000 0.00000000 0.004972177</span></span>
 <span><span class="co">#&gt; 6  O'Brien-Fleming, 4 looks optimistic  0.025 0.17166667 0.14294665 0.203178939</span></span>
 <span><span class="co">#&gt; 7  Pocock spending, 4 looks    default  0.025 0.02166667 0.01194068 0.035494004</span></span>
@@ -421,7 +532,7 @@
 </h2>
 <p>A price test asks which price earns the most per visitor. Each visitor sees one price, assigned at random, and buys or not:</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb18"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">price_test</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>  price <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">9</span>, <span class="fl">12</span>, <span class="fl">15</span>, <span class="fl">19</span><span class="op">)</span>,</span>
 <span>  visitors <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1500</span>, <span class="fl">1500</span>, <span class="fl">1500</span>, <span class="fl">1500</span><span class="op">)</span>,</span>
@@ -447,11 +558,11 @@
 <span><span class="co">#&gt; #   p_near_best &lt;dbl&gt;</span></span></code></pre></div>
 </div>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb19"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">prices</span><span class="op">)</span></span></code></pre></div>
 <div class="cell-output-display">
 <div>
-<figure><p><img src="ab-testing_files/figure-html/unnamed-chunk-19-1.png" alt="Share of visitors who buy and profit per visitor at four prices" width="672"></p>
+<figure><p><img src="ab-testing_files/figure-html/unnamed-chunk-25-1.png" alt="Share of visitors who buy and profit per visitor at four prices" width="672"></p>
 </figure>
 </div>
 </div>
@@ -463,7 +574,7 @@
 </h2>
 <p>A team that runs many tests learns what effects to expect. The winner of a single test is partly lucky, so its estimate is too large. <code><a href="../reference/best_shrink.html">best_shrink()</a></code> fits the distribution of true effects across past tests and pulls each estimate toward it (Azevedo et al., 2019):</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb20"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">true</span> <span class="op">&lt;-</span> <span class="fl">0.2</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/stats/TDist.html" class="external-link">rt</a></span><span class="op">(</span><span class="fl">40</span>, <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="va">past</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
@@ -496,11 +607,11 @@
 <span><span class="co">#&gt; # ℹ 30 more rows</span></span></code></pre></div>
 </div>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb21"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">shrunk</span><span class="op">)</span></span></code></pre></div>
 <div class="cell-output-display">
 <div>
-<figure><p><img src="ab-testing_files/figure-html/unnamed-chunk-21-1.png" width="672"></p>
+<figure><p><img src="ab-testing_files/figure-html/unnamed-chunk-27-1.png" width="672"></p>
 </figure>
 </div>
 </div>
@@ -508,16 +619,16 @@
 <p>Noisy estimates near the typical effect move most. The launch rule keeps the tests whose shrunken estimate exceeds the cost of a launch. Shrinkage improves the estimates as a group; it does not control the error rate of any one test.</p>
 <p>When some of the tests are small, with fewer than about 50 users, we also give <code><a href="../reference/best_shrink.html">best_shrink()</a></code> the degrees of freedom of each standard error (<code>df</code>, about the number of users minus 2). A small test can show a tiny standard error by pure luck, and without <code>df</code> the model would trust it too much. If all the tests measure the same thing on similar users, such as one experiment read in many segments, <code>pool_se = TRUE</code> lets them share what they know about its spread (Smyth, 2004).</p>
 <p>Shrinkage is only as good as the record behind it. We keep every finished test, the ones that shipped and the ones that didn’t, in a registry file; <code><a href="../reference/best_registry_add.html">best_registry_add()</a></code> stores each result with the prior of its fit divided out, and <code><a href="../reference/best_registry_add.html">best_registry_read()</a></code> gives them back for <code><a href="../reference/best_shrink.html">best_shrink()</a></code>.</p>
-<p>Before a test goes into the registry, we score it. <code><a href="../reference/best_quality.html">best_quality()</a></code> reads the plan, the fit and the decision, and checks each stage: was there a plan before the data, did it have the power to find effects that matter, did the arms keep their shares, did the decision use the planned rule, and was the test decided once or only at planned looks. Booking.com treats this kind of quality as the main measure of its experimentation platform, and in a test on its own process, telling experimenters after a week that their test was underpowered raised the share of well-powered tests by 10 points (Mueller, 2024):</p>
+<p>Before a test goes into the registry, we score it. <code><a href="../reference/best_quality.html">best_quality()</a></code> reads the plan, the fit and the decision, and checks each stage: was there a plan before the data, did it have the power to find effects that matter, did the arms keep their shares, did the decision use the planned rule, and was the test decided once or only at planned looks. Booking.com <a href="https://medium.com/booking-product/why-we-use-experimentation-quality-as-the-main-kpi-for-our-experimentation-platform-f4c1ce381b81" class="external-link">treats this kind of quality as the main measure</a> of its experimentation platform (Perrin et al., 2021), and in a test on its own process, telling experimenters after a week that their test was underpowered raised the share of well-powered tests by 10 points (Mueller, 2024):</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb22"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb28"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">quality</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/best_quality.html">best_quality</a></span><span class="op">(</span><span class="va">plan</span>, <span class="va">fit_600</span>, <span class="va">decision_600</span><span class="op">)</span></span>
 <span><span class="va">quality</span></span>
 <span><span class="co">#&gt; Quality score 88%: 7 of 8 checks ok, 3 for you to confirm.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Design</span></span>
 <span><span class="co">#&gt; ✔ ok      A plan was fixed before the data</span></span>
-<span><span class="co">#&gt;           Plan a328a937, created 2026-12-19 05:23:15 UTC, with ROPE [-0.25,</span></span>
+<span><span class="co">#&gt;           Plan 0c32162a, created 2026-12-19 20:05:57 UTC, with ROPE [-0.25,</span></span>
 <span><span class="co">#&gt;           0.25] and 4 looks.</span></span>
 <span><span class="co">#&gt; ! warn    Power for effects that matter</span></span>
 <span><span class="co">#&gt;           Ships an effect of -0.5 (twice the ROPE limit) with probability</span></span>
@@ -550,7 +661,7 @@
 </div>
 <p>The power warning is the one from section 3: at 800 users per page, a saving of twice the ROPE ships only about half the time. The score goes into the registry with the result, so we can follow the quality of the whole program:</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb23"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb29"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/best_registry_add.html">best_registry_add</a></span><span class="op">(</span><span class="st">"tests.csv"</span>, <span class="va">fit_600</span>,</span>
 <span>  experiment <span class="op">=</span> <span class="st">"new checkout"</span>, metric <span class="op">=</span> <span class="st">"minutes"</span>,</span>
 <span>  decision <span class="op">=</span> <span class="va">decision_600</span>, quality <span class="op">=</span> <span class="va">quality</span></span>
@@ -560,7 +671,7 @@
 <p><code>best_assumptions(shrunk)</code> checks the record itself: whether it is large enough, whether it was filtered to significant results, and, given which tests shipped, which program ran them and when, whether it holds winners only, pools programs that differ, or has drifted.</p>
 <p>With the distribution of effects in hand, two more questions get answers. How strict should the launch bar be? <code><a href="../reference/best_threshold_sweep.html">best_threshold_sweep()</a></code> shows how the number of launches, their expected total gain and the share of them expected to be false change with the bar:</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb24"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb30"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sweep</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/best_threshold_sweep.html">best_threshold_sweep</a></span><span class="op">(</span><span class="va">shrunk</span><span class="op">)</span></span>
 <span><span class="va">sweep</span></span>
 <span><span class="co">#&gt; Launch bars across 40 past tests</span></span>
@@ -575,13 +686,39 @@
 <span><span class="co">#&gt; 3      0.99        0  0        0               NA</span></span></code></pre></div>
 </div>
 <p>Here the most lenient bar gives the largest expected gain, at the price of about a quarter of the launches doing nothing. Look at the raw gain next to it: the raw estimates of the same launches promise more than twice as much. That gap is the winner’s curse, and it is why we plan with the shrunken numbers.</p>
+<p>A lenient bar sounds reckless until we count what a strict one leaves behind. Agoda <a href="https://medium.com/agoda-engineering/why-we-use-lenient-p-value-thresholds-like-0-4-for-a-b-experiments-at-agoda-part-2-a50481cad144" class="external-link">makes this argument in public</a>: they ship with p-values up to 0.3 or 0.45, because the goal is the largest sum of true improvements and not the smallest number of duds (Intaraprasonk, 2023). They also name the two limits. Every launch has a maintenance cost, which is the <code>cost</code> of <code><a href="../reference/best_shrink.html">best_shrink()</a></code>, and the sum of the raw lifts of what they shipped is too high, so it needs a correction or a second run. Their calculation takes the true effects as normal; ours uses the distribution that <code><a href="../reference/best_shrink.html">best_shrink()</a></code> estimated. We would add a third limit: where one bad launch can do lasting harm, the sum over many launches is the wrong goal, and a strict bar is right.</p>
+<p>The second question is what all those launches brought. The tempting answer adds up the estimates of the winners, and it is too high, because every winner was a little lucky. <code><a href="../reference/best_impact.html">best_impact()</a></code> adds up the shrunken effects and draws the two sums next to each other:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb31"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">year</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/best_impact.html">best_impact</a></span><span class="op">(</span><span class="va">shrunk</span>, date <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2026-01-05"</span><span class="op">)</span> <span class="op">+</span> <span class="fl">7</span> <span class="op">*</span> <span class="fl">0</span><span class="op">:</span><span class="fl">39</span><span class="op">)</span></span>
+<span><span class="va">year</span></span>
+<span><span class="co">#&gt; Impact of 9 launches out of 40 tests</span></span>
+<span><span class="co">#&gt;   total: 2.98, 95% HDI [1.24, 4.76]</span></span>
+<span><span class="co">#&gt;   the raw estimates add up to 5.56, 1.9 times as much: the winner's curse</span></span>
+<span><span class="co">#&gt;   avoided, if every other test had shipped: 7.96, 95% HDI [4.74, 11.6]</span></span>
+<span><span class="co">#&gt;   Assumes that the whole effect lasts (see `persistence`). The effects of the launches are taken to add up; only a holdback can check that.</span></span></code></pre></div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb32"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">year</span><span class="op">)</span></span></code></pre></div>
+<div class="cell-output-display">
+<div>
+<figure><p><img src="ab-testing_files/figure-html/unnamed-chunk-32-1.png" alt="Sum of the shrunken effects over the year, below the raw sum" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>We simulated these tests, so for once we know the answer: the true effects of the launched changes add up to 2.78. The shrunken total is close to it and the raw one is almost twice as large. The line on what the program avoided needs more care. It is true only if every rejected change would have shipped without a test, and teams that don’t test are often more careful than that, so we report it apart and never add it to the gain (Stotz et al., 2026).</p>
 <p>Do the shrunken predictions hold up after launch? When some launched changes were measured again by a holdback group, <code>best_calibrate(shrunk, holdbacks, lift, se, label = test)</code> compares each holdback with its predictive interval and widens (or narrows) all the intervals so the holdbacks fall inside at the level we ask for. The guarantee holds in finite samples, whatever the shrinkage model, as long as the new tests are like the ones measured again (Koenker &amp; Gu, 2026, sec. 11.6).</p>
 <p>And is a new result believable? <code>best_decide(fit, history = shrunk)</code> adds the share of the effects past tests predict that are at least as large as the new estimate. When that share is tiny, we check the implementation, the logging and the sample ratio before we celebrate.</p>
 </section><section class="level2"><h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>
 <p>André, Q. (2022). Outlier exclusion procedures must be blind to the researcher’s hypothesis. <em>Journal of Experimental Psychology: General, 151</em>(1), 213-223. https://doi.org/10.1037/xge0001069</p>
 <p>Azevedo, E. M., Deng, A., Montiel Olea, J. L., &amp; Weyl, E. G. (2019). Empirical Bayes estimation of treatment effects with many A/B tests: An overview. <em>AEA Papers and Proceedings, 109</em>, 43-47. https://doi.org/10.1257/pandp.20191003</p>
+<p>Bryant, K. (2024, April 26). How we measured change aversion with our new home screen. <em>Monzo blog</em>. https://monzo.com/blog/how-we-measured-change-aversion-with-our-new-home-screen</p>
 <p>Dunson, D. B., &amp; Neelon, B. (2003). Bayesian inference on order-constrained parameters in generalized linear models. <em>Biometrics, 59</em>(2), 286-295. https://doi.org/10.1111/1541-0420.00035</p>
+<p>Feit, E. M., &amp; Berman, R. (2019). Test &amp; roll: Profit-maximizing A/B tests. <em>Marketing Science, 38</em>(6), 1038-1058. https://doi.org/10.1287/mksc.2019.1194</p>
+<p>Intaraprasonk, V. (2023, December). Why we use lenient p-value thresholds like 0.4 for A/B experiments at Agoda. <em>Agoda Engineering blog</em>. <a href="https://medium.com/agoda-engineering/why-we-use-lenient-p-value-thresholds-like-0-4-for-a-b-experiments-at-agoda-part-1-e93c7c56e666" class="external-link">Part 1</a> and <a href="https://medium.com/agoda-engineering/why-we-use-lenient-p-value-thresholds-like-0-4-for-a-b-experiments-at-agoda-part-2-a50481cad144" class="external-link">part 2</a>.</p>
 <p>Koenker, R., &amp; Gu, J. (2026). <em>Empirical Bayes: Some tools, rules and duals</em>. Cambridge University Press.</p>
 <p>Kohavi, R., Deng, A., &amp; Vermeer, L. (2022). A/B testing intuition busters: Common misunderstandings in online controlled experiments. In <em>Proceedings of the 28th ACM SIGKDD Conference on Knowledge Discovery and Data Mining</em> (pp. 3168-3177). https://doi.org/10.1145/3534678.3539160</p>
 <p>Kruschke, J. K. (2018). Rejecting or accepting parameter values in Bayesian estimation. <em>Advances in Methods and Practices in Psychological Science, 1</em>(2), 270-280. https://doi.org/10.1177/2515245918771304</p>
@@ -589,9 +726,11 @@
 <p>Larsen, N., Stallrich, J., Sengupta, S., Deng, A., Kohavi, R., &amp; Stevens, N. T. (2024). Statistical challenges in online controlled experiments: A review of A/B testing methodology. <em>The American Statistician, 78</em>(2), 135-149. https://doi.org/10.1080/00031305.2023.2257237</p>
 <p>Mitchell, C., Drake, A., Litz, J., &amp; Vaz, G. (2020, October 21). p-Values for your p-values: Validating metric trustworthiness by simulated A/A tests. <em>Microsoft Research blog</em>. https://www.microsoft.com/en-us/research/articles/p-values-for-your-p-values-validating-metric-trustworthiness-by-simulated-a-a-tests/</p>
 <p>Mueller, M. J. I. (2024). <em>Meta-experiments: Improving experimentation through experimentation</em>. arXiv. https://doi.org/10.48550/arXiv.2406.16629</p>
+<p>Perrin, C., Mueller, M., &amp; Vermeer, L. (2021, May 12). Why we use experimentation quality as the main KPI for our experimentation platform. <em>Booking Product blog</em>. https://medium.com/booking-product/why-we-use-experimentation-quality-as-the-main-kpi-for-our-experimentation-platform-f4c1ce381b81</p>
 <p>Schultzberg, M., &amp; Frånberg, M. (2026). Bayesian inference procedures for A/B testing: An overview. <em>arXiv</em>. https://doi.org/10.48550/arXiv.2608.12949</p>
 <p>Sherman, J., &amp; Singh, J. (2021, November 4). Simulated bootstrapped A/A tests. <em>Twitch blog</em>. https://blog.twitch.tv/en/2021/11/04/simulated-bootstrapped-aa-tests-1/</p>
 <p>Smyth, G. K. (2004). Linear models and empirical Bayes methods for assessing differential expression in microarray experiments. <em>Statistical Applications in Genetics and Molecular Biology, 3</em>(1), 1-25. https://doi.org/10.2202/1544-6115.1027</p>
+<p>Stotz, N., Müller, M. J. I., Alvarez, A., Anderson, K., Filev, R., Gregory, D., Haydon, M., et al. (2026). <em>Top challenges in online experimentation: Insights from the 2026 Booking.com Experimentation Conference</em>. https://www.researchgate.net/publication/418210679_Top_Challenges_in_Online_Experimentation_Insights_from_the_2026_Bookingcom_Experimentation_Conference</p>
 </section><script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {
       var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);

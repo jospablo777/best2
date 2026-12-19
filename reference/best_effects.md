@@ -131,11 +131,15 @@ Other effects and decisions:
 [`best_decide()`](https://jospablo777.github.io/best2/reference/best_decide.md),
 [`best_decide_metrics()`](https://jospablo777.github.io/best2/reference/best_decide_metrics.md),
 [`best_estimate()`](https://jospablo777.github.io/best2/reference/best_estimate.md),
+[`best_impact()`](https://jospablo777.github.io/best2/reference/best_impact.md),
+[`best_pairs()`](https://jospablo777.github.io/best2/reference/best_pairs.md),
 [`best_price()`](https://jospablo777.github.io/best2/reference/best_price.md),
 [`best_quantile_effects()`](https://jospablo777.github.io/best2/reference/best_quantile_effects.md),
 [`best_rank()`](https://jospablo777.github.io/best2/reference/best_rank.md),
+[`best_ratings()`](https://jospablo777.github.io/best2/reference/best_ratings.md),
 [`best_ratio()`](https://jospablo777.github.io/best2/reference/best_ratio.md),
-[`best_summarise()`](https://jospablo777.github.io/best2/reference/best_summarise.md)
+[`best_summarise()`](https://jospablo777.github.io/best2/reference/best_summarise.md),
+[`best_uptake()`](https://jospablo777.github.io/best2/reference/best_uptake.md)
 
 ## Examples
 
@@ -148,23 +152,23 @@ best_effects(fit)
 #> ℹ Use `interval = "eti"` for ratios and percentages.
 #> This message is displayed once per session.
 #> d_sd is `NA`.
-#> ℹ 71% of the draws have nu of 2 or less, where the standard deviation is
+#> ℹ 70% of the draws have nu of 2 or less, where the standard deviation is
 #>   infinite.
-#> # A tibble: 7 × 5
-#>   contrast       metric      median   lower  upper
-#>   <chr>          <chr>        <dbl>   <dbl>  <dbl>
-#> 1 drug - placebo difference   1.01   0.191   1.89 
-#> 2 drug - placebo lift_pct     1.00   0.189   1.89 
-#> 3 drug - placebo d_scale      0.622  0.0946  1.25 
-#> 4 drug - placebo d_sd        NA     NA      NA    
-#> 5 drug - placebo scale_ratio  1.96   1.06    2.99 
-#> 6 drug - placebo superiority  0.624  0.521   0.722
-#> 7 drug - placebo overlap      0.659  0.514   0.832
+#> drug - placebo  median and 95% HDI of iq
+#>   Difference                       1.03  [0.132, 1.83]
+#>   Lift (%)                         1.02  [0.131, 1.82]
+#>   Effect size (by scale)          0.644  [0.0735, 1.23]
+#>   Effect size (by SD)         undefined  
+#>   Ratio of scales                  1.95  [1.11, 2.99]
+#>   Probability of superiority      0.633  [0.526, 0.728]
+#>   Overlap                         0.659  [0.511, 0.801]
+#> 
+#> The columns are contrast, metric, median, lower and upper; see ?best_effects for what each metric means.
 best_effects(fit, metrics = c("difference", "superiority"))
-#> # A tibble: 2 × 5
-#>   contrast       metric      median lower upper
-#>   <chr>          <chr>        <dbl> <dbl> <dbl>
-#> 1 drug - placebo difference   1.01  0.191 1.89 
-#> 2 drug - placebo superiority  0.624 0.521 0.722
+#> drug - placebo  median and 95% HDI of iq
+#>   Difference                   1.03  [0.132, 1.83]
+#>   Probability of superiority  0.633  [0.526, 0.728]
+#> 
+#> The columns are contrast, metric, median, lower and upper; see ?best_effects for what each metric means.
 # }
 ```

@@ -33,6 +33,9 @@ them expected to be false (Koenker &amp;amp; Gu, 2026, pp. 119-121)."><meta prop
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
+    <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
+    <li><a class="dropdown-item" href="../articles/inference-tests.html">Is the answer right? The inference tests</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
@@ -135,12 +138,15 @@ duals</em>. Cambridge University Press.</p>
 <code><a href="best_guardrail.html">best_guardrail()</a></code>,
 <code><a href="best_looks.html">best_looks()</a></code>,
 <code><a href="best_monitor.html">best_monitor()</a></code>,
+<code><a href="best_more_data.html">best_more_data()</a></code>,
 <code><a href="best_plan.html">best_plan()</a></code>,
 <code><a href="best_power.html">best_power()</a></code>,
 <code><a href="best_predictive_success.html">best_predictive_success()</a></code>,
 <code><a href="best_registry_add.html">best_registry_add()</a></code>,
 <code><a href="best_rope.html">best_rope()</a></code>,
-<code><a href="best_shrink.html">best_shrink()</a></code></p></div>
+<code><a href="best_shrink.html">best_shrink()</a></code>,
+<code><a href="best_simulate.html">best_simulate()</a></code>,
+<code><a href="best_switchback.html">best_switchback()</a></code></p></div>
     </div>
 
     <div class="section level2">
@@ -153,14 +159,14 @@ duals</em>. Cambridge University Press.</p>
 <span class="r-in"><span><span class="va">sweep</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">Launch bars across 60 past tests</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   The largest expected gain, 6.83, comes at a bar of 0.5: 25 launches, about 13% of them false.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   The largest expected gain, 6.83, comes at a bar of 0.5: 25 launches, about 20% of them false.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 3 × 5</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   threshold launches  gain raw_gain false_launch_rate</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>             <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span>      0.5        25 6.83     10.5           0.128   </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span>      0.74       22 6.51     10.1           0.097<span style="text-decoration: underline;">3</span>  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">3</span>      0.99        1 0.881     1.21          0.000<span style="text-decoration: underline;">107</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span>      0.5        25 6.83     10.5           0.199   </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span>      0.74       16 5.28      8.52          0.131   </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">3</span>      0.99        1 0.881     1.21          0.000<span style="text-decoration: underline;">713</span></span>
 <span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">sweep</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="best_threshold_sweep-1.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span><span class="co"># }</span></span></span>

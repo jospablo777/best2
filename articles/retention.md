@@ -63,14 +63,14 @@ retention_fit <- best_fit(users, days, onboarding,
 retention_fit
 #> days: new minus old
 #> 
-#>   1.65  95% HDI [1.00, 2.30]
+#>   1.67  95% HDI [1.01, 2.30]
 #> 
 #>   new higher with probability >99%
 #>   Inside +/-0.5 (too small to matter): <1%
 #>   Higher by more than 0.5: >99%
 #>   Lower by more than 0.5: <1%
 #> 
-#> old: 1,064 events in 2,000 units by 30, new: 938 events in 2,000 units by 30. Piecewise exponential model with 20 pieces; mean time without the event up to 30 compared.
+#> old: 1,064 events in 2,000 units by 30, new: 938 events in 2,000 units by 30. Survival curves of any shape; mean time without the event up to 30 compared.
 ```
 
 Over their first 30 days, users of the new onboarding stay active about
@@ -162,9 +162,13 @@ best_assumptions(retention_fit)
   on the horizon, and a horizon chosen after seeing the curves can make
   any gap look large. We pick it from the decision: “30-day retention”
   because that is the number the business tracks.
+- **Some users were followed up to the horizon.** If the test has run
+  for 25 days, nobody knows what happens on day 30.
+  [`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
+  warns you when no user of an arm was seen that long.
 
-The model behind the fit is a piecewise constant hazard, cut at
-quantiles of the churn times, with an exact posterior;
+The model behind the fit makes no assumption about the shape of the
+curves, and its posterior is exact;
 [`vignette("model")`](https://jospablo777.github.io/best2/articles/model.md)
 writes it out with its validation. For a classical view,
 [`best_frequentist()`](https://jospablo777.github.io/best2/reference/best_frequentist.md)
@@ -178,7 +182,7 @@ best_frequentist(retention_fit, users)
 #> A second view of the same data, not independent confirmation.
 #> 
 #> new - old
-#>   Bayesian, 95% HDI                  1.647  [0.996, 2.297]  decision: better
+#>   Bayesian, 95% HDI                  1.668  [1.005, 2.297]  decision: better
 #>   Kaplan-Meier RMST, 95% CI          1.668  [0.960, 2.375]  p < 0.001, TOST p = 1  decision: better
 #> 
 #> TOST p below 0.05 means the 90% CI lies inside the ROPE (Schuirmann, 1987).

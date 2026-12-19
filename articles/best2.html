@@ -44,6 +44,9 @@
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
+    <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
+    <li><a class="dropdown-item" href="../articles/inference-tests.html">Is the answer right? The inference tests</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
@@ -126,7 +129,7 @@
 <code class="sourceCode R"><span><span class="va">fit</span></span>
 <span><span class="co">#&gt; minutes: new minus old</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   -0.43  95% HDI [-0.66, -0.22]</span></span>
+<span><span class="co">#&gt;   -0.43  95% HDI [-0.64, -0.18]</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   new lower with probability &gt;99%</span></span>
 <span><span class="co">#&gt;   Inside +/-0.25 (too small to matter): 6%</span></span>
@@ -147,7 +150,7 @@
 <span><span class="co">#&gt; # A tibble: 1 × 10</span></span>
 <span><span class="co">#&gt;   contrast  rule  rope_lower rope_upper p_lower p_inside p_higher decision </span></span>
 <span><span class="co">#&gt;   &lt;chr&gt;     &lt;chr&gt;      &lt;dbl&gt;      &lt;dbl&gt;   &lt;dbl&gt;    &lt;dbl&gt;    &lt;dbl&gt; &lt;chr&gt;    </span></span>
-<span><span class="co">#&gt; 1 new - old rope       -0.25       0.25   0.938   0.0615        0 undecided</span></span>
+<span><span class="co">#&gt; 1 new - old rope       -0.25       0.25   0.936   0.0635        0 undecided</span></span>
 <span><span class="co">#&gt; # ℹ 2 more variables: loss_treatment &lt;dbl&gt;, loss_reference &lt;dbl&gt;</span></span></code></pre></div>
 </div>
 <p>We let the decision rule speak before we do. The default rule decides when more than 95% of the posterior lies in one zone. With that threshold the rule decides only when the same decision would follow for any ratio of the costs of the two possible errors between 1/19 and 19 (Schwaferts &amp; Augustin, 2020). When no zone reaches 95% the answer is “undecided”, and <code><a href="../reference/best_decide.html">best_decide()</a></code> says whether more data could change that.</p>
@@ -193,59 +196,71 @@
 <span><span class="va">adjusted</span></span>
 <span><span class="co">#&gt; minutes: new minus old, adjusted for minutes_before</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   -0.38  95% HDI [-0.49, -0.27]</span></span>
+<span><span class="co">#&gt;   -0.38  95% HDI [-0.50, -0.26]</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   Without covariates: -0.43 [-0.66, -0.22]</span></span>
+<span><span class="co">#&gt;   Without covariates: -0.43 [-0.64, -0.18]</span></span>
 <span><span class="co">#&gt;   Covariates explain 36% of the outcome variance: the difference has 70% of its unadjusted variance, worth 1.44 times the rows.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   new lower with probability &gt;99%</span></span>
-<span><span class="co">#&gt;   Inside +/-0.25 (too small to matter): 1%</span></span>
+<span><span class="co">#&gt;   Inside +/-0.25 (too small to matter): 2%</span></span>
 <span><span class="co">#&gt;   Higher by more than 0.25: &lt;1%</span></span>
-<span><span class="co">#&gt;   Lower by more than 0.25: 99%</span></span>
+<span><span class="co">#&gt;   Lower by more than 0.25: 98%</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; old: 800 rows, new: 800 rows. Student-t model, default priors.</span></span></code></pre></div>
 </div>
-<p>The print shows the unadjusted estimate next to the adjusted one, so the effect of the adjustment is visible (Freedman, 2008).</p>
+<p>The print shows the unadjusted estimate next to the adjusted one, so the effect of the adjustment is visible (Freedman, 2008). When there are several covariates, the next question is which of them did it:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">adjusted</span>, type <span class="op">=</span> <span class="st">"adjustment"</span><span class="op">)</span></span></code></pre></div>
+<div class="cell-output-display">
+<div>
+<figure><p><img src="best2_files/figure-html/unnamed-chunk-9-1.png" alt="From the difference without covariates to the one with them" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Each bar is what one covariate adds or takes because the arms were not equal in it, and the order of the bars doesn’t change their size (Gelbach, 2016). Covariates can be numbers or categories, such as the device or the country.</p>
+<p>There is one rule we can’t bend: a covariate must be measured before the test. If the new page changes it, the adjustment takes away part of the effect we are looking for. <code><a href="../reference/best_check.html">best_check()</a></code> warns when the adjusted estimate leaves the interval of the raw one, which is how that mistake usually looks.</p>
 </section><section class="level2"><h2 id="other-measures-of-the-effect">7. Other measures of the effect<a class="anchor" aria-label="anchor" href="#other-measures-of-the-effect"></a>
 </h2>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/best_effects.html">best_effects</a></span><span class="op">(</span><span class="va">adjusted</span><span class="op">)</span></span>
 <span><span class="co">#&gt; HDI limits of transformed metrics depend on their scale; equal-tailed limits</span></span>
 <span><span class="co">#&gt; don't (Etz et al., 2024).</span></span>
 <span><span class="co">#&gt; ℹ Use `interval = "eti"` for ratios and percentages.</span></span>
 <span><span class="co">#&gt; This message is displayed once per session.</span></span>
-<span><span class="co">#&gt; # A tibble: 8 × 5</span></span>
-<span><span class="co">#&gt;   contrast  metric                median  lower  upper</span></span>
-<span><span class="co">#&gt;   &lt;chr&gt;     &lt;chr&gt;                  &lt;dbl&gt;  &lt;dbl&gt;  &lt;dbl&gt;</span></span>
-<span><span class="co">#&gt; 1 new - old difference            -0.379 -0.493 -0.271</span></span>
-<span><span class="co">#&gt; 2 new - old lift_pct              -5.95  -7.68  -4.30 </span></span>
-<span><span class="co">#&gt; 3 new - old d_scale               -0.417 -0.542 -0.297</span></span>
-<span><span class="co">#&gt; 4 new - old d_sd                  -0.245 -0.325 -0.172</span></span>
-<span><span class="co">#&gt; 5 new - old scale_ratio            1.03   0.941  1.13 </span></span>
-<span><span class="co">#&gt; 6 new - old superiority            0.405  0.381  0.436</span></span>
-<span><span class="co">#&gt; 7 new - old overlap                0.847  0.808  0.895</span></span>
-<span><span class="co">#&gt; 8 new - old difference_unadjusted -0.430 -0.660 -0.217</span></span></code></pre></div>
+<span><span class="co">#&gt; new - old  median and 95% HDI of minutes</span></span>
+<span><span class="co">#&gt;   Difference                     -0.379  [-0.505, -0.262]</span></span>
+<span><span class="co">#&gt;   Lift (%)                        -5.94  [-7.81, -4.15]</span></span>
+<span><span class="co">#&gt;   Effect size (by scale)         -0.416  [-0.543, -0.272]</span></span>
+<span><span class="co">#&gt;   Effect size (by SD)            -0.245  [-0.332, -0.165]</span></span>
+<span><span class="co">#&gt;   Ratio of scales                  1.03  [0.941, 1.13]</span></span>
+<span><span class="co">#&gt;   Probability of superiority      0.406  [0.379, 0.436]</span></span>
+<span><span class="co">#&gt;   Overlap                         0.848  [0.804, 0.895]</span></span>
+<span><span class="co">#&gt;   Difference without covariates  -0.432  [-0.645, -0.182]</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; The columns are contrast, metric, median, lower and upper; see ?best_effects for what each metric means.</span></span></code></pre></div>
 </div>
 <p><code>lift_pct</code> is the difference as a percentage of the reference center. <code>superiority</code> is the probability that a random user of the new page takes longer than a random user of the old one; one minus it is the chance they are faster. Since this fit is adjusted, the two users are ones with the same checkout time in the week before.</p>
 </section><section class="level2"><h2 id="check-the-fit">8. Check the fit<a class="anchor" aria-label="anchor" href="#check-the-fit"></a>
 </h2>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="va">adjusted</span><span class="op">)</span></span>
 <span><span class="co">#&gt; # A tibble: 1 × 10</span></span>
 <span><span class="co">#&gt;    nobs n_arms n_points n_draws rhat_max ess_min divergences seconds converged</span></span>
 <span><span class="co">#&gt;   &lt;int&gt;  &lt;int&gt;    &lt;int&gt;   &lt;int&gt;    &lt;dbl&gt;   &lt;dbl&gt;       &lt;int&gt;   &lt;dbl&gt; &lt;lgl&gt;    </span></span>
-<span><span class="co">#&gt; 1  1600      2     1600    4000     1.00   2865.           0    28.6 TRUE     </span></span>
+<span><span class="co">#&gt; 1  1600      2     1600    4000     1.00   2203.           0    41.0 TRUE     </span></span>
 <span><span class="co">#&gt; # ℹ 1 more variable: variance_ratio &lt;dbl&gt;</span></span></code></pre></div>
 </div>
 <p><code>converged</code> reports whether every parameter passed the convergence rules (R-hat below 1.01, effective sample sizes of at least 400). When a check fails, <code><a href="../reference/best_fit.html">best_fit()</a></code> warns, names the parameter and suggests the fix.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">adjusted</span>, type <span class="op">=</span> <span class="st">"predictive"</span><span class="op">)</span></span></code></pre></div>
 <div class="cell-output-display">
 <div>
-<figure><p><img src="best2_files/figure-html/unnamed-chunk-11-1.png" alt="Data of each arm and the model's predictions" width="672"></p>
+<figure><p><img src="best2_files/figure-html/unnamed-chunk-12-1.png" alt="Data of each arm and the model's predictions" width="672"></p>
 </figure>
 </div>
 </div>
@@ -255,13 +270,13 @@
 </h2>
 <p>Many readers will ask for the p-value, and that’s fine. <code><a href="../reference/best_frequentist.html">best_frequentist()</a></code> puts the classical results next to the posterior: Welch’s t test, Yuen’s test of trimmed means (the closest classical match to the centers of the t model), and two one-sided tests against the ROPE.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/best_frequentist.html">best_frequentist</a></span><span class="op">(</span><span class="va">adjusted</span>, <span class="va">checkout</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Frequentist results next to the Bayesian ones</span></span>
 <span><span class="co">#&gt; A second view of the same data, not independent confirmation.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; new - old</span></span>
-<span><span class="co">#&gt;   Bayesian, 95% HDI                 -0.379  [-0.493, -0.271]  decision: better</span></span>
+<span><span class="co">#&gt;   Bayesian, 95% HDI                 -0.379  [-0.505, -0.262]  decision: better</span></span>
 <span><span class="co">#&gt;   Welch t, 95% CI                   -0.213  [-0.582, 0.155]  p = 0.26, TOST p = 0.42  decision: undecided</span></span>
 <span><span class="co">#&gt;   Yuen trimmed, 95% CI              -0.415  [-0.654, -0.177]  p &lt; 0.001, TOST p = 0.91  decision: undecided</span></span>
 <span><span class="co">#&gt;   Lin regression (HC2), 95% CI      -0.176  [-0.483, 0.132]  p = 0.26, TOST p = 0.32  decision: undecided</span></span>
@@ -276,32 +291,84 @@
 </h2>
 <p>Nothing above needs a product or a website. <code>smart_drug</code> holds the fictitious IQ scores of 47 people who took a drug and 42 who took a placebo, the example of Kruschke (2013). Before looking, we take differences under one IQ point as too small to matter:</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">iq_fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/best_fit.html">best_fit</a></span><span class="op">(</span><span class="va">smart_drug</span>, <span class="va">iq</span>, <span class="va">group</span>, rope <span class="op">=</span> <span class="fl">1</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">iq_fit</span></span>
 <span><span class="co">#&gt; iq: drug minus placebo</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   1.01  95% HDI [0.19, 1.89]</span></span>
+<span><span class="co">#&gt;   1.03  95% HDI [0.13, 1.83]</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   drug higher with probability 99%</span></span>
-<span><span class="co">#&gt;   Inside +/-1 (too small to matter): 49%</span></span>
-<span><span class="co">#&gt;   Higher by more than 1: 51%</span></span>
+<span><span class="co">#&gt;   drug higher with probability &gt;99%</span></span>
+<span><span class="co">#&gt;   Inside +/-1 (too small to matter): 47%</span></span>
+<span><span class="co">#&gt;   Higher by more than 1: 53%</span></span>
 <span><span class="co">#&gt;   Lower by more than 1: &lt;1%</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; placebo: 42 rows, drug: 47 rows. Student-t model, default priors.</span></span></code></pre></div>
 </div>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">iq_fit</span>, type <span class="op">=</span> <span class="st">"estimation"</span><span class="op">)</span></span></code></pre></div>
 <div class="cell-output-display">
 <div>
-<figure><p><img src="best2_files/figure-html/unnamed-chunk-14-1.png" alt="IQ scores of both groups next to the posterior of their difference" width="768"></p>
+<figure><p><img src="best2_files/figure-html/unnamed-chunk-15-1.png" alt="IQ scores of both groups next to the posterior of their difference" width="768"></p>
 </figure>
 </div>
 </div>
 </div>
 <p>On the left, each dot is a person and each line the center of a group. On the right, the posterior of the difference, on the same scale and enlarged. The drug group scores higher with 99% probability, and the difference is about one point. Whether one point matters is still open, since about half of the posterior lies inside the ROPE.</p>
 <p>Welch’s <em>t</em> test gives p = 0.11 for the same data, and many reports would end there with “no significant difference”. The size of the difference and what we still don’t know about it are more useful to whoever plans the next study.</p>
+<section class="level3"><h3 id="before-and-after-pairs">Before and after: pairs<a class="anchor" aria-label="anchor" href="#before-and-after-pairs"></a>
+</h3>
+<p>Often the two groups are the same people measured twice, or come in pairs: twins, two eyes, two stores of the same street. Around 1970 a study chose two classes in each of eight schools, and one of the two watched <em>The Electric Company</em>, a television program that teaches to read. These are the reading scores of the classes at the end (Imbens &amp; Rubin, 2015, table 10.1):</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb16"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">reading</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>  school <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">8</span>, <span class="fl">2</span><span class="op">)</span>,</span>
+<span>  television <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"no"</span>, <span class="st">"yes"</span><span class="op">)</span>, each <span class="op">=</span> <span class="fl">8</span><span class="op">)</span>,</span>
+<span>  score <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
+<span>    <span class="fl">54.6</span>, <span class="fl">56.5</span>, <span class="fl">75.2</span>, <span class="fl">75.6</span>, <span class="fl">55.3</span>, <span class="fl">59.3</span>, <span class="fl">87.0</span>, <span class="fl">73.7</span>,</span>
+<span>    <span class="fl">60.6</span>, <span class="fl">55.5</span>, <span class="fl">84.8</span>, <span class="fl">101.9</span>, <span class="fl">70.6</span>, <span class="fl">78.4</span>, <span class="fl">84.2</span>, <span class="fl">108.6</span></span>
+<span>  <span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/best_fit.html">best_fit</a></span><span class="op">(</span><span class="va">reading</span>, <span class="va">score</span>, <span class="va">television</span>, reference <span class="op">=</span> <span class="st">"no"</span>, pair <span class="op">=</span> <span class="va">school</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="co">#&gt; score: yes minus no, within pairs</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;   13  95% HDI [2, 23]</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;   The two values of a pair correlate 0.71: the pairs are worth 2.9 times as many rows in two separate groups.</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;   yes higher with probability 99%</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; 8 pairs. Student-t model of the differences, default priors.</span></span></code></pre></div>
+</div>
+<p>With <code>pair = school</code> each school is compared with itself. If we forget it, the good schools and the bad ones go into the same bag, and the differences between schools hide the effect of the program:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb17"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/best_fit.html">best_fit</a></span><span class="op">(</span><span class="va">reading</span>, <span class="va">score</span>, <span class="va">television</span>, reference <span class="op">=</span> <span class="st">"no"</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="co">#&gt; score: yes minus no</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;   12  95% HDI [-6, 28]</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;   yes higher with probability 92%</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; no: 8 rows, yes: 8 rows. Student-t model, default priors.</span></span></code></pre></div>
+</div>
+<p>Same data, same model, and an interval almost twice as wide that now includes zero. If your rows come in pairs, say so.</p>
+</section></section><section class="level2"><h2 id="other-kinds-of-data">11. Other kinds of data<a class="anchor" aria-label="anchor" href="#other-kinds-of-data"></a>
+</h2>
+<p>Minutes and IQ scores are measurements, and the default model compares their typical values. For other questions we change one word, <code>family</code>:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb18"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># The mean, or a total: revenue, cost, time. Zeros and long tails welcome.</span></span>
+<span><span class="fu"><a href="../reference/best_fit.html">best_fit</a></span><span class="op">(</span><span class="va">visits</span>, <span class="va">revenue</span>, <span class="va">page</span>, family <span class="op">=</span> <span class="st">"mean"</span><span class="op">)</span></span>
+<span><span class="co"># A yes or no: did the visitor buy?</span></span>
+<span><span class="fu"><a href="../reference/best_fit.html">best_fit</a></span><span class="op">(</span><span class="va">visits</span>, <span class="va">bought</span>, <span class="va">page</span>, family <span class="op">=</span> <span class="st">"binomial"</span><span class="op">)</span></span>
+<span><span class="co"># How many: orders, errors, visits per user.</span></span>
+<span><span class="fu"><a href="../reference/best_fit.html">best_fit</a></span><span class="op">(</span><span class="va">users</span>, <span class="va">orders</span>, <span class="va">page</span>, family <span class="op">=</span> <span class="st">"count"</span><span class="op">)</span></span>
+<span><span class="co"># How long until it happens, with people still waiting.</span></span>
+<span><span class="fu"><a href="../reference/best_fit.html">best_fit</a></span><span class="op">(</span><span class="va">users</span>, <span class="va">days</span>, <span class="va">page</span>, family <span class="op">=</span> <span class="st">"survival"</span>, event <span class="op">=</span> <span class="va">left</span>, horizon <span class="op">=</span> <span class="fl">30</span><span class="op">)</span></span></code></pre></div>
+</div>
+<p>The typical value and the mean are different things when a few values are very large. If somebody will multiply your result by the number of customers, they need the mean. <code><a href="../articles/when-to-trust.html">vignette("when-to-trust")</a></code> helps you choose, and shows where each family works and where it stops working.</p>
 </section><section class="level2"><h2 id="where-to-go-next">Where to go next<a class="anchor" aria-label="anchor" href="#where-to-go-next"></a>
 </h2>
 <p>For a real A/B test we do more before and after this analysis: we check the metric with simulated A/A tests, plan the size and the looks, and check the data before reading any effect. <code><a href="../articles/ab-testing.html">vignette("ab-testing")</a></code> walks through that, and <code><a href="../articles/reading-results.html">vignette("reading-results")</a></code> covers what the verdicts mean and what a test assumes about the people in it.</p>
@@ -309,6 +376,8 @@
 </h2>
 <p>Campbell, H., &amp; Gustafson, P. (2024). The Bayes factor, HDI-ROPE, and frequentist equivalence tests can all be reverse engineered, almost exactly, from one another. <em>Psychological Methods, 29</em>(3), 613-623. <a href="https://doi.org/10.1037/met0000507" class="external-link uri">https://doi.org/10.1037/met0000507</a></p>
 <p>Freedman, D. A. (2008). On regression adjustments in experiments with several treatments. <em>The Annals of Applied Statistics, 2</em>(1), 176-196. <a href="https://doi.org/10.1214/07-AOAS143" class="external-link uri">https://doi.org/10.1214/07-AOAS143</a></p>
+<p>Gelbach, J. B. (2016). When do covariates matter? And which ones, and how much? <em>Journal of Labor Economics, 34</em>(2), 509-543. https://doi.org/10.1086/683668</p>
+<p>Imbens, G. W., &amp; Rubin, D. B. (2015). <em>Causal inference for statistics, social, and biomedical sciences</em>. Cambridge University Press. <a href="https://doi.org/10.1017/CBO9781139025751" class="external-link uri">https://doi.org/10.1017/CBO9781139025751</a></p>
 <p>Kruschke, J. K. (2013). Bayesian estimation supersedes the <em>t</em> test. <em>Journal of Experimental Psychology: General, 142</em>(2), 573-603. <a href="https://doi.org/10.1037/a0029146" class="external-link uri">https://doi.org/10.1037/a0029146</a></p>
 <p>Schwaferts, P., &amp; Augustin, T. (2020). <em>Bayesian decisions using regions of practical equivalence (ROPE): Foundations</em>. Technical Report 235, Department of Statistics, LMU Munich.</p>
 </section><script id="quarto-html-after-body" type="application/javascript">

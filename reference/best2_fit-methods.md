@@ -94,9 +94,9 @@ fit <- best_fit(smart_drug, iq, group, rope = 2, seed = 1)
 fit
 #> iq: drug minus placebo
 #> 
-#>   1.01  95% HDI [0.19, 1.89]
+#>   1.03  95% HDI [0.13, 1.83]
 #> 
-#>   drug higher with probability 99%
+#>   drug higher with probability >99%
 #>   Inside +/-2 (too small to matter): 99%
 #>   Higher by more than 2: 1%
 #>   Lower by more than 2: <1%
@@ -106,17 +106,17 @@ tidy(fit)
 #> # A tibble: 6 × 8
 #>   term            estimate std.error conf.low conf.high  rhat ess_bulk ess_tail
 #>   <chr>              <dbl>     <dbl>    <dbl>     <dbl> <dbl>    <dbl>    <dbl>
-#> 1 mu_reference      101.       0.208  100.       101.    1.00    4361.    2762.
-#> 2 mu_treatment      102.       0.385  101.       102.    1.00    3870.    2833.
-#> 3 sigma_reference     1.03     0.204    0.708      1.50  1.00    3799.    3062.
-#> 4 sigma_treatment     2.02     0.424    1.33       2.99  1.00    2776.    2588.
-#> 5 difference          1.01     0.435    0.155      1.87  1.00    4118.    2628.
-#> 6 nu                  1.75     0.465    1.15       2.92  1.00    2219.    1253.
+#> 1 mu_reference      101.       0.210  100.       101.    1.00    4277.    2976.
+#> 2 mu_treatment      102.       0.383  101.       102.    1.00    4158.    2675.
+#> 3 sigma_reference     1.03     0.203    0.697      1.48  1.00    3413.    3061.
+#> 4 sigma_treatment     2.01     0.410    1.33       2.91  1.00    3556.    2914.
+#> 5 difference          1.03     0.434    0.153      1.86  1.00    4270.    2691.
+#> 6 nu                  1.75     0.464    1.13       2.93  1.00    2881.    2145.
 glance(fit)
 #> # A tibble: 1 × 10
 #>    nobs n_arms n_points n_draws rhat_max ess_min divergences seconds converged
 #>   <int>  <int>    <int>   <int>    <dbl>   <dbl>       <int>   <dbl> <lgl>    
-#> 1    89      2       89    4000     1.00   1253.           0   0.335 TRUE     
+#> 1    89      2       89    4000     1.00   2145.           0   0.427 TRUE     
 #> # ℹ 1 more variable: variance_ratio <dbl>
 # }
 ```

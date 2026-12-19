@@ -103,11 +103,14 @@ Other planning:
 [`best_guardrail()`](https://jospablo777.github.io/best2/reference/best_guardrail.md),
 [`best_looks()`](https://jospablo777.github.io/best2/reference/best_looks.md),
 [`best_monitor()`](https://jospablo777.github.io/best2/reference/best_monitor.md),
+[`best_more_data()`](https://jospablo777.github.io/best2/reference/best_more_data.md),
 [`best_plan()`](https://jospablo777.github.io/best2/reference/best_plan.md),
 [`best_power()`](https://jospablo777.github.io/best2/reference/best_power.md),
 [`best_predictive_success()`](https://jospablo777.github.io/best2/reference/best_predictive_success.md),
 [`best_rope()`](https://jospablo777.github.io/best2/reference/best_rope.md),
 [`best_shrink()`](https://jospablo777.github.io/best2/reference/best_shrink.md),
+[`best_simulate()`](https://jospablo777.github.io/best2/reference/best_simulate.md),
+[`best_switchback()`](https://jospablo777.github.io/best2/reference/best_switchback.md),
 [`best_threshold_sweep()`](https://jospablo777.github.io/best2/reference/best_threshold_sweep.md)
 
 ## Examples
@@ -120,8 +123,8 @@ best_registry_add(path, fit, experiment = "new checkout", metric = "minutes")
 best_registry_read(path)
 #> # A tibble: 1 × 16
 #>   experiment   metric  program date      contrast estimate std_error n_reference
-#>   <chr>        <chr>   <lgl>   <chr>     <chr>       <dbl>     <dbl>       <int>
-#> 1 new checkout minutes NA      2026-12-… new - o…   -0.429     0.115         800
+#>   <chr>        <chr>   <chr>   <chr>     <chr>       <dbl>     <dbl>       <int>
+#> 1 new checkout minutes NA      2026-12-… new - o…   -0.431     0.120         800
 #> # ℹ 8 more variables: n_treatment <int>, decision <lgl>, rope_lower <dbl>,
 #> #   rope_upper <dbl>, srm_p <lgl>, family <chr>, version <chr>, quality <lgl>
 unlink(path)

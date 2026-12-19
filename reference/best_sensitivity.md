@@ -9,7 +9,8 @@ best_sensitivity(
   fit,
   method = c("powerscale", "refit"),
   data = NULL,
-  priors = NULL
+  priors = NULL,
+  contrast = 1
 )
 ```
 
@@ -32,9 +33,14 @@ best_sensitivity(
 
   For `"refit"`, a named list of
   [`best_priors()`](https://jospablo777.github.io/best2/reference/best_priors.md)
-  objects. `NULL` uses the default priors, the classic priors, a normal
-  likelihood, a prior on `nu` that keeps the standard deviation finite,
-  and effect priors half and twice as wide as the default.
+  objects.
+
+- contrast:
+
+  For `"refit"` with more than two arms, which treatment to compare with
+  the reference. `NULL` uses the default priors, the classic priors, a
+  normal likelihood, a prior on `nu` that keeps the standard deviation
+  finite, and effect priors half and twice as wide as the default.
 
 ## Value
 
@@ -100,6 +106,8 @@ Other checks:
 [`best_check_interference()`](https://jospablo777.github.io/best2/reference/best_check_interference.md),
 [`best_check_overlap()`](https://jospablo777.github.io/best2/reference/best_check_overlap.md),
 [`best_check_stability()`](https://jospablo777.github.io/best2/reference/best_check_stability.md),
+[`best_diagnose()`](https://jospablo777.github.io/best2/reference/best_diagnose.md),
+[`best_exposure()`](https://jospablo777.github.io/best2/reference/best_exposure.md),
 [`best_frequentist()`](https://jospablo777.github.io/best2/reference/best_frequentist.md),
 [`best_metric()`](https://jospablo777.github.io/best2/reference/best_metric.md),
 [`best_quality()`](https://jospablo777.github.io/best2/reference/best_quality.md),
@@ -117,12 +125,12 @@ if (requireNamespace("priorsense", quietly = TRUE)) best_sensitivity(fit)
 #> # A tibble: 6 × 4
 #>   variable          prior likelihood diagnosis    
 #>   <chr>             <dbl>      <dbl> <chr>        
-#> 1 mu_reference    0.00217     0.0891 data dominate
-#> 2 mu_treatment    0.00306     0.0947 data dominate
-#> 3 sigma_reference 0.00434     0.179  data dominate
-#> 4 sigma_treatment 0.00982     0.164  data dominate
-#> 5 difference      0.00351     0.0907 data dominate
-#> 6 nu              0.00949     0.222  data dominate
+#> 1 mu_reference    0.00117     0.0955 data dominate
+#> 2 mu_treatment    0.00110     0.0921 data dominate
+#> 3 sigma_reference 0.00435     0.162  data dominate
+#> 4 sigma_treatment 0.00937     0.160  data dominate
+#> 5 difference      0.00124     0.0890 data dominate
+#> 6 nu              0.00971     0.222  data dominate
 refits <- best_sensitivity(fit, method = "refit", data = smart_drug)
 refits
 #> The difference under other priors.
@@ -131,12 +139,12 @@ refits
 #> # A tibble: 6 × 8
 #>   prior                 median   lower upper p_lower p_inside p_higher converged
 #>   <chr>                  <dbl>   <dbl> <dbl>   <dbl>    <dbl>    <dbl> <lgl>    
-#> 1 default                1.01   0.191   1.89 0          0.986   0.0135 TRUE     
-#> 2 classic (Kruschke, 2…  1.02   0.161   1.91 0          0.984   0.0165 TRUE     
-#> 3 normal likelihood      1.50  -0.398   3.37 0.00025    0.696   0.304  TRUE     
-#> 4 nu above 2.5 (finite…  0.970  0.0263  1.89 0          0.984   0.0162 TRUE     
-#> 5 effect prior half as…  0.997  0.126   1.82 0          0.990   0.0102 TRUE     
-#> 6 effect prior twice a…  1.03   0.185   1.93 0          0.986   0.0145 TRUE     
+#> 1 default                1.03   0.132   1.83       0    0.988   0.0122 TRUE     
+#> 2 classic (Kruschke, 2…  1.02   0.161   1.91       0    0.984   0.0165 TRUE     
+#> 3 normal likelihood      1.51  -0.337   3.47       0    0.694   0.306  TRUE     
+#> 4 nu above 2.5 (finite…  0.979  0.0750  1.93       0    0.984   0.0162 TRUE     
+#> 5 effect prior half as…  1.02   0.125   1.86       0    0.985   0.0148 TRUE     
+#> 6 effect prior twice a…  1.04   0.178   1.88       0    0.987   0.013  TRUE     
 autoplot(refits)
 
 # }

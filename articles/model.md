@@ -39,6 +39,27 @@ compares the difference in centers with the difference in raw means;
 [`vignette("skewed-outcomes")`](https://jospablo777.github.io/best2/articles/skewed-outcomes.md)
 covers that case.
 
+Skewed data bring a second problem, and it took us a while to see it.
+The estimate of the center is fine, but the model is too sure about it,
+because it measures its own uncertainty as if the data came from a t
+distribution. With 300 rows per arm from a very skewed distribution (a
+gamma with shape 1/2), the 95% interval held the truth in 82% of our
+tests. So after sampling,
+[`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
+compares the covariance of the draws, $`H^{-1}`$, with the one that the
+rows support, $`H^{-1} J H^{-1}`$, where $`J = \sum_i s_i s_i^\top`$
+adds up the scores of the rows at the posterior median. This is the
+sandwich covariance, and Müller (2013) shows that a posterior with it
+gives better decisions when the model is wrong. Where it is wider, the
+draws of the centers are stretched around their mean to match it, and a
+message tells you by how much. They are never narrowed. With normal and
+t data the two agree, and nothing changes.
+
+`family = "mean"` is the same model with $`\nu = \infty`$. Its centers
+are the means of the arms, and its uncertainty about them,
+$`\sigma_k / \sqrt{n_k}`$, is right for any distribution once there are
+enough rows.
+
 With one group (`best_fit(data, outcome, reference = value)`), the model
 has one center and one scale, and the quantity of interest is
 $`\mu - \text{value}`$.
@@ -50,7 +71,7 @@ standard deviation $`s`$ over all arms. The default priors, in outcome
 units, are
 
 ``` math
-\mu_1 \sim N(m, s), \quad \delta_k \sim N(0, s), \quad
+\mu_1 \sim N(m, s), \quad \delta_k \sim N(0, 2.5 s), \quad
 \sigma_k \sim N^+(0, s), \quad \nu - 1 \sim \text{Exponential}(1/29),
 ```
 
@@ -59,7 +80,9 @@ standard deviation of the covariate. The prior on $`\nu`$ is the one of
 Kruschke (2013). The prior on the difference is placed on $`\delta_k`$
 directly, so it can be set from what is known about effects with
 `best_priors(effect = prior_normal(0, 2))`. With one group, the center’s
-prior is centred on the comparison value.
+prior is centred on the comparison value $`c`$ and its width is
+$`2.5 \sqrt{s^2 + (m - c)^2}`$, so that a distant comparison value does
+not pull the estimate.
 
 `best_priors("classic")` reproduces the priors of Kruschke (2013): each
 center $`N(m, 1000 s)`$ and each scale uniform between $`s/1000`$ and
@@ -99,12 +122,12 @@ best_sensitivity(fit)
 #> # A tibble: 6 × 4
 #>   variable          prior likelihood diagnosis    
 #>   <chr>             <dbl>      <dbl> <chr>        
-#> 1 mu_reference    0.00217     0.0891 data dominate
-#> 2 mu_treatment    0.00306     0.0947 data dominate
-#> 3 sigma_reference 0.00434     0.179  data dominate
-#> 4 sigma_treatment 0.00982     0.164  data dominate
-#> 5 difference      0.00351     0.0907 data dominate
-#> 6 nu              0.00949     0.222  data dominate
+#> 1 mu_reference    0.00117     0.0955 data dominate
+#> 2 mu_treatment    0.00110     0.0921 data dominate
+#> 3 sigma_reference 0.00435     0.162  data dominate
+#> 4 sigma_treatment 0.00937     0.160  data dominate
+#> 5 difference      0.00124     0.0890 data dominate
+#> 6 nu              0.00971     0.222  data dominate
 ```
 
 ## Parameterization
@@ -269,38 +292,58 @@ counts (Lin, 2013).
 
 ## Times to an event
 
-`family = "survival"` needs no sampler. The window from 0 to the horizon
-$`h`$ is cut into at most 20 pieces $`[c_{j-1}, c_j)`$ at quantiles of
-the event times, with about ten events in each, and arm $`k`$ has a
-constant hazard $`\lambda_{kj}`$ in piece $`j`$. Times beyond the
-horizon are censored at it. With $`d_{kj}`$ events and $`E_{kj}`$ time
-at risk in the piece, the likelihood is
-$`\prod_j \lambda_{kj}^{d_{kj}} e^{-\lambda_{kj} E_{kj}}`$, and a
-$`\text{Gamma}(a, b)`$ prior gives the posterior
-$`\text{Gamma}(a + d_{kj}, b + E_{kj})`$, drawn exactly. The shape
-$`a = 1/2`$ is the Jeffreys prior of a Poisson rate, $`\lambda^{-1/2}`$
-(Jeffreys, 1946), and $`b`$ puts the prior mean at the pooled hazard, so
-the prior is worth half an event per piece.
-
-Survival is $`S(t) = \exp(-\int_0^t \lambda(u)\,du)`$. Within a piece
-from $`a`$ to $`b`$ with hazard $`\lambda`$, width $`w = b - a`$ and
-$`x = \lambda w`$,
+`family = "survival"` needs no sampler and assumes no shape for the
+survival curve. Times beyond the horizon $`h`$ are censored at it. The
+curve of arm $`k`$ falls only at the event times $`t_j`$ of the test,
+each time by a share $`h_{kj}`$ of what is left:
 
 ``` math
-\int_a^b S(t)\,dt = S(a)\frac{1 - e^{-x}}{\lambda}, \qquad
-\int_a^b t\,S(t)\,dt = S(a)\left(a\frac{1 - e^{-x}}{\lambda} + \frac{1 - e^{-x}(1 + x)}{\lambda^2}\right),
+S_k(t) = \prod_{t_j \le t} (1 - h_{kj}).
 ```
 
-so each draw gives the restricted mean $`\mu_k = \int_0^h S_k(t)\,dt`$,
-the area under the survival curve up to the horizon (Royston & Parmar,
-2013), the SD of $`\min(T, h)`$ from
-$`E[\min(T, h)^2] = 2\int_0^h t\,S(t)\,dt`$, and survival at the
-horizon. The difference of restricted means is the quantity of interest;
-hazard ratios are not reported, because under heterogeneity between
-units the population hazard is $`\alpha(t)/(1 + \delta A(t))`$ for gamma
-frailty with variance $`\delta`$ (Koenker & Gu, 2026, p. 144), so a
-constant effect on every unit’s hazard shows a population hazard ratio
-that drifts toward 1.
+With $`n_{kj}`$ units at risk and $`d_{kj}`$ events at $`t_j`$, the
+likelihood is
+$`\prod_j h_{kj}^{d_{kj}} (1 - h_{kj})^{n_{kj} - d_{kj}}`$. A beta
+process prior (Hjort, 1990) centred at the pooled shares $`\bar h_j`$ of
+all arms and worth $`c`$ units gives the posterior
+
+``` math
+h_{kj} \sim \text{Beta}\big(c\,\bar h_j + d_{kj},\; c\,(1 - \bar h_j) + n_{kj} - d_{kj}\big),
+```
+
+drawn exactly. We use $`c = 1/2`$: the prior counts as half a unit that
+behaves like the average of the test. Without it we would have the
+Bayesian bootstrap for censored data (Lo, 1993), and the posterior is
+centred at the Kaplan-Meier curve.
+
+Each draw gives the restricted mean $`\mu_k = \int_0^h S_k(t)\,dt`$, the
+area under the curve up to the horizon (Royston & Parmar, 2013), the SD
+of $`\min(T, h)`$ from $`E[\min(T, h)^2] = 2\int_0^h t\,S_k(t)\,dt`$,
+and survival at the horizon. With more than 100 event times, neighbors
+are joined in 100 groups with about the same number of events. The fall
+of the arm over a group gets the beta posterior, with the number at risk
+that keeps its mean, and inside the group the curve follows the shape of
+the arm’s Kaplan-Meier curve, so nothing is lost in the area.
+
+The first versions of best2 used a hazard that stayed constant over at
+most 20 pieces of the window, a common choice. Our own tests showed its
+problem: when the hazard rises over time, the curve inside each piece
+has the wrong shape, the error doesn’t shrink with more users, and the
+interval does. With a steep rise and 5,000 units per arm, the 95%
+interval held the truth in 27% of the tests.
+
+If no unit of an arm was followed up to the horizon, the end of the
+curve isn’t in the data.
+[`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
+warns you, and goes on with a constant hazard, that of the last quarter
+of the events. Take that part as a guess.
+
+The difference of restricted means is the quantity of interest; hazard
+ratios are not reported, because under heterogeneity between units the
+population hazard is $`\alpha(t)/(1 + \delta A(t))`$ for gamma frailty
+with variance $`\delta`$ (Koenker & Gu, 2026, p. 144), so a constant
+effect on every unit’s hazard shows a population hazard ratio that
+drifts toward 1.
 
 The classical comparison in
 [`best_check()`](https://jospablo777.github.io/best2/reference/best_check.md)
@@ -651,20 +694,22 @@ both use the same simulated data.
 ``` r
 
 validation("survival-family")
-#>          scenario tests coverage survival_coverage km_coverage      mc_se
-#> 1     exponential   200    0.930             0.955       0.935 0.01541104
-#> 2   no_difference   200    0.925             0.955       0.920 0.01541104
-#> 3   rising_hazard   200    0.930             0.955       0.930 0.01541104
-#> 4         frailty   200    0.960             0.945       0.955 0.01541104
-#> 5           small   200    0.960             0.955       0.955 0.01541104
-#> 6 heavy_censoring   200    0.940             0.925       0.940 0.01541104
+#>          scenario tests coverage survival_coverage km_coverage       mc_se
+#> 1     exponential  1000    0.948             0.959       0.951 0.006892024
+#> 2   no_difference  1000    0.948             0.951       0.948 0.006892024
+#> 3   rising_hazard  1000    0.947             0.960       0.949 0.006892024
+#> 4    steep_hazard  1000    0.953             0.956       0.952 0.006892024
+#> 5         frailty  1000    0.952             0.954       0.953 0.006892024
+#> 6           small  1000    0.960             0.956       0.961 0.006892024
+#> 7 heavy_censoring  1000    0.955             0.953       0.957 0.006892024
 #>   median_width_ratio censoring_flags converged median_seconds
-#> 1          0.9893912           0.000         1     0.03996897
-#> 2          0.9887966           0.005         1     0.03878140
-#> 3          0.9890564           0.005         1     0.04018998
-#> 4          0.9876589           0.000         1     0.03988397
-#> 5          0.9418337           0.000         1     0.02806902
-#> 6          0.9831699           0.000         1     0.03816152
+#> 1          0.9972297           0.000         1      0.1156799
+#> 2          1.0003385           0.001         1      0.1177371
+#> 3          0.9964397           0.001         1      0.1220535
+#> 4          0.9990943           0.000         1      0.1237135
+#> 5          0.9981626           0.001         1      0.1956015
+#> 6          0.9845614           0.002         1      0.2748270
+#> 7          0.9956481           0.001         1      0.2574685
 ```
 
 **Shrinkage across experiments.** The table gives the share of true
@@ -770,6 +815,33 @@ validation("price-tests")
 #> 6     5000 separate   0.9426      1.0000000      0.01219833
 ```
 
+**The value of more data.** 4,000 simulated tests per row. A test of 60
+rows per arm is fitted,
+[`best_more_data()`](https://jospablo777.github.io/best2/reference/best_more_data.md)
+promises what 120 more rows per arm are worth, the rows arrive, and the
+test is fitted again. `promised` and `realised` are the average gain per
+unit in SDs of the outcome, and `p_change` and `changed` the promised
+and real share of decisions that change. The true differences have an SD
+of 0.2 (0.1 in the last row). With a prior that matches the real effects
+the promise holds, also for heavy-tailed data; with a prior that is too
+wide it is too high, since such a prior expects large effects that don’t
+exist.
+
+``` r
+
+validation("more-data")
+#>          setting     regret   promised   realised  realised_se  p_change
+#> 1 matching_prior 0.02143216 0.01191839 0.01118020 0.0005043824 0.1896759
+#> 2  default_prior 0.02333488 0.01600606 0.01124001 0.0005058980 0.1650808
+#> 3    heavy_tails 0.02651054 0.01369434 0.01239793 0.0009139449 0.2076858
+#> 4 prior_too_wide 0.02586931 0.01491948 0.00850703 0.0003105245 0.2328910
+#>   changed          z
+#> 1  0.1875  -1.463544
+#> 2  0.1870  -9.420964
+#> 3  0.2000  -1.418470
+#> 4  0.2695 -20.650392
+```
+
 ## References
 
 Dunson, D. B., & Neelon, B. (2003). Bayesian inference on
@@ -779,6 +851,11 @@ order-constrained parameters in generalized linear models. *Biometrics,
 Efron, B. (2016). Empirical Bayes deconvolution estimates. *Biometrika,
 103*(1), 1-20. https://doi.org/10.1093/biomet/asv068
 
+Gabry, J., Simpson, D., Vehtari, A., Betancourt, M., & Gelman, A.
+(2019). Visualization in Bayesian workflow. *Journal of the Royal
+Statistical Society: Series A, 182*(2), 389-402.
+https://doi.org/10.1111/rssa.12378
+
 Gelman, A., Meng, X.-L., & Stern, H. (1996). Posterior predictive
 assessment of model fitness via realized discrepancies. *Statistica
 Sinica, 6*(4), 733-807.
@@ -787,22 +864,18 @@ Gronau, Q. F., Raj K. N., A., & Wagenmakers, E.-J. (2021). Informed
 Bayesian inference for the A/B test. *Journal of Statistical Software,
 100*(17), 1-39. https://doi.org/10.18637/jss.v100.i17
 
+Hjort, N. L. (1990). Nonparametric Bayes estimators based on beta
+processes in models for life history data. *The Annals of Statistics,
+18*(3), 1259-1294. https://doi.org/10.1214/aos/1176347749
+
 Koenker, R., & Gu, J. (2026). *Empirical Bayes: Some tools, rules and
 duals*. Cambridge University Press.
 
-Müller, U. K. (2013). Risk of Bayesian inference in misspecified models,
-and the sandwich covariance matrix. *Econometrica, 81*(5), 1805-1849.
-https://doi.org/10.3982/ECTA9097
-
-Robbins, H., & Zhang, C.-H. (1989). Estimating the superiority of a drug
-to a placebo when all and only those patients at risk are treated with
-the drug. *Proceedings of the National Academy of Sciences, 86*,
-3003-3005.
-
-Gabry, J., Simpson, D., Vehtari, A., Betancourt, M., & Gelman, A.
-(2019). Visualization in Bayesian workflow. *Journal of the Royal
-Statistical Society: Series A, 182*(2), 389-402.
-https://doi.org/10.1111/rssa.12378
+Kohavi, R., Deng, A., & Vermeer, L. (2022). A/B testing intuition
+busters: Common misunderstandings in online controlled experiments. In
+*Proceedings of the 28th ACM SIGKDD Conference on Knowledge Discovery
+and Data Mining* (pp. 3168-3177).
+https://doi.org/10.1145/3534678.3539160
 
 Kruschke, J. K. (2013). Bayesian estimation supersedes the *t* test.
 *Journal of Experimental Psychology: General, 142*(2), 573-603.
@@ -813,13 +886,30 @@ metric models: What could possibly go wrong? *Journal of Experimental
 Social Psychology, 79*, 328-348.
 https://doi.org/10.1016/j.jesp.2018.08.009
 
-Jeffreys, H. (1946). An invariant form for the prior probability in
-estimation problems. *Proceedings of the Royal Society of London. Series
-A, 186*(1007), 453-461. https://doi.org/10.1098/rspa.1946.0056
-
 Lin, W. (2013). Agnostic notes on regression adjustments to experimental
 data: Reexamining Freedman’s critique. *The Annals of Applied
 Statistics, 7*(1), 295-318. https://doi.org/10.1214/12-AOAS583
+
+Lo, A. Y. (1993). A Bayesian bootstrap for censored data. *The Annals of
+Statistics, 21*(1), 100-123. https://doi.org/10.1214/aos/1176349017
+
+Müller, U. K. (2013). Risk of Bayesian inference in misspecified models,
+and the sandwich covariance matrix. *Econometrica, 81*(5), 1805-1849.
+https://doi.org/10.3982/ECTA9097
+
+Robbins, H., & Zhang, C.-H. (1989). Estimating the superiority of a drug
+to a placebo when all and only those patients at risk are treated with
+the drug. *Proceedings of the National Academy of Sciences, 86*,
+3003-3005.
+
+Royston, P., & Parmar, M. K. B. (2013). Restricted mean survival time:
+An alternative to the hazard ratio for the design and analysis of
+randomized trials with a time-to-event outcome. *BMC Medical Research
+Methodology, 13*, 152. https://doi.org/10.1186/1471-2288-13-152
+
+Schultzberg, M., & Frånberg, M. (2026). Bayesian inference procedures
+for A/B testing: An overview. *arXiv*.
+https://doi.org/10.48550/arXiv.2608.12949
 
 Simpson, D., Rue, H., Riebler, A., Martins, T. G., & Sørbye, S. H.
 (2017). Penalising model component complexity: A principled, practical
@@ -835,11 +925,6 @@ Stan Development Team. Prior choice recommendations, section “Prior for
 the shape parameter in negative-binomial distribution”.
 https://github.com/stan-dev/stan/wiki/Prior-Choice-Recommendations
 
-Royston, P., & Parmar, M. K. B. (2013). Restricted mean survival time:
-An alternative to the hazard ratio for the design and analysis of
-randomized trials with a time-to-event outcome. *BMC Medical Research
-Methodology, 13*, 152. https://doi.org/10.1186/1471-2288-13-152
-
 Säilynoja, T., Johnson, A. R., Martin, O. A., & Vehtari, A. (2025).
 Recommendations for visual predictive checks in Bayesian workflow.
 *Journal of Visualization and Interaction*.
@@ -853,16 +938,6 @@ Vehtari, A., Gelman, A., Simpson, D., Carpenter, B., & Bürkner, P.-C.
 (2021). Rank-normalization, folding, and localization: An improved R-hat
 for assessing convergence of MCMC. *Bayesian Analysis, 16*(2), 667-718.
 https://doi.org/10.1214/20-BA1221
-
-Kohavi, R., Deng, A., & Vermeer, L. (2022). A/B testing intuition
-busters: Common misunderstandings in online controlled experiments. In
-*Proceedings of the 28th ACM SIGKDD Conference on Knowledge Discovery
-and Data Mining* (pp. 3168-3177).
-https://doi.org/10.1145/3534678.3539160
-
-Schultzberg, M., & Frånberg, M. (2026). Bayesian inference procedures
-for A/B testing: An overview. *arXiv*.
-https://doi.org/10.48550/arXiv.2608.12949
 
 Zhang, Y., Wan, B., Qin, Y., Ma, J., & Guo, Y. (2026). Ensuring
 trustworthy online A/B testing: Addressing five key questions on CUPED.

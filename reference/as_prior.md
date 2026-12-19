@@ -69,7 +69,7 @@ shrunk <- best_shrink(past, estimate, std.error)
 #> ℹ Refit with `sampler = best_sampler("precise", adapt_delta = 0.99)`?
 best_priors(effect = as_prior(shrunk))
 #> Priors: default
-#>   difference: 95% of the prior lies between -1.4 and 1.5, centred on a
+#>   difference: 95% of the prior lies between -3 and 3.1, centred on a
 #>               difference of 0.089. Give the outcome's SD to see how many rows
 #>               of data it counts as. 80% of it is informative; if the data
 #>               disagree, the rest, the default, lets them decide.

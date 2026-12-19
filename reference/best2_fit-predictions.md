@@ -44,7 +44,7 @@ prior_summary(object, ...)
   gives the restricted mean of each row's arm, and
   [`log_lik()`](https://mc-stan.org/rstantools/reference/log_lik.html)
   reads `event` to tell events from censored times; all three use the up
-  to 1,000 draws of the hazards the fit keeps.
+  to 1,000 draws of the survival curves the fit keeps.
 
 - ndraws:
 

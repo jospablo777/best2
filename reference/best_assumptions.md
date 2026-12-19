@@ -12,6 +12,9 @@ count of each status and lists the warnings first.
 
 ``` r
 best_assumptions(x, ...)
+
+# S3 method for class 'best2_fit'
+best_assumptions(x, data = NULL, cluster = NULL, ...)
 ```
 
 ## Arguments
@@ -32,6 +35,19 @@ best_assumptions(x, ...)
   launched), `time` (when it ended), `program` (team or product area)
   and `metric` (the metric's name). Not used otherwise.
 
+- data:
+
+  For a fit, the data it was fitted to. With it the covariates are
+  compared between the arms, and `cluster` can be given.
+
+- cluster:
+
+  For a fit, the column of `data` that says which rows belong together,
+  such as the user, the store or the day. Rows that resemble each other
+  hold less information than their number says. The variance of the
+  difference is then compared with that of independent rows, and a
+  warning says how much wider the interval should be.
+
 ## Value
 
 A tibble of class `best2_assumptions` with `assumption`, `status`,
@@ -45,7 +61,8 @@ A tibble of class `best2_assumptions` with `assumption`, `status`,
   without large point masses, symmetric arms with similar tails (the
   arms share `nu`), covariates measured before assignment, no
   interference between arms, convergence and a prior that the data
-  dominate.
+  dominate. Give `data` and `cluster` to test whether the rows are
+  independent.
 
 - For a plan from
   [`best_plan()`](https://jospablo777.github.io/best2/reference/best_plan.md):
@@ -67,7 +84,8 @@ A tibble of class `best2_assumptions` with `assumption`, `status`,
   independent estimates on one scale, normal with known standard errors,
   not shrunk already, experiments that belong together, true effects
   that do not depend on the standard errors (Koenker & Gu, 2026, sec.
-  6.2), how much the true effects vary, a normal-looking ensemble when
+  6.2), standard errors that are not too large (Efron, 2010, ch. 6), how
+  much the true effects vary, a normal-looking ensemble when
   `effects = "normal"`, and enough experiments for the chosen
   distribution.
 
@@ -88,6 +106,15 @@ A tibble of class `best2_assumptions` with `assumption`, `status`,
   the prior comes from them.
 
 ## References
+
+Deng, A., Knoblich, U., & Lu, J. (2018). Applying the delta method in
+metric analytics: A practical guide with novel ideas. *KDD '18*,
+233-242.
+[doi:10.1145/3219819.3219919](https://doi.org/10.1145/3219819.3219919)
+
+Efron, B. (2010). *Large-scale inference: Empirical Bayes methods for
+estimation, testing, and prediction*. Cambridge University Press.
+[doi:10.1017/CBO9780511761362](https://doi.org/10.1017/CBO9780511761362)
 
 Koenker, R., & Gu, J. (2026). *Empirical Bayes: Some tools, rules and
 duals*. Cambridge University Press.
@@ -115,6 +142,8 @@ Other checks:
 [`best_check_interference()`](https://jospablo777.github.io/best2/reference/best_check_interference.md),
 [`best_check_overlap()`](https://jospablo777.github.io/best2/reference/best_check_overlap.md),
 [`best_check_stability()`](https://jospablo777.github.io/best2/reference/best_check_stability.md),
+[`best_diagnose()`](https://jospablo777.github.io/best2/reference/best_diagnose.md),
+[`best_exposure()`](https://jospablo777.github.io/best2/reference/best_exposure.md),
 [`best_frequentist()`](https://jospablo777.github.io/best2/reference/best_frequentist.md),
 [`best_metric()`](https://jospablo777.github.io/best2/reference/best_metric.md),
 [`best_quality()`](https://jospablo777.github.io/best2/reference/best_quality.md),
@@ -133,14 +162,14 @@ best_assumptions(plan)
 #> 4 hold, 0 need attention, 3 for you to confirm
 #> 
 #> ? confirm The plan, the ROPE and the rules were fixed before the data.
-#>           Plan created 2026-12-19 05:22:14 UTC. Changing them after seeing
+#>           Plan created 2026-12-19 20:04:28 UTC. Changing them after seeing
 #>           results voids the error rates.
 #> ? confirm Arms keep their planned shares at every look.
 #>           No allocation in the plan, so looks don't test the arm sizes.
 #>           See: best_plan(allocation = )
 #> ? confirm Every row adds the same information: the outcome's spread and the effect stay the same over the experiment.
-#>           Novelty or learning effects change the effect with time. The status
-#>           warns when estimates drift across looks.
+#>           Novelty or learning effects change the effect with time. From the
+#>           second look on, the status tests it.
 #> ✔ ok      The largest number of rows is fixed.
 #>           800 rows per arm. Looks may move or be skipped; extending the
 #>           experiment beyond this size raises the error rate.
@@ -151,8 +180,54 @@ best_assumptions(plan)
 #>           validation/plans.R measures the error rates of the t model.
 #> ✔ ok      The prior is weak next to the data at the first look.
 #>           Standard error at the first look: 0.25; prior SD of the difference:
-#>           2.5. The rules treat the posterior probability as the z
+#>           6.1. The rules treat the posterior probability as the z
 #>           statistic's; that holds when the first is well below the second.
 #> ✔ ok      The scale of the priors does not move with the data.
 #>           Fixed in the plan from the baseline.
+# \donttest{
+# Three sessions per user, analysed as if they were nine hundred users.
+set.seed(1)
+users <- data.frame(user = 1:300, page = rep(c("old", "new"), 150))
+users$taste <- rnorm(300)
+sessions <- users[rep(1:300, each = 3), ]
+sessions$minutes <- 10 + sessions$taste + rnorm(900)
+fit <- best_fit(sessions, minutes, page, reference = "old", seed = 1)
+best_assumptions(fit, data = sessions, cluster = user)
+#> 8 hold, 1 needs attention, 2 for you to confirm
+#> 
+#> ! warn    Rows are independent: each unit appears once.
+#>           900 rows of 300 values of user. The variance of the difference is
+#>           1.9 times that of independent rows. Rows of the same user are
+#>           alike, so the interval should be 1.4 times as wide.
+#>           What to do: Fit one row per user. best_aggregate(data, user, page,
+#>           minutes) adds the rows up, and best_ratio() compares a ratio such
+#>           as revenue per session.
+#>           See: best_check_data(data, group, unit = )
+#> ? confirm Units were assigned to the arms at random, in the planned shares.
+#>           Give the planned shares as best_fit(allocation = ) to test the arm
+#>           sizes against them.
+#> ? confirm Units in one arm don't change the outcomes of the other arm.
+#>           Shared resources, markets or social contact between arms bias the
+#>           difference (interference).
+#> ✔ ok      The outcome is a measurement, not an ordinal rating.
+#>           The outcome takes many distinct values.
+#> ✔ ok      No single value holds a large share of an arm.
+#>           The most common value holds <1% of old.
+#> ✔ ok      Each arm is symmetric around its center.
+#>           Quantile skewness (0 when symmetric) is at most -0.03, in new.
+#> ✔ ok      The arms have tails of similar weight (they share nu).
+#>           Tail-to-middle spread ratios (2.4 for normal data): old 2.3, new
+#>           2.2.
+#> ✔ ok      The arms may differ in spread.
+#>           The model has a scale for each arm, so unequal spread is part of
+#>           the model.
+#> ✔ ok      The sampler converged.
+#>           R-hat below 1.01 and bulk and tail ESS of at least 400.
+#> ✔ ok      The prior on the difference is light next to the data.
+#>           The prior counts as less than 1 row per arm against 450 in the
+#>           smallest arm.
+#> ✔ ok      The data, not the prior, decide the difference.
+#>           The data dominate the prior for the difference; the prior matters
+#>           for nu, which are ancillary.
+# }
 ```

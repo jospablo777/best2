@@ -107,7 +107,7 @@ what it costs, and marks the recommended one:
 
 Each option says how many rows per arm of data it counts as, by matching
 the curvature of its log density (Morita et al., 2008). The default
-counts as about 2: the data outweigh it quickly.
+counts as a third of a row: the data decide from the start.
 
 - **skeptical**: centred at no difference and narrow, for readers who
   want strong evidence first. Fewer false positives, less power.
@@ -128,10 +128,10 @@ p(\delta)\right)\_{\delta = \hat\delta}\$\$ rows per arm, with
 curvature of the log prior matched to the information \\n/(2\sigma^2)\\
 that a difference of means with \\n\\ rows per arm carries (Morita et
 al., 2008). For a normal prior with SD \\\tau\\ it is
-\\2\sigma^2/\tau^2\\, so the default (\\\tau = \sigma\\) counts as 2
-rows. The prior from past experiments is the mixture \$\$p(\delta) =
-0.8\\ g(\delta) + 0.2\\ N(\delta \mid 0, \sigma),\$\$ with \\g\\ the
-predictive distribution of a new effect from
+\\2\sigma^2/\tau^2\\, so the default (\\\tau = 2.5\sigma\\) counts as a
+third of a row. The prior from past experiments is the mixture
+\$\$p(\delta) = 0.8\\ g(\delta) + 0.2\\ N(\delta \mid 0, 2.5\sigma),\$\$
+with \\g\\ the predictive distribution of a new effect from
 [`best_shrink()`](https://jospablo777.github.io/best2/reference/best_shrink.md)
 (Schmidli et al., 2014).
 
@@ -174,8 +174,8 @@ guide
 #> Prior choices for an analysis
 #> 
 #> ✔ default (recommended)
-#>     Difference: 95% of the prior lies between -4.8 and 4.8, centred on no
-#>     difference. It counts as about 2 rows per arm of data.
+#>     Difference: 95% of the prior lies between -12 and 12, centred on no
+#>     difference. It counts as less than 1 row per arm of data.
 #>     Use for: Almost always. The data decide, and plans keep their error
 #>     rates.
 #> 
@@ -201,7 +201,7 @@ guide
 #>     per arm in the package's study. It expects data far outside anything
 #>     observed.
 #> 
-#> Why: Nothing here calls for more than the default, which counts as about 2 rows per arm and lets the data decide.
+#> Why: Nothing here calls for more than the default, which counts as less than one row per arm and lets the data decide.
 #> 
 #> Pass one to best_fit(priors = ) or best_plan(priors = ), for example guide$priors[[1]]. Never centre a prior on the difference you hope for.
 #> 

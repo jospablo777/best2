@@ -29,7 +29,18 @@ second view for readers who ask for them.
 
 ``` r
 
-# Development version
+install.packages("best2",
+  repos = c("https://jospablo777.r-universe.dev", "https://cloud.r-project.org")
+)
+```
+
+This brings best2 already compiled for Windows and macOS from
+[R-universe](https://jospablo777.r-universe.dev/best2), which rebuilds
+it after every change, so there is nothing else to install. To get it
+from GitHub:
+
+``` r
+
 pak::pak("jospablo777/best2")
 ```
 
@@ -37,8 +48,8 @@ best2 runs on Linux, macOS and Windows. On every change, R CMD check
 runs on Linux (Ubuntu on x86-64 with R 4.2 to R-devel, and on ARM64),
 macOS and Windows.
 
-Installing from GitHub compiles the package’s Stan models once, so you
-need a C++ toolchain:
+Installing from GitHub, or on Linux, compiles the package’s Stan models
+once, so you need a C++ toolchain:
 
 - **Linux:** a C++ compiler and GNU make, for example
   `sudo apt install build-essential` on Debian and Ubuntu, or
@@ -158,14 +169,20 @@ gives the percent lift, standardized effect sizes and the probability
 that a random user of one page is faster than a random user of the
 other.
 [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
-draws twelve charts; `type = "dots"` shows the result as 20 equally
+draws fifteen charts; `type = "dots"` shows the result as 20 equally
 likely outcomes, which most readers estimate more precisely than a
 density.
 
 ## Before, during and after a test
 
 We wrote best2 to cover a test from start to end, with the checks we
-want at each step:
+want at each step. Every function answers a question:
+
+![Map of best2: questions before the data, while they arrive, at the end
+and after many tests, with the functions that answer each
+one](reference/figures/map-light.png)
+
+In more detail, with the studies behind each one:
 
 - **Before:**
   [`best_aa()`](https://jospablo777.github.io/best2/reference/best_aa.md)
@@ -178,8 +195,13 @@ want at each step:
   caps chosen after seeing the result raise false positives (André,
   2022).
   [`best_plan()`](https://jospablo777.github.io/best2/reference/best_plan.md)
-  fixes the ROPE, the size, the looks, the cap and the priors, and
-  reports the error rates of the plan.
+  fixes the ROPE, the size, the looks, the cap and the priors, reports
+  the error rates of the plan, and takes several treatments.
+  [`best_power()`](https://jospablo777.github.io/best2/reference/best_power.md)
+  says how often a test of that size finds the effect, or picks the best
+  of several treatments, and
+  [`best_simulate()`](https://jospablo777.github.io/best2/reference/best_simulate.md)
+  draws experiments whose answer is known, to practise on.
 - **During:**
   [`best_check_data()`](https://jospablo777.github.io/best2/reference/best_check_data.md)
   tests the arm sizes for a sample ratio mismatch (Fabijan et al.,
@@ -194,12 +216,27 @@ want at each step:
   DeMets, 1983) or a Bayes factor rule that allows looks at any time
   (Schultzberg & Frånberg, 2026; Ville, 1939).
   [`best_predictive_success()`](https://jospablo777.github.io/best2/reference/best_predictive_success.md)
-  says how the test is likely to end (Zaidi et al., 2025).
+  says how the test is likely to end (Zaidi et al., 2025),
+  [`best_more_data()`](https://jospablo777.github.io/best2/reference/best_more_data.md)
+  what more rows are worth (Raiffa & Schlaifer, 1961; Feit & Berman,
+  2019), and
+  [`best_exposure()`](https://jospablo777.github.io/best2/reference/best_exposure.md)
+  whether the effect is a first impression or stays (Hohnhold et al.,
+  2015; Sadeghi et al., 2022).
 - **After:**
   [`best_decide()`](https://jospablo777.github.io/best2/reference/best_decide.md)
   for one metric, with the ROPE decision rule (Kruschke, 2018), and
   [`best_decide_metrics()`](https://jospablo777.github.io/best2/reference/best_decide_metrics.md)
   for success metrics and guardrails (Schultzberg et al., 2024);
+  [`best_pairs()`](https://jospablo777.github.io/best2/reference/best_pairs.md)
+  and
+  [`best_rank()`](https://jospablo777.github.io/best2/reference/best_rank.md)
+  for more than two groups (Gelman et al., 2012);
+  [`best_impact()`](https://jospablo777.github.io/best2/reference/best_impact.md)
+  for the total that the change brings (Deng & Hu, 2015);
+  [`best_assumptions()`](https://jospablo777.github.io/best2/reference/best_assumptions.md)
+  for what the result takes for granted, with a test of repeated users
+  (Deng et al., 2018);
   [`best_check()`](https://jospablo777.github.io/best2/reference/best_check.md)
   for the fit, with convergence diagnostics (Vehtari et al., 2021),
   prior sensitivity (Kallioinen et al., 2024) and influence of single
@@ -211,6 +248,9 @@ want at each step:
   1974; Lin, 2013; Schuirmann, 1987);
   [`best_ratio()`](https://jospablo777.github.io/best2/reference/best_ratio.md)
   for ratio metrics such as revenue per session (Deng et al., 2018);
+  [`best_uptake()`](https://jospablo777.github.io/best2/reference/best_uptake.md)
+  for the effect on those who used what was offered (Angrist et al.,
+  1996);
   [`best_price()`](https://jospablo777.github.io/best2/reference/best_price.md)
   for the price that earns the most per visitor (Dunson & Neelon, 2003;
   Koenker & Gu, 2026);
@@ -233,6 +273,9 @@ want at each step:
   learns what effects to expect (Azevedo et al., 2019; Efron, 2016;
   Koenker & Gu, 2026) and pools the standard errors of small tests
   (Smyth, 2004),
+  [`best_impact()`](https://jospablo777.github.io/best2/reference/best_impact.md)
+  adds up what a year of launches brought without the winner’s curse
+  (Laird & Louis, 1987),
   [`best_calibrate()`](https://jospablo777.github.io/best2/reference/best_calibrate.md)
   checks its predictions against follow-ups (Romano et al., 2019),
   [`best_threshold_sweep()`](https://jospablo777.github.io/best2/reference/best_threshold_sweep.md)
@@ -252,13 +295,14 @@ best2 reproduces its posterior when its priors are requested
 | Sampler | JAGS, a separate installation | Stan, compiled with the package |
 | Time for 89 rows | 24.7 s | 0.3 s |
 | One million rows per group | not practical | about 2 s |
-| Groups | two | two or more, ranked, or one against a value |
-| Outcomes | measured | measured, conversions (Gronau et al., 2021), counts per unit or per exposure (negative binomial; Simpson et al., 2017; Müller, 2013), skewed positive (lognormal), zeros and positive values (hurdle), time to an event with censoring, compared by restricted mean survival time (Royston & Parmar, 2013), ratio metrics (Deng et al., 2018) |
+| Groups | two | two or more, ranked and in pairs, or one against a value |
+| Outcomes | measured | measured, means of values of any shape (Lin, 2013), conversions (Gronau et al., 2021), counts per unit or per exposure (negative binomial; Simpson et al., 2017; Müller, 2013), skewed positive (lognormal), zeros and positive values (hurdle), time to an event with censoring, compared by restricted mean survival time (Hjort, 1990; Royston & Parmar, 2013), ratio metrics (Deng et al., 2018), ratings compared by their order (Chechile, 2020) |
 | Covariates | none | one slope per group, as CUPED does (Deng et al., 2013; Lin, 2013), also for conversions and counts |
 | Decision | HDI and ROPE | ROPE rule with stated costs (Kruschke, 2018; Koenker & Gu, 2026), HDI rule on request, Bayes factors (Schultzberg & Frånberg, 2026), several metrics with guardrails (Schultzberg et al., 2024), a warning when the same test is decided again |
 | Checks | posterior predictive plot | [`best_check()`](https://jospablo777.github.io/best2/reference/best_check.md): convergence (Vehtari et al., 2021), predictive statistics (Gabry et al., 2019), influence, prior sensitivity (Kallioinen et al., 2024), agreement with classical tests; checks of the data, of the metric and of stability over time; shift (Rousselet et al., 2017) and PIT charts (Säilynoja et al., 2025) |
 | Reporting | none | [`best_report()`](https://jospablo777.github.io/best2/reference/best_report.md) writes the items of the Bayesian analysis reporting guidelines (Kruschke, 2021) |
 | Planning | power by simulation | ROPE candidates, plans with interim looks (Lan & DeMets, 1983) or looks at any time (Schultzberg & Frånberg, 2026), CUPED, monitoring with actions, power with looks, Type S and M errors (Gelman & Carlin, 2014), predictive probability of success (Zaidi et al., 2025), shrinkage across tests (Koenker & Gu, 2026) |
+| Evidence | the paper | exact posteriors, agreement with BEST, and the error rates of every method on simulated experiments with a known truth ([`vignette("inference-tests")`](https://jospablo777.github.io/best2/articles/inference-tests.md)) |
 | Output | lists and base graphics | tibbles, `broom` methods, `ggplot2` charts, JSON for pipelines, SQL that aggregates in the database, a registry of results |
 
 ## Learn more
@@ -270,6 +314,15 @@ best2 reproduces its posterior when its priors are requested
 - [`vignette("reading-results")`](https://jospablo777.github.io/best2/articles/reading-results.html)
   reads a result: what each verdict means, surprising wins, many
   metrics, interference.
+- [`vignette("many-groups")`](https://jospablo777.github.io/best2/articles/many-groups.html)
+  compares more than two groups: which is the best, which differ, and
+  how much of the lead is luck.
+- [`vignette("when-to-trust")`](https://jospablo777.github.io/best2/articles/when-to-trust.html)
+  is a map of what you can trust, what can fool you and what to do about
+  it.
+- [`vignette("inference-tests")`](https://jospablo777.github.io/best2/articles/inference-tests.html)
+  shows how often the answers are right, with thousands of simulated
+  experiments, and the caveats they revealed.
 - [`vignette("skewed-outcomes")`](https://jospablo777.github.io/best2/articles/skewed-outcomes.html)
   covers skewed data, zeros and bounds.
 - [`vignette("retention")`](https://jospablo777.github.io/best2/articles/retention.html)
@@ -293,9 +346,8 @@ best2 reproduces its posterior when its priors are requested
 
 Little Mai supervises the project, she is a big fan of John Kruschke.
 
-![Little Mai, a small dog with white fur, next to a copy of Doing
-Bayesian Data Analysis by John K. Kruschke, with four dogs on its
-cover](reference/figures/little-mai.jpg)
+![Little Mai next to a copy of Doing Bayesian Data Analysis by John K.
+Kruschke, with four dogs on its cover](reference/figures/little-mai.jpg)
 
 ## References
 
@@ -311,6 +363,11 @@ André, Q. (2022). Outlier exclusion procedures must be blind to the
 researcher’s hypothesis. *Journal of Experimental Psychology: General,
 151*(1), 213-223. <https://doi.org/10.1037/xge0001069>
 
+Angrist, J. D., Imbens, G. W., & Rubin, D. B. (1996). Identification of
+causal effects using instrumental variables. *Journal of the American
+Statistical Association, 91*(434), 444-455.
+<https://doi.org/10.1080/01621459.1996.10476902>
+
 Azevedo, E. M., Deng, A., Montiel Olea, J. L., & Weyl, E. G. (2019).
 Empirical Bayes estimation of treatment effects with many A/B tests: An
 overview. *AEA Papers and Proceedings, 109*, 43-47.
@@ -321,9 +378,18 @@ rate: A practical and powerful approach to multiple testing. *Journal of
 the Royal Statistical Society: Series B, 57*(1), 289-300.
 <https://doi.org/10.1111/j.2517-6161.1995.tb02031.x>
 
+Chechile, R. A. (2020). A Bayesian analysis for the Mann-Whitney
+statistic. *Communications in Statistics - Theory and Methods, 49*(3),
+670-696. <https://doi.org/10.1080/03610926.2018.1549247>
+
 Cochran, W. G. (1954). The combination of estimates from different
 experiments. *Biometrics, 10*(1), 101-129.
 <https://doi.org/10.2307/3001666>
+
+Deng, A., & Hu, V. (2015). Diluted treatment effect estimation for
+trigger analysis in online controlled experiments. In *Proceedings of
+the Eighth ACM International Conference on Web Search and Data Mining*
+(pp. 349-358). <https://doi.org/10.1145/2684822.2685307>
 
 Deng, A., Knoblich, U., & Lu, J. (2018). Applying the delta method in
 metric analytics: A practical guide with novel ideas. In *Proceedings of
@@ -348,6 +414,10 @@ In *Proceedings of the 25th ACM SIGKDD International Conference on
 Knowledge Discovery & Data Mining* (pp. 2156-2164).
 <https://doi.org/10.1145/3292500.3330722>
 
+Feit, E. M., & Berman, R. (2019). Test & roll: Profit-maximizing A/B
+tests. *Marketing Science, 38*(6), 1038-1058.
+<https://doi.org/10.1287/mksc.2019.1194>
+
 Gabry, J., Simpson, D., Vehtari, A., Betancourt, M., & Gelman, A.
 (2019). Visualization in Bayesian workflow. *Journal of the Royal
 Statistical Society: Series A, 182*(2), 389-402.
@@ -358,6 +428,11 @@ type S (sign) and type M (magnitude) errors. *Perspectives on
 Psychological Science, 9*(6), 641-651.
 <https://doi.org/10.1177/1745691614551642>
 
+Gelman, A., Hill, J., & Yajima, M. (2012). Why we (usually) don’t have
+to worry about multiple comparisons. *Journal of Research on Educational
+Effectiveness, 5*(2), 189-211.
+<https://doi.org/10.1080/19345747.2011.618213>
+
 Gronau, Q. F., Raj K. N., A., & Wagenmakers, E.-J. (2021). Informed
 Bayesian inference for the A/B test. *Journal of Statistical Software,
 100*(17), 1-39. <https://doi.org/10.18637/jss.v100.i17>
@@ -365,6 +440,15 @@ Bayesian inference for the A/B test. *Journal of Statistical Software,
 Higgins, J. P. T., & Thompson, S. G. (2002). Quantifying heterogeneity
 in a meta-analysis. *Statistics in Medicine, 21*(11), 1539-1558.
 <https://doi.org/10.1002/sim.1186>
+
+Hjort, N. L. (1990). Nonparametric Bayes estimators based on beta
+processes in models for life history data. *The Annals of Statistics,
+18*(3), 1259-1294. <https://doi.org/10.1214/aos/1176347749>
+
+Hohnhold, H., O’Brien, D., & Tang, D. (2015). Focusing on the long-term:
+It’s good for users and business. In *Proceedings of the 21th ACM SIGKDD
+International Conference on Knowledge Discovery and Data Mining*
+(pp. 1849-1858). <https://doi.org/10.1145/2783258.2788583>
 
 Jeng, M. (2023, August 2). *A/B interactions: A call to relax*.
 Microsoft Research, Experimentation Platform.
@@ -396,6 +480,11 @@ Kruschke, J. K. (2021). Bayesian analysis reporting guidelines. *Nature
 Human Behaviour, 5*, 1282-1291.
 <https://doi.org/10.1038/s41562-021-01177-7>
 
+Laird, N. M., & Louis, T. A. (1987). Empirical Bayes confidence
+intervals based on bootstrap samples. *Journal of the American
+Statistical Association, 82*(399), 739-750.
+<https://doi.org/10.1080/01621459.1987.10478490>
+
 Lan, K. K. G., & DeMets, D. L. (1983). Discrete sequential boundaries
 for clinical trials. *Biometrika, 70*(3), 659-663.
 <https://doi.org/10.1093/biomet/70.3.659>
@@ -418,18 +507,26 @@ Müller, U. K. (2013). Risk of Bayesian inference in misspecified models,
 and the sandwich covariance matrix. *Econometrica, 81*(5), 1805-1849.
 <https://doi.org/10.3982/ECTA9097>
 
+Raiffa, H., & Schlaifer, R. (1961). *Applied statistical decision
+theory*. Harvard University.
+
 Romano, Y., Patterson, E., & Candès, E. (2019). Conformalized quantile
 regression. *Advances in Neural Information Processing Systems, 32*.
+
+Rousselet, G. A., Pernet, C. R., & Wilcox, R. R. (2017). Beyond
+differences in means: Robust graphical methods to compare two groups in
+neuroscience. *European Journal of Neuroscience, 46*(2), 1738-1748.
+<https://doi.org/10.1111/ejn.13610>
 
 Royston, P., & Parmar, M. K. B. (2013). Restricted mean survival time:
 An alternative to the hazard ratio for the design and analysis of
 randomized trials with a time-to-event outcome. *BMC Medical Research
 Methodology, 13*, 152. <https://doi.org/10.1186/1471-2288-13-152>
 
-Rousselet, G. A., Pernet, C. R., & Wilcox, R. R. (2017). Beyond
-differences in means: Robust graphical methods to compare two groups in
-neuroscience. *European Journal of Neuroscience, 46*(2), 1738-1748.
-<https://doi.org/10.1111/ejn.13610>
+Sadeghi, S., Gupta, S., Gramatovici, S., Lu, J., Ai, H., & Zhang, R.
+(2022). Novelty and primacy: A long-term estimator for online
+experiments. *Technometrics, 64*(4), 524-534.
+<https://doi.org/10.1080/00401706.2022.2124309>
 
 Säilynoja, T., Johnson, A. R., Martin, O. A., & Vehtari, A. (2025).
 Recommendations for visual predictive checks in Bayesian workflow.
@@ -544,10 +641,16 @@ The size of the effect, the decision, and the questions that come next.
   : Where in the distribution the treatment acts
 - [`best_ratio()`](https://jospablo777.github.io/best2/reference/best_ratio.md)
   : Compare a ratio metric between arms
+- [`best_uptake()`](https://jospablo777.github.io/best2/reference/best_uptake.md)
+  : The effect on the people who took the treatment
+- [`best_ratings()`](https://jospablo777.github.io/best2/reference/best_ratings.md)
+  : Compare ratings
 - [`best_price()`](https://jospablo777.github.io/best2/reference/best_price.md)
   : Choose a price from a price test
 - [`best_rank()`](https://jospablo777.github.io/best2/reference/best_rank.md)
   : Rank the arms of a test with several arms
+- [`best_pairs()`](https://jospablo777.github.io/best2/reference/best_pairs.md)
+  : Compare every arm with every other arm
 - [`best_frequentist()`](https://jospablo777.github.io/best2/reference/best_frequentist.md)
   : Frequentist results next to the Bayesian ones
 - [`best_summarise()`](https://jospablo777.github.io/best2/reference/best_summarise.md)
@@ -573,6 +676,11 @@ Check the metric, choose the ROPE and plan the test.
   : Chance of each decision at a planned size
 - [`best_design()`](https://jospablo777.github.io/best2/reference/best_design.md)
   : How a test of this size can mislead
+- [`best_simulate()`](https://jospablo777.github.io/best2/reference/best_simulate.md)
+  : Simulate an experiment whose answer is known
+- [`best_switchback()`](https://jospablo777.github.io/best2/reference/best_switchback.md)
+  [`best_blocks()`](https://jospablo777.github.io/best2/reference/best_switchback.md)
+  : Plan and read a switchback experiment
 - [`best_false_positive_risk()`](https://jospablo777.github.io/best2/reference/best_false_positive_risk.md)
   : Chance that a significant win is a false positive
 
@@ -588,6 +696,8 @@ Check the data and follow the plan look by look.
   : Look at a running experiment
 - [`best_predictive_success()`](https://jospablo777.github.io/best2/reference/best_predictive_success.md)
   : Chance that the test ends with each decision
+- [`best_more_data()`](https://jospablo777.github.io/best2/reference/best_more_data.md)
+  : Is it worth collecting more data?
 
 ## Checks and reports
 
@@ -595,8 +705,12 @@ Whether the fit can be trusted and what it assumes.
 
 - [`best_check()`](https://jospablo777.github.io/best2/reference/best_check.md)
   : Check a fit
+- [`best_diagnose()`](https://jospablo777.github.io/best2/reference/best_diagnose.md)
+  : Did the sampler do its job?
 - [`best_check_stability()`](https://jospablo777.github.io/best2/reference/best_check_stability.md)
   : Check that the effect is stable over the test
+- [`best_exposure()`](https://jospablo777.github.io/best2/reference/best_exposure.md)
+  : The effect by days since the first exposure
 - [`best_check_interference()`](https://jospablo777.github.io/best2/reference/best_check_interference.md)
   : Test for interference between units
 - [`best_check_interaction()`](https://jospablo777.github.io/best2/reference/best_check_interaction.md)
@@ -618,6 +732,8 @@ Learn what effects to expect from past experiments.
 
 - [`best_shrink()`](https://jospablo777.github.io/best2/reference/best_shrink.md)
   : Shrink the estimates of many experiments
+- [`best_impact()`](https://jospablo777.github.io/best2/reference/best_impact.md)
+  : What a test, or a year of tests, brings in total
 - [`best_calibrate()`](https://jospablo777.github.io/best2/reference/best_calibrate.md)
   : Calibrate predicted effects with follow-up measurements
 - [`best_threshold_sweep()`](https://jospablo777.github.io/best2/reference/best_threshold_sweep.md)
@@ -660,6 +776,18 @@ Learn what effects to expect from past experiments.
   : Plot a fit
 - [`autoplot(`*`<best2_shrink>`*`)`](https://jospablo777.github.io/best2/reference/autoplot.best2_shrink.md)
   : Plot shrunken estimates
+- [`autoplot(`*`<best2_impact>`*`)`](https://jospablo777.github.io/best2/reference/autoplot.best2_impact.md)
+  : Plot the impact of one test or of a program
+- [`autoplot(`*`<best2_pairs>`*`)`](https://jospablo777.github.io/best2/reference/autoplot.best2_pairs.md)
+  : Plot every pair of arms
+- [`autoplot(`*`<best2_ratings>`*`)`](https://jospablo777.github.io/best2/reference/autoplot.best2_ratings.md)
+  : Plot the ratings of each arm
+- [`autoplot(`*`<best2_exposure>`*`)`](https://jospablo777.github.io/best2/reference/autoplot.best2_exposure.md)
+  : Plot the effect by days since the first exposure
+- [`autoplot(`*`<best2_switchback>`*`)`](https://jospablo777.github.io/best2/reference/autoplot.best2_switchback.md)
+  : Plot the schedule of a switchback experiment
+- [`autoplot(`*`<best2_diagnosis>`*`)`](https://jospablo777.github.io/best2/reference/autoplot.best2_diagnosis.md)
+  : Plot the chains of a fit
 - [`autoplot(`*`<best2_looks>`*`)`](https://jospablo777.github.io/best2/reference/planning-charts.md)
   [`autoplot(`*`<best2_plan>`*`)`](https://jospablo777.github.io/best2/reference/planning-charts.md)
   [`autoplot(`*`<best2_status>`*`)`](https://jospablo777.github.io/best2/reference/planning-charts.md)
@@ -687,6 +815,12 @@ Learn what effects to expect from past experiments.
   tests](https://jospablo777.github.io/best2/articles/ab-testing.md):
 - [Reading the result of a
   test](https://jospablo777.github.io/best2/articles/reading-results.md):
+- [More than two
+  groups](https://jospablo777.github.io/best2/articles/many-groups.md):
+- [When to trust the
+  numbers](https://jospablo777.github.io/best2/articles/when-to-trust.md):
+- [Is the answer right? The inference
+  tests](https://jospablo777.github.io/best2/articles/inference-tests.md):
 
 ### More
 

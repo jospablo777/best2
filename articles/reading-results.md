@@ -29,7 +29,7 @@ best_decide(fit)
 #> # A tibble: 1 × 10
 #>   contrast  rule  rope_lower rope_upper p_lower p_inside p_higher decision 
 #>   <chr>     <chr>      <dbl>      <dbl>   <dbl>    <dbl>    <dbl> <chr>    
-#> 1 new - old rope       -0.25       0.25   0.938   0.0615        0 undecided
+#> 1 new - old rope       -0.25       0.25   0.936   0.0635        0 undecided
 #> # ℹ 2 more variables: loss_treatment <dbl>, loss_reference <dbl>
 ```
 
@@ -50,6 +50,16 @@ undecided.
 - **invalid**: the arm sizes don’t match the planned allocation, so the
   assignment is suspect and no effect is read.
 
+So close to the rule, 94% and 96% are the same evidence, even if one
+ships and the other doesn’t. Gelman and Stern (2006) showed the same for
+p-values: the difference between a significant result and one that is
+not is often not significant itself.
+[Optimizely](https://www.optimizely.com/field-notes/articles/p-value-rules-that-mislead-and-the-rule-that-helps)
+points out what it costs (Zhang, 2026): the test with p = 0.06 goes to
+the archive, and nobody learns from it. We keep the rule, because it
+holds the error rate over many tests, and we read the size and the
+interval to know what this one found.
+
 We find it useful to say “undecided” out loud in meetings. “No
 significant difference” gets heard as “no difference”, and those are
 very different claims.
@@ -67,15 +77,15 @@ q[, c("prob", "difference", "band_lower", "band_upper", "model", "disagree")]
 #> # A tibble: 9 × 6
 #>    prob difference band_lower band_upper  model disagree
 #>   <dbl>      <dbl>      <dbl>      <dbl>  <dbl> <lgl>   
-#> 1   0.1     -0.224     -0.587   0.139    -0.440 FALSE   
-#> 2   0.2     -0.295     -0.636   0.0473   -0.433 FALSE   
-#> 3   0.3     -0.370     -0.740   0.000388 -0.430 FALSE   
-#> 4   0.4     -0.404     -0.768  -0.0392   -0.428 FALSE   
-#> 5   0.5     -0.494     -0.816  -0.173    -0.423 FALSE   
-#> 6   0.6     -0.517     -0.905  -0.129    -0.418 FALSE   
-#> 7   0.7     -0.420     -0.927   0.0861   -0.419 FALSE   
-#> 8   0.8     -0.274     -0.836   0.287    -0.422 FALSE   
-#> 9   0.9     -0.288     -1.11    0.537    -0.409 FALSE
+#> 1   0.1     -0.224     -0.587   0.139    -0.434 FALSE   
+#> 2   0.2     -0.295     -0.636   0.0473   -0.436 FALSE   
+#> 3   0.3     -0.370     -0.740   0.000388 -0.435 FALSE   
+#> 4   0.4     -0.404     -0.768  -0.0392   -0.437 FALSE   
+#> 5   0.5     -0.494     -0.816  -0.173    -0.437 FALSE   
+#> 6   0.6     -0.517     -0.905  -0.129    -0.432 FALSE   
+#> 7   0.7     -0.420     -0.927   0.0861   -0.428 FALSE   
+#> 8   0.8     -0.274     -0.836   0.287    -0.433 FALSE   
+#> 9   0.9     -0.288     -1.11    0.537    -0.432 FALSE
 ```
 
 The band covers all deciles at once, so we read it when asking which
@@ -142,15 +152,18 @@ layout_fit <- best_fit(layouts, minutes, layout,
 best_rank(layout_fit)
 #> Arms ranked by minutes (lower is better)
 #> 
-#>   C          best 87%, expected rank 1.1, within the ROPE of the best >99%
-#>   B          best 13%, expected rank 1.9, within the ROPE of the best 49%
-#>   A          best <1%, expected rank 3.4, within the ROPE of the best <1%
-#>   D          best <1%, expected rank 3.6, within the ROPE of the best <1%
+#>   C  █████████████████▌·· best  88%, expected rank 1.1, within the ROPE of the best 99%
+#>   B  ██▌················· best  12%, expected rank 1.9, within the ROPE of the best 49%
+#>   A  ···················· best  <1%, expected rank 3.4, within the ROPE of the best <1%
+#>   D  ···················· best  <1%, expected rank 3.6, within the ROPE of the best <1%
 ```
 
 Here C is probably the fastest, but B is within the ROPE of the best
 almost half the time, so if B is cheaper to keep, the data don’t argue
 against it.
+[`vignette("many-groups")`](https://jospablo777.github.io/best2/articles/many-groups.md)
+goes on from here: every pair of arms, how much of the winner’s lead is
+luck, and how to plan such a test.
 
 Some metrics are ratios: revenue per session, clicks per impression.
 When the randomized unit is the user and users have many sessions, the
@@ -175,6 +188,53 @@ best_ratio(users, revenue, sessions, arm, reference = "old", rope = 0.02)
 #> 
 #> Intervals: 95% under a flat prior, equal to the confidence intervals of the delta method.
 ```
+
+### Who used it, and who didn’t
+
+We offer a new feature to half of the users and only some of them try
+it. Somebody will ask: “And how much did it do for the ones who used
+it?” It’s a good question with a tempting wrong answer, which is to
+compare the users who tried it with those who didn’t. The people who try
+new things were different before the test.
+
+A trial in Indonesia shows how wrong it gets (Sommer & Zeger, 1991).
+Vitamin A was offered to the children of some villages, and one in five
+of them did not receive it:
+
+``` r
+
+children <- data.frame(
+  offered = rep(c("no", "yes"), c(11588, 12094)),
+  took = rep(c(FALSE, FALSE, TRUE), c(11588, 2419, 9675)),
+  survived = rep(
+    c(TRUE, FALSE, TRUE, FALSE, TRUE, FALSE),
+    c(11514, 74, 2385, 34, 9663, 12)
+  )
+)
+best_uptake(children, survived, offered, took)
+#> survived: the offer and the people who took it (took)
+#> 
+#> yes - no
+#>   Everybody who was offered it:  0.00258  95% HDI [0.000728, 0.0044]
+#>   People the offer moved:        80%
+#>   Those people:                  0.00323  95% HDI [0.000969, 0.00556]
+#> 
+#> ! Comparing who took it with who didn't would say 0.00647. Don't: they chose,
+#> and they were different before the test.
+```
+
+The vitamin saved about 3 children in 1,000 of those who took it.
+Comparing the ones who took it with all the others says 6, twice as
+many, because the families who didn’t take it were worse off to begin
+with.
+[`best_uptake()`](https://jospablo777.github.io/best2/reference/best_uptake.md)
+uses only what was random, the offer. It can do it because the offer
+changes nothing for the people who ignore it (Angrist et al., 1996), and
+that’s the part to think about: if your invitation annoys the people who
+don’t accept it, the answer is wrong.
+
+To decide on a launch, though, look at the effect of the offer. After
+the launch people will also be free to ignore it.
 
 ## 6. What a test assumes about people
 
@@ -231,23 +291,62 @@ keep the word effect for randomized tests.
 
 One design sits in between. When users can’t be split, because a change
 applies to a whole market at once (prices, dispatch, a ranking that
-every user shares), the arms can be randomized over time instead: each
-hour or day, the market runs one version, chosen at random. That is a
-switchback test. The randomized unit is then the time block, so we
-analyse one row per block:
-[`best_aggregate()`](https://jospablo777.github.io/best2/reference/best_aggregate.md)
-with the block as the unit, and the block’s outcome per user. Blocks
-next to each other are not independent, and a change can carry over into
-the next block, so we leave a short stretch at the start of each block
-out of its outcome, and we want enough blocks in each arm for the
-interval to mean something.
+every user shares), the arms can take turns: the market runs one version
+for an hour, then the other, in an order chosen at random. That is a
+switchback experiment (Bojinov et al., 2023), and
+[`best_switchback()`](https://jospablo777.github.io/best2/reference/best_switchback.md)
+writes its schedule:
+
+``` r
+
+schedule <- best_switchback("2026-03-02",
+  days = 14, hours = 2, washout = 0.25, arms = c("old", "new"), seed = 1
+)
+autoplot(schedule)
+```
+
+![Schedule of two weeks of two-hour blocks, each colored by its
+arm](reading-results_files/figure-html/unnamed-chunk-8-1.png)
+
+Look at the picture as a photo and its negative. The second week repeats
+the first with the colors swapped, so each block has a mirror at the
+same hour of the same weekday.
+[Bolt](https://medium.com/bolt-labs/tips-and-considerations-for-switchback-test-designs-d1bd7c493024)
+pairs its days in this way (O’Connell & Bentes, 2022). When we subtract
+one block from its mirror, Friday night goes away by itself. The first
+15 minutes of each block run and are not read, because the market still
+remembers the previous one;
+[Statsig](https://www.statsig.com/blog/switchback-experiments) calls it
+the burn-in (Stewart, 2023).
+
+`best_blocks(trips, wait, when, schedule)` takes the events, drops those
+15 minutes, and returns one row per pair with its `difference`. That
+column goes to
+[`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
+as one group with `reference = 0`. The sample is the number of pairs, 84
+here, even if there were a million trips. It feels like a waste, and it
+is the honest number: trips of the same hour share the same weather, the
+same traffic and the same version.
 
 ## References
+
+Angrist, J. D., Imbens, G. W., & Rubin, D. B. (1996). Identification of
+causal effects using instrumental variables. *Journal of the American
+Statistical Association, 91*(434), 444-455.
+https://doi.org/10.1080/01621459.1996.10476902
+
+Bojinov, I., Simchi-Levi, D., & Zhao, J. (2023). Design and analysis of
+switchback experiments. *Management Science, 69*(7), 3759-3777.
+https://doi.org/10.1287/mnsc.2022.4583
 
 Deng, A., Knoblich, U., & Lu, J. (2018). Applying the delta method in
 metric analytics: A practical guide with novel ideas. In *Proceedings of
 the 24th ACM SIGKDD International Conference on Knowledge Discovery &
 Data Mining* (pp. 233-242). https://doi.org/10.1145/3219819.3219919
+
+Gelman, A., & Stern, H. (2006). The difference between “significant” and
+“not significant” is not itself statistically significant. *The American
+Statistician, 60*(4), 328-331. https://doi.org/10.1198/000313006X152649
 
 Imbens, G. W., & Rubin, D. B. (2015). *Causal inference for statistics,
 social, and biomedical sciences: An introduction*. Cambridge University
@@ -263,6 +362,10 @@ busters: Common misunderstandings in online controlled experiments. In
 and Data Mining* (pp. 3168-3177).
 https://doi.org/10.1145/3534678.3539160
 
+O’Connell, G., & Bentes, C. (2022, November 24). Tips and considerations
+for switchback test designs. *Bolt Labs*.
+https://medium.com/bolt-labs/tips-and-considerations-for-switchback-test-designs-d1bd7c493024
+
 Saveski, M., Pouget-Abadie, J., Saint-Jacques, G., Duan, W., Ghosh, S.,
 Xu, Y., & Airoldi, E. M. (2017). Detecting network effects: Randomizing
 over randomized experiments. In *Proceedings of the 23rd ACM SIGKDD
@@ -273,8 +376,20 @@ Schultzberg, M., Ankargren, S., & Frånberg, M. (2024). Risk-aware
 product decisions in A/B tests with multiple metrics. *arXiv*.
 https://doi.org/10.48550/arXiv.2402.11609
 
+Sommer, A., & Zeger, S. L. (1991). On estimating efficacy from clinical
+trials. *Statistics in Medicine, 10*(1), 45-52.
+https://doi.org/10.1002/sim.4780100110
+
+Stewart, M. (2023, November 14). Switchback experiments: Overview and
+considerations. *Statsig blog*.
+https://www.statsig.com/blog/switchback-experiments
+
 Xu, Y., Chen, N., Fernandez, A., Sinno, O., & Bhasin, A. (2015). From
 infrastructure to culture: A/B testing challenges in large scale social
 networks. In *Proceedings of the 21th ACM SIGKDD International
 Conference on Knowledge Discovery and Data Mining* (pp. 2227-2236).
 https://doi.org/10.1145/2783258.2788602
+
+Zhang, Q. (2026, July 28). The broken compass of p-values: The rule that
+misleads and the rule that helps. *Optimizely Field Notes*.
+https://www.optimizely.com/field-notes/articles/p-value-rules-that-mislead-and-the-rule-that-helps

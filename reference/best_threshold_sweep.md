@@ -67,12 +67,15 @@ Other planning:
 [`best_guardrail()`](https://jospablo777.github.io/best2/reference/best_guardrail.md),
 [`best_looks()`](https://jospablo777.github.io/best2/reference/best_looks.md),
 [`best_monitor()`](https://jospablo777.github.io/best2/reference/best_monitor.md),
+[`best_more_data()`](https://jospablo777.github.io/best2/reference/best_more_data.md),
 [`best_plan()`](https://jospablo777.github.io/best2/reference/best_plan.md),
 [`best_power()`](https://jospablo777.github.io/best2/reference/best_power.md),
 [`best_predictive_success()`](https://jospablo777.github.io/best2/reference/best_predictive_success.md),
 [`best_registry_add()`](https://jospablo777.github.io/best2/reference/best_registry_add.md),
 [`best_rope()`](https://jospablo777.github.io/best2/reference/best_rope.md),
-[`best_shrink()`](https://jospablo777.github.io/best2/reference/best_shrink.md)
+[`best_shrink()`](https://jospablo777.github.io/best2/reference/best_shrink.md),
+[`best_simulate()`](https://jospablo777.github.io/best2/reference/best_simulate.md),
+[`best_switchback()`](https://jospablo777.github.io/best2/reference/best_switchback.md)
 
 ## Examples
 
@@ -85,14 +88,14 @@ sweep <- best_threshold_sweep(shrunk)
 sweep
 #> Launch bars across 60 past tests
 #> 
-#>   The largest expected gain, 6.83, comes at a bar of 0.5: 25 launches, about 13% of them false.
+#>   The largest expected gain, 6.83, comes at a bar of 0.5: 25 launches, about 20% of them false.
 #> 
 #> # A tibble: 3 × 5
 #>   threshold launches  gain raw_gain false_launch_rate
 #>       <dbl>    <int> <dbl>    <dbl>             <dbl>
-#> 1      0.5        25 6.83     10.5           0.128   
-#> 2      0.74       22 6.51     10.1           0.0973  
-#> 3      0.99        1 0.881     1.21          0.000107
+#> 1      0.5        25 6.83     10.5           0.199   
+#> 2      0.74       16 5.28      8.52          0.131   
+#> 3      0.99        1 0.881     1.21          0.000713
 autoplot(sweep)
 
 # }

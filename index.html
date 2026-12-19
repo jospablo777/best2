@@ -44,6 +44,9 @@
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
     <li><a class="dropdown-item" href="articles/reading-results.html">Reading the result of a test</a></li>
+    <li><a class="dropdown-item" href="articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="articles/when-to-trust.html">When to trust the numbers</a></li>
+    <li><a class="dropdown-item" href="articles/inference-tests.html">Is the answer right? The inference tests</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
@@ -92,10 +95,14 @@
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Development version</span></span>
-<span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pak.html" class="external-link">pak</a></span><span class="op">(</span><span class="st">"jospablo777/best2"</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"best2"</span>,</span>
+<span>  repos <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"https://jospablo777.r-universe.dev"</span>, <span class="st">"https://cloud.r-project.org"</span><span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p>This brings best2 already compiled for Windows and macOS from <a href="https://jospablo777.r-universe.dev/best2" class="external-link">R-universe</a>, which rebuilds it after every change, so there is nothing else to install. To get it from GitHub:</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pak.html" class="external-link">pak</a></span><span class="op">(</span><span class="st">"jospablo777/best2"</span><span class="op">)</span></span></code></pre></div>
 <p>best2 runs on Linux, macOS and Windows. On every change, R CMD check runs on Linux (Ubuntu on x86-64 with R 4.2 to R-devel, and on ARM64), macOS and Windows.</p>
-<p>Installing from GitHub compiles the package’s Stan models once, so you need a C++ toolchain:</p>
+<p>Installing from GitHub, or on Linux, compiles the package’s Stan models once, so you need a C++ toolchain:</p>
 <ul>
 <li>
 <strong>Linux:</strong> a C++ compiler and GNU make, for example <code>sudo apt install build-essential</code> on Debian and Ubuntu, or <code>sudo dnf install gcc-c++ make</code> on Fedora. pak installs the dependencies as binaries where it can, and <code>pak::pkg_sysreqs("jospablo777/best2")</code> lists the system libraries they need on your distribution.</li>
@@ -110,7 +117,7 @@
 <h2 id="compare-two-groups">Compare two groups<a class="anchor" aria-label="anchor" href="#compare-two-groups"></a>
 </h2>
 <p><code>smart_drug</code> holds the fictitious IQ scores of 47 people who took a drug and 42 who took a placebo, the example of Kruschke (2013). We take differences under one IQ point as too small to matter:</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/jospablo777/best2" class="external-link">best2</a></span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">iq_fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/best_fit.html">best_fit</a></span><span class="op">(</span><span class="va">smart_drug</span>, <span class="va">iq</span>, <span class="va">group</span>, rope <span class="op">=</span> <span class="fl">1</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
@@ -126,7 +133,7 @@
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; placebo: 42 rows, drug: 47 rows. Student-t model, default priors.</span></span></code></pre></div>
 <p>The drug group scores higher with 99% probability, by about one point, and that point may or may not be large enough to matter: the two are about equally likely. A <em>t</em> test on the same data gives p = 0.11, which says nothing about the size of the difference. The chart shows it, next to the people behind it:</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">iq_fit</span>, type <span class="op">=</span> <span class="st">"estimation"</span><span class="op">)</span></span></code></pre></div>
 <p><picture><source media="(prefers-color-scheme: dark)" srcset="reference/figures/README-estimation-dark.png"><img src="reference/figures/README-estimation-light.png" alt="IQ scores of the placebo and drug groups, next to the posterior of their difference" width="100%"></picture></p>
 <p><code><a href="reference/best_effects.html">best_effects()</a></code> gives the size of the difference in other units, such as a standardized effect size and the probability that a random person of one group scores above a random person of the other. The same code compares three or more groups with a reference, or one group with a fixed value.</p>
@@ -135,7 +142,7 @@
 <h2 id="run-an-ab-test">Run an A/B test<a class="anchor" aria-label="anchor" href="#run-an-ab-test"></a>
 </h2>
 <p><code>checkout</code> holds checkout times from a simulated test of a new page. Shorter is better, and differences under a quarter of a minute are too small to matter.</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/best_fit.html">best_fit</a></span><span class="op">(</span></span>
 <span>  <span class="va">checkout</span>, <span class="va">minutes</span>, <span class="va">arm</span>,</span>
 <span>  covariates <span class="op">=</span> <span class="va">minutes_before</span>,</span>
@@ -158,7 +165,7 @@
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; old: 800 rows, new: 800 rows. Student-t model, default priors.</span></span></code></pre></div>
 <p>The checkout time in the week before the test is a covariate: it narrows the interval to about half of the unadjusted one, which the print shows next to it.</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/best_decide.html">best_decide</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span><span class="co">#&gt; ✔ new is lower than old by more than 0.25 (probability 99%).</span></span>
 <span><span class="co">#&gt; A single analysis at the planned size. Deciding again as data arrive needs a plan: best_plan() and best_monitor().</span></span>
@@ -168,24 +175,26 @@
 <span><span class="co">#&gt;   &lt;chr&gt;     &lt;chr&gt;      &lt;dbl&gt;      &lt;dbl&gt;   &lt;dbl&gt;    &lt;dbl&gt;    &lt;dbl&gt; &lt;chr&gt;   </span></span>
 <span><span class="co">#&gt; 1 new - old rope       -0.25       0.25   0.987   0.0127        0 better  </span></span>
 <span><span class="co">#&gt; # ℹ 2 more variables: loss_treatment &lt;dbl&gt;, loss_reference &lt;dbl&gt;</span></span></code></pre></div>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">fit</span>, type <span class="op">=</span> <span class="st">"overview"</span><span class="op">)</span></span></code></pre></div>
 <p><picture><source media="(prefers-color-scheme: dark)" srcset="reference/figures/README-overview-dark.png"><img src="reference/figures/README-overview-light.png" alt="Overview of the effect of the new checkout page" width="100%"></picture></p>
-<p><code><a href="reference/best_effects.html">best_effects()</a></code> gives the percent lift, standardized effect sizes and the probability that a random user of one page is faster than a random user of the other. <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> draws twelve charts; <code>type = "dots"</code> shows the result as 20 equally likely outcomes, which most readers estimate more precisely than a density.</p>
+<p><code><a href="reference/best_effects.html">best_effects()</a></code> gives the percent lift, standardized effect sizes and the probability that a random user of one page is faster than a random user of the other. <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> draws fifteen charts; <code>type = "dots"</code> shows the result as 20 equally likely outcomes, which most readers estimate more precisely than a density.</p>
 </div>
 <div class="section level2">
 <h2 id="before-during-and-after-a-test">Before, during and after a test<a class="anchor" aria-label="anchor" href="#before-during-and-after-a-test"></a>
 </h2>
-<p>We wrote best2 to cover a test from start to end, with the checks we want at each step:</p>
+<p>We wrote best2 to cover a test from start to end, with the checks we want at each step. Every function answers a question:</p>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="reference/figures/map-dark.png"><img src="reference/figures/map-light.png" alt="Map of best2: questions before the data, while they arrive, at the end and after many tests, with the functions that answer each one" width="100%"></picture></p>
+<p>In more detail, with the studies behind each one:</p>
 <ul>
 <li>
-<strong>Before:</strong> <code><a href="reference/best_aa.html">best_aa()</a></code> runs simulated A/A tests on your historical data to see if the metric behaves when nothing changes (Mitchell et al., 2020; Sherman &amp; Singh, 2021), and <code><a href="reference/best_metric.html">best_metric()</a></code> tries caps and a log scale on a heavy-tailed metric and recommends the least aggressive version that passes, fixed before the test because caps chosen after seeing the result raise false positives (André, 2022). <code><a href="reference/best_plan.html">best_plan()</a></code> fixes the ROPE, the size, the looks, the cap and the priors, and reports the error rates of the plan.</li>
+<strong>Before:</strong> <code><a href="reference/best_aa.html">best_aa()</a></code> runs simulated A/A tests on your historical data to see if the metric behaves when nothing changes (Mitchell et al., 2020; Sherman &amp; Singh, 2021), and <code><a href="reference/best_metric.html">best_metric()</a></code> tries caps and a log scale on a heavy-tailed metric and recommends the least aggressive version that passes, fixed before the test because caps chosen after seeing the result raise false positives (André, 2022). <code><a href="reference/best_plan.html">best_plan()</a></code> fixes the ROPE, the size, the looks, the cap and the priors, reports the error rates of the plan, and takes several treatments. <code><a href="reference/best_power.html">best_power()</a></code> says how often a test of that size finds the effect, or picks the best of several treatments, and <code><a href="reference/best_simulate.html">best_simulate()</a></code> draws experiments whose answer is known, to practise on.</li>
 <li>
-<strong>During:</strong> <code><a href="reference/best_check_data.html">best_check_data()</a></code> tests the arm sizes for a sample ratio mismatch (Fabijan et al., 2019), units that switched arms, triggered units and covariate balance, with the false discovery rate controlled across checks (Benjamini &amp; Hochberg, 1995), before any effect is read; <code><a href="reference/best_aggregate.html">best_aggregate()</a></code> turns event logs into one row per user, for the delta method (Deng et al., 2018). <code><a href="reference/best_monitor.html">best_monitor()</a></code> applies the plan at each look, with spending boundaries (Lan &amp; DeMets, 1983) or a Bayes factor rule that allows looks at any time (Schultzberg &amp; Frånberg, 2026; Ville, 1939). <code><a href="reference/best_predictive_success.html">best_predictive_success()</a></code> says how the test is likely to end (Zaidi et al., 2025).</li>
+<strong>During:</strong> <code><a href="reference/best_check_data.html">best_check_data()</a></code> tests the arm sizes for a sample ratio mismatch (Fabijan et al., 2019), units that switched arms, triggered units and covariate balance, with the false discovery rate controlled across checks (Benjamini &amp; Hochberg, 1995), before any effect is read; <code><a href="reference/best_aggregate.html">best_aggregate()</a></code> turns event logs into one row per user, for the delta method (Deng et al., 2018). <code><a href="reference/best_monitor.html">best_monitor()</a></code> applies the plan at each look, with spending boundaries (Lan &amp; DeMets, 1983) or a Bayes factor rule that allows looks at any time (Schultzberg &amp; Frånberg, 2026; Ville, 1939). <code><a href="reference/best_predictive_success.html">best_predictive_success()</a></code> says how the test is likely to end (Zaidi et al., 2025), <code><a href="reference/best_more_data.html">best_more_data()</a></code> what more rows are worth (Raiffa &amp; Schlaifer, 1961; Feit &amp; Berman, 2019), and <code><a href="reference/best_exposure.html">best_exposure()</a></code> whether the effect is a first impression or stays (Hohnhold et al., 2015; Sadeghi et al., 2022).</li>
 <li>
-<strong>After:</strong> <code><a href="reference/best_decide.html">best_decide()</a></code> for one metric, with the ROPE decision rule (Kruschke, 2018), and <code><a href="reference/best_decide_metrics.html">best_decide_metrics()</a></code> for success metrics and guardrails (Schultzberg et al., 2024); <code><a href="reference/best_check.html">best_check()</a></code> for the fit, with convergence diagnostics (Vehtari et al., 2021), prior sensitivity (Kallioinen et al., 2024) and influence of single rows (Vehtari et al., 2017); <code><a href="reference/best_check_stability.html">best_check_stability()</a></code> for effects that fade (Cochran, 1954; Higgins &amp; Thompson, 2002); <code><a href="reference/best_frequentist.html">best_frequentist()</a></code> for the classical tests next to the posterior (Welch, 1947; Yuen, 1974; Lin, 2013; Schuirmann, 1987); <code><a href="reference/best_ratio.html">best_ratio()</a></code> for ratio metrics such as revenue per session (Deng et al., 2018); <code><a href="reference/best_price.html">best_price()</a></code> for the price that earns the most per visitor (Dunson &amp; Neelon, 2003; Koenker &amp; Gu, 2026); <code><a href="reference/best_bayes_factor.html">best_bayes_factor()</a></code>, <code><a href="reference/best_quantile_effects.html">best_quantile_effects()</a></code> (Rousselet et al., 2017) and <code><a href="reference/best_false_positive_risk.html">best_false_positive_risk()</a></code> (Wacholder et al., 2004; Kohavi et al., 2022) for the questions that come next; <code><a href="reference/best_check_interference.html">best_check_interference()</a></code> (Saveski et al., 2017), <code><a href="reference/best_check_interaction.html">best_check_interaction()</a></code> (Jeng, 2023) and <code><a href="reference/best_check_overlap.html">best_check_overlap()</a></code> for users who affect each other and tests that run together.</li>
+<strong>After:</strong> <code><a href="reference/best_decide.html">best_decide()</a></code> for one metric, with the ROPE decision rule (Kruschke, 2018), and <code><a href="reference/best_decide_metrics.html">best_decide_metrics()</a></code> for success metrics and guardrails (Schultzberg et al., 2024); <code><a href="reference/best_pairs.html">best_pairs()</a></code> and <code><a href="reference/best_rank.html">best_rank()</a></code> for more than two groups (Gelman et al., 2012); <code><a href="reference/best_impact.html">best_impact()</a></code> for the total that the change brings (Deng &amp; Hu, 2015); <code><a href="reference/best_assumptions.html">best_assumptions()</a></code> for what the result takes for granted, with a test of repeated users (Deng et al., 2018); <code><a href="reference/best_check.html">best_check()</a></code> for the fit, with convergence diagnostics (Vehtari et al., 2021), prior sensitivity (Kallioinen et al., 2024) and influence of single rows (Vehtari et al., 2017); <code><a href="reference/best_check_stability.html">best_check_stability()</a></code> for effects that fade (Cochran, 1954; Higgins &amp; Thompson, 2002); <code><a href="reference/best_frequentist.html">best_frequentist()</a></code> for the classical tests next to the posterior (Welch, 1947; Yuen, 1974; Lin, 2013; Schuirmann, 1987); <code><a href="reference/best_ratio.html">best_ratio()</a></code> for ratio metrics such as revenue per session (Deng et al., 2018); <code><a href="reference/best_uptake.html">best_uptake()</a></code> for the effect on those who used what was offered (Angrist et al., 1996); <code><a href="reference/best_price.html">best_price()</a></code> for the price that earns the most per visitor (Dunson &amp; Neelon, 2003; Koenker &amp; Gu, 2026); <code><a href="reference/best_bayes_factor.html">best_bayes_factor()</a></code>, <code><a href="reference/best_quantile_effects.html">best_quantile_effects()</a></code> (Rousselet et al., 2017) and <code><a href="reference/best_false_positive_risk.html">best_false_positive_risk()</a></code> (Wacholder et al., 2004; Kohavi et al., 2022) for the questions that come next; <code><a href="reference/best_check_interference.html">best_check_interference()</a></code> (Saveski et al., 2017), <code><a href="reference/best_check_interaction.html">best_check_interaction()</a></code> (Jeng, 2023) and <code><a href="reference/best_check_overlap.html">best_check_overlap()</a></code> for users who affect each other and tests that run together.</li>
 <li>
-<strong>Across tests:</strong> <code><a href="reference/best_registry_add.html">best_registry_add()</a></code> keeps every result, <code><a href="reference/best_shrink.html">best_shrink()</a></code> learns what effects to expect (Azevedo et al., 2019; Efron, 2016; Koenker &amp; Gu, 2026) and pools the standard errors of small tests (Smyth, 2004), <code><a href="reference/best_calibrate.html">best_calibrate()</a></code> checks its predictions against follow-ups (Romano et al., 2019), <code><a href="reference/best_threshold_sweep.html">best_threshold_sweep()</a></code> shows how strict the launch bar should be, and <code><a href="reference/best_quality.html">best_quality()</a></code> scores each test’s design, execution and decision (Mueller, 2024).</li>
+<strong>Across tests:</strong> <code><a href="reference/best_registry_add.html">best_registry_add()</a></code> keeps every result, <code><a href="reference/best_shrink.html">best_shrink()</a></code> learns what effects to expect (Azevedo et al., 2019; Efron, 2016; Koenker &amp; Gu, 2026) and pools the standard errors of small tests (Smyth, 2004), <code><a href="reference/best_impact.html">best_impact()</a></code> adds up what a year of launches brought without the winner’s curse (Laird &amp; Louis, 1987), <code><a href="reference/best_calibrate.html">best_calibrate()</a></code> checks its predictions against follow-ups (Romano et al., 2019), <code><a href="reference/best_threshold_sweep.html">best_threshold_sweep()</a></code> shows how strict the launch bar should be, and <code><a href="reference/best_quality.html">best_quality()</a></code> scores each test’s design, execution and decision (Mueller, 2024).</li>
 </ul>
 </div>
 <div class="section level2">
@@ -222,12 +231,12 @@
 <tr>
 <td>Groups</td>
 <td>two</td>
-<td>two or more, ranked, or one against a value</td>
+<td>two or more, ranked and in pairs, or one against a value</td>
 </tr>
 <tr>
 <td>Outcomes</td>
 <td>measured</td>
-<td>measured, conversions (Gronau et al., 2021), counts per unit or per exposure (negative binomial; Simpson et al., 2017; Müller, 2013), skewed positive (lognormal), zeros and positive values (hurdle), time to an event with censoring, compared by restricted mean survival time (Royston &amp; Parmar, 2013), ratio metrics (Deng et al., 2018)</td>
+<td>measured, means of values of any shape (Lin, 2013), conversions (Gronau et al., 2021), counts per unit or per exposure (negative binomial; Simpson et al., 2017; Müller, 2013), skewed positive (lognormal), zeros and positive values (hurdle), time to an event with censoring, compared by restricted mean survival time (Hjort, 1990; Royston &amp; Parmar, 2013), ratio metrics (Deng et al., 2018), ratings compared by their order (Chechile, 2020)</td>
 </tr>
 <tr>
 <td>Covariates</td>
@@ -257,6 +266,11 @@
 <td>ROPE candidates, plans with interim looks (Lan &amp; DeMets, 1983) or looks at any time (Schultzberg &amp; Frånberg, 2026), CUPED, monitoring with actions, power with looks, Type S and M errors (Gelman &amp; Carlin, 2014), predictive probability of success (Zaidi et al., 2025), shrinkage across tests (Koenker &amp; Gu, 2026)</td>
 </tr>
 <tr>
+<td>Evidence</td>
+<td>the paper</td>
+<td>exact posteriors, agreement with BEST, and the error rates of every method on simulated experiments with a known truth (<code><a href="articles/inference-tests.html">vignette("inference-tests")</a></code>)</td>
+</tr>
+<tr>
 <td>Output</td>
 <td>lists and base graphics</td>
 <td>tibbles, <code>broom</code> methods, <code>ggplot2</code> charts, JSON for pipelines, SQL that aggregates in the database, a registry of results</td>
@@ -274,6 +288,12 @@
 <a href="https://jospablo777.github.io/best2/articles/ab-testing.html"><code>vignette("ab-testing")</code></a> checks the metric, plans, monitors and decides an A/B test.</li>
 <li>
 <a href="https://jospablo777.github.io/best2/articles/reading-results.html"><code>vignette("reading-results")</code></a> reads a result: what each verdict means, surprising wins, many metrics, interference.</li>
+<li>
+<a href="https://jospablo777.github.io/best2/articles/many-groups.html"><code>vignette("many-groups")</code></a> compares more than two groups: which is the best, which differ, and how much of the lead is luck.</li>
+<li>
+<a href="https://jospablo777.github.io/best2/articles/when-to-trust.html"><code>vignette("when-to-trust")</code></a> is a map of what you can trust, what can fool you and what to do about it.</li>
+<li>
+<a href="https://jospablo777.github.io/best2/articles/inference-tests.html"><code>vignette("inference-tests")</code></a> shows how often the answers are right, with thousands of simulated experiments, and the caveats they revealed.</li>
 <li>
 <a href="https://jospablo777.github.io/best2/articles/skewed-outcomes.html"><code>vignette("skewed-outcomes")</code></a> covers skewed data, zeros and bounds.</li>
 <li>
@@ -294,25 +314,32 @@
 <h2 id="authors">Authors<a class="anchor" aria-label="anchor" href="#authors"></a>
 </h2>
 <p>Little Mai supervises the project, she is a big fan of John Kruschke.</p>
-<p><img src="reference/figures/little-mai.jpg" width="320" alt="Little Mai, a small dog with white fur, next to a copy of Doing Bayesian Data Analysis by John K. Kruschke, with four dogs on its cover"></p>
+<p><img src="reference/figures/little-mai.jpg" width="320" alt="Little Mai next to a copy of Doing Bayesian Data Analysis by John K. Kruschke, with four dogs on its cover"></p>
 </div>
 <div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>
 <p>The model and the region of practical equivalence come from Kruschke (2013); the <code>BEST</code> package by John K. Kruschke and Mike Meredith implemented it first, and best2 shares no code with it. Every other method in best2 comes from the works below, cited where it is used: each help page lists the works behind its function, and <code><a href="articles/model.html">vignette("model")</a></code> gives the validation of each part.</p>
 <p>André, Q. (2022). Outlier exclusion procedures must be blind to the researcher’s hypothesis. <em>Journal of Experimental Psychology: General, 151</em>(1), 213-223. <a href="https://doi.org/10.1037/xge0001069" class="external-link uri">https://doi.org/10.1037/xge0001069</a></p>
+<p>Angrist, J. D., Imbens, G. W., &amp; Rubin, D. B. (1996). Identification of causal effects using instrumental variables. <em>Journal of the American Statistical Association, 91</em>(434), 444-455. <a href="https://doi.org/10.1080/01621459.1996.10476902" class="external-link uri">https://doi.org/10.1080/01621459.1996.10476902</a></p>
 <p>Azevedo, E. M., Deng, A., Montiel Olea, J. L., &amp; Weyl, E. G. (2019). Empirical Bayes estimation of treatment effects with many A/B tests: An overview. <em>AEA Papers and Proceedings, 109</em>, 43-47. <a href="https://doi.org/10.1257/pandp.20191003" class="external-link uri">https://doi.org/10.1257/pandp.20191003</a></p>
 <p>Benjamini, Y., &amp; Hochberg, Y. (1995). Controlling the false discovery rate: A practical and powerful approach to multiple testing. <em>Journal of the Royal Statistical Society: Series B, 57</em>(1), 289-300. <a href="https://doi.org/10.1111/j.2517-6161.1995.tb02031.x" class="external-link uri">https://doi.org/10.1111/j.2517-6161.1995.tb02031.x</a></p>
+<p>Chechile, R. A. (2020). A Bayesian analysis for the Mann-Whitney statistic. <em>Communications in Statistics - Theory and Methods, 49</em>(3), 670-696. <a href="https://doi.org/10.1080/03610926.2018.1549247" class="external-link uri">https://doi.org/10.1080/03610926.2018.1549247</a></p>
 <p>Cochran, W. G. (1954). The combination of estimates from different experiments. <em>Biometrics, 10</em>(1), 101-129. <a href="https://doi.org/10.2307/3001666" class="external-link uri">https://doi.org/10.2307/3001666</a></p>
+<p>Deng, A., &amp; Hu, V. (2015). Diluted treatment effect estimation for trigger analysis in online controlled experiments. In <em>Proceedings of the Eighth ACM International Conference on Web Search and Data Mining</em> (pp. 349-358). <a href="https://doi.org/10.1145/2684822.2685307" class="external-link uri">https://doi.org/10.1145/2684822.2685307</a></p>
 <p>Deng, A., Knoblich, U., &amp; Lu, J. (2018). Applying the delta method in metric analytics: A practical guide with novel ideas. In <em>Proceedings of the 24th ACM SIGKDD International Conference on Knowledge Discovery &amp; Data Mining</em> (pp. 233-242). <a href="https://doi.org/10.1145/3219819.3219919" class="external-link uri">https://doi.org/10.1145/3219819.3219919</a></p>
 <p>Deng, A., Xu, Y., Kohavi, R., &amp; Walker, T. (2013). Improving the sensitivity of online controlled experiments by utilizing pre-experiment data. <em>WSDM ’13</em>, 123-132. <a href="https://doi.org/10.1145/2433396.2433413" class="external-link uri">https://doi.org/10.1145/2433396.2433413</a></p>
 <p>Dunson, D. B., &amp; Neelon, B. (2003). Bayesian inference on order-constrained parameters in generalized linear models. <em>Biometrics, 59</em>(2), 286-295. <a href="https://doi.org/10.1111/1541-0420.00035" class="external-link uri">https://doi.org/10.1111/1541-0420.00035</a></p>
 <p>Efron, B. (2016). Empirical Bayes deconvolution estimates. <em>Biometrika, 103</em>(1), 1-20. <a href="https://doi.org/10.1093/biomet/asv068" class="external-link uri">https://doi.org/10.1093/biomet/asv068</a></p>
 <p>Fabijan, A., Gupchup, J., Gupta, S., Omhover, J., Qin, W., Vermeer, L., &amp; Dmitriev, P. (2019). Diagnosing sample ratio mismatch in online controlled experiments: A taxonomy and rules of thumb for practitioners. In <em>Proceedings of the 25th ACM SIGKDD International Conference on Knowledge Discovery &amp; Data Mining</em> (pp. 2156-2164). <a href="https://doi.org/10.1145/3292500.3330722" class="external-link uri">https://doi.org/10.1145/3292500.3330722</a></p>
+<p>Feit, E. M., &amp; Berman, R. (2019). Test &amp; roll: Profit-maximizing A/B tests. <em>Marketing Science, 38</em>(6), 1038-1058. <a href="https://doi.org/10.1287/mksc.2019.1194" class="external-link uri">https://doi.org/10.1287/mksc.2019.1194</a></p>
 <p>Gabry, J., Simpson, D., Vehtari, A., Betancourt, M., &amp; Gelman, A. (2019). Visualization in Bayesian workflow. <em>Journal of the Royal Statistical Society: Series A, 182</em>(2), 389-402. <a href="https://doi.org/10.1111/rssa.12378" class="external-link uri">https://doi.org/10.1111/rssa.12378</a></p>
 <p>Gelman, A., &amp; Carlin, J. (2014). Beyond power calculations: Assessing type S (sign) and type M (magnitude) errors. <em>Perspectives on Psychological Science, 9</em>(6), 641-651. <a href="https://doi.org/10.1177/1745691614551642" class="external-link uri">https://doi.org/10.1177/1745691614551642</a></p>
+<p>Gelman, A., Hill, J., &amp; Yajima, M. (2012). Why we (usually) don’t have to worry about multiple comparisons. <em>Journal of Research on Educational Effectiveness, 5</em>(2), 189-211. <a href="https://doi.org/10.1080/19345747.2011.618213" class="external-link uri">https://doi.org/10.1080/19345747.2011.618213</a></p>
 <p>Gronau, Q. F., Raj K. N., A., &amp; Wagenmakers, E.-J. (2021). Informed Bayesian inference for the A/B test. <em>Journal of Statistical Software, 100</em>(17), 1-39. <a href="https://doi.org/10.18637/jss.v100.i17" class="external-link uri">https://doi.org/10.18637/jss.v100.i17</a></p>
 <p>Higgins, J. P. T., &amp; Thompson, S. G. (2002). Quantifying heterogeneity in a meta-analysis. <em>Statistics in Medicine, 21</em>(11), 1539-1558. <a href="https://doi.org/10.1002/sim.1186" class="external-link uri">https://doi.org/10.1002/sim.1186</a></p>
+<p>Hjort, N. L. (1990). Nonparametric Bayes estimators based on beta processes in models for life history data. <em>The Annals of Statistics, 18</em>(3), 1259-1294. <a href="https://doi.org/10.1214/aos/1176347749" class="external-link uri">https://doi.org/10.1214/aos/1176347749</a></p>
+<p>Hohnhold, H., O’Brien, D., &amp; Tang, D. (2015). Focusing on the long-term: It’s good for users and business. In <em>Proceedings of the 21th ACM SIGKDD International Conference on Knowledge Discovery and Data Mining</em> (pp. 1849-1858). <a href="https://doi.org/10.1145/2783258.2788583" class="external-link uri">https://doi.org/10.1145/2783258.2788583</a></p>
 <p>Jeng, M. (2023, August 2). <em>A/B interactions: A call to relax</em>. Microsoft Research, Experimentation Platform. <a href="https://www.microsoft.com/en-us/research/articles/a-b-interactions-a-call-to-relax/" class="external-link uri">https://www.microsoft.com/en-us/research/articles/a-b-interactions-a-call-to-relax/</a></p>
 <p>Kallioinen, N., Paananen, T., Bürkner, P.-C., &amp; Vehtari, A. (2024). Detecting and diagnosing prior and likelihood sensitivity with power-scaling. <em>Statistics and Computing, 34</em>, 57. <a href="https://doi.org/10.1007/s11222-023-10366-5" class="external-link uri">https://doi.org/10.1007/s11222-023-10366-5</a></p>
 <p>Koenker, R., &amp; Gu, J. (2026). <em>Empirical Bayes: Some tools, rules and duals</em>. Cambridge University Press.</p>
@@ -320,14 +347,17 @@
 <p>Kruschke, J. K. (2013). Bayesian estimation supersedes the <em>t</em> test. <em>Journal of Experimental Psychology: General, 142</em>(2), 573-603. <a href="https://doi.org/10.1037/a0029146" class="external-link uri">https://doi.org/10.1037/a0029146</a></p>
 <p>Kruschke, J. K. (2018). Rejecting or accepting parameter values in Bayesian estimation. <em>Advances in Methods and Practices in Psychological Science, 1</em>(2), 270-280. <a href="https://doi.org/10.1177/2515245918771304" class="external-link uri">https://doi.org/10.1177/2515245918771304</a></p>
 <p>Kruschke, J. K. (2021). Bayesian analysis reporting guidelines. <em>Nature Human Behaviour, 5</em>, 1282-1291. <a href="https://doi.org/10.1038/s41562-021-01177-7" class="external-link uri">https://doi.org/10.1038/s41562-021-01177-7</a></p>
+<p>Laird, N. M., &amp; Louis, T. A. (1987). Empirical Bayes confidence intervals based on bootstrap samples. <em>Journal of the American Statistical Association, 82</em>(399), 739-750. <a href="https://doi.org/10.1080/01621459.1987.10478490" class="external-link uri">https://doi.org/10.1080/01621459.1987.10478490</a></p>
 <p>Lan, K. K. G., &amp; DeMets, D. L. (1983). Discrete sequential boundaries for clinical trials. <em>Biometrika, 70</em>(3), 659-663. <a href="https://doi.org/10.1093/biomet/70.3.659" class="external-link uri">https://doi.org/10.1093/biomet/70.3.659</a></p>
 <p>Lin, W. (2013). Agnostic notes on regression adjustments to experimental data: Reexamining Freedman’s critique. <em>The Annals of Applied Statistics, 7</em>(1), 295-318. <a href="https://doi.org/10.1214/12-AOAS583" class="external-link uri">https://doi.org/10.1214/12-AOAS583</a></p>
 <p>Mitchell, C., Drake, A., Litz, J., &amp; Vaz, G. (2020, October 21). p-Values for your p-values: Validating metric trustworthiness by simulated A/A tests. <em>Microsoft Research blog, Experimentation Platform</em>. <a href="https://www.microsoft.com/en-us/research/articles/p-values-for-your-p-values-validating-metric-trustworthiness-by-simulated-a-a-tests/" class="external-link uri">https://www.microsoft.com/en-us/research/articles/p-values-for-your-p-values-validating-metric-trustworthiness-by-simulated-a-a-tests/</a></p>
 <p>Mueller, M. J. I. (2024). <em>Meta-experiments: Improving experimentation through experimentation</em>. arXiv. <a href="https://doi.org/10.48550/arXiv.2406.16629" class="external-link uri">https://doi.org/10.48550/arXiv.2406.16629</a></p>
 <p>Müller, U. K. (2013). Risk of Bayesian inference in misspecified models, and the sandwich covariance matrix. <em>Econometrica, 81</em>(5), 1805-1849. <a href="https://doi.org/10.3982/ECTA9097" class="external-link uri">https://doi.org/10.3982/ECTA9097</a></p>
+<p>Raiffa, H., &amp; Schlaifer, R. (1961). <em>Applied statistical decision theory</em>. Harvard University.</p>
 <p>Romano, Y., Patterson, E., &amp; Candès, E. (2019). Conformalized quantile regression. <em>Advances in Neural Information Processing Systems, 32</em>.</p>
-<p>Royston, P., &amp; Parmar, M. K. B. (2013). Restricted mean survival time: An alternative to the hazard ratio for the design and analysis of randomized trials with a time-to-event outcome. <em>BMC Medical Research Methodology, 13</em>, 152. <a href="https://doi.org/10.1186/1471-2288-13-152" class="external-link uri">https://doi.org/10.1186/1471-2288-13-152</a></p>
 <p>Rousselet, G. A., Pernet, C. R., &amp; Wilcox, R. R. (2017). Beyond differences in means: Robust graphical methods to compare two groups in neuroscience. <em>European Journal of Neuroscience, 46</em>(2), 1738-1748. <a href="https://doi.org/10.1111/ejn.13610" class="external-link uri">https://doi.org/10.1111/ejn.13610</a></p>
+<p>Royston, P., &amp; Parmar, M. K. B. (2013). Restricted mean survival time: An alternative to the hazard ratio for the design and analysis of randomized trials with a time-to-event outcome. <em>BMC Medical Research Methodology, 13</em>, 152. <a href="https://doi.org/10.1186/1471-2288-13-152" class="external-link uri">https://doi.org/10.1186/1471-2288-13-152</a></p>
+<p>Sadeghi, S., Gupta, S., Gramatovici, S., Lu, J., Ai, H., &amp; Zhang, R. (2022). Novelty and primacy: A long-term estimator for online experiments. <em>Technometrics, 64</em>(4), 524-534. <a href="https://doi.org/10.1080/00401706.2022.2124309" class="external-link uri">https://doi.org/10.1080/00401706.2022.2124309</a></p>
 <p>Säilynoja, T., Johnson, A. R., Martin, O. A., &amp; Vehtari, A. (2025). Recommendations for visual predictive checks in Bayesian workflow. <em>Journal of Visualization and Interaction</em>. <a href="https://doi.org/10.54337/jovi.v1i1.11478" class="external-link uri">https://doi.org/10.54337/jovi.v1i1.11478</a></p>
 <p>Saveski, M., Pouget-Abadie, J., Saint-Jacques, G., Duan, W., Ghosh, S., Xu, Y., &amp; Airoldi, E. M. (2017). Detecting network effects: Randomizing over randomized experiments. In <em>Proceedings of the 23rd ACM SIGKDD International Conference on Knowledge Discovery and Data Mining</em> (pp. 1027-1035). <a href="https://doi.org/10.1145/3097983.3098192" class="external-link uri">https://doi.org/10.1145/3097983.3098192</a></p>
 <p>Schuirmann, D. J. (1987). A comparison of the two one-sided tests procedure and the power approach for assessing the equivalence of average bioavailability. <em>Journal of Pharmacokinetics and Biopharmaceutics, 15</em>(6), 657-680. <a href="https://doi.org/10.1007/BF01068419" class="external-link uri">https://doi.org/10.1007/BF01068419</a></p>
@@ -390,6 +420,7 @@
 <li><a href="https://github.com/jospablo777/best2/actions/workflows/R-CMD-check.yaml" class="external-link"><img src="https://github.com/jospablo777/best2/actions/workflows/R-CMD-check.yaml/badge.svg" alt="R-CMD-check"></a></li>
 <li><a href="https://github.com/jospablo777/best2/actions/workflows/lint.yaml" class="external-link"><img src="https://github.com/jospablo777/best2/actions/workflows/lint.yaml/badge.svg" alt="lint"></a></li>
 <li><a href="https://app.codecov.io/gh/jospablo777/best2" class="external-link"><img src="https://codecov.io/gh/jospablo777/best2/graph/badge.svg" alt="Codecov test coverage"></a></li>
+<li><a href="https://jospablo777.r-universe.dev/best2" class="external-link"><img src="https://jospablo777.r-universe.dev/badges/best2.png" alt="R-universe version"></a></li>
 </ul>
 </div>
 

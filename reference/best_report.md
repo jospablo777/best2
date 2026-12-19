@@ -103,6 +103,8 @@ Other checks:
 [`best_check_interference()`](https://jospablo777.github.io/best2/reference/best_check_interference.md),
 [`best_check_overlap()`](https://jospablo777.github.io/best2/reference/best_check_overlap.md),
 [`best_check_stability()`](https://jospablo777.github.io/best2/reference/best_check_stability.md),
+[`best_diagnose()`](https://jospablo777.github.io/best2/reference/best_diagnose.md),
+[`best_exposure()`](https://jospablo777.github.io/best2/reference/best_exposure.md),
 [`best_frequentist()`](https://jospablo777.github.io/best2/reference/best_frequentist.md),
 [`best_metric()`](https://jospablo777.github.io/best2/reference/best_metric.md),
 [`best_quality()`](https://jospablo777.github.io/best2/reference/best_quality.md),
@@ -125,26 +127,26 @@ best_report(fit, decision = best_decide(fit))
 #> 
 #> The priors were weakly informative and scaled to the data (mean 101, SD 4.74):
 #> the reference center Normal(101, 4.74), the difference in centers Normal(0,
-#> 4.74), each scale half-normal with SD 4.74, nu followed 1 + Exponential(mean
-#> 29). They give little weight to effects several times the spread of the data
-#> and are nearly flat over plausible effects.
+#> 11.9), each scale half-normal with SD 4.74, nu followed 1 + Exponential(mean
+#> 29). They are nearly flat over plausible effects and give little weight to
+#> effects beyond five times the spread of the data.
 #> 
 #> Draws came from Stan 2.39.0 through rstan 2.39.1 in R 4.6.2, with best2
 #> 0.0.0.9000: 4 chains of 1,000 draws after 1,000 warm-up iterations (4,000 draws
 #> in all), adapt_delta 0.8, seed 1. Every parameter had R-hat at most 1.002 and
-#> bulk and tail effective sample sizes of at least 1,253, within the limits of
+#> bulk and tail effective sample sizes of at least 2,145, within the limits of
 #> R-hat below 1.01 and 400 (Vehtari et al., 2021). There were no divergent
 #> transitions.
 #> 
-#> Posterior median and 95% equal-tailed interval of the difference (in units of
-#> iq), drug - placebo: median 1.01 [0.19, 1.89].
+#> Posterior median and 95% highest density interval (HDI) of the difference (in
+#> units of iq), drug - placebo: median 1.03 [0.13, 1.83].
 #> 
 #> The region of practical equivalence (ROPE) was [-2, 2] in units of iq, given to
 #> the analysis as the smallest difference that matters. The decision rule picks
 #> the zone that holds more than 95% of the posterior. drug and placebo are
 #> practically equivalent: the difference is within -2 and 2 (probability 99%).
 #> The expected loss, the average amount by which a choice falls short of the
-#> better arm, was 0.00 for adopting drug and 1.01 for keeping placebo.
+#> better arm, was 0.00 for adopting drug and 1.02 for keeping placebo.
 #> 
 #> Sensitivity to the prior was not assessed (see best_sensitivity()).
 #> 

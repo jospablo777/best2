@@ -17,11 +17,12 @@ best_fit(
   covariates = NULL,
   rope = NULL,
   better = c("higher", "lower"),
-  family = c("student", "binomial", "lognormal", "hurdle", "count", "survival"),
+  family = c("student", "mean", "binomial", "lognormal", "hurdle", "count", "survival"),
   trials = NULL,
   exposure = NULL,
   event = NULL,
   horizon = NULL,
+  pair = NULL,
   allocation = NULL,
   missing_covariate = c("error", "indicator"),
   priors = best_priors(),
@@ -46,8 +47,7 @@ best_fit(
 - group:
 
   Column with the arm of each row. Leave it out to compare the center of
-  one group with the value given in `reference`, for example paired
-  differences against 0.
+  one group with the value given in `reference`.
 
 - ...:
 
@@ -61,7 +61,10 @@ best_fit(
 
 - covariates:
 
-  Numeric columns used for adjustment, as a tidy selection.
+  Columns used for adjustment, as a tidy selection, all of them measured
+  before the test. Numbers get one slope per arm. Categories (text or
+  factors, up to 20 levels) get one for each level except the most
+  common.
 
 - rope:
 
@@ -85,6 +88,15 @@ best_fit(
   model of the 0/1 outcome with a slope per arm, the linear adjustment
   CUPED applies to conversion metrics; it estimates the difference in
   proportions and suits large tests (Lin, 2013).
+
+  `"mean"` for the difference in means of an outcome of any shape: a
+  normal model of the values, whose estimates are the sample means with
+  their standard errors. In large samples it is right whatever the
+  distribution, so it is the safe choice for revenue or time that no
+  family describes. It gives up the resistance of the t model to
+  outliers, and with few rows and long tails its intervals run narrow.
+  It describes the means and not the single values, so it has no
+  predictions or charts of them.
 
   `"lognormal"` for positive, right-skewed outcomes such as spend per
   buyer or time on task: log(y) is normal in each arm, and the
@@ -114,7 +126,7 @@ best_fit(
 
   `"survival"` for the time until an event, such as churn or a first
   purchase, with units still waiting when the data were taken (right
-  censoring): a piecewise exponential model in each arm. The difference
+  censoring): a survival curve of any shape in each arm. The difference
   is in restricted mean survival time, the mean time without the event
   up to `horizon` (Royston & Parmar, 2013), and survival at the horizon
   is in the draws as `survival_*`. Hazard ratios are not reported, since
@@ -143,7 +155,18 @@ best_fit(
 
   For `family = "survival"`, the end of the window the arms are compared
   over, in the units of `outcome`, such as day 30 of a retention test.
-  Fix it before looking at the data.
+  Fix it before looking at the data. Some units of every arm must be
+  followed that long; `best_fit()` warns when none was, because the rest
+  of the curve is then a guess.
+
+- pair:
+
+  A column that links two rows, one in each of two arms: the person
+  measured before and after, the twins, the matched stores. The
+  differences within the pairs are then compared with zero (Imbens &
+  Rubin, 2015, ch. 10). Without it the two arms count as different
+  units, and the spread between pairs hides the effect. Pairs with a row
+  in only one arm are left out.
 
 - allocation:
 
@@ -233,21 +256,30 @@ and the adjusted outcome is fitted, as in CUPED (Deng et al., 2013).
 x_i^\top \beta_k, \sigma_k),\$\$ and the difference is \\\delta_k =
 \mu_k - \mu_1\\, with arm 1 the reference (Kruschke, 2013, pp. 574-575).
 With \\m\\ and \\s\\ the mean and SD of the outcome over all arms, the
-default priors are \$\$\mu_1 \sim N(m, s), \quad \delta_k \sim N(0, s),
-\quad \sigma_k \sim N^+(0, s), \quad \nu - 1 \sim
+default priors are \$\$\mu_1 \sim N(m, s), \quad \delta_k \sim N(0, 2.5
+s), \quad \sigma_k \sim N^+(0, s), \quad \nu - 1 \sim
 \mathrm{Exponential}(1/29),\$\$ and \\\beta_k \sim N(0, 1)\\ in SDs of
 the outcome per SD of the covariate. The prior on \\\nu\\ is that of
 Kruschke (2013, appendix A, p. 597); see
 [`best_priors()`](https://jospablo777.github.io/best2/reference/best_priors.md)
-for the others.
+for the others. When the values are skewed this model is too sure about
+the centers. Their draws are then stretched to the covariance \\H^{-1} J
+H^{-1}\\, with \\H^{-1}\\ the covariance of the draws and \\J\\ that of
+the scores of the rows (Müller, 2013), and a message says how much wider
+the interval is. The draws are never narrowed, and the classic priors,
+made to repeat BEST, are left alone.
+
+`family = "mean"`. The same model and priors with \\\nu = \infty\\, a
+normal distribution with its own SD in each arm, so \\\mu_k\\ is the
+mean of the arm whatever the shape of the outcome.
 
 `family = "binomial"`. With \\x_k\\ successes in \\n_k\\ trials, \\x_k
 \sim \mathrm{Binomial}(n_k, p_k)\\ and, for two arms,
 \$\$\mathrm{logit}\\ p_1 = \beta - \psi/2, \quad \mathrm{logit}\\ p_2 =
-\beta + \psi/2, \quad \beta \sim N(0, 1), \quad \psi \sim N(0, 1),\$\$
-so \\\psi\\ is the log odds ratio (Gronau et al., 2021). The difference
-is \\p_2 - p_1\\. `best_priors("independent")` gives each \\p_k\\ a
-Beta(1, 1) prior.
+\beta + \psi/2, \quad \beta \sim N(b, 2), \quad \psi \sim N(0, 1),\$\$
+so \\\psi\\ is the log odds ratio (Gronau et al., 2021), and \\b\\ the
+log odds of the pooled rate. The difference is \\p_2 - p_1\\.
+`best_priors("independent")` gives each \\p_k\\ a Beta(1, 1) prior.
 
 `family = "lognormal"`. \\\log y_i \sim N(\mu_k, \sigma_k)\\, the
 student model with \\\nu = \infty\\ on the log scale. The difference
@@ -276,23 +308,27 @@ an arm's counts vary more than the model allows, the spread of its log
 rate is widened to the observed variance, the sandwich variance of the
 mean (Müller, 2013); it is never narrowed.
 
-`family = "survival"`. The window from 0 to the horizon is cut into
-pieces \\\[c\_{j-1}, c_j)\\ at quantiles of the event times, and arm
-\\k\\ has hazard \\\lambda\_{kj}\\ in piece \\j\\. With \\d\_{kj}\\
-events and \\E\_{kj}\\ time at risk, a \\\mathrm{Gamma}(a, b)\\ prior
-gives the posterior \\\mathrm{Gamma}(a + d\_{kj}, b + E\_{kj})\\, drawn
-exactly. The shape \\a = 1/2\\ is the Jeffreys prior of a Poisson rate
-(Jeffreys, 1946), and \\b\\ puts the prior mean at the pooled hazard, so
-the prior is worth half an event in each piece. The restricted mean
+`family = "survival"`. No shape is assumed for the survival curve. At
+each event time \\t_j\\ the curve of arm \\k\\ falls by a share
+\\h\_{kj}\\. With \\n\_{kj}\\ units at risk, \\d\_{kj}\\ events and
+\\\bar h_j\\ the share of the pooled arms, a beta process prior (Hjort,
+1990) worth half a unit gives \$\$h\_{kj} \sim
+\mathrm{Beta}\left(\tfrac{1}{2} \bar h_j + d\_{kj}, \tfrac{1}{2} (1 -
+\bar h_j) + n\_{kj} - d\_{kj}\right),\$\$ drawn exactly, so the
+posterior is centred at the Kaplan-Meier curve. The restricted mean
 survival time is \$\$\mu_k = \int_0^h S_k(t)\\ dt, \quad S_k(t) =
-\exp\left(-\int_0^t \lambda_k(u)\\ du\right),\$\$ the area under the
-survival curve up to the horizon \\h\\ (Royston & Parmar, 2013), and the
-difference is \\\mu_k - \mu_1\\.
+\prod\_{t_j \le t} (1 - h\_{kj}),\$\$ the area under the survival curve
+up to the horizon \\h\\ (Royston & Parmar, 2013), and the difference is
+\\\mu_k - \mu_1\\.
 [`vignette("model")`](https://jospablo777.github.io/best2/articles/model.md)
 gives the sampling parameterization and the approximations for large
 data.
 
 ## References
+
+Imbens, G. W., & Rubin, D. B. (2015). *Causal inference for statistics,
+social, and biomedical sciences*. Cambridge University Press.
+[doi:10.1017/CBO9781139025751](https://doi.org/10.1017/CBO9781139025751)
 
 Kruschke, J. K. (2013). Bayesian estimation supersedes the *t* test.
 *Journal of Experimental Psychology: General, 142*(2), 573-603.
@@ -317,10 +353,10 @@ Müller, U. K. (2013). Risk of Bayesian inference in misspecified models,
 and the sandwich covariance matrix. *Econometrica, 81*(5), 1805-1849.
 [doi:10.3982/ECTA9097](https://doi.org/10.3982/ECTA9097)
 
-Jeffreys, H. (1946). An invariant form for the prior probability in
-estimation problems. *Proceedings of the Royal Society of London. Series
-A, 186*(1007), 453-461.
-[doi:10.1098/rspa.1946.0056](https://doi.org/10.1098/rspa.1946.0056)
+Hjort, N. L. (1990). Nonparametric Bayes estimators based on beta
+processes in models for life history data. *The Annals of Statistics,
+18*(3), 1259-1294.
+[doi:10.1214/aos/1176347749](https://doi.org/10.1214/aos/1176347749)
 
 Royston, P., & Parmar, M. K. B. (2013). Restricted mean survival time:
 An alternative to the hazard ratio for the design and analysis of
@@ -353,9 +389,9 @@ fit <- best_fit(smart_drug, iq, group, rope = 2, seed = 1)
 fit
 #> iq: drug minus placebo
 #> 
-#>   1.01  95% HDI [0.19, 1.89]
+#>   1.03  95% HDI [0.13, 1.83]
 #> 
-#>   drug higher with probability 99%
+#>   drug higher with probability >99%
 #>   Inside +/-2 (too small to matter): 99%
 #>   Higher by more than 2: 1%
 #>   Lower by more than 2: <1%
@@ -363,17 +399,17 @@ fit
 #> placebo: 42 rows, drug: 47 rows. Student-t model, default priors.
 best_effects(fit)
 #> d_sd is `NA`.
-#> ℹ 71% of the draws have nu of 2 or less, where the standard deviation is
+#> ℹ 70% of the draws have nu of 2 or less, where the standard deviation is
 #>   infinite.
-#> # A tibble: 7 × 5
-#>   contrast       metric      median   lower  upper
-#>   <chr>          <chr>        <dbl>   <dbl>  <dbl>
-#> 1 drug - placebo difference   1.01   0.191   1.89 
-#> 2 drug - placebo lift_pct     1.00   0.189   1.89 
-#> 3 drug - placebo d_scale      0.622  0.0946  1.25 
-#> 4 drug - placebo d_sd        NA     NA      NA    
-#> 5 drug - placebo scale_ratio  1.96   1.06    2.99 
-#> 6 drug - placebo superiority  0.624  0.521   0.722
-#> 7 drug - placebo overlap      0.659  0.514   0.832
+#> drug - placebo  median and 95% HDI of iq
+#>   Difference                       1.03  [0.132, 1.83]
+#>   Lift (%)                         1.02  [0.131, 1.82]
+#>   Effect size (by scale)          0.644  [0.0735, 1.23]
+#>   Effect size (by SD)         undefined  
+#>   Ratio of scales                  1.95  [1.11, 2.99]
+#>   Probability of superiority      0.633  [0.526, 0.728]
+#>   Overlap                         0.659  [0.511, 0.801]
+#> 
+#> The columns are contrast, metric, median, lower and upper; see ?best_effects for what each metric means.
 # }
 ```

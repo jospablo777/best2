@@ -23,6 +23,9 @@ best_check_data() runs the checks that come before the analysis:"><meta property
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
+    <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
+    <li><a class="dropdown-item" href="../articles/inference-tests.html">Is the answer right? The inference tests</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
@@ -69,7 +72,8 @@ best_check_data() runs the checks that come before the analysis:"><meta property
 <span>  segments <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  time <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  covariates <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  trigger <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  trigger <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  outcome <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -113,6 +117,11 @@ as a tidy selection.</p></dd>
 <dd><p>Optional logical column: whether each unit was triggered,
 that is, reached the part of the product that changed.</p></dd>
 
+
+<dt id="arg-outcome">outcome<a class="anchor" aria-label="anchor" href="#arg-outcome"></a></dt>
+<dd><p>Optional numeric column with the metric of the test, to
+compare the units that were not triggered. Needs <code>trigger</code>.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -140,7 +149,13 @@ reached the changed part of the product (in the reference arm, those
 that would have), the share triggered must be the same in every arm,
 and the sample ratio is tested again among the triggered units. A
 mismatch only among them points to the trigger condition or its
-logging (Fabijan et al., 2019, sec. 6, rule 1).</p></li>
+logging (Fabijan et al., 2019, sec. 6, rule 1). With <code>outcome</code> as well,
+the units that were not triggered are compared between the arms: they
+never saw the change, so they must look like an A/A test. A difference
+among them, flagged at p below 0.01, means that the trigger misses users
+the change reached, that the logging differs, or that users influence
+each other, and the triggered analysis can't be trusted (Machmouchi &amp;
+Gupta, 2021, the "triggered-complement" analysis).</p></li>
 <li><p><strong>Balance.</strong> With <code>covariates</code>, measured before assignment, the
 standardized difference of each between the arms and Welch's test,
 adjusted by Benjamini-Hochberg. Random assignment makes small
@@ -172,6 +187,10 @@ controlled experiments: A taxonomy and rules of thumb for practitioners.
 In <em>Proceedings of the 25th ACM SIGKDD International Conference on
 Knowledge Discovery &amp; Data Mining</em> (pp. 2156-2164).
 <a href="https://doi.org/10.1145/3292500.3330722" class="external-link">doi:10.1145/3292500.3330722</a></p>
+<p>Machmouchi, W., &amp; Gupta, S. (2021). <em>Patterns of trustworthy
+experimentation: Post-experiment stage</em>. Microsoft Experimentation
+Platform.
+<a href="https://www.microsoft.com/en-us/research/articles/patterns-of-trustworthy-experimentation-post-experiment-stage/" class="external-link">https://www.microsoft.com/en-us/research/articles/patterns-of-trustworthy-experimentation-post-experiment-stage/</a></p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -184,6 +203,8 @@ Knowledge Discovery &amp; Data Mining</em> (pp. 2156-2164).
 <code><a href="best_check_interference.html">best_check_interference()</a></code>,
 <code><a href="best_check_overlap.html">best_check_overlap()</a></code>,
 <code><a href="best_check_stability.html">best_check_stability()</a></code>,
+<code><a href="best_diagnose.html">best_diagnose()</a></code>,
+<code><a href="best_exposure.html">best_exposure()</a></code>,
 <code><a href="best_frequentist.html">best_frequentist()</a></code>,
 <code><a href="best_metric.html">best_metric()</a></code>,
 <code><a href="best_quality.html">best_quality()</a></code>,

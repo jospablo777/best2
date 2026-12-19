@@ -27,6 +27,9 @@ with the usual ggplot2 layers, scales and themes."><meta property="og:image" con
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
+    <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
+    <li><a class="dropdown-item" href="../articles/inference-tests.html">Is the answer right? The inference tests</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
@@ -139,7 +142,12 @@ Without it, these charts use the quantiles and values stored in the fit.</p></dd
     <div class="section level2">
     <h2 id="charts">Charts<a class="anchor" aria-label="anchor" href="#charts"></a></h2>
 
-<table class="table table"><tr><td><code>type</code></td><td>Question it answers</td></tr><tr><td><code>"effect"</code></td><td>Size of the difference, its uncertainty, how much matters</td></tr><tr><td><code>"dots"</code></td><td>The same, as 20 equally likely outcomes (Kay et al., 2016)</td></tr><tr><td><code>"exceedance"</code></td><td>Probability that the difference exceeds any value</td></tr><tr><td><code>"estimation"</code></td><td>Data and difference on one scale (Ho et al., 2019)</td></tr><tr><td><code>"groups"</code></td><td>How much the two populations overlap</td></tr><tr><td><code>"predictive"</code></td><td>Fit of the model to the data</td></tr><tr><td><code>"rope"</code></td><td>How the answer depends on the width of the ROPE</td></tr><tr><td><code>"overview"</code></td><td>One figure to share: effect, groups and exceedance</td></tr><tr><td><code>"prior_predictive"</code></td><td>Data the priors expect before seeing any</td></tr><tr><td><code>"shift"</code></td><td>Difference at each decile of the outcome, against the model</td></tr><tr><td><code>"pit"</code></td><td>Calibration of the model's predictions (needs <code>data</code>)</td></tr></table><p>The prior predictive chart draws data sets from the priors alone, on the
+<table class="table table"><tr><td><code>type</code></td><td>Question it answers</td></tr><tr><td><code>"effect"</code></td><td>Size of the difference, its uncertainty, how much matters</td></tr><tr><td><code>"dots"</code></td><td>The same, as 20 equally likely outcomes (Kay et al., 2016)</td></tr><tr><td><code>"exceedance"</code></td><td>Probability that the difference exceeds any value</td></tr><tr><td><code>"estimation"</code></td><td>Data and difference on one scale (Ho et al., 2019)</td></tr><tr><td><code>"groups"</code></td><td>How much the two populations overlap</td></tr><tr><td><code>"predictive"</code></td><td>Fit of the model to the data</td></tr><tr><td><code>"centers"</code></td><td>How each arm did on its own: its center, mean or rate</td></tr><tr><td><code>"arms"</code></td><td>Every treatment against the reference, in one chart</td></tr><tr><td><code>"adjustment"</code></td><td>What each covariate did to the estimate</td></tr><tr><td><code>"rope"</code></td><td>How the answer depends on the width of the ROPE</td></tr><tr><td><code>"overview"</code></td><td>One figure to share: effect, groups and exceedance</td></tr><tr><td><code>"prior_predictive"</code></td><td>Data the priors expect before seeing any</td></tr><tr><td><code>"shift"</code></td><td>Difference at each decile of the outcome, against the model</td></tr><tr><td><code>"pit"</code></td><td>Calibration of the model's predictions (needs <code>data</code>)</td></tr></table><p>With three or more arms, <code>"centers"</code>, <code>"arms"</code>, <code>"groups"</code>, <code>"estimation"</code>
+and <code>"overview"</code> show all of them at once; <code>"estimation"</code> is then the
+shared-control plot of Ho et al. (2019). The other charts compare one
+treatment with the reference, chosen with <code>contrast</code>. <code><a href="best_pairs.html">best_pairs()</a></code> draws
+every pair of arms.</p>
+<p>The prior predictive chart draws data sets from the priors alone, on the
 axis of the observed data (Gabry et al., 2019). The shift chart compares
 the arms at each decile, so a difference in shape that the t model can't
 represent shows as points outside the model's band (Rousselet et al.,
@@ -149,7 +157,10 @@ see how the result depends on the priors, draw <code><a href="https://ggplot2.ti
 <code><a href="best_sensitivity.html">best_sensitivity()</a></code> refit.</p>
 <p>With covariates, the charts that show the data draw the adjusted outcome:
 each value minus the effect of its covariates' distance from their
-average. That is the outcome the model describes, and the axis says so.</p>
+average. That is the outcome the model describes, and the axis says so.
+<code>"adjustment"</code> goes from the raw difference to the adjusted one in one step
+per covariate. The steps come from the slopes of the full model, so their
+order does not matter (Gelbach, 2016).</p>
 <p>Quantile dotplots with 20 dots gave the most precise probability readings
 of the designs tested by Kay et al. (2016). Readers tend to judge effect
 size from the distance between distributions (Kale et al., 2021), so every
@@ -165,6 +176,8 @@ Computer Graphics, 27</em>(2), 272-282. <a href="https://doi.org/10.1109/TVCG.20
 <p>Ho, J., Tumkaya, T., Aryal, S., Choi, H., &amp; Claridge-Chang, A. (2019).
 Moving beyond P values: data analysis with estimation graphics. <em>Nature
 Methods, 16</em>, 565-566. <a href="https://doi.org/10.1038/s41592-019-0470-3" class="external-link">doi:10.1038/s41592-019-0470-3</a></p>
+<p>Gelbach, J. B. (2016). When do covariates matter? And which ones, and how
+much? <em>Journal of Labor Economics, 34</em>(2), 509-543. <a href="https://doi.org/10.1086/683668" class="external-link">doi:10.1086/683668</a></p>
 <p>Gabry, J., Simpson, D., Vehtari, A., Betancourt, M., &amp; Gelman, A. (2019).
 Visualization in Bayesian workflow. <em>Journal of the Royal Statistical
 Society: Series A, 182</em>(2), 389-402. <a href="https://doi.org/10.1111/rssa.12378" class="external-link">doi:10.1111/rssa.12378</a></p>
@@ -180,7 +193,13 @@ Recommendations for visual predictive checks in Bayesian workflow.
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p>Other charts:
+<code><a href="autoplot.best2_diagnosis.html">autoplot.best2_diagnosis()</a></code>,
+<code><a href="autoplot.best2_exposure.html">autoplot.best2_exposure()</a></code>,
+<code><a href="autoplot.best2_impact.html">autoplot.best2_impact()</a></code>,
+<code><a href="autoplot.best2_pairs.html">autoplot.best2_pairs()</a></code>,
+<code><a href="autoplot.best2_ratings.html">autoplot.best2_ratings()</a></code>,
 <code><a href="autoplot.best2_shrink.html">autoplot.best2_shrink()</a></code>,
+<code><a href="autoplot.best2_switchback.html">autoplot.best2_switchback()</a></code>,
 <code><a href="best_style.html">best_style()</a></code>,
 <code><a href="planning-charts.html">planning-charts</a></code></p></div>
     </div>

@@ -95,10 +95,14 @@ Other effects and decisions:
 [`best_decide_metrics()`](https://jospablo777.github.io/best2/reference/best_decide_metrics.md),
 [`best_effects()`](https://jospablo777.github.io/best2/reference/best_effects.md),
 [`best_estimate()`](https://jospablo777.github.io/best2/reference/best_estimate.md),
+[`best_impact()`](https://jospablo777.github.io/best2/reference/best_impact.md),
+[`best_pairs()`](https://jospablo777.github.io/best2/reference/best_pairs.md),
 [`best_price()`](https://jospablo777.github.io/best2/reference/best_price.md),
 [`best_rank()`](https://jospablo777.github.io/best2/reference/best_rank.md),
+[`best_ratings()`](https://jospablo777.github.io/best2/reference/best_ratings.md),
 [`best_ratio()`](https://jospablo777.github.io/best2/reference/best_ratio.md),
-[`best_summarise()`](https://jospablo777.github.io/best2/reference/best_summarise.md)
+[`best_summarise()`](https://jospablo777.github.io/best2/reference/best_summarise.md),
+[`best_uptake()`](https://jospablo777.github.io/best2/reference/best_uptake.md)
 
 ## Examples
 
@@ -109,15 +113,15 @@ best_quantile_effects(fit, checkout)
 #> # A tibble: 9 × 11
 #>    prob reference difference  lower   upper band_lower band_upper  model
 #>   <dbl>     <dbl>      <dbl>  <dbl>   <dbl>      <dbl>      <dbl>  <dbl>
-#> 1   0.1      3.57     -0.224 -0.554  0.0149     -0.587   0.139    -0.440
-#> 2   0.2      4.36     -0.295 -0.561 -0.0560     -0.636   0.0473   -0.433
-#> 3   0.3      4.97     -0.370 -0.639 -0.108      -0.740   0.000388 -0.430
-#> 4   0.4      5.59     -0.404 -0.674 -0.162      -0.768  -0.0392   -0.428
-#> 5   0.5      6.17     -0.494 -0.720 -0.248      -0.816  -0.173    -0.423
-#> 6   0.6      6.76     -0.517 -0.812 -0.212      -0.905  -0.129    -0.418
-#> 7   0.7      7.34     -0.420 -0.771 -0.0186     -0.927   0.0861   -0.419
-#> 8   0.8      8.21     -0.274 -0.669  0.139      -0.836   0.287    -0.422
-#> 9   0.9      9.89     -0.288 -0.880  0.328      -1.11    0.537    -0.409
+#> 1   0.1      3.57     -0.224 -0.554  0.0149     -0.587   0.139    -0.434
+#> 2   0.2      4.36     -0.295 -0.561 -0.0560     -0.636   0.0473   -0.436
+#> 3   0.3      4.97     -0.370 -0.639 -0.108      -0.740   0.000388 -0.435
+#> 4   0.4      5.59     -0.404 -0.674 -0.162      -0.768  -0.0392   -0.437
+#> 5   0.5      6.17     -0.494 -0.720 -0.248      -0.816  -0.173    -0.437
+#> 6   0.6      6.76     -0.517 -0.812 -0.212      -0.905  -0.129    -0.432
+#> 7   0.7      7.34     -0.420 -0.771 -0.0186     -0.927   0.0861   -0.428
+#> 8   0.8      8.21     -0.274 -0.669  0.139      -0.836   0.287    -0.433
+#> 9   0.9      9.89     -0.288 -0.880  0.328      -1.11    0.537    -0.432
 #> # ℹ 3 more variables: model_lower <dbl>, model_upper <dbl>, disagree <lgl>
 # }
 ```

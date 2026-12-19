@@ -18,7 +18,7 @@ best_power(
   nu = Inf,
   rope = NULL,
   better = c("higher", "lower"),
-  family = c("student", "binomial", "count"),
+  family = c("student", "mean", "binomial", "count"),
   rate = NULL,
   dispersion = NULL,
   correlation = NULL,
@@ -40,7 +40,8 @@ best_power(
 
 - difference:
 
-  True difference, treatment minus reference. Or a design prior for it,
+  True difference, treatment minus reference. Several numbers, one per
+  treatment, plan a test with more than two arms. Or a design prior,
   such as `prior_normal(0.5, 0.2)`: each simulated test then draws its
   own true difference, and the shares become the assurance, the chance
   of each decision averaged over what is believed about the effect
@@ -66,8 +67,9 @@ best_power(
 
 - family:
 
-  `"student"`, `"binomial"` for conversion rates, or `"count"` for
-  counts of events per unit. With a plan, the plan's family.
+  `"student"`, `"mean"` for the means of values of any shape,
+  `"binomial"` for conversion rates, or `"count"` for counts of events
+  per unit. With a plan, the plan's family.
 
 - rate:
 
@@ -131,6 +133,12 @@ Gelman and Carlin (2014). Exaggeration above 1 means the winners of
 tests this size overstate their effect; see
 [`best_design()`](https://jospablo777.github.io/best2/reference/best_design.md).
 
+With several treatments, a tibble of class `best2_power_arms` with one
+row per treatment and decision: `arm`, `difference`, `decision`,
+`probability`, `lower` and `upper`. The attribute `test` is a tibble
+with the same columns for the whole test: `picks_best`, `any_better` and
+`false_better`.
+
 ## Details
 
 Data are simulated from a difference, an SD and a normality `nu`, or,
@@ -149,6 +157,13 @@ result did not, and in an experiment planned with 3% power a p-value of
 0.009 turns into a "post-hoc power" of 74% (Kohavi et al., 2022, sec.
 5). A pilot is a different case: its posterior, passed as `fit`, carries
 the uncertainty of the effect into the power of the next experiment.
+
+With several treatments the question changes from "will we see it?" to
+"will we pick the right one?", so the result adds how often the arm that
+looks best is the one that is best, how often some treatment is declared
+better, and how often a treatment that does not beat the ROPE is
+declared better. The last one grows with the number of treatments: each
+has its own chance to be lucky.
 
 Fits run in parallel with `future.apply` when it is installed, following
 the user's
@@ -215,11 +230,14 @@ Other planning:
 [`best_guardrail()`](https://jospablo777.github.io/best2/reference/best_guardrail.md),
 [`best_looks()`](https://jospablo777.github.io/best2/reference/best_looks.md),
 [`best_monitor()`](https://jospablo777.github.io/best2/reference/best_monitor.md),
+[`best_more_data()`](https://jospablo777.github.io/best2/reference/best_more_data.md),
 [`best_plan()`](https://jospablo777.github.io/best2/reference/best_plan.md),
 [`best_predictive_success()`](https://jospablo777.github.io/best2/reference/best_predictive_success.md),
 [`best_registry_add()`](https://jospablo777.github.io/best2/reference/best_registry_add.md),
 [`best_rope()`](https://jospablo777.github.io/best2/reference/best_rope.md),
 [`best_shrink()`](https://jospablo777.github.io/best2/reference/best_shrink.md),
+[`best_simulate()`](https://jospablo777.github.io/best2/reference/best_simulate.md),
+[`best_switchback()`](https://jospablo777.github.io/best2/reference/best_switchback.md),
 [`best_threshold_sweep()`](https://jospablo777.github.io/best2/reference/best_threshold_sweep.md)
 
 ## Examples
@@ -235,6 +253,6 @@ best_power(n = 200, difference = 0.5, sd = 1, rope = 0.2, n_sims = 5)
 #>   undecided     <1%  (95% HDI <1% to 39%)
 #>   worse         <1%  (95% HDI <1% to 39%)
 #> 
-#> Among decisive tests: <1% decided against the sign of the true difference (Type S), and the estimates of the right decisions were 1.05 times the true difference (Type M; Gelman & Carlin, 2014).
+#> Among decisive tests: <1% decided against the sign of the true difference (Type S), and the estimates of the right decisions were 1.06 times the true difference (Type M; Gelman & Carlin, 2014).
 # }
 ```

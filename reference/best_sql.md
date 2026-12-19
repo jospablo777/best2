@@ -20,7 +20,7 @@ best_sql(
   table,
   outcome,
   group,
-  family = c("student", "count", "binomial"),
+  family = c("student", "mean", "count", "binomial"),
   digits = NULL,
   where = NULL
 )
@@ -30,7 +30,8 @@ best_sql(
 
 - table:
 
-  Name of the table or view, quoted as given.
+  Name of the table or view, quoted as given. For a table in a schema
+  give both names, `c("sales", "orders")`.
 
 - outcome, group:
 
@@ -38,8 +39,9 @@ best_sql(
 
 - family:
 
-  `"student"` (default) for a measured outcome, `"count"` for counts of
-  events per unit, or `"binomial"` for a 0/1 conversion column.
+  `"student"` (default) or `"mean"` for a measured outcome, `"count"`
+  for counts of events per unit, or `"binomial"` for a 0/1 conversion
+  column.
 
 - digits:
 

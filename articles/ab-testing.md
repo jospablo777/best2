@@ -149,8 +149,8 @@ plan
 #>   ROPE: -0.25 to 0.25 (lower is better)
 #>   Rows per arm at the last look: 800
 #>   4 looks (O'Brien-Fleming spending, two-sided, alpha 0.05): rules 0.9999+, 0.9985, 0.9908, 0.9780
-#>   Prior on the difference: 95% of the prior lies between -4.8 and 4.8, centred on no difference. It counts as about 2 rows per arm of data.
-#>   Seed 1, plan a328a937
+#>   Prior on the difference: 95% of the prior lies between -12 and 12, centred on no difference. It counts as less than 1 row per arm of data.
+#>   Seed 1, plan 0c32162a
 #> 
 #> What the plan does, from 20,000 simulated experiments:
 #>  difference  ship  harm equivalent undecided rows per arm
@@ -208,8 +208,8 @@ anytime
 #>   ROPE: -0.25 to 0.25 (lower is better)
 #>   Rows per arm at the last look: 800
 #>   Bayes factor looks, two-sided, alpha 0.05: ship when the Bayes factor of an effect beyond the ROPE limit against one at it passes 40 (excess beyond the limit: half of Normal(0, 0.5)); 10 looks planned, more allowed
-#>   Prior on the difference: 95% of the prior lies between -4.8 and 4.8, centred on no difference. It counts as about 2 rows per arm of data.
-#>   Seed 1, plan 428c19b3
+#>   Prior on the difference: 95% of the prior lies between -12 and 12, centred on no difference. It counts as less than 1 row per arm of data.
+#>   Seed 1, plan b932aeee
 #> 
 #> What the plan does, from 20,000 simulated experiments:
 #>  difference  ship  harm equivalent undecided rows per arm
@@ -237,11 +237,11 @@ best_assumptions(plan)
 #> 5 hold, 0 need attention, 2 for you to confirm
 #> 
 #> ? confirm The plan, the ROPE and the rules were fixed before the data.
-#>           Plan created 2026-12-19 05:23:15 UTC. Changing them after seeing
+#>           Plan created 2026-12-19 20:05:57 UTC. Changing them after seeing
 #>           results voids the error rates.
 #> ? confirm Every row adds the same information: the outcome's spread and the effect stay the same over the experiment.
-#>           Novelty or learning effects change the effect with time. The status
-#>           warns when estimates drift across looks.
+#>           Novelty or learning effects change the effect with time. From the
+#>           second look on, the status tests it.
 #> ✔ ok      The largest number of rows is fixed.
 #>           800 rows per arm. Looks may move or be skipped; extending the
 #>           experiment beyond this size raises the error rate.
@@ -252,7 +252,7 @@ best_assumptions(plan)
 #>           validation/plans.R measures the error rates of the t model.
 #> ✔ ok      The prior is weak next to the data at the first look.
 #>           Standard error at the first look: 0.25; prior SD of the difference:
-#>           2.5. The rules treat the posterior probability as the z
+#>           6.1. The rules treat the posterior probability as the z
 #>           statistic's; that holds when the first is well below the second.
 #> ✔ ok      The scale of the priors does not move with the data.
 #>           Fixed in the plan from the baseline.
@@ -293,9 +293,9 @@ status
 #> 
 #> Look 1 at 25% of the planned rows (200 in the smallest arm). A decision at this
 #> look needs a probability above 99.99%. Continue: the probability that new is
-#> better by more than the ROPE is 99.12%. Next planned look at 50% (400 rows per
+#> better by more than the ROPE is 99.10%. Next planned look at 50% (400 rows per
 #> arm). If it runs to the planned size, the test is likely to end better with
-#> probability 94.51%, worse <0.01%, equivalent <0.01% and undecided 5.49% (Zaidi
+#> probability 93.46%, worse <0.01%, equivalent <0.01% and undecided 6.54% (Zaidi
 #> et al., 2025).
 ```
 
@@ -320,17 +320,71 @@ status
 #> 
 #> Looks so far:
 #>  look rows    rule                estimate   action
-#>     1  25% 0.9999+  -0.795 [-1.25, -0.343] continue
-#>     2  50%  0.9985 -0.523 [-0.833, -0.215] continue
-#>     3  75%  0.9908 -0.572 [-0.842, -0.326]    retry
+#>     1  25% 0.9999+  -0.796 [-1.27, -0.342] continue
+#>     2  50%  0.9985 -0.524 [-0.867, -0.201] continue
+#>     3  75%  0.9908 -0.569 [-0.837, -0.309]    retry
 autoplot(status)
 ```
 
 ![](ab-testing_files/figure-html/unnamed-chunk-13-1.png)
 
-The timeline shows the estimate at each look. An estimate that drifts
-across looks points to effects that change with time, such as novelty;
-the status warns about it.
+The timeline shows the estimate at each look. The estimates of the looks
+share their data, so they wander a little even when nothing changes. To
+tell that from a real change, such as a novelty that wears off, the
+status compares the rows that arrived between the looks and warns you
+when the effect is not the same.
+
+The calendar is one clock, and the age of each user in the test is
+another. People click on something new because it is new, or they do
+worse until they learn it. When we have one row per user and day,
+[`best_exposure()`](https://jospablo777.github.io/best2/reference/best_exposure.md)
+lines up every user at the first day they met the change:
+
+``` r
+
+set.seed(1)
+daily <- expand.grid(user = 1:600, day = -3:13)
+daily$arm <- ifelse(daily$user %% 2 == 0, "new", "old")
+habit <- rnorm(600, 20, 4)
+curiosity <- ifelse(daily$day < 0, 0, 1 + 4 * exp(-daily$day / 2))
+daily$minutes <- habit[daily$user] + rnorm(nrow(daily), 0, 4) +
+  ifelse(daily$arm == "new", curiosity, 0)
+exposure <- best_exposure(daily, minutes, arm, user, day, reference = "old")
+exposure
+#> minutes: new minus old by days since the first exposure
+#> The effect moved at first and settled on day 5.
+#> 
+#>   whole window days 0 to 13: 2.11, 95% CI [1.45, 2.77]
+#>   first days   days 0 to 4: 3.16, 95% CI [2.45, 3.86]
+#>   settled      days 5 to 13: 1.53, 95% CI [0.851, 2.2]
+#>   what stays  : 1.47, 95% HDI [0.73, 2.16]; the first impression halves every 2.0 days
+#>   Before the exposure the arms looked alike (p = 0.16).
+#>   Seen on every day: >99% of old and >99% of new
+```
+
+``` r
+
+autoplot(exposure)
+```
+
+![Difference between the pages by days since the first
+exposure](ab-testing_files/figure-html/unnamed-chunk-15-1.png)
+
+We drew these data with an effect that starts at 5 minutes and ends
+at 1. A test of three days would have promised more than three times
+what stays. The line at the end is the number to take to the meeting:
+the effect once the first impression has gone.
+[`best_exposure()`](https://jospablo777.github.io/best2/reference/best_exposure.md)
+doesn’t simply average the days that look settled, because a slow fade
+looks settled too. It models how the impression fades, and when it may
+not be over, the interval gets wider and the print tells you to run
+longer.
+[Monzo](https://monzo.com/blog/how-we-measured-change-aversion-with-our-new-home-screen)
+followed a new home screen in the same way: the time of a session rose
+11% by the second day and settled by day 14, so they measured the effect
+from there (Bryant, 2024). The grey days before the change are a free
+test of the comparison, since nothing had changed yet and the difference
+must be near zero.
 
 A status is a list: `status$action` is one of `"continue"`, `"ship"`,
 `"stop_equivalent"`, `"stop_harm"`, `"stop_srm"`, `"stop_undecided"` or
@@ -365,7 +419,7 @@ best_decide(fit_200)
 #> # A tibble: 1 × 10
 #>   contrast  rule  rope_lower rope_upper p_lower p_inside p_higher decision
 #>   <chr>     <chr>      <dbl>      <dbl>   <dbl>    <dbl>    <dbl> <chr>   
-#> 1 new - old rope       -0.25       0.25   0.990   0.0102        0 better  
+#> 1 new - old rope       -0.25       0.25   0.988    0.012        0 better  
 #> # ℹ 2 more variables: loss_treatment <dbl>, loss_reference <dbl>
 decision_600 <- best_decide(fit_600)
 #> Warning: This experiment was decided before with 400 rows; it now has 1,200.
@@ -376,13 +430,13 @@ decision_600 <- best_decide(fit_600)
 #>   `best_monitor()`.
 #> ℹ Turn this check off with `options(best2.peeking = FALSE)`.
 decision_600
-#> ✔ new is lower than old by more than 0.25 (probability >99%).
+#> ✔ new is lower than old by more than 0.25 (probability 99%).
 #> Decided 2 times on growing data: the error rates of a single analysis no longer hold. Plan looks with best_plan().
 #> 
 #> # A tibble: 1 × 10
 #>   contrast  rule  rope_lower rope_upper p_lower p_inside p_higher decision
 #>   <chr>     <chr>      <dbl>      <dbl>   <dbl>    <dbl>    <dbl> <chr>   
-#> 1 new - old rope       -0.25       0.25   0.991    0.009        0 better  
+#> 1 new - old rope       -0.25       0.25   0.986   0.0135        0 better  
 #> # ℹ 2 more variables: loss_treatment <dbl>, loss_reference <dbl>
 ```
 
@@ -395,16 +449,138 @@ gives it, for effects spread as the prior we state before the data:
 ``` r
 
 best_bayes_factor(fit_600, prior = prior_normal(0, 0.5))
-#> new - old: BF10 = 1,250
-#>   With effects spread as Normal(0, 0.5) on the difference, the data are 1,250 times more likely under an effect than under none.
+#> new - old: BF10 = 527
+#>   With effects spread as Normal(0, 0.5) on the difference, the data are 527 times more likely under an effect than under none.
 #> 
 #> Stopping the first time BF10 exceeds 1 / alpha keeps false positives below alpha under any schedule of looks, if the prior was fixed before the data.
 #> 
 #> # A tibble: 1 × 7
 #>   contrast  direction estimate std_error  bf10 log_bf10 prior         
 #>   <chr>     <chr>        <dbl>     <dbl> <dbl>    <dbl> <chr>         
-#> 1 new - old two_sided   -0.576     0.135 1252.     7.13 Normal(0, 0.5)
+#> 1 new - old two_sided   -0.569     0.141  527.     6.27 Normal(0, 0.5)
 ```
+
+### When it ends undecided
+
+The next question in the meeting is always the same: do we run it one
+more week?
+[`best_more_data()`](https://jospablo777.github.io/best2/reference/best_more_data.md)
+answers it with numbers. Say that we stopped early, with 40 users on
+each page, and that 20,000 checkouts will go through the winner:
+
+``` r
+
+first_days <- checkout[c(1:40, 801:840), ]
+early_fit <- best_fit(first_days, minutes, arm, better = "lower", seed = 1)
+#> The values are skewed, so the t model alone is too sure about the centers. The
+#> interval of "new" was widened by 15%, to the spread the data support (Müller,
+#> 2013).
+#> ℹ For means or totals, use `family = "mean"`.
+more <- best_more_data(early_fit, reach = 20000)
+more
+#> Today: ship new
+#>   expected regret 0.119 minutes per unit, the most that more data can save
+#>   84 more rows would save 0.0569 of it and change the decision with probability 20%
+#>   for 20,000 units, 695 more rows earn the most: 1,920 minutes in total over deciding now
+#>   With the default prior this is an upper estimate; a prior from past tests is sharper.
+#>   A guide for one decision. To look again and again, use best_plan().
+#> 
+#> # A tibble: 41 × 5
+#>     rows   value regret_left p_change net_gain
+#>    <dbl>   <dbl>       <dbl>    <dbl>    <dbl>
+#>  1     8 0.00192      0.117    0.0243     36.7
+#>  2     9 0.00264      0.117    0.0308     50.9
+#>  3    11 0.00431      0.115    0.0436     83.9
+#>  4    13 0.00618      0.113    0.0559    121. 
+#>  5    15 0.00817      0.111    0.0673    160. 
+#>  6    17 0.0102       0.109    0.0778    201. 
+#>  7    20 0.0133       0.106    0.0919    262. 
+#>  8    24 0.0174       0.102    0.108     342. 
+#>  9    28 0.0213       0.0980   0.122     419. 
+#> 10    33 0.0258       0.0934   0.136     509. 
+#> # ℹ 31 more rows
+```
+
+``` r
+
+autoplot(more)
+```
+
+![Total gain of collecting more rows against deciding
+today](ab-testing_files/figure-html/unnamed-chunk-19-1.png)
+
+The expected regret is what we expect to lose, per checkout, if we
+decide today and are wrong. More rows remove part of it, but they also
+cost something: half of the new users see the worse page while the test
+runs, and fewer are left to enjoy the answer. The curve adds it all up,
+and its top is the size that earns the most (Feit & Berman, 2019).
+
+One warning before you take that number to a meeting. It rests on the
+prior, and the default prior of best2 is vague on purpose: it takes
+large effects for likely, so it expects to learn more than it will. In
+our simulations, with the small effects that most tests have, it
+promised about 1.4 times the value that arrived
+([`vignette("model")`](https://jospablo777.github.io/best2/articles/model.md)
+has the table). With a prior built from your past tests the promise and
+the reality agree, so use one if you have it.
+
+Two companies reason in the same way.
+[Deliveroo](https://deliveroo.engineering/2025/02/06/experimentation-principles.html)
+has a principle that says to experiment only if the value of the
+experiment outweighs its cost, and
+[Datadog](https://docs.datadoghq.com/experiments/statistics/expected_regret_and_evsi/)
+shows its users what one more week is worth. Here both sides are in the
+units of your metric. Ask it once, to plan the next step. Asking it
+every morning and stopping when the answer is convenient is still
+peeking, and the error rates of the test no longer hold.
+
+### What it brings in total
+
+After “which one won” comes “how much is that a year”.
+[`best_impact()`](https://jospablo777.github.io/best2/reference/best_impact.md)
+takes the difference per checkout to the whole. Say that 200,000
+checkouts go through the page each year, that a minute of waiting costs
+us 0.10 dollars, that the change costs 5,000, and that somewhere between
+half and all of the effect will last:
+
+``` r
+
+impact <- best_impact(fit_600,
+  reach = 200000, value = 0.1, cost = 5000, persistence = c(0.5, 1)
+)
+impact
+#> Impact of new against old
+#>   minutes over 200,000 units: -83,700, 95% HDI [-140,000, -36,900]
+#>   from the centers of the arms; the raw means, which outliers can move, give -45,500. For a total of means refit with family = "mean".
+#>   net value after a cost of 5,000: 3,370, 95% HDI [-1,310, 8,990]; it pays off with probability 91%
+#>   Assumes that between 50% and 100% of the effect lasts.
+```
+
+``` r
+
+autoplot(impact)
+```
+
+![Posterior of the net value of the new checkout
+page](ab-testing_files/figure-html/unnamed-chunk-21-1.png)
+
+The whole posterior goes through the arithmetic, so we get the
+probability that the change pays for itself, and not one number that
+looks certain. Read the line about the raw means as well. A total is a
+sum, so it lives on means, and here a few very slow checkouts pull the
+raw means away from the centers that the model estimates. When the two
+differ a lot,
+[`best_impact()`](https://jospablo777.github.io/best2/reference/best_impact.md)
+warns and points to a model for skewed data.
+
+When the test ran on a part of the business, `coverage` gives the effect
+on all of it. Coverage is the share of the metric that comes from that
+part, and not the share of the users:
+[Datadog](https://docs.datadoghq.com/experiments/statistics/global_lift/)
+and
+[Canva](https://canva.dev/blog/engineering/measuring-commerical-impact-at-scale)
+both explain it with a small example, where a lift of 10% in a part that
+brings 20% of the metric lifts the whole by 2%.
 
 ## 8. The share of wins that are real
 
@@ -443,10 +619,10 @@ rates <- utils::read.csv(system.file(
 ))
 rates[, c("plan", "prior", "target", "ship", "lower", "upper")]
 #>                        plan      prior target       ship      lower       upper
-#> 1                  one look    default  0.050 0.03666667 0.02353402 0.053756905
+#> 1                  one look    default  0.050 0.03833333 0.02487263 0.055736436
 #> 2                  one look  skeptical  0.050 0.00000000 0.00000000 0.004972177
 #> 3                  one look optimistic  0.050 0.29666667 0.26107555 0.333986196
-#> 4  O'Brien-Fleming, 4 looks    default  0.025 0.02666667 0.01569651 0.041688231
+#> 4  O'Brien-Fleming, 4 looks    default  0.025 0.02833333 0.01697601 0.043725994
 #> 5  O'Brien-Fleming, 4 looks  skeptical  0.025 0.00000000 0.00000000 0.004972177
 #> 6  O'Brien-Fleming, 4 looks optimistic  0.025 0.17166667 0.14294665 0.203178939
 #> 7  Pocock spending, 4 looks    default  0.025 0.02166667 0.01194068 0.035494004
@@ -504,7 +680,7 @@ autoplot(prices)
 ```
 
 ![Share of visitors who buy and profit per visitor at four
-prices](ab-testing_files/figure-html/unnamed-chunk-19-1.png)
+prices](ab-testing_files/figure-html/unnamed-chunk-25-1.png)
 
 More people buy at 9, but 12 and 15 earn more per visitor, since each
 sale leaves more after the cost of 3. We look at `expected_loss` first:
@@ -572,7 +748,7 @@ shrunk
 autoplot(shrunk)
 ```
 
-![](ab-testing_files/figure-html/unnamed-chunk-21-1.png)
+![](ab-testing_files/figure-html/unnamed-chunk-27-1.png)
 
 Noisy estimates near the typical effect move most. The launch rule keeps
 the tests whose shrunken estimate exceeds the cost of a launch.
@@ -604,10 +780,12 @@ reads the plan, the fit and the decision, and checks each stage: was
 there a plan before the data, did it have the power to find effects that
 matter, did the arms keep their shares, did the decision use the planned
 rule, and was the test decided once or only at planned looks.
-Booking.com treats this kind of quality as the main measure of its
-experimentation platform, and in a test on its own process, telling
-experimenters after a week that their test was underpowered raised the
-share of well-powered tests by 10 points (Mueller, 2024):
+Booking.com [treats this kind of quality as the main
+measure](https://medium.com/booking-product/why-we-use-experimentation-quality-as-the-main-kpi-for-our-experimentation-platform-f4c1ce381b81)
+of its experimentation platform (Perrin et al., 2021), and in a test on
+its own process, telling experimenters after a week that their test was
+underpowered raised the share of well-powered tests by 10 points
+(Mueller, 2024):
 
 ``` r
 
@@ -617,7 +795,7 @@ quality
 #> 
 #> Design
 #> ✔ ok      A plan was fixed before the data
-#>           Plan a328a937, created 2026-12-19 05:23:15 UTC, with ROPE [-0.25,
+#>           Plan 0c32162a, created 2026-12-19 20:05:57 UTC, with ROPE [-0.25,
 #>           0.25] and 4 looks.
 #> ! warn    Power for effects that matter
 #>           Ships an effect of -0.5 (twice the ROPE limit) with probability
@@ -696,6 +874,55 @@ next to it: the raw estimates of the same launches promise more than
 twice as much. That gap is the winner’s curse, and it is why we plan
 with the shrunken numbers.
 
+A lenient bar sounds reckless until we count what a strict one leaves
+behind. Agoda [makes this argument in
+public](https://medium.com/agoda-engineering/why-we-use-lenient-p-value-thresholds-like-0-4-for-a-b-experiments-at-agoda-part-2-a50481cad144):
+they ship with p-values up to 0.3 or 0.45, because the goal is the
+largest sum of true improvements and not the smallest number of duds
+(Intaraprasonk, 2023). They also name the two limits. Every launch has a
+maintenance cost, which is the `cost` of
+[`best_shrink()`](https://jospablo777.github.io/best2/reference/best_shrink.md),
+and the sum of the raw lifts of what they shipped is too high, so it
+needs a correction or a second run. Their calculation takes the true
+effects as normal; ours uses the distribution that
+[`best_shrink()`](https://jospablo777.github.io/best2/reference/best_shrink.md)
+estimated. We would add a third limit: where one bad launch can do
+lasting harm, the sum over many launches is the wrong goal, and a strict
+bar is right.
+
+The second question is what all those launches brought. The tempting
+answer adds up the estimates of the winners, and it is too high, because
+every winner was a little lucky.
+[`best_impact()`](https://jospablo777.github.io/best2/reference/best_impact.md)
+adds up the shrunken effects and draws the two sums next to each other:
+
+``` r
+
+year <- best_impact(shrunk, date = as.Date("2026-01-05") + 7 * 0:39)
+year
+#> Impact of 9 launches out of 40 tests
+#>   total: 2.98, 95% HDI [1.24, 4.76]
+#>   the raw estimates add up to 5.56, 1.9 times as much: the winner's curse
+#>   avoided, if every other test had shipped: 7.96, 95% HDI [4.74, 11.6]
+#>   Assumes that the whole effect lasts (see `persistence`). The effects of the launches are taken to add up; only a holdback can check that.
+```
+
+``` r
+
+autoplot(year)
+```
+
+![Sum of the shrunken effects over the year, below the raw
+sum](ab-testing_files/figure-html/unnamed-chunk-32-1.png)
+
+We simulated these tests, so for once we know the answer: the true
+effects of the launched changes add up to 2.78. The shrunken total is
+close to it and the raw one is almost twice as large. The line on what
+the program avoided needs more care. It is true only if every rejected
+change would have shipped without a test, and teams that don’t test are
+often more careful than that, so we report it apart and never add it to
+the gain (Stotz et al., 2026).
+
 Do the shrunken predictions hold up after launch? When some launched
 changes were measured again by a holdback group,
 `best_calibrate(shrunk, holdbacks, lift, se, label = test)` compares
@@ -721,9 +948,24 @@ Empirical Bayes estimation of treatment effects with many A/B tests: An
 overview. *AEA Papers and Proceedings, 109*, 43-47.
 https://doi.org/10.1257/pandp.20191003
 
+Bryant, K. (2024, April 26). How we measured change aversion with our
+new home screen. *Monzo blog*.
+https://monzo.com/blog/how-we-measured-change-aversion-with-our-new-home-screen
+
 Dunson, D. B., & Neelon, B. (2003). Bayesian inference on
 order-constrained parameters in generalized linear models. *Biometrics,
 59*(2), 286-295. https://doi.org/10.1111/1541-0420.00035
+
+Feit, E. M., & Berman, R. (2019). Test & roll: Profit-maximizing A/B
+tests. *Marketing Science, 38*(6), 1038-1058.
+https://doi.org/10.1287/mksc.2019.1194
+
+Intaraprasonk, V. (2023, December). Why we use lenient p-value
+thresholds like 0.4 for A/B experiments at Agoda. *Agoda Engineering
+blog*. [Part
+1](https://medium.com/agoda-engineering/why-we-use-lenient-p-value-thresholds-like-0-4-for-a-b-experiments-at-agoda-part-1-e93c7c56e666)
+and [part
+2](https://medium.com/agoda-engineering/why-we-use-lenient-p-value-thresholds-like-0-4-for-a-b-experiments-at-agoda-part-2-a50481cad144).
 
 Koenker, R., & Gu, J. (2026). *Empirical Bayes: Some tools, rules and
 duals*. Cambridge University Press.
@@ -757,6 +999,11 @@ Mueller, M. J. I. (2024). *Meta-experiments: Improving experimentation
 through experimentation*. arXiv.
 https://doi.org/10.48550/arXiv.2406.16629
 
+Perrin, C., Mueller, M., & Vermeer, L. (2021, May 12). Why we use
+experimentation quality as the main KPI for our experimentation
+platform. *Booking Product blog*.
+https://medium.com/booking-product/why-we-use-experimentation-quality-as-the-main-kpi-for-our-experimentation-platform-f4c1ce381b81
+
 Schultzberg, M., & Frånberg, M. (2026). Bayesian inference procedures
 for A/B testing: An overview. *arXiv*.
 https://doi.org/10.48550/arXiv.2608.12949
@@ -769,3 +1016,9 @@ Smyth, G. K. (2004). Linear models and empirical Bayes methods for
 assessing differential expression in microarray experiments.
 *Statistical Applications in Genetics and Molecular Biology, 3*(1),
 1-25. https://doi.org/10.2202/1544-6115.1027
+
+Stotz, N., Müller, M. J. I., Alvarez, A., Anderson, K., Filev, R.,
+Gregory, D., Haydon, M., et al. (2026). *Top challenges in online
+experimentation: Insights from the 2026 Booking.com Experimentation
+Conference*.
+https://www.researchgate.net/publication/418210679_Top_Challenges_in_Online_Experimentation_Insights_from_the_2026_Bookingcom_Experimentation_Conference

@@ -27,6 +27,9 @@ they are 12 times more likely under no effect."><meta property="og:image" conten
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
+    <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
+    <li><a class="dropdown-item" href="../articles/inference-tests.html">Is the answer right? The inference tests</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
@@ -90,9 +93,10 @@ set.</p></dd>
 with <code><a href="prior_distributions.html">prior_normal()</a></code>, <code><a href="prior_distributions.html">prior_student_t()</a></code> or <code><a href="prior_mixture.html">prior_mixture()</a></code>, in
 the units of the difference (the log odds ratio for conversions, the
 log rate ratio for counts).
-<code>NULL</code> (default) uses the effect prior of the fit. Fix it before the
-data, from the size of effects you expect; a prior centred at 0 with
-a scale near the effects that matter is a common choice.</p></dd>
+<code>NULL</code> (default) uses the effect prior given to the fit, or a normal with
+an SD of one SD of the outcome when the fit used the default. Fix it
+before the data, from the size of effects you expect; a prior centred at 0
+with a scale near the effects that matter is a common choice.</p></dd>
 
 
 <dt id="arg-direction">direction<a class="anchor" aria-label="anchor" href="#arg-direction"></a></dt>
@@ -171,11 +175,15 @@ collectif</em>. Gauthier-Villars.</p>
 <code><a href="best_decide_metrics.html">best_decide_metrics()</a></code>,
 <code><a href="best_effects.html">best_effects()</a></code>,
 <code><a href="best_estimate.html">best_estimate()</a></code>,
+<code><a href="best_impact.html">best_impact()</a></code>,
+<code><a href="best_pairs.html">best_pairs()</a></code>,
 <code><a href="best_price.html">best_price()</a></code>,
 <code><a href="best_quantile_effects.html">best_quantile_effects()</a></code>,
 <code><a href="best_rank.html">best_rank()</a></code>,
+<code><a href="best_ratings.html">best_ratings()</a></code>,
 <code><a href="best_ratio.html">best_ratio()</a></code>,
-<code><a href="best_summarise.html">best_summarise()</a></code></p></div>
+<code><a href="best_summarise.html">best_summarise()</a></code>,
+<code><a href="best_uptake.html">best_uptake()</a></code></p></div>
     </div>
 
     <div class="section level2">
@@ -184,25 +192,25 @@ collectif</em>. Gauthier-Villars.</p>
 <span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="best_fit.html">best_fit</a></span><span class="op">(</span><span class="va">smart_drug</span>, <span class="va">iq</span>, <span class="va">group</span>, rope <span class="op">=</span> <span class="fl">2</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="co"># Effects of a few IQ points are plausible</span></span></span>
 <span class="r-in"><span><span class="fu">best_bayes_factor</span><span class="op">(</span><span class="va">fit</span>, prior <span class="op">=</span> <span class="fu"><a href="prior_distributions.html">prior_normal</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">5</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">drug - placebo: BF10 = 1.27</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   With effects spread as Normal(0, 5) on the difference, the data are 1.27 times more likely under an effect than under none.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">drug - placebo: BF10 = 1.36</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   With effects spread as Normal(0, 5) on the difference, the data are 1.36 times more likely under an effect than under none.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">Stopping the first time BF10 exceeds 1 / alpha keeps false positives below alpha under any schedule of looks, if the prior was fixed before the data.</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 1 × 7</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   contrast       direction estimate std_error  bf10 log_bf10 prior       </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>        <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>       </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> drug - placebo two_sided     1.02     0.437  1.27    0.242 Normal(0, 5)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> drug - placebo two_sided     1.02     0.434  1.36    0.310 Normal(0, 5)</span>
 <span class="r-in"><span><span class="fu">best_bayes_factor</span><span class="op">(</span><span class="va">fit</span>, prior <span class="op">=</span> <span class="fu"><a href="prior_distributions.html">prior_normal</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">5</span><span class="op">)</span>, direction <span class="op">=</span> <span class="st">"better"</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">drug - placebo: BF10 = 2.52</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   With effects in the better direction spread as Normal(0, 5) on the difference, the data are 2.52 times more likely under an effect than under none.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">drug - placebo: BF10 = 2.7</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   With effects in the better direction spread as Normal(0, 5) on the difference, the data are 2.7 times more likely under an effect than under none.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">Stopping the first time BF10 exceeds 1 / alpha keeps false positives below alpha under any schedule of looks, if the prior was fixed before the data.</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 1 × 7</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   contrast       direction estimate std_error  bf10 log_bf10 prior       </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>        <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>       </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> drug - placebo better        1.02     0.437  2.52    0.925 Normal(0, 5)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> drug - placebo better        1.02     0.434  2.70    0.994 Normal(0, 5)</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

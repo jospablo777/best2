@@ -68,7 +68,8 @@ best_ratio(
 A tibble of class `best2_ratio` with one row per treatment: `contrast`,
 `reference_ratio`, `treatment_ratio`, `difference`, `lower`, `upper`,
 `lift` (relative, with `lift_lower` and `lift_upper`), the ROPE zone
-probabilities and `decision`.
+probabilities, `decision` and `denominator_p`, the p-value of the
+comparison of the denominators.
 
 ## Details
 
@@ -77,6 +78,13 @@ prior, so the interval is also the classical confidence interval. Use it
 for large tests, where the approximation is accurate (Deng et al., 2018,
 table 1); for small ones, aggregate to a per-unit ratio and use
 [`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md).
+
+A ratio can move because its denominator did: if the new page brings
+more sessions and the extra ones are short, clicks per session fall
+while every user clicks as much as before. Machmouchi and Gupta (2021)
+advise testing the denominator as a metric of its own. `best_ratio()`
+does it with Welch's test and says so when the denominators differ at p
+below 0.01; read the numerator per unit then.
 
 ## Formulas
 
@@ -98,6 +106,11 @@ the 24th ACM SIGKDD International Conference on Knowledge Discovery &
 Data Mining* (pp. 233-242).
 [doi:10.1145/3219819.3219919](https://doi.org/10.1145/3219819.3219919)
 
+Machmouchi, W., & Gupta, S. (2021). *Patterns of trustworthy
+experimentation: Post-experiment stage*. Microsoft Experimentation
+Platform.
+<https://www.microsoft.com/en-us/research/articles/patterns-of-trustworthy-experimentation-post-experiment-stage/>
+
 ## See also
 
 Other effects and decisions:
@@ -106,10 +119,14 @@ Other effects and decisions:
 [`best_decide_metrics()`](https://jospablo777.github.io/best2/reference/best_decide_metrics.md),
 [`best_effects()`](https://jospablo777.github.io/best2/reference/best_effects.md),
 [`best_estimate()`](https://jospablo777.github.io/best2/reference/best_estimate.md),
+[`best_impact()`](https://jospablo777.github.io/best2/reference/best_impact.md),
+[`best_pairs()`](https://jospablo777.github.io/best2/reference/best_pairs.md),
 [`best_price()`](https://jospablo777.github.io/best2/reference/best_price.md),
 [`best_quantile_effects()`](https://jospablo777.github.io/best2/reference/best_quantile_effects.md),
 [`best_rank()`](https://jospablo777.github.io/best2/reference/best_rank.md),
-[`best_summarise()`](https://jospablo777.github.io/best2/reference/best_summarise.md)
+[`best_ratings()`](https://jospablo777.github.io/best2/reference/best_ratings.md),
+[`best_summarise()`](https://jospablo777.github.io/best2/reference/best_summarise.md),
+[`best_uptake()`](https://jospablo777.github.io/best2/reference/best_uptake.md)
 
 ## Examples
 

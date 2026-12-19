@@ -8,6 +8,12 @@
   tests](https://jospablo777.github.io/best2/articles/ab-testing.md):
 - [Reading the result of a
   test](https://jospablo777.github.io/best2/articles/reading-results.md):
+- [More than two
+  groups](https://jospablo777.github.io/best2/articles/many-groups.md):
+- [When to trust the
+  numbers](https://jospablo777.github.io/best2/articles/when-to-trust.md):
+- [Is the answer right? The inference
+  tests](https://jospablo777.github.io/best2/articles/inference-tests.md):
 
 ### More
 

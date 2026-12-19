@@ -42,10 +42,16 @@ The size of the effect, the decision, and the questions that come next.
   : Where in the distribution the treatment acts
 - [`best_ratio()`](https://jospablo777.github.io/best2/reference/best_ratio.md)
   : Compare a ratio metric between arms
+- [`best_uptake()`](https://jospablo777.github.io/best2/reference/best_uptake.md)
+  : The effect on the people who took the treatment
+- [`best_ratings()`](https://jospablo777.github.io/best2/reference/best_ratings.md)
+  : Compare ratings
 - [`best_price()`](https://jospablo777.github.io/best2/reference/best_price.md)
   : Choose a price from a price test
 - [`best_rank()`](https://jospablo777.github.io/best2/reference/best_rank.md)
   : Rank the arms of a test with several arms
+- [`best_pairs()`](https://jospablo777.github.io/best2/reference/best_pairs.md)
+  : Compare every arm with every other arm
 - [`best_frequentist()`](https://jospablo777.github.io/best2/reference/best_frequentist.md)
   : Frequentist results next to the Bayesian ones
 - [`best_summarise()`](https://jospablo777.github.io/best2/reference/best_summarise.md)
@@ -71,6 +77,11 @@ Check the metric, choose the ROPE and plan the test.
   : Chance of each decision at a planned size
 - [`best_design()`](https://jospablo777.github.io/best2/reference/best_design.md)
   : How a test of this size can mislead
+- [`best_simulate()`](https://jospablo777.github.io/best2/reference/best_simulate.md)
+  : Simulate an experiment whose answer is known
+- [`best_switchback()`](https://jospablo777.github.io/best2/reference/best_switchback.md)
+  [`best_blocks()`](https://jospablo777.github.io/best2/reference/best_switchback.md)
+  : Plan and read a switchback experiment
 - [`best_false_positive_risk()`](https://jospablo777.github.io/best2/reference/best_false_positive_risk.md)
   : Chance that a significant win is a false positive
 
@@ -86,6 +97,8 @@ Check the data and follow the plan look by look.
   : Look at a running experiment
 - [`best_predictive_success()`](https://jospablo777.github.io/best2/reference/best_predictive_success.md)
   : Chance that the test ends with each decision
+- [`best_more_data()`](https://jospablo777.github.io/best2/reference/best_more_data.md)
+  : Is it worth collecting more data?
 
 ## Checks and reports
 
@@ -93,8 +106,12 @@ Whether the fit can be trusted and what it assumes.
 
 - [`best_check()`](https://jospablo777.github.io/best2/reference/best_check.md)
   : Check a fit
+- [`best_diagnose()`](https://jospablo777.github.io/best2/reference/best_diagnose.md)
+  : Did the sampler do its job?
 - [`best_check_stability()`](https://jospablo777.github.io/best2/reference/best_check_stability.md)
   : Check that the effect is stable over the test
+- [`best_exposure()`](https://jospablo777.github.io/best2/reference/best_exposure.md)
+  : The effect by days since the first exposure
 - [`best_check_interference()`](https://jospablo777.github.io/best2/reference/best_check_interference.md)
   : Test for interference between units
 - [`best_check_interaction()`](https://jospablo777.github.io/best2/reference/best_check_interaction.md)
@@ -116,6 +133,8 @@ Learn what effects to expect from past experiments.
 
 - [`best_shrink()`](https://jospablo777.github.io/best2/reference/best_shrink.md)
   : Shrink the estimates of many experiments
+- [`best_impact()`](https://jospablo777.github.io/best2/reference/best_impact.md)
+  : What a test, or a year of tests, brings in total
 - [`best_calibrate()`](https://jospablo777.github.io/best2/reference/best_calibrate.md)
   : Calibrate predicted effects with follow-up measurements
 - [`best_threshold_sweep()`](https://jospablo777.github.io/best2/reference/best_threshold_sweep.md)
@@ -158,6 +177,18 @@ Learn what effects to expect from past experiments.
   : Plot a fit
 - [`autoplot(`*`<best2_shrink>`*`)`](https://jospablo777.github.io/best2/reference/autoplot.best2_shrink.md)
   : Plot shrunken estimates
+- [`autoplot(`*`<best2_impact>`*`)`](https://jospablo777.github.io/best2/reference/autoplot.best2_impact.md)
+  : Plot the impact of one test or of a program
+- [`autoplot(`*`<best2_pairs>`*`)`](https://jospablo777.github.io/best2/reference/autoplot.best2_pairs.md)
+  : Plot every pair of arms
+- [`autoplot(`*`<best2_ratings>`*`)`](https://jospablo777.github.io/best2/reference/autoplot.best2_ratings.md)
+  : Plot the ratings of each arm
+- [`autoplot(`*`<best2_exposure>`*`)`](https://jospablo777.github.io/best2/reference/autoplot.best2_exposure.md)
+  : Plot the effect by days since the first exposure
+- [`autoplot(`*`<best2_switchback>`*`)`](https://jospablo777.github.io/best2/reference/autoplot.best2_switchback.md)
+  : Plot the schedule of a switchback experiment
+- [`autoplot(`*`<best2_diagnosis>`*`)`](https://jospablo777.github.io/best2/reference/autoplot.best2_diagnosis.md)
+  : Plot the chains of a fit
 - [`autoplot(`*`<best2_looks>`*`)`](https://jospablo777.github.io/best2/reference/planning-charts.md)
   [`autoplot(`*`<best2_plan>`*`)`](https://jospablo777.github.io/best2/reference/planning-charts.md)
   [`autoplot(`*`<best2_status>`*`)`](https://jospablo777.github.io/best2/reference/planning-charts.md)

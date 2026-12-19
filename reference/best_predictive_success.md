@@ -94,11 +94,14 @@ Other planning:
 [`best_guardrail()`](https://jospablo777.github.io/best2/reference/best_guardrail.md),
 [`best_looks()`](https://jospablo777.github.io/best2/reference/best_looks.md),
 [`best_monitor()`](https://jospablo777.github.io/best2/reference/best_monitor.md),
+[`best_more_data()`](https://jospablo777.github.io/best2/reference/best_more_data.md),
 [`best_plan()`](https://jospablo777.github.io/best2/reference/best_plan.md),
 [`best_power()`](https://jospablo777.github.io/best2/reference/best_power.md),
 [`best_registry_add()`](https://jospablo777.github.io/best2/reference/best_registry_add.md),
 [`best_rope()`](https://jospablo777.github.io/best2/reference/best_rope.md),
 [`best_shrink()`](https://jospablo777.github.io/best2/reference/best_shrink.md),
+[`best_simulate()`](https://jospablo777.github.io/best2/reference/best_simulate.md),
+[`best_switchback()`](https://jospablo777.github.io/best2/reference/best_switchback.md),
 [`best_threshold_sweep()`](https://jospablo777.github.io/best2/reference/best_threshold_sweep.md)
 
 ## Examples
@@ -113,6 +116,6 @@ best_predictive_success(fit, n = 800)
 #> # A tibble: 1 × 8
 #>   contrast  n_now     n fraction better    worse equivalent undecided
 #>   <chr>     <int> <dbl>    <dbl>  <dbl>    <dbl>      <dbl>     <dbl>
-#> 1 new - old   400   800      0.5  0.775 1.38e-17  0.0000260     0.225
+#> 1 new - old   400   800      0.5  0.748 1.71e-16  0.0000372     0.252
 # }
 ```

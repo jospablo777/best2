@@ -138,10 +138,14 @@ Other effects and decisions:
 [`best_decide_metrics()`](https://jospablo777.github.io/best2/reference/best_decide_metrics.md),
 [`best_effects()`](https://jospablo777.github.io/best2/reference/best_effects.md),
 [`best_estimate()`](https://jospablo777.github.io/best2/reference/best_estimate.md),
+[`best_impact()`](https://jospablo777.github.io/best2/reference/best_impact.md),
+[`best_pairs()`](https://jospablo777.github.io/best2/reference/best_pairs.md),
 [`best_quantile_effects()`](https://jospablo777.github.io/best2/reference/best_quantile_effects.md),
 [`best_rank()`](https://jospablo777.github.io/best2/reference/best_rank.md),
+[`best_ratings()`](https://jospablo777.github.io/best2/reference/best_ratings.md),
 [`best_ratio()`](https://jospablo777.github.io/best2/reference/best_ratio.md),
-[`best_summarise()`](https://jospablo777.github.io/best2/reference/best_summarise.md)
+[`best_summarise()`](https://jospablo777.github.io/best2/reference/best_summarise.md),
+[`best_uptake()`](https://jospablo777.github.io/best2/reference/best_uptake.md)
 
 ## Examples
 

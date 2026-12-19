@@ -44,6 +44,9 @@
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
+    <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
+    <li><a class="dropdown-item" href="../articles/inference-tests.html">Is the answer right? The inference tests</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
@@ -130,14 +133,14 @@
 <span><span class="va">retention_fit</span></span>
 <span><span class="co">#&gt; days: new minus old</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   1.65  95% HDI [1.00, 2.30]</span></span>
+<span><span class="co">#&gt;   1.67  95% HDI [1.01, 2.30]</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   new higher with probability &gt;99%</span></span>
 <span><span class="co">#&gt;   Inside +/-0.5 (too small to matter): &lt;1%</span></span>
 <span><span class="co">#&gt;   Higher by more than 0.5: &gt;99%</span></span>
 <span><span class="co">#&gt;   Lower by more than 0.5: &lt;1%</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; old: 1,064 events in 2,000 units by 30, new: 938 events in 2,000 units by 30. Piecewise exponential model with 20 pieces; mean time without the event up to 30 compared.</span></span></code></pre></div>
+<span><span class="co">#&gt; old: 1,064 events in 2,000 units by 30, new: 938 events in 2,000 units by 30. Survival curves of any shape; mean time without the event up to 30 compared.</span></span></code></pre></div>
 </div>
 <p>Over their first 30 days, users of the new onboarding stay active about a day and a half longer on average. The simulation’s true gain over those 30 days is 1.64 days, smaller than the 8-day gap in mean time to churn, because the horizon cuts off the long lives where most of that gap sits. We chose the ROPE of half a day before looking at the data. The chart shows where the gain comes from:</p>
 <div class="cell">
@@ -195,8 +198,10 @@
 <strong>Time starts at assignment.</strong> Count from the moment a user entered the arm. If users signed up before they were assigned, their sign-up date is too early.</li>
 <li>
 <strong>The horizon is fixed before the data.</strong> The restricted mean depends on the horizon, and a horizon chosen after seeing the curves can make any gap look large. We pick it from the decision: “30-day retention” because that is the number the business tracks.</li>
+<li>
+<strong>Some users were followed up to the horizon.</strong> If the test has run for 25 days, nobody knows what happens on day 30. <code><a href="../reference/best_fit.html">best_fit()</a></code> warns you when no user of an arm was seen that long.</li>
 </ul>
-<p>The model behind the fit is a piecewise constant hazard, cut at quantiles of the churn times, with an exact posterior; <code><a href="../articles/model.html">vignette("model")</a></code> writes it out with its validation. For a classical view, <code><a href="../reference/best_frequentist.html">best_frequentist()</a></code> gives the Kaplan-Meier restricted mean with a jackknife standard error, which agrees closely with the Bayesian estimate here:</p>
+<p>The model behind the fit makes no assumption about the shape of the curves, and its posterior is exact; <code><a href="../articles/model.html">vignette("model")</a></code> writes it out with its validation. For a classical view, <code><a href="../reference/best_frequentist.html">best_frequentist()</a></code> gives the Kaplan-Meier restricted mean with a jackknife standard error, which agrees closely with the Bayesian estimate here:</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/best_frequentist.html">best_frequentist</a></span><span class="op">(</span><span class="va">retention_fit</span>, <span class="va">users</span><span class="op">)</span></span>
@@ -204,7 +209,7 @@
 <span><span class="co">#&gt; A second view of the same data, not independent confirmation.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; new - old</span></span>
-<span><span class="co">#&gt;   Bayesian, 95% HDI                  1.647  [0.996, 2.297]  decision: better</span></span>
+<span><span class="co">#&gt;   Bayesian, 95% HDI                  1.668  [1.005, 2.297]  decision: better</span></span>
 <span><span class="co">#&gt;   Kaplan-Meier RMST, 95% CI          1.668  [0.960, 2.375]  p &lt; 0.001, TOST p = 1  decision: better</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; TOST p below 0.05 means the 90% CI lies inside the ROPE (Schuirmann, 1987).</span></span></code></pre></div>

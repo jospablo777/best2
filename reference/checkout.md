@@ -40,7 +40,7 @@ fit <- best_fit(checkout, minutes, arm, rope = 0.25, better = "lower")
 fit
 #> minutes: new minus old
 #> 
-#>   -0.42  95% HDI [-0.64, -0.18]
+#>   -0.43  95% HDI [-0.67, -0.19]
 #> 
 #>   new lower with probability >99%
 #>   Inside +/-0.25 (too small to matter): 7%

@@ -35,6 +35,9 @@ success, since stopping on it is a look the plan did not count."><meta property=
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
+    <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
+    <li><a class="dropdown-item" href="../articles/inference-tests.html">Is the answer right? The inference tests</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
@@ -159,11 +162,14 @@ experimentation. <em>arXiv</em>. <a href="https://doi.org/10.48550/arXiv.2511.06
 <code><a href="best_guardrail.html">best_guardrail()</a></code>,
 <code><a href="best_looks.html">best_looks()</a></code>,
 <code><a href="best_monitor.html">best_monitor()</a></code>,
+<code><a href="best_more_data.html">best_more_data()</a></code>,
 <code><a href="best_plan.html">best_plan()</a></code>,
 <code><a href="best_power.html">best_power()</a></code>,
 <code><a href="best_registry_add.html">best_registry_add()</a></code>,
 <code><a href="best_rope.html">best_rope()</a></code>,
 <code><a href="best_shrink.html">best_shrink()</a></code>,
+<code><a href="best_simulate.html">best_simulate()</a></code>,
+<code><a href="best_switchback.html">best_switchback()</a></code>,
 <code><a href="best_threshold_sweep.html">best_threshold_sweep()</a></code></p></div>
     </div>
 
@@ -178,7 +184,7 @@ experimentation. <em>arXiv</em>. <a href="https://doi.org/10.48550/arXiv.2511.06
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 1 × 8</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   contrast  n_now     n fraction better    worse equivalent undecided</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> new - old   400   800      0.5  0.775 1.38<span style="color: #949494;">e</span><span style="color: #BB0000;">-17</span>  0.000<span style="text-decoration: underline;">026</span>0     0.225</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> new - old   400   800      0.5  0.748 1.71<span style="color: #949494;">e</span><span style="color: #BB0000;">-16</span>  0.000<span style="text-decoration: underline;">037</span>2     0.252</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

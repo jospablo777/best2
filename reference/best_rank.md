@@ -84,10 +84,14 @@ Other effects and decisions:
 [`best_decide_metrics()`](https://jospablo777.github.io/best2/reference/best_decide_metrics.md),
 [`best_effects()`](https://jospablo777.github.io/best2/reference/best_effects.md),
 [`best_estimate()`](https://jospablo777.github.io/best2/reference/best_estimate.md),
+[`best_impact()`](https://jospablo777.github.io/best2/reference/best_impact.md),
+[`best_pairs()`](https://jospablo777.github.io/best2/reference/best_pairs.md),
 [`best_price()`](https://jospablo777.github.io/best2/reference/best_price.md),
 [`best_quantile_effects()`](https://jospablo777.github.io/best2/reference/best_quantile_effects.md),
+[`best_ratings()`](https://jospablo777.github.io/best2/reference/best_ratings.md),
 [`best_ratio()`](https://jospablo777.github.io/best2/reference/best_ratio.md),
-[`best_summarise()`](https://jospablo777.github.io/best2/reference/best_summarise.md)
+[`best_summarise()`](https://jospablo777.github.io/best2/reference/best_summarise.md),
+[`best_uptake()`](https://jospablo777.github.io/best2/reference/best_uptake.md)
 
 ## Examples
 
@@ -105,10 +109,10 @@ ranks <- best_rank(fit)
 ranks
 #> Arms ranked by minutes (lower is better)
 #> 
-#>   C          best 87%, expected rank 1.1, within the ROPE of the best >99%
-#>   B          best 13%, expected rank 1.9, within the ROPE of the best 49%
-#>   A          best <1%, expected rank 3.4, within the ROPE of the best <1%
-#>   D          best <1%, expected rank 3.6, within the ROPE of the best <1%
+#>   C  █████████████████▌·· best  88%, expected rank 1.1, within the ROPE of the best 99%
+#>   B  ██▌················· best  12%, expected rank 1.9, within the ROPE of the best 49%
+#>   A  ···················· best  <1%, expected rank 3.4, within the ROPE of the best <1%
+#>   D  ···················· best  <1%, expected rank 3.6, within the ROPE of the best <1%
 autoplot(ranks)
 
 # }

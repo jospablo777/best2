@@ -23,6 +23,9 @@ treatment and the reference."><meta property="og:image" content="https://jospabl
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
+    <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
+    <li><a class="dropdown-item" href="../articles/inference-tests.html">Is the answer right? The inference tests</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
@@ -176,11 +179,15 @@ Statistics, 8</em>(1), 69-92. <a href="https://doi.org/10.1080/10618600.1999.104
 <code><a href="best_decide.html">best_decide()</a></code>,
 <code><a href="best_decide_metrics.html">best_decide_metrics()</a></code>,
 <code><a href="best_estimate.html">best_estimate()</a></code>,
+<code><a href="best_impact.html">best_impact()</a></code>,
+<code><a href="best_pairs.html">best_pairs()</a></code>,
 <code><a href="best_price.html">best_price()</a></code>,
 <code><a href="best_quantile_effects.html">best_quantile_effects()</a></code>,
 <code><a href="best_rank.html">best_rank()</a></code>,
+<code><a href="best_ratings.html">best_ratings()</a></code>,
 <code><a href="best_ratio.html">best_ratio()</a></code>,
-<code><a href="best_summarise.html">best_summarise()</a></code></p></div>
+<code><a href="best_summarise.html">best_summarise()</a></code>,
+<code><a href="best_uptake.html">best_uptake()</a></code></p></div>
     </div>
 
     <div class="section level2">
@@ -193,24 +200,24 @@ Statistics, 8</em>(1), 69-92. <a href="https://doi.org/10.1080/10618600.1999.104
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Use `interval = "eti"` for ratios and percentages.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">This message is displayed once per session.</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">d_sd</span> is `NA`.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> 71% of the draws have nu of 2 or less, where the standard deviation is</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> 70% of the draws have nu of 2 or less, where the standard deviation is</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span>   infinite.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 7 × 5</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   contrast       metric      median   lower  upper</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>        <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> drug - placebo difference   1.01   0.191   1.89 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> drug - placebo lift_pct     1.00   0.189   1.89 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">3</span> drug - placebo d_scale      0.622  0.094<span style="text-decoration: underline;">6</span>  1.25 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">4</span> drug - placebo d_sd        <span style="color: #BB0000;">NA</span>     <span style="color: #BB0000;">NA</span>      <span style="color: #BB0000;">NA</span>    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">5</span> drug - placebo scale_ratio  1.96   1.06    2.99 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">6</span> drug - placebo superiority  0.624  0.521   0.722</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">7</span> drug - placebo overlap      0.659  0.514   0.832</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">drug - placebo</span><span style="color: #555555;">  median and 95% HDI of iq</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">  Difference                       1.03  [0.132, 1.83]</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Lift (%)                         1.02  [0.131, 1.82]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Effect size (by scale)          0.644  [0.0735, 1.23]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Effect size (by SD)         undefined  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Ratio of scales                  1.95  [1.11, 2.99]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Probability of superiority      0.633  [0.526, 0.728]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Overlap                         0.659  [0.511, 0.801]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">The columns are contrast, metric, median, lower and upper; see ?best_effects for what each metric means.</span></span>
 <span class="r-in"><span><span class="fu">best_effects</span><span class="op">(</span><span class="va">fit</span>, metrics <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"difference"</span>, <span class="st">"superiority"</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 2 × 5</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   contrast       metric      median lower upper</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>        <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> drug - placebo difference   1.01  0.191 1.89 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> drug - placebo superiority  0.624 0.521 0.722</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">drug - placebo</span><span style="color: #555555;">  median and 95% HDI of iq</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">  Difference                   1.03  [0.132, 1.83]</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Probability of superiority  0.633  [0.526, 0.728]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">The columns are contrast, metric, median, lower and upper; see ?best_effects for what each metric means.</span></span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

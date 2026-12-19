@@ -33,8 +33,9 @@ prior_mixture(informative, weight = 0.8, robust = NULL)
 
 - robust:
 
-  The other part. `NULL` uses the default: a normal centred at no
-  difference with the SD of the outcome.
+  The other part. `NULL` uses the default prior of the model: for
+  measured outcomes, a normal centred at no difference with 2.5 times
+  the SD of the outcome.
 
 ## Value
 

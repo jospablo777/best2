@@ -31,6 +31,9 @@ test and checks whether the periods agree:"><meta property="og:image" content="h
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
+    <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
+    <li><a class="dropdown-item" href="../articles/inference-tests.html">Is the answer right? The inference tests</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
@@ -117,9 +120,10 @@ the estimate of each period.</p>
 <ul><li><p><strong>Heterogeneity.</strong> Cochran's Q test of equal effects across periods,
 and \(I^2\), the share of the spread of period estimates beyond
 chance (Cochran, 1954; Higgins &amp; Thompson, 2002).</p></li>
-<li><p><strong>Trend.</strong> Kendall's (1938) tau between period and effect: a steady decline
-points to novelty that is wearing off, a steady rise to users learning
-the change.</p></li>
+<li><p><strong>Trend.</strong> Kendall's (1938) tau between period and effect, at the 1%
+level, so that all the checks together seldom ring on a healthy test. A
+steady decline points to novelty that is wearing off, a steady rise to
+users learning the change.</p></li>
 <li><p><strong>Halves.</strong> Whether the estimates of the first and second halves of
 the periods differ, by a z test at the 1% level.</p></li>
 <li><p><strong>Duration.</strong> Fewer than 7 days leave weekly cycles out of the
@@ -159,6 +163,8 @@ a meta-analysis. <em>Statistics in Medicine, 21</em>(11), 1539-1558.
 <code><a href="best_check_interaction.html">best_check_interaction()</a></code>,
 <code><a href="best_check_interference.html">best_check_interference()</a></code>,
 <code><a href="best_check_overlap.html">best_check_overlap()</a></code>,
+<code><a href="best_diagnose.html">best_diagnose()</a></code>,
+<code><a href="best_exposure.html">best_exposure()</a></code>,
 <code><a href="best_frequentist.html">best_frequentist()</a></code>,
 <code><a href="best_metric.html">best_metric()</a></code>,
 <code><a href="best_quality.html">best_quality()</a></code>,

@@ -79,6 +79,8 @@ Other checks:
 [`best_check_interaction()`](https://jospablo777.github.io/best2/reference/best_check_interaction.md),
 [`best_check_overlap()`](https://jospablo777.github.io/best2/reference/best_check_overlap.md),
 [`best_check_stability()`](https://jospablo777.github.io/best2/reference/best_check_stability.md),
+[`best_diagnose()`](https://jospablo777.github.io/best2/reference/best_diagnose.md),
+[`best_exposure()`](https://jospablo777.github.io/best2/reference/best_exposure.md),
 [`best_frequentist()`](https://jospablo777.github.io/best2/reference/best_frequentist.md),
 [`best_metric()`](https://jospablo777.github.io/best2/reference/best_metric.md),
 [`best_quality()`](https://jospablo777.github.io/best2/reference/best_quality.md),
@@ -102,7 +104,7 @@ clusters <- data.frame(
 unit_fit <- best_fit(users, minutes, arm, reference = "old", seed = 1)
 cluster_fit <- best_fit(clusters, minutes, arm, reference = "old", seed = 1)
 best_check_interference(unit_fit, cluster_fit)
-#> Randomized by unit: -0.464; by cluster: -0.861 (gap -0.397, p < 0.001).
+#> Randomized by unit: -0.464; by cluster: -0.867 (gap -0.403, p < 0.001).
 #> ! The designs disagree: units affect each other, so the estimate randomized by unit is biased. Trust the cluster design.
 # }
 ```

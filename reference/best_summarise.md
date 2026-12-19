@@ -49,10 +49,14 @@ Other effects and decisions:
 [`best_decide_metrics()`](https://jospablo777.github.io/best2/reference/best_decide_metrics.md),
 [`best_effects()`](https://jospablo777.github.io/best2/reference/best_effects.md),
 [`best_estimate()`](https://jospablo777.github.io/best2/reference/best_estimate.md),
+[`best_impact()`](https://jospablo777.github.io/best2/reference/best_impact.md),
+[`best_pairs()`](https://jospablo777.github.io/best2/reference/best_pairs.md),
 [`best_price()`](https://jospablo777.github.io/best2/reference/best_price.md),
 [`best_quantile_effects()`](https://jospablo777.github.io/best2/reference/best_quantile_effects.md),
 [`best_rank()`](https://jospablo777.github.io/best2/reference/best_rank.md),
-[`best_ratio()`](https://jospablo777.github.io/best2/reference/best_ratio.md)
+[`best_ratings()`](https://jospablo777.github.io/best2/reference/best_ratings.md),
+[`best_ratio()`](https://jospablo777.github.io/best2/reference/best_ratio.md),
+[`best_uptake()`](https://jospablo777.github.io/best2/reference/best_uptake.md)
 
 ## Examples
 
@@ -65,7 +69,7 @@ best_summarise(fit, decision = best_decide(fit))
 #> # A tibble: 1 × 21
 #>   outcome contrast  family n_reference n_treatment median  lower  upper interval
 #>   <chr>   <chr>     <chr>        <int>       <int>  <dbl>  <dbl>  <dbl> <chr>   
-#> 1 minutes new - old stude…         800         800 -0.430 -0.660 -0.217 hdi     
+#> 1 minutes new - old stude…         800         800 -0.432 -0.645 -0.182 hdi     
 #> # ℹ 12 more variables: mass <dbl>, lift_pct <dbl>, rope_lower <dbl>,
 #> #   rope_upper <dbl>, p_lower <dbl>, p_inside <dbl>, p_higher <dbl>,
 #> #   decision <chr>, srm_p <dbl>, converged <lgl>, seed <int>, best2 <chr>

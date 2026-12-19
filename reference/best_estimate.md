@@ -63,11 +63,15 @@ Other effects and decisions:
 [`best_decide()`](https://jospablo777.github.io/best2/reference/best_decide.md),
 [`best_decide_metrics()`](https://jospablo777.github.io/best2/reference/best_decide_metrics.md),
 [`best_effects()`](https://jospablo777.github.io/best2/reference/best_effects.md),
+[`best_impact()`](https://jospablo777.github.io/best2/reference/best_impact.md),
+[`best_pairs()`](https://jospablo777.github.io/best2/reference/best_pairs.md),
 [`best_price()`](https://jospablo777.github.io/best2/reference/best_price.md),
 [`best_quantile_effects()`](https://jospablo777.github.io/best2/reference/best_quantile_effects.md),
 [`best_rank()`](https://jospablo777.github.io/best2/reference/best_rank.md),
+[`best_ratings()`](https://jospablo777.github.io/best2/reference/best_ratings.md),
 [`best_ratio()`](https://jospablo777.github.io/best2/reference/best_ratio.md),
-[`best_summarise()`](https://jospablo777.github.io/best2/reference/best_summarise.md)
+[`best_summarise()`](https://jospablo777.github.io/best2/reference/best_summarise.md),
+[`best_uptake()`](https://jospablo777.github.io/best2/reference/best_uptake.md)
 
 ## Examples
 
@@ -79,6 +83,6 @@ best_estimate(fit, overstate = 3)
 #> # A tibble: 1 × 4
 #>   contrast       estimate probability median
 #>   <chr>             <dbl>       <dbl>  <dbl>
-#> 1 drug - placebo    0.721        0.75   1.01
+#> 1 drug - placebo    0.737        0.75   1.03
 # }
 ```

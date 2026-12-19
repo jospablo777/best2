@@ -21,16 +21,17 @@ library(best2)
 
 The prior that matters most is the one on the difference between the
 arms. The default is a normal distribution centred at no difference,
-with the standard deviation of the outcome as its spread. Print the
-priors with the outcome’s scale to see what that means in your units:
+with 2.5 times the standard deviation of the outcome as its spread.
+Print the priors with the outcome’s scale to see what that means in your
+units:
 
 ``` r
 
 baseline <- checkout$minutes_before
 print(best_priors(), scale = sd(baseline))
 #> Priors: default
-#>   difference: 95% of the prior lies between -4.8 and 4.8, centred on no
-#>               difference. It counts as about 2 rows per arm of data.
+#>   difference: 95% of the prior lies between -12 and 12, centred on no
+#>               difference. It counts as less than 1 row per arm of data.
 #>   scales:     each arm's spread is half-normal; 95% of it lies below 4.8.
 #>   normality:  nu, from heavy tails to normal, follows 1 + Exponential(mean
 #>               29): 27% of the prior on clear outliers (nu below 10), 37% on
@@ -40,11 +41,10 @@ print(best_priors(), scale = sd(baseline))
 ```
 
 For checkout times, with an SD of about 2.5 minutes, the default gives
-most of its weight to differences within about 5 minutes either way and
-makes differences of 10 minutes or more very unlikely. Near zero it is
-almost flat: a difference of half a minute is 98% as plausible as none.
-Real effects of a checkout page are that small, so the prior barely
-moves the estimate:
+most of its weight to differences within about 12 minutes either way.
+That is far more than any page can do, and it is on purpose. Between no
+difference and one of half a minute it is flat for all practical
+matters, so it doesn’t move the estimate:
 
 ``` r
 
@@ -63,9 +63,9 @@ and nearly normal data, so a few extreme values don’t drag the estimate.
 The easiest way to judge a prior is to ask how much data it is worth.
 best2 reports it as rows per arm: the amount of data that would carry as
 much information about the difference as the prior does (Morita et al.,
-2008). The default counts as about 2 rows per arm, so a study with a few
-hundred rows is decided by its data. A prior worth as many rows as the
-study itself is a strong claim and needs a source.
+2008). The default counts as a third of a row per arm, so even a small
+study is decided by its data. A prior worth as many rows as the study
+itself is a strong claim and needs a source.
 
 ## When to choose something else
 
@@ -82,8 +82,8 @@ guide
 #> Prior choices for an analysis
 #> 
 #> ✔ default (recommended)
-#>     Difference: 95% of the prior lies between -4.8 and 4.8, centred on no
-#>     difference. It counts as about 2 rows per arm of data.
+#>     Difference: 95% of the prior lies between -12 and 12, centred on no
+#>     difference. It counts as less than 1 row per arm of data.
 #>     Use for: Almost always. The data decide, and plans keep their error
 #>     rates.
 #> 
@@ -109,7 +109,7 @@ guide
 #>     per arm in the package's study. It expects data far outside anything
 #>     observed.
 #> 
-#> Why: Nothing here calls for more than the default, which counts as about 2 rows per arm and lets the data decide.
+#> Why: Nothing here calls for more than the default, which counts as less than one row per arm and lets the data decide.
 #> 
 #> Pass one to best_fit(priors = ) or best_plan(priors = ), for example guide$priors[[1]]. Never centre a prior on the difference you hope for.
 ```
@@ -139,8 +139,8 @@ The cases where another prior helps:
 - **Very small studies.** With a handful of rows per arm, the data alone
   allow wild estimates. If you can say how large a difference could
   plausibly be, `plausible =` gives a prior that keeps the estimate in
-  that range. The study at the end of this vignette shows how the
-  default and the classic priors behave in samples that small.
+  that range. The study at the end of this vignette shows what the
+  default does in samples that small.
 - **What you expect from earlier work.** State a best guess and how far
   from it a difference would surprise you, in outcome units or as a
   percent of the baseline mean, and
@@ -198,9 +198,9 @@ rates <- utils::read.csv(system.file(
 ))
 rates[rates$prior != "skeptical", c("plan", "prior", "target", "ship")]
 #>                        plan      prior target       ship
-#> 1                  one look    default  0.050 0.03666667
+#> 1                  one look    default  0.050 0.03833333
 #> 3                  one look optimistic  0.050 0.29666667
-#> 4  O'Brien-Fleming, 4 looks    default  0.025 0.02666667
+#> 4  O'Brien-Fleming, 4 looks    default  0.025 0.02833333
 #> 6  O'Brien-Fleming, 4 looks optimistic  0.025 0.17166667
 #> 7  Pocock spending, 4 looks    default  0.025 0.02166667
 #> 9  Pocock spending, 4 looks optimistic  0.025 0.18000000
@@ -239,12 +239,12 @@ best_sensitivity(fit)
 #> # A tibble: 6 × 4
 #>   variable           prior likelihood diagnosis    
 #>   <chr>              <dbl>      <dbl> <chr>        
-#> 1 mu_reference    0.000596     0.0943 data dominate
-#> 2 mu_treatment    0.000335     0.0898 data dominate
-#> 3 sigma_reference 0.00230      0.0770 data dominate
-#> 4 sigma_treatment 0.00263      0.0971 data dominate
-#> 5 difference      0.000253     0.0836 data dominate
-#> 6 nu              0.00329      0.106  data dominate
+#> 1 mu_reference    0.000325     0.0957 data dominate
+#> 2 mu_treatment    0.000531     0.103  data dominate
+#> 3 sigma_reference 0.00251      0.101  data dominate
+#> 4 sigma_treatment 0.00254      0.0879 data dominate
+#> 5 difference      0.000168     0.0948 data dominate
+#> 6 nu              0.00301      0.0964 data dominate
 ```
 
 [`best_sensitivity()`](https://jospablo777.github.io/best2/reference/best_sensitivity.md)
@@ -281,78 +281,86 @@ checks the prior along with the other assumptions; for a plan it warns
 when the prior is strong next to the data at the first look, or centred
 away from no difference.
 
-## Small samples: default against classic
+## How wide must a default be?
 
-The package’s study fits normal data with 5 to 10 rows per arm, under
-the default and the classic priors. `bias` is the average error of the
-estimate, `rmse` its typical size, and `coverage` how often the 95%
-interval contains the true difference:
+A default prior works for people who will never read this page, so it
+has to be right in silence. We learned this the hard way. The first
+versions of best2 used a narrower one, with a spread of 1 SD. It looked
+sensible, since few experiments move anything by a whole SD, and it made
+small studies more precise. Then we tested it against the truth: we drew
+thousands of studies of every size, with true differences from none to
+huge, and counted how often the 95% interval held them.
 
 ``` r
 
-small <- utils::read.csv(system.file(
-  "validation", "small-samples.csv",
+library(ggplot2)
+study <- utils::read.csv(system.file(
+  "validation", "default-prior.csv",
   package = "best2"
 ))
-small[, c(
-  "rows_per_arm", "difference", "prior", "bias", "rmse",
-  "coverage", "width"
-)]
-#>    rows_per_arm difference   prior         bias      rmse  coverage    width
-#> 1             5        0.0 default  0.002214234 0.4513825 0.9733333 2.131990
-#> 2             5        0.0 classic  0.002869918 0.6558919 0.9866667 4.561538
-#> 3             5        0.5 default -0.172312714 0.5004794 0.9633333 2.173747
-#> 4             5        0.5 classic -0.026624738 0.6673136 0.9933333 4.576156
-#> 5             5        1.0 default -0.312195880 0.6005304 0.9066667 2.322282
-#> 6             5        1.0 classic -0.029218330 0.6794783 0.9900000 4.615345
-#> 7             5        2.0 default -0.500748972 0.7669497 0.8500000 2.640361
-#> 8             5        2.0 classic -0.046866257 0.6531335 0.9900000 4.509682
-#> 9             8        0.0 default -0.007478489 0.4053563 0.9833333 1.807290
-#> 10            8        0.0 classic -0.010370429 0.5320382 0.9833333 2.576360
-#> 11            8        0.5 default -0.117631806 0.4333554 0.9833333 1.845477
-#> 12            8        0.5 classic -0.004803863 0.5323875 0.9900000 2.594276
-#> 13            8        1.0 default -0.210907989 0.4797886 0.9366667 1.919093
-#> 14            8        1.0 classic -0.003013213 0.5097331 0.9866667 2.598643
-#> 15            8        2.0 default -0.310743329 0.5637550 0.9000000 2.113587
-#> 16            8        2.0 classic  0.001135093 0.4907365 0.9900000 2.593922
-#> 17           10        0.0 default -0.033686557 0.3555859 0.9833333 1.625110
-#> 18           10        0.0 classic -0.043174078 0.4445858 0.9833333 2.114146
-#> 19           10        0.5 default -0.107355078 0.3894865 0.9700000 1.650855
-#> 20           10        0.5 classic -0.013553141 0.4556162 0.9766667 2.115672
-#> 21           10        1.0 default -0.183588110 0.4440516 0.9300000 1.696636
-#> 22           10        1.0 classic -0.013614270 0.4598045 0.9833333 2.103672
-#> 23           10        2.0 default -0.243386234 0.5220789 0.8900000 1.828788
-#> 24           10        2.0 classic  0.002151793 0.4740933 0.9700000 2.097765
+two <- study[
+  study$prior %in% c("sd_1", "sd_2.5") & study$rows_per_arm <= 20,
+]
+two$prior <- ifelse(two$prior == "sd_1", "1 SD wide", "2.5 SDs wide")
+two$size <- factor(
+  paste(two$rows_per_arm, "rows per arm"),
+  paste(c(5, 10, 20), "rows per arm")
+)
+ggplot(two, aes(factor(difference), coverage, color = prior, group = prior)) +
+  geom_hline(yintercept = 0.95, linetype = "22") +
+  geom_line(linewidth = 1) +
+  geom_point(size = 2) +
+  facet_wrap(~size) +
+  scale_color_manual(values = c("#E06C2C", "#2F7FE6"), name = NULL) +
+  scale_y_continuous(labels = function(x) paste0(100 * x, "%")) +
+  labs(
+    x = "True difference, in SDs", y = NULL,
+    title = "How often the 95% interval holds the truth"
+  ) +
+  theme_minimal() +
+  theme(legend.position = "bottom", panel.grid.minor = element_blank())
 ```
 
-For differences up to 1 SD the default is the more accurate choice:
-smaller errors and intervals about half as wide at 5 rows per arm. A
-difference of 2 SD is another matter. The default counts as 2 rows per
-arm, a fifth of a 10-row arm, and it pulls such a difference toward
-zero: 25% too small at 5 rows per arm, 12% at 10, with 95% intervals
-that miss it 10-15% of the time. The classic priors stay unbiased there,
-with wider intervals.
+![Coverage of the 95% interval by true difference for two
+priors](priors_files/figure-html/unnamed-chunk-13-1.png)
 
-So: with fewer than about 20 rows per arm, ask whether differences of 2
-SD or more are possible. If they are, give the guide your plausible
-range or use the classic priors, and compare with
-`best_sensitivity(method = "refit")`. `best_assumptions(fit)` warns when
-the prior is heavy next to the data. A heavier-tailed default was tested
-and didn’t help: the pull comes from the prior’s scale, and heavier
-tails don’t reduce it.
+When the true difference was large, the narrow prior pulled the estimate
+toward zero, and the interval missed the truth in up to 13% of the
+studies instead of 5%. With 2.5 SDs, the width that rstanarm uses for
+its coefficients ([Gabry & Goodrich,
+2026](https://mc-stan.org/rstanarm/articles/priors.html)), the worst
+case over all the sizes and differences is 5.1%. Heavier tails were not
+the answer: a Student-t of the same width as the narrow prior failed
+almost as much.
 
-Why do the intervals miss the large differences more often? A 95%
-credible interval covers the truth 95% of the time on average over the
-differences the prior expects. For one fixed difference far from the
-prior’s center, its frequentist coverage is lower, and for differences
-near the center it is higher; Koenker and Gu (2026, sec. 11.2, Fig.
-11.1) show this for a normal prior. With enough data the prior stops
-mattering and the two kinds of coverage meet. In small samples, if you
-need the frequentist guarantee for every possible difference,
+The wide default has a price, and it is small. With 5 rows per arm and
+no real difference, its estimates are about a quarter less precise. If
+you have so few data and you know how large a difference can be, say it
+with `plausible =` in the guide, and you get that precision back with a
+reason behind it. From 50 rows per arm on nobody will notice which of
+the two was used.
+
+With one group there was a second trap. The prior sits around the
+reference, so a group with values near 100 compared with a reference of
+0 was pulled toward 0, and 10 values around 102 came out as 50. Now the
+distance to the reference counts in the width of the prior, and the
+answer doesn’t depend on how far the reference is.
+
+Why would an interval that is right 95% of the time miss some
+differences more often? Because the 95% of a credible interval is an
+average over the differences that the prior expects. For one fixed
+difference far from its center the coverage is lower, and near the
+center it is higher; Koenker and Gu (2026, sec. 11.2, Fig. 11.1) show it
+for a normal prior. A wide prior makes the two kinds of coverage meet,
+also in small samples.
 [`best_frequentist()`](https://jospablo777.github.io/best2/reference/best_frequentist.md)
-gives the classical intervals next to the posterior.
+gives the classical intervals next to the posterior for those who want
+to compare.
 
 ## References
+
+Gabry, J., & Goodrich, B. (2026). *Prior distributions for rstanarm
+models*. https://mc-stan.org/rstanarm/articles/priors.html
 
 Koenker, R., & Gu, J. (2026). *Empirical Bayes: Some tools, rules and
 duals*. Cambridge University Press.

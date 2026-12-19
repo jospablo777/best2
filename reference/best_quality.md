@@ -45,17 +45,26 @@ A tibble of class `best2_quality` with columns `stage`, `check`,
 
 ## Details
 
-Booking.com makes experiment quality the main measure of its platform,
-and a test of its own process found that telling experimenters their
-test was underpowered after one week of runtime raised the share of
-sufficiently powered tests by 10 points (Mueller, 2024, table 1). The
-power row here gives the same alert before the test starts.
+The three stages follow Booking.com, where the quality of the decisions,
+and not the number of tests, is the main measure of the experimentation
+platform (Perrin et al., 2021). The score measures how well the process
+was followed; that a higher score brings better decisions is sensible
+but not proven. A test of its own process found that telling
+experimenters their test was underpowered after one week of runtime
+raised the share of sufficiently powered tests by 10 points (Mueller,
+2024, table 1). The power row here gives the same alert before the test
+starts.
 
 ## References
 
 Mueller, M. J. I. (2024). *Meta-experiments: Improving experimentation
 through experimentation*. arXiv.
 [doi:10.48550/arXiv.2406.16629](https://doi.org/10.48550/arXiv.2406.16629)
+
+Perrin, C., Mueller, M., & Vermeer, L. (2021, May 12). [Why we use
+experimentation quality as the main KPI for our experimentation
+platform](https://medium.com/booking-product/why-we-use-experimentation-quality-as-the-main-kpi-for-our-experimentation-platform-f4c1ce381b81).
+*Booking Product blog*.
 
 ## See also
 
@@ -69,6 +78,8 @@ Other checks:
 [`best_check_interference()`](https://jospablo777.github.io/best2/reference/best_check_interference.md),
 [`best_check_overlap()`](https://jospablo777.github.io/best2/reference/best_check_overlap.md),
 [`best_check_stability()`](https://jospablo777.github.io/best2/reference/best_check_stability.md),
+[`best_diagnose()`](https://jospablo777.github.io/best2/reference/best_diagnose.md),
+[`best_exposure()`](https://jospablo777.github.io/best2/reference/best_exposure.md),
 [`best_frequentist()`](https://jospablo777.github.io/best2/reference/best_frequentist.md),
 [`best_metric()`](https://jospablo777.github.io/best2/reference/best_metric.md),
 [`best_report()`](https://jospablo777.github.io/best2/reference/best_report.md),
@@ -86,7 +97,7 @@ best_quality(plan)
 #> 
 #> Design
 #> ✔ ok      A plan was fixed before the data
-#>           Plan c733b576, created 2026-12-19 05:22:45 UTC, with ROPE [-0.25,
+#>           Plan ddd05d58, created 2026-12-19 20:05:18 UTC, with ROPE [-0.25,
 #>           0.25] and 1 look.
 #> ✔ ok      Power for effects that matter
 #>           Ships an effect of 0.5 (twice the ROPE limit) with probability 90%.

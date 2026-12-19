@@ -142,12 +142,15 @@ Other planning:
 [`best_false_positive_risk()`](https://jospablo777.github.io/best2/reference/best_false_positive_risk.md),
 [`best_guardrail()`](https://jospablo777.github.io/best2/reference/best_guardrail.md),
 [`best_monitor()`](https://jospablo777.github.io/best2/reference/best_monitor.md),
+[`best_more_data()`](https://jospablo777.github.io/best2/reference/best_more_data.md),
 [`best_plan()`](https://jospablo777.github.io/best2/reference/best_plan.md),
 [`best_power()`](https://jospablo777.github.io/best2/reference/best_power.md),
 [`best_predictive_success()`](https://jospablo777.github.io/best2/reference/best_predictive_success.md),
 [`best_registry_add()`](https://jospablo777.github.io/best2/reference/best_registry_add.md),
 [`best_rope()`](https://jospablo777.github.io/best2/reference/best_rope.md),
 [`best_shrink()`](https://jospablo777.github.io/best2/reference/best_shrink.md),
+[`best_simulate()`](https://jospablo777.github.io/best2/reference/best_simulate.md),
+[`best_switchback()`](https://jospablo777.github.io/best2/reference/best_switchback.md),
 [`best_threshold_sweep()`](https://jospablo777.github.io/best2/reference/best_threshold_sweep.md)
 
 ## Examples

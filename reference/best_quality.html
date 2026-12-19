@@ -31,6 +31,9 @@ program of experiments over time."><meta property="og:image" content="https://jo
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
+    <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
+    <li><a class="dropdown-item" href="../articles/inference-tests.html">Is the answer right? The inference tests</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
@@ -104,8 +107,11 @@ twice the ROPE limit in the better direction.</p></dd>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>Booking.com makes experiment quality the main measure of its platform,
-and a test of its own process found that telling experimenters their test
+    <p>The three stages follow Booking.com, where the quality of the decisions, and
+not the number of tests, is the main measure of the experimentation platform
+(Perrin et al., 2021). The score measures how well the process was followed;
+that a higher score brings better decisions is sensible but not proven.
+A test of its own process found that telling experimenters their test
 was underpowered after one week of runtime raised the share of
 sufficiently powered tests by 10 points (Mueller, 2024, table 1). The
 power row here gives the same alert before the test starts.</p>
@@ -114,6 +120,9 @@ power row here gives the same alert before the test starts.</p>
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>Mueller, M. J. I. (2024). <em>Meta-experiments: Improving experimentation
 through experimentation</em>. arXiv. <a href="https://doi.org/10.48550/arXiv.2406.16629" class="external-link">doi:10.48550/arXiv.2406.16629</a></p>
+<p>Perrin, C., Mueller, M., &amp; Vermeer, L. (2021, May 12).
+<a href="https://medium.com/booking-product/why-we-use-experimentation-quality-as-the-main-kpi-for-our-experimentation-platform-f4c1ce381b81" class="external-link">Why we use experimentation quality as the main KPI for our experimentation platform</a>.
+<em>Booking Product blog</em>.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -127,6 +136,8 @@ through experimentation</em>. arXiv. <a href="https://doi.org/10.48550/arXiv.240
 <code><a href="best_check_interference.html">best_check_interference()</a></code>,
 <code><a href="best_check_overlap.html">best_check_overlap()</a></code>,
 <code><a href="best_check_stability.html">best_check_stability()</a></code>,
+<code><a href="best_diagnose.html">best_diagnose()</a></code>,
+<code><a href="best_exposure.html">best_exposure()</a></code>,
 <code><a href="best_frequentist.html">best_frequentist()</a></code>,
 <code><a href="best_metric.html">best_metric()</a></code>,
 <code><a href="best_report.html">best_report()</a></code>,
@@ -144,7 +155,7 @@ through experimentation</em>. arXiv. <a href="https://doi.org/10.48550/arXiv.240
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">Design</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔ ok     </span> A plan was fixed before the data</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          Plan c733b576, created 2026-12-19 05:22:45 UTC, with ROPE [-0.25,</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          Plan ddd05d58, created 2026-12-19 20:05:18 UTC, with ROPE [-0.25,</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          0.25] and 1 look.</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔ ok     </span> Power for effects that matter</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          Ships an effect of 0.5 (twice the ROPE limit) with probability 90%.</span></span>

@@ -13,6 +13,29 @@ equivalence, and learns what effects to expect from past tests.
 Reproduces the posterior of the archived 'BEST' package when its priors
 are requested.
 
+## Options
+
+Set them with [`options()`](https://rdrr.io/r/base/options.html), in a
+script or in your `.Rprofile`:
+
+- `best2.interval`: `"hdi"` (default) or `"eti"`, the kind of interval
+  in prints, charts and reports.
+
+- `best2.style`: the style of the charts, a preset name or the result of
+  [`best_style()`](https://jospablo777.github.io/best2/reference/best_style.md).
+
+- `best2.progress`: `FALSE` hides the progress bars of long runs, which
+  show only in a live console.
+
+- `best2.font`: the font family of the charts.
+
+- `best2.quiet`: `TRUE` silences the messages of the package. Warnings
+  and errors stay.
+
+- `best2.peeking`: `FALSE` turns off the warning of
+  [`best_decide()`](https://jospablo777.github.io/best2/reference/best_decide.md)
+  when an experiment is decided again with more rows.
+
 ## Platforms
 
 best2 runs on Linux, macOS and Windows, and R CMD check runs on all

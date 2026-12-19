@@ -25,6 +25,9 @@ Compares groups, from studies and experiments to A/B tests, as an alternative to
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
+    <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
+    <li><a class="dropdown-item" href="../articles/inference-tests.html">Is the answer right? The inference tests</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
@@ -63,6 +66,22 @@ Compares groups, from studies and experiments to A/B tests, as an alternative to
     </div>
 
 
+    <div class="section level2">
+    <h2 id="options">Options<a class="anchor" aria-label="anchor" href="#options"></a></h2>
+
+
+<p>Set them with <code><a href="https://rdrr.io/r/base/options.html" class="external-link">options()</a></code>, in a script or in your <code>.Rprofile</code>:</p><ul><li><p><code>best2.interval</code>: <code>"hdi"</code> (default) or <code>"eti"</code>, the kind of interval in
+prints, charts and reports.</p></li>
+<li><p><code>best2.style</code>: the style of the charts, a preset name or the result of
+<code><a href="best_style.html">best_style()</a></code>.</p></li>
+<li><p><code>best2.progress</code>: <code>FALSE</code> hides the progress bars of long runs, which show
+only in a live console.</p></li>
+<li><p><code>best2.font</code>: the font family of the charts.</p></li>
+<li><p><code>best2.quiet</code>: <code>TRUE</code> silences the messages of the package. Warnings and
+errors stay.</p></li>
+<li><p><code>best2.peeking</code>: <code>FALSE</code> turns off the warning of <code><a href="best_decide.html">best_decide()</a></code> when an
+experiment is decided again with more rows.</p></li>
+</ul></div>
     <div class="section level2">
     <h2 id="platforms">Platforms<a class="anchor" aria-label="anchor" href="#platforms"></a></h2>
 

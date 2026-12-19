@@ -33,6 +33,9 @@ not carried over."><meta property="og:image" content="https://jospablo777.github
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
+    <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
+    <li><a class="dropdown-item" href="../articles/inference-tests.html">Is the answer right? The inference tests</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
@@ -133,7 +136,7 @@ clinical trials with historical control information. <em>Biometrics, 70</em>(4),
 <span class="r-wrn co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Refit with `sampler = best_sampler("precise", adapt_delta = 0.99)`?</span>
 <span class="r-in"><span><span class="fu"><a href="best_priors.html">best_priors</a></span><span class="op">(</span>effect <span class="op">=</span> <span class="fu">as_prior</span><span class="op">(</span><span class="va">shrunk</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">Priors: default</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #555555;">difference: </span>95% of the prior lies between -1.4 and 1.5, centred on a</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #555555;">difference: </span>95% of the prior lies between -3 and 3.1, centred on a</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>               difference of 0.089. Give the outcome's SD to see how many rows</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>               of data it counts as. 80% of it is informative; if the data</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>               disagree, the rest, the default, lets them decide.</span>

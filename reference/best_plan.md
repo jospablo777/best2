@@ -18,7 +18,7 @@ best_plan(
   rope,
   n,
   better = c("higher", "lower"),
-  family = c("student", "binomial", "count"),
+  family = c("student", "mean", "binomial", "count"),
   looks = NULL,
   threshold = defaults$decision_threshold,
   baseline = NULL,
@@ -30,7 +30,8 @@ best_plan(
   priors = best_priors(),
   sampler = best_sampler(),
   seed = 1,
-  cap = NULL
+  cap = NULL,
+  treatments = 1
 )
 ```
 
@@ -61,8 +62,9 @@ best_plan(
 
 - family:
 
-  `"student"`, `"binomial"` for conversion rates, or `"count"` for
-  counts of events per unit, as in
+  `"student"`, `"mean"` for the means of values of any shape, such as
+  revenue, `"binomial"` for conversion rates, or `"count"` for counts of
+  events per unit, as in
   [`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md).
   For conversion rates, `baseline` holds 0/1 outcomes from before the
   experiment and the ROPE is in proportions. For counts, `baseline`
@@ -136,6 +138,12 @@ best_plan(
   which raised false positives to 43% when done arm by arm (André,
   2022).
 
+- treatments:
+
+  Number of treatments compared with the reference. With more than one,
+  the error rate of the plan is split evenly among them, so the chance
+  that any useless treatment ships stays at that rate.
+
 ## Value
 
 An object of class `best2_plan`.
@@ -207,11 +215,14 @@ Other planning:
 [`best_guardrail()`](https://jospablo777.github.io/best2/reference/best_guardrail.md),
 [`best_looks()`](https://jospablo777.github.io/best2/reference/best_looks.md),
 [`best_monitor()`](https://jospablo777.github.io/best2/reference/best_monitor.md),
+[`best_more_data()`](https://jospablo777.github.io/best2/reference/best_more_data.md),
 [`best_power()`](https://jospablo777.github.io/best2/reference/best_power.md),
 [`best_predictive_success()`](https://jospablo777.github.io/best2/reference/best_predictive_success.md),
 [`best_registry_add()`](https://jospablo777.github.io/best2/reference/best_registry_add.md),
 [`best_rope()`](https://jospablo777.github.io/best2/reference/best_rope.md),
 [`best_shrink()`](https://jospablo777.github.io/best2/reference/best_shrink.md),
+[`best_simulate()`](https://jospablo777.github.io/best2/reference/best_simulate.md),
+[`best_switchback()`](https://jospablo777.github.io/best2/reference/best_switchback.md),
 [`best_threshold_sweep()`](https://jospablo777.github.io/best2/reference/best_threshold_sweep.md)
 
 ## Examples
@@ -227,8 +238,8 @@ plan
 #>   ROPE: -0.25 to 0.25 (lower is better)
 #>   Rows per arm at the last look: 800
 #>   4 looks (O'Brien-Fleming spending, two-sided, alpha 0.05): rules 0.9999+, 0.9985, 0.9908, 0.9780
-#>   Prior on the difference: 95% of the prior lies between -4.8 and 4.8, centred on no difference. It counts as about 2 rows per arm of data.
-#>   Seed 1, plan 3797f389
+#>   Prior on the difference: 95% of the prior lies between -12 and 12, centred on no difference. It counts as less than 1 row per arm of data.
+#>   Seed 1, plan ae8293b3
 #> 
 #> What the plan does, from 20,000 simulated experiments:
 #>  difference  ship  harm equivalent undecided rows per arm

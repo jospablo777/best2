@@ -21,6 +21,9 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
+    <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
+    <li><a class="dropdown-item" href="../articles/inference-tests.html">Is the answer right? The inference tests</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
@@ -77,17 +80,19 @@ outcome. <code>"classic"</code> uses the priors of Kruschke (2013), the ones the
 conversion rates (<code>family = "binomial"</code>), gives each arm's rate a
 Beta(1, 1) prior on its own, with exact draws from the posterior.</p>
 <p>For conversion rates the default is the model of Gronau et al. (2021):
-the mean log odds of the arms has prior <code>center</code>, Normal(0, 1), and the
-log odds ratio of each arm against the reference has prior <code>effect</code>,
-Normal(0, 1), so the rates are dependent a priori.</p></dd>
+the mean log odds of the arms has prior <code>center</code> and the log odds ratio
+of each arm against the reference has prior <code>effect</code>, Normal(0, 1), so the
+rates are dependent a priori.</p></dd>
 
 
 <dt id="arg-effect">effect<a class="anchor" aria-label="anchor" href="#arg-effect"></a></dt>
 <dd><p>Prior on the difference between treatment and reference, in
 outcome units, made with <code><a href="prior_distributions.html">prior_normal()</a></code> or <code><a href="prior_distributions.html">prior_student_t()</a></code>, or
 taken from past experiments with <code><a href="as_prior.html">as_prior()</a></code>. <code>NULL</code> uses a normal prior
-with mean 0 and the pooled standard deviation of the outcome. It cannot
-be combined with the classic preset.</p></dd>
+with mean 0 and 2.5 times the standard deviation of the outcome over all
+the arms, wide enough to leave the estimate to the data from 5 rows per
+arm on. With one group the distance to the reference is added to that SD.
+It cannot be combined with the classic preset.</p></dd>
 
 
 <dt id="arg-nu">nu<a class="anchor" aria-label="anchor" href="#arg-nu"></a></dt>
@@ -98,8 +103,9 @@ are rejected because the mean of the t distribution does not exist there.</p></d
 
 <dt id="arg-center">center<a class="anchor" aria-label="anchor" href="#arg-center"></a></dt>
 <dd><p>For conversion rates, the prior on the mean log odds of the
-arms, made with <code><a href="prior_distributions.html">prior_normal()</a></code>. <code>NULL</code> uses Normal(0, 1) (Gronau et
-al., 2021, p. 7).</p></dd>
+arms, made with <code><a href="prior_distributions.html">prior_normal()</a></code>. <code>NULL</code> centres it at the pooled rate
+with an SD of 2, as for counts. Gronau et al. (2021, p. 7) use
+<code>prior_normal(0, 1)</code>, centred on a rate of 50%, which pulls rare rates up.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -123,8 +129,8 @@ non-Gaussian panel data based on skew-<em>t</em> distributions. <em>Journal of B
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu">best_priors</span><span class="op">(</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">Priors: default</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #555555;">difference: </span>95% of the prior lies between -2 SD and 2 SD, centred on no</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>               difference. It counts as about 2 rows per arm of data.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #555555;">difference: </span>95% of the prior lies between -4.9 SD and 4.9 SD, centred on no</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>               difference. It counts as less than 1 row per arm of data.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #555555;">scales:     </span>each arm's spread is half-normal; 95% of it lies below 2 SD.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #555555;">normality:  </span>nu, from heavy tails to normal, follows 1 + Exponential(mean</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>               29): 27% of the prior on clear outliers (nu below 10), 37% on</span>
@@ -159,8 +165,8 @@ non-Gaussian panel data based on skew-<em>t</em> distributions. <em>Journal of B
 <span class="r-in"><span><span class="co"># Standard deviation always finite</span></span></span>
 <span class="r-in"><span><span class="fu">best_priors</span><span class="op">(</span>nu <span class="op">=</span> <span class="fu"><a href="prior_distributions.html">prior_exponential</a></span><span class="op">(</span>mean <span class="op">=</span> <span class="fl">27.5</span>, lower <span class="op">=</span> <span class="fl">2.5</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">Priors: default</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #555555;">difference: </span>95% of the prior lies between -2 SD and 2 SD, centred on no</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>               difference. It counts as about 2 rows per arm of data.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #555555;">difference: </span>95% of the prior lies between -4.9 SD and 4.9 SD, centred on no</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>               difference. It counts as less than 1 row per arm of data.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #555555;">scales:     </span>each arm's spread is half-normal; 95% of it lies below 2 SD.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #555555;">normality:  </span>nu, from heavy tails to normal, follows 2.5 + Exponential(mean</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>               27.5): 24% of the prior on clear outliers (nu below 10), 37% on</span>

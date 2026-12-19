@@ -14,7 +14,8 @@ best_check_data(
   segments = NULL,
   time = NULL,
   covariates = NULL,
-  trigger = NULL
+  trigger = NULL,
+  outcome = NULL
 )
 ```
 
@@ -57,6 +58,11 @@ best_check_data(
   Optional logical column: whether each unit was triggered, that is,
   reached the part of the product that changed.
 
+- outcome:
+
+  Optional numeric column with the metric of the test, to compare the
+  units that were not triggered. Needs `trigger`.
+
 ## Value
 
 A tibble of class `best2_data_check` with `check`, `status` (`"ok"` or
@@ -84,7 +90,14 @@ ratio test of each segment.
   that would have), the share triggered must be the same in every arm,
   and the sample ratio is tested again among the triggered units. A
   mismatch only among them points to the trigger condition or its
-  logging (Fabijan et al., 2019, sec. 6, rule 1).
+  logging (Fabijan et al., 2019, sec. 6, rule 1). With `outcome` as
+  well, the units that were not triggered are compared between the arms:
+  they never saw the change, so they must look like an A/A test. A
+  difference among them, flagged at p below 0.01, means that the trigger
+  misses users the change reached, that the logging differs, or that
+  users influence each other, and the triggered analysis can't be
+  trusted (Machmouchi & Gupta, 2021, the "triggered-complement"
+  analysis).
 
 - **Balance.** With `covariates`, measured before assignment, the
   standardized difference of each between the arms and Welch's test,
@@ -117,6 +130,11 @@ In *Proceedings of the 25th ACM SIGKDD International Conference on
 Knowledge Discovery & Data Mining* (pp. 2156-2164).
 [doi:10.1145/3292500.3330722](https://doi.org/10.1145/3292500.3330722)
 
+Machmouchi, W., & Gupta, S. (2021). *Patterns of trustworthy
+experimentation: Post-experiment stage*. Microsoft Experimentation
+Platform.
+<https://www.microsoft.com/en-us/research/articles/patterns-of-trustworthy-experimentation-post-experiment-stage/>
+
 ## See also
 
 Other checks:
@@ -128,6 +146,8 @@ Other checks:
 [`best_check_interference()`](https://jospablo777.github.io/best2/reference/best_check_interference.md),
 [`best_check_overlap()`](https://jospablo777.github.io/best2/reference/best_check_overlap.md),
 [`best_check_stability()`](https://jospablo777.github.io/best2/reference/best_check_stability.md),
+[`best_diagnose()`](https://jospablo777.github.io/best2/reference/best_diagnose.md),
+[`best_exposure()`](https://jospablo777.github.io/best2/reference/best_exposure.md),
 [`best_frequentist()`](https://jospablo777.github.io/best2/reference/best_frequentist.md),
 [`best_metric()`](https://jospablo777.github.io/best2/reference/best_metric.md),
 [`best_quality()`](https://jospablo777.github.io/best2/reference/best_quality.md),

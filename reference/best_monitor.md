@@ -64,6 +64,13 @@ The sample ratio is checked before any effect is read: a broken
 assignment biases every estimate (Larsen et al., 2024). The status
 records the plan it followed by its hash.
 
+With a plan for several `treatments`, each one is judged against the
+reference with its share of the error rate. The test ships the best of
+those that pass, and stops without one only when every treatment is
+worse or equivalent, or at the last look. `status$arms` holds the
+numbers of every treatment; the estimate, the probabilities and the
+timeline are those of the leading one.
+
 ## References
 
 Lan, K. K. G., & DeMets, D. L. (1983). Discrete sequential boundaries
@@ -84,12 +91,15 @@ Other planning:
 [`best_false_positive_risk()`](https://jospablo777.github.io/best2/reference/best_false_positive_risk.md),
 [`best_guardrail()`](https://jospablo777.github.io/best2/reference/best_guardrail.md),
 [`best_looks()`](https://jospablo777.github.io/best2/reference/best_looks.md),
+[`best_more_data()`](https://jospablo777.github.io/best2/reference/best_more_data.md),
 [`best_plan()`](https://jospablo777.github.io/best2/reference/best_plan.md),
 [`best_power()`](https://jospablo777.github.io/best2/reference/best_power.md),
 [`best_predictive_success()`](https://jospablo777.github.io/best2/reference/best_predictive_success.md),
 [`best_registry_add()`](https://jospablo777.github.io/best2/reference/best_registry_add.md),
 [`best_rope()`](https://jospablo777.github.io/best2/reference/best_rope.md),
 [`best_shrink()`](https://jospablo777.github.io/best2/reference/best_shrink.md),
+[`best_simulate()`](https://jospablo777.github.io/best2/reference/best_simulate.md),
+[`best_switchback()`](https://jospablo777.github.io/best2/reference/best_switchback.md),
 [`best_threshold_sweep()`](https://jospablo777.github.io/best2/reference/best_threshold_sweep.md)
 
 ## Examples
@@ -108,9 +118,9 @@ status
 #> 
 #> Look 1 at 25% of the planned rows (200 in the smallest arm). A decision at this
 #> look needs a probability above 99.99%. Continue: the probability that new is
-#> better by more than the ROPE is 99.12%. Next planned look at 50% (400 rows per
+#> better by more than the ROPE is 99.10%. Next planned look at 50% (400 rows per
 #> arm). If it runs to the planned size, the test is likely to end better with
-#> probability 94.51%, worse <0.01%, equivalent <0.01% and undecided 5.49% (Zaidi
+#> probability 93.46%, worse <0.01%, equivalent <0.01% and undecided 6.54% (Zaidi
 #> et al., 2025).
 status <- best_monitor(plan, checkout[c(1:400, 801:1200), ], status)
 autoplot(status)

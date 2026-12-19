@@ -33,6 +33,9 @@ simulations."><meta property="og:image" content="https://jospablo777.github.io/b
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
+    <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
+    <li><a class="dropdown-item" href="../articles/inference-tests.html">Is the answer right? The inference tests</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
@@ -83,7 +86,7 @@ simulations.</p>
 <span>  nu <span class="op">=</span> <span class="cn">Inf</span>,</span>
 <span>  rope <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  better <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"higher"</span>, <span class="st">"lower"</span><span class="op">)</span>,</span>
-<span>  family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"student"</span>, <span class="st">"binomial"</span>, <span class="st">"count"</span><span class="op">)</span>,</span>
+<span>  family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"student"</span>, <span class="st">"mean"</span>, <span class="st">"binomial"</span>, <span class="st">"count"</span><span class="op">)</span>,</span>
 <span>  rate <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  dispersion <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  correlation <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -106,8 +109,9 @@ simulations.</p>
 
 
 <dt id="arg-difference">difference<a class="anchor" aria-label="anchor" href="#arg-difference"></a></dt>
-<dd><p>True difference, treatment minus reference. Or a
-design prior for it, such as <code>prior_normal(0.5, 0.2)</code>: each simulated
+<dd><p>True difference, treatment minus reference. Several
+numbers, one per treatment, plan a test with more than two arms. Or a
+design prior, such as <code>prior_normal(0.5, 0.2)</code>: each simulated
 test then draws its own true difference, and the shares become the
 assurance, the chance of each decision averaged over what is believed
 about the effect before the test (O'Hagan et al., 2005). The design
@@ -132,9 +136,9 @@ the fits use, and the two need not match.</p></dd>
 
 
 <dt id="arg-family">family<a class="anchor" aria-label="anchor" href="#arg-family"></a></dt>
-<dd><p><code>"student"</code>, <code>"binomial"</code> for conversion rates, or
-<code>"count"</code> for counts of events per unit. With a plan, the plan's
-family.</p></dd>
+<dd><p><code>"student"</code>, <code>"mean"</code> for the means of values of any shape,
+<code>"binomial"</code> for conversion rates, or <code>"count"</code> for counts of events per
+unit. With a plan, the plan's family.</p></dd>
 
 
 <dt id="arg-rate">rate<a class="anchor" aria-label="anchor" href="#arg-rate"></a></dt>
@@ -193,6 +197,11 @@ of the true difference) and the exaggeration ratio (how many times the
 true difference the estimates of the right decisions were), as defined
 by Gelman and Carlin (2014). Exaggeration above 1 means the winners of
 tests this size overstate their effect; see <code><a href="best_design.html">best_design()</a></code>.</p>
+<p>With several treatments, a tibble of class <code>best2_power_arms</code> with one
+row per treatment and decision: <code>arm</code>, <code>difference</code>, <code>decision</code>,
+<code>probability</code>, <code>lower</code> and <code>upper</code>. The attribute <code>test</code> is a tibble
+with the same columns for the whole test: <code>picks_best</code>, <code>any_better</code> and
+<code>false_better</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -209,6 +218,12 @@ an experiment planned with 3% power a p-value of 0.009 turns into a
 "post-hoc power" of 74% (Kohavi et al., 2022, sec. 5). A pilot is a
 different case: its posterior, passed as <code>fit</code>, carries the uncertainty
 of the effect into the power of the next experiment.</p>
+<p>With several treatments the question changes from "will we see it?" to
+"will we pick the right one?", so the result adds how often the arm that
+looks best is the one that is best, how often some treatment is declared
+better, and how often a treatment that does not beat the ROPE is declared
+better. The last one grows with the number of treatments: each has its own
+chance to be lucky.</p>
 <p>Fits run in parallel with <code>future.apply</code> when it is installed, following
 the user's <code><a href="https://future.futureverse.org/reference/plan.html" class="external-link">future::plan()</a></code>.</p>
     </div>
@@ -268,11 +283,14 @@ Bayesian perspective. <em>Psychonomic Bulletin &amp; Review, 25</em>(1), 178-206
 <code><a href="best_guardrail.html">best_guardrail()</a></code>,
 <code><a href="best_looks.html">best_looks()</a></code>,
 <code><a href="best_monitor.html">best_monitor()</a></code>,
+<code><a href="best_more_data.html">best_more_data()</a></code>,
 <code><a href="best_plan.html">best_plan()</a></code>,
 <code><a href="best_predictive_success.html">best_predictive_success()</a></code>,
 <code><a href="best_registry_add.html">best_registry_add()</a></code>,
 <code><a href="best_rope.html">best_rope()</a></code>,
 <code><a href="best_shrink.html">best_shrink()</a></code>,
+<code><a href="best_simulate.html">best_simulate()</a></code>,
+<code><a href="best_switchback.html">best_switchback()</a></code>,
 <code><a href="best_threshold_sweep.html">best_threshold_sweep()</a></code></p></div>
     </div>
 
@@ -288,7 +306,7 @@ Bayesian perspective. <em>Psychonomic Bulletin &amp; Review, 25</em>(1), 178-206
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #D78700;">  undecided     &lt;1%  </span><span style="color: #555555;">(95% HDI &lt;1% to 39%)</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BB0000;">  worse         &lt;1%  </span><span style="color: #555555;">(95% HDI &lt;1% to 39%)</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Among decisive tests: &lt;1% decided against the sign of the true difference (Type S), and the estimates of the right decisions were 1.05 times the true difference (Type M; Gelman &amp; Carlin, 2014).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Among decisive tests: &lt;1% decided against the sign of the true difference (Type S), and the estimates of the right decisions were 1.06 times the true difference (Type M; Gelman &amp; Carlin, 2014).</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

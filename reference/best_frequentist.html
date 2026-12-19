@@ -31,6 +31,9 @@ Bayesian fit can't be trusted."><meta property="og:image" content="https://jospa
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
+    <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
+    <li><a class="dropdown-item" href="../articles/inference-tests.html">Is the answer right? The inference tests</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
@@ -236,6 +239,8 @@ performance of the two-sample trimmed t. <em>Biometrika, 60</em>(2), 369-374.
 <code><a href="best_check_interference.html">best_check_interference()</a></code>,
 <code><a href="best_check_overlap.html">best_check_overlap()</a></code>,
 <code><a href="best_check_stability.html">best_check_stability()</a></code>,
+<code><a href="best_diagnose.html">best_diagnose()</a></code>,
+<code><a href="best_exposure.html">best_exposure()</a></code>,
 <code><a href="best_metric.html">best_metric()</a></code>,
 <code><a href="best_quality.html">best_quality()</a></code>,
 <code><a href="best_report.html">best_report()</a></code>,
@@ -251,7 +256,7 @@ performance of the two-sample trimmed t. <em>Biometrika, 60</em>(2), 369-374.
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">A second view of the same data, not independent confirmation.</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> drug - placebo</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Bayesian, 95% HDI                  1.006  [0.191, 1.894]  decision: equivalent</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Bayesian, 95% HDI                  1.030  [0.132, 1.826]  decision: equivalent</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Welch t, 95% CI                    1.558  [-0.361, 3.477]  p = 0.11, TOST p = 0.32  decision: undecided</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Yuen trimmed, 95% CI               1.048  [0.210, 1.885]  p = 0.015, TOST p = 0.013  decision: equivalent</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>

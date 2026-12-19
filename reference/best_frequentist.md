@@ -192,6 +192,8 @@ Other checks:
 [`best_check_interference()`](https://jospablo777.github.io/best2/reference/best_check_interference.md),
 [`best_check_overlap()`](https://jospablo777.github.io/best2/reference/best_check_overlap.md),
 [`best_check_stability()`](https://jospablo777.github.io/best2/reference/best_check_stability.md),
+[`best_diagnose()`](https://jospablo777.github.io/best2/reference/best_diagnose.md),
+[`best_exposure()`](https://jospablo777.github.io/best2/reference/best_exposure.md),
 [`best_metric()`](https://jospablo777.github.io/best2/reference/best_metric.md),
 [`best_quality()`](https://jospablo777.github.io/best2/reference/best_quality.md),
 [`best_report()`](https://jospablo777.github.io/best2/reference/best_report.md),
@@ -207,7 +209,7 @@ best_frequentist(fit, smart_drug)
 #> A second view of the same data, not independent confirmation.
 #> 
 #> drug - placebo
-#>   Bayesian, 95% HDI                  1.006  [0.191, 1.894]  decision: equivalent
+#>   Bayesian, 95% HDI                  1.030  [0.132, 1.826]  decision: equivalent
 #>   Welch t, 95% CI                    1.558  [-0.361, 3.477]  p = 0.11, TOST p = 0.32  decision: undecided
 #>   Yuen trimmed, 95% CI               1.048  [0.210, 1.885]  p = 0.015, TOST p = 0.013  decision: equivalent
 #> 

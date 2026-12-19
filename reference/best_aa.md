@@ -158,6 +158,8 @@ Other checks:
 [`best_check_interference()`](https://jospablo777.github.io/best2/reference/best_check_interference.md),
 [`best_check_overlap()`](https://jospablo777.github.io/best2/reference/best_check_overlap.md),
 [`best_check_stability()`](https://jospablo777.github.io/best2/reference/best_check_stability.md),
+[`best_diagnose()`](https://jospablo777.github.io/best2/reference/best_diagnose.md),
+[`best_exposure()`](https://jospablo777.github.io/best2/reference/best_exposure.md),
 [`best_frequentist()`](https://jospablo777.github.io/best2/reference/best_frequentist.md),
 [`best_metric()`](https://jospablo777.github.io/best2/reference/best_metric.md),
 [`best_quality()`](https://jospablo777.github.io/best2/reference/best_quality.md),
@@ -185,7 +187,7 @@ best_aa(spiky, y, n_sims = 100, seed = 1)
 #> Simulated A/A tests of y: 100 random splits of 1,000 rows
 #> 
 #>   Significant at 0.05: <1% (95% HDI <1% to 3%), expected 5%; binomial test p = 0.01
-#>   Uniform p-values (Kolmogorov-Smirnov): p = 3.5e-32
+#>   Uniform p-values (Kolmogorov-Smirnov): p = 2.4e-33
 #> 
 #> ! The metric does not behave as it should when there is no effect, so A/B results on it can't be trusted as they are.
 #> ! One value holds >99% of the spread, so every split's t statistic is near 1 in size and p-values gather near 0.32. Cap extreme values or use a log scale.

@@ -53,9 +53,10 @@ draws the estimate of each period.
   and \\I^2\\, the share of the spread of period estimates beyond chance
   (Cochran, 1954; Higgins & Thompson, 2002).
 
-- **Trend.** Kendall's (1938) tau between period and effect: a steady
-  decline points to novelty that is wearing off, a steady rise to users
-  learning the change.
+- **Trend.** Kendall's (1938) tau between period and effect, at the 1%
+  level, so that all the checks together seldom ring on a healthy test.
+  A steady decline points to novelty that is wearing off, a steady rise
+  to users learning the change.
 
 - **Halves.** Whether the estimates of the first and second halves of
   the periods differ, by a z test at the 1% level.
@@ -98,6 +99,8 @@ Other checks:
 [`best_check_interaction()`](https://jospablo777.github.io/best2/reference/best_check_interaction.md),
 [`best_check_interference()`](https://jospablo777.github.io/best2/reference/best_check_interference.md),
 [`best_check_overlap()`](https://jospablo777.github.io/best2/reference/best_check_overlap.md),
+[`best_diagnose()`](https://jospablo777.github.io/best2/reference/best_diagnose.md),
+[`best_exposure()`](https://jospablo777.github.io/best2/reference/best_exposure.md),
 [`best_frequentist()`](https://jospablo777.github.io/best2/reference/best_frequentist.md),
 [`best_metric()`](https://jospablo777.github.io/best2/reference/best_metric.md),
 [`best_quality()`](https://jospablo777.github.io/best2/reference/best_quality.md),

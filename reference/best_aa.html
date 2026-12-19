@@ -37,6 +37,9 @@ before experiments on skewed metrics (Sherman &amp;amp; Singh, 2021)."><meta pro
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
+    <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
+    <li><a class="dropdown-item" href="../articles/inference-tests.html">Is the answer right? The inference tests</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
@@ -213,6 +216,8 @@ several different population variances are involved. <em>Biometrika,
 <code><a href="best_check_interference.html">best_check_interference()</a></code>,
 <code><a href="best_check_overlap.html">best_check_overlap()</a></code>,
 <code><a href="best_check_stability.html">best_check_stability()</a></code>,
+<code><a href="best_diagnose.html">best_diagnose()</a></code>,
+<code><a href="best_exposure.html">best_exposure()</a></code>,
 <code><a href="best_frequentist.html">best_frequentist()</a></code>,
 <code><a href="best_metric.html">best_metric()</a></code>,
 <code><a href="best_quality.html">best_quality()</a></code>,
@@ -240,7 +245,7 @@ several different population variances are involved. <em>Biometrika,
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">Simulated A/A tests of y: 100 random splits of 1,000 rows</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Significant at 0.05: &lt;1% (95% HDI &lt;1% to 3%), expected 5%; binomial test p = 0.01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Uniform p-values (Kolmogorov-Smirnov): p = 3.5e-32</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Uniform p-values (Kolmogorov-Smirnov): p = 2.4e-33</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BB0000;">! The metric does not behave as it should when there is no effect, so A/B results on it can't be trusted as they are.</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #D78700;">! One value holds &gt;99% of the spread, so every split's t statistic is near 1 in size and p-values gather near 0.32. Cap extreme values or use a log scale.</span></span>

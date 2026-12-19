@@ -29,6 +29,9 @@ spread of the outcome, so the data decide. Most analyses should keep it."><meta 
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
+    <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
+    <li><a class="dropdown-item" href="../articles/inference-tests.html">Is the answer right? The inference tests</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
@@ -152,7 +155,7 @@ Schmidli et al., 2014). Gives the most accurate estimates when there are
 20 or more such tests.</p></li>
 </ul><p>Each option says how many rows per arm of data it counts as, by matching
 the curvature of its log density (Morita et al., 2008). The default counts
-as about 2: the data outweigh it quickly.</p><ul><li><p><strong>skeptical</strong>: centred at no difference and narrow, for readers who want
+as a third of a row: the data decide from the start.</p><ul><li><p><strong>skeptical</strong>: centred at no difference and narrow, for readers who want
 strong evidence first. Fewer false positives, less power.</p></li>
 <li><p><strong>classic</strong>: the broad priors of Kruschke (2013), to reproduce <code>BEST</code>.</p></li>
 </ul><p>A prior centred on the difference you hope for is never suggested. In the
@@ -173,9 +176,10 @@ matched to the information \(n/(2\sigma^2)\) that a
 difference of means with \(n\) rows per arm carries (Morita et al.,
 2008). For a normal prior with SD \(\tau\) it is
 \(2\sigma^2/\tau^2\), so the default
-(\(\tau = \sigma\)) counts as 2 rows. The prior from past
-experiments is the mixture
-$$p(\delta) = 0.8\, g(\delta) + 0.2\, N(\delta \mid 0, \sigma),$$
+(\(\tau = 2.5\sigma\)) counts as a third of a row. The
+prior from past experiments is the mixture
+$$p(\delta) = 0.8\, g(\delta) + 0.2\, N(\delta \mid 0,
+  2.5\sigma),$$
 with \(g\) the predictive distribution of a new effect from
 <code><a href="best_shrink.html">best_shrink()</a></code> (Schmidli et al., 2014).</p>
     </div>
@@ -214,8 +218,8 @@ clinical trials with historical control information. <em>Biometrics, 70</em>(4),
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">Prior choices for an analysis</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00; font-weight: bold;">✔ default (recommended)</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     Difference: 95% of the prior lies between -4.8 and 4.8, centred on no</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     difference. It counts as about 2 rows per arm of data.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Difference: 95% of the prior lies between -12 and 12, centred on no</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     difference. It counts as less than 1 row per arm of data.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     <span style="color: #555555;">Use for: Almost always. The data decide, and plans keep their error</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     <span style="color: #555555;">rates.</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
@@ -241,7 +245,7 @@ clinical trials with historical control information. <em>Biometrics, 70</em>(4),
 <span class="r-out co"><span class="r-pr">#&gt;</span>     <span style="color: #D78700;">per arm in the package's study. It expects data far outside anything</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     <span style="color: #D78700;">observed.</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">Why: Nothing here calls for more than the default, which counts as about 2 rows per arm and lets the data decide.</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">Why: Nothing here calls for more than the default, which counts as less than one row per arm and lets the data decide.</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">Pass one to best_fit(priors = ) or best_plan(priors = ), for example guide$priors[[1]]. Never centre a prior on the difference you hope for.</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>

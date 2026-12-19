@@ -220,11 +220,15 @@ Other effects and decisions:
 [`best_decide_metrics()`](https://jospablo777.github.io/best2/reference/best_decide_metrics.md),
 [`best_effects()`](https://jospablo777.github.io/best2/reference/best_effects.md),
 [`best_estimate()`](https://jospablo777.github.io/best2/reference/best_estimate.md),
+[`best_impact()`](https://jospablo777.github.io/best2/reference/best_impact.md),
+[`best_pairs()`](https://jospablo777.github.io/best2/reference/best_pairs.md),
 [`best_price()`](https://jospablo777.github.io/best2/reference/best_price.md),
 [`best_quantile_effects()`](https://jospablo777.github.io/best2/reference/best_quantile_effects.md),
 [`best_rank()`](https://jospablo777.github.io/best2/reference/best_rank.md),
+[`best_ratings()`](https://jospablo777.github.io/best2/reference/best_ratings.md),
 [`best_ratio()`](https://jospablo777.github.io/best2/reference/best_ratio.md),
-[`best_summarise()`](https://jospablo777.github.io/best2/reference/best_summarise.md)
+[`best_summarise()`](https://jospablo777.github.io/best2/reference/best_summarise.md),
+[`best_uptake()`](https://jospablo777.github.io/best2/reference/best_uptake.md)
 
 ## Examples
 
@@ -238,11 +242,11 @@ best_decide(fit)
 #> # A tibble: 1 × 10
 #>   contrast       rule  rope_lower rope_upper p_lower p_inside p_higher decision 
 #>   <chr>          <chr>      <dbl>      <dbl>   <dbl>    <dbl>    <dbl> <chr>    
-#> 1 drug - placebo rope          -2          2       0    0.986   0.0135 equivale…
+#> 1 drug - placebo rope          -2          2       0    0.988   0.0122 equivale…
 #> # ℹ 2 more variables: loss_treatment <dbl>, loss_reference <dbl>
 best_decide(fit, rope = 0.5)
 #> For drug - placebo, practical equivalence can't be shown with this much data.
-#> ℹ The 95% HDI is wider than the ROPE. It would need about 137 rows per arm at
+#> ℹ The 95% HDI is wider than the ROPE. It would need about 135 rows per arm at
 #>   this spread; there are 47.
 #> ! Undecided: no zone reaches 95% (below <1%, inside 12%, above 88%).
 #> A single analysis at the planned size. Deciding again as data arrive needs a plan: best_plan() and best_monitor().
@@ -250,7 +254,7 @@ best_decide(fit, rope = 0.5)
 #> # A tibble: 1 × 10
 #>   contrast       rule  rope_lower rope_upper p_lower p_inside p_higher decision 
 #>   <chr>          <chr>      <dbl>      <dbl>   <dbl>    <dbl>    <dbl> <chr>    
-#> 1 drug - placebo rope        -0.5        0.5   0.001    0.116    0.883 undecided
+#> 1 drug - placebo rope        -0.5        0.5 0.00025    0.120    0.880 undecided
 #> # ℹ 2 more variables: loss_treatment <dbl>, loss_reference <dbl>
 # A wrong launch costs 4 times as much as waiting: threshold 0.8.
 best_decide(fit, cost_ratio = 4)
@@ -260,7 +264,7 @@ best_decide(fit, cost_ratio = 4)
 #> # A tibble: 1 × 10
 #>   contrast       rule  rope_lower rope_upper p_lower p_inside p_higher decision 
 #>   <chr>          <chr>      <dbl>      <dbl>   <dbl>    <dbl>    <dbl> <chr>    
-#> 1 drug - placebo rope          -2          2       0    0.986   0.0135 equivale…
+#> 1 drug - placebo rope          -2          2       0    0.988   0.0122 equivale…
 #> # ℹ 2 more variables: loss_treatment <dbl>, loss_reference <dbl>
 # }
 ```

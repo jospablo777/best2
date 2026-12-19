@@ -34,9 +34,10 @@ best_bayes_factor(
   [`prior_mixture()`](https://jospablo777.github.io/best2/reference/prior_mixture.md),
   in the units of the difference (the log odds ratio for conversions,
   the log rate ratio for counts). `NULL` (default) uses the effect prior
-  of the fit. Fix it before the data, from the size of effects you
-  expect; a prior centred at 0 with a scale near the effects that matter
-  is a common choice.
+  given to the fit, or a normal with an SD of one SD of the outcome when
+  the fit used the default. Fix it before the data, from the size of
+  effects you expect; a prior centred at 0 with a scale near the effects
+  that matter is a common choice.
 
 - direction:
 
@@ -113,11 +114,15 @@ Other effects and decisions:
 [`best_decide_metrics()`](https://jospablo777.github.io/best2/reference/best_decide_metrics.md),
 [`best_effects()`](https://jospablo777.github.io/best2/reference/best_effects.md),
 [`best_estimate()`](https://jospablo777.github.io/best2/reference/best_estimate.md),
+[`best_impact()`](https://jospablo777.github.io/best2/reference/best_impact.md),
+[`best_pairs()`](https://jospablo777.github.io/best2/reference/best_pairs.md),
 [`best_price()`](https://jospablo777.github.io/best2/reference/best_price.md),
 [`best_quantile_effects()`](https://jospablo777.github.io/best2/reference/best_quantile_effects.md),
 [`best_rank()`](https://jospablo777.github.io/best2/reference/best_rank.md),
+[`best_ratings()`](https://jospablo777.github.io/best2/reference/best_ratings.md),
 [`best_ratio()`](https://jospablo777.github.io/best2/reference/best_ratio.md),
-[`best_summarise()`](https://jospablo777.github.io/best2/reference/best_summarise.md)
+[`best_summarise()`](https://jospablo777.github.io/best2/reference/best_summarise.md),
+[`best_uptake()`](https://jospablo777.github.io/best2/reference/best_uptake.md)
 
 ## Examples
 
@@ -126,24 +131,24 @@ Other effects and decisions:
 fit <- best_fit(smart_drug, iq, group, rope = 2, seed = 1)
 # Effects of a few IQ points are plausible
 best_bayes_factor(fit, prior = prior_normal(0, 5))
-#> drug - placebo: BF10 = 1.27
-#>   With effects spread as Normal(0, 5) on the difference, the data are 1.27 times more likely under an effect than under none.
+#> drug - placebo: BF10 = 1.36
+#>   With effects spread as Normal(0, 5) on the difference, the data are 1.36 times more likely under an effect than under none.
 #> 
 #> Stopping the first time BF10 exceeds 1 / alpha keeps false positives below alpha under any schedule of looks, if the prior was fixed before the data.
 #> 
 #> # A tibble: 1 × 7
 #>   contrast       direction estimate std_error  bf10 log_bf10 prior       
 #>   <chr>          <chr>        <dbl>     <dbl> <dbl>    <dbl> <chr>       
-#> 1 drug - placebo two_sided     1.02     0.437  1.27    0.242 Normal(0, 5)
+#> 1 drug - placebo two_sided     1.02     0.434  1.36    0.310 Normal(0, 5)
 best_bayes_factor(fit, prior = prior_normal(0, 5), direction = "better")
-#> drug - placebo: BF10 = 2.52
-#>   With effects in the better direction spread as Normal(0, 5) on the difference, the data are 2.52 times more likely under an effect than under none.
+#> drug - placebo: BF10 = 2.7
+#>   With effects in the better direction spread as Normal(0, 5) on the difference, the data are 2.7 times more likely under an effect than under none.
 #> 
 #> Stopping the first time BF10 exceeds 1 / alpha keeps false positives below alpha under any schedule of looks, if the prior was fixed before the data.
 #> 
 #> # A tibble: 1 × 7
 #>   contrast       direction estimate std_error  bf10 log_bf10 prior       
 #>   <chr>          <chr>        <dbl>     <dbl> <dbl>    <dbl> <chr>       
-#> 1 drug - placebo better        1.02     0.437  2.52    0.925 Normal(0, 5)
+#> 1 drug - placebo better        1.02     0.434  2.70    0.994 Normal(0, 5)
 # }
 ```

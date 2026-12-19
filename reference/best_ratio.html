@@ -39,6 +39,9 @@ best_decide()."><meta property="og:image" content="https://jospablo777.github.io
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
+    <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
+    <li><a class="dropdown-item" href="../articles/inference-tests.html">Is the answer right? The inference tests</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
@@ -142,7 +145,8 @@ ratios, one positive number or two limits.</p></dd>
     <p>A tibble of class <code>best2_ratio</code> with one row per treatment:
 <code>contrast</code>, <code>reference_ratio</code>, <code>treatment_ratio</code>, <code>difference</code>,
 <code>lower</code>, <code>upper</code>, <code>lift</code> (relative, with <code>lift_lower</code> and
-<code>lift_upper</code>), the ROPE zone probabilities and <code>decision</code>.</p>
+<code>lift_upper</code>), the ROPE zone probabilities, <code>decision</code> and
+<code>denominator_p</code>, the p-value of the comparison of the denominators.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -151,6 +155,12 @@ prior, so the interval is also the classical confidence interval. Use it
 for large tests, where the approximation is accurate (Deng et al., 2018,
 table 1); for small ones, aggregate to a per-unit ratio and use
 <code><a href="best_fit.html">best_fit()</a></code>.</p>
+<p>A ratio can move because its denominator did: if the new page brings more
+sessions and the extra ones are short, clicks per session fall while every
+user clicks as much as before. Machmouchi and Gupta (2021) advise testing
+the denominator as a metric of its own. <code>best_ratio()</code> does it with Welch's
+test and says so when the denominators differ at p below 0.01; read the
+numerator per unit then.</p>
     </div>
     <div class="section level2">
     <h2 id="formulas">Formulas<a class="anchor" aria-label="anchor" href="#formulas"></a></h2>
@@ -174,6 +184,10 @@ scale, variance \(\mathrm{Var}(R_t)/R_t^2 +
 metric analytics: A practical guide with novel ideas. In <em>Proceedings of
 the 24th ACM SIGKDD International Conference on Knowledge Discovery &amp;
 Data Mining</em> (pp. 233-242). <a href="https://doi.org/10.1145/3219819.3219919" class="external-link">doi:10.1145/3219819.3219919</a></p>
+<p>Machmouchi, W., &amp; Gupta, S. (2021). <em>Patterns of trustworthy
+experimentation: Post-experiment stage</em>. Microsoft Experimentation
+Platform.
+<a href="https://www.microsoft.com/en-us/research/articles/patterns-of-trustworthy-experimentation-post-experiment-stage/" class="external-link">https://www.microsoft.com/en-us/research/articles/patterns-of-trustworthy-experimentation-post-experiment-stage/</a></p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -183,10 +197,14 @@ Data Mining</em> (pp. 233-242). <a href="https://doi.org/10.1145/3219819.3219919
 <code><a href="best_decide_metrics.html">best_decide_metrics()</a></code>,
 <code><a href="best_effects.html">best_effects()</a></code>,
 <code><a href="best_estimate.html">best_estimate()</a></code>,
+<code><a href="best_impact.html">best_impact()</a></code>,
+<code><a href="best_pairs.html">best_pairs()</a></code>,
 <code><a href="best_price.html">best_price()</a></code>,
 <code><a href="best_quantile_effects.html">best_quantile_effects()</a></code>,
 <code><a href="best_rank.html">best_rank()</a></code>,
-<code><a href="best_summarise.html">best_summarise()</a></code></p></div>
+<code><a href="best_ratings.html">best_ratings()</a></code>,
+<code><a href="best_summarise.html">best_summarise()</a></code>,
+<code><a href="best_uptake.html">best_uptake()</a></code></p></div>
     </div>
 
     <div class="section level2">

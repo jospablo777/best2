@@ -21,6 +21,9 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
+    <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
+    <li><a class="dropdown-item" href="../articles/inference-tests.html">Is the answer right? The inference tests</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
@@ -162,6 +165,20 @@
 
         <dt>
 
+          <code><a href="best_uptake.html">best_uptake()</a></code>
+
+        </dt>
+        <dd>The effect on the people who took the treatment</dd>
+
+        <dt>
+
+          <code><a href="best_ratings.html">best_ratings()</a></code>
+
+        </dt>
+        <dd>Compare ratings</dd>
+
+        <dt>
+
           <code><a href="best_price.html">best_price()</a></code>
 
         </dt>
@@ -173,6 +190,13 @@
 
         </dt>
         <dd>Rank the arms of a test with several arms</dd>
+
+        <dt>
+
+          <code><a href="best_pairs.html">best_pairs()</a></code>
+
+        </dt>
+        <dd>Compare every arm with every other arm</dd>
 
         <dt>
 
@@ -255,6 +279,20 @@
 
         <dt>
 
+          <code><a href="best_simulate.html">best_simulate()</a></code>
+
+        </dt>
+        <dd>Simulate an experiment whose answer is known</dd>
+
+        <dt>
+
+          <code><a href="best_switchback.html">best_switchback()</a></code> <code><a href="best_switchback.html">best_blocks()</a></code>
+
+        </dt>
+        <dd>Plan and read a switchback experiment</dd>
+
+        <dt>
+
           <code><a href="best_false_positive_risk.html">best_false_positive_risk()</a></code>
 
         </dt>
@@ -296,6 +334,13 @@
 
         </dt>
         <dd>Chance that the test ends with each decision</dd>
+
+        <dt>
+
+          <code><a href="best_more_data.html">best_more_data()</a></code>
+
+        </dt>
+        <dd>Is it worth collecting more data?</dd>
       </dl></div><div class="section level2">
       <h2 id="checks-and-reports">Checks and reports<a class="anchor" aria-label="anchor" href="#checks-and-reports"></a></h2>
 
@@ -315,10 +360,24 @@
 
         <dt>
 
+          <code><a href="best_diagnose.html">best_diagnose()</a></code>
+
+        </dt>
+        <dd>Did the sampler do its job?</dd>
+
+        <dt>
+
           <code><a href="best_check_stability.html">best_check_stability()</a></code>
 
         </dt>
         <dd>Check that the effect is stable over the test</dd>
+
+        <dt>
+
+          <code><a href="best_exposure.html">best_exposure()</a></code>
+
+        </dt>
+        <dd>The effect by days since the first exposure</dd>
 
         <dt>
 
@@ -384,6 +443,13 @@
 
         </dt>
         <dd>Shrink the estimates of many experiments</dd>
+
+        <dt>
+
+          <code><a href="best_impact.html">best_impact()</a></code>
+
+        </dt>
+        <dd>What a test, or a year of tests, brings in total</dd>
 
         <dt>
 
@@ -479,6 +545,48 @@
 
         </dt>
         <dd>Plot shrunken estimates</dd>
+
+        <dt>
+
+          <code><a href="autoplot.best2_impact.html">autoplot(<i>&lt;best2_impact&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Plot the impact of one test or of a program</dd>
+
+        <dt>
+
+          <code><a href="autoplot.best2_pairs.html">autoplot(<i>&lt;best2_pairs&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Plot every pair of arms</dd>
+
+        <dt>
+
+          <code><a href="autoplot.best2_ratings.html">autoplot(<i>&lt;best2_ratings&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Plot the ratings of each arm</dd>
+
+        <dt>
+
+          <code><a href="autoplot.best2_exposure.html">autoplot(<i>&lt;best2_exposure&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Plot the effect by days since the first exposure</dd>
+
+        <dt>
+
+          <code><a href="autoplot.best2_switchback.html">autoplot(<i>&lt;best2_switchback&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Plot the schedule of a switchback experiment</dd>
+
+        <dt>
+
+          <code><a href="autoplot.best2_diagnosis.html">autoplot(<i>&lt;best2_diagnosis&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Plot the chains of a fit</dd>
 
         <dt>
 

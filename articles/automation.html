@@ -44,6 +44,9 @@
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
+    <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
+    <li><a class="dropdown-item" href="../articles/inference-tests.html">Is the answer right? The inference tests</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
@@ -122,7 +125,7 @@
 <span><span class="va">status</span><span class="op">$</span><span class="va">action</span></span>
 <span><span class="co">#&gt; [1] "continue"</span></span>
 <span><span class="va">status</span><span class="op">$</span><span class="va">explanation</span></span>
-<span><span class="co">#&gt; [1] "Look 1 at 25% of the planned rows (200 in the smallest arm). A decision at this look needs a probability above 99.99%. Continue: the probability that new is better by more than the ROPE is 99.12%. Next planned look at 50% (400 rows per arm). If it runs to the planned size, the test is likely to end better with probability 94.51%, worse &lt;0.01%, equivalent &lt;0.01% and undecided 5.49% (Zaidi et al., 2025)."</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] "Look 1 at 25% of the planned rows (200 in the smallest arm). A decision at this look needs a probability above 99.99%. Continue: the probability that new is better by more than the ROPE is 99.10%. Next planned look at 50% (400 rows per arm). If it runs to the planned size, the test is likely to end better with probability 93.46%, worse &lt;0.01%, equivalent &lt;0.01% and undecided 6.54% (Zaidi et al., 2025)."</span></span></code></pre></div>
 </div>
 <p>In the job itself the previous status comes from a file, so each run continues the last one:</p>
 <div class="cell">
@@ -148,7 +151,7 @@
 <span><span class="co">#&gt; # A tibble: 1 × 21</span></span>
 <span><span class="co">#&gt;   outcome contrast  family  n_reference n_treatment median lower  upper interval</span></span>
 <span><span class="co">#&gt;   &lt;chr&gt;   &lt;chr&gt;     &lt;chr&gt;         &lt;int&gt;       &lt;int&gt;  &lt;dbl&gt; &lt;dbl&gt;  &lt;dbl&gt; &lt;chr&gt;   </span></span>
-<span><span class="co">#&gt; 1 minutes new - old student         200         200 -0.795 -1.25 -0.343 hdi     </span></span>
+<span><span class="co">#&gt; 1 minutes new - old student         200         200 -0.796 -1.27 -0.342 hdi     </span></span>
 <span><span class="co">#&gt; # ℹ 12 more variables: mass &lt;dbl&gt;, lift_pct &lt;dbl&gt;, rope_lower &lt;dbl&gt;,</span></span>
 <span><span class="co">#&gt; #   rope_upper &lt;dbl&gt;, p_lower &lt;dbl&gt;, p_inside &lt;dbl&gt;, p_higher &lt;dbl&gt;,</span></span>
 <span><span class="co">#&gt; #   decision &lt;chr&gt;, srm_p &lt;dbl&gt;, converged &lt;lgl&gt;, seed &lt;int&gt;, best2 &lt;chr&gt;</span></span></code></pre></div>

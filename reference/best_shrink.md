@@ -56,7 +56,13 @@ best_shrink(
 
   `NULL` (default) launches when the shrunken estimate beats `cost`. A
   number between 0 and 1 launches the longest list whose estimated share
-  of false launches is at most `fdr`.
+  of false launches is at most `fdr`. The estimate leans on the
+  distribution of the effects, which fewer than 50 experiments say
+  little about. From 50 on, the probability of beating the cost is the
+  smaller of the one from `effects` and the nonparametric one. Even so,
+  in simulations where 80% of the changes did nothing, lists asked for
+  10% held about 15% of useless changes
+  ([`vignette("when-to-trust")`](https://jospablo777.github.io/best2/articles/when-to-trust.md)).
 
 - robust_intervals:
 
@@ -134,12 +140,14 @@ points near it. It adapts to effects that cluster or are skewed, where
 the t and normal shapes pull estimates toward the wrong value (Koenker &
 Gu, 2026, ch. 4). The points are a device for the estimates, not groups
 of experiments: read the shrunken estimates, not the points (Koenker &
-Gu, 2026, sec. 5.3). Shrunken estimates and probabilities come from the
-points; intervals come from a smooth version of the distribution (Efron,
-2016), since intervals from a few points can miss the estimate they
-surround (Koenker & Gu, 2026, secs. 11.3 and 11.5). The fit is a plug-in
-estimate, so its intervals leave out the uncertainty about the
-distribution itself. It needs many experiments; use it with 50 or more.
+Gu, 2026, sec. 5.3). Shrunken estimates come from the points; intervals
+come from a smooth version of the distribution (Efron, 2016), since
+intervals from a few points can miss the estimate they surround (Koenker
+& Gu, 2026, secs. 11.3 and 11.5). The probability of beating the cost is
+the smaller of the two, because the points alone are too sure of it. The
+fit is a plug-in estimate, so its intervals leave out the uncertainty
+about the distribution itself. It needs many experiments; use it with 50
+or more.
 
 The estimates must not be shrunk already: take them from tests analysed
 one at a time with flat or weak priors, on a common scale such as
@@ -267,11 +275,14 @@ Other planning:
 [`best_guardrail()`](https://jospablo777.github.io/best2/reference/best_guardrail.md),
 [`best_looks()`](https://jospablo777.github.io/best2/reference/best_looks.md),
 [`best_monitor()`](https://jospablo777.github.io/best2/reference/best_monitor.md),
+[`best_more_data()`](https://jospablo777.github.io/best2/reference/best_more_data.md),
 [`best_plan()`](https://jospablo777.github.io/best2/reference/best_plan.md),
 [`best_power()`](https://jospablo777.github.io/best2/reference/best_power.md),
 [`best_predictive_success()`](https://jospablo777.github.io/best2/reference/best_predictive_success.md),
 [`best_registry_add()`](https://jospablo777.github.io/best2/reference/best_registry_add.md),
 [`best_rope()`](https://jospablo777.github.io/best2/reference/best_rope.md),
+[`best_simulate()`](https://jospablo777.github.io/best2/reference/best_simulate.md),
+[`best_switchback()`](https://jospablo777.github.io/best2/reference/best_switchback.md),
 [`best_threshold_sweep()`](https://jospablo777.github.io/best2/reference/best_threshold_sweep.md)
 
 ## Examples

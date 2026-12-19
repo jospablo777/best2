@@ -33,6 +33,9 @@ count of each status and lists the warnings first."><meta property="og:image" co
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
+    <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
+    <li><a class="dropdown-item" href="../articles/inference-tests.html">Is the answer right? The inference tests</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
@@ -76,7 +79,10 @@ count of each status and lists the warnings first.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">best_assumptions</span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">best_assumptions</span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S3 method for class 'best2_fit'</span></span>
+<span><span class="fu">best_assumptions</span><span class="op">(</span><span class="va">x</span>, data <span class="op">=</span> <span class="cn">NULL</span>, cluster <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -95,6 +101,19 @@ questions into checks: <code>shipped</code> (logical: whether it launched),
 <code>time</code> (when it ended), <code>program</code> (team or product area) and <code>metric</code>
 (the metric's name). Not used otherwise.</p></dd>
 
+
+<dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
+<dd><p>For a fit, the data it was fitted to. With it the covariates
+are compared between the arms, and <code>cluster</code> can be given.</p></dd>
+
+
+<dt id="arg-cluster">cluster<a class="anchor" aria-label="anchor" href="#arg-cluster"></a></dt>
+<dd><p>For a fit, the column of <code>data</code> that says which rows belong
+together, such as the user, the store or the day. Rows that resemble each
+other hold less information than their number says. The variance of the
+difference is then compared with that of independent rows, and a warning
+says how much wider the interval should be.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -108,7 +127,8 @@ questions into checks: <code>shipped</code> (logical: whether it launched),
 measured (not ordinal) outcome without large point masses, symmetric
 arms with similar tails (the arms share <code>nu</code>), covariates measured before
 assignment, no interference between arms, convergence and a prior that
-the data dominate.</p></li>
+the data dominate. Give <code>data</code> and <code>cluster</code> to test whether the rows
+are independent.</p></li>
 <li><p>For a plan from <code><a href="best_plan.html">best_plan()</a></code>: decisions fixed before the data, a fixed
 maximum size, estimates close to normal at each look (the boundaries come
 from the normal distribution; Pocock, 1977, checked this down to 5 rows
@@ -121,7 +141,8 @@ the plan for the assumptions of the design.</p></li>
 <li><p>For a result of <code><a href="best_shrink.html">best_shrink()</a></code>: independent estimates on one scale,
 normal with known standard errors, not shrunk already, experiments that
 belong together, true effects that do not depend on the standard errors
-(Koenker &amp; Gu, 2026, sec. 6.2), how much the true effects vary, a
+(Koenker &amp; Gu, 2026, sec. 6.2), standard errors that are not too large
+(Efron, 2010, ch. 6), how much the true effects vary, a
 normal-looking ensemble when <code>effects = "normal"</code>, and enough
 experiments for the chosen distribution.</p></li>
 <li><p>For a decision from <code><a href="best_decide.html">best_decide()</a></code>: a ROPE and costs fixed before the
@@ -135,7 +156,13 @@ experiments like the new one when the prior comes from them.</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
-    <p>Koenker, R., &amp; Gu, J. (2026). <em>Empirical Bayes: Some tools, rules and
+    <p>Deng, A., Knoblich, U., &amp; Lu, J. (2018). Applying the delta method in
+metric analytics: A practical guide with novel ideas. <em>KDD '18</em>, 233-242.
+<a href="https://doi.org/10.1145/3219819.3219919" class="external-link">doi:10.1145/3219819.3219919</a></p>
+<p>Efron, B. (2010). <em>Large-scale inference: Empirical Bayes methods for
+estimation, testing, and prediction</em>. Cambridge University Press.
+<a href="https://doi.org/10.1017/CBO9780511761362" class="external-link">doi:10.1017/CBO9780511761362</a></p>
+<p>Koenker, R., &amp; Gu, J. (2026). <em>Empirical Bayes: Some tools, rules and
 duals</em>. Cambridge University Press.</p>
 <p>Schultzberg, M., &amp; Frånberg, M. (2026). Bayesian inference
 procedures for A/B testing: An overview. <em>arXiv</em>.
@@ -157,6 +184,8 @@ of clinical trials. <em>Biometrika, 64</em>(2), 191-199.
 <code><a href="best_check_interference.html">best_check_interference()</a></code>,
 <code><a href="best_check_overlap.html">best_check_overlap()</a></code>,
 <code><a href="best_check_stability.html">best_check_stability()</a></code>,
+<code><a href="best_diagnose.html">best_diagnose()</a></code>,
+<code><a href="best_exposure.html">best_exposure()</a></code>,
 <code><a href="best_frequentist.html">best_frequentist()</a></code>,
 <code><a href="best_metric.html">best_metric()</a></code>,
 <code><a href="best_quality.html">best_quality()</a></code>,
@@ -175,14 +204,14 @@ of clinical trials. <em>Biometrika, 64</em>(2), 191-199.
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">4 hold, 0 need attention, 3 for you to confirm</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">? confirm</span> <span style="font-weight: bold;">The plan, the ROPE and the rules were fixed before the data.</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          Plan created 2026-12-19 05:22:14 UTC. Changing them after seeing</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          Plan created 2026-12-19 20:04:28 UTC. Changing them after seeing</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          results voids the error rates.</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">? confirm</span> <span style="font-weight: bold;">Arms keep their planned shares at every look.</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          No allocation in the plan, so looks don't test the arm sizes.</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          See: best_plan(allocation = )</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">? confirm</span> <span style="font-weight: bold;">Every row adds the same information: the outcome's spread and the effect stay the same over the experiment.</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          Novelty or learning effects change the effect with time. The status</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          warns when estimates drift across looks.</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          Novelty or learning effects change the effect with time. From the</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          second look on, the status tests it.</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔ ok     </span> <span style="font-weight: bold;">The largest number of rows is fixed.</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          800 rows per arm. Looks may move or be skipped; extending the</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          experiment beyond this size raises the error rate.</span></span>
@@ -193,10 +222,56 @@ of clinical trials. <em>Biometrika, 64</em>(2), 191-199.
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          validation/plans.R measures the error rates of the t model.</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔ ok     </span> <span style="font-weight: bold;">The prior is weak next to the data at the first look.</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          Standard error at the first look: 0.25; prior SD of the difference:</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          2.5. The rules treat the posterior probability as the z</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          6.1. The rules treat the posterior probability as the z</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          statistic's; that holds when the first is well below the second.</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔ ok     </span> <span style="font-weight: bold;">The scale of the priors does not move with the data.</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          Fixed in the plan from the baseline.</span></span>
+<span class="r-in"><span><span class="co"># \donttest{</span></span></span>
+<span class="r-in"><span><span class="co"># Three sessions per user, analysed as if they were nine hundred users.</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">users</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>user <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">300</span>, page <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"old"</span>, <span class="st">"new"</span><span class="op">)</span>, <span class="fl">150</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">users</span><span class="op">$</span><span class="va">taste</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">300</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">sessions</span> <span class="op">&lt;-</span> <span class="va">users</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">300</span>, each <span class="op">=</span> <span class="fl">3</span><span class="op">)</span>, <span class="op">]</span></span></span>
+<span class="r-in"><span><span class="va">sessions</span><span class="op">$</span><span class="va">minutes</span> <span class="op">&lt;-</span> <span class="fl">10</span> <span class="op">+</span> <span class="va">sessions</span><span class="op">$</span><span class="va">taste</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">900</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="best_fit.html">best_fit</a></span><span class="op">(</span><span class="va">sessions</span>, <span class="va">minutes</span>, <span class="va">page</span>, reference <span class="op">=</span> <span class="st">"old"</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">best_assumptions</span><span class="op">(</span><span class="va">fit</span>, data <span class="op">=</span> <span class="va">sessions</span>, cluster <span class="op">=</span> <span class="va">user</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #D78700;">8 hold, 1 needs attention, 2 for you to confirm</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #D78700;">! warn   </span> <span style="font-weight: bold;">Rows are independent: each unit appears once.</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          900 rows of 300 values of user. The variance of the difference is</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          1.9 times that of independent rows. Rows of the same user are</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          alike, so the interval should be 1.4 times as wide.</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           What to do: Fit one row per user. best_aggregate(data, user, page,</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           minutes) adds the rows up, and best_ratio() compares a ratio such</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           as revenue per session.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          See: best_check_data(data, group, unit = )</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">? confirm</span> <span style="font-weight: bold;">Units were assigned to the arms at random, in the planned shares.</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          Give the planned shares as best_fit(allocation = ) to test the arm</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          sizes against them.</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">? confirm</span> <span style="font-weight: bold;">Units in one arm don't change the outcomes of the other arm.</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          Shared resources, markets or social contact between arms bias the</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          difference (interference).</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔ ok     </span> <span style="font-weight: bold;">The outcome is a measurement, not an ordinal rating.</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          The outcome takes many distinct values.</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔ ok     </span> <span style="font-weight: bold;">No single value holds a large share of an arm.</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          The most common value holds &lt;1% of old.</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔ ok     </span> <span style="font-weight: bold;">Each arm is symmetric around its center.</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          Quantile skewness (0 when symmetric) is at most -0.03, in new.</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔ ok     </span> <span style="font-weight: bold;">The arms have tails of similar weight (they share nu).</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          Tail-to-middle spread ratios (2.4 for normal data): old 2.3, new</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          2.2.</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔ ok     </span> <span style="font-weight: bold;">The arms may differ in spread.</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          The model has a scale for each arm, so unequal spread is part of</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          the model.</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔ ok     </span> <span style="font-weight: bold;">The sampler converged.</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          R-hat below 1.01 and bulk and tail ESS of at least 400.</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔ ok     </span> <span style="font-weight: bold;">The prior on the difference is light next to the data.</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          The prior counts as less than 1 row per arm against 450 in the</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          smallest arm.</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔ ok     </span> <span style="font-weight: bold;">The data, not the prior, decide the difference.</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          The data dominate the prior for the difference; the prior matters</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          for nu, which are ancillary.</span></span>
+<span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

@@ -25,9 +25,9 @@ best_priors(
   Beta(1, 1) prior on its own, with exact draws from the posterior.
 
   For conversion rates the default is the model of Gronau et al. (2021):
-  the mean log odds of the arms has prior `center`, Normal(0, 1), and
-  the log odds ratio of each arm against the reference has prior
-  `effect`, Normal(0, 1), so the rates are dependent a priori.
+  the mean log odds of the arms has prior `center` and the log odds
+  ratio of each arm against the reference has prior `effect`, Normal(0,
+  1), so the rates are dependent a priori.
 
 - effect:
 
@@ -38,9 +38,11 @@ best_priors(
   [`prior_student_t()`](https://jospablo777.github.io/best2/reference/prior_distributions.md),
   or taken from past experiments with
   [`as_prior()`](https://jospablo777.github.io/best2/reference/as_prior.md).
-  `NULL` uses a normal prior with mean 0 and the pooled standard
-  deviation of the outcome. It cannot be combined with the classic
-  preset.
+  `NULL` uses a normal prior with mean 0 and 2.5 times the standard
+  deviation of the outcome over all the arms, wide enough to leave the
+  estimate to the data from 5 rows per arm on. With one group the
+  distance to the reference is added to that SD. It cannot be combined
+  with the classic preset.
 
 - nu:
 
@@ -57,7 +59,9 @@ best_priors(
   For conversion rates, the prior on the mean log odds of the arms, made
   with
   [`prior_normal()`](https://jospablo777.github.io/best2/reference/prior_distributions.md).
-  `NULL` uses Normal(0, 1) (Gronau et al., 2021, p. 7).
+  `NULL` centres it at the pooled rate with an SD of 2, as for counts.
+  Gronau et al. (2021, p. 7) use `prior_normal(0, 1)`, centred on a rate
+  of 50%, which pulls rare rates up.
 
 ## Value
 
@@ -84,8 +88,8 @@ Business & Economic Statistics, 28*(1), 52-66.
 ``` r
 best_priors()
 #> Priors: default
-#>   difference: 95% of the prior lies between -2 SD and 2 SD, centred on no
-#>               difference. It counts as about 2 rows per arm of data.
+#>   difference: 95% of the prior lies between -4.9 SD and 4.9 SD, centred on no
+#>               difference. It counts as less than 1 row per arm of data.
 #>   scales:     each arm's spread is half-normal; 95% of it lies below 2 SD.
 #>   normality:  nu, from heavy tails to normal, follows 1 + Exponential(mean
 #>               29): 27% of the prior on clear outliers (nu below 10), 37% on
@@ -120,8 +124,8 @@ best_priors(effect = prior_normal(0, 2))
 # Standard deviation always finite
 best_priors(nu = prior_exponential(mean = 27.5, lower = 2.5))
 #> Priors: default
-#>   difference: 95% of the prior lies between -2 SD and 2 SD, centred on no
-#>               difference. It counts as about 2 rows per arm of data.
+#>   difference: 95% of the prior lies between -4.9 SD and 4.9 SD, centred on no
+#>               difference. It counts as less than 1 row per arm of data.
 #>   scales:     each arm's spread is half-normal; 95% of it lies below 2 SD.
 #>   normality:  nu, from heavy tails to normal, follows 2.5 + Exponential(mean
 #>               27.5): 24% of the prior on clear outliers (nu below 10), 37% on

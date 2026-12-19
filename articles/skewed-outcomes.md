@@ -6,10 +6,11 @@ describes each arm with a symmetric t distribution and compares their
 centers. But many outcomes in experiments are not symmetric at all:
 spend, time on a task, counts of events. In this vignette we will look
 at how to tell when the center answers your question, and which family
-to use when it doesn’t. We have `"binomial"` for conversions,
-`"lognormal"` for positive skewed values, `"hurdle"` for values with
-many zeros and `"count"` for counts of events. At the end, we also cover
-outcomes with a hard limit and ordinal ratings.
+to use when it doesn’t. We have `"mean"` for the means of values of any
+shape, `"lognormal"` for positive skewed values, `"hurdle"` for values
+with many zeros, `"binomial"` for conversions and `"count"` for counts
+of events. At the end, we also cover outcomes with a hard limit and
+ordinal ratings.
 
 ``` r
 
@@ -51,8 +52,9 @@ best_fit(visits, spend, page)
 #> ! 70% of "old" is the single value 0; the t model can't describe that.
 #> ℹ With so many equal values, the most likely t distribution has a scale of 0 at
 #>   0, and the fit collapses there.
-#> ℹ Use `family = "hurdle"`: it models the share above zero and the positive
-#>   values in two parts, and compares the means per row.
+#> ℹ Use `family = "mean"`: it compares the means per row, zeros included.
+#> ℹ `family = "hurdle"` also tells the share above zero from the size of the
+#>   other values, which must be lognormal.
 ```
 
 [`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
@@ -61,8 +63,8 @@ that best fits them has a scale of zero at that value, and the sampler
 collapses onto it. With fewer equal values,
 [`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
 still fits but tells you about the point mass, because the t model puts
-no probability on any single value. The message also names the family
-made for these data; we will get there at the end of this vignette.
+no probability on any single value. The message also names the families
+made for these data; we will get there soon.
 
 There are two questions in these data, and each one has its own answer:
 did more visits end in a purchase, and did buyers spend more?
@@ -90,7 +92,7 @@ bought_fit <- best_fit(visits, bought, page, family = "binomial", seed = 1)
 bought_fit
 #> bought: new minus old
 #> 
-#>   3.5 points  95% HDI [1.7, 5.3]
+#>   3.5 points  95% HDI [1.5, 5.2]
 #> 
 #>   new higher with probability >99%
 #> 
@@ -113,10 +115,14 @@ Now, the second question: the spend of the buyers.
 
 buyers <- visits[visits$bought, ]
 fit <- best_fit(buyers, spend, page, rope = 2, seed = 1)
+#> The values are skewed, so the t model alone is too sure about the centers. The
+#> interval of "new" was widened by 22%, to the spread the data support (Müller,
+#> 2013).
+#> ℹ For means or totals, use `family = "mean"`.
 fit
 #> spend: new minus old
 #> 
-#>   -5.2  95% HDI [-7.3, -3.0]
+#>   -5.2  95% HDI [-7.8, -2.6]
 #> 
 #>   new higher with probability <1%
 #>   Inside +/-2 (too small to matter): <1%
@@ -151,27 +157,34 @@ more than the uncertainty of both:
 ``` r
 
 checks <- best_check(fit, data = buyers)
-#> Warning: The centers differ by -5.2 and the means by 2.1.
-#> ℹ `spend` is skewed, so the difference in centers is not the difference in
-#>   means.
-#> ℹ See `vignette("skewed-outcomes")`.
 checks
-#> ✔ ok      Sampler converged: R-hat at most 1.002, smallest effective sample size 2344.
-#> ! warn    Centers and means (new - old): difference in centers -5.2, difference in raw means 2.1. They disagree: the outcome is skewed, so the center is not the mean. See vignette("skewed-outcomes").
-#> - skipped Sample ratio: not checked; give allocation to best_fit() to check the assignment.
-#> ✔ ok      Predictive skewness of old: observed 3.65, 32% of simulated data sets are larger.
-#> ! warn    Predictive 5% quantile of old: observed 7.99, <1% of simulated data sets are larger. The model does not reproduce it.
-#> ! warn    Predictive 95% quantile of old: observed 169, <1% of simulated data sets are larger. The model does not reproduce it.
-#> ✔ ok      Predictive skewness of new: observed 5.1, 30% of simulated data sets are larger.
-#> ! warn    Predictive 5% quantile of new: observed 6.16, <1% of simulated data sets are larger. The model does not reproduce it.
-#> ! warn    Predictive 95% quantile of new: observed 194, <1% of simulated data sets are larger. The model does not reproduce it.
+#> ✔ ok      Sampler converged: R-hat at most 1.003, smallest effective sample
+#>           size 2501.
+#> ✔ ok      Centers and means (new - old): difference in centers -5.2, difference
+#>           in raw means 2.1.
+#> - skipped Sample ratio: not checked; give allocation to best_fit() to check the
+#>           assignment.
+#> ✔ ok      Predictive skewness of old: observed 3.65, 32% of simulated data sets
+#>           are larger.
+#> ! warn    Predictive 5% quantile of old: observed 7.99, <1% of simulated data
+#>           sets are larger. The model does not reproduce it.
+#> ! warn    Predictive 95% quantile of old: observed 169, <1% of simulated data
+#>           sets are larger. The model does not reproduce it.
+#> ✔ ok      Predictive skewness of new: observed 5.1, 30% of simulated data sets
+#>           are larger.
+#> ! warn    Predictive 5% quantile of new: observed 6.16, <1% of simulated data
+#>           sets are larger. The model does not reproduce it.
+#> ! warn    Predictive 95% quantile of new: observed 194, <1% of simulated data
+#>           sets are larger. The model does not reproduce it.
 #> ✔ ok      Prior sensitivity: the data dominate the prior for every parameter.
-#> ✔ ok      Frequentist agreement (new - old): Bayesian -5.2 [-7.27, -3.02], Yuen trimmed -4.42 [-7.4, -1.45]; gap -0.51 SE, interval width ratio 0.71.
+#> ✔ ok      Frequentist agreement (new - old): Bayesian -5.17 [-7.78, -2.57],
+#>           Yuen trimmed -4.42 [-7.4, -1.45]; gap -0.49 SE, interval width ratio
+#>           0.88.
 #> ✔ ok      Influence: no single row dominates the fit (all Pareto k below 0.7).
 #> ✔ ok      Superiority: observed 0.462 (ties counted half), model 0.456.
 #> - skipped Balance: no covariates to compare.
 #> 
-#> ! 5 checks need attention.
+#> ! 4 checks need attention.
 ```
 
 The checks also show what the model misses. Both observed quantiles, 5%
@@ -205,8 +218,62 @@ extreme values there come from errors or from a different process.
 The mean answers “how much revenue does a buyer bring?”. Revenue adds
 up, so the totals depend on the tail that the center ignores. If your
 decision rests on totals (and in a shop it usually does), the difference
-in centers is the wrong number, and we need a model of the whole
-distribution.
+in centers is the wrong number, and we need a model of the means.
+
+## Means, whatever the shape
+
+The simplest way to compare means makes no promise about the shape of
+the data. `family = "mean"` fits a normal distribution to each arm. The
+values are not normal, and that’s fine: the mean of many of them is, so
+the estimate is the sample mean and the interval has its standard error.
+It works for spend, for times and also for all the visits, zeros
+included:
+
+``` r
+
+mean_fit <- best_fit(visits, spend, page, family = "mean", seed = 1)
+mean_fit
+#> spend: new minus old
+#> 
+#>   2.7  95% HDI [0.7, 4.6]
+#> 
+#>   new higher with probability >99%
+#> 
+#> old: 5,000 rows, new: 5,000 rows. Normal model, default priors; means compared.
+```
+
+In the simulation the mean revenue per visit is 16.4 on the old page and
+19.9 on the new one, so the true gain of 3.5 is inside the interval.
+
+How many rows make “many”? We expected a hard answer and found a
+pleasant one. With two arms of the same size, the skewness of one mean
+cancels that of the other, and in our simulations 50 rows per arm were
+enough even for very skewed values. With unequal arms it doesn’t cancel.
+This is the usual start of a rollout, with 10% of the users on the new
+version. With 5,000 visits against 500, where 5% of them buy, the small
+arm looked worse in about 13% of the tests where nothing had changed,
+instead of 5%.
+[`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
+measures this and warns you, and the cure is more rows in the small arm.
+
+| Values | Rows in each arm | Looks better (wanted 5%) | Looks worse (wanted 5%) | Tests with a warning |
+|:---|:---|:---|:---|:---|
+| lognormal, log SD 1 | 500 and 500 | 4.7% | 4.1% | 0% |
+| lognormal, log SD 1 | 500 and 50 | 1.7% | 11.6% | 100% |
+| lognormal, log SD 1 | 5,000 and 500 | 3.4% | 8.2% | 42% |
+| lognormal, log SD 1 | 45,000 and 5,000 | 4.9% | 5.5% | 0% |
+| conversions, 2% | 500 and 500 | 4.7% | 5.1% | 0% |
+| conversions, 2% | 500 and 50 | 1.0% | 0.0% | 100% |
+| conversions, 2% | 5,000 and 500 | 2.2% | 9.0% | 100% |
+| conversions, 2% | 45,000 and 5,000 | 4.6% | 5.6% | 0% |
+| revenue, 5% buy, log SD 1 | 500 and 500 | 4.4% | 4.5% | 0% |
+| revenue, 5% buy, log SD 1 | 500 and 50 | 0.2% | 20.2% | 100% |
+| revenue, 5% buy, log SD 1 | 5,000 and 500 | 1.2% | 12.8% | 100% |
+| revenue, 5% buy, log SD 1 | 45,000 and 5,000 | 2.9% | 7.4% | 47% |
+
+The price is precision. A model of the shape, when the shape is right,
+squeezes more out of the same rows. That is what the next two families
+are for.
 
 ## Positive skewed values
 
@@ -223,9 +290,9 @@ spend_fit <- best_fit(buyers, spend, page, family = "lognormal", seed = 1)
 spend_fit
 #> spend: new minus old
 #> 
-#>   0.7  95% HDI [-3.9, 5.7]
+#>   0.8  95% HDI [-4.1, 5.7]
 #> 
-#>   new higher with probability 61%
+#>   new higher with probability 62%
 #> 
 #> old: 1,501 rows, new: 1,675 rows. Lognormal model; means compared.
 ```
@@ -242,14 +309,54 @@ have the ratio of medians, $`\exp(\mu_t - \mu_r)`$:
 ratio <- as_draws_df(spend_fit)$ratio_medians
 quantile(ratio, c(0.025, 0.5, 0.975))
 #>      2.5%       50%     97.5% 
-#> 0.8297181 0.8863762 0.9470625
+#> 0.8283569 0.8863681 0.9525482
 ```
 
 The typical basket on the new page is about 89% of the old one, while
 the mean basket is probably higher. Which one you report depends on the
-decision you have to make. Before you report either, run
-`best_assumptions(spend_fit)`: it checks that the log of each arm is
-close to symmetric, which is what the lognormal family assumes.
+decision you have to make.
+
+> **The lognormal mean is only as good as the shape**
+>
+> The formula $`\exp(\mu + \sigma^2 / 2)`$ gives the mean when the logs
+> are normal, and something else when they aren’t. Many tiny amounts are
+> enough to break it. We fitted data from a gamma distribution, which to
+> the eye is one more skewed shape, and the model gave means more than
+> three times the real ones. That’s why
+> [`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
+> compares the mean of the model with the mean of the data in each arm
+> and warns you when they disagree by more than chance (a specification
+> test in the sense of Hausman, 1978). If you see that warning, use
+> `family = "mean"`.
+
+| Values | Rows | Lognormal mean over the mean of the data | Tests with a warning |
+|:---|---:|:---|:---|
+| lognormal, log SD 0.5 | 30 | 1.00 | 0% |
+| lognormal, log SD 0.5 | 100 | 1.00 | 0% |
+| lognormal, log SD 0.5 | 1000 | 1.00 | 0% |
+| lognormal, log SD 1 | 30 | 1.01 | 0% |
+| lognormal, log SD 1 | 100 | 1.01 | 1% |
+| lognormal, log SD 1 | 1000 | 1.00 | 0% |
+| lognormal, log SD 2 | 30 | 1.24 | 0% |
+| lognormal, log SD 2 | 100 | 1.15 | 0% |
+| lognormal, log SD 2 | 1000 | 1.04 | 0% |
+| gamma, shape 0.5 | 30 | 2.55 | 1% |
+| gamma, shape 0.5 | 100 | 3.04 | 80% |
+| gamma, shape 0.5 | 1000 | 3.28 | 100% |
+| gamma, shape 2 | 30 | 1.04 | 2% |
+| gamma, shape 2 | 100 | 1.05 | 30% |
+| gamma, shape 2 | 1000 | 1.05 | 100% |
+| Weibull, shape 0.7 | 30 | 1.67 | 1% |
+| Weibull, shape 0.7 | 100 | 1.79 | 51% |
+| Weibull, shape 0.7 | 1000 | 1.85 | 100% |
+| two kinds of buyers | 30 | 0.94 | 8% |
+| two kinds of buyers | 100 | 0.93 | 48% |
+| two kinds of buyers | 1000 | 0.92 | 100% |
+
+With 30 rows the warning misses most of these cases, because nobody can
+tell the shapes apart with 30 rows. In samples that small prefer
+`family = "mean"`, unless you know from past data that the logs are
+normal.
 
 When we have each buyer’s spend from before the test, we add its log as
 a covariate:
@@ -281,24 +388,23 @@ revenue_fit
 #> old: 5,000 rows, 1,501 above zero; new: 5,000 rows, 1,675 above zero. Hurdle model: share above zero times the lognormal mean of the positive values; means per row compared.
 ```
 
-In the simulation the mean revenue per visit is 16.4 on the old page and
-19.9 on the new one, so the true gain of 3.5 is inside the interval. The
-draws keep both parts, `rate_*` for the share of buyers and
-`positive_mu_*` for the mean basket, so we can see where the gain comes
-from with the same fit:
+The answer is close to that of the model of the means above. What we
+gain here are the two parts in the draws, `rate_*` for the share of
+buyers and `positive_mu_*` for the mean basket, so we can see where the
+gain comes from with the same fit:
 
 ``` r
 
 draws <- as_draws_df(revenue_fit)
 quantile(draws$rate_treatment - draws$rate_reference, c(0.025, 0.5, 0.975))
 #>       2.5%        50%      97.5% 
-#> 0.01696802 0.03460626 0.05364058
+#> 0.01613185 0.03470657 0.05334175
 quantile(
   draws$positive_mu_treatment - draws$positive_mu_reference,
   c(0.025, 0.5, 0.975)
 )
 #>       2.5%        50%      97.5% 
-#> -4.0631027  0.7499706  5.6271685
+#> -4.0422000  0.7877803  5.7558486
 ```
 
 Most of the gain comes from more visits ending in a purchase; the change
@@ -369,14 +475,19 @@ model:
 ``` r
 
 best_check(orders_fit)
-#> ✔ ok      Sampler converged: R-hat at most 1.001, smallest effective sample size 2443.
-#> - skipped Sample ratio: not checked; give allocation to best_fit() to check the assignment.
-#> ✔ ok      Dispersion (old): observed SD is 0.99 times the model's (predictive p = 0.57).
+#> ✔ ok      Sampler converged: R-hat at most 1.001, smallest effective sample
+#>           size 2443.
+#> - skipped Sample ratio: not checked; give allocation to best_fit() to check the
+#>           assignment.
+#> ✔ ok      Dispersion (old): observed SD is 0.99 times the model's (predictive p
+#>           = 0.57).
 #> ✔ ok      Zeros (old): 47% observed, 47% predicted (predictive p = 0.45).
-#> ✔ ok      Dispersion (new): observed SD is 0.99 times the model's (predictive p = 0.55).
+#> ✔ ok      Dispersion (new): observed SD is 0.99 times the model's (predictive p
+#>           = 0.55).
 #> ✔ ok      Zeros (new): 45% observed, 45% predicted (predictive p = 0.49).
 #> ✔ ok      Prior sensitivity: the data dominate the prior for every parameter.
-#> - skipped Frequentist agreement: not checked; give data to best_check() to compare with classical estimates.
+#> - skipped Frequentist agreement: not checked; give data to best_check() to
+#>           compare with classical estimates.
 #> 
 #> ✔ No problems found.
 ```
@@ -423,14 +534,57 @@ units.
 
 ## Ordinal outcomes
 
-Ratings on a scale of a few points are ordered categories, and the
-distances between them are unknown.
+Stars, satisfaction from 1 to 5, pain from 0 to 10. A rating tells us
+which answer is better and not by how much: who says that the step from
+1 to 2 stars is as large as the step from 4 to 5?
 [`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
-warns you when the outcome has 11 or fewer distinct values, because
-metric models can get the effects on such data wrong, even their sign
-(Liddell & Kruschke, 2018). Use an ordinal model for them.
+warns you when the outcome looks like a rating, because models that take
+it as a measurement can get the effect wrong, even its sign (Liddell &
+Kruschke, 2018).
+
+[`best_ratings()`](https://jospablo777.github.io/best2/reference/best_ratings.md)
+uses only the order. It takes a random customer from each group and asks
+who gave more stars, the question behind the Mann-Whitney test
+(Chechile, 2020):
+
+``` r
+
+set.seed(1)
+reviews <- data.frame(
+  packaging = rep(c("old", "new"), each = 400),
+  stars = c(
+    sample(1:5, 400, TRUE, c(0.10, 0.10, 0.20, 0.35, 0.25)),
+    sample(1:5, 400, TRUE, c(0.12, 0.06, 0.12, 0.30, 0.40))
+  )
+)
+ratings <- best_ratings(reviews, stars, packaging, reference = "old", top = 4)
+ratings
+#> stars  ratings from 1 to 5
+#> 
+#> A random rating of new against one of old:
+#>   higher 41%, the same 25%, lower 33%
+#>   net +8 points, 95% HDI [+1, +16]
+#>   new tends to be rated higher with probability 98%
+#>   ratings of 4 or more: +5 points, 95% HDI [-2, +12]
+```
+
+The chart shows what an average would hide. The new packaging brings
+more 5 stars and also a few more 1 stars, and the middle empties. Some
+people love it and some don’t:
+
+``` r
+
+autoplot(ratings)
+```
+
+![Share of each star rating with the old and the new
+packaging](skewed-outcomes_files/figure-html/unnamed-chunk-20-1.png)
 
 ## References
+
+Chechile, R. A. (2020). A Bayesian analysis for the Mann-Whitney
+statistic. *Communications in Statistics - Theory and Methods, 49*(3),
+670-696. https://doi.org/10.1080/03610926.2018.1549247
 
 Deng, A., Knoblich, U., & Lu, J. (2018). Applying the delta method in
 metric analytics: A practical guide with novel ideas. *KDD ’18*,
@@ -439,6 +593,9 @@ metric analytics: A practical guide with novel ideas. *KDD ’18*,
 Gronau, Q. F., Raj K. N., A., & Wagenmakers, E.-J. (2021). Informed
 Bayesian inference for the A/B test. *Journal of Statistical Software,
 100*(17), 1-39. https://doi.org/10.18637/jss.v100.i17
+
+Hausman, J. A. (1978). Specification tests in econometrics.
+*Econometrica, 46*(6), 1251-1271. https://doi.org/10.2307/1913827
 
 Lin, W. (2013). Agnostic notes on regression adjustments to experimental
 data: Reexamining Freedman’s critique. *The Annals of Applied

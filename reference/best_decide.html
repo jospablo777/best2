@@ -23,6 +23,9 @@ equivalence (ROPE), the differences too small to matter."><meta property="og:ima
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
+    <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
+    <li><a class="dropdown-item" href="../articles/inference-tests.html">Is the answer right? The inference tests</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
@@ -253,11 +256,15 @@ incoherent but we can fix it. <em>Psychological Methods</em>.
 <code><a href="best_decide_metrics.html">best_decide_metrics()</a></code>,
 <code><a href="best_effects.html">best_effects()</a></code>,
 <code><a href="best_estimate.html">best_estimate()</a></code>,
+<code><a href="best_impact.html">best_impact()</a></code>,
+<code><a href="best_pairs.html">best_pairs()</a></code>,
 <code><a href="best_price.html">best_price()</a></code>,
 <code><a href="best_quantile_effects.html">best_quantile_effects()</a></code>,
 <code><a href="best_rank.html">best_rank()</a></code>,
+<code><a href="best_ratings.html">best_ratings()</a></code>,
 <code><a href="best_ratio.html">best_ratio()</a></code>,
-<code><a href="best_summarise.html">best_summarise()</a></code></p></div>
+<code><a href="best_summarise.html">best_summarise()</a></code>,
+<code><a href="best_uptake.html">best_uptake()</a></code></p></div>
     </div>
 
     <div class="section level2">
@@ -271,11 +278,11 @@ incoherent but we can fix it. <em>Psychological Methods</em>.
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 1 × 10</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   contrast       rule  rope_lower rope_upper p_lower p_inside p_higher decision </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> drug - placebo rope          -<span style="color: #BB0000;">2</span>          2       0    0.986   0.013<span style="text-decoration: underline;">5</span> equivale…</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> drug - placebo rope          -<span style="color: #BB0000;">2</span>          2       0    0.988   0.012<span style="text-decoration: underline;">2</span> equivale…</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 2 more variables: loss_treatment &lt;dbl&gt;, loss_reference &lt;dbl&gt;</span></span>
 <span class="r-in"><span><span class="fu">best_decide</span><span class="op">(</span><span class="va">fit</span>, rope <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> For drug - placebo, practical equivalence can't be shown with this much data.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> The 95% HDI is wider than the ROPE. It would need about 137 rows per arm at</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> The 95% HDI is wider than the ROPE. It would need about 135 rows per arm at</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span>   this spread; there are 47.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #D78700;">! Undecided: no zone reaches 95% (below &lt;1%, inside 12%, above 88%).</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">A single analysis at the planned size. Deciding again as data arrive needs a plan: best_plan() and best_monitor().</span></span>
@@ -283,7 +290,7 @@ incoherent but we can fix it. <em>Psychological Methods</em>.
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 1 × 10</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   contrast       rule  rope_lower rope_upper p_lower p_inside p_higher decision </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> drug - placebo rope        -<span style="color: #BB0000;">0.5</span>        0.5   0.001    0.116    0.883 undecided</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> drug - placebo rope        -<span style="color: #BB0000;">0.5</span>        0.5 0.000<span style="text-decoration: underline;">25</span>    0.120    0.880 undecided</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 2 more variables: loss_treatment &lt;dbl&gt;, loss_reference &lt;dbl&gt;</span></span>
 <span class="r-in"><span><span class="co"># A wrong launch costs 4 times as much as waiting: threshold 0.8.</span></span></span>
 <span class="r-in"><span><span class="fu">best_decide</span><span class="op">(</span><span class="va">fit</span>, cost_ratio <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span></span>
@@ -293,7 +300,7 @@ incoherent but we can fix it. <em>Psychological Methods</em>.
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 1 × 10</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   contrast       rule  rope_lower rope_upper p_lower p_inside p_higher decision </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> drug - placebo rope          -<span style="color: #BB0000;">2</span>          2       0    0.986   0.013<span style="text-decoration: underline;">5</span> equivale…</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> drug - placebo rope          -<span style="color: #BB0000;">2</span>          2       0    0.988   0.012<span style="text-decoration: underline;">2</span> equivale…</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 2 more variables: loss_treatment &lt;dbl&gt;, loss_reference &lt;dbl&gt;</span></span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>

@@ -64,7 +64,7 @@ we don’t have to remove outliers by hand and then defend the choice.
 fit
 #> minutes: new minus old
 #> 
-#>   -0.43  95% HDI [-0.66, -0.22]
+#>   -0.43  95% HDI [-0.64, -0.18]
 #> 
 #>   new lower with probability >99%
 #>   Inside +/-0.25 (too small to matter): 6%
@@ -95,7 +95,7 @@ best_decide(fit)
 #> # A tibble: 1 × 10
 #>   contrast  rule  rope_lower rope_upper p_lower p_inside p_higher decision 
 #>   <chr>     <chr>      <dbl>      <dbl>   <dbl>    <dbl>    <dbl> <chr>    
-#> 1 new - old rope       -0.25       0.25   0.938   0.0615        0 undecided
+#> 1 new - old rope       -0.25       0.25   0.936   0.0635        0 undecided
 #> # ℹ 2 more variables: loss_treatment <dbl>, loss_reference <dbl>
 ```
 
@@ -155,21 +155,42 @@ adjusted <- best_fit(
 adjusted
 #> minutes: new minus old, adjusted for minutes_before
 #> 
-#>   -0.38  95% HDI [-0.49, -0.27]
+#>   -0.38  95% HDI [-0.50, -0.26]
 #> 
-#>   Without covariates: -0.43 [-0.66, -0.22]
+#>   Without covariates: -0.43 [-0.64, -0.18]
 #>   Covariates explain 36% of the outcome variance: the difference has 70% of its unadjusted variance, worth 1.44 times the rows.
 #> 
 #>   new lower with probability >99%
-#>   Inside +/-0.25 (too small to matter): 1%
+#>   Inside +/-0.25 (too small to matter): 2%
 #>   Higher by more than 0.25: <1%
-#>   Lower by more than 0.25: 99%
+#>   Lower by more than 0.25: 98%
 #> 
 #> old: 800 rows, new: 800 rows. Student-t model, default priors.
 ```
 
 The print shows the unadjusted estimate next to the adjusted one, so the
-effect of the adjustment is visible (Freedman, 2008).
+effect of the adjustment is visible (Freedman, 2008). When there are
+several covariates, the next question is which of them did it:
+
+``` r
+
+autoplot(adjusted, type = "adjustment")
+```
+
+![From the difference without covariates to the one with
+them](best2_files/figure-html/unnamed-chunk-9-1.png)
+
+Each bar is what one covariate adds or takes because the arms were not
+equal in it, and the order of the bars doesn’t change their size
+(Gelbach, 2016). Covariates can be numbers or categories, such as the
+device or the country.
+
+There is one rule we can’t bend: a covariate must be measured before the
+test. If the new page changes it, the adjustment takes away part of the
+effect we are looking for.
+[`best_check()`](https://jospablo777.github.io/best2/reference/best_check.md)
+warns when the adjusted estimate leaves the interval of the raw one,
+which is how that mistake usually looks.
 
 ## 7. Other measures of the effect
 
@@ -180,17 +201,17 @@ best_effects(adjusted)
 #> don't (Etz et al., 2024).
 #> ℹ Use `interval = "eti"` for ratios and percentages.
 #> This message is displayed once per session.
-#> # A tibble: 8 × 5
-#>   contrast  metric                median  lower  upper
-#>   <chr>     <chr>                  <dbl>  <dbl>  <dbl>
-#> 1 new - old difference            -0.379 -0.493 -0.271
-#> 2 new - old lift_pct              -5.95  -7.68  -4.30 
-#> 3 new - old d_scale               -0.417 -0.542 -0.297
-#> 4 new - old d_sd                  -0.245 -0.325 -0.172
-#> 5 new - old scale_ratio            1.03   0.941  1.13 
-#> 6 new - old superiority            0.405  0.381  0.436
-#> 7 new - old overlap                0.847  0.808  0.895
-#> 8 new - old difference_unadjusted -0.430 -0.660 -0.217
+#> new - old  median and 95% HDI of minutes
+#>   Difference                     -0.379  [-0.505, -0.262]
+#>   Lift (%)                        -5.94  [-7.81, -4.15]
+#>   Effect size (by scale)         -0.416  [-0.543, -0.272]
+#>   Effect size (by SD)            -0.245  [-0.332, -0.165]
+#>   Ratio of scales                  1.03  [0.941, 1.13]
+#>   Probability of superiority      0.406  [0.379, 0.436]
+#>   Overlap                         0.848  [0.804, 0.895]
+#>   Difference without covariates  -0.432  [-0.645, -0.182]
+#> 
+#> The columns are contrast, metric, median, lower and upper; see ?best_effects for what each metric means.
 ```
 
 `lift_pct` is the difference as a percentage of the reference center.
@@ -207,7 +228,7 @@ glance(adjusted)
 #> # A tibble: 1 × 10
 #>    nobs n_arms n_points n_draws rhat_max ess_min divergences seconds converged
 #>   <int>  <int>    <int>   <int>    <dbl>   <dbl>       <int>   <dbl> <lgl>    
-#> 1  1600      2     1600    4000     1.00   2865.           0    28.6 TRUE     
+#> 1  1600      2     1600    4000     1.00   2203.           0    41.0 TRUE     
 #> # ℹ 1 more variable: variance_ratio <dbl>
 ```
 
@@ -223,7 +244,7 @@ autoplot(adjusted, type = "predictive")
 ```
 
 ![Data of each arm and the model's
-predictions](best2_files/figure-html/unnamed-chunk-11-1.png)
+predictions](best2_files/figure-html/unnamed-chunk-12-1.png)
 
 Where the black ticks sit on top of the dots, the model reproduces the
 data. The fit is adjusted, so the dots show each user’s time at the
@@ -244,7 +265,7 @@ best_frequentist(adjusted, checkout)
 #> A second view of the same data, not independent confirmation.
 #> 
 #> new - old
-#>   Bayesian, 95% HDI                 -0.379  [-0.493, -0.271]  decision: better
+#>   Bayesian, 95% HDI                 -0.379  [-0.505, -0.262]  decision: better
 #>   Welch t, 95% CI                   -0.213  [-0.582, 0.155]  p = 0.26, TOST p = 0.42  decision: undecided
 #>   Yuen trimmed, 95% CI              -0.415  [-0.654, -0.177]  p < 0.001, TOST p = 0.91  decision: undecided
 #>   Lin regression (HC2), 95% CI      -0.176  [-0.483, 0.132]  p = 0.26, TOST p = 0.32  decision: undecided
@@ -297,11 +318,11 @@ iq_fit <- best_fit(smart_drug, iq, group, rope = 1, seed = 1)
 iq_fit
 #> iq: drug minus placebo
 #> 
-#>   1.01  95% HDI [0.19, 1.89]
+#>   1.03  95% HDI [0.13, 1.83]
 #> 
-#>   drug higher with probability 99%
-#>   Inside +/-1 (too small to matter): 49%
-#>   Higher by more than 1: 51%
+#>   drug higher with probability >99%
+#>   Inside +/-1 (too small to matter): 47%
+#>   Higher by more than 1: 53%
 #>   Lower by more than 1: <1%
 #> 
 #> placebo: 42 rows, drug: 47 rows. Student-t model, default priors.
@@ -313,7 +334,7 @@ autoplot(iq_fit, type = "estimation")
 ```
 
 ![IQ scores of both groups next to the posterior of their
-difference](best2_files/figure-html/unnamed-chunk-14-1.png)
+difference](best2_files/figure-html/unnamed-chunk-15-1.png)
 
 On the left, each dot is a person and each line the center of a group.
 On the right, the posterior of the difference, on the same scale and
@@ -325,6 +346,80 @@ Welch’s *t* test gives p = 0.11 for the same data, and many reports
 would end there with “no significant difference”. The size of the
 difference and what we still don’t know about it are more useful to
 whoever plans the next study.
+
+### Before and after: pairs
+
+Often the two groups are the same people measured twice, or come in
+pairs: twins, two eyes, two stores of the same street. Around 1970 a
+study chose two classes in each of eight schools, and one of the two
+watched *The Electric Company*, a television program that teaches to
+read. These are the reading scores of the classes at the end (Imbens &
+Rubin, 2015, table 10.1):
+
+``` r
+
+reading <- data.frame(
+  school = rep(1:8, 2),
+  television = rep(c("no", "yes"), each = 8),
+  score = c(
+    54.6, 56.5, 75.2, 75.6, 55.3, 59.3, 87.0, 73.7,
+    60.6, 55.5, 84.8, 101.9, 70.6, 78.4, 84.2, 108.6
+  )
+)
+best_fit(reading, score, television, reference = "no", pair = school, seed = 1)
+#> score: yes minus no, within pairs
+#> 
+#>   13  95% HDI [2, 23]
+#> 
+#>   The two values of a pair correlate 0.71: the pairs are worth 2.9 times as many rows in two separate groups.
+#> 
+#>   yes higher with probability 99%
+#> 
+#> 8 pairs. Student-t model of the differences, default priors.
+```
+
+With `pair = school` each school is compared with itself. If we forget
+it, the good schools and the bad ones go into the same bag, and the
+differences between schools hide the effect of the program:
+
+``` r
+
+best_fit(reading, score, television, reference = "no", seed = 1)
+#> score: yes minus no
+#> 
+#>   12  95% HDI [-6, 28]
+#> 
+#>   yes higher with probability 92%
+#> 
+#> no: 8 rows, yes: 8 rows. Student-t model, default priors.
+```
+
+Same data, same model, and an interval almost twice as wide that now
+includes zero. If your rows come in pairs, say so.
+
+## 11. Other kinds of data
+
+Minutes and IQ scores are measurements, and the default model compares
+their typical values. For other questions we change one word, `family`:
+
+``` r
+
+# The mean, or a total: revenue, cost, time. Zeros and long tails welcome.
+best_fit(visits, revenue, page, family = "mean")
+# A yes or no: did the visitor buy?
+best_fit(visits, bought, page, family = "binomial")
+# How many: orders, errors, visits per user.
+best_fit(users, orders, page, family = "count")
+# How long until it happens, with people still waiting.
+best_fit(users, days, page, family = "survival", event = left, horizon = 30)
+```
+
+The typical value and the mean are different things when a few values
+are very large. If somebody will multiply your result by the number of
+customers, they need the mean.
+[`vignette("when-to-trust")`](https://jospablo777.github.io/best2/articles/when-to-trust.md)
+helps you choose, and shows where each family works and where it stops
+working.
 
 ## Where to go next
 
@@ -347,6 +442,14 @@ exactly, from one another. *Psychological Methods, 29*(3), 613-623.
 Freedman, D. A. (2008). On regression adjustments in experiments with
 several treatments. *The Annals of Applied Statistics, 2*(1), 176-196.
 <https://doi.org/10.1214/07-AOAS143>
+
+Gelbach, J. B. (2016). When do covariates matter? And which ones, and
+how much? *Journal of Labor Economics, 34*(2), 509-543.
+https://doi.org/10.1086/683668
+
+Imbens, G. W., & Rubin, D. B. (2015). *Causal inference for statistics,
+social, and biomedical sciences*. Cambridge University Press.
+<https://doi.org/10.1017/CBO9781139025751>
 
 Kruschke, J. K. (2013). Bayesian estimation supersedes the *t* test.
 *Journal of Experimental Psychology: General, 142*(2), 573-603.

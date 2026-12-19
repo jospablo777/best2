@@ -31,6 +31,9 @@ facts and leaves the conclusion to the author."><meta property="og:image" conten
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
+    <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
+    <li><a class="dropdown-item" href="../articles/inference-tests.html">Is the answer right? The inference tests</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
@@ -149,6 +152,8 @@ Editors on statistical inference through estimation. <em>Physical Therapy,
 <code><a href="best_check_interference.html">best_check_interference()</a></code>,
 <code><a href="best_check_overlap.html">best_check_overlap()</a></code>,
 <code><a href="best_check_stability.html">best_check_stability()</a></code>,
+<code><a href="best_diagnose.html">best_diagnose()</a></code>,
+<code><a href="best_exposure.html">best_exposure()</a></code>,
 <code><a href="best_frequentist.html">best_frequentist()</a></code>,
 <code><a href="best_metric.html">best_metric()</a></code>,
 <code><a href="best_quality.html">best_quality()</a></code>,
@@ -171,26 +176,26 @@ Editors on statistical inference through estimation. <em>Physical Therapy,
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> The priors were weakly informative and scaled to the data (mean 101, SD 4.74):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> the reference center Normal(101, 4.74), the difference in centers Normal(0,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4.74), each scale half-normal with SD 4.74, nu followed 1 + Exponential(mean</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 29). They give little weight to effects several times the spread of the data</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> and are nearly flat over plausible effects.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11.9), each scale half-normal with SD 4.74, nu followed 1 + Exponential(mean</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 29). They are nearly flat over plausible effects and give little weight to</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> effects beyond five times the spread of the data.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Draws came from Stan 2.39.0 through rstan 2.39.1 in R 4.6.2, with best2</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 0.0.0.9000: 4 chains of 1,000 draws after 1,000 warm-up iterations (4,000 draws</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> in all), adapt_delta 0.8, seed 1. Every parameter had R-hat at most 1.002 and</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> bulk and tail effective sample sizes of at least 1,253, within the limits of</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> bulk and tail effective sample sizes of at least 2,145, within the limits of</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> R-hat below 1.01 and 400 (Vehtari et al., 2021). There were no divergent</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> transitions.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Posterior median and 95% equal-tailed interval of the difference (in units of</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> iq), drug - placebo: median 1.01 [0.19, 1.89].</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Posterior median and 95% highest density interval (HDI) of the difference (in</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> units of iq), drug - placebo: median 1.03 [0.13, 1.83].</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> The region of practical equivalence (ROPE) was [-2, 2] in units of iq, given to</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> the analysis as the smallest difference that matters. The decision rule picks</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> the zone that holds more than 95% of the posterior. drug and placebo are</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> practically equivalent: the difference is within -2 and 2 (probability 99%).</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> The expected loss, the average amount by which a choice falls short of the</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> better arm, was 0.00 for adopting drug and 1.01 for keeping placebo.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> better arm, was 0.00 for adopting drug and 1.02 for keeping placebo.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Sensitivity to the prior was not assessed (see best_sensitivity()).</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
