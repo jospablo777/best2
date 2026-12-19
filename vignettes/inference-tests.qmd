@@ -234,6 +234,13 @@ knitr::kable(
 )
 ```
 
+```{r}
+#| include: false
+luck <- claims$value[claims$quantity == "pairs_pooled_winner_bias"]
+```
+
+One result is outside its limits, and we leave it in the table. `best_pairs(pool = TRUE)` corrects the luck of the best of several groups, and the best still comes out too high by `r sprintf("%.2f", luck)` posterior SDs, when we had asked for 0.10 at most. Without pooling it is 0.84. We have a prior that takes away all the luck, and we don't use it, because it also takes away real differences when the groups are really different. Of the two errors, we prefer the small one.
+
 ## 6. What the tests taught us
 
 A study where everything comes out right teaches little. Ours didn't. Each row below gave wrong answers in data that people have, and none of them made the code stop or complain:

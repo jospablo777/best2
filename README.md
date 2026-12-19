@@ -123,7 +123,7 @@ autoplot(fit, type = "overview")
   <img src="man/figures/README-overview-light.png" alt="Overview of the effect of the new checkout page" width="100%">
 </picture>
 
-`best_effects()` gives the percent lift, standardized effect sizes and the probability that a random user of one page is faster than a random user of the other. `autoplot()` draws fourteen charts; `type = "dots"` shows the result as 20 equally likely outcomes, which most readers estimate more precisely than a density.
+`best_effects()` gives the percent lift, standardized effect sizes and the probability that a random user of one page is faster than a random user of the other. `autoplot()` draws fifteen charts; `type = "dots"` shows the result as 20 equally likely outcomes, which most readers estimate more precisely than a density.
 
 ## Before, during and after a test
 
