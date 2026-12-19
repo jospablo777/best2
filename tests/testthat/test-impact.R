@@ -76,19 +76,31 @@ test_that("a skewed outcome gets a warning, since a total needs means", {
 })
 
 test_that("a program adds the shrunken effects of its launches", {
-  for (effects in c("nonparametric", "t")) {
-    shrunk <- suppressWarnings(shrunk_tests(effects))
-    e <- shrunk$experiments
-    out <- best_impact(shrunk)
-    expect_equal(mean(out$draws$total), sum(e$mean[e$launch]),
-      tolerance = 0.05
-    )
-    expect_equal(mean(out$draws$avoided), -sum(e$mean[!e$launch]),
-      tolerance = 0.05
-    )
-    expect_equal(out$raw_total, sum(e$estimate[e$launch]))
-    expect_gt(out$raw_total, out$summary$median[1])
-  }
+  shrunk <- suppressWarnings(shrunk_tests("t"))
+  e <- shrunk$experiments
+  out <- best_impact(shrunk)
+  expect_equal(mean(out$draws$total), sum(e$mean[e$launch]), tolerance = 0.05)
+  expect_equal(mean(out$draws$avoided), -sum(e$mean[!e$launch]),
+    tolerance = 0.05
+  )
+  expect_equal(out$raw_total, sum(e$estimate[e$launch]))
+  expect_gt(out$raw_total, out$summary$median[1])
+  expect_null(out$optimism)
+})
+
+test_that("a nonparametric program takes away the optimism of its launches", {
+  shrunk <- shrunk_tests()
+  e <- shrunk$experiments
+  out <- best_impact(shrunk, reach = 10)
+  expect_gt(out$optimism, 0)
+  expect_equal(
+    mean(out$draws$total) + out$optimism, 10 * sum(e$mean[e$launch])
+  )
+  expect_identical(out$draws, best_impact(shrunk, reach = 10)$draws)
+  # With launches chosen by hand the rule is unknown, so nothing is taken.
+  hand <- best_impact(shrunk, launched = rev(e$launch))
+  expect_null(hand$optimism)
+  expect_equal(mean(hand$draws$total), sum(e$mean[rev(e$launch)]))
 })
 
 test_that("reach, coverage and launches of a program are per test", {
@@ -99,8 +111,8 @@ test_that("reach, coverage and launches of a program are per test", {
   out <- best_impact(shrunk, reach = reach, launched = launched)
   expect_equal(out$raw_total, sum((e$estimate * reach)[launched]))
   expect_equal(out$launches, 15)
-  half <- best_impact(shrunk, coverage = 0.5, launched = launched)
-  whole <- best_impact(shrunk, launched = launched)
+  half <- best_impact(shrunk, coverage = 0.5, launched = launched, seed = 2)
+  whole <- best_impact(shrunk, launched = launched, seed = 2)
   expect_equal(half$draws$total, 0.5 * whole$draws$total)
   every <- best_impact(shrunk, launched = rep(TRUE, 30))
   expect_equal(every$summary$quantity, "total")
@@ -137,7 +149,7 @@ test_that("best_impact() explains wrong input", {
   expect_error(best_impact(shrunk, launched = TRUE), class = bad)
   expect_error(best_impact(shrunk, launched = rep(FALSE, 30)), class = bad)
   expect_error(best_impact(shrunk, date = "2026-01-01"), class = bad)
-  shrunk$npmle$smooth_posterior <- NULL
+  shrunk$npmle$smooth_mass <- NULL
   expect_error(best_impact(shrunk), class = "best2_error_unsupported")
 })
 

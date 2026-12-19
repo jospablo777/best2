@@ -63,8 +63,8 @@
 #'   difference before the exposure; and `p_complete` for equal shares of
 #'   complete units. `autoplot()` draws the days.
 #' @references
-#' Bryant, K. (2024, April 26). How we measured change aversion with our new home
-#' screen. *Monzo blog*.
+#' Bryant, K. (2024, April 26). How we measured change aversion with our new
+#' home screen. *Monzo blog*.
 #' <https://monzo.com/blog/how-we-measured-change-aversion-with-our-new-home-screen>
 #'
 #' Hohnhold, H., O'Brien, D., & Tang, D. (2015). Focusing on the long-term:

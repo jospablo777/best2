@@ -31,6 +31,18 @@
 #' of them would have shipped without a test, which is seldom true (Stotz et
 #' al., 2026), so it is never added to the gain.
 #'
+#' Shrinking removes most of the winner's curse and not all of it: the tests
+#' are launched because their shrunken effects came out high, with a
+#' distribution of effects that was itself estimated from them. With
+#' `effects = "nonparametric"`, `best_impact()` replays the whole program 200
+#' times from the fitted distribution, with the same launch rule, and takes
+#' away the optimism that it finds. This takes a few seconds, and needs the
+#' launches to be those of the rule. A `"t"` or `"normal"` fit carries the
+#' uncertainty of the distribution and gives intervals that hold the truth,
+#' and its total still runs high when most changes do nothing: by 20% in our
+#' simulations (`vignette("inference-tests")`). With 50 tests or more, prefer
+#' the nonparametric fit for this question.
+#'
 #' Three assumptions do most of the work, and no data of the test can check
 #' them. The effect lasts (`persistence`), the units to come are like the
 #' units of the test, and the effects of several launches add up. The only
@@ -73,8 +85,8 @@
 #'   the launch rule of [best_shrink()].
 #' @param date Optional launch date of each test, for the curve over time.
 #' @param mass,interval As in [best_effects()].
-#' @param seed Seed for the draws of `persistence` and of nonparametric
-#'   shrinkage fits.
+#' @param seed Seed for the draws of `persistence` and for the replays of
+#'   nonparametric shrinkage fits.
 #' @param ... Not used.
 #' @returns An object of class `best2_impact`: a tibble `summary` with one row
 #'   per `quantity`, its `median` and interval `lower` and `upper`, and
@@ -93,6 +105,10 @@
 #' analysis in online controlled experiments. In *Proceedings of the Eighth
 #' ACM International Conference on Web Search and Data Mining* (pp. 349-358).
 #' \doi{10.1145/2684822.2685307}
+#'
+#' Laird, N. M., & Louis, T. A. (1987). Empirical Bayes confidence intervals
+#' based on bootstrap samples. *Journal of the American Statistical
+#' Association, 82*(399), 739-750. \doi{10.1080/01621459.1987.10478490}
 #'
 #' Stotz, N., `r "M\u00fcller"`, M. J. I., Alvarez, A., Anderson, K., Filev,
 #' R., Gregory, D., Haydon, M., et al. (2026). *Top challenges in online
@@ -298,7 +314,8 @@ best_impact.best2_shrink <- function(x,
   check_mass(mass)
   interval <- rlang::arg_match(interval, c("hdi", "eti"))
 
-  effects <- effect_draws(x, seed)
+  effects <- program_draws(x, launched, seed)
+  lucky <- attr(effects, "optimism")
   effects <- effects * persistence_draws(persistence, nrow(effects), seed)
   effects <- sweep(effects, 2, weight, `*`)
   raw <- experiments$estimate * weight * mean(persistence)
@@ -334,6 +351,9 @@ best_impact.best2_shrink <- function(x,
   new_impact(draws, mass, interval,
     kind = "program", timeline = timeline, raw_total = sum(raw[launched]),
     tests = count, launches = sum(launched), reach = reach,
+    optimism = if (!is.null(lucky) && length(unique(weight)) == 1) {
+      lucky * weight[1] * mean(persistence)
+    },
     coverage = coverage, persistence = persistence
   )
 }
@@ -363,34 +383,76 @@ new_impact <- function(draws, mass, interval, ...) {
   )
 }
 
-# Draws of the true effect of each experiment, one column per experiment.
-# Stan fits keep theirs. A nonparametric fit is sampled from the smooth
-# posterior its intervals come from, moved to the reported means.
-effect_draws <- function(shrink, seed, n = 1000L) {
+# Draws of the true effects of a program, one column per experiment.
+#
+# A Stan fit keeps draws that carry the uncertainty about the distribution of
+# effects. A nonparametric fit is a point estimate of that distribution, so
+# the program is replayed with a parametric bootstrap (Laird & Louis, 1987):
+# new true effects from the smooth fit, new estimates, a new fit. Each replay
+# gives two things. Its fit, applied to the real estimates, gives a draw that
+# carries the uncertainty of the fit. And its launches, whose true effects are
+# known there, show by how much the shrunken effects of the selected tests
+# still exceed the truth; that optimism is taken away from the draws.
+# In validation/impact.R the correction cuts the error of the total from 13-29%
+# to 1-5% of the truth and takes its interval from 84% to its level.
+program_draws <- function(shrink, launched, seed, replays = 200L) {
   if (!is.null(shrink$effect_draws)) {
     return(shrink$effect_draws)
   }
-  grid <- shrink$npmle$grid
-  posterior <- shrink$npmle$smooth_posterior
-  if (is.null(grid) || is.null(posterior)) {
+  e <- shrink$experiments
+  fit <- shrink$npmle
+  if (is.null(fit$smooth_mass)) {
     best2_abort(
       c(
         "This {.fn best_shrink} result was saved by an older version of best2
-         and holds no draws.",
+         and can't be added up.",
         "i" = "Run {.fn best_shrink} again?"
       ),
       class = "best2_error_unsupported"
     )
   }
-  draws <- withr::with_seed(seed, vapply(
-    seq_len(nrow(posterior)),
-    function(j) {
-      grid[sample.int(length(grid), n, TRUE, posterior[j, ])]
-    },
-    numeric(n)
-  ))
-  shift <- shrink$experiments$mean - drop(posterior %*% grid)
-  sweep(draws, 2, shift, `+`)
+  se <- e[["pooled_se"]] %||% e$std.error
+  df <- e[["df"]] %||% rep(Inf, nrow(e))
+  n <- nrow(e)
+  # The launch rule is known only when the launches follow it.
+  by_rule <- identical(launched, e$launch)
+  each <- 5L
+  replay <- function() {
+    true <- sample(fit$grid, n, TRUE, fit$smooth_mass)
+    x <- true + se * stats::rt(n, df)
+    again <- npmle_fit(x, se, df, grid_size = 100L)
+    posterior <- npmle_posterior(again, x, se, df)
+    mean <- drop(posterior %*% again$grid)
+    above <- rowSums(posterior[, again$grid > shrink$cost, drop = FALSE])
+    launch <- launch_rule(mean, above, shrink$cost, shrink$fdr)
+    real <- npmle_posterior(
+      smooth_prior(again, x, se, df), e$estimate, se, df
+    )
+    draws <- vapply(seq_len(n), function(j) {
+      again$grid[sample.int(100L, each, TRUE, real[j, ])]
+    }, numeric(each))
+    list(
+      draws = draws,
+      launched = sum((mean - true)[launch]),
+      other = sum((mean - true)[!launch])
+    )
+  }
+  runs <- with_package_seed(seed, lapply(seq_len(replays), function(i) {
+    replay()
+  }))
+  draws <- do.call(rbind, lapply(runs, `[[`, "draws"))
+  optimism <- c(
+    launched = mean(vapply(runs, `[[`, numeric(1), "launched")),
+    other = mean(vapply(runs, `[[`, numeric(1), "other"))
+  )
+  if (!by_rule) optimism[] <- 0
+  # Noisier tests owe more to luck, so they carry more of the correction.
+  share <- function(set) if (any(set)) se * set / sum(se[set]) else 0 * se
+  center <- e$mean - optimism[["launched"]] * share(launched) -
+    optimism[["other"]] * share(!launched)
+  draws <- sweep(draws, 2, center - colMeans(draws), `+`)
+  attr(draws, "optimism") <- if (by_rule) optimism[["launched"]]
+  draws
 }
 
 persistence_draws <- function(persistence, n, seed,
@@ -744,6 +806,10 @@ draw_program_impact <- function(object, style) {
 }
 
 # References ----------------------------------------------------------------
+#
+# Laird, N. M., & Louis, T. A. (1987). Empirical Bayes confidence intervals
+# based on bootstrap samples. Journal of the American Statistical Association,
+# 82(399), 739-750. https://doi.org/10.1080/01621459.1987.10478490
 #
 # Deng, A., & Hu, V. (2015). Diluted treatment effect estimation for trigger
 # analysis in online controlled experiments. In Proceedings of WSDM 2015 (pp.

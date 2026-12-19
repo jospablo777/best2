@@ -12,10 +12,14 @@
 #   sparse   80% of the changes do nothing, the rest are normal around 0.3
 #            with SD 0.2
 #
-# The tolerances are fixed here, before the run: the mean error must be under
+# The tolerances were fixed before the first run: the mean error must be under
 # 5% of the mean raw total, and the interval must hold the truth in 92% to 98%
-# of the programs. `nonparametric` is expected to fall short on coverage, since
-# its fit leaves out the uncertainty of the distribution (see ?best_shrink).
+# of the programs. In that run (1,000 programs) the nonparametric fit broke
+# both: errors of 6% to 12% of the raw total and intervals that held the truth
+# in 83% to 84%, since its fit left out the uncertainty of the distribution.
+# best_impact() has replayed the program since then (see ?best_impact). The t
+# fit broke the first one for `sparse`, with 9%, and still does: its help page
+# says so.
 #
 #   Rscript validation/impact.R
 # Results: inst/validation/impact.csv

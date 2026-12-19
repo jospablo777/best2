@@ -489,7 +489,7 @@ shrink_nonparametric <- function(x, se, cost, df = Inf) {
     npmle = list(
       grid = fit$grid, mass = fit$mass,
       derivative = npmle_derivative(fit, x, se, df),
-      smooth_posterior = smooth_posterior
+      smooth_mass = smooth$mass
     ),
     converged = fit$converged
   )
