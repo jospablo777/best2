@@ -127,7 +127,7 @@ best_check <- function(fit, data = NULL) {
   if (!is.null(data)) {
     check_data_frame(data)
   }
-  derived <- c("binomial", "lognormal", "hurdle", "count")
+  derived <- c("binomial", "lognormal", "hurdle", "count", "survival")
   if ((fit$family %||% "student") %in% derived) {
     # Convergence, assignment and prior; counts add the shape checks their
     # intervals rest on.
@@ -135,6 +135,7 @@ best_check <- function(fit, data = NULL) {
       check_convergence(fit),
       check_sample_ratio(fit),
       if (identical(fit$family, "count")) check_count_shape(fit),
+      if (identical(fit$family, "survival")) check_censoring(fit),
       check_prior_sensitivity(fit),
       check_prior_conflict(fit),
       check_frequentist(fit, data)
@@ -535,6 +536,49 @@ check_prior_conflict <- function(fit) {
   )
 }
 
+# Censoring before the horizon in each arm. Censoring must be unrelated to
+# the outcome. The share censored differs between arms whenever survival
+# does (an arm whose units stay longer has more of them still waiting), so
+# the arms are compared by their censoring hazards instead: within each
+# piece of the window, the pooled censoring rate times an arm's time at risk
+# gives its expected censorings, and sum (O - E)^2 / E across arms is
+# chi-square with arms - 1 degrees of freedom. Flagged at the sample ratio
+# level (defaults$srm_p).
+check_censoring <- function(fit) {
+  arms <- fit$arms
+  pieces <- fit$pieces
+  share <- arms$censored / arms$n
+  rate <- colSums(pieces$censored) / pmax(colSums(pieces$exposure), 1e-12)
+  observed <- rowSums(pieces$censored)
+  expected <- drop(pieces$exposure %*% rate)
+  p <- if (sum(observed) == 0 || any(expected <= 0)) {
+    1
+  } else {
+    stats::pchisq(sum((observed - expected)^2 / expected), nrow(arms) - 1,
+      lower.tail = FALSE
+    )
+  }
+  bad <- p < defaults$srm_p
+  check_row(
+    "censoring", if (bad) "warning" else "ok",
+    paste0(
+      "Censored before the horizon: ",
+      paste0(arms$name, " ", format_percent(share), collapse = ", "),
+      "; censoring hazards compared piece by piece (",
+      format_p(p, "chi-square p"), ").",
+      if (bad) {
+        paste(
+          " The arms lose units to censoring at different rates; if the",
+          "reason is tied to the outcome, the comparison is biased."
+        )
+      } else {
+        ""
+      }
+    ),
+    p
+  )
+}
+
 # Dispersion and zeros of each arm of a count fit against the negative
 # binomial (count_shape()).
 check_count_shape <- function(fit) {
@@ -731,6 +775,8 @@ check_frequentist <- function(fit, data) {
   bayes <- attr(frequentist, "bayesian")
   method <- if (family == "binomial") {
     "Two proportions"
+  } else if (family == "survival") {
+    "Kaplan-Meier RMST"
   } else if (family == "count" && !is.null(fit$names$exposure)) {
     "Delta method ratio"
   } else if (family %in% c("lognormal", "hurdle", "count")) {

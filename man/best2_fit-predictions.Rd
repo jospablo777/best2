@@ -21,8 +21,13 @@
 
 \item{newdata}{A data frame with the group column, and the covariates or
 the exposure column when the fit has them. Required by \code{log_lik()}.
-For counts, predictions are negative binomial draws for each row, at
-its exposure.}
+For lognormal and hurdle fits, predictions are lognormal values, zero
+with the probability the hurdle model gives. For counts, they are
+negative binomial draws for each row, at its exposure. For times to an
+event, they are times cut at the horizon, \code{posterior_epred()} gives the
+restricted mean of each row's arm, and \code{log_lik()} reads \code{event} to tell
+events from censored times; all three use the up to 1,000 draws of the
+hazards the fit keeps.}
 
 \item{ndraws}{Number of posterior draws to use. \code{NULL} uses all of them.}
 

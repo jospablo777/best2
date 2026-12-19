@@ -131,7 +131,7 @@ best2 succeeds the `BEST` package by John Kruschke and Mike Meredith, archived o
 | Time for 89 rows | 24.7 s | 0.3 s |
 | One million rows per group | not practical | about 2 s |
 | Groups | two | two or more, ranked, or one against a value |
-| Outcomes | measured | measured, conversions (Gronau et al., 2021), counts per unit or per exposure (negative binomial; Simpson et al., 2017; Müller, 2013), skewed positive (lognormal), zeros and positive values (hurdle), ratio metrics (Deng et al., 2018) |
+| Outcomes | measured | measured, conversions (Gronau et al., 2021), counts per unit or per exposure (negative binomial; Simpson et al., 2017; Müller, 2013), skewed positive (lognormal), zeros and positive values (hurdle), time to an event with censoring, compared by restricted mean survival time (Royston & Parmar, 2013), ratio metrics (Deng et al., 2018) |
 | Covariates | none | one slope per group, as CUPED does (Deng et al., 2013; Lin, 2013), also for conversions and counts |
 | Decision | HDI and ROPE | ROPE rule with stated costs (Kruschke, 2018; Koenker & Gu, 2026), HDI rule on request, Bayes factors (Schultzberg & Frånberg, 2026), several metrics with guardrails (Schultzberg et al., 2024), a warning when the same test is decided again |
 | Checks | posterior predictive plot | `best_check()`: convergence (Vehtari et al., 2021), predictive statistics (Gabry et al., 2019), influence, prior sensitivity (Kallioinen et al., 2024), agreement with classical tests; checks of the data, of the metric and of stability over time; shift (Rousselet et al., 2017) and PIT charts (Säilynoja et al., 2025) |
@@ -145,6 +145,7 @@ best2 succeeds the `BEST` package by John Kruschke and Mike Meredith, archived o
 * `vignette("ab-testing")` checks the metric, plans, monitors and decides an A/B test.
 * `vignette("reading-results")` reads a result: what each verdict means, surprising wins, many metrics, interference.
 * `vignette("skewed-outcomes")` covers skewed data, zeros and bounds.
+* `vignette("retention")` compares the time until users churn or buy, with censoring.
 * `vignette("priors")` says what the default prior believes and when to change it.
 * `vignette("automation")` runs tests from a scheduled job.
 * `vignette("migrating-from-best")` maps `BEST` code to best2.
@@ -202,6 +203,8 @@ Mueller, M. J. I. (2024). *Meta-experiments: Improving experimentation through e
 Müller, U. K. (2013). Risk of Bayesian inference in misspecified models, and the sandwich covariance matrix. *Econometrica, 81*(5), 1805-1849. <https://doi.org/10.3982/ECTA9097>
 
 Romano, Y., Patterson, E., & Candès, E. (2019). Conformalized quantile regression. *Advances in Neural Information Processing Systems, 32*.
+
+Royston, P., & Parmar, M. K. B. (2013). Restricted mean survival time: An alternative to the hazard ratio for the design and analysis of randomized trials with a time-to-event outcome. *BMC Medical Research Methodology, 13*, 152. <https://doi.org/10.1186/1471-2288-13-152>
 
 Rousselet, G. A., Pernet, C. R., & Wilcox, R. R. (2017). Beyond differences in means: Robust graphical methods to compare two groups in neuroscience. *European Journal of Neuroscience, 46*(2), 1738-1748. <https://doi.org/10.1111/ejn.13610>
 

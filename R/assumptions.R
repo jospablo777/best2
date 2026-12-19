@@ -150,6 +150,9 @@ fit_assumptions <- function(fit) {
   if (identical(fit$family, "count")) {
     return(count_assumptions(fit))
   }
+  if (identical(fit$family, "survival")) {
+    return(survival_assumptions(fit))
+  }
   arms <- fit$arms
   rows <- list(
     assumption_row(
@@ -1451,6 +1454,68 @@ count_assumptions <- function(fit) {
     assumption_allocation(fit),
     dispersion,
     zeros,
+    assumption_row(
+      "Units in one arm don't change the outcomes of the other arm.",
+      "confirm",
+      paste(
+        "Shared resources, markets or social contact between arms bias the",
+        "difference (interference)."
+      ),
+      "Larsen et al. (2024)"
+    ),
+    assumption_convergence(fit),
+    assumption_prior(fit)
+  )
+}
+
+# Survival fits: time zero at assignment, censoring unrelated to the
+# outcome, enough events in each piece, and a horizon fixed before the data.
+survival_assumptions <- function(fit) {
+  censoring <- check_censoring(fit)
+  sparse <- fit$pieces$events < 5
+  list(
+    assumption_row(
+      "Time starts at assignment and each unit appears once.",
+      "confirm",
+      paste(
+        "Times must run from the moment a unit entered its arm. Units that",
+        "enter, leave and return need one row per unit, such as the first",
+        "churn."
+      )
+    ),
+    assumption_allocation(fit),
+    assumption_row(
+      "Censoring is unrelated to the outcome.",
+      censoring$status,
+      paste(
+        censoring$detail,
+        "Units still waiting when the data were taken are censored; units",
+        "removed for reasons tied to the event (support tickets, refunds)",
+        "are not, and bias the comparison."
+      ),
+      "Royston & Parmar (2013)"
+    ),
+    assumption_row(
+      "Each piece of the hazard has enough events.",
+      if (any(sparse)) "warning" else "ok",
+      paste0(
+        "Fewest events in a piece: ", min(fit$pieces$events), " across ",
+        ncol(fit$pieces$events), " pieces per arm.",
+        if (any(sparse)) {
+          " Pieces with fewer than 5 events lean on the prior."
+        } else {
+          ""
+        }
+      )
+    ),
+    assumption_row(
+      "The horizon was fixed before looking at the data.",
+      "confirm",
+      paste(
+        "The restricted mean depends on the horizon; a horizon chosen after",
+        "seeing the curves can make any gap look large."
+      )
+    ),
     assumption_row(
       "Units in one arm don't change the outcomes of the other arm.",
       "confirm",

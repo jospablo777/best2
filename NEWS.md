@@ -2,6 +2,7 @@
 
 ## Documentation
 
+* `citation("best2")` gives the package and Kruschke (2013).
 * The vignettes and the README are Quarto documents (`.qmd`), built with
   the `quarto` vignette engine.
 * Every method is attributed to the study it comes from. The README names
@@ -15,6 +16,24 @@
   Dixon (1973).
 
 ## Fitting
+
+* Fixed: predictions of lognormal and hurdle fits came from a normal
+  distribution, with negative values and no zeros. `posterior_predict()`,
+  `posterior_epred()` and `log_lik()` now use each family's own
+  distribution, with the covariate slopes on the log scale, so `bayesplot`
+  and `loo` read these fits correctly.
+* `best_fit(family = "survival")` compares the time until an event, such as
+  churn or a first purchase, when some units are still waiting (right
+  censoring): a piecewise constant hazard in each arm with an exact gamma
+  posterior, compared by the restricted mean survival time up to a
+  `horizon` and by survival at the horizon (Royston & Parmar, 2013).
+  Hazard ratios are left out: under heterogeneity they drift over time even
+  for a constant effect (Koenker & Gu, 2026, p. 144). `best_check()` adds
+  a comparison of the arms' censoring hazards and a Kaplan-Meier restricted
+  mean; `autoplot(type = "survival")` draws the curves;
+  `vignette("retention")` walks through an example.
+* `best_report()` says when the posterior draws are exact; it used to
+  describe a sampler run for conversions with independent priors too.
 
 * `best_fit(family = "count")` compares mean counts per unit, such as
   orders or errors per user, with a negative binomial model: each arm has

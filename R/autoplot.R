@@ -195,7 +195,7 @@ plot.best2_fit <- function(x, ...) {
 
 effect_metrics <- c(
   "difference", "lift_pct", "d_scale", "d_sd", "scale_ratio", "superiority",
-  "odds_ratio", "rate_ratio"
+  "odds_ratio", "rate_ratio", "survival_difference"
 )
 
 chart_table <- list(
@@ -263,6 +263,11 @@ chart_table <- list(
     styles = "modern", metrics = "difference", arms = 2:20,
     families = "student"
   ),
+  survival = list(
+    draw = function(ctx) draw_survival(ctx),
+    styles = "modern", metrics = "difference", arms = 2,
+    families = "survival"
+  ),
   pit = list(
     draw = function(ctx) draw_pit(ctx),
     styles = "modern", metrics = "difference", arms = 1:20,
@@ -270,7 +275,9 @@ chart_table <- list(
   )
 )
 
-all_families <- c("student", "binomial", "lognormal", "hurdle", "count")
+all_families <- c(
+  "student", "binomial", "lognormal", "hurdle", "count", "survival"
+)
 
 # Context shared by the charts -------------------------------------------------
 
@@ -340,6 +347,10 @@ axis_label <- function(fit, metric, treatment, reference, one_group) {
     scale_ratio = paste0("Ratio of scales (", treatment, " / ", reference, ")"),
     odds_ratio = paste0("Odds ratio (", treatment, " / ", reference, ")"),
     rate_ratio = paste0("Rate ratio (", treatment, " / ", reference, ")"),
+    survival_difference = paste0(
+      "Difference in survival at the horizon (", treatment, " minus ",
+      reference, ")"
+    ),
     superiority = if (one_group) {
       paste("Share of values above", reference)
     } else {
@@ -371,7 +382,8 @@ chart_title <- function(ctx) {
     ),
     rate_ratio = paste0(
       "Rate ratio, ", ctx$treatment, " / ", ctx$reference
-    )
+    ),
+    survival_difference = paste0("Survival at the horizon, ", subject)
   )
   unit <- if (ctx$metric == "lift_pct") "%" else ""
   paste0(

@@ -81,3 +81,57 @@ test_that("sensitivity prints say when the prior matters", {
   scaled$prior <- c(0.01, 0.01)
   expect_output(print(scaled), "The data dominate")
 })
+
+test_that("refits keep the family of the fit and its settings", {
+  skip_on_cran()
+  sales <- withr::with_seed(8, {
+    n <- 400
+    page <- factor(rep(c("old", "new"), each = n), levels = c("old", "new"))
+    spend <- stats::rlnorm(2 * n, 3, 0.7)
+    data.frame(
+      page, spend,
+      revenue = spend * (stats::runif(2 * n) < 0.4),
+      bought = stats::runif(2 * n) < 0.4,
+      orders = stats::rnbinom(2 * n, mu = 1.2, size = 1),
+      days = sample(1:10, 2 * n, replace = TRUE)
+    )
+  })
+  quick <- best_sampler(iter = 1500, warmup = 1000)
+  refitted <- function(fit) refit_with(fit, sales, best_priors())
+  lognormal <- best_fit(sales, spend, page,
+    family = "lognormal", sampler = quick, seed = 1
+  )
+  expect_equal(refitted(lognormal)$family, "lognormal")
+  hurdle <- best_fit(sales, revenue, page,
+    family = "hurdle", sampler = quick, seed = 1
+  )
+  expect_equal(refitted(hurdle)$family, "hurdle")
+  binomial <- best_fit(sales, bought, page,
+    family = "binomial", sampler = quick, seed = 1
+  )
+  expect_equal(refitted(binomial)$family, "binomial")
+  count <- best_fit(sales, orders, page,
+    family = "count", exposure = days, sampler = quick, seed = 1
+  )
+  again <- refitted(count)
+  expect_equal(again$family, "count")
+  expect_equal(again$names$exposure, "days")
+  # The same priors, data and seed give the same draws.
+  expect_equal(again$draws$difference, count$draws$difference)
+})
+
+test_that("refits of every family compare priors on their own scale", {
+  skip_on_cran()
+  visits <- withr::with_seed(9, data.frame(
+    page = rep(c("old", "new"), each = 500),
+    bought = stats::rbinom(1000, 1, rep(c(0.30, 0.36), each = 500))
+  ))
+  fit <- best_fit(visits, bought, page,
+    reference = "old", family = "binomial", rope = 0.01, seed = 1
+  )
+  table <- best_sensitivity(fit, visits, method = "refit")
+  expect_true("independent Beta(1, 1)" %in% table$prior)
+  expect_true(all(table$converged))
+  # 500 rows per arm outweigh every one of these priors.
+  expect_lt(diff(range(table$median)), stats::sd(fit$draws$difference))
+})

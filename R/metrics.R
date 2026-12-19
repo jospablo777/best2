@@ -95,6 +95,10 @@ metric_table <- list(
       if (identical(x$family, "count")) {
         return(compare_counts(x)$superiority)
       }
+      if (identical(x$family, "survival")) {
+        return(undefined("times are cut at the horizon, so many units tie
+                          there; compare survival at the horizon instead"))
+      }
       compare_groups(x)$superiority
     }
   ),
@@ -114,6 +118,9 @@ metric_table <- list(
       }
       if (identical(x$family, "count")) {
         return(compare_counts(x)$overlap)
+      }
+      if (identical(x$family, "survival")) {
+        return(undefined("times cut at the horizon have no simple overlap"))
       }
       if (identical(x$family, "lognormal")) {
         # Overlap does not change under the log transform.
@@ -138,6 +145,13 @@ metric_table <- list(
       q <- x$mu_reference
       (p / (1 - p)) / (q / (1 - q))
     }
+  ),
+  survival_difference = list(
+    label = "Survival at the horizon (difference)",
+    unit = "probability",
+    one_group = FALSE,
+    families = "survival",
+    compute = function(x) x$survival_treatment - x$survival_reference
   ),
   rate_ratio = list(
     label = "Rate ratio",
@@ -196,6 +210,12 @@ contrast_draws <- function(fit, contrast = 1) {
     log_sigma_treatment = if (skewed) log_scale(contrast + 1),
     rate_reference = if (family == "hurdle") rate(1),
     rate_treatment = if (family == "hurdle") rate(contrast + 1),
+    survival_reference = if (family == "survival") {
+      draws[[paste0("survival", names$suffix[1])]]
+    },
+    survival_treatment = if (family == "survival") {
+      draws[[paste0("survival", names$suffix[contrast + 1])]]
+    },
     phi_reference = if (family == "count") {
       draws[[paste0("phi", names$suffix[1])]]
     },

@@ -107,6 +107,21 @@ print.best2_report <- function(x, ...) {
 report_data <- function(fit, cite) {
   arms <- fit$arms
   outcome <- fit$names$outcome
+  if (identical(fit$family, "survival")) {
+    horizon <- format(signif(fit$horizon, 4))
+    counts <- paste0(
+      arms$name, " (", format(arms$events, big.mark = ",", trim = TRUE),
+      " events in ", format(arms$n, big.mark = ",", trim = TRUE), " units, ",
+      format(arms$censored, big.mark = ",", trim = TRUE),
+      " censored before ", horizon, ")"
+    )
+    return(paste0(
+      "The analysis estimated the difference in the restricted mean of ",
+      outcome, ", the mean time without the event up to ", horizon,
+      ", between ", paste(counts[-1], collapse = ", "),
+      " and the reference ", counts[1], "."
+    ))
+  }
   if (identical(fit$family, "binomial")) {
     counts <- paste0(
       arms$name, " (", format(arms$successes, big.mark = ","), " of ",
@@ -178,6 +193,19 @@ report_data <- function(fit, cite) {
 }
 
 report_model <- function(fit, cite) {
+  if (identical(fit$family, "survival")) {
+    cite("royston_parmar")
+    return(paste0(
+      "The time to the event in each arm was modelled with a piecewise ",
+      "constant hazard over ", ncol(fit$pieces$events), " pieces of the ",
+      "window up to the horizon, cut at quantiles of the event times, with ",
+      "units still waiting at the end of their follow-up treated as ",
+      "censored. The restricted mean survival time, the area under each ",
+      "arm's survival curve up to the horizon, and its difference between ",
+      "arms are the quantities of interest (Royston & Parmar, 2013); ",
+      "survival at the horizon is reported with them."
+    ))
+  }
   if (identical(fit$family, "count")) {
     cite("gronau")
     return(paste(
@@ -296,6 +324,18 @@ report_model <- function(fit, cite) {
 
 report_priors <- function(fit, cite) {
   priors <- fit$priors
+  if (identical(fit$family, "survival")) {
+    cite("jeffreys")
+    pooled <- sum(fit$arms$events) / sum(fit$arms$exposure)
+    pieces <- ncol(fit$pieces$events)
+    return(paste0(
+      "Each of the ", pieces, " pieces' hazards had a gamma prior with ",
+      "shape 1/2, the Jeffreys prior of a Poisson rate (Jeffreys, 1946), ",
+      "and mean ",
+      signif(pooled, 3), ", the pooled hazard, so the prior is worth half ",
+      "an event in each piece."
+    ))
+  }
   if (identical(fit$family, "count")) {
     cite("simpson2017")
     effect <- resolve_prior(priors$effect %||% prior_normal(0, 1), 1)
@@ -404,12 +444,22 @@ report_priors <- function(fit, cite) {
 }
 
 report_computation <- function(fit, cite) {
-  cite("vehtari")
   v <- fit$version
   s <- fit$sampler
   d <- fit$diagnostics
   table <- d$table
   draws <- s$chains * (s$iter - s$warmup)
+  independent <- identical(fit$family, "binomial") &&
+    identical(fit$priors$preset, "independent")
+  exact <- identical(fit$family, "survival") || independent
+  if (exact) {
+    return(paste0(
+      "The ", format(draws, big.mark = ","), " draws are exact draws from ",
+      "the posterior, which has a closed form, so no sampler was run ",
+      "(best2 ", v$best2, " in R ", v$r, ", seed ", fit$seed, ")."
+    ))
+  }
+  cite("vehtari")
   text <- paste0(
     "Draws came from Stan ", v$stan, " through rstan ", v$rstan, " in R ",
     v$r, ", with best2 ", v$best2, ": ", s$chains, " chains of ",
@@ -706,6 +756,17 @@ report_plan <- function(fit, plan, cite) {
 }
 
 report_references <- c(
+  jeffreys = paste0(
+    "Jeffreys, H. (1946). An invariant form for the prior probability in ",
+    "estimation problems. Proceedings of the Royal Society of London. ",
+    "Series A, 186(1007), 453-461. https://doi.org/10.1098/rspa.1946.0056"
+  ),
+  royston_parmar = paste0(
+    "Royston, P., & Parmar, M. K. B. (2013). Restricted mean survival time: ",
+    "An alternative to the hazard ratio for the design and analysis of ",
+    "randomized trials with a time-to-event outcome. BMC Medical Research ",
+    "Methodology, 13, 152. https://doi.org/10.1186/1471-2288-13-152"
+  ),
   lan_demets = paste0(
     "Lan, K. K. G., & DeMets, D. L. (1983). Discrete sequential boundaries ",
     "for clinical trials. Biometrika, 70(3), 659-663. ",

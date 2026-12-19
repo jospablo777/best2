@@ -449,70 +449,20 @@ count_rate_prior <- function(etas, stan_data) {
 # Mean count and dispersion of each row of `newdata` for each draw: rows of
 # the matrices are draws, columns are data rows.
 count_row_parameters <- function(object, newdata, ndraws) {
-  draws <- object$draws
-  total <- posterior::ndraws(draws)
-  rows <- if (is.null(ndraws)) {
-    seq_len(total)
-  } else {
-    check_count(ndraws, "ndraws")
-    round(seq(1, total, length.out = min(ndraws, total)))
-  }
-  arms <- object$arms
-  names <- variable_names(nrow(arms))
+  at <- prediction_rows(object, newdata, ndraws)
+  suffix <- variable_names(nrow(object$arms))$suffix
   exposure <- object$names$exposure
-  if (is.null(newdata)) {
-    if (!is.null(exposure)) {
-      best2_abort(
-        "{.arg newdata} is required for a fit with exposure.",
-        class = "best2_error_bad_argument"
-      )
-    }
-    index <- rep(arms$arm, arms$n)
-    log_exposure <- rep(0, length(index))
+  log_exposure <- if (is.null(exposure)) {
+    rep(0, length(at$index))
   } else {
-    check_data_frame(newdata)
-    index <- match(as.character(newdata[[object$names$group]]), arms$name)
-    if (anyNA(index)) {
-      best2_abort(
-        c(
-          "{.arg newdata} has arms the fit doesn't know.",
-          "i" = "Known arms: {.val {arms$name}}."
-        ),
-        class = "best2_error_bad_argument"
-      )
-    }
-    log_exposure <- if (is.null(exposure)) {
-      rep(0, length(index))
-    } else {
-      log(check_exposure(newdata, exposure))
-    }
-  }
-  size <- as.numeric(length(rows)) * length(index)
-  if (size > 1e8) {
-    best2_abort(
-      c(
-        "The prediction matrix would have {format(size, big.mark = ',')}
-         cells.",
-        "i" = "Use fewer draws with {.arg ndraws}, or fewer rows in
-               {.arg newdata}?"
-      ),
-      class = "best2_error_bad_argument"
-    )
+    log(check_exposure(newdata, exposure))
   }
   column <- function(prefix) {
-    matrix(
-      vapply(
-        names$suffix, function(s) draws[[paste0(prefix, s)]][rows],
-        numeric(length(rows))
-      ),
-      nrow = length(rows)
-    )
+    row_draws(object, paste0(prefix, suffix), at$rows, at$index)
   }
-  log_mean <- column("log_mu")[, index, drop = FALSE] +
-    matrix(log_exposure, length(rows), length(index), byrow = TRUE)
   list(
-    mean = exp(log_mean),
-    phi = column("phi")[, index, drop = FALSE]
+    mean = exp(sweep(column("log_mu"), 2, log_exposure, "+")),
+    phi = column("phi")
   )
 }
 
