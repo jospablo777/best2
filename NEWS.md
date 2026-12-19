@@ -77,6 +77,13 @@ versions.
   a fit of one group.
 * `posterior_predict()` and `best_quantile_effects()` refuse fits that compare
   means with a normal model, which doesn't describe single values.
+* Fixed: the status of a test warned of a drifting effect when the last three
+  estimates moved in one direction, which half of the tests with a constant
+  effect do. It now compares the rows that arrived between the looks and
+  rings by chance in 1% of the tests.
+* Fixed: `best_report()` called its highest density intervals equal-tailed, and
+  wrote "center" for fits that compare means. It also tells when the spread of
+  the centers or of the counts was widened.
 * Fixed: `best_assumptions()` missed a value that repeats, such as zeros, in
   arms with fewer than 1,000 rows.
 

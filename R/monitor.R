@@ -621,33 +621,63 @@ next_look <- function(plan, fraction) {
   )
 }
 
-# Novelty and primacy effects make the estimate drift with time (Larsen et
-# al., 2024, p. 141).
-warn_trend <- function(history, plan) {
+# Novelty and primacy effects make the effect change with time (Larsen et al.,
+# 2024, p. 141). The estimates of the looks share their rows, so they wander
+# in one direction by chance: the last three do in half of the tests with a
+# constant effect. The rows that arrived between two looks are new, and their
+# own estimate comes from the two: with information I_k = 1 / SE_k^2,
+#
+#   e_k = (I_k d_k - I_(k-1) d_(k-1)) / (I_k - I_(k-1)),
+#
+# with variance 1 / (I_k - I_(k-1)). These are independent, and a constant
+# effect gives them no slope over time, which is tested with weights.
+look_drift <- function(history) {
   h <- history[!is.na(history$median), ]
   # With several treatments the leading one can change, and then the
   # estimates belong to different arms.
-  same <- length(unique(utils::tail(h$arm, 3))) <= 1
-  if (nrow(h) < 3 || !same) {
+  arm <- ifelse(is.na(h$arm), "", h$arm)
+  run <- rev(cumprod(rev(arm == utils::tail(arm, 1)))) == 1
+  h <- h[run, ]
+  information <- (2 * stats::qnorm(0.975) / (h$upper - h$lower))^2
+  added <- diff(c(0, information))
+  if (nrow(h) < 2 || any(!is.finite(added)) || any(added <= 0)) {
+    return(NULL)
+  }
+  estimate <- diff(c(0, information * h$median)) / added
+  time <- h$fraction - diff(c(0, h$fraction)) / 2
+  centred <- time - sum(added * time) / sum(added)
+  slope <- sum(added * centred * estimate) / sum(added * centred^2)
+  z <- slope * sqrt(sum(added * centred^2))
+  list(
+    estimate = estimate, se = 1 / sqrt(added), looks = nrow(h),
+    p = 2 * stats::pnorm(-abs(z))
+  )
+}
+
+describe_drift <- function(drift) {
+  value <- format_limit(signif(drift$estimate, 3))
+  paste0(
+    "The effect was ", value[1], " in the rows of the first look and ",
+    value[drift$looks],
+    " in those that arrived since the last one"
+  )
+}
+
+warn_trend <- function(history, plan) {
+  drift <- look_drift(history)
+  if (is.null(drift) || drift$p >= 0.01) {
     return(invisible())
   }
-  last <- utils::tail(h$median, 3)
-  steps <- diff(last)
-  half_width <- (utils::tail(h$upper, 1) - utils::tail(h$lower, 1)) / 2
-  if (all(steps > 0) || all(steps < 0)) {
-    if (abs(last[3] - last[1]) > half_width) {
-      best2_warn(
-        c(
-          "The estimate has moved in one direction over the last three looks,
-           from {format_limit(last[1])} to {format_limit(last[3])}.",
-          "i" = "Novelty or learning effects change with time; check the
-                 timeline with {.code autoplot(status)} before acting."
-        ),
-        class = "best2_warning_trend"
-      )
-    }
-  }
-  invisible()
+  text <- describe_drift(drift)
+  best2_warn(
+    c(
+      "The effect changes with time (p = {signif(drift$p, 2)}). {text}.",
+      "i" = "Novelty or learning effects do this, and so do events on one
+             day. Check the timeline with {.code autoplot(status)} before
+             acting."
+    ),
+    class = "best2_warning_trend"
+  )
 }
 
 #' @export

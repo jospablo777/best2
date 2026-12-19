@@ -189,7 +189,7 @@ best_assumptions.best2_fit <- function(x, data = NULL, cluster = NULL, ...) {
         class = "best2_error_unsupported"
       )
     }
-    pattern <- "each unit appears once"
+    pattern <- "[Ee]ach unit (appears|counts) once"
     rows <- answer(rows, pattern, assumption_clusters(
       x, data, select_column(data, cluster, "cluster"),
       rows$assumption[grep(pattern, rows$assumption)]
@@ -711,8 +711,8 @@ plan_assumptions <- function(plan) {
       ),
       "confirm",
       paste(
-        "Novelty or learning effects change the effect with time. The",
-        "status warns when estimates drift across looks."
+        "Novelty or learning effects change the effect with time. From the",
+        "second look on, the status tests it."
       ),
       "Larsen et al. (2024)"
     )
@@ -831,18 +831,16 @@ best_assumptions.best2_status <- function(x, ...) {
       see = "best_check(status$fit)"
     )))
   }
-  h <- x$history[!is.na(x$history$median), ]
-  if (nrow(h) >= 3) {
-    steps <- diff(utils::tail(h$median, 3))
-    drift <- all(steps > 0) || all(steps < 0)
+  drift <- look_drift(x$history)
+  if (!is.null(drift)) {
+    bad <- drift$p < 0.01
     rows <- c(rows, list(assumption_row(
-      "The effect is stable across looks.",
-      if (drift) "warning" else "ok",
-      if (drift) {
-        "The estimate moved in one direction over the last three looks."
-      } else {
-        "No steady drift over the last three looks."
-      },
+      "The effect is the same over the test.",
+      if (bad) "warning" else "ok",
+      paste0(
+        describe_drift(drift), ". The slope over the ", drift$looks,
+        " looks has p = ", signif(drift$p, 2), "."
+      ),
       "Larsen et al. (2024)",
       fix = paste(
         "Novelty or learning effects may be fading or growing; let the test",

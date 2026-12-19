@@ -66,7 +66,7 @@ best_report <- function(fit, decision = NULL, sensitivity = NULL,
   paragraphs <- c(
     paragraphs,
     references = paste(
-      c("References:", unname(report_references[keys])),
+      c("References:", sort(unname(report_references[keys]))),
       collapse = "\n"
     )
   )
@@ -153,20 +153,21 @@ report_data <- function(fit, cite) {
   rows <- function(k) {
     paste0(arms$name[k], " (", format(arms$n[k], big.mark = ","), " rows)")
   }
+  what <- if (means_only(fit)) "mean" else "center"
   text <- if (nrow(arms) == 1) {
     paste0(
-      "The analysis estimated the difference between the center of ",
+      "The analysis estimated the difference between the ", what, " of ",
       outcome, " (", format(arms$n, big.mark = ","), " rows) and the value ",
       format(arms$reference_value), "."
     )
   } else if (nrow(arms) == 2) {
     paste0(
-      "The analysis estimated the difference in the center of ", outcome,
+      "The analysis estimated the difference in the ", what, " of ", outcome,
       " between ", rows(2), " and ", rows(1), "."
     )
   } else {
     paste0(
-      "The analysis estimated the difference in the center of ", outcome,
+      "The analysis estimated the difference in the ", what, " of ", outcome,
       " between each of ", nrow(arms) - 1, " arms and the reference arm ",
       rows(1), ": ", paste(vapply(2:nrow(arms), rows, ""), collapse = ", "),
       "."
@@ -207,7 +208,7 @@ report_model <- function(fit, cite) {
   }
   if (identical(fit$family, "count")) {
     cite("gronau")
-    return(paste(
+    text <- paste(
       "The counts of each arm were modelled as negative binomial, with the",
       "arm's own rate and dispersion, so the counts may vary more than a",
       "Poisson model allows. The log rate of each arm is the mean log rate",
@@ -215,7 +216,15 @@ report_model <- function(fit, cite) {
       "structure Gronau et al. (2021) give the log odds of conversions. The",
       "difference in mean counts is the quantity of interest; the rate",
       "ratio is reported with it."
-    ))
+    )
+    if (any(fit$variance_ratio > 1.1)) {
+      cite("muller")
+      text <- paste0(
+        text, " Where the counts vary more than this model allows, the ",
+        "intervals use the observed variance (M\u00fcller, 2013)."
+      )
+    }
+    return(text)
   }
   if (identical(fit$family, "lognormal")) {
     return(paste(
@@ -252,9 +261,21 @@ report_model <- function(fit, cite) {
       "interest."
     ))
   }
+  one_group <- nrow(fit$arms) == 1
+  if (means_only(fit)) {
+    cite("lin")
+    return(paste0(
+      if (one_group) "The mean was " else "The means of the arms were ",
+      "compared with a normal model, with ",
+      if (one_group) "its" else "each arm's", " own scale. The model is used ",
+      "for the means and not for the single values: its estimate is the ",
+      "sample mean and its uncertainty the standard error of the mean, which ",
+      "in large samples holds for any distribution of the outcome (Lin, ",
+      "2013)."
+    ))
+  }
   cite("kruschke2013")
   gaussian <- fit$priors$nu$dist == "fixed" && is.infinite(fit$priors$nu$value)
-  one_group <- nrow(fit$arms) == 1
   text <- if (gaussian && one_group) {
     paste(
       "The values were described by a normal distribution with a center and",
@@ -292,6 +313,26 @@ report_model <- function(fit, cite) {
       )
     }
   )
+  if (!is.null(fit$stretch)) {
+    cite("muller")
+    text <- paste0(
+      text, " The values are skewed, which makes this model too sure about ",
+      "the centers, so their posterior was given the sandwich covariance of ",
+      "the estimates (M\u00fcller, 2013); ",
+      if (length(fit$stretch) == 1) {
+        paste0(
+          "the spread of the difference is ", sprintf("%.2f", fit$stretch),
+          " times that of the t model alone."
+        )
+      } else {
+        paste0(
+          "the spread of the differences is up to ",
+          sprintf("%.2f", max(fit$stretch)),
+          " times that of the t model alone."
+        )
+      }
+    )
+  }
   methods <- unique(fit$compression)
   n_rows <- sum(fit$arms$n)
   n_points <- nrow(fit$points)
@@ -391,14 +432,15 @@ report_priors <- function(fit, cite) {
   }
   effect <- fit_effect_prior(fit)
   effect_text <- format(effect)
+  what <- if (means_only(fit)) "mean" else "center"
   first <- if (nrow(fit$arms) == 1) {
     paste0(
-      "the center minus the comparison value ", effect_text
+      "the ", what, " minus the comparison value ", effect_text
     )
   } else {
     paste0(
-      "the reference center Normal(", center, ", ", scale, "), the ",
-      "difference in centers ", effect_text
+      "the reference ", what, " Normal(", center, ", ", scale, "), the ",
+      "difference in ", what, "s ", effect_text
     )
   }
   chosen <- !is.null(priors$effect)
@@ -411,7 +453,7 @@ report_priors <- function(fit, cite) {
     },
     center, ", SD ", scale, "): ", first, ", ",
     if (nrow(fit$arms) == 1) "the scale" else "each scale",
-    " half-normal with SD ", scale, ", ", nu,
+    " half-normal with SD ", scale, if (!means_only(fit)) paste0(", ", nu),
     if (length(fit$names$covariates) > 0) {
       paste(
         ", and each slope Normal(0, 1) in SDs of the outcome per SD of the",
@@ -430,8 +472,8 @@ report_priors <- function(fit, cite) {
       )
     } else {
       paste0(
-        ". They give little weight to effects several times the spread of ",
-        "the data and are nearly flat over plausible effects."
+        ". They are nearly flat over plausible effects and give little ",
+        "weight to effects beyond five times the spread of the data."
       )
     }
   )
@@ -521,13 +563,13 @@ report_results <- function(fit, mass) {
   }, character(1))
   if (length(lines) == 1) {
     paste0(
-      "Posterior median and ", percent, " equal-tailed interval of the ",
-      "difference", units, ", ", lines
+      "Posterior median and ", percent, " ", interval_label(long = TRUE),
+      " of the difference", units, ", ", lines
     )
   } else {
     paste0(
-      "Posterior medians and ", percent, " equal-tailed intervals of the ",
-      "differences", units, ":\n",
+      "Posterior median and ", percent, " ", interval_label(long = TRUE),
+      " of each difference", units, ":\n",
       paste0("- ", lines, collapse = "\n")
     )
   }
@@ -754,6 +796,11 @@ report_references <- c(
     "Hjort, N. L. (1990). Nonparametric Bayes estimators based on beta ",
     "processes in models for life history data. The Annals of Statistics, ",
     "18(3), 1259-1294. https://doi.org/10.1214/aos/1176347749"
+  ),
+  muller = paste0(
+    "M\u00fcller, U. K. (2013). Risk of Bayesian inference in misspecified ",
+    "models, and the sandwich covariance matrix. Econometrica, 81(5), ",
+    "1805-1849. https://doi.org/10.3982/ECTA9097"
   ),
   royston_parmar = paste0(
     "Royston, P., & Parmar, M. K. B. (2013). Restricted mean survival time: ",

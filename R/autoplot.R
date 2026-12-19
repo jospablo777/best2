@@ -405,7 +405,7 @@ chart_context <- function(fit, metric, rope, contrast, style) {
 axis_label <- function(fit, metric, treatment, reference, one_group) {
   outcome <- fit$names$outcome
   versus <- if (one_group) {
-    paste0("(center minus ", reference, ")")
+    paste0("(", center_name(fit), " minus ", reference, ")")
   } else {
     paste0("(", treatment, " minus ", reference, ")")
   }
@@ -433,7 +433,7 @@ axis_label <- function(fit, metric, treatment, reference, one_group) {
 chart_title <- function(ctx) {
   number <- function(v) format_number(v, ctx$digits)
   subject <- if (ctx$one_group) {
-    paste0(ctx$outcome, " center minus ", ctx$reference)
+    paste0(ctx$outcome, " ", center_name(ctx$fit), " minus ", ctx$reference)
   } else {
     paste0(ctx$treatment, " minus ", ctx$reference)
   }

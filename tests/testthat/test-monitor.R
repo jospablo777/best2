@@ -170,7 +170,56 @@ test_that("a status lists its looks and its assumptions", {
   expect_s3_class(checks, "best2_assumptions")
   shares <- "Arms have their planned shares at this look."
   expect_true(shares %in% checks$assumption)
-  expect_true("The effect is stable across looks." %in% checks$assumption)
+  expect_true("The effect is the same over the test." %in% checks$assumption)
+})
+
+test_that("the estimates between looks come from those of the looks", {
+  # Looks at 100, 200 and 400 rows per arm of known data.
+  data <- withr::with_seed(1, list(
+    a = stats::rnorm(400), b = stats::rnorm(400, 0.2)
+  ))
+  looks <- c(100, 200, 400)
+  median <- vapply(looks, function(n) {
+    mean(data$b[1:n]) - mean(data$a[1:n])
+  }, numeric(1))
+  se <- sqrt(2 / looks)
+  history <- tibble::tibble(
+    median = median, lower = median - stats::qnorm(0.975) * se,
+    upper = median + stats::qnorm(0.975) * se, fraction = looks / 400,
+    arm = NA_character_
+  )
+  drift <- look_drift(history)
+  pieces <- list(1:100, 101:200, 201:400)
+  expect_equal(drift$estimate, vapply(pieces, function(rows) {
+    mean(data$b[rows]) - mean(data$a[rows])
+  }, numeric(1)))
+  expect_equal(drift$se, sqrt(2 / c(100, 100, 200)))
+  # The weighted regression gives the same p-value.
+  line <- stats::lm(drift$estimate ~ c(0.125, 0.375, 0.75),
+    weights = 1 / drift$se^2
+  )
+  unscaled <- summary(line)$cov.unscaled[2, 2]
+  expect_equal(drift$p, 2 * stats::pnorm(
+    -abs(stats::coef(line)[[2]]) / sqrt(unscaled)
+  ))
+  expect_null(look_drift(history[1, ]))
+})
+
+test_that("a constant effect seldom rings and a fading one does", {
+  one <- function(slope) {
+    estimate <- stats::rnorm(4, 0.2 + slope * (0:3), 0.05)
+    se <- 0.05 / sqrt(1:4)
+    median <- cumsum(estimate) / 1:4
+    look_drift(tibble::tibble(
+      median = median, lower = median - 1.96 * se,
+      upper = median + 1.96 * se, fraction = 1:4 / 4, arm = NA_character_
+    ))$p < 0.01
+  }
+  share <- function(slope) {
+    withr::with_seed(3, mean(replicate(1000, one(slope))))
+  }
+  expect_lt(share(0), 0.02)
+  expect_gt(share(-0.1), 0.95)
 })
 
 # Several treatments -----------------------------------------------------------

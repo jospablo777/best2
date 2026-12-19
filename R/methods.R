@@ -111,7 +111,10 @@ format_adjustment <- function(x, difference, unadjusted) {
 format_header <- function(x) {
   arms <- x$arms
   header <- if (nrow(arms) == 1) {
-    paste0(x$names$outcome, ": center minus ", format(arms$reference_value))
+    paste0(
+      x$names$outcome, ": ", center_name(x), " minus ",
+      format(arms$reference_value)
+    )
   } else {
     paste0(x$names$outcome, ": ", arms$name[2], " minus ", arms$name[1])
   }
@@ -137,7 +140,8 @@ format_probabilities <- function(x, difference, digits) {
   lines <- if (nrow(arms) == 1) {
     side <- if (x$better == "higher") "above" else "below"
     paste0(
-      "  Center ", side, " ", format(arms$reference_value),
+      "  ", capitalize(center_name(x)), " ", side, " ",
+      format(arms$reference_value),
       " with probability ", format_percent(p_better)
     )
   } else {
@@ -201,7 +205,7 @@ format_footer <- function(x) {
     model <- if (x$priors$preset == "independent") {
       "Independent Beta priors"
     } else {
-      "Logistic model (Gronau et al., 2021), default priors"
+      paste("Logistic model (Gronau et al., 2021),", priors_label(x$priors))
     }
     return(paste0(sizes, ". ", model, "."))
   }
@@ -255,7 +259,15 @@ format_footer <- function(x) {
     )
   }
   model <- if (is.infinite(x$priors$nu$value %||% 1)) "Normal" else "Student-t"
-  paste0(sizes, ". ", model, " model, ", x$priors$preset, " priors.")
+  paste0(
+    sizes, ". ", model, " model, ", priors_label(x$priors),
+    if (means_only(x)) "; means compared", "."
+  )
+}
+
+priors_label <- function(priors) {
+  own <- !is.null(priors$effect) || !is.null(priors$center)
+  paste(if (own) "your own" else priors$preset, "priors")
 }
 
 # Conversion rates show differences in percentage points.
@@ -273,8 +285,15 @@ print_many_arms <- function(x) {
     " (reference)\n\n",
     sep = ""
   )
+  if (!x$diagnostics$converged) {
+    cli::cat_line(ui_warn(paste0(
+      "! The sampler did not converge. Refit with ",
+      "`sampler = best_sampler(\"precise\")` before reading these numbers.\n"
+    )))
+  }
+  shown <- display_scale(x)
   rows <- lapply(seq_len(nrow(arms) - 1), function(i) {
-    draws <- x$draws[[x$contrasts$variable[i]]]
+    draws <- x$draws[[x$contrasts$variable[i]]] * shown$multiplier
     limits <- posterior_interval(draws)
     digits <- choose_digits(draws, limits)
     data.frame(
@@ -289,7 +308,8 @@ print_many_arms <- function(x) {
   })
   table <- do.call(rbind, rows)
   names(table) <- c(
-    "arm", "difference", interval_label(),
+    "arm", paste0("difference", if (nzchar(shown$unit)) " (points)"),
+    interval_label(),
     paste0("P(higher than ", arms$name[1], ")")
   )
   print(table, row.names = FALSE, right = FALSE)
@@ -376,7 +396,7 @@ glance.best2_fit <- function(x, ...) {
   tibble::tibble(
     nobs = sum(x$arms$n),
     n_arms = nrow(x$arms),
-    n_points = nrow(x$points),
+    n_points = nrow(x$points) %||% NA_integer_,
     n_draws = posterior::ndraws(x$draws),
     rhat_max = max(table$rhat),
     ess_min = min(table$ess_bulk, table$ess_tail),

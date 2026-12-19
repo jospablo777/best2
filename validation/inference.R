@@ -48,6 +48,8 @@ scenarios <- list(
   outliers = list("outliers", n = 500, lift = 0.04),
   skewed = list("skewed", n = 500, lift = 0.15),
   revenue = list("revenue", n = 5000, lift = 0.15),
+  # The same revenue with no shape assumed.
+  revenue_mean = list("revenue", n = 5000, lift = 0.15),
   conversion = list("conversion", n = 5000, lift = 0.15),
   orders = list("orders", n = 1000, lift = 0.15),
   retention = list("retention", n = 1000, lift = 0.2),
@@ -64,7 +66,11 @@ scenarios <- list(
 fit_one <- function(name, seed) {
   s <- scenarios[[name]]
   data <- do.call(best_simulate, c(s, seed = seed))
-  arguments <- if (name == "wrong_model") list() else fit_arguments[[s[[1]]]]
+  arguments <- switch(name,
+    wrong_model = list(),
+    revenue_mean = list(family = "mean"),
+    fit_arguments[[s[[1]]]]
+  )
   fit <- suppressMessages(suppressWarnings(do.call(best_fit, utils::modifyList(
     list(
       data = data, outcome = quote(y), group = quote(arm),
