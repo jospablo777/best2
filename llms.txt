@@ -291,8 +291,7 @@ best2 reproduces its posterior when its priors are requested
 
 ## Authors
 
-Little Mai supervises from the table. She is a big fan of Kruschke
-(2015).
+Little Mai supervises the project, she is a big fan of John Kruschke.
 
 ![Little Mai, a small dog with white fur, next to a copy of Doing
 Bayesian Data Analysis by John K. Kruschke, with four dogs on its
@@ -388,10 +387,6 @@ and Data Mining* (pp. 3168-3177).
 Kruschke, J. K. (2013). Bayesian estimation supersedes the *t* test.
 *Journal of Experimental Psychology: General, 142*(2), 573-603.
 <https://doi.org/10.1037/a0029146>
-
-Kruschke, J. K. (2015). *Doing Bayesian data analysis: A tutorial with
-R, JAGS, and Stan* (2nd ed.). Academic Press.
-<https://doi.org/10.1016/C2012-0-00477-2>
 
 Kruschke, J. K. (2018). Rejecting or accepting parameter values in
 Bayesian estimation. *Advances in Methods and Practices in Psychological
