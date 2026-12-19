@@ -7,7 +7,7 @@ bibentry(
   key = "best2",
   title = paste0("best2: ", meta$Title),
   author = person(
-    given = "José Pablo",
+    given = c("José", "Pablo"),
     family = "Barrantes"
   ),
   year = "2026",
