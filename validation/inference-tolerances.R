@@ -227,6 +227,21 @@ tolerances <- rbind(
       "Bradley's (1978) liberal criterion."
     )
   ),
+  claim(
+    "switchback_coverage", 0.925, 0.975,
+    paste(
+      "Pairs of mirrored blocks with a daily pattern, correlated blocks and an",
+      "effect that takes minutes to fade; Bradley's (1978) criterion."
+    )
+  ),
+  claim(
+    "switchback_events_coverage", 0, 0.9,
+    "Negative control: events read as if they were independent must fail."
+  ),
+  claim(
+    "switchback_no_washout_coverage", 0, 0.9,
+    "Negative control: without a washout, what carries over must bias it."
+  ),
   claim("interference_false_alarm", 0, 0.075, error_rate),
   claim(
     "overlap_false_alarm", 0, 0.015,
