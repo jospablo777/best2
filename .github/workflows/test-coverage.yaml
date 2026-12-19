@@ -31,6 +31,13 @@ jobs:
           needs: coverage
       - name: Test coverage
         run: |
+          # Compile the Stan models optimised and without gcov. The C++ code is
+          # generated and left out of the report, and the unoptimised build
+          # covr makes by default samples so slowly that the suite took 74
+          # minutes.
+          standards <- c("", "11", "14", "17", "20", "23")
+          flags <- c("CFLAGS", paste0("CXX", standards, "FLAGS"))
+          options(covr.flags = stats::setNames(rep("-O2", length(flags)), flags))
           cov <- covr::package_coverage(
             quiet = FALSE,
             clean = FALSE,
