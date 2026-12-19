@@ -25,7 +25,7 @@ cards <- rbind(
   card(3, "How big is the difference?", "best_fit()  best_effects()"),
   card(3, "Do we act on it?", "best_decide()"),
   card(3, "Which group is the best?", "best_pairs()  best_rank()"),
-  card(3, "Can we trust the answer?", "best_check()"),
+  card(3, "Can we trust the answer?", "best_assumptions()  best_check()"),
   card(4, "What did we learn so far?", "best_registry_add()"),
   card(4, "How lucky were the winners?", "best_shrink()"),
   card(4, "What did it bring in total?", "best_impact()"),

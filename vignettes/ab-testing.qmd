@@ -138,7 +138,7 @@ status
 autoplot(status)
 ```
 
-The timeline shows the estimate at each look. An estimate that drifts across looks points to effects that change with time, such as novelty; the status warns about it.
+The timeline shows the estimate at each look. The estimates of the looks share their data, so they wander a little even when nothing changes. To tell that from a real change, such as a novelty that wears off, the status compares the rows that arrived between the looks and warns you when the effect is not the same.
 
 The calendar is one clock, and the age of each user in the test is another. People click on something new because it is new, or they do worse until they learn it. When we have one row per user and day, `best_exposure()` lines up every user at the first day they met the change:
 

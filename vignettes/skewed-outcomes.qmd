@@ -122,13 +122,14 @@ In the simulation the mean revenue per visit is 16.4 on the old page and 19.9 on
 How many rows make "many"? We expected a hard answer and found a pleasant one. With two arms of the same size, the skewness of one mean cancels that of the other, and in our simulations 50 rows per arm were enough even for very skewed values. With unequal arms it doesn't cancel. This is the usual start of a rollout, with 10% of the users on the new version. With 5,000 visits against 500, where 5% of them buy, the small arm looked worse in about 13% of the tests where nothing had changed, instead of 5%. `best_fit()` measures this and warns you, and the cure is more rows in the small arm.
 
 ```{r}
+#| echo: false
 shapes <- utils::read.csv(
   system.file("validation", "mean-shape.csv", package = "best2")
 )
 skewness <- shapes[shapes$study == "skewness", ]
 skewness <- skewness[
   skewness$n_reference %in% c(500, 5000, 45000) &
-    !grepl("0.5|1.5", skewness$shape),
+    !grepl("0.5|1.5|normal", sub("^lognormal", "", skewness$shape)),
 ]
 knitr::kable(
   data.frame(
@@ -176,6 +177,7 @@ The formula $\exp(\mu + \sigma^2 / 2)$ gives the mean when the logs are normal, 
 :::
 
 ```{r}
+#| echo: false
 lognormal <- shapes[shapes$study == "lognormal", ]
 knitr::kable(
   data.frame(
