@@ -208,7 +208,7 @@ validation("aa-examples")
 validation("conversion-cuped")
 ```
 
-**Covariates for lognormal outcomes.** The same check for spend with a covariate on the log scale: 100 tests of 600 buyers per arm with no difference.
+**Covariates for lognormal outcomes.** The same check for spend with a covariate on the log scale: 1,000 tests of 600 buyers per arm with no difference.
 
 ```{r}
 validation("lognormal-covariates")
@@ -233,7 +233,7 @@ validation("count-covariates")
 validation("hurdle-covariates")
 ```
 
-**Times to an event.** 200 tests per scenario, with units that join at different times and a horizon of 30: exponential times with and without a difference, a rising hazard, gamma frailty under a constant effect on every unit, 100 units per arm, and heavy censoring. The table gives the coverage of the 95% intervals of the difference in restricted means and in survival at the horizon, the coverage of the Kaplan-Meier interval on the same data, the width of the Bayesian interval over it, and how often the censoring check warned although both arms were censored alike. Coverage lies between 92.5% and 96%, within two Monte Carlo standard errors of 95%, and moves with that of the Kaplan-Meier interval, since both use the same simulated data.
+**Times to an event.** 1,000 tests per scenario, with units that join at different times and a horizon of 30: exponential times with and without a difference, a hazard that rises slowly or steeply, gamma frailty under a constant effect on every unit, 100 units per arm, and heavy censoring. The table gives the coverage of the 95% intervals of the difference in restricted means and in survival at the horizon, the coverage of the Kaplan-Meier interval on the same data, the width of the Bayesian interval over it, and how often the censoring check warned although both arms were censored alike. Coverage lies between `r with(validation("survival-family"), sprintf("%.1f%% and %.1f%%", 100 * min(coverage, survival_coverage), 100 * max(coverage, survival_coverage)))`, and moves with that of the Kaplan-Meier interval, since both use the same simulated data.
 
 ```{r}
 validation("survival-family")
