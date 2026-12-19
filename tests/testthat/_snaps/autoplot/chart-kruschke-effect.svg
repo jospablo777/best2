@@ -56,15 +56,15 @@
 <rect x='615.16' y='487.23' width='12.76' height='7.14' style='stroke-width: 0.64; stroke: #FFFFFF; stroke-linecap: butt; stroke-linejoin: miter; fill: #87CEEB;' />
 <rect x='627.92' y='490.80' width='12.76' height='3.57' style='stroke-width: 0.64; stroke: #FFFFFF; stroke-linecap: butt; stroke-linejoin: miter; fill: #87CEEB;' />
 <line x1='349.78' y1='494.37' x2='574.35' y2='494.37' style='stroke-width: 4.27; stroke-linecap: butt;' />
-<text x='351.50' y='525.67' text-anchor='end' style='font-size: 8.82px; font-family: sans;' textLength='17.17px' lengthAdjust='spacingAndGlyphs'>0.12</text>
-<text x='572.63' y='525.67' style='font-size: 8.82px; font-family: sans;' textLength='17.17px' lengthAdjust='spacingAndGlyphs'>1.88</text>
-<text x='462.07' y='525.67' text-anchor='middle' style='font-size: 8.82px; font-family: sans;' textLength='35.30px' lengthAdjust='spacingAndGlyphs'>95% HDI</text>
-<text x='462.07' y='51.85' text-anchor='middle' style='font-size: 9.96px; font-family: sans;' textLength='41.81px' lengthAdjust='spacingAndGlyphs'>mean = 1</text>
+<text x='351.50' y='525.67' text-anchor='end' style='font-size: 8.82px; font-family: "Inter", "IBM Plex Sans", "Source Sans 3", "Roboto", "Avenir Next", "Segoe UI", "Helvetica Neue", "Noto Sans", "Arial", sans-serif;' textLength='17.17px' lengthAdjust='spacingAndGlyphs'>0.12</text>
+<text x='572.63' y='525.67' style='font-size: 8.82px; font-family: "Inter", "IBM Plex Sans", "Source Sans 3", "Roboto", "Avenir Next", "Segoe UI", "Helvetica Neue", "Noto Sans", "Arial", sans-serif;' textLength='17.17px' lengthAdjust='spacingAndGlyphs'>1.88</text>
+<text x='462.07' y='525.67' text-anchor='middle' style='font-size: 8.82px; font-family: "Inter", "IBM Plex Sans", "Source Sans 3", "Roboto", "Avenir Next", "Segoe UI", "Helvetica Neue", "Noto Sans", "Arial", sans-serif;' textLength='35.30px' lengthAdjust='spacingAndGlyphs'>95% HDI</text>
+<text x='462.07' y='51.85' text-anchor='middle' style='font-size: 9.96px; font-family: "Inter", "IBM Plex Sans", "Source Sans 3", "Roboto", "Avenir Next", "Segoe UI", "Helvetica Neue", "Noto Sans", "Arial", sans-serif;' textLength='41.81px' lengthAdjust='spacingAndGlyphs'>mean = 1</text>
 <line x1='334.48' y1='494.37' x2='334.48' y2='161.48' style='stroke-width: 1.07; stroke: #006400; stroke-dasharray: 1.42,4.27; stroke-linecap: butt;' />
-<text x='334.48' y='95.43' text-anchor='middle' style='font-size: 8.82px; fill: #006400; font-family: sans;' textLength='70.13px' lengthAdjust='spacingAndGlyphs'>1.3% &lt; 0 &lt; 98.7%</text>
+<text x='334.48' y='95.43' text-anchor='middle' style='font-size: 8.82px; fill: #006400; font-family: "Inter", "IBM Plex Sans", "Source Sans 3", "Roboto", "Avenir Next", "Segoe UI", "Helvetica Neue", "Noto Sans", "Arial", sans-serif;' textLength='70.13px' lengthAdjust='spacingAndGlyphs'>1.3% &lt; 0 &lt; 98.7%</text>
 <line x1='79.32' y1='494.37' x2='79.32' y2='161.48' style='stroke-width: 1.71; stroke: #8B0000; stroke-dasharray: 2.28,6.83; stroke-linecap: butt;' />
 <line x1='589.65' y1='494.37' x2='589.65' y2='161.48' style='stroke-width: 1.71; stroke: #8B0000; stroke-dasharray: 2.28,6.83; stroke-linecap: butt;' />
-<text x='334.48' y='136.25' text-anchor='middle' style='font-size: 8.82px; fill: #8B0000; font-family: sans;' textLength='61.78px' lengthAdjust='spacingAndGlyphs'>98.7% in ROPE</text>
+<text x='334.48' y='136.25' text-anchor='middle' style='font-size: 8.82px; fill: #8B0000; font-family: "Inter", "IBM Plex Sans", "Source Sans 3", "Roboto", "Avenir Next", "Segoe UI", "Helvetica Neue", "Noto Sans", "Arial", sans-serif;' textLength='61.78px' lengthAdjust='spacingAndGlyphs'>98.7% in ROPE</text>
 </g>
 <g clip-path='url(#cpMC4wMHw3MjAuMDB8MC4wMHw1NzYuMDA=)'>
 <polyline points='11.96,544.61 708.04,544.61 ' style='stroke-width: 1.07; stroke-linecap: square;' />
@@ -73,12 +73,12 @@
 <polyline points='334.48,547.35 334.48,544.61 ' style='stroke-width: 1.07; stroke-linecap: butt;' />
 <polyline points='462.07,547.35 462.07,544.61 ' style='stroke-width: 1.07; stroke-linecap: butt;' />
 <polyline points='589.65,547.35 589.65,544.61 ' style='stroke-width: 1.07; stroke-linecap: butt;' />
-<text x='79.32' y='555.60' text-anchor='middle' style='font-size: 8.80px; font-family: sans;' textLength='7.82px' lengthAdjust='spacingAndGlyphs'>-2</text>
-<text x='206.90' y='555.60' text-anchor='middle' style='font-size: 8.80px; font-family: sans;' textLength='7.82px' lengthAdjust='spacingAndGlyphs'>-1</text>
-<text x='334.48' y='555.60' text-anchor='middle' style='font-size: 8.80px; font-family: sans;' textLength='4.89px' lengthAdjust='spacingAndGlyphs'>0</text>
-<text x='462.07' y='555.60' text-anchor='middle' style='font-size: 8.80px; font-family: sans;' textLength='4.89px' lengthAdjust='spacingAndGlyphs'>1</text>
-<text x='589.65' y='555.60' text-anchor='middle' style='font-size: 8.80px; font-family: sans;' textLength='4.89px' lengthAdjust='spacingAndGlyphs'>2</text>
-<text x='360.00' y='567.74' text-anchor='middle' style='font-size: 11.00px; font-family: sans;' textLength='70.33px' lengthAdjust='spacingAndGlyphs'>drug - placebo</text>
-<text x='360.00' y='15.54' text-anchor='middle' style='font-size: 11.00px; font-weight: bold; font-family: sans;' textLength='101.51px' lengthAdjust='spacingAndGlyphs'>Difference of centers</text>
+<text x='79.32' y='555.60' text-anchor='middle' style='font-size: 8.80px; font-family: "Inter", "IBM Plex Sans", "Source Sans 3", "Roboto", "Avenir Next", "Segoe UI", "Helvetica Neue", "Noto Sans", "Arial", sans-serif;' textLength='7.82px' lengthAdjust='spacingAndGlyphs'>-2</text>
+<text x='206.90' y='555.60' text-anchor='middle' style='font-size: 8.80px; font-family: "Inter", "IBM Plex Sans", "Source Sans 3", "Roboto", "Avenir Next", "Segoe UI", "Helvetica Neue", "Noto Sans", "Arial", sans-serif;' textLength='7.82px' lengthAdjust='spacingAndGlyphs'>-1</text>
+<text x='334.48' y='555.60' text-anchor='middle' style='font-size: 8.80px; font-family: "Inter", "IBM Plex Sans", "Source Sans 3", "Roboto", "Avenir Next", "Segoe UI", "Helvetica Neue", "Noto Sans", "Arial", sans-serif;' textLength='4.89px' lengthAdjust='spacingAndGlyphs'>0</text>
+<text x='462.07' y='555.60' text-anchor='middle' style='font-size: 8.80px; font-family: "Inter", "IBM Plex Sans", "Source Sans 3", "Roboto", "Avenir Next", "Segoe UI", "Helvetica Neue", "Noto Sans", "Arial", sans-serif;' textLength='4.89px' lengthAdjust='spacingAndGlyphs'>1</text>
+<text x='589.65' y='555.60' text-anchor='middle' style='font-size: 8.80px; font-family: "Inter", "IBM Plex Sans", "Source Sans 3", "Roboto", "Avenir Next", "Segoe UI", "Helvetica Neue", "Noto Sans", "Arial", sans-serif;' textLength='4.89px' lengthAdjust='spacingAndGlyphs'>2</text>
+<text x='360.00' y='567.74' text-anchor='middle' style='font-size: 11.00px; font-family: "Inter", "IBM Plex Sans", "Source Sans 3", "Roboto", "Avenir Next", "Segoe UI", "Helvetica Neue", "Noto Sans", "Arial", sans-serif;' textLength='70.33px' lengthAdjust='spacingAndGlyphs'>drug - placebo</text>
+<text x='360.00' y='15.54' text-anchor='middle' style='font-size: 11.00px; font-weight: bold; font-family: "Inter", "IBM Plex Sans", "Source Sans 3", "Roboto", "Avenir Next", "Segoe UI", "Helvetica Neue", "Noto Sans", "Arial", sans-serif;' textLength='101.51px' lengthAdjust='spacingAndGlyphs'>Difference of centers</text>
 </g>
 </svg>

@@ -38,6 +38,11 @@
 #'   A named family is also registered for the PDF and PostScript devices,
 #'   which draw it with the metrics of Helvetica; on screen and in PNG, SVG and
 #'   Cairo files the font itself is used.
+#'
+#'   An SVG file names the font without containing it, so on a computer
+#'   without that font the text falls back to the viewer's default, often
+#'   Times. To share an SVG, choose a font every reader has, such as
+#'   `"Arial"`, or save a PNG.
 #' @returns An object of class `best2_style`.
 #' @references
 #' Kruschke, J. K. (2013). Bayesian estimation supersedes the *t* test.

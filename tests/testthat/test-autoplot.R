@@ -108,12 +108,14 @@ test_that("charts keep their approved appearance", {
   for (type in c("effect", "dots", "exceedance", "groups", "rope")) {
     vdiffr::expect_doppelganger(
       paste("chart", type),
-      autoplot(fit, type = type)
+      autoplot(fit, type = type),
+      writer = write_chart_svg
     )
   }
   vdiffr::expect_doppelganger(
     "chart kruschke effect",
-    autoplot(fit, style = "kruschke")
+    autoplot(fit, style = "kruschke"),
+    writer = write_chart_svg
   )
 })
 

@@ -38,7 +38,12 @@ Neue, Noto Sans and Arial. \code{""} uses the device's sans-serif font.
 
 A named family is also registered for the PDF and PostScript devices,
 which draw it with the metrics of Helvetica; on screen and in PNG, SVG and
-Cairo files the font itself is used.}
+Cairo files the font itself is used.
+
+An SVG file names the font without containing it, so on a computer
+without that font the text falls back to the viewer's default, often
+Times. To share an SVG, choose a font every reader has, such as
+\code{"Arial"}, or save a PNG.}
 
 \item{width}{Width the chart will have, in inches, for charts narrower
 than the 7 inches the text is laid out for, such as \code{3.5} for one column
