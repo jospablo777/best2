@@ -13,7 +13,9 @@ knitr:
     dpi: 96
 ---
 
-In this vignette I follow one analysis from start to end, the way I run them myself: a team changed its checkout page and wants to know whether people finish faster. best2 runs on Linux, macOS and Windows; the README lists what each needs to install it.
+best2 compares groups, wherever they come from: two versions of a page, a drug and a placebo, two ways of teaching a class. It is an alternative to hypothesis tests based on p-values: it gives the size of the difference, the probability that it goes one way, and the probability that it is too small to matter, and it draws them.
+
+In this vignette we follow one analysis from start to end, the way we run them ourselves: a team changed its checkout page and wants to know whether people finish faster. The steps are the same for any two groups, and section 10 repeats them with data from a study. best2 runs on Linux, macOS and Windows; the README lists what each needs to install it.
 
 ```{r}
 library(best2)
@@ -22,7 +24,7 @@ head(checkout)
 
 ## 1. Decide what matters before looking
 
-I always start here, before touching the data. A difference of a few seconds does not justify the cost of the change, so the team decides, before seeing the results, that differences within a quarter of a minute are too small to matter. That range is the *region of practical equivalence*, or ROPE. Shorter times are better.
+We always start here, before touching the data. A difference of a few seconds does not justify the cost of the change, so the team decides, before seeing the results, that differences within a quarter of a minute are too small to matter. That range is the *region of practical equivalence*, or ROPE. Shorter times are better.
 
 The ROPE is set in the units of the outcome. It must come from what the difference means for the product, before you look at the spread of the data you are about to analyse; a ROPE derived from the observed standard deviation changes the error rates of the decision (Campbell & Gustafson, 2024).
 
@@ -34,7 +36,7 @@ fit <- best_fit(checkout, minutes, arm, rope = 0.25, better = "lower", seed = 1)
 
 `arm` is a factor whose first level, `old`, is the reference, so the effect is `new` minus `old`. With a character column you name the reference with `reference = "old"`.
 
-The model gives each arm its own center and spread and uses t distributions, so the few very slow sessions in the data do not pull the estimate. This is the part of the model of Kruschke (2013) I like most: I don't have to remove outliers by hand and then defend the choice.
+The model gives each arm its own center and spread and uses t distributions, so the few very slow sessions in the data do not pull the estimate. This is the part of the model of Kruschke (2013) we like most: we don't have to remove outliers by hand and then defend the choice.
 
 ## 3. Read the result
 
@@ -42,7 +44,7 @@ The model gives each arm its own center and spread and uses t distributions, so 
 fit
 ```
 
-The first number is what I read first: the estimate of the difference in minutes, with its 95% highest density interval (HDI): the narrowest range that holds the difference with 95% probability given the data and the model. It is a Bayesian credible interval; the confidence intervals of classical tests come later in this vignette. `options(best2.interval = "eti")` reports the equal-tailed interval instead, from the 2.5% to the 97.5% posterior quantile. The lines below say how likely it is that the difference is too small to matter, and how likely it is that it goes either way by more than that.
+The first number is what we read first: the estimate of the difference in minutes, with its 95% highest density interval (HDI): the narrowest range that holds the difference with 95% probability given the data and the model. It is a Bayesian credible interval; the confidence intervals of classical tests come later in this vignette. `options(best2.interval = "eti")` reports the equal-tailed interval instead, from the 2.5% to the 97.5% posterior quantile. The lines below say how likely it is that the difference is too small to matter, and how likely it is that it goes either way by more than that.
 
 ## 4. Decide
 
@@ -50,7 +52,7 @@ The first number is what I read first: the estimate of the difference in minutes
 best_decide(fit)
 ```
 
-I let the decision rule speak before I do. The default rule decides when more than 95% of the posterior lies in one zone. With that threshold the rule decides only when the same decision would follow for any ratio of the costs of the two possible errors between 1/19 and 19 (Schwaferts & Augustin, 2020). When no zone reaches 95% the answer is "undecided", and `best_decide()` says whether more data could change that.
+We let the decision rule speak before we do. The default rule decides when more than 95% of the posterior lies in one zone. With that threshold the rule decides only when the same decision would follow for any ratio of the costs of the two possible errors between 1/19 and 19 (Schwaferts & Augustin, 2020). When no zone reaches 95% the answer is "undecided", and `best_decide()` says whether more data could change that.
 
 ## 5. Show it
 
@@ -122,13 +124,33 @@ best_frequentist(adjusted, checkout)
 
 Read each row by what it estimates. The Bayesian fit and Yuen's test estimate the difference in centers, the typical checkout time; for this adjusted fit the row to compare is Yuen's test on the CUPED-adjusted outcome, and the two are close. Welch's test and Lin's regression estimate the difference in means, which is smaller here, because checkout times have a long right tail and a few very slow checkouts pull the means. That gap comes from the question (centers or means), and both kinds of method show it; `vignette("skewed-outcomes")` shows how to choose, and `family = "lognormal"` gives a Bayesian estimate of the means.
 
-When both kinds of method estimate the same thing, they should agree: Campbell and Gustafson (2024) show that the HDI and ROPE rule and frequentist equivalence tests can be reverse engineered from one another almost exactly. So I read the classical results as a second view of the same data; they can't confirm the first one the way a new experiment would. Their real use is as a diagnostic. `best_check(adjusted, data = checkout)` compares the Bayesian estimate with its matching classical one and warns when they drift apart by more than one standard error, which in the package's simulations happened in fewer than 1% of fits where the model was right. When it warns, look at the prior and at the predictive checks first, since a prior that dominates or a model that misses the tails are the usual causes.
+When both kinds of method estimate the same thing, they should agree: Campbell and Gustafson (2024) show that the HDI and ROPE rule and frequentist equivalence tests can be reverse engineered from one another almost exactly. So we read the classical results as a second view of the same data; they can't confirm the first one the way a new experiment would. Their real use is as a diagnostic. `best_check(adjusted, data = checkout)` compares the Bayesian estimate with its matching classical one and warns when they drift apart by more than one standard error, which in the package's simulations happened in fewer than 1% of fits where the model was right. When it warns, look at the prior and at the predictive checks first, since a prior that dominates or a model that misses the tails are the usual causes.
 
-One thing I recommend against: picking the Bayesian or the classical answer after seeing which one you like. Decide which rule makes the call before the test starts (the plan in `vignette("ab-testing")` does this), and report the other one as context.
+One thing we recommend against: picking the Bayesian or the classical answer after seeing which one you like. Decide which rule makes the call before the test starts (the plan in `vignette("ab-testing")` does this), and report the other one as context.
+
+## 10. The same steps for a study
+
+Nothing above needs a product or a website. `smart_drug` holds the fictitious IQ scores of 47 people who took a drug and 42 who took a placebo, the example of Kruschke (2013). Before looking, we take differences under one IQ point as too small to matter:
+
+```{r}
+iq_fit <- best_fit(smart_drug, iq, group, rope = 1, seed = 1)
+iq_fit
+```
+
+```{r}
+#| fig-width: 8
+#| fig-height: 4.6
+#| fig-alt: "IQ scores of both groups next to the posterior of their difference"
+autoplot(iq_fit, type = "estimation")
+```
+
+On the left, each dot is a person and each line the center of a group. On the right, the posterior of the difference, on the same scale and enlarged. The drug group scores higher with 99% probability, and the difference is about one point. Whether one point matters is still open, since about half of the posterior lies inside the ROPE.
+
+Welch's *t* test gives p = `r sprintf("%.2f", t.test(iq ~ group, smart_drug)$p.value)` for the same data, and many reports would end there with "no significant difference". The size of the difference and what we still don't know about it are more useful to whoever plans the next study.
 
 ## Where to go next
 
-For a real A/B test I do more before and after this analysis: I check the metric with simulated A/A tests, plan the size and the looks, and check the data before reading any effect. `vignette("ab-testing")` walks through that, and `vignette("reading-results")` covers what the verdicts mean and what a test assumes about the people in it.
+For a real A/B test we do more before and after this analysis: we check the metric with simulated A/A tests, plan the size and the looks, and check the data before reading any effect. `vignette("ab-testing")` walks through that, and `vignette("reading-results")` covers what the verdicts mean and what a test assumes about the people in it.
 
 ## References
 

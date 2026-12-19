@@ -569,7 +569,9 @@ short_name <- function(x, width = 15) {
 #' Names the vertical line at the comparison value and the grey ROPE band,
 #' so every mark of the chart is explained in its subtitle.
 #' @noRd
-reference_marks <- function(ctx, line = "Black line", band = "grey band") {
+reference_marks <- function(ctx,
+                            line = paste(ink_name(ctx$style), "line"),
+                            band = "grey band") {
   what <- if (ctx$one_group) "the comparison value" else "no difference"
   text <- paste0(line, ": ", what, " (", format(ctx$comparison), ").")
   if (!is.null(ctx$rope)) {

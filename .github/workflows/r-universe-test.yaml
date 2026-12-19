@@ -1,0 +1,25 @@
+# Builds and checks the package as R-universe would, on its R versions and
+# platforms, without publishing anything. It runs when the dependencies, the
+# compiled code or this file change, and by hand.
+# https://docs.r-universe.dev/publish/troubleshoot-build.html
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - DESCRIPTION
+      - inst/stan/**
+      - src/**
+      - .github/workflows/r-universe-test.yaml
+
+name: r-universe-test
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: R-universe
+    uses: r-universe-org/workflows/.github/workflows/build.yml@v3
+    with:
+      universe: ${{ github.repository_owner }}

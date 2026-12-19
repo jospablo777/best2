@@ -2,6 +2,19 @@ url: https://jospablo777.github.io/best2/
 
 template:
   bootstrap: 5
+  light-switch: true
+
+authors:
+  sidebar:
+    after: |
+      Little Mai  
+      <small class="roles">Author, supervision from the table</small>
+
+footer:
+  structure:
+    left: developers
+  components:
+    developers: Developed by José Pablo Barrantes and Little Mai.
 
 reference:
   - title: Fit

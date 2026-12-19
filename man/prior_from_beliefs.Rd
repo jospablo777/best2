@@ -87,10 +87,10 @@ et al., 2021). With \code{unit = "percent"}, values are first multiplied by
 }
 
 \examples{
-# "Probably no change; a change of more than 1 minute would surprise me."
+# "Probably no change; a change of more than 1 minute would surprise us."
 prior_from_beliefs(guess = 0, surprise = 1)
 
-# "A lift of 2\% is my guess; beyond 2\% +/- 5\% would surprise me."
+# "Our guess is a lift of 2\%; beyond 2\% +/- 5\% would surprise us."
 prior_from_beliefs(2, 5, unit = "percent", baseline_mean = 40)
 
 prior_from_quantiles(c(-1, 2), c(0.1, 0.9))

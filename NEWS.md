@@ -2,6 +2,14 @@
 
 ## Documentation
 
+* The README and `vignette("best2")` introduce best2 as a way to compare any
+  groups without p-values, with an example from a study next to the A/B
+  test.
+* The site has a dark mode. The charts of its home page follow the theme of
+  the site; they used to follow the theme of the computer, with pale text on
+  a white page.
+* best2 has a logo: a drinking cap with one bottle per group, whose tubes
+  meet in the posterior of their difference.
 * `validation/compare-best.R` compares 16 runs of `best2` with 16 runs of
   `BEST` 0.5.4 on four data sets. The largest of the 48 gaps between their
   posteriors is 2% of a posterior standard deviation, within Monte Carlo
@@ -31,6 +39,7 @@
 * The labels of the exceedance chart no longer overlap when lower is better,
   also in the narrow panel of the overview, and dots shrink with the width
   given to `best_style()`.
+* Fixed: the captions of dark charts called the white reference line black.
 * The predictive chart keeps its axis on the central data and states how many
   dots lie beyond it, so one extreme value no longer squeezes the rest into
   a few columns.

@@ -22,3 +22,4 @@
 ^\.quarto$
 ^vignettes/\.quarto$
 ^vignettes/.*_files$
+^src/\.gitkeep$

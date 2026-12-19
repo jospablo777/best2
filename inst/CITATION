@@ -7,8 +7,8 @@ bibentry(
   key = "best2",
   title = paste0("best2: ", meta$Title),
   author = person(
-    given = "José Pablo",
-    family = "Barrantes-Villalobos"
+    given = c("José", "Pablo"),
+    family = "Barrantes"
   ),
   year = "2026",
   note = paste("R package version", meta$Version),
