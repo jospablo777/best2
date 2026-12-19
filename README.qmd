@@ -39,7 +39,7 @@ readme_figure <- function(make_plot, name, width, height, alt) {
 }
 ```
 
-# best2
+# best2 <a href="https://jospablo777.github.io/best2/"><img src="man/figures/logo.png" align="right" height="139" alt="Logo of best2: a drinking cap that says #1, with bottles A and B whose tubes meet in a bell curve"></a>
 
 <!-- badges: start -->
 [![R-CMD-check](https://github.com/jospablo777/best2/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/jospablo777/best2/actions/workflows/R-CMD-check.yaml)

@@ -1,6 +1,6 @@
 
 
-# best2
+# best2 <a href="https://jospablo777.github.io/best2/"><img src="man/figures/logo.png" align="right" height="139" alt="Logo of best2: a drinking cap that says #1, with bottles A and B whose tubes meet in a bell curve"></a>
 
 <!-- badges: start -->
 

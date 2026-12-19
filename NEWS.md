@@ -2,6 +2,8 @@
 
 ## Documentation
 
+* best2 has a logo: a drinking cap with one bottle per group, whose tubes
+  meet in the posterior of their difference.
 * `validation/compare-best.R` compares 16 runs of `best2` with 16 runs of
   `BEST` 0.5.4 on four data sets. The largest of the 48 gaps between their
   posteriors is 2% of a posterior standard deviation, within Monte Carlo
