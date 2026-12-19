@@ -151,14 +151,7 @@ best_bayes_factor <- function(fit,
   )
   labels <- contrast_labels(fit)
   rows <- lapply(seq_along(labels), function(k) {
-    draws <- if (family == "binomial") {
-      fit$draws[[log_odds_name(nrow(fit$arms), k)]]
-    } else if (family == "count") {
-      log(fit$draws[[rate_ratio_name(nrow(fit$arms), k)]])
-    } else {
-      contrast_draws(fit, k)$difference
-    }
-    likelihood <- likelihood_from_draws(draws, fitted_prior)
+    likelihood <- likelihood_from_draws(effect_draws(fit, k), fitted_prior)
     log_bf <- log_bf10(likelihood$estimate, likelihood$variance,
       alternative,
       side = side
@@ -231,6 +224,16 @@ format_ratio <- function(x) {
     return(format(signif(x, 2), scientific = TRUE))
   }
   format(signif(x, 3), big.mark = ",", scientific = FALSE)
+}
+
+# Draws of the effect on the scale of its prior: the log odds ratio, the log
+# rate ratio or the difference.
+effect_draws <- function(fit, k) {
+  switch(fit$family %||% "student",
+    binomial = fit$draws[[log_odds_name(nrow(fit$arms), k)]],
+    count = log(fit$draws[[rate_ratio_name(nrow(fit$arms), k)]]),
+    contrast_draws(fit, k)$difference
+  )
 }
 
 #' Normal approximation of the likelihood from posterior draws

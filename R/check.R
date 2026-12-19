@@ -18,7 +18,13 @@
 #'   The t model does not fit these features directly, so they can reveal what
 #'   it misses (Gabry et al., 2019).
 #' * **Prior sensitivity.** Power-scaling of the prior and likelihood, with
-#'   `priorsense` (Kallioinen et al., 2024).
+#'   `priorsense` (Kallioinen et al., 2024). With the default prior, a result
+#'   that depends on it is a warning. With a prior of your own it is something
+#'   to confirm, since it was given to have a say.
+#' * **Prior and data.** With a prior of your own on the effect, how often an
+#'   estimate would fall as far from the middle of that prior as yours did, if
+#'   the prior were right (Box, 1980). Below 1% the two contradict each other
+#'   and their compromise describes neither.
 #' * **Frequentist agreement.** The posterior median and HDI of each
 #'   difference against the matching classical estimate and confidence
 #'   interval from [best_frequentist()]: Yuen's trimmed means for the t
@@ -86,6 +92,10 @@
 #' @returns A tibble of class `best2_check` with columns `check`, `arm`,
 #'   `status`, `value` and `detail`.
 #' @references
+#' Box, G. E. P. (1980). Sampling and Bayes' inference in scientific modelling
+#' and robustness. *Journal of the Royal Statistical Society: Series A,
+#' 143*(4), 383-430. \doi{10.2307/2982063}
+#'
 #' Eppo. (2026). *CUPED++*. Eppo documentation. Retrieved December 19, 2026,
 #' from <https://docs.geteppo.com/statistics/cuped/>
 #'
@@ -189,8 +199,14 @@ print.best2_check <- function(x, ...) {
   if (!all(c("status", "detail") %in% names(x))) {
     return(NextMethod())
   }
-  lines <- paste0(ui_status(x$status), " ", x$detail)
-  cat(lines, sep = "\n")
+  # The details are wrapped after the mark and its word.
+  for (i in seq_len(nrow(x))) {
+    mark <- paste0(ui_status(x$status[i]), " ")
+    width <- max(40, cli::console_width() - cli::ansi_nchar(mark))
+    lines <- cli::ansi_strwrap(x$detail[i], width = width)
+    rest <- strrep(" ", cli::ansi_nchar(mark))
+    cat(paste0(c(mark, rep(rest, length(lines) - 1)), lines), sep = "\n")
+  }
   n_warn <- sum(x$status == "warning")
   cat("\n", if (n_warn == 0) {
     ui_good(paste(cli::symbol$tick, "No problems found."))
@@ -560,13 +576,18 @@ check_prior_sensitivity <- function(fit) {
   primary <- table$variable %in% fit$contrasts$variable
   ancillary <- table$variable[sensitive & !primary]
   flagged <- table$variable[sensitive & primary]
+  # An informative prior is there to move the result. That is for the user to
+  # defend, and check_prior_conflict() says if the data contradict it.
+  own <- !is.null(fit$priors$effect)
   difference <- table[primary, ]
   detail <- if (length(flagged) > 0) {
     paste0(
       "Prior sensitivity: the result depends on the prior for ",
       paste(flagged, collapse = ", "), " (",
       paste(unique(table$diagnosis[sensitive & primary]), collapse = "; "),
-      "). See best_sensitivity()."
+      "). ",
+      if (own) "The prior is yours: say where it comes from. ",
+      "See best_sensitivity()."
     )
   } else if (length(ancillary) > 0) {
     paste0(
@@ -578,7 +599,8 @@ check_prior_sensitivity <- function(fit) {
     "Prior sensitivity: the data dominate the prior for every parameter."
   }
   check_row(
-    "prior_sensitivity", if (length(flagged) > 0) "warning" else "ok",
+    "prior_sensitivity",
+    if (length(flagged) == 0) "ok" else if (own) "confirm" else "warning",
     detail, max(difference$prior, na.rm = TRUE)
   )
 }
@@ -600,8 +622,51 @@ mixture_weights <- function(fit) {
   c(prior = prior$weight, posterior = mean(first / (first + second)))
 }
 
+# Do the data contradict the prior that the user gave? The prior predictive
+# check of Box (1980) for the estimate of the difference: the share of
+# estimates, over effects drawn from the prior and their sampling error, at
+# least as far from the middle of the prior as ours (Evans & Moshonov, 2006,
+# study it for conflicts with the prior). A mixture prior gives way by itself,
+# and says so with its weights.
+prior_predictive_p <- function(fit, k) {
+  prior <- fit_effect_prior(fit)
+  likelihood <- likelihood_from_draws(effect_draws(fit, k), prior)
+  middle <- prior_quantile(prior, 0.5)
+  far <- abs(likelihood$estimate - middle)
+  effects <- prior_quantile(prior, stats::ppoints(2000))
+  se <- sqrt(likelihood$variance)
+  mean(
+    stats::pnorm(middle - far, effects, se) +
+      stats::pnorm(middle + far, effects, se, lower.tail = FALSE)
+  )
+}
+
 check_prior_conflict <- function(fit) {
   weights <- mixture_weights(fit)
+  family <- fit$family %||% "student"
+  transformed <- family %in% c("lognormal", "hurdle", "survival")
+  if (is.null(weights) && !is.null(fit$priors$effect) && !transformed) {
+    contrasts <- max(1, nrow(fit$arms) - 1)
+    p <- vapply(
+      seq_len(contrasts), function(k) prior_predictive_p(fit, k), numeric(1)
+    )
+    p <- min(1, contrasts * min(p))
+    return(check_row(
+      "prior_conflict", if (p < 0.01) "warning" else "ok",
+      paste0(
+        "Prior and data: an estimate this far from your prior has ",
+        "probability ", signif(p, 2), " if the prior is right.",
+        if (p < 0.01) {
+          paste(
+            " One of the two is wrong, and the result is a compromise",
+            "between them. Find out which one, and report the fit with the",
+            "default prior too."
+          )
+        }
+      ),
+      p
+    ))
+  }
   if (is.null(weights)) {
     return(NULL)
   }
@@ -983,6 +1048,13 @@ check_frequentist <- function(fit, data) {
 }
 
 # References ----------------------------------------------------------------
+#
+# Box, G. E. P. (1980). Sampling and Bayes' inference in scientific modelling
+# and robustness. Journal of the Royal Statistical Society: Series A, 143(4),
+# 383-430. https://doi.org/10.2307/2982063
+#
+# Evans, M., & Moshonov, H. (2006). Checking for prior-data conflict. Bayesian
+# Analysis, 1(4), 893-914. https://doi.org/10.1214/06-BA129
 #
 # Saeilynoja, T., Johnson, A. R., Martin, O. A., & Vehtari, A. (2025).
 # Recommendations for visual predictive checks in Bayesian workflow. Journal
