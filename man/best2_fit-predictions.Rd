@@ -27,7 +27,7 @@ negative binomial draws for each row, at its exposure. For times to an
 event, they are times cut at the horizon, \code{posterior_epred()} gives the
 restricted mean of each row's arm, and \code{log_lik()} reads \code{event} to tell
 events from censored times; all three use the up to 1,000 draws of the
-hazards the fit keeps.}
+survival curves the fit keeps.}
 
 \item{ndraws}{Number of posterior draws to use. \code{NULL} uses all of them.}
 

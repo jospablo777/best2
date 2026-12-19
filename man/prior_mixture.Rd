@@ -12,8 +12,9 @@ prior_mixture(informative, weight = 0.8, robust = NULL)
 
 \item{weight}{Weight of the informative part, from 0 to 1.}
 
-\item{robust}{The other part. \code{NULL} uses the default: a normal centred at
-no difference with the SD of the outcome.}
+\item{robust}{The other part. \code{NULL} uses the default prior of the model:
+for measured outcomes, a normal centred at no difference with 2.5 times
+the SD of the outcome.}
 }
 \value{
 A prior for \code{best_priors(effect = )}.

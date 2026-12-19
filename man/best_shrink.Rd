@@ -34,7 +34,12 @@ or \code{"nonparametric"}.}
 
 \item{fdr}{\code{NULL} (default) launches when the shrunken estimate beats
 \code{cost}. A number between 0 and 1 launches the longest list whose
-estimated share of false launches is at most \code{fdr}.}
+estimated share of false launches is at most \code{fdr}. The estimate leans on
+the distribution of the effects, which fewer than 50 experiments say
+little about. From 50 on, the probability of beating the cost is the
+smaller of the one from \code{effects} and the nonparametric one. Even so, in
+simulations where 80\% of the changes did nothing, lists asked for 10\%
+held about 15\% of useless changes (\code{vignette("when-to-trust")}).}
 
 \item{robust_intervals}{\code{FALSE} (default) or \code{TRUE} to add robust
 empirical Bayes confidence intervals (Armstrong et al., 2022): columns
@@ -109,12 +114,13 @@ near it. It adapts to effects that cluster or are skewed, where the t and
 normal shapes pull estimates toward the wrong value (Koenker & Gu, 2026,
 ch. 4). The points are a device for the estimates, not groups of
 experiments: read the shrunken estimates, not the points (Koenker & Gu,
-2026, sec. 5.3). Shrunken estimates and probabilities come from the
-points; intervals come from a smooth version of the distribution (Efron,
-2016), since intervals from a few points can miss the estimate they surround
-(Koenker & Gu, 2026, secs. 11.3 and 11.5). The fit is a plug-in estimate, so
-its intervals leave out the uncertainty about the distribution itself. It
-needs many experiments; use it with 50 or more.
+2026, sec. 5.3). Shrunken estimates come from the points; intervals come
+from a smooth version of the distribution (Efron, 2016), since intervals from
+a few points can miss the estimate they surround (Koenker & Gu, 2026, secs.
+11.3 and 11.5). The probability of beating the cost is the smaller of the
+two, because the points alone are too sure of it. The fit is a plug-in
+estimate, so its intervals leave out the uncertainty about the distribution
+itself. It needs many experiments; use it with 50 or more.
 
 The estimates must not be shrunk already: take them from tests analysed
 one at a time with flat or weak priors, on a common scale such as percent
@@ -268,11 +274,14 @@ Other planning:
 \code{\link[=best_guardrail]{best_guardrail()}},
 \code{\link[=best_looks]{best_looks()}},
 \code{\link[=best_monitor]{best_monitor()}},
+\code{\link[=best_more_data]{best_more_data()}},
 \code{\link[=best_plan]{best_plan()}},
 \code{\link[=best_power]{best_power()}},
 \code{\link[=best_predictive_success]{best_predictive_success()}},
 \code{\link[=best_registry_add]{best_registry_add()}},
 \code{\link[=best_rope]{best_rope()}},
+\code{\link[=best_simulate]{best_simulate()}},
+\code{\link[=best_switchback]{best_switchback()}},
 \code{\link[=best_threshold_sweep]{best_threshold_sweep()}}
 }
 \concept{planning}

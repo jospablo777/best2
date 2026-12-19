@@ -64,3 +64,13 @@ test_that("with a planned size each version gets its detectable effect", {
   expect_true(is.na(m$mde_relative[m$candidate == "log(1 + y)"]))
   expect_output(print(m), "detects")
 })
+
+test_that("nothing is recommended when no version passes", {
+  data <- data.frame(y = c(1e6, rep(0:1, 50)))
+  out <- suppressWarnings(best_metric(data, y,
+    caps = 0.999, log = FALSE, n_sims = 50, seed = 1
+  ))
+  expect_false(any(out$passes))
+  expect_identical(out$recommended, rep(FALSE, nrow(out)))
+  expect_no_error(capture.output(print(out)))
+})

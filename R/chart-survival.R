@@ -8,7 +8,7 @@ compute_survival <- function(ctx) {
   fit <- ctx$fit
   times <- seq(0, fit$horizon, length.out = 120)
   curves <- dplyr::bind_rows(lapply(seq_len(nrow(fit$arms)), function(k) {
-    draws <- survival_curve(fit$hazards[[k]], fit$breaks, times)
+    draws <- survival_curve(fit$steps[[k]], fit$curve, times)
     tibble::tibble(
       arm = fit$arms$name[k],
       time = times,
@@ -22,22 +22,36 @@ compute_survival <- function(ctx) {
   list(curves = curves, ends = ends)
 }
 
-# Heights for two labels at least `gap` apart, moved evenly from their
-# middle when the curves end closer than that.
+# Heights for the labels, at least `gap` apart and in the order of the curves.
+# Labels that would touch are moved as a block around their middle.
 spread_labels <- function(y, gap) {
-  if (abs(diff(y)) >= gap) {
-    return(y)
+  order <- order(y)
+  block <- seq_along(y)
+  height <- y[order]
+  repeat {
+    middle <- tapply(y[order], block, mean)[as.character(block)]
+    place <- stats::ave(height, block, FUN = seq_along)
+    size <- stats::ave(height, block, FUN = length)
+    height <- as.vector(middle) + (place - (size + 1) / 2) * gap
+    touching <- which(diff(height) < gap - 1e-12)
+    if (length(touching) == 0) break
+    above <- block[touching[1] + 1]
+    block[block == above] <- block[touching[1]]
   }
-  mean(y) + c(-1, 1) * (if (y[2] >= y[1]) 1 else -1) * gap / 2
+  height[order(order)]
 }
 
 draw_survival <- function(ctx) {
   data <- compute_survival(ctx)
   style <- ctx$style
   fit <- ctx$fit
-  arm_colors <- stats::setNames(
-    c(style$reference, style$treatment), fit$arms$name
-  )
+  # With more than two arms, the two that the title compares carry color and
+  # bands; the others stay grey behind them.
+  arms <- fit$arms$name
+  arm_colors <- stats::setNames(rep(style$muted, length(arms)), arms)
+  arm_colors[[ctx$reference]] <- style$reference
+  arm_colors[[ctx$treatment]] <- style$treatment
+  compared <- data$curves$arm %in% c(ctx$reference, ctx$treatment)
   horizon <- format(signif(fit$horizon, 4))
   title <- chart_title(ctx)
   subtitle <- wrap_text(paste0(
@@ -45,13 +59,20 @@ draw_survival <- function(ctx) {
     "Lines: posterior median of the share of units still without the ",
     "event at each time. Bands: 95% equal-tailed intervals at each time. ",
     "The area under each line up to ", horizon, " is the arm's restricted ",
-    "mean time; the difference between the areas is the effect."
+    "mean time; the difference between the areas is the effect.",
+    if (length(arms) > 2) {
+      paste0(
+        " In grey: the arms that the title does not compare; choose with ",
+        "contrast."
+      )
+    }
   ))
   ggplot2::ggplot(
     data$curves,
     ggplot2::aes(.data$time, .data$median, color = .data$arm)
   ) +
     ggplot2::geom_ribbon(
+      data = data$curves[compared, ],
       ggplot2::aes(ymin = .data$lower, ymax = .data$upper, fill = .data$arm),
       alpha = 0.18, color = NA
     ) +

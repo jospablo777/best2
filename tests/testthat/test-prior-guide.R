@@ -16,7 +16,7 @@ test_that("the guide recommends the default unless there is a reason", {
 
 test_that("descriptions give the prior's 95% range in outcome units", {
   guide <- best_prior_guide(sd = 2, plausible = 1)
-  expect_match(guide$believes[guide$option == "default"], "-3.9 and 3.9")
+  expect_match(guide$believes[guide$option == "default"], "-9.8 and 9.8")
   expect_match(
     guide$believes[guide$option == "plausible range"],
     "-0.98 and 0.98"
@@ -102,14 +102,14 @@ test_that("a prior's worth in rows follows its curvature", {
 
 test_that("mixtures combine their parts and fill the default", {
   m <- resolve_prior(prior_mixture(prior_normal(1, 0.1), weight = 0.7), 2)
-  expect_equal(m$components[[2]]$sd, 2)
-  expect_equal(prior_cdf(m, 1), 0.7 * 0.5 + 0.3 * stats::pnorm(1, 0, 2))
+  expect_equal(m$components[[2]]$sd, 5)
+  expect_equal(prior_cdf(m, 1), 0.7 * 0.5 + 0.3 * stats::pnorm(1, 0, 5))
   expect_match(format(prior_mixture(prior_normal(1, 0.1))), "the default")
   expect_error(prior_mixture(prior_exponential()),
     class = "best2_error_bad_argument"
   )
-  components <- effect_components(m, 2)
-  expect_equal(pad_components(components, "sd"), c(0.1, 2))
+  components <- effect_components(m, 2, 5)
+  expect_equal(pad_components(components, "sd"), c(0.1, 5))
 })
 
 test_that("a robust prior gives way when the data disagree", {

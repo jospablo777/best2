@@ -160,8 +160,9 @@ unit_factor <- function(unit, baseline_mean, call = rlang::caller_env()) {
 #' @param informative A prior from [prior_normal()], [prior_student_t()] or
 #'   [prior_from_beliefs()].
 #' @param weight Weight of the informative part, from 0 to 1.
-#' @param robust The other part. `NULL` uses the default: a normal centred at
-#'   no difference with the SD of the outcome.
+#' @param robust The other part. `NULL` uses the default prior of the model:
+#'   for measured outcomes, a normal centred at no difference with 2.5 times
+#'   the SD of the outcome.
 #' @returns A prior for `best_priors(effect = )`.
 #' @references
 #' Schmidli, H., Gsteiger, S., Roychoudhury, S., O'Hagan, A., Spiegelhalter,
@@ -202,12 +203,41 @@ check_component <- function(prior, arg, call = rlang::caller_env()) {
 
 # Distribution functions of effect priors -----------------------------------
 #
-# A prior in outcome units; components of a mixture without an SD take `sd`,
-# the SD of the outcome (1 when it is unknown, giving SD units).
+# SD of the default prior on a difference, from the SD of the outcome (1 when
+# it is unknown, giving SD units). The SD over two arms grows with the
+# difference between them, which lets a large one through. One group has no
+# such term, so its distance to the reference is added in the same way:
+# otherwise a group at 100 compared with 0 is pulled toward 0.
+default_spread <- function(sd, distance = 0) {
+  defaults$effect_scale * sqrt((sd %||% 1)^2 + distance^2)
+}
 
-resolve_prior <- function(prior, sd) {
+# The prior on the difference that a fit used, in outcome units; NULL for the
+# flat classic priors.
+fit_effect_prior <- function(fit) {
+  if (identical(fit$priors$preset, "classic")) {
+    return(NULL)
+  }
+  if ((fit$family %||% "student") %in% c("binomial", "count")) {
+    return(resolve_prior(fit$priors$effect %||% prior_normal(0, 1), 1, 1))
+  }
+  distance <- if (nrow(fit$arms) == 1) {
+    fit$scaling$center - fit$arms$reference_value
+  } else {
+    0
+  }
+  spread <- default_spread(fit$scaling$scale, distance)
+  resolve_prior(
+    fit$priors$effect %||% prior_normal(0, spread), fit$scaling$scale, spread
+  )
+}
+
+# A prior in outcome units; components of a mixture without an SD take the
+# `default` one.
+
+resolve_prior <- function(prior, sd, default = default_spread(sd)) {
   fill <- function(p) {
-    p$sd <- p$sd %||% sd %||% 1
+    p$sd <- p$sd %||% default
     p$mean <- p$mean %||% 0
     p
   }

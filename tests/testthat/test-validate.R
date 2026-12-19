@@ -218,3 +218,37 @@ test_that("ties are counted only when both arms can reach the threshold", {
   )
   expect_silent(check_ties(smooth))
 })
+
+test_that("data that is not the data of the fit is refused", {
+  fit <- local_example_fit()
+  missing <- "best2_error_missing_column"
+  bad <- "best2_error_bad_argument"
+  expect_error(best_check(fit, data.frame(a = 1)), class = missing)
+  expect_error(best_frequentist(fit, data.frame(a = 1)), class = missing)
+  expect_error(best_quantile_effects(fit, data.frame(a = 1)), class = missing)
+  expect_error(best_check(fit, smart_drug[-1, ]), "not the data of the fit",
+    class = bad
+  )
+})
+
+test_that("allocation names must be the arms", {
+  data <- data.frame(g = rep(c("a", "b"), 10), y = seq_len(20))
+  expect_error(
+    best_fit(data, y, g, reference = "a", allocation = c(z = 0.5, w = 0.5)),
+    "must be the arms",
+    class = "best2_error_bad_argument"
+  )
+})
+
+test_that("an arm without positive values is named by the hurdle family", {
+  data <- data.frame(
+    g = rep(c("a", "b"), each = 20), y = c(rep(0, 20), 1:20)
+  )
+  expect_error(
+    suppressWarnings(
+      best_fit(data, y, g, reference = "a", family = "hurdle")
+    ),
+    "no value above zero",
+    class = "best2_error_group_levels"
+  )
+})

@@ -1,0 +1,11 @@
+"assumption","broken","rows_per_arm","data_sets","alarms","detected"
+"Symmetric arms","lognormal values, log SD 1",500,40,0,1
+"Tails of similar weight","one arm normal, the other t with 1.5 df",500,40,0,0.9
+"A measurement, not a rating","ratings from 1 to 5",500,40,0,1
+"Independent rows","5 rows per user, correlation 0.2",500,40,0,1
+"Assignment in the planned shares","10% of one arm lost",5000,40,0,1
+"Covariates from before the test","the treatment moves the covariate by 0.3 SD",500,40,0,0.85
+"Predictions like the data","two separate groups of values",500,40,0,1
+"No row decides the mean","one value 100 SDs away",500,40,0,1
+"Counts like a negative binomial","half of the units always at zero",2000,40,0,1
+"Censoring unrelated to the arm","one arm loses units twice as fast",1000,40,0,1

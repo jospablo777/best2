@@ -323,3 +323,100 @@ test_that("every assumption that can fail says what to do", {
   }
   expect_identical(lacking, character())
 })
+
+test_that("rows of one user that resemble each other are found", {
+  skip_on_cran()
+  data <- withr::with_seed(1, {
+    user <- rep(1:200, each = 4)
+    data.frame(
+      user = user, page = c("new", "old")[user %% 2 + 1],
+      alike = 10 + stats::rnorm(200)[user] + stats::rnorm(800),
+      apart = 10 + stats::rnorm(800)
+    )
+  })
+  status <- function(outcome) {
+    fit <- best_fit(data, {{ outcome }}, page, reference = "old", seed = 1)
+    out <- best_assumptions(fit, data = data, cluster = user)
+    out[grepl("independent", out$assumption), ]
+  }
+  alike <- status(alike)
+  expect_equal(alike$status, "warning")
+  expect_match(alike$detail, "times as wide")
+  expect_match(alike$fix, "best_aggregate(data, user, page, alike)",
+    fixed = TRUE
+  )
+  expect_equal(status(apart)$status, "ok")
+  fit <- best_fit(data, apart, page, reference = "old", seed = 1)
+  expect_error(best_assumptions(fit, cluster = user),
+    class = "best2_error_bad_argument"
+  )
+})
+
+test_that("the design effect is the ratio of the clustered variance", {
+  y <- c(1, 2, 3, 4, 5, 9)
+  arm <- rep(c("a", "b"), each = 3)
+  cluster <- c(1, 1, 2, 3, 3, 4)
+  out <- design_effect(y, arm, cluster)
+  u <- c(y[1:3] - 2, y[4:6] - 6)
+  expect_equal(
+    out$effect,
+    sum(c(u[1] + u[2], u[3], u[4] + u[5], u[6])^2) / sum(u^2)
+  )
+  alone <- design_effect(y, arm, 1:6)
+  expect_equal(alone$effect, 1)
+  expect_false(alone$repeated)
+})
+
+test_that("a covariate that the treatment moved is found with the data", {
+  skip_on_cran()
+  data <- withr::with_seed(2, {
+    g <- rep(c("a", "b"), each = 400)
+    data.frame(
+      g = g, y = stats::rnorm(800), good = stats::rnorm(800),
+      bad = stats::rnorm(800) + 0.4 * (g == "b")
+    )
+  })
+  row <- function(covariate) {
+    fit <- best_fit(data, y, g,
+      reference = "a", covariates = {{ covariate }}, seed = 1
+    )
+    out <- best_assumptions(fit, data = data)
+    out$status[grepl("before assignment", out$assumption)]
+  }
+  expect_equal(row(good), "ok")
+  expect_equal(row(bad), "warning")
+})
+
+test_that("a value that repeats is found in small arms, rounding is not", {
+  skip_on_cran()
+  status <- function(y) {
+    data <- data.frame(g = rep(c("a", "b"), each = 400), y = y)
+    fit <- suppressMessages(best_fit(data, y, g, reference = "a", seed = 1))
+    out <- best_assumptions(fit)
+    out$status[grepl("single value", out$assumption)]
+  }
+  y <- withr::with_seed(3, stats::rnorm(800, 50, 10))
+  zeros <- withr::with_seed(4, stats::rbinom(800, 1, 0.8))
+  expect_equal(status(y * zeros), "warning")
+  expect_equal(status(round(y)), "ok")
+})
+
+test_that("standard errors that are too large are found", {
+  skip_on_cran()
+  past <- withr::with_seed(6, {
+    se <- stats::runif(60, 0.1, 0.3)
+    data.frame(lift = stats::rnorm(60, 0, sqrt(0.1^2 + se^2)), se = se)
+  })
+  status <- function(se) {
+    past$used <- se
+    shrunk <- suppressMessages(suppressWarnings(best_shrink(
+      past, lift, used,
+      effects = "nonparametric"
+    )))
+    rows <- best_assumptions(shrunk)
+    rows$status[grepl("not overstated", rows$assumption)]
+  }
+  expect_equal(status(past$se), "ok")
+  # The SD of the outcome in place of the standard error.
+  expect_equal(status(past$se * 20), "warning")
+})

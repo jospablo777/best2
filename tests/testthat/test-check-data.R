@@ -123,3 +123,70 @@ test_that("a trigger that the treatment changes is flagged", {
     class = "best2_error_bad_argument"
   )
 })
+
+triggered_test <- function(seed, leak = 0, n = 4000) {
+  withr::with_seed(seed, {
+    arm <- rep(c("old", "new"), each = n)
+    triggered <- stats::runif(2 * n) < 0.3
+    new <- arm == "new"
+    data.frame(
+      arm = arm, triggered = triggered,
+      spend = stats::rgamma(2 * n, 2) + 0.3 * (new & triggered) +
+        leak * (new & !triggered)
+    )
+  })
+}
+
+test_that("an effect among users who never saw the change is flagged", {
+  status <- function(data) {
+    out <- best_check_data(data, arm, trigger = triggered, outcome = spend)
+    out$status[out$check == "untriggered_effect"]
+  }
+  expect_equal(status(triggered_test(1)), "ok")
+  expect_equal(status(triggered_test(1, leak = 0.2)), "warning")
+  # Level 1% when nothing is wrong, effect among the triggered included.
+  flagged <- vapply(1:400, function(seed) {
+    status(triggered_test(seed, n = 300)) == "warning"
+  }, logical(1))
+  expect_lte(mean(flagged), 0.03)
+})
+
+test_that("the comparison of untriggered units handles odd data", {
+  data <- triggered_test(2, n = 100)
+  expect_error(best_check_data(data, arm, outcome = spend),
+    class = "best2_error_bad_argument"
+  )
+  data$spend[!data$triggered] <- 0
+  out <- best_check_data(data, arm, trigger = triggered, outcome = spend)
+  expect_equal(out$status[out$check == "untriggered_effect"], "ok")
+  data$spend[!data$triggered & data$arm == "new"] <- 5
+  out <- best_check_data(data, arm, trigger = triggered, outcome = spend)
+  expect_equal(out$status[out$check == "untriggered_effect"], "warning")
+  three <- rbind(data, transform(data[data$arm == "old", ], arm = "third"))
+  out <- best_check_data(three, arm, trigger = triggered, outcome = spend)
+  expect_equal(out$status[out$check == "untriggered_effect"], "warning")
+})
+
+test_that("the names of allocation decide which arm gets each share", {
+  data <- data.frame(arm = rep(c("new", "old"), c(100, 900)))
+  right <- best_check_data(data, arm, allocation = c(old = 0.9, new = 0.1))
+  expect_equal(right$status[1], "ok")
+  wrong <- best_check_data(data, arm, allocation = c(old = 0.1, new = 0.9))
+  expect_equal(wrong$status[1], "warning")
+  expect_error(
+    best_check_data(data, arm, allocation = c(a = 0.5, b = 0.5)),
+    "must be the arms",
+    class = "best2_error_bad_argument"
+  )
+})
+
+test_that("rows without a unit are counted", {
+  data <- data.frame(
+    arm = rep(c("a", "b"), 50), user = c(NA, NA, 3:99, 99)
+  )
+  out <- best_check_data(data, arm, unit = user)
+  expect_equal(out$value[out$check == "units_known"], 2)
+  expect_equal(out$status[out$check == "units_in_one_arm"], "warning")
+  clean <- best_check_data(data[3:98, ], arm, unit = user)
+  expect_false("units_known" %in% clean$check)
+})

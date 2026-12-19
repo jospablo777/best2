@@ -19,23 +19,26 @@ conversion rates (\code{family = "binomial"}), gives each arm's rate a
 Beta(1, 1) prior on its own, with exact draws from the posterior.
 
 For conversion rates the default is the model of Gronau et al. (2021):
-the mean log odds of the arms has prior \code{center}, Normal(0, 1), and the
-log odds ratio of each arm against the reference has prior \code{effect},
-Normal(0, 1), so the rates are dependent a priori.}
+the mean log odds of the arms has prior \code{center} and the log odds ratio
+of each arm against the reference has prior \code{effect}, Normal(0, 1), so the
+rates are dependent a priori.}
 
 \item{effect}{Prior on the difference between treatment and reference, in
 outcome units, made with \code{\link[=prior_normal]{prior_normal()}} or \code{\link[=prior_student_t]{prior_student_t()}}, or
 taken from past experiments with \code{\link[=as_prior]{as_prior()}}. \code{NULL} uses a normal prior
-with mean 0 and the pooled standard deviation of the outcome. It cannot
-be combined with the classic preset.}
+with mean 0 and 2.5 times the standard deviation of the outcome over all
+the arms, wide enough to leave the estimate to the data from 5 rows per
+arm on. With one group the distance to the reference is added to that SD.
+It cannot be combined with the classic preset.}
 
 \item{nu}{Prior on the degrees of freedom of the t distribution, made with
 \code{\link[=prior_exponential]{prior_exponential()}}, \code{\link[=prior_gamma]{prior_gamma()}} or \code{\link[=prior_fixed]{prior_fixed()}}. Limits below 1
 are rejected because the mean of the t distribution does not exist there.}
 
 \item{center}{For conversion rates, the prior on the mean log odds of the
-arms, made with \code{\link[=prior_normal]{prior_normal()}}. \code{NULL} uses Normal(0, 1) (Gronau et
-al., 2021, p. 7).}
+arms, made with \code{\link[=prior_normal]{prior_normal()}}. \code{NULL} centres it at the pooled rate
+with an SD of 2, as for counts. Gronau et al. (2021, p. 7) use
+\code{prior_normal(0, 1)}, centred on a rate of 50\%, which pulls rare rates up.}
 }
 \value{
 An object of class \code{best2_priors}.

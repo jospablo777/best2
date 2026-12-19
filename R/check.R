@@ -18,7 +18,13 @@
 #'   The t model does not fit these features directly, so they can reveal what
 #'   it misses (Gabry et al., 2019).
 #' * **Prior sensitivity.** Power-scaling of the prior and likelihood, with
-#'   `priorsense` (Kallioinen et al., 2024).
+#'   `priorsense` (Kallioinen et al., 2024). With the default prior, a result
+#'   that depends on it is a warning. With a prior of your own it is something
+#'   to confirm, since it was given to have a say.
+#' * **Prior and data.** With a prior of your own on the effect, how often an
+#'   estimate would fall as far from the middle of that prior as yours did, if
+#'   the prior were right (Box, 1980). Below 1% the two contradict each other
+#'   and their compromise describes neither.
 #' * **Frequentist agreement.** The posterior median and HDI of each
 #'   difference against the matching classical estimate and confidence
 #'   interval from [best_frequentist()]: Yuen's trimmed means for the t
@@ -37,6 +43,10 @@
 #'   2024), the **empirical
 #'   superiority** with ties counted half (Vargha & Delaney, 2000), and the
 #'   **balance** of covariates between arms.
+#' * **Adjustment.** With covariates, whether the adjusted estimate lies inside
+#'   the interval without them. Adjustment should make the interval narrower
+#'   and not tell another story (Eppo, 2026, gives the same advice). Draw
+#'   `autoplot(fit, type = "adjustment")` to see which covariate moved it.
 #'
 #' Without `data`, the predictive statistics use the up to 500 values per arm
 #' stored in the fit.
@@ -82,6 +92,13 @@
 #' @returns A tibble of class `best2_check` with columns `check`, `arm`,
 #'   `status`, `value` and `detail`.
 #' @references
+#' Box, G. E. P. (1980). Sampling and Bayes' inference in scientific modelling
+#' and robustness. *Journal of the Royal Statistical Society: Series A,
+#' 143*(4), 383-430. \doi{10.2307/2982063}
+#'
+#' Eppo. (2026). *CUPED++*. Eppo documentation. Retrieved December 19, 2026,
+#' from <https://docs.geteppo.com/statistics/cuped/>
+#'
 #' Gabry, J., Simpson, D., Vehtari, A., Betancourt, M., & Gelman, A. (2019).
 #' Visualization in Bayesian workflow. *Journal of the Royal Statistical
 #' Society: Series A, 182*(2), 389-402. \doi{10.1111/rssa.12378}
@@ -125,7 +142,8 @@
 best_check <- function(fit, data = NULL) {
   check_fit(fit)
   if (!is.null(data)) {
-    check_data_frame(data)
+    check_fit_data(fit, data)
+    data <- fit_data(fit, data)
   }
   derived <- c("binomial", "lognormal", "hurdle", "count", "survival")
   if ((fit$family %||% "student") %in% derived) {
@@ -134,6 +152,7 @@ best_check <- function(fit, data = NULL) {
     rows <- list(
       check_convergence(fit),
       check_sample_ratio(fit),
+      check_lognormal_mean(fit),
       if (identical(fit$family, "count")) check_count_shape(fit),
       if (identical(fit$family, "survival")) check_censoring(fit),
       check_prior_sensitivity(fit),
@@ -148,9 +167,11 @@ best_check <- function(fit, data = NULL) {
     check_convergence(fit),
     check_centers(fit, data),
     check_sample_ratio(fit),
+    if (means_only(fit)) check_mean_skewness(fit),
     check_predictive(fit, data),
     check_prior_sensitivity(fit),
     check_prior_conflict(fit),
+    check_adjustment(fit),
     check_frequentist(fit, data)
   )
   if (!is.null(data)) {
@@ -175,8 +196,17 @@ check_row <- function(check, status, detail, value = NA_real_,
 
 #' @export
 print.best2_check <- function(x, ...) {
-  lines <- paste0(ui_status(x$status), " ", x$detail)
-  cat(lines, sep = "\n")
+  if (!all(c("status", "detail") %in% names(x))) {
+    return(NextMethod())
+  }
+  # The details are wrapped after the mark and its word.
+  for (i in seq_len(nrow(x))) {
+    mark <- paste0(ui_status(x$status[i]), " ")
+    width <- max(40, cli::console_width() - cli::ansi_nchar(mark))
+    lines <- cli::ansi_strwrap(x$detail[i], width = width)
+    rest <- strrep(" ", cli::ansi_nchar(mark))
+    cat(paste0(c(mark, rep(rest, length(lines) - 1)), lines), sep = "\n")
+  }
   n_warn <- sum(x$status == "warning")
   cat("\n", if (n_warn == 0) {
     ui_good(paste(cli::symbol$tick, "No problems found."))
@@ -186,6 +216,61 @@ print.best2_check <- function(x, ...) {
     ui_warn(paste0("! ", n_warn, " checks need attention."))
   }, "\n", sep = "")
   invisible(x)
+}
+
+# Shape of the outcome behind the means ----------------------------------------
+
+check_lognormal_mean <- function(fit) {
+  test <- fit$mean_test
+  if (is.null(test)) {
+    return(NULL)
+  }
+  rows <- lapply(seq_len(nrow(test)), function(k) {
+    one <- test[k, ]
+    bad <- nrow(wrong_lognormal_means(one)) > 0
+    check_row(
+      "lognormal_mean", if (bad) "warning" else "ok",
+      paste0(
+        "Lognormal mean of ", one$arm, ": ", signif(one$model, 3),
+        " in the model, ", signif(one$mean, 3), " in the data (p = ",
+        signif(one$p, 2), ").",
+        if (bad) {
+          paste(
+            " The shape doesn't fit, so the difference in means can be",
+            "wrong; refit with family = \"mean\"."
+          )
+        } else {
+          ""
+        }
+      ),
+      value = one$ratio, arm = one$arm
+    )
+  })
+  dplyr::bind_rows(rows)
+}
+
+check_mean_skewness <- function(fit) {
+  skewness <- fit$mean_skewness
+  if (length(skewness) == 0 || anyNA(skewness)) {
+    return(NULL)
+  }
+  worst <- skewness[which.max(abs(skewness))]
+  bad <- abs(worst) > mean_skewness_limit
+  check_row(
+    "mean_skewness", if (bad) "warning" else "ok",
+    paste0(
+      "Skewness of the difference in means: ", sprintf("%.2f", worst),
+      if (bad) {
+        paste0(
+          ", above ", mean_skewness_limit, ". The small arm is too small for ",
+          "values with so long a tail; its mean looks too low too often."
+        )
+      } else {
+        ", small enough for a normal approximation."
+      }
+    ),
+    value = worst
+  )
 }
 
 # Convergence ------------------------------------------------------------------
@@ -240,6 +325,23 @@ arm_moments <- function(fit) {
   do.call(rbind, out)
 }
 
+# Difference of the raw means next to the difference of the centers. The raw
+# means are noisy under heavy tails, so the gap is judged against the
+# uncertainty of both estimates.
+mean_gap <- function(fit, contrast,
+                     difference = contrast_draws(fit, contrast)$difference) {
+  moments <- arm_moments(fit)[c(1, contrast + 1), ]
+  raw <- moments[[2, "mean"]] - moments[[1, "mean"]]
+  center <- stats::median(difference)
+  se <- sqrt(
+    stats::var(difference) + sum(moments[, "variance"] / moments[, "n"])
+  )
+  list(
+    raw = raw, center = center,
+    outside = abs(raw - center) > stats::qnorm(0.995) * se
+  )
+}
+
 check_centers <- function(fit, data) {
   if (nrow(fit$arms) == 1 || length(fit$names$covariates) > 0) {
     return(check_row(
@@ -250,18 +352,13 @@ check_centers <- function(fit, data) {
       )
     ))
   }
-  moments <- arm_moments(fit)
   rows <- lapply(seq_len(nrow(fit$contrasts)), function(k) {
-    arm <- k + 1
-    raw <- moments[arm, "mean"] - moments[1, "mean"]
     difference <- contrast_draws(fit, k)$difference
     limits <- stats::quantile(difference, c(0.005, 0.995), names = FALSE)
-    # The raw means are noisy under heavy tails, so the gap is judged against
-    # the uncertainty of both estimates.
-    variances <- moments[c(1, arm), "variance"] / moments[c(1, arm), "n"]
-    se <- sqrt(stats::var(difference) + sum(variances))
-    center <- stats::median(difference)
-    outside <- abs(raw - center) > stats::qnorm(0.995) * se
+    gap <- mean_gap(fit, k, difference)
+    raw <- gap$raw
+    center <- gap$center
+    outside <- gap$outside
     label <- contrast_labels(fit)[k]
     digits <- choose_digits(difference, limits)
     detail <- paste0(
@@ -271,7 +368,8 @@ check_centers <- function(fit, data) {
       if (outside) {
         paste(
           " They disagree: the outcome is skewed, so the center is not the",
-          "mean. See vignette(\"skewed-outcomes\")."
+          "mean. For means use family = \"mean\"; see",
+          "vignette(\"skewed-outcomes\")."
         )
       } else {
         ""
@@ -284,7 +382,8 @@ check_centers <- function(fit, data) {
            means by {format_number(raw, digits)}.",
           "i" = "{.var {fit$names$outcome}} is skewed, so the difference in
                  centers is not the difference in means.",
-          "i" = "See {.code vignette(\"skewed-outcomes\")}."
+          "i" = "For the means use {.code family = \"mean\"}; see
+                 {.code vignette(\"skewed-outcomes\")}."
         ),
         class = "best2_warning_skew"
       )
@@ -477,13 +576,18 @@ check_prior_sensitivity <- function(fit) {
   primary <- table$variable %in% fit$contrasts$variable
   ancillary <- table$variable[sensitive & !primary]
   flagged <- table$variable[sensitive & primary]
+  # An informative prior is there to move the result. That is for the user to
+  # defend, and check_prior_conflict() says if the data contradict it.
+  own <- !is.null(fit$priors$effect)
   difference <- table[primary, ]
   detail <- if (length(flagged) > 0) {
     paste0(
       "Prior sensitivity: the result depends on the prior for ",
       paste(flagged, collapse = ", "), " (",
       paste(unique(table$diagnosis[sensitive & primary]), collapse = "; "),
-      "). See best_sensitivity()."
+      "). ",
+      if (own) "The prior is yours: say where it comes from. ",
+      "See best_sensitivity()."
     )
   } else if (length(ancillary) > 0) {
     paste0(
@@ -495,7 +599,8 @@ check_prior_sensitivity <- function(fit) {
     "Prior sensitivity: the data dominate the prior for every parameter."
   }
   check_row(
-    "prior_sensitivity", if (length(flagged) > 0) "warning" else "ok",
+    "prior_sensitivity",
+    if (length(flagged) == 0) "ok" else if (own) "confirm" else "warning",
     detail, max(difference$prior, na.rm = TRUE)
   )
 }
@@ -510,15 +615,58 @@ mixture_weights <- function(fit) {
   if (is.null(effect) || effect$dist != "mixture") {
     return(NULL)
   }
-  prior <- resolve_prior(effect, fit$scaling$scale)
+  prior <- fit_effect_prior(fit)
   d <- contrast_draws(fit, 1)$difference
   first <- prior$weight * prior_density(prior$components[[1]], d)
   second <- (1 - prior$weight) * prior_density(prior$components[[2]], d)
   c(prior = prior$weight, posterior = mean(first / (first + second)))
 }
 
+# Do the data contradict the prior that the user gave? The prior predictive
+# check of Box (1980) for the estimate of the difference: the share of
+# estimates, over effects drawn from the prior and their sampling error, at
+# least as far from the middle of the prior as ours (Evans & Moshonov, 2006,
+# study it for conflicts with the prior). A mixture prior gives way by itself,
+# and says so with its weights.
+prior_predictive_p <- function(fit, k) {
+  prior <- fit_effect_prior(fit)
+  likelihood <- likelihood_from_draws(effect_draws(fit, k), prior)
+  middle <- prior_quantile(prior, 0.5)
+  far <- abs(likelihood$estimate - middle)
+  effects <- prior_quantile(prior, stats::ppoints(2000))
+  se <- sqrt(likelihood$variance)
+  mean(
+    stats::pnorm(middle - far, effects, se) +
+      stats::pnorm(middle + far, effects, se, lower.tail = FALSE)
+  )
+}
+
 check_prior_conflict <- function(fit) {
   weights <- mixture_weights(fit)
+  family <- fit$family %||% "student"
+  transformed <- family %in% c("lognormal", "hurdle", "survival")
+  if (is.null(weights) && !is.null(fit$priors$effect) && !transformed) {
+    contrasts <- max(1, nrow(fit$arms) - 1)
+    p <- vapply(
+      seq_len(contrasts), function(k) prior_predictive_p(fit, k), numeric(1)
+    )
+    p <- min(1, contrasts * min(p))
+    return(check_row(
+      "prior_conflict", if (p < 0.01) "warning" else "ok",
+      paste0(
+        "Prior and data: an estimate this far from your prior has ",
+        "probability ", signif(p, 2), " if the prior is right.",
+        if (p < 0.01) {
+          paste(
+            " One of the two is wrong, and the result is a compromise",
+            "between them. Find out which one, and report the fit with the",
+            "default prior too."
+          )
+        }
+      ),
+      p
+    ))
+  }
   if (is.null(weights)) {
     return(NULL)
   }
@@ -741,21 +889,28 @@ check_balance <- function(fit, data) {
     ))
   }
   group <- as.character(data[[fit$names$group]])
-  rows <- lapply(covariates, function(cov) {
-    x <- data[[cov]]
-    ref <- x[group == fit$arms$name[1]]
-    trt <- x[group != fit$arms$name[1]]
-    # Standardized mean difference; above 0.1 is a common sign of imbalance.
-    smd <- (mean(trt, na.rm = TRUE) - mean(ref, na.rm = TRUE)) /
-      sqrt((stats::var(trt, na.rm = TRUE) + stats::var(ref, na.rm = TRUE)) / 2)
-    bad <- abs(smd) > 0.1
+  x <- suppressMessages(covariates_for(fit, data))
+  rows <- lapply(colnames(x), function(cov) {
+    ref <- x[group == fit$arms$name[1], cov]
+    trt <- x[group != fit$arms$name[1], cov]
+    smd <- (mean(trt) - mean(ref)) /
+      sqrt((stats::var(trt) + stats::var(ref)) / 2)
+    # Random assignment leaves differences too, larger in small samples, so
+    # the limit is a test at the level of best_check_data().
+    z <- (mean(trt) - mean(ref)) / sqrt(
+      stats::var(trt) / length(trt) + stats::var(ref) / length(ref)
+    )
+    bad <- ncol(x) * 2 * stats::pnorm(-abs(z)) < defaults$srm_p
     check_row(
       "balance", if (bad) "warning" else "ok",
       paste0(
         "Balance of ", cov, ": standardized difference between arms ",
         round(smd, 3), ".",
         if (bad) {
-          " Check that it was measured before assignment."
+          paste(
+            " Chance doesn't explain it. Check that it was measured before",
+            "assignment."
+          )
         } else {
           ""
         }
@@ -764,6 +919,58 @@ check_balance <- function(fit, data) {
     )
   })
   dplyr::bind_rows(rows)
+}
+
+# An adjusted estimate outside the interval without covariates. Adjustment
+# narrows the interval and moves the estimate a little; a move this large
+# needs arms that already differed, or a covariate that the test changed.
+check_adjustment <- function(fit) {
+  if (is.null(fit$unadjusted)) {
+    return(NULL)
+  }
+  rows <- lapply(seq_along(fit$unadjusted), function(k) {
+    raw <- fit$unadjusted[[k]]
+    limits <- posterior_interval(raw)
+    adjusted <- stats::median(contrast_draws(fit, k)$difference)
+    outside <- adjusted < limits[1] || adjusted > limits[2]
+    parts <- adjustment_parts(fit, k)
+    largest <- parts$covariate[which.max(abs(parts$change))]
+    check_row(
+      "adjustment", if (outside) "warning" else "ok",
+      paste0(
+        "Adjustment (", contrast_labels(fit)[k], "): ", signif(adjusted, 3),
+        " with covariates, ", signif(stats::median(raw), 3), " [",
+        signif(limits[1], 3), ", ", signif(limits[2], 3), "] without.",
+        if (outside) {
+          paste0(
+            " The adjusted estimate lies outside the raw interval",
+            if (length(largest) == 1) paste0(", mostly because of ", largest),
+            ". Check the assignment, and that the covariates were measured ",
+            "before it."
+          )
+        }
+      ),
+      adjusted - stats::median(raw), contrast_labels(fit)[k]
+    )
+  })
+  dplyr::bind_rows(rows)
+}
+
+# What each covariate takes from or adds to the raw difference. With a slope
+# per arm and covariates centred over all arms, the adjusted difference is the
+# raw one minus b_t (m_t - m) - b_r (m_r - m) for each covariate, with m_t,
+# m_r and m its means in the arms and over all of them.
+adjustment_parts <- function(fit, contrast) {
+  info <- fit$covariates
+  if (is.null(info$arm_means)) {
+    return(tibble::tibble(covariate = character(), change = numeric()))
+  }
+  slopes <- covariate_slopes(fit)
+  away <- sweep(info$arm_means, 2, info$mean)
+  pull <- slopes * away
+  tibble::tibble(
+    covariate = info$names, change = unname(pull[1, ] - pull[contrast + 1, ])
+  )
 }
 
 # Thresholds of the agreement check, set beyond the 99th percentiles in
@@ -793,6 +1000,12 @@ check_frequentist <- function(fit, data) {
     "Delta method ratio"
   } else if (family %in% c("lognormal", "hurdle", "count")) {
     "Welch t"
+  } else if (means_only(fit)) {
+    if (length(fit$names$covariates) > 0) {
+      "Lin regression (HC2)"
+    } else {
+      "Welch t"
+    }
   } else if (length(fit$names$covariates) > 0) {
     "Yuen trimmed, CUPED"
   } else {
@@ -835,6 +1048,13 @@ check_frequentist <- function(fit, data) {
 }
 
 # References ----------------------------------------------------------------
+#
+# Box, G. E. P. (1980). Sampling and Bayes' inference in scientific modelling
+# and robustness. Journal of the Royal Statistical Society: Series A, 143(4),
+# 383-430. https://doi.org/10.2307/2982063
+#
+# Evans, M., & Moshonov, H. (2006). Checking for prior-data conflict. Bayesian
+# Analysis, 1(4), 893-914. https://doi.org/10.1214/06-BA129
 #
 # Saeilynoja, T., Johnson, A. R., Martin, O. A., & Vehtari, A. (2025).
 # Recommendations for visual predictive checks in Bayesian workflow. Journal

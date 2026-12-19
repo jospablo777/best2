@@ -11,7 +11,7 @@ test_that("the report covers the reporting guidelines", {
     "priors", "Normal", "half-normal", # priors
     "Stan", "rstan", "best2", "seed 1", # software and seed
     "R-hat", "effective sample", "divergent", # diagnostics
-    "median", "equal-tailed", "95%", # summary type and mass
+    "median", "highest density", "95%", # summary type and mass
     "ROPE", "-2", "2", # region of practical equivalence
     "Sensitivity", "References"
   )
@@ -164,4 +164,31 @@ test_that("the report says when the likelihood used weighted points", {
   ))
   text <- suppressMessages(best_report(fit))
   expect_match(text[["model"]], "weighted points")
+})
+
+test_that("the report names the interval, the quantity and the widening", {
+  skip_on_cran()
+  data <- withr::with_seed(1, data.frame(
+    g = rep(c("a", "b"), each = 300), y = stats::rgamma(600, 0.5)
+  ))
+  write <- function(fit) {
+    text <- suppressMessages(format(best_report(fit)))
+    gsub("\\s+", " ", paste(text, collapse = " "))
+  }
+  skewed <- suppressMessages(best_fit(data, y, g, reference = "a", seed = 1))
+  text <- write(skewed)
+  expect_match(text, "95% highest density interval (HDI)", fixed = TRUE)
+  expect_match(text, "sandwich covariance", fixed = TRUE)
+  effects <- best_effects(skewed, metrics = "difference")
+  expect_match(text, paste0("[", format_number(effects$lower, 3)),
+    fixed = TRUE
+  )
+  withr::with_options(list(best2.interval = "eti"), {
+    expect_match(write(skewed), "equal-tailed interval (ETI)", fixed = TRUE)
+  })
+  means <- best_fit(data, y, g, reference = "a", family = "mean", seed = 1)
+  text <- write(means)
+  expect_match(text, "difference in the mean of y", fixed = TRUE)
+  expect_no_match(text, "center", fixed = TRUE)
+  expect_no_match(text, "nu was fixed", fixed = TRUE)
 })

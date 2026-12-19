@@ -89,11 +89,14 @@ Other planning:
 \code{\link[=best_guardrail]{best_guardrail()}},
 \code{\link[=best_looks]{best_looks()}},
 \code{\link[=best_monitor]{best_monitor()}},
+\code{\link[=best_more_data]{best_more_data()}},
 \code{\link[=best_plan]{best_plan()}},
 \code{\link[=best_power]{best_power()}},
 \code{\link[=best_registry_add]{best_registry_add()}},
 \code{\link[=best_rope]{best_rope()}},
 \code{\link[=best_shrink]{best_shrink()}},
+\code{\link[=best_simulate]{best_simulate()}},
+\code{\link[=best_switchback]{best_switchback()}},
 \code{\link[=best_threshold_sweep]{best_threshold_sweep()}}
 }
 \concept{planning}

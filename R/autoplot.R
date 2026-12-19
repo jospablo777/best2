@@ -14,11 +14,20 @@
 #' | `"estimation"` | Data and difference on one scale (Ho et al., 2019) |
 #' | `"groups"` | How much the two populations overlap |
 #' | `"predictive"` | Fit of the model to the data |
+#' | `"centers"` | How each arm did on its own: its center, mean or rate |
+#' | `"arms"` | Every treatment against the reference, in one chart |
+#' | `"adjustment"` | What each covariate did to the estimate |
 #' | `"rope"` | How the answer depends on the width of the ROPE |
 #' | `"overview"` | One figure to share: effect, groups and exceedance |
 #' | `"prior_predictive"` | Data the priors expect before seeing any |
 #' | `"shift"` | Difference at each decile of the outcome, against the model |
 #' | `"pit"` | Calibration of the model's predictions (needs `data`) |
+#'
+#' With three or more arms, `"centers"`, `"arms"`, `"groups"`, `"estimation"`
+#' and `"overview"` show all of them at once; `"estimation"` is then the
+#' shared-control plot of Ho et al. (2019). The other charts compare one
+#' treatment with the reference, chosen with `contrast`. [best_pairs()] draws
+#' every pair of arms.
 #'
 #' The prior predictive chart draws data sets from the priors alone, on the
 #' axis of the observed data (Gabry et al., 2019). The shift chart compares
@@ -32,6 +41,9 @@
 #' With covariates, the charts that show the data draw the adjusted outcome:
 #' each value minus the effect of its covariates' distance from their
 #' average. That is the outcome the model describes, and the axis says so.
+#' `"adjustment"` goes from the raw difference to the adjusted one in one step
+#' per covariate. The steps come from the slopes of the full model, so their
+#' order does not matter (Gelbach, 2016).
 #'
 #' Quantile dotplots with 20 dots gave the most precise probability readings
 #' of the designs tested by Kay et al. (2016). Readers tend to judge effect
@@ -68,6 +80,9 @@
 #' Moving beyond P values: data analysis with estimation graphics. *Nature
 #' Methods, 16*, 565-566. \doi{10.1038/s41592-019-0470-3}
 #'
+#' Gelbach, J. B. (2016). When do covariates matter? And which ones, and how
+#' much? *Journal of Labor Economics, 34*(2), 509-543. \doi{10.1086/683668}
+#'
 #' Gabry, J., Simpson, D., Vehtari, A., Betancourt, M., & Gelman, A. (2019).
 #' Visualization in Bayesian workflow. *Journal of the Royal Statistical
 #' Society: Series A, 182*(2), 389-402. \doi{10.1111/rssa.12378}
@@ -102,6 +117,7 @@ autoplot.best2_fit <- function(object,
   check_fit(object)
   if (!is.null(data)) {
     check_data_frame(data)
+    data <- fit_data(object, data)
   }
   rlang::check_dots_empty()
   style <- resolve_style(style)
@@ -120,6 +136,20 @@ autoplot.best2_fit <- function(object,
     )
   }
   family <- object$family %||% "student"
+  # The overview of Kruschke (2013) shows the parameters of his model.
+  kruschke_overview <- type == "overview" && style$preset == "kruschke"
+  his_model <- nrow(object$arms) == 2 && family == "student" &&
+    !means_only(object)
+  if (kruschke_overview && !his_model) {
+    best2_abort(
+      c(
+        "Chart {.val {type}} in the {.val kruschke} style is for the
+         Student-t model with two arms.",
+        "i" = "Draw it with {.code style = \"modern\"}?"
+      ),
+      class = "best2_error_unsupported"
+    )
+  }
   if (!family %in% (chart$families %||% all_families)) {
     usable <- names(chart_table)[vapply(chart_table, function(c) {
       family %in% (c$families %||% all_families)
@@ -233,14 +263,30 @@ chart_table <- list(
     styles = c("modern", "kruschke"), metrics = effect_metrics, arms = 1:20
   ),
   estimation = list(
-    draw = function(ctx) draw_estimation(ctx),
-    styles = "modern", metrics = "difference", arms = 2,
+    draw = function(ctx) {
+      if (nrow(ctx$fit$arms) == 2) {
+        draw_estimation(ctx)
+      } else {
+        draw_shared_control(ctx)
+      }
+    },
+    styles = "modern", metrics = "difference", arms = 2:20,
     families = "student"
   ),
   groups = list(
-    draw = function(ctx) draw_groups(ctx),
-    styles = "modern", metrics = "difference", arms = 2,
+    draw = function(ctx) {
+      if (nrow(ctx$fit$arms) == 2) draw_groups(ctx) else draw_groups_rows(ctx)
+    },
+    styles = "modern", metrics = "difference", arms = 2:20,
     families = "student"
+  ),
+  centers = list(
+    draw = function(ctx) draw_centers(ctx),
+    styles = "modern", metrics = "difference", arms = 2:20
+  ),
+  arms = list(
+    draw = function(ctx) draw_arms(ctx),
+    styles = "modern", metrics = "difference", arms = 2:20
   ),
   predictive = list(
     draw = function(ctx) {
@@ -253,20 +299,25 @@ chart_table <- list(
     styles = c("modern", "kruschke"), metrics = "difference", arms = 1:20,
     families = "student"
   ),
+  adjustment = list(
+    draw = function(ctx) draw_adjustment(ctx),
+    styles = "modern", metrics = "difference", arms = 2:20
+  ),
   rope = list(
     draw = function(ctx) draw_rope(ctx),
     styles = "modern", metrics = "difference", arms = 1:20
   ),
   overview = list(
     draw = function(ctx) {
-      if (ctx$style$preset == "kruschke") {
+      if (nrow(ctx$fit$arms) > 2) {
+        draw_overview_arms(ctx)
+      } else if (ctx$style$preset == "kruschke") {
         draw_kruschke_overview(ctx)
       } else {
         draw_overview(ctx)
       }
     },
-    styles = c("modern", "kruschke"), metrics = "difference", arms = 2,
-    families = "student"
+    styles = c("modern", "kruschke"), metrics = "difference", arms = 2:20
   ),
   prior_predictive = list(
     draw = function(ctx) draw_prior_predictive(ctx),
@@ -280,7 +331,7 @@ chart_table <- list(
   ),
   survival = list(
     draw = function(ctx) draw_survival(ctx),
-    styles = "modern", metrics = "difference", arms = 2,
+    styles = "modern", metrics = "difference", arms = 2:20,
     families = "survival"
   ),
   pit = list(
@@ -292,7 +343,7 @@ chart_table <- list(
 
 # Charts of single values against the fitted distribution.
 value_charts <- c(
-  "groups", "predictive", "overview", "prior_predictive", "shift", "pit"
+  "groups", "predictive", "prior_predictive", "shift", "pit"
 )
 
 all_families <- c(
@@ -319,7 +370,8 @@ chart_context <- function(fit, metric, rope, contrast, style) {
     check_rope(rope)
   }
   arms <- fit$arms
-  one_group <- nrow(arms) == 1
+  # A paired fit has one group of differences and reads as two arms.
+  one_group <- nrow(arms) == 1 && !is_paired(fit)
   treatment <- fit$contrasts$treatment[contrast]
   reference <- fit$contrasts$reference[contrast]
   comparison <- if (metric %in% c("scale_ratio", "odds_ratio", "rate_ratio")) {
@@ -355,7 +407,7 @@ chart_context <- function(fit, metric, rope, contrast, style) {
 axis_label <- function(fit, metric, treatment, reference, one_group) {
   outcome <- fit$names$outcome
   versus <- if (one_group) {
-    paste0("(center minus ", reference, ")")
+    paste0("(", center_name(fit), " minus ", reference, ")")
   } else {
     paste0("(", treatment, " minus ", reference, ")")
   }
@@ -383,7 +435,7 @@ axis_label <- function(fit, metric, treatment, reference, one_group) {
 chart_title <- function(ctx) {
   number <- function(v) format_number(v, ctx$digits)
   subject <- if (ctx$one_group) {
-    paste0(ctx$outcome, " center minus ", ctx$reference)
+    paste0(ctx$outcome, " ", center_name(ctx$fit), " minus ", ctx$reference)
   } else {
     paste0(ctx$treatment, " minus ", ctx$reference)
   }

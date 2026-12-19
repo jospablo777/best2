@@ -26,7 +26,7 @@
 #'
 #' Each option says how many rows per arm of data it counts as, by matching
 #' the curvature of its log density (Morita et al., 2008). The default counts
-#' as about 2: the data outweigh it quickly.
+#' as a third of a row: the data decide from the start.
 #' * **skeptical**: centred at no difference and narrow, for readers who want
 #'   strong evidence first. Fewer false positives, less power.
 #' * **classic**: the broad priors of Kruschke (2013), to reproduce `BEST`.
@@ -47,10 +47,10 @@
 #' difference of means with \eqn{n} rows per arm carries (Morita et al.,
 #' 2008). For a normal prior with SD \eqn{\tau}{tau} it is
 #' \eqn{2\sigma^2/\tau^2}{2 sigma^2 / tau^2}, so the default
-#' (\eqn{\tau = \sigma}{tau = sigma}) counts as 2 rows. The prior from past
-#' experiments is the mixture
-#' \deqn{p(\delta) = 0.8\, g(\delta) + 0.2\, N(\delta \mid 0, \sigma),}{p(delta)
-#'   = 0.8 g(delta) + 0.2 N(delta | 0, sigma),}
+#' (\eqn{\tau = 2.5\sigma}{tau = 2.5 sigma}) counts as a third of a row. The
+#' prior from past experiments is the mixture
+#' \deqn{p(\delta) = 0.8\, g(\delta) + 0.2\, N(\delta \mid 0,
+#'   2.5\sigma),}{p(delta) = 0.8 g(delta) + 0.2 N(delta | 0, 2.5 sigma),}
 #' with \eqn{g} the predictive distribution of a new effect from
 #' [best_shrink()] (Schmidli et al., 2014).
 #'
@@ -260,7 +260,7 @@ recommend_option <- function(goal, past, plausible, beliefs, n) {
   if (goal == "plan") {
     return(list(option = "default", why = paste(
       "A plan's error rates hold when the data decide, and the default",
-      "counts as about 2 rows per arm."
+      "counts as less than one row per arm."
     )))
   }
   if (!is.null(past) && nrow(past$experiments) >= 20) {
@@ -283,8 +283,8 @@ recommend_option <- function(goal, past, plausible, beliefs, n) {
     )))
   }
   list(option = "default", why = paste(
-    "Nothing here calls for more than the default, which counts as about",
-    "2 rows per arm and lets the data decide."
+    "Nothing here calls for more than the default, which counts as less",
+    "than one row per arm and lets the data decide."
   ))
 }
 
@@ -333,7 +333,7 @@ effect_prior <- function(priors, sd) {
   if (priors$preset == "classic") {
     return(NULL)
   }
-  resolve_prior(priors$effect %||% prior_normal(0, sd %||% 1), sd)
+  resolve_prior(priors$effect %||% prior_normal(0, default_spread(sd)), sd)
 }
 
 prior_centre <- function(prior) {

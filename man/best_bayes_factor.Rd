@@ -20,9 +20,10 @@ set.}
 with \code{\link[=prior_normal]{prior_normal()}}, \code{\link[=prior_student_t]{prior_student_t()}} or \code{\link[=prior_mixture]{prior_mixture()}}, in
 the units of the difference (the log odds ratio for conversions, the
 log rate ratio for counts).
-\code{NULL} (default) uses the effect prior of the fit. Fix it before the
-data, from the size of effects you expect; a prior centred at 0 with
-a scale near the effects that matter is a common choice.}
+\code{NULL} (default) uses the effect prior given to the fit, or a normal with
+an SD of one SD of the outcome when the fit used the default. Fix it
+before the data, from the size of effects you expect; a prior centred at 0
+with a scale near the effects that matter is a common choice.}
 
 \item{direction}{\code{"two_sided"} (default) for an effect in either
 direction; \code{"better"} or \code{"worse"} for an effect only in that
@@ -114,10 +115,14 @@ Other effects and decisions:
 \code{\link[=best_decide_metrics]{best_decide_metrics()}},
 \code{\link[=best_effects]{best_effects()}},
 \code{\link[=best_estimate]{best_estimate()}},
+\code{\link[=best_impact]{best_impact()}},
+\code{\link[=best_pairs]{best_pairs()}},
 \code{\link[=best_price]{best_price()}},
 \code{\link[=best_quantile_effects]{best_quantile_effects()}},
 \code{\link[=best_rank]{best_rank()}},
+\code{\link[=best_ratings]{best_ratings()}},
 \code{\link[=best_ratio]{best_ratio()}},
-\code{\link[=best_summarise]{best_summarise()}}
+\code{\link[=best_summarise]{best_summarise()}},
+\code{\link[=best_uptake]{best_uptake()}}
 }
 \concept{effects and decisions}

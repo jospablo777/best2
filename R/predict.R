@@ -14,7 +14,7 @@
 #'   event, they are times cut at the horizon, `posterior_epred()` gives the
 #'   restricted mean of each row's arm, and `log_lik()` reads `event` to tell
 #'   events from censored times; all three use the up to 1,000 draws of the
-#'   hazards the fit keeps.
+#'   survival curves the fit keeps.
 #' @param ndraws Number of posterior draws to use. `NULL` uses all of them.
 #' @param ... Unused.
 #' @returns A matrix with one row per draw and one column per row of data.
@@ -49,6 +49,16 @@ rstantools::prior_summary
 #' @export
 posterior_predict.best2_fit <- function(object, newdata = NULL, ndraws = NULL,
                                         ...) {
+  if (means_only(object)) {
+    best2_abort(
+      c(
+        "This fit compares means; its normal model doesn't describe single
+         values, so it can't predict them.",
+        "i" = "{.fn posterior_epred} gives the mean of each row's arm."
+      ),
+      class = "best2_error_unsupported"
+    )
+  }
   if (identical(object$family, "survival")) {
     return(survival_predict(object, newdata, ndraws))
   }
@@ -99,8 +109,8 @@ posterior_epred.best2_fit <- function(object, newdata = NULL, ndraws = NULL,
   }
   if (identical(object$family, "survival")) {
     parts <- survival_rows(object, newdata, ndraws)
-    rmst <- vapply(parts$rate, function(r) {
-      survival_summaries(r, object$breaks)$rmst
+    rmst <- vapply(seq_along(parts$steps), function(k) {
+      survival_summaries(parts$steps[[k]], object$curve, k)$rmst
     }, numeric(length(parts$rows)))
     rmst <- matrix(rmst, nrow = length(parts$rows))
     return(rmst[, parts$index, drop = FALSE])
@@ -121,6 +131,7 @@ log_lik.best2_fit <- function(object, newdata, ndraws = NULL, ...) {
       class = "best2_error_bad_argument"
     )
   }
+  newdata <- fit_data(object, newdata)
   if (identical(object$family, "survival")) {
     return(survival_log_lik(object, newdata, ndraws))
   }
@@ -207,7 +218,21 @@ prediction_rows <- function(object, newdata, ndraws,
     x <- NULL
   } else {
     check_data_frame(newdata)
-    index <- match(as.character(newdata[[object$names$group]]), arms$name)
+    newdata <- fit_data(object, newdata)
+    group <- object$names$group
+    if (!is.null(group) && !group %in% names(newdata)) {
+      best2_abort(
+        "{.arg newdata} lacks the column {.var {group}} with the arms.",
+        class = "best2_error_missing_column",
+        call = call
+      )
+    }
+    # One group has no column of arms: every row belongs to it.
+    index <- if (is.null(group)) {
+      rep(1L, nrow(newdata))
+    } else {
+      match(as.character(newdata[[group]]), arms$name)
+    }
     if (anyNA(index)) {
       best2_abort(
         c(
@@ -293,8 +318,8 @@ covariates_for <- function(object, newdata) {
       class = "best2_error_missing_column"
     )
   }
-  x <- build_covariates(newdata, names)
   info <- object$covariates
+  x <- build_covariates(newdata, names, info)
   for (name in setdiff(info$names, colnames(x))) {
     x <- cbind(x, stats::setNames(rep(0, nrow(x)), name))
     colnames(x)[ncol(x)] <- name

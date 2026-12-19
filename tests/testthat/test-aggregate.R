@@ -41,3 +41,21 @@ test_that("units in two arms and bad input are refused", {
     class = "best2_error_bad_argument"
   )
 })
+
+test_that("identifiers and arms keep their type", {
+  visits <- data.frame(
+    id = c(9007199254740991, 9007199254740990, 9007199254740991),
+    arm = factor(c("b", "a", "b"), levels = c("b", "a")), y = 1:3
+  )
+  users <- best_aggregate(visits, id, arm, y)
+  expect_identical(users$id, visits$id[1:2])
+  expect_identical(levels(users$arm), c("b", "a"))
+  expect_equal(users$y, c(4, 2))
+})
+
+test_that("rows without a unit or an arm are refused", {
+  visits <- data.frame(id = c(1, NA, 2), arm = c("a", "a", NA), y = 1:3)
+  expect_error(best_aggregate(visits, id, arm, y), "2 rows",
+    class = "best2_error_missing_values"
+  )
+})

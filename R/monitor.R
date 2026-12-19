@@ -17,6 +17,13 @@
 #' biases every estimate (Larsen et al., 2024). The status records the plan it
 #' followed by its hash.
 #'
+#' With a plan for several `treatments`, each one is judged against the
+#' reference with its share of the error rate. The test ships the best of those
+#' that pass, and stops without one only when every treatment is worse or
+#' equivalent, or at the last look. `status$arms` holds the numbers of every
+#' treatment; the estimate, the probabilities and the timeline are those of
+#' the leading one.
+#'
 #' @param plan A plan from [best_plan()].
 #' @param data All rows collected so far, with the plan's outcome, group and
 #'   guardrail columns.
@@ -74,6 +81,19 @@ best_monitor <- function(plan, data, previous = NULL, at = Sys.time(),
     )
   }
   counts <- table(as.character(data[[plan$group]]))
+  treatments <- plan$treatments %||% 1
+  if (length(counts) != treatments + 1 && plan$reference %in% names(counts)) {
+    best2_abort(
+      c(
+        "The plan is for {treatments} treatment{?s} and {.arg data} has
+         {length(counts) - 1}.",
+        "i" = "Arms found: {.val {names(counts)}}. The rule of each look
+               depends on the number of treatments, so it is fixed in the
+               plan: {.code best_plan(treatments = )}."
+      ),
+      class = "best2_error_plan_mismatch"
+    )
+  }
   look <- look_rule(plan, counts, previous)
   scaling <- plan$scaling %||% previous$scaling
   status <- list(
@@ -110,46 +130,52 @@ best_monitor <- function(plan, data, previous = NULL, at = Sys.time(),
   )
   status$scaling <- fit$scaling
   status$fit <- fit
-  difference <- fit$draws$difference
   rope <- plan$rope
-  above <- mean(difference > rope[2])
-  below <- mean(difference < rope[1])
-  status$probabilities <- c(
-    above = above, below = below,
-    inside = 1 - above - below
+  sign <- if (plan$better == "lower") -1 else 1
+  judged <- lapply(seq_len(treatments), function(k) {
+    judge_arm(fit, k, look, plan)
+  })
+  status$guardrails <- check_guardrails(plan, data, look$threshold)
+  each <- vapply(judged, `[[`, character(1), "action")
+  harmed <- vapply(seq_len(treatments), function(k) {
+    any(status$guardrails$harmed[status$guardrails$contrast == k])
+  }, logical(1))
+  # A harmed guardrail overrides every other answer of that treatment.
+  each[harmed] <- "stop_harm"
+  medians <- vapply(judged, function(a) a$estimate[["median"]], numeric(1))
+  together <- combine_actions(
+    matrix(each, nrow = 1), matrix(sign * medians, nrow = 1), look$final
   )
-  limits <- posterior_interval(difference)
-  inner50 <- posterior_interval(difference, 0.5)
-  inner80 <- posterior_interval(difference, 0.8)
-  status$estimate <- c(
-    median = stats::median(difference),
-    lower = limits[1], upper = limits[2],
-    lower50 = inner50[1], upper50 = inner50[2],
-    lower80 = inner80[1], upper80 = inner80[2]
-  )
-  action <- if (is.null(look$bayes_factor)) {
-    look_action(
-      above, below, look$threshold, look$sided, plan$better,
-      final = look$final, equivalence = diff(rope) > 0
-    )
+  lead <- if (is.na(together$arm)) {
+    which.max(ifelse(each == "stop_harm" & !all(each == "stop_harm"),
+      -Inf, sign * medians
+    ))
   } else {
-    likelihood <- monitor_likelihood(fit, difference)
-    log_bf <- bf_at_limits(
-      likelihood$estimate, likelihood$variance,
-      attr(plan$looks, "prior")$sd, rope, plan$better
-    )
-    status$bayes_factor <- c(ship = exp(log_bf$ship), harm = exp(log_bf$harm))
-    look_action_bf(
-      log_bf, look$bayes_factor, look$sided, above, below, look$threshold,
-      final = look$final, equivalence = diff(rope) > 0
-    )
+    together$arm
   }
   unreliable <- !isTRUE(fit$diagnostics$converged) ||
-    near_threshold(fit, difference, rope, look$threshold)
-  if (unreliable) {
-    action <- "retry"
+    any(vapply(judged, `[[`, logical(1), "near"))
+  action <- if (unreliable) "retry" else together$action
+  leader <- judged[[lead]]
+  status$probabilities <- leader$probabilities
+  status$estimate <- leader$estimate
+  status$bayes_factor <- leader$bayes_factor
+  status$arm <- fit$contrasts$treatment[lead]
+  if (treatments > 1) {
+    status$arms <- tibble::tibble(
+      arm = fit$contrasts$treatment,
+      median = medians,
+      lower = vapply(judged, function(a) a$estimate[["lower"]], numeric(1)),
+      upper = vapply(judged, function(a) a$estimate[["upper"]], numeric(1)),
+      p_above = vapply(
+        judged, function(a) a$probabilities[["above"]], numeric(1)
+      ),
+      p_below = vapply(
+        judged, function(a) a$probabilities[["below"]], numeric(1)
+      ),
+      action = each
+    )
   }
-  status$guardrails <- check_guardrails(plan, data, look$threshold)
   # How the test is likely to end at the planned size, under the rule of
   # the last look (Zaidi et al., 2025). Bayes factor plans end on another
   # rule, so they are left out.
@@ -160,13 +186,48 @@ best_monitor <- function(plan, data, previous = NULL, at = Sys.time(),
     status$predictive <- best_predictive_success(
       fit,
       n = plan$n, threshold = final_rule, rope = rope
-    )[1, ]
-  }
-  overridden <- c("continue", "ship", "stop_equivalent", "stop_undecided")
-  if (action %in% overridden && any(status$guardrails$harmed)) {
-    action <- "stop_harm"
+    )[lead, ]
   }
   finish_status(status, action, previous, plan)
+}
+
+# The numbers of one treatment at a look and the action they call for.
+judge_arm <- function(fit, contrast, look, plan) {
+  difference <- contrast_draws(fit, contrast)$difference
+  rope <- plan$rope
+  above <- mean(difference > rope[2])
+  below <- mean(difference < rope[1])
+  limits <- posterior_interval(difference)
+  inner50 <- posterior_interval(difference, 0.5)
+  inner80 <- posterior_interval(difference, 0.8)
+  out <- list(
+    probabilities = c(above = above, below = below, inside = 1 - above - below),
+    estimate = c(
+      median = stats::median(difference),
+      lower = limits[1], upper = limits[2],
+      lower50 = inner50[1], upper50 = inner50[2],
+      lower80 = inner80[1], upper80 = inner80[2]
+    ),
+    near = near_threshold(fit, difference, rope, look$threshold)
+  )
+  if (is.null(look$bayes_factor)) {
+    out$action <- look_action(
+      above, below, look$threshold, look$sided, plan$better,
+      final = look$final, equivalence = diff(rope) > 0
+    )
+    return(out)
+  }
+  likelihood <- monitor_likelihood(fit, difference)
+  log_bf <- bf_at_limits(
+    likelihood$estimate, likelihood$variance,
+    attr(plan$looks, "prior")$sd, rope, plan$better
+  )
+  out$bayes_factor <- c(ship = exp(log_bf$ship), harm = exp(log_bf$harm))
+  out$action <- look_action_bf(
+    log_bf, look$bayes_factor, look$sided, above, below, look$threshold,
+    final = look$final, equivalence = diff(rope) > 0
+  )
+  out
 }
 
 # Normal approximation of the likelihood of the difference from the fit's
@@ -175,15 +236,8 @@ best_monitor <- function(plan, data, previous = NULL, at = Sys.time(),
 # ratio, the draws are used as they are, which the data dominate at the
 # sizes of A/B tests.
 monitor_likelihood <- function(fit, difference) {
-  unweighted <- !identical(fit$family %||% "student", "student") ||
-    identical(fit$priors$preset, "classic")
-  fitted <- if (unweighted) {
-    NULL
-  } else {
-    resolve_prior(
-      fit$priors$effect %||% prior_normal(0, fit$scaling$scale),
-      fit$scaling$scale
-    )
+  fitted <- if (identical(fit$family %||% "student", "student")) {
+    fit_effect_prior(fit)
   }
   suppressWarnings(likelihood_from_draws(difference, fitted))
 }
@@ -360,22 +414,28 @@ near_threshold <- function(fit, difference, rope, threshold) {
 check_guardrails <- function(plan, data, threshold) {
   if (length(plan$guardrails) == 0) {
     return(tibble::tibble(
-      outcome = character(), harm = numeric(),
+      outcome = character(), contrast = integer(), harm = numeric(),
       probability = numeric(), harmed = logical()
     ))
   }
   rows <- lapply(plan$guardrails, function(g) {
+    binary <- all(as.numeric(data[[g$outcome]]) %in% c(0, 1))
+    # The priors of the plan are in the units of its outcome, so the guardrail
+    # takes the default ones.
     fit <- suppressMessages(best_fit(
       data, !!rlang::sym(g$outcome), !!rlang::sym(plan$group),
       reference = plan$reference, better = g$better,
-      priors = plan$priors, sampler = plan$sampler, seed = plan$seed
+      family = g$family %||% if (binary) "binomial" else "student",
+      sampler = plan$sampler, seed = plan$seed
     ))
-    d <- fit$draws$difference
-    p <- if (g$better == "higher") mean(d < -g$harm) else mean(d > g$harm)
-    tibble::tibble(
-      outcome = g$outcome, harm = g$harm, probability = p,
-      harmed = p > threshold
-    )
+    dplyr::bind_rows(lapply(seq_len(nrow(fit$contrasts)), function(k) {
+      d <- contrast_draws(fit, k)$difference
+      p <- if (g$better == "higher") mean(d < -g$harm) else mean(d > g$harm)
+      tibble::tibble(
+        outcome = g$outcome, contrast = k, harm = g$harm, probability = p,
+        harmed = p > threshold
+      )
+    }))
   })
   dplyr::bind_rows(rows)
 }
@@ -400,7 +460,7 @@ finish_status <- function(status, action, previous, plan) {
   history <- past_looks(previous, status$fraction)
   row <- tibble::tibble(
     look = status$look, fraction = status$fraction,
-    threshold = status$threshold,
+    threshold = status$threshold, arm = status$arm %||% NA_character_,
     median = status$estimate[["median"]] %||% NA_real_,
     lower = status$estimate[["lower"]] %||% NA_real_,
     upper = status$estimate[["upper"]] %||% NA_real_,
@@ -435,8 +495,8 @@ action_label <- function(action) {
 }
 
 explain_status <- function(status, plan) {
-  treatment <- setdiff(names(status$n), plan$reference)
-  treatment <- if (length(treatment) == 1) treatment else "the treatment"
+  treatment <- status$arm %||% "the treatment"
+  several <- !is.null(status$arms)
   where <- paste0(
     "Look ", status$look, " at ", round(100 * status$fraction),
     "% of the planned rows (", format(min(status$n), big.mark = ","),
@@ -472,7 +532,8 @@ explain_status <- function(status, plan) {
       "sampler = best_sampler(\"precise\"))."
     ),
     ship = paste0(
-      "Ship ", treatment, ": the difference is ", better_side, " ",
+      "Ship ", treatment, if (several) ", the best of those that pass",
+      ": the difference is ", better_side, " ",
       format_limit(limit), " with probability ", format_probability(favour), "."
     ),
     stop_harm = if (any(status$guardrails$harmed)) {
@@ -483,17 +544,29 @@ explain_status <- function(status, plan) {
         ),
         " got worse by more than its harm limit."
       )
+    } else if (several) {
+      paste0(
+        "Stop: every treatment is worse than ", plan$reference,
+        " by more than the ROPE."
+      )
     } else {
       paste0(
         "Stop: ", treatment, " is worse than ", plan$reference,
         " by more than the ROPE."
       )
     },
-    stop_equivalent = paste0(
-      "Stop: the difference is within ", format_limit(rope[1]), " and ",
-      format_limit(rope[2]), ", too small to matter, with probability ",
-      format_probability(p[["inside"]]), "."
-    ),
+    stop_equivalent = if (several) {
+      paste0(
+        "Stop: no treatment is better than ", plan$reference, " by more than ",
+        "the ROPE, and each one is either equivalent or worse."
+      )
+    } else {
+      paste0(
+        "Stop: the difference is within ", format_limit(rope[1]), " and ",
+        format_limit(rope[2]), ", too small to matter, with probability ",
+        format_probability(p[["inside"]]), "."
+      )
+    },
     stop_undecided = paste0(
       "Stop at the last look without a decision: the probability that ",
       treatment, " is better by more than the ROPE is ",
@@ -548,30 +621,63 @@ next_look <- function(plan, fraction) {
   )
 }
 
-# Novelty and primacy effects make the estimate drift with time (Larsen et
-# al., 2024, p. 141).
-warn_trend <- function(history, plan) {
+# Novelty and primacy effects make the effect change with time (Larsen et al.,
+# 2024, p. 141). The estimates of the looks share their rows, so they wander
+# in one direction by chance: the last three do in half of the tests with a
+# constant effect. The rows that arrived between two looks are new, and their
+# own estimate comes from the two: with information I_k = 1 / SE_k^2,
+#
+#   e_k = (I_k d_k - I_(k-1) d_(k-1)) / (I_k - I_(k-1)),
+#
+# with variance 1 / (I_k - I_(k-1)). These are independent, and a constant
+# effect gives them no slope over time, which is tested with weights.
+look_drift <- function(history) {
   h <- history[!is.na(history$median), ]
-  if (nrow(h) < 3) {
+  # With several treatments the leading one can change, and then the
+  # estimates belong to different arms.
+  arm <- ifelse(is.na(h$arm), "", h$arm)
+  run <- rev(cumprod(rev(arm == utils::tail(arm, 1)))) == 1
+  h <- h[run, ]
+  information <- (2 * stats::qnorm(0.975) / (h$upper - h$lower))^2
+  added <- diff(c(0, information))
+  if (nrow(h) < 2 || any(!is.finite(added)) || any(added <= 0)) {
+    return(NULL)
+  }
+  estimate <- diff(c(0, information * h$median)) / added
+  time <- h$fraction - diff(c(0, h$fraction)) / 2
+  centred <- time - sum(added * time) / sum(added)
+  slope <- sum(added * centred * estimate) / sum(added * centred^2)
+  z <- slope * sqrt(sum(added * centred^2))
+  list(
+    estimate = estimate, se = 1 / sqrt(added), looks = nrow(h),
+    p = 2 * stats::pnorm(-abs(z))
+  )
+}
+
+describe_drift <- function(drift) {
+  value <- format_limit(signif(drift$estimate, 3))
+  paste0(
+    "The effect was ", value[1], " in the rows of the first look and ",
+    value[drift$looks],
+    " in those that arrived since the last one"
+  )
+}
+
+warn_trend <- function(history, plan) {
+  drift <- look_drift(history)
+  if (is.null(drift) || drift$p >= 0.01) {
     return(invisible())
   }
-  last <- utils::tail(h$median, 3)
-  steps <- diff(last)
-  half_width <- (utils::tail(h$upper, 1) - utils::tail(h$lower, 1)) / 2
-  if (all(steps > 0) || all(steps < 0)) {
-    if (abs(last[3] - last[1]) > half_width) {
-      best2_warn(
-        c(
-          "The estimate has moved in one direction over the last three looks,
-           from {format_limit(last[1])} to {format_limit(last[3])}.",
-          "i" = "Novelty or learning effects change with time; check the
-                 timeline with {.code autoplot(status)} before acting."
-        ),
-        class = "best2_warning_trend"
-      )
-    }
-  }
-  invisible()
+  text <- describe_drift(drift)
+  best2_warn(
+    c(
+      "The effect changes with time (p = {signif(drift$p, 2)}). {text}.",
+      "i" = "Novelty or learning effects do this, and so do events on one
+             day. Check the timeline with {.code autoplot(status)} before
+             acting."
+    ),
+    class = "best2_warning_trend"
+  )
 }
 
 #' @export
@@ -579,6 +685,22 @@ print.best2_status <- function(x, ...) {
   cat("Action: ", ui_action(x$action), "\n\n", sep = "")
   lines <- strwrap(x$explanation, width = getOption("width"))
   cat(lines, sep = "\n")
+  if (!is.null(x$arms)) {
+    cat("\nTreatments:\n")
+    number <- function(v) format_limit(signif(v, 3))
+    favour <- if (x$better == "lower") x$arms$p_below else x$arms$p_above
+    shown <- data.frame(
+      arm = x$arms$arm,
+      estimate = paste0(
+        number(x$arms$median), " [", number(x$arms$lower), ", ",
+        number(x$arms$upper), "]"
+      ),
+      `P(better)` = format_probability(favour),
+      alone = vapply(x$arms$action, action_label, character(1)),
+      check.names = FALSE
+    )
+    print(shown, row.names = FALSE)
+  }
   if (nrow(x$guardrails %||% tibble::tibble()) > 0) {
     cat("\nGuardrails:\n")
     g <- x$guardrails

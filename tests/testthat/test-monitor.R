@@ -170,5 +170,193 @@ test_that("a status lists its looks and its assumptions", {
   expect_s3_class(checks, "best2_assumptions")
   shares <- "Arms have their planned shares at this look."
   expect_true(shares %in% checks$assumption)
-  expect_true("The effect is stable across looks." %in% checks$assumption)
+  expect_true("The effect is the same over the test." %in% checks$assumption)
+})
+
+test_that("the estimates between looks come from those of the looks", {
+  # Looks at 100, 200 and 400 rows per arm of known data.
+  data <- withr::with_seed(1, list(
+    a = stats::rnorm(400), b = stats::rnorm(400, 0.2)
+  ))
+  looks <- c(100, 200, 400)
+  median <- vapply(looks, function(n) {
+    mean(data$b[1:n]) - mean(data$a[1:n])
+  }, numeric(1))
+  se <- sqrt(2 / looks)
+  history <- tibble::tibble(
+    median = median, lower = median - stats::qnorm(0.975) * se,
+    upper = median + stats::qnorm(0.975) * se, fraction = looks / 400,
+    arm = NA_character_
+  )
+  drift <- look_drift(history)
+  pieces <- list(1:100, 101:200, 201:400)
+  expect_equal(drift$estimate, vapply(pieces, function(rows) {
+    mean(data$b[rows]) - mean(data$a[rows])
+  }, numeric(1)))
+  expect_equal(drift$se, sqrt(2 / c(100, 100, 200)))
+  # The weighted regression gives the same p-value.
+  line <- stats::lm(drift$estimate ~ c(0.125, 0.375, 0.75),
+    weights = 1 / drift$se^2
+  )
+  unscaled <- summary(line)$cov.unscaled[2, 2]
+  expect_equal(drift$p, 2 * stats::pnorm(
+    -abs(stats::coef(line)[[2]]) / sqrt(unscaled)
+  ))
+  expect_null(look_drift(history[1, ]))
+})
+
+test_that("a constant effect seldom rings and a fading one does", {
+  one <- function(slope) {
+    estimate <- stats::rnorm(4, 0.2 + slope * (0:3), 0.05)
+    se <- 0.05 / sqrt(1:4)
+    median <- cumsum(estimate) / 1:4
+    look_drift(tibble::tibble(
+      median = median, lower = median - 1.96 * se,
+      upper = median + 1.96 * se, fraction = 1:4 / 4, arm = NA_character_
+    ))$p < 0.01
+  }
+  share <- function(slope) {
+    withr::with_seed(3, mean(replicate(1000, one(slope))))
+  }
+  expect_lt(share(0), 0.02)
+  expect_gt(share(-0.1), 0.95)
+})
+
+# Several treatments -----------------------------------------------------------
+
+arms_plan <- function(...) {
+  suppressMessages(best_plan(y, arm,
+    reference = "a", rope = 1, n = 200, sd = 15, treatments = 3,
+    looks = best_looks(2),
+    baseline = c(85, 100, 115), ...
+  ))
+}
+
+arms_data <- function(lift, n = 200, seed = 4) {
+  best_simulate("normal",
+    n = n, lift = lift, arms = c("a", "b", "c", "d"), seed = seed
+  )
+}
+
+test_that("several treatments share the error rate of the plan", {
+  plan <- arms_plan()
+  one <- best_looks(2, alpha = 0.05 / 3)
+  expect_equal(plan$rule$threshold, one$threshold)
+  alone <- suppressMessages(best_plan(y, arm,
+    reference = "a", rope = 1, n = 200, sd = 15, treatments = 2
+  ))
+  expect_equal(alone$rule$threshold, 0.975)
+  expect_output(print(plan), "3 treatments, which share the error rate of 0.05")
+  expect_true("ship_other" %in% names(plan$operating))
+  # Nobody is better: the chance to ship any is below the one-sided rate.
+  null <- plan$operating[plan$operating$difference == 0, ]
+  expect_lt(null$ship + null$ship_other, 0.025)
+})
+
+test_that("the best of the treatments that pass ships", {
+  status <- suppressMessages(
+    best_monitor(arms_plan(), arms_data(c(0.15, 0.3, 0)))
+  )
+  expect_equal(status$action, "ship")
+  expect_equal(status$arm, "c")
+  expect_equal(status$arms$action[1:2], c("ship", "ship"))
+  expect_match(status$explanation, "Ship c, the best of those that pass")
+  expect_output(print(status), "Treatments:")
+  expect_match(autoplot(status)$labels$subtitle, "leading\\s+treatment")
+})
+
+test_that("a test with several treatments stops only when all are done", {
+  status <- suppressMessages(
+    best_monitor(arms_plan(), arms_data(c(-0.3, -0.3, 0), n = 100))
+  )
+  expect_equal(status$arms$action[1:2], c("stop_harm", "stop_harm"))
+  expect_equal(status$action, "continue")
+  expect_equal(status$arm, "d")
+  status <- suppressMessages(
+    best_monitor(arms_plan(), arms_data(c(-0.3, -0.3, -0.3), n = 100))
+  )
+  expect_equal(status$action, "stop_harm")
+  expect_match(status$explanation, "every treatment is worse")
+})
+
+test_that("a harmed guardrail takes out its treatment and no other", {
+  data <- arms_data(c(0.15, 0.3, 0))
+  data$errors <- ifelse(data$arm == "c", 5, 1) +
+    withr::with_seed(1, stats::rnorm(nrow(data), 0, 0.3))
+  plan <- arms_plan(guardrails = list(
+    best_guardrail("errors", harm = 1, better = "lower")
+  ))
+  status <- suppressMessages(best_monitor(plan, data))
+  expect_equal(status$action, "ship")
+  expect_equal(status$arm, "b")
+})
+
+test_that("data with another number of treatments break the plan", {
+  expect_error(
+    best_monitor(
+      arms_plan(),
+      best_simulate("normal", n = 200, arms = c("a", "b"), seed = 1)
+    ),
+    "for 3 treatments",
+    class = "best2_error_plan_mismatch"
+  )
+})
+
+test_that("actions of several treatments combine into one", {
+  each <- rbind(
+    c("ship", "ship"), c("continue", "stop_harm"),
+    c("stop_harm", "stop_harm"), c("stop_equivalent", "stop_harm")
+  )
+  out <- combine_actions(each, matrix(1:8, 4), final = FALSE)
+  expect_equal(
+    out$action, c("ship", "continue", "stop_harm", "stop_equivalent")
+  )
+  expect_equal(out$arm, c(2, NA, NA, NA))
+  final <- combine_actions(each[2, , drop = FALSE], matrix(1:2, 1), TRUE)
+  expect_equal(final$action, "stop_undecided")
+})
+
+test_that("best_power() runs a plan with several treatments", {
+  out <- best_power(
+    difference = c(0, 30), sd = 15, n_sims = 4,
+    plan = suppressMessages(best_plan(y, arm,
+      reference = "a", rope = 1, n = 100, sd = 15, treatments = 2,
+      looks = best_looks(2),
+      sampler = best_sampler(chains = 2, iter = 1500)
+    ))
+  )
+  win <- out$probability[out$decision == "better"]
+  expect_equal(win, c(0, 1))
+  expect_equal(attr(out, "rows")[["expected"]], 50)
+  expect_output(print(out), "50 expected")
+  expect_error(
+    best_power(difference = 1, sd = 15, plan = arms_plan()),
+    class = "best2_error_bad_argument"
+  )
+})
+
+test_that("guardrails take the family of their metric and default priors", {
+  skip_on_cran()
+  data <- withr::with_seed(4, {
+    arm <- rep(c("old", "new"), each = 1500)
+    data.frame(
+      arm = arm, spend = stats::rgamma(3000, 0.5) * 20,
+      failed = stats::rbinom(3000, 1, ifelse(arm == "new", 0.06, 0.02)),
+      wait = stats::rlnorm(3000)
+    )
+  })
+  plan <- best_plan(spend, arm,
+    reference = "old", rope = 1, n = 1500, family = "mean", sd = 14,
+    # A prior in units of spend must not reach the guardrails.
+    priors = best_priors(effect = prior_normal(0, 0.001)),
+    guardrails = list(
+      best_guardrail(failed, harm = 0.01, better = "lower"),
+      best_guardrail(wait, harm = 0.5, better = "lower", family = "mean")
+    )
+  )
+  status <- best_monitor(plan, data)
+  expect_true(means_only(status$fit))
+  expect_equal(status$guardrails$harmed, c(TRUE, FALSE))
+  expect_equal(status$action, "stop_harm")
+  expect_error(best_guardrail(failed, 0.1, family = "normal"))
 })

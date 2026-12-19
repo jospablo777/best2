@@ -45,6 +45,13 @@ plan, or by the first look, so the prior does not move with the data.
 The sample ratio is checked before any effect is read: a broken assignment
 biases every estimate (Larsen et al., 2024). The status records the plan it
 followed by its hash.
+
+With a plan for several \code{treatments}, each one is judged against the
+reference with its share of the error rate. The test ships the best of those
+that pass, and stops without one only when every treatment is worse or
+equivalent, or at the last look. \code{status$arms} holds the numbers of every
+treatment; the estimate, the probabilities and the timeline are those of
+the leading one.
 }
 \examples{
 \donttest{
@@ -77,12 +84,15 @@ Other planning:
 \code{\link[=best_false_positive_risk]{best_false_positive_risk()}},
 \code{\link[=best_guardrail]{best_guardrail()}},
 \code{\link[=best_looks]{best_looks()}},
+\code{\link[=best_more_data]{best_more_data()}},
 \code{\link[=best_plan]{best_plan()}},
 \code{\link[=best_power]{best_power()}},
 \code{\link[=best_predictive_success]{best_predictive_success()}},
 \code{\link[=best_registry_add]{best_registry_add()}},
 \code{\link[=best_rope]{best_rope()}},
 \code{\link[=best_shrink]{best_shrink()}},
+\code{\link[=best_simulate]{best_simulate()}},
+\code{\link[=best_switchback]{best_switchback()}},
 \code{\link[=best_threshold_sweep]{best_threshold_sweep()}}
 }
 \concept{planning}

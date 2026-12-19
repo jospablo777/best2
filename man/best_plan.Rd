@@ -11,7 +11,7 @@ best_plan(
   rope,
   n,
   better = c("higher", "lower"),
-  family = c("student", "binomial", "count"),
+  family = c("student", "mean", "binomial", "count"),
   looks = NULL,
   threshold = defaults$decision_threshold,
   baseline = NULL,
@@ -23,7 +23,8 @@ best_plan(
   priors = best_priors(),
   sampler = best_sampler(),
   seed = 1,
-  cap = NULL
+  cap = NULL,
+  treatments = 1
 )
 }
 \arguments{
@@ -38,8 +39,9 @@ limits, in outcome units. A \code{\link[=best_rope]{best_rope()}} row also recor
 
 \item{better}{\code{"higher"} or \code{"lower"}: which direction is an improvement.}
 
-\item{family}{\code{"student"}, \code{"binomial"} for conversion rates, or
-\code{"count"} for counts of events per unit, as in \code{\link[=best_fit]{best_fit()}}. For
+\item{family}{\code{"student"}, \code{"mean"} for the means of values of any shape,
+such as revenue, \code{"binomial"} for conversion rates, or \code{"count"} for
+counts of events per unit, as in \code{\link[=best_fit]{best_fit()}}. For
 conversion rates, \code{baseline} holds 0/1 outcomes from before the
 experiment and the ROPE is in proportions. For counts, \code{baseline} holds
 counts from before the experiment: their SD sets the operating
@@ -86,6 +88,10 @@ whose recommended version is used. \code{baseline} is capped the same way.
 Fixed in the plan, the cap can't be chosen after seeing the result,
 which raised false positives to 43\% when done arm by arm
 (André, 2022).}
+
+\item{treatments}{Number of treatments compared with the reference. With
+more than one, the error rate of the plan is split evenly among them, so
+the chance that any useless treatment ships stays at that rate.}
 }
 \value{
 An object of class \code{best2_plan}.
@@ -173,11 +179,14 @@ Other planning:
 \code{\link[=best_guardrail]{best_guardrail()}},
 \code{\link[=best_looks]{best_looks()}},
 \code{\link[=best_monitor]{best_monitor()}},
+\code{\link[=best_more_data]{best_more_data()}},
 \code{\link[=best_power]{best_power()}},
 \code{\link[=best_predictive_success]{best_predictive_success()}},
 \code{\link[=best_registry_add]{best_registry_add()}},
 \code{\link[=best_rope]{best_rope()}},
 \code{\link[=best_shrink]{best_shrink()}},
+\code{\link[=best_simulate]{best_simulate()}},
+\code{\link[=best_switchback]{best_switchback()}},
 \code{\link[=best_threshold_sweep]{best_threshold_sweep()}}
 }
 \concept{planning}

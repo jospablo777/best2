@@ -63,10 +63,14 @@ Other effects and decisions:
 \code{\link[=best_decide]{best_decide()}},
 \code{\link[=best_decide_metrics]{best_decide_metrics()}},
 \code{\link[=best_effects]{best_effects()}},
+\code{\link[=best_impact]{best_impact()}},
+\code{\link[=best_pairs]{best_pairs()}},
 \code{\link[=best_price]{best_price()}},
 \code{\link[=best_quantile_effects]{best_quantile_effects()}},
 \code{\link[=best_rank]{best_rank()}},
+\code{\link[=best_ratings]{best_ratings()}},
 \code{\link[=best_ratio]{best_ratio()}},
-\code{\link[=best_summarise]{best_summarise()}}
+\code{\link[=best_summarise]{best_summarise()}},
+\code{\link[=best_uptake]{best_uptake()}}
 }
 \concept{effects and decisions}

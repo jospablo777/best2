@@ -89,7 +89,17 @@ adjusted <- best_fit(
 adjusted
 ```
 
-The print shows the unadjusted estimate next to the adjusted one, so the effect of the adjustment is visible (Freedman, 2008).
+The print shows the unadjusted estimate next to the adjusted one, so the effect of the adjustment is visible (Freedman, 2008). When there are several covariates, the next question is which of them did it:
+
+```{r}
+#| fig-height: 2.6
+#| fig-alt: "From the difference without covariates to the one with them"
+autoplot(adjusted, type = "adjustment")
+```
+
+Each bar is what one covariate adds or takes because the arms were not equal in it, and the order of the bars doesn't change their size (Gelbach, 2016). Covariates can be numbers or categories, such as the device or the country.
+
+There is one rule we can't bend: a covariate must be measured before the test. If the new page changes it, the adjustment takes away part of the effect we are looking for. `best_check()` warns when the adjusted estimate leaves the interval of the raw one, which is how that mistake usually looks.
 
 ## 7. Other measures of the effect
 
@@ -148,6 +158,48 @@ On the left, each dot is a person and each line the center of a group. On the ri
 
 Welch's *t* test gives p = `r sprintf("%.2f", t.test(iq ~ group, smart_drug)$p.value)` for the same data, and many reports would end there with "no significant difference". The size of the difference and what we still don't know about it are more useful to whoever plans the next study.
 
+### Before and after: pairs
+
+Often the two groups are the same people measured twice, or come in pairs: twins, two eyes, two stores of the same street. Around 1970 a study chose two classes in each of eight schools, and one of the two watched *The Electric Company*, a television program that teaches to read. These are the reading scores of the classes at the end (Imbens & Rubin, 2015, table 10.1):
+
+```{r}
+reading <- data.frame(
+  school = rep(1:8, 2),
+  television = rep(c("no", "yes"), each = 8),
+  score = c(
+    54.6, 56.5, 75.2, 75.6, 55.3, 59.3, 87.0, 73.7,
+    60.6, 55.5, 84.8, 101.9, 70.6, 78.4, 84.2, 108.6
+  )
+)
+best_fit(reading, score, television, reference = "no", pair = school, seed = 1)
+```
+
+With `pair = school` each school is compared with itself. If we forget it, the good schools and the bad ones go into the same bag, and the differences between schools hide the effect of the program:
+
+```{r}
+best_fit(reading, score, television, reference = "no", seed = 1)
+```
+
+Same data, same model, and an interval almost twice as wide that now includes zero. If your rows come in pairs, say so.
+
+## 11. Other kinds of data
+
+Minutes and IQ scores are measurements, and the default model compares their typical values. For other questions we change one word, `family`:
+
+```{r}
+#| eval: false
+# The mean, or a total: revenue, cost, time. Zeros and long tails welcome.
+best_fit(visits, revenue, page, family = "mean")
+# A yes or no: did the visitor buy?
+best_fit(visits, bought, page, family = "binomial")
+# How many: orders, errors, visits per user.
+best_fit(users, orders, page, family = "count")
+# How long until it happens, with people still waiting.
+best_fit(users, days, page, family = "survival", event = left, horizon = 30)
+```
+
+The typical value and the mean are different things when a few values are very large. If somebody will multiply your result by the number of customers, they need the mean. `vignette("when-to-trust")` helps you choose, and shows where each family works and where it stops working.
+
 ## Where to go next
 
 For a real A/B test we do more before and after this analysis: we check the metric with simulated A/A tests, plan the size and the looks, and check the data before reading any effect. `vignette("ab-testing")` walks through that, and `vignette("reading-results")` covers what the verdicts mean and what a test assumes about the people in it.
@@ -157,6 +209,10 @@ For a real A/B test we do more before and after this analysis: we check the metr
 Campbell, H., & Gustafson, P. (2024). The Bayes factor, HDI-ROPE, and frequentist equivalence tests can all be reverse engineered, almost exactly, from one another. *Psychological Methods, 29*(3), 613-623. <https://doi.org/10.1037/met0000507>
 
 Freedman, D. A. (2008). On regression adjustments in experiments with several treatments. *The Annals of Applied Statistics, 2*(1), 176-196. <https://doi.org/10.1214/07-AOAS143>
+
+Gelbach, J. B. (2016). When do covariates matter? And which ones, and how much? *Journal of Labor Economics, 34*(2), 509-543. https://doi.org/10.1086/683668
+
+Imbens, G. W., & Rubin, D. B. (2015). *Causal inference for statistics, social, and biomedical sciences*. Cambridge University Press. <https://doi.org/10.1017/CBO9781139025751>
 
 Kruschke, J. K. (2013). Bayesian estimation supersedes the *t* test. *Journal of Experimental Psychology: General, 142*(2), 573-603. <https://doi.org/10.1037/a0029146>
 

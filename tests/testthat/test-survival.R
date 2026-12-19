@@ -27,27 +27,115 @@ local_survival_fit <- function() {
   survival_fit_cache$fit
 }
 
+# A small test with tied times, censoring and an arm without late events.
+small_times <- data.frame(
+  time = c(2, 3, 3, 5, 8, 9, 12, 1, 4, 4, 6, 10, 12, 12),
+  event = c(1, 1, 0, 1, 0, 1, 0, 0, 1, 1, 0, 1, 0, 0) == 1,
+  arm = rep(1:2, each = 7)
+)
+
+test_that("the steps follow the Kaplan-Meier curve of each arm", {
+  with(small_times, {
+    curve <- survival_model(time, event, arm, 12, 2)
+    expect_equal(curve$end, c(2, 3, 4, 5, 9, 10))
+    for (k in 1:2) {
+      steps <- curve$arms[[k]]
+      exact <- list(step = matrix(steps$share, 1), tail = NA)
+      expect_equal(
+        survival_summaries(exact, curve, k)$rmst,
+        km_rmst(time[arm == k], event[arm == k], 12)
+      )
+    }
+  })
+})
+
 test_that("restricted means and second moments match integration", {
-  breaks <- c(0, 2, 5, 9, 12)
-  rate <- matrix(c(0.1, 0.05, 0.2, 1e-9), nrow = 1)
-  summaries <- survival_summaries(rate, breaks)
-  cumulative <- function(t) {
-    vapply(t, function(u) {
-      sum(rate * pmin(pmax(u - breaks[-5], 0), diff(breaks)))
-    }, numeric(1))
+  data <- withr::with_seed(2, data.frame(
+    time = pmin(stats::rweibull(900, 2, 20), stats::runif(900, 5, 40), 30),
+    arm = rep(1:2, 450)
+  ))
+  data$event <- withr::with_seed(3, stats::runif(900) < 0.8) & data$time < 30
+  for (groups in c(1000, 60)) {
+    curve <- survival_model(data$time, data$event, data$arm, 30, 2,
+      groups = groups
+    )
+    expect_equal(curve$grouped, groups == 60)
+    own <- data$arm == 1
+    steps <- curve$arms[[1]]
+    draws <- list(step = matrix(steps$share, 1), tail = NA)
+    summaries <- survival_summaries(draws, curve, 1)
+    # The steps at their posterior mode give back the Kaplan-Meier curve,
+    # whose area and second moment are sums over its steps.
+    times <- sort(unique(data$time[own & data$event]))
+    left <- c(1, cumprod(1 - vapply(times, function(t) {
+      sum(data$time[own] == t & data$event[own]) / sum(data$time[own] >= t)
+    }, numeric(1))))
+    edges <- c(0, times, 30)
+    area <- sum(left * diff(edges))
+    moment <- sum(left * diff(edges^2))
+    expect_equal(summaries$rmst, area, tolerance = 1e-10)
+    expect_equal(summaries$sd, sqrt(moment - area^2), tolerance = 1e-10)
+    expect_equal(summaries$survival, left[length(left)], tolerance = 1e-10)
   }
-  survival <- function(t) exp(-cumulative(t))
-  # Piece by piece, where the integrands are smooth.
-  piecewise <- function(f) {
-    sum(vapply(1:4, function(j) {
-      stats::integrate(f, breaks[j], breaks[j + 1], rel.tol = 1e-12)$value
-    }, numeric(1)))
+})
+
+test_that("the draws are those of the beta process", {
+  with(small_times, {
+    curve <- survival_model(time, event, arm, 12, 2)
+    sampler <- best_sampler(iter = 11000, warmup = 1000, chains = 4)
+    steps <- survival_draws(curve, sampler, seed = 1, prior_only = FALSE)
+    # At time 3 arm 1 has 6 units at risk and 1 event; pooled, 12 and 1.
+    share <- 1 / 12
+    expect_equal(mean(steps[[1]]$step[, 2]), (share / 2 + 1) / (1 / 2 + 6),
+      tolerance = 0.01
+    )
+    prior <- survival_draws(curve, sampler, seed = 1, prior_only = TRUE)
+    expect_equal(mean(prior[[1]]$step[, 2]), share, tolerance = 0.05)
+  })
+})
+
+test_that("a hazard that rises does not bias the restricted mean", {
+  skip_on_cran()
+  # Weibull times with shape 4: with a constant hazard over 20 pieces the
+  # arm means were 5 standard errors too high at this size.
+  n <- 5000
+  data <- withr::with_seed(6, data.frame(
+    arm = rep(c("a", "b"), each = n),
+    time = c(stats::rweibull(n, 4, 40), stats::rweibull(n, 4, 46))
+  ))
+  fit <- best_fit(data, time, arm,
+    reference = "a", family = "survival", horizon = 30, seed = 1
+  )
+  truth <- vapply(c(40, 46), function(scale) {
+    stats::integrate(function(t) exp(-(t / scale)^4), 0, 30)$value
+  }, numeric(1))
+  for (j in 1:2) {
+    draws <- fit$draws[[c("mu_reference", "mu_treatment")[j]]]
+    expect_lt(abs(mean(draws) - truth[j]) / stats::sd(draws), 3)
+    # The posterior mean is the mean of the restricted times: no censoring.
+    restricted <- pmin(data$time[data$arm == c("a", "b")[j]], 30)
+    expect_equal(mean(draws), mean(restricted),
+      tolerance = 0.2 * stats::sd(draws) / mean(restricted)
+    )
+    expect_equal(
+      stats::sd(draws), stats::sd(restricted) / sqrt(n),
+      tolerance = 0.05
+    )
   }
-  area <- piecewise(survival)
-  moment <- 2 * piecewise(function(t) t * survival(t))
-  expect_equal(summaries$rmst, area, tolerance = 1e-10)
-  expect_equal(summaries$sd, sqrt(moment - area^2), tolerance = 1e-10)
-  expect_equal(summaries$survival, survival(12), tolerance = 1e-10)
+})
+
+test_that("a horizon past the last unit seen gives a warning", {
+  users <- retention_data(n = 200, follow = c(5, 20))
+  expect_warning(
+    fit <- best_fit(users, days, arm,
+      family = "survival", event = churned, horizon = 30, seed = 1
+    ),
+    class = "best2_warning_horizon"
+  )
+  expect_true(all(fit$draws$mu_reference < 30))
+  expect_no_warning(best_fit(users, days, arm,
+    family = "survival", event = churned, horizon = 15, seed = 1
+  ))
 })
 
 test_that("the Kaplan-Meier restricted mean is the mean without censoring", {
@@ -130,11 +218,11 @@ test_that("survival fits report effects, charts and their limits", {
     best_sensitivity(fit, retention_data(), method = "refit"),
     class = "best2_error_unsupported"
   )
-  report <- format(best_report(fit))
+  report <- gsub("\n", " ", format(best_report(fit)))
   expect_true(any(grepl("Royston & Parmar", report, fixed = TRUE)))
   expect_true(any(grepl("exact draws", report, fixed = TRUE)))
   footer <- format_footer(fit)
-  expect_match(footer, "Piecewise exponential model", fixed = TRUE)
+  expect_match(footer, "Survival curves of any shape", fixed = TRUE)
   assumptions <- best_assumptions(fit)
   expect_true(any(grepl("Censoring", assumptions$assumption)))
 })
@@ -210,5 +298,31 @@ test_that("reports of exact draws cite only what their text cites", {
   skip_on_cran()
   report <- format(best_report(local_survival_fit()))
   expect_false(any(grepl("Vehtari", report, fixed = TRUE)))
-  expect_true(any(grepl("(Jeffreys, 1946)", report, fixed = TRUE)))
+  expect_true(any(grepl("(Hjort, 1990)", report, fixed = TRUE)))
+})
+
+test_that("labels of the curves never touch and keep their order", {
+  expect_equal(spread_labels(c(0.2, 0.8), 0.1), c(0.2, 0.8))
+  expect_equal(spread_labels(c(0.5, 0.5), 0.1), c(0.45, 0.55))
+  y <- c(0.52, 0.9, 0.5, 0.51)
+  out <- spread_labels(y, 0.1)
+  expect_equal(order(out), order(y))
+  expect_true(all(diff(sort(out)) >= 0.1 - 1e-9))
+  expect_equal(mean(out[-2]), mean(y[-2]))
+  expect_equal(out[2], 0.9)
+})
+
+test_that("the survival chart draws more than two arms", {
+  data <- best_simulate("retention",
+    n = 300, lift = c(0, 0.3), arms = c("a", "b", "c"), seed = 2
+  )
+  fit <- suppressMessages(best_fit(data, time, arm,
+    family = "survival", event = event, horizon = 30, seed = 1
+  ))
+  plot <- autoplot(fit, "survival", contrast = 2)
+  expect_match(plot$labels$subtitle, "In grey")
+  built <- ggplot2::ggplot_build(plot)
+  expect_length(unique(built$data[[2]]$group), 3)
+  expect_length(unique(built$data[[1]]$group), 2)
+  expect_no_error(ggplot2::ggplot_build(autoplot(fit, "arms")))
 })

@@ -36,8 +36,11 @@ reference:
       - best_bayes_factor
       - best_quantile_effects
       - best_ratio
+      - best_uptake
+      - best_ratings
       - best_price
       - best_rank
+      - best_pairs
       - best_frequentist
       - best_summarise
   - title: Before the test
@@ -51,6 +54,8 @@ reference:
       - best_guardrail
       - best_power
       - best_design
+      - best_simulate
+      - best_switchback
       - best_false_positive_risk
   - title: During the test
     desc: Check the data and follow the plan look by look.
@@ -59,11 +64,14 @@ reference:
       - best_aggregate
       - best_monitor
       - best_predictive_success
+      - best_more_data
   - title: Checks and reports
     desc: Whether the fit can be trusted and what it assumes.
     contents:
       - best_check
+      - best_diagnose
       - best_check_stability
+      - best_exposure
       - best_check_interference
       - best_check_interaction
       - best_check_overlap
@@ -75,6 +83,7 @@ reference:
     desc: Learn what effects to expect from past experiments.
     contents:
       - best_shrink
+      - best_impact
       - best_calibrate
       - best_threshold_sweep
       - best_registry_add
@@ -90,6 +99,12 @@ reference:
     contents:
       - autoplot.best2_fit
       - autoplot.best2_shrink
+      - autoplot.best2_impact
+      - autoplot.best2_pairs
+      - autoplot.best2_ratings
+      - autoplot.best2_exposure
+      - autoplot.best2_switchback
+      - autoplot.best2_diagnosis
       - planning-charts
       - prior-charts
       - best_style
@@ -105,6 +120,9 @@ articles:
       - best2
       - ab-testing
       - reading-results
+      - many-groups
+      - when-to-trust
+      - inference-tests
   - title: More
     navbar: More
     contents:

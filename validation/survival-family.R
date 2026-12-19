@@ -3,7 +3,7 @@
 # to the Kaplan-Meier RMST with a grouped jackknife SE on the same data; the
 # width of the Bayesian interval over the Kaplan-Meier one; and how often
 # the censoring check warns when both arms are censored alike. Units join
-# the test at uniform times, so their follow-up varies. 200 tests per
+# the test at uniform times, so their follow-up varies. 1,000 tests per
 # scenario, horizon 30.
 #
 #   Rscript validation/survival-family.R
@@ -47,6 +47,12 @@ scenarios <- list(
   ),
   rising_hazard = list(
     n = 1000, arms = list(weibull(30, 1.5), weibull(34, 1.5)),
+    follow = c(10, 60)
+  ),
+  # The hazard rises steeply, so most events come near the horizon: the case
+  # where a hazard constant over pieces of the window failed.
+  steep_hazard = list(
+    n = 5000, arms = list(weibull(44, 4), weibull(47, 4)),
     follow = c(10, 60)
   ),
   frailty = list(n = 1000, arms = list(
@@ -105,9 +111,12 @@ one <- function(name, rep) {
   )
 }
 
-reps <- 200
+reps <- 1000
 results <- do.call(rbind, lapply(names(scenarios), function(name) {
-  do.call(rbind, lapply(seq_len(reps), function(rep) one(name, rep)))
+  do.call(rbind, parallel::mclapply(
+    seq_len(reps), function(rep) one(name, rep),
+    mc.cores = max(1, parallel::detectCores() - 2)
+  ))
 }))
 dir.create("validation/results", showWarnings = FALSE)
 utils::write.csv(results, "validation/results/survival-family.csv",

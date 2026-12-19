@@ -7,12 +7,12 @@
 # 1 and 2 SD, this study reports the bias and RMSE of the posterior median,
 # the coverage of the 95% interval and its width, for each prior.
 #
-# Run from the package root with an installed build:
+# Run from the package root:
 #   Rscript validation/small-samples.R
 # Results: validation/results/small-samples.csv and
 # inst/validation/small-samples.csv
 
-library(best2)
+pkgload::load_all(quiet = TRUE, debug = FALSE)
 
 n_sims <- 300
 sizes <- c(5, 8, 10)

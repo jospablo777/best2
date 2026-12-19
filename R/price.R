@@ -203,6 +203,10 @@ price_counts <- function(data, price, bought, visitors,
       call = call
     )
   }
+  # A price that nobody saw says nothing.
+  v <- v[n > 0]
+  y <- y[n > 0]
+  n <- n[n > 0]
   prices <- sort(unique(v))
   if (length(prices) < 2) {
     best2_abort(
@@ -334,15 +338,8 @@ print.best2_price <- function(x, ...) {
     )), "\n", sep = "")
   }
   cat("\n")
-  print(tibble::as_tibble(unclass_price(x)), ...)
+  print(tibble::as_tibble(unclass_tibble(x)), ...)
   invisible(x)
-}
-
-unclass_price <- function(x) {
-  tibble::new_tibble(
-    lapply(stats::setNames(names(x), names(x)), function(n) x[[n]]),
-    nrow = nrow(x)
-  )
 }
 
 #' @export
@@ -354,7 +351,7 @@ autoplot.best2_price <- function(object,
   cost <- attr(object, "unit_cost")
   earns <- if (cost == 0) "Revenue" else "Profit"
   best <- attr(object, "best")
-  data <- unclass_price(object)
+  data <- unclass_tibble(object)
   data$chosen <- data$price == best
   points <- function(value, lower, upper) {
     list(

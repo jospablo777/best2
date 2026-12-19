@@ -103,6 +103,12 @@ best_metric <- function(data,
   y <- data[[outcome]]
   check_outcome(y, outcome)
   y <- as.numeric(y)
+  if (length(unique(y)) < 2) {
+    best2_abort(
+      "{.var {outcome}} needs two or more different values to judge.",
+      class = "best2_error_too_few_rows"
+    )
+  }
   ok <- is.numeric(caps) && length(caps) >= 1 && !anyNA(caps) &&
     all(caps > 0.5 & caps < 1)
   if (!ok) {
@@ -185,7 +191,7 @@ best_metric <- function(data,
     shares
   }
   first <- which(out$passes)[1]
-  out$recommended <- seq_len(nrow(out)) == (first %||% 0)
+  out$recommended <- seq_len(nrow(out)) %in% first
   attr(out, "outcome") <- outcome
   attr(out, "n") <- length(y)
   class(out) <- c("best2_metric", class(out))

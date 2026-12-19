@@ -24,6 +24,13 @@
 #' different case: its posterior, passed as `fit`, carries the uncertainty
 #' of the effect into the power of the next experiment.
 #'
+#' With several treatments the question changes from "will we see it?" to
+#' "will we pick the right one?", so the result adds how often the arm that
+#' looks best is the one that is best, how often some treatment is declared
+#' better, and how often a treatment that does not beat the ROPE is declared
+#' better. The last one grows with the number of treatments: each has its own
+#' chance to be lucky.
+#'
 #' Fits run in parallel with `future.apply` when it is installed, following
 #' the user's `future::plan()`.
 #'
@@ -53,8 +60,9 @@
 #' (Gelman & Carlin, 2014, p. 643).
 #'
 #' @param n Rows per arm. Ignored with `plan`, which sets it.
-#' @param difference True difference, treatment minus reference. Or a
-#'   design prior for it, such as `prior_normal(0.5, 0.2)`: each simulated
+#' @param difference True difference, treatment minus reference. Several
+#'   numbers, one per treatment, plan a test with more than two arms. Or a
+#'   design prior, such as `prior_normal(0.5, 0.2)`: each simulated
 #'   test then draws its own true difference, and the shares become the
 #'   assurance, the chance of each decision averaged over what is believed
 #'   about the effect before the test (O'Hagan et al., 2005). The design
@@ -64,9 +72,9 @@
 #' @param nu Normality of the outcome; `Inf` simulates normal data.
 #' @param rope Region of practical equivalence. With `plan`, the plan's.
 #' @param better `"higher"` or `"lower"`.
-#' @param family `"student"`, `"binomial"` for conversion rates, or
-#'   `"count"` for counts of events per unit. With a plan, the plan's
-#'   family.
+#' @param family `"student"`, `"mean"` for the means of values of any shape,
+#'   `"binomial"` for conversion rates, or `"count"` for counts of events per
+#'   unit. With a plan, the plan's family.
 #' @param rate For conversion rates, the rate of the reference arm; the
 #'   treatment converts at `rate + difference`. For counts, the mean count
 #'   of the reference arm; the treatment's mean is `rate + difference`.
@@ -94,6 +102,12 @@
 #'   true difference the estimates of the right decisions were), as defined
 #'   by Gelman and Carlin (2014). Exaggeration above 1 means the winners of
 #'   tests this size overstate their effect; see [best_design()].
+#'
+#'   With several treatments, a tibble of class `best2_power_arms` with one
+#'   row per treatment and decision: `arm`, `difference`, `decision`,
+#'   `probability`, `lower` and `upper`. The attribute `test` is a tibble
+#'   with the same columns for the whole test: `picks_best`, `any_better` and
+#'   `false_better`.
 #' @references
 #' Gelman, A., & Carlin, J. (2014). Beyond power calculations: Assessing
 #' type S (sign) and type M (magnitude) errors. *Perspectives on
@@ -134,7 +148,7 @@ best_power <- function(n = NULL,
                        nu = Inf,
                        rope = NULL,
                        better = c("higher", "lower"),
-                       family = c("student", "binomial", "count"),
+                       family = c("student", "mean", "binomial", "count"),
                        rate = NULL,
                        dispersion = NULL,
                        correlation = NULL,
@@ -175,6 +189,41 @@ best_power <- function(n = NULL,
       )
     }
   }
+  if (is.numeric(difference) && length(difference) > 1) {
+    if (!is.null(fit) || !is.null(covariates)) {
+      best2_abort(
+        c(
+          "Several treatments can't be combined with {.arg fit} or
+           covariates.",
+          "i" = "Give {.arg n} and {.arg rope}, or a {.arg plan}, and one
+                 {.arg difference} per treatment."
+        ),
+        class = "best2_error_unsupported"
+      )
+    }
+    if (!is.null(plan) && length(difference) != (plan$treatments %||% 1)) {
+      best2_abort(
+        "The plan has {plan$treatments %||% 1} treatment{?s} and
+         {.arg difference} has {length(difference)} numbers.",
+        class = "best2_error_bad_argument"
+      )
+    }
+    inform_power_time(n_sims, plan)
+    return(power_arms(
+      n, difference, sd, nu, rope, better, family, rate, dispersion, n_sims,
+      threshold, priors, plan$sampler %||% sampler, seed, plan
+    ))
+  }
+  if ((plan$treatments %||% 1) > 1) {
+    best2_abort(
+      c(
+        "The plan has {plan$treatments} treatments.",
+        "i" = "Give one {.arg difference} for each, such as
+               {.code difference = c(0, 0.2)}."
+      ),
+      class = "best2_error_bad_argument"
+    )
+  }
   if (!is.null(fit)) {
     check_fit(fit)
     if (nrow(fit$arms) != 2) {
@@ -192,7 +241,7 @@ best_power <- function(n = NULL,
     }
     if (inherits(difference, "best2_prior")) {
       supported <- difference$dist %in% c("normal", "student_t") &&
-        family == "student"
+        family %in% c("student", "mean")
       if (!supported) {
         best2_abort(
           "A design prior for {.arg difference} must be normal or
@@ -267,7 +316,9 @@ best_power <- function(n = NULL,
   }
   inform_power_time(n_sims, plan)
   base <- if (is.null(plan)) sampler else plan$sampler
-  results <- map_fits(seq_len(n_sims), one, base)
+  results <- map_fits(seq_len(n_sims), one, base,
+    label = "Simulating tests", so_far = share_better
+  )
   decisions <- vapply(results, `[[`, character(1), "decision")
   out <- summarise_power(decisions, results, plan, n)
   if (is.null(fit) && family != "binomial" && !is.function(difference)) {
@@ -276,6 +327,11 @@ best_power <- function(n = NULL,
     )
   }
   out
+}
+
+share_better <- function(done) {
+  decisions <- vapply(done, `[[`, character(1), "decision")
+  paste("better", format_percent(mean(decisions == "better")))
 }
 
 # Conversions: 0/1 outcomes at the reference rate and at rate + difference.
@@ -392,30 +448,7 @@ run_simulated <- function(data, i, plan, rope, better, threshold, priors,
       estimate = stats::median(fit$draws$difference)
     ))
   }
-  sim_plan <- plan
-  sim_plan$outcome <- "y"
-  sim_plan$group <- "g"
-  sim_plan$reference <- "reference"
-  sim_plan$guardrails <- NULL
-  sim_plan$allocation <- NULL
-  sim_plan$hash <- "simulation"
-  sim_plan$sampler <- sampler
-  per_arm <- nrow(data) / 2
-  status <- NULL
-  for (fraction in plan$rule$fraction) {
-    k <- ceiling(fraction * per_arm)
-    rows <- c(seq_len(k), per_arm + seq_len(k))
-    status <- quiet(best_monitor(sim_plan, data[rows, ], status))
-    if (status$action == "retry") {
-      precise <- best_sampler("precise", cores = sampler$cores)
-      status <- quiet(best_monitor(sim_plan, data[rows, ], status,
-        sampler = precise
-      ))
-    }
-    if (!status$action %in% c("continue", "retry")) {
-      break
-    }
-  }
+  status <- run_looks(as_simulation_plan(plan, sampler), data)
   decision <- switch(status$action,
     ship = "better",
     stop_harm = "worse",
@@ -608,4 +641,235 @@ decision_errors <- function(decisions, results, difference, better) {
       NA_real_
     }
   )
+}
+
+# Several treatments -----------------------------------------------------------
+
+power_arms <- function(n, difference, sd, nu, rope, better, family, rate,
+                       dispersion, n_sims, threshold, priors, sampler, seed,
+                       plan = NULL, call = rlang::caller_env()) {
+  if (anyNA(difference) || any(is.infinite(difference))) {
+    best2_abort(
+      "{.arg difference} must hold one finite number per treatment.",
+      class = "best2_error_bad_argument", call = call
+    )
+  }
+  truth <- c(0, difference)
+  k <- length(truth)
+  arms <- c("reference", paste("treatment", seq_along(difference)))
+  draw_arm <- arm_sampler(family, rate, truth, sd, nu, dispersion, call)
+  oriented <- if (better == "lower") -truth else truth
+  one <- function(i, sampler) {
+    data <- with_package_seed(seed + i, data.frame(
+      g = factor(rep(arms, each = n), levels = arms),
+      y = unlist(lapply(truth, function(d) draw_arm(n, d)))
+    ))
+    quiet <- function(expr) suppressMessages(suppressWarnings(expr))
+    if (!is.null(plan)) {
+      return(run_arms_plan(data, plan, sampler, arms))
+    }
+    fit <- quiet(best_fit(data, !!rlang::sym("y"), !!rlang::sym("g"),
+      reference = "reference", rope = rope, family = family,
+      better = better, priors = priors, sampler = sampler, seed = seed + i
+    ))
+    decision <- withr::with_options(
+      list(best2.peeking = FALSE),
+      quiet(best_decide(fit, threshold = threshold))$decision
+    )
+    list(decision = decision, best = which.max(best_arm(fit)$p_best))
+  }
+  results <- map_fits(seq_len(n_sims), one, sampler,
+    label = paste0("Simulating tests, ", k - 1, " treatments"),
+    so_far = function(done) {
+      right <- vapply(done, function(r) {
+        oriented[r$best] == max(oriented)
+      }, logical(1))
+      paste("best picked", format_percent(mean(right)))
+    }
+  )
+  decisions <- vapply(
+    results, `[[`, character(k - 1), "decision"
+  )
+  decisions <- matrix(decisions, nrow = k - 1)
+  rows <- lapply(seq_len(k - 1), function(j) {
+    tibble::tibble(
+      arm = arms[j + 1], difference = difference[j],
+      summarise_shares(decisions[j, ], c(
+        "better", "equivalent", "undecided", "worse"
+      ))
+    )
+  })
+  out <- dplyr::bind_rows(rows)
+  limit <- if (better == "lower") -rope[1] else rope[2]
+  chosen <- vapply(results, `[[`, numeric(1), "best")
+  wins <- decisions == "better"
+  duds <- oriented[-1] <= limit
+  attr(out, "test") <- dplyr::bind_rows(
+    share_row("picks_best", oriented[chosen] == max(oriented)),
+    share_row("any_better", colSums(wins) > 0),
+    share_row("false_better", colSums(wins[duds, , drop = FALSE]) > 0)
+  )
+  attr(out, "n_sims") <- n_sims
+  if (!is.null(plan)) {
+    rows <- vapply(results, `[[`, numeric(1), "rows")
+    attr(out, "rows") <- c(
+      expected = mean(rows), largest = max(rows), planned = n
+    )
+  }
+  class(out) <- c("best2_power_arms", class(out))
+  out
+}
+
+# A simulated experiment with several treatments, look by look. Only the
+# treatment that ships counts as declared better. When none ships, the arm
+# that leads at the end is the one picked.
+run_arms_plan <- function(data, plan, sampler, arms) {
+  status <- run_looks(as_simulation_plan(plan, sampler), data)
+  decision <- c(
+    ship = "undecided", stop_harm = "worse", stop_equivalent = "equivalent"
+  )[status$arms$action]
+  decision[is.na(decision)] <- "undecided"
+  if (status$action == "ship") {
+    decision[status$arms$arm == status$arm] <- "better"
+  }
+  best <- if (status$action == "ship") {
+    match(status$arm, arms)
+  } else {
+    which.max(best_arm(status$fit)$p_best)
+  }
+  list(decision = unname(decision), best = best, rows = min(status$n))
+}
+
+as_simulation_plan <- function(plan, sampler) {
+  plan$outcome <- "y"
+  plan$group <- "g"
+  plan$reference <- "reference"
+  plan$guardrails <- NULL
+  plan$allocation <- NULL
+  plan$hash <- "simulation"
+  plan$sampler <- sampler
+  plan
+}
+
+# Follows a plan through its looks on data with the arms one after another.
+# A look that can't be trusted is repeated once with more draws.
+run_looks <- function(plan, data) {
+  quiet <- function(expr) suppressMessages(suppressWarnings(expr))
+  k <- (plan$treatments %||% 1) + 1
+  per_arm <- nrow(data) / k
+  status <- NULL
+  for (fraction in plan$rule$fraction) {
+    n <- ceiling(fraction * per_arm)
+    rows <- rep((seq_len(k) - 1) * per_arm, each = n) + rep(seq_len(n), k)
+    status <- quiet(best_monitor(plan, data[rows, ], status))
+    if (status$action == "retry") {
+      precise <- best_sampler("precise", cores = plan$sampler$cores)
+      status <- quiet(best_monitor(plan, data[rows, ], status,
+        sampler = precise
+      ))
+    }
+    if (!status$action %in% c("continue", "retry")) break
+  }
+  status
+}
+
+# A function that draws n outcomes of an arm whose true difference from the
+# reference is `d`.
+arm_sampler <- function(family, rate, truth, sd, nu, dispersion, call) {
+  if (family %in% c("student", "mean")) {
+    check_number(sd, "sd", min = 0, call = call)
+    check_number(nu, "nu", min = 1, allow_infinite = TRUE, call = call)
+    return(function(n, d) {
+      d + sd * if (is.infinite(nu)) stats::rnorm(n) else stats::rt(n, nu)
+    })
+  }
+  top <- if (family == "binomial") 1 else Inf
+  valid <- is.numeric(rate) && length(rate) == 1 && !is.na(rate) &&
+    all(rate + truth > 0) && all(rate + truth < top)
+  if (!valid) {
+    best2_abort(
+      c(
+        "{.arg rate} must be the {if (top == 1) 'conversion rate' else 'mean
+         count'} of the reference arm.",
+        "i" = "{.arg rate} plus every {.arg difference} must stay above 0
+               {if (top == 1) 'and below 1'}."
+      ),
+      class = "best2_error_bad_argument", call = call
+    )
+  }
+  if (family == "binomial") {
+    return(function(n, d) stats::rbinom(n, 1, rate + d))
+  }
+  check_number(
+    dispersion, "dispersion",
+    min = 0, allow_infinite = TRUE, call = call
+  )
+  function(n, d) {
+    if (is.infinite(dispersion)) {
+      stats::rpois(n, rate + d)
+    } else {
+      stats::rnbinom(n, mu = rate + d, size = dispersion)
+    }
+  }
+}
+
+# Share of each outcome with the HDI of its Beta posterior.
+summarise_shares <- function(values, levels) {
+  dplyr::bind_rows(lapply(levels, function(l) {
+    share_row(l, values == l)
+  }))
+}
+
+share_row <- function(name, happened) {
+  hits <- sum(happened)
+  limits <- beta_hdi(1 + hits, 1 + length(happened) - hits)
+  tibble::tibble(
+    decision = name, probability = hits / length(happened),
+    lower = limits[1], upper = limits[2]
+  )
+}
+
+#' @export
+print.best2_power_arms <- function(x, ...) {
+  cat(ui_strong(paste0(
+    "Chance of each decision with ", length(unique(x$arm)),
+    " treatments, from ", attr(x, "n_sims"), " simulated experiments"
+  )), "\n\n", sep = "")
+  share <- function(row) {
+    paste0(
+      format_percent(row$probability), " ", ui_muted(paste0(
+        "(95% HDI ", format_percent(row$lower), " to ",
+        format_percent(row$upper), ")"
+      ))
+    )
+  }
+  for (arm in unique(x$arm)) {
+    rows <- x[x$arm == arm, ]
+    cat("  ", arm, ", true difference ", format_limit(rows$difference[1]),
+      ": better ", share(rows[rows$decision == "better", ]), "\n",
+      sep = ""
+    )
+  }
+  test <- attr(x, "test")
+  row <- function(name) test[test$decision == name, ]
+  cat("\n",
+    ui_good(paste0(
+      "  picks the best arm: ", share(row("picks_best"))
+    )), "\n",
+    "  declares some treatment better: ", share(row("any_better")), "\n",
+    sep = ""
+  )
+  cat(ui_warn(paste0(
+    "  declares better one that does not beat the ROPE: ",
+    share(row("false_better"))
+  )), "\n", sep = "")
+  rows <- attr(x, "rows", exact = TRUE)
+  if (!is.null(rows)) {
+    rows <- format(round(rows), big.mark = ",", trim = TRUE)
+    cat("\nRows per arm: ", rows[["expected"]], " expected, ",
+      rows[["largest"]], " at most, of ", rows[["planned"]], " planned.\n",
+      sep = ""
+    )
+  }
+  invisible(x)
 }

@@ -31,16 +31,12 @@ best_summarise <- function(fit, decision = NULL, format = c("tibble", "json"),
   format <- rlang::arg_match(format)
   check_mass(mass)
   labels <- contrast_labels(fit)
-  names <- variable_names(nrow(fit$arms))
   rows <- lapply(seq_along(labels), function(k) {
-    difference <- contrast_draws(fit, k)$difference
+    draws <- contrast_draws(fit, k)
+    difference <- draws$difference
     interval <- posterior_interval(difference, mass)
-    reference <- fit$draws[[names$mu[1]]]
-    lift <- if (mean(reference <= 0) > 0.01) {
-      NA_real_
-    } else {
-      stats::median(100 * difference / reference)
-    }
+    lift <- suppressMessages(metric_table$lift_pct$compute(draws))
+    lift <- if (anyNA(lift)) NA_real_ else stats::median(lift)
     rope <- fit$rope
     zones <- if (is.null(rope)) {
       c(NA_real_, NA_real_, NA_real_)

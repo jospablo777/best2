@@ -38,6 +38,8 @@
 #' @param method `"powerscale"` or `"refit"`.
 #' @param data The data used to fit. Required for `"refit"`.
 #' @param priors For `"refit"`, a named list of [best_priors()] objects.
+#' @param contrast For `"refit"` with more than two arms, which treatment to
+#'   compare with the reference.
 #'   `NULL` uses the default priors, the classic priors, a normal likelihood,
 #'   a prior on `nu` that keeps the standard deviation finite, and effect
 #'   priors half and twice as wide as the default.
@@ -66,9 +68,16 @@
 #' autoplot(refits)
 #' }
 best_sensitivity <- function(fit, method = c("powerscale", "refit"),
-                             data = NULL, priors = NULL) {
+                             data = NULL, priors = NULL, contrast = 1) {
   check_fit(fit)
   method <- rlang::arg_match(method)
+  if (!contrast %in% seq_len(max(1, nrow(fit$arms) - 1))) {
+    best2_abort(
+      "{.arg contrast} must be a number from 1 to
+       {max(1, nrow(fit$arms) - 1)}.",
+      class = "best2_error_bad_argument"
+    )
+  }
   out <- if (method == "powerscale") {
     rlang::check_installed("priorsense",
       reason = "to measure sensitivity by power-scaling"
@@ -95,9 +104,14 @@ best_sensitivity <- function(fit, method = c("powerscale", "refit"),
         class = "best2_error_bad_argument"
       )
     }
-    refit_priors(fit, data, priors %||% default_alternatives(fit, data))
+    check_fit_data(fit, data)
+    data <- fit_data(fit, data)
+    refit_priors(
+      fit, data, priors %||% default_alternatives(fit, data), contrast
+    )
   }
   attr(out, "method") <- method
+  attr(out, "family") <- fit$family %||% "student"
   class(out) <- c("best2_sensitivity", class(out))
   out
 }
@@ -108,11 +122,8 @@ powerscale_table <- function(fit) {
   names <- variable_names(nrow(fit$arms))
   variables <- c(names$mu, names$sigma, names$difference)
   if (identical(fit$family, "survival")) {
-    # The arms' restricted means sum many pieces whose rate priors all move
-    # the same way under power-scaling, so they show a sensitivity of about
-    # 0.1 even though, over 30 simulated tests, the prior shifted them by
-    # less than 0.05 posterior SD from the Kaplan-Meier estimate. The
-    # comparisons are measured instead.
+    # The comparisons only: the prior is centred at the pooled curve, so it
+    # moves the arms toward each other.
     k <- nrow(fit$arms)
     variables <- c(names$difference, if (k == 2) {
       "survival_difference"
@@ -193,21 +204,37 @@ default_alternatives <- function(fit, data) {
     }
     return(out)
   }
-  sd_y <- stats::sd(data[[fit$names$outcome]])
+  y <- as.numeric(data[[fit$names$outcome]])
+  distance <- if (is.null(fit$names$group)) {
+    fit$arms$reference_value - mean(y)
+  } else {
+    0
+  }
+  width <- default_spread(stats::sd(y), distance)
   base <- fit$priors
   if (family %in% c("lognormal", "hurdle")) {
     # Fitted on the log scale, where the t likelihood and the classic
     # priors are not used.
-    sd_log <- stats::sd(log(data[[fit$names$outcome]][
-      data[[fit$names$outcome]] > 0
-    ]))
+    width <- default_spread(stats::sd(log(y[y > 0])))
     return(list(
       "default" = best_priors(),
       "effect prior half as wide" = best_priors(
-        effect = prior_normal(0, 0.5 * sd_log)
+        effect = prior_normal(0, 0.5 * width)
       ),
       "effect prior twice as wide" = best_priors(
-        effect = prior_normal(0, 2 * sd_log)
+        effect = prior_normal(0, 2 * width)
+      )
+    ))
+  }
+  if (means_only(fit)) {
+    # The t model and the classic priors compare centers.
+    return(list(
+      "default" = best_priors(),
+      "effect prior half as wide" = best_priors(
+        effect = prior_normal(0, 0.5 * width)
+      ),
+      "effect prior twice as wide" = best_priors(
+        effect = prior_normal(0, 2 * width)
       )
     ))
   }
@@ -219,15 +246,15 @@ default_alternatives <- function(fit, data) {
       nu = prior_exponential(mean = 27.5, lower = 2.5)
     ),
     "effect prior half as wide" = best_priors(
-      effect = prior_normal(0, 0.5 * sd_y), nu = base$nu
+      effect = prior_normal(0, 0.5 * width), nu = base$nu
     ),
     "effect prior twice as wide" = best_priors(
-      effect = prior_normal(0, 2 * sd_y), nu = base$nu
+      effect = prior_normal(0, 2 * width), nu = base$nu
     )
   )
 }
 
-refit_priors <- function(fit, data, priors) {
+refit_priors <- function(fit, data, priors, contrast = 1) {
   valid <- is.list(priors) && !is.null(names(priors)) &&
     all(vapply(priors, inherits, logical(1), "best2_priors"))
   if (!valid) {
@@ -241,10 +268,7 @@ refit_priors <- function(fit, data, priors) {
       fit, data,
       priors[[label]], sampler
     )))
-    difference <- refit$draws$difference
-    if (is.null(difference)) {
-      difference <- refit$draws[[refit$contrasts$variable[1]]]
-    }
+    difference <- contrast_draws(refit, contrast)$difference
     limits <- posterior_interval(difference)
     rope <- fit$rope
     tibble::tibble(
@@ -263,7 +287,9 @@ refit_priors <- function(fit, data, priors) {
     )
   }
   labels <- names(priors)
-  rows <- map_fits(labels, one, fit$sampler)
+  rows <- map_fits(labels, one, fit$sampler,
+    label = "Fitting with other priors"
+  )
   dplyr::bind_rows(rows)
 }
 
@@ -314,17 +340,18 @@ refit_with <- function(fit, data, priors, sampler = fit$sampler) {
       priors = priors, sampler = sampler, seed = fit$seed
     ))
   }
+  family <- if (means_only(fit)) "mean" else "student"
   if (is.null(group)) {
     best_fit(
       data, !!rlang::sym(fit$names$outcome),
-      reference = fit$arms$reference_value,
+      reference = fit$arms$reference_value, family = family,
       rope = fit$rope, better = fit$better,
       priors = priors, sampler = sampler, seed = fit$seed
     )
   } else {
     best_fit(
       data, !!rlang::sym(fit$names$outcome), !!rlang::sym(group),
-      reference = fit$arms$name[1],
+      reference = fit$arms$name[1], family = family,
       covariates = tidyselect::all_of(covariates),
       rope = fit$rope, better = fit$better,
       missing_covariate = settings$missing_covariate %||% "error",
@@ -346,7 +373,11 @@ print.best2_sensitivity <- function(x, ...) {
     } else {
       ui_warn(paste0(
         "! The prior matters for ", paste(sensitive, collapse = ", "),
-        ". Compare priors with method = \"refit\"."
+        if (identical(attr(x, "family"), "survival")) {
+          ". The events are few; wait for more."
+        } else {
+          ". Compare priors with method = \"refit\"."
+        }
       ))
     }, "\n\n", sep = "")
   } else {
