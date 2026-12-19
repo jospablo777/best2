@@ -91,6 +91,110 @@ tolerances <- rbind(
   )
 )
 
+# One row per claim of validation/inference-functions.R, also written before
+# its first run. Alarms that use a 1% level may ring in up to 5% of healthy
+# experiments all together; a real problem of four standard errors must ring
+# in at least 90%.
+claim <- function(quantity, lower, upper, why) {
+  row(quantity, "functions", lower, upper, why)
+}
+interval <- "Bradley's (1978) liberal criterion for a 95% interval."
+error_rate <- "An error rate of 5%, with Bradley's (1978) upper limit."
+calibrated <- paste(
+  "Largest gap between a stated probability and how often the event happened,",
+  "over five bins of 800 or more cases. The noise alone reaches about 0.04."
+)
+tolerances <- rbind(
+  tolerances,
+  claim("ratio_coverage", 0.925, 0.975, interval),
+  claim("aggregate_coverage", 0.925, 0.975, interval),
+  claim(
+    "raw_rows_coverage", 0, 0.9,
+    paste(
+      "Negative control: several rows per user without best_aggregate() must",
+      "fail."
+    )
+  ),
+  claim("surrogate_coverage", 0.925, 0.975, interval),
+  claim("quantile_model_coverage", 0.925, 0.975, interval),
+  claim("quantile_data_coverage", 0.925, 0.975, interval),
+  claim(
+    "quantile_band_coverage", 0.925, 1,
+    "The band must hold all nine deciles together; wider is safe."
+  ),
+  claim("welch_coverage", 0.925, 0.975, interval),
+  claim("yuen_coverage", 0.925, 0.975, interval),
+  claim("tost_error", 0, 0.075, error_rate),
+  claim("predictive_interval_coverage", 0.925, 0.975, interval),
+  claim("rank_calibration", 0, 0.07, calibrated),
+  claim(
+    "rank_false_share", 0, 0.3,
+    "Asked for at most 20% false arms; one and a half times the target."
+  ),
+  claim("predictive_success_calibration", 0, 0.07, calibrated),
+  claim(
+    "power_gap_student", 0, 0.06,
+    paste(
+      "Gap between best_power() and 1,000 experiments made by other code; its",
+      "Monte Carlo standard error is 0.022."
+    )
+  ),
+  claim("power_gap_binomial", 0, 0.06, "As for the Student-t model."),
+  claim("power_gap_count", 0, 0.06, "As for the Student-t model."),
+  claim(
+    "plan_binomial_false_ship", 0, 0.0375,
+    "Four looks that spend 2.5% on this side; one and a half times that."
+  ),
+  claim("metrics_false_win", 0, 0.075, error_rate),
+  claim("metrics_false_guardrail", 0, 0.075, error_rate),
+  claim(
+    "calibrate_coverage", 0.925, 1,
+    "The guarantee is at least 95% (Koenker & Gu, 2026, sec. 11.6)."
+  ),
+  claim(
+    "false_launch_gap", 0, 0.05,
+    "Gap between the stated and the real share of false launches."
+  ),
+  claim(
+    "launch_fdr", 0, 0.15,
+    "Asked for at most 10% false launches; one and a half times the target."
+  ),
+  claim(
+    "design_gap", 0, 0.05,
+    paste(
+      "Largest relative gap of power, Type S and Type M errors against a",
+      "simulation."
+    )
+  ),
+  claim("interaction_false_alarm", 0, 0.075, error_rate),
+  claim("interference_false_alarm", 0, 0.075, error_rate),
+  claim(
+    "overlap_false_alarm", 0, 0.015,
+    "A level of 1%, one and a half times."
+  ),
+  claim("stability_false_alarm", 0, 0.05, "All its checks together."),
+  claim("data_false_alarm", 0, 0.05, "All its checks together."),
+  claim("interaction_detected", 0.9, 1, "A problem of four standard errors."),
+  claim("overlap_detected", 0.9, 1, "A problem of four standard errors."),
+  claim("stability_detected", 0.9, 1, "An effect that fades to nothing."),
+  claim("data_detected", 0.9, 1, "47% against 53% of 10,000 units."),
+  claim(
+    "check_false_alarm", 0, 0.1,
+    paste(
+      "Share of healthy fits where any of the checks of best_check() warns,",
+      "in the worst scenario."
+    )
+  ),
+  claim(
+    "assumptions_false_alarm", 0, 0.1,
+    "The same for best_assumptions()."
+  ),
+  claim(
+    "aa_false_positive", 0.025, 0.075,
+    "Healthy metrics must pass their A/A tests."
+  )
+)
+
 utils::write.csv(
   tolerances, "inst/validation/inference-tolerances.csv",
   row.names = FALSE
