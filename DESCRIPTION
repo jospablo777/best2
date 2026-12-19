@@ -15,6 +15,8 @@ Description: Estimates the difference between two or more groups with the
 License: MIT + file LICENSE
 URL: https://github.com/jospablo777/best2, https://jospablo777.github.io/best2/
 BugReports: https://github.com/jospablo777/best2/issues
+X-schema.org-keywords: bayesian-statistics, ab-testing, experimentation,
+    stan, hypothesis-testing, effect-size, cuped, empirical-bayes
 Encoding: UTF-8
 Language: en-GB
 NeedsCompilation: yes
