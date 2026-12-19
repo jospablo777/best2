@@ -124,7 +124,7 @@ best2 succeeds the `BEST` package by John Kruschke and Mike Meredith, archived o
 
 ## Authors
 
-We are José Pablo Barrantes-Villalobos and Little Mai. José Pablo writes the code and the docs. Little Mai, a dog, supervises from the table and keeps an eye on our copy of *Doing Bayesian Data Analysis* (Kruschke, 2015), by the author of the model behind this package.
+We are José Pablo Barrantes and Little Mai. José Pablo writes the code and the docs. Little Mai, a dog, supervises from the table and keeps an eye on our copy of *Doing Bayesian Data Analysis* (Kruschke, 2015), by the author of the model behind this package.
 
 <img src="man/figures/little-mai.jpg" width="320" alt="Little Mai, a small dog with white fur, next to a copy of Doing Bayesian Data Analysis by John K. Kruschke, with four dogs on its cover">
 

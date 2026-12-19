@@ -2,7 +2,7 @@ Package: best2
 Title: Bayesian Estimation for Two-Group Comparisons and A/B Tests
 Version: 0.0.0.9000
 Authors@R: 
-    person("José Pablo", "Barrantes-Villalobos", , "jospablo777@gmail.com", role = c("aut", "cre"))
+    person("José Pablo", "Barrantes", , "jospablo777@gmail.com", role = c("aut", "cre"))
 Description: Estimates the difference between two or more groups with the
     Student-t model of Kruschke (2013) <doi:10.1037/a0029146>, fitted with
     'Stan', and with models for conversions, counts, skewed outcomes and
