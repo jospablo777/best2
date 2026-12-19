@@ -50,3 +50,35 @@ defaults <- list(
   superiority_grid = 200,
   superiority_draws = 1000
 )
+
+# References ----------------------------------------------------------------
+#
+# Liddell, T. M., & Kruschke, J. K. (2018). Analyzing ordinal data with metric
+# models: What could possibly go wrong? Journal of Experimental Social
+# Psychology, 79, 328-348. https://doi.org/10.1016/j.jesp.2018.08.009
+#
+# Lin, W. (2013). Agnostic notes on regression adjustments to experimental
+# data: Reexamining Freedman's critique. The Annals of Applied Statistics,
+# 7(1), 295-318. https://doi.org/10.1214/12-AOAS583
+#
+# Saeilynoja, T., Johnson, A. R., Martin, O. A., & Vehtari, A. (2025).
+# Recommendations for visual predictive checks in Bayesian workflow. Journal
+# of Visualization and Interaction. https://doi.org/10.54337/jovi.v1i1.11478
+#
+# Schwaferts, P., & Augustin, T. (2020). Bayesian decisions using regions of
+# practical equivalence (ROPE): Foundations (Technical Report No. 235).
+# Department of Statistics, LMU Munich.
+#
+# Simpson, D., Rue, H., Riebler, A., Martins, T. G., & Sorbye, S. H. (2017).
+# Penalising model component complexity: A principled, practical approach to
+# constructing priors. Statistical Science, 32(1), 1-28.
+# https://doi.org/10.1214/16-STS576
+#
+# Stan Development Team. Prior choice recommendations, section "Prior for the
+# shape parameter in negative-binomial distribution".
+# https://github.com/stan-dev/stan/wiki/Prior-Choice-Recommendations
+#
+# Vehtari, A., Gelman, A., Simpson, D., Carpenter, B., & Buerkner, P.-C.
+# (2021). Rank-normalization, folding, and localization: An improved R-hat for
+# assessing convergence of MCMC. Bayesian Analysis, 16(2), 667-718.
+# https://doi.org/10.1214/20-BA1221

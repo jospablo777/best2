@@ -1,3 +1,14 @@
+#' @section Platforms:
+#' best2 runs on Linux, macOS and Windows, and R CMD check runs on all three
+#' (Linux on x86-64 and ARM64) on every change. Installing it from source
+#' compiles its Stan models, which needs a C++ compiler and GNU make (Rtools
+#' on Windows, the Xcode command line tools on macOS) and up to about 5 GB of
+#' memory.
+#'
+#' @references
+#' Kruschke, J. K. (2013). Bayesian estimation supersedes the *t* test.
+#' *Journal of Experimental Psychology: General, 142*(2), 573-603.
+#' \doi{10.1037/a0029146}
 #' @keywords internal
 "_PACKAGE"
 

@@ -270,3 +270,9 @@ beta_draws <- function(arms, sampler, seed, prior_only) {
     log_lik = log_lik
   )
 }
+
+# References ----------------------------------------------------------------
+#
+# Gronau, Q. F., Raj K. N., A., & Wagenmakers, E.-J. (2021). Informed Bayesian
+# inference for the A/B test. Journal of Statistical Software, 100(17), 1-39.
+# https://doi.org/10.18637/jss.v100.i17

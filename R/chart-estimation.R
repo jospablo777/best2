@@ -141,3 +141,9 @@ difference_panel <- function(ctx, data, view, style, title) {
     ggplot2::labs(x = title, y = NULL) +
     theme_best(style)
 }
+
+# References ----------------------------------------------------------------
+#
+# Ho, J., Tumkaya, T., Aryal, S., Choi, H., & Claridge-Chang, A. (2019).
+# Moving beyond P values: data analysis with estimation graphics. Nature
+# Methods, 16, 565-566. https://doi.org/10.1038/s41592-019-0470-3

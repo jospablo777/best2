@@ -98,3 +98,8 @@ draw_dots <- function(ctx) {
     theme_best(style) +
     ggplot2::theme(panel.grid.major.y = ggplot2::element_blank())
 }
+
+# References ----------------------------------------------------------------
+#
+# Kay, M., Kola, T., Hullman, J. R., & Munson, S. A. (2016). When (ish) is my
+# bus? CHI '16, 5092-5103. https://doi.org/10.1145/2858036.2858558

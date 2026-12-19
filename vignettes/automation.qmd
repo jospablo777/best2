@@ -1,21 +1,17 @@
 ---
 title: "Running tests from a scheduled job"
-output: rmarkdown::html_vignette
 vignette: >
   %\VignetteIndexEntry{Running tests from a scheduled job}
-  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEngine{quarto::html}
   %\VignetteEncoding{UTF-8}
+knitr:
+  opts_chunk:
+    collapse: true
+    comment: "#>"
+    fig.width: 7
+    fig.height: 4
+    dpi: 96
 ---
-
-```{r, include = FALSE}
-knitr::opts_chunk$set(
-  collapse = TRUE,
-  comment = "#>",
-  fig.width = 7,
-  fig.height = 4,
-  dpi = 96
-)
-```
 
 Once a team runs more than a few tests, nobody wants to open R every morning to look at each one. I set best2 up so that a scheduled job does the reading and a person only steps in when the job says so. This vignette is the skeleton I use: one plan saved before the test, one look per run of the job, one row of results for the dashboard, and one line in the registry when the test ends.
 
@@ -36,7 +32,8 @@ plan <- best_plan(
 )
 ```
 
-```{r, eval = FALSE}
+```{r}
+#| eval: false
 saveRDS(plan, "plans/new-checkout.rds")
 ```
 
@@ -53,7 +50,8 @@ status$explanation
 
 In the job itself the previous status comes from a file, so each run continues the last one:
 
-```{r, eval = FALSE}
+```{r}
+#| eval: false
 plan <- readRDS("plans/new-checkout.rds")
 previous <- if (file.exists("status/new-checkout.rds")) {
   readRDS("status/new-checkout.rds")
@@ -76,7 +74,8 @@ if (!status$action %in% c("continue", "retry")) {
 best_summarise(status$fit)
 ```
 
-```{r, eval = FALSE}
+```{r}
+#| eval: false
 writeLines(best_summarise(status$fit, format = "json"), "out/new-checkout.json")
 ```
 
@@ -84,7 +83,8 @@ writeLines(best_summarise(status$fit, format = "json"), "out/new-checkout.json")
 
 Every finished test goes into the registry, whatever its result. A record of winners only would teach the program to expect effects that are too large.
 
-```{r, eval = FALSE}
+```{r}
+#| eval: false
 best_registry_add("registry.csv", status$fit,
   experiment = "new checkout", metric = "minutes", program = "web"
 )

@@ -167,3 +167,9 @@ draw_prior_predictive <- function(ctx) {
       panel.grid.major.y = ggplot2::element_blank()
     )
 }
+
+# References ----------------------------------------------------------------
+#
+# Gabry, J., Simpson, D., Vehtari, A., Betancourt, M., & Gelman, A. (2019).
+# Visualization in Bayesian workflow. Journal of the Royal Statistical
+# Society: Series A, 182(2), 389-402. https://doi.org/10.1111/rssa.12378

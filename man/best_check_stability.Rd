@@ -40,7 +40,7 @@ test and checks whether the periods agree:
 \item \strong{Heterogeneity.} Cochran's Q test of equal effects across periods,
 and \eqn{I^2}{I^2}, the share of the spread of period estimates beyond
 chance (Cochran, 1954; Higgins & Thompson, 2002).
-\item \strong{Trend.} Kendall's tau between period and effect: a steady decline
+\item \strong{Trend.} Kendall's (1938) tau between period and effect: a steady decline
 points to novelty that is wearing off, a steady rise to users learning
 the change.
 \item \strong{Halves.} Whether the estimates of the first and second halves of
@@ -81,6 +81,9 @@ experiments. \emph{Biometrics, 10}(1), 101-129. \doi{10.2307/3001666}
 Higgins, J. P. T., & Thompson, S. G. (2002). Quantifying heterogeneity in
 a meta-analysis. \emph{Statistics in Medicine, 21}(11), 1539-1558.
 \doi{10.1002/sim.1186}
+
+Kendall, M. G. (1938). A new measure of rank correlation. \emph{Biometrika,
+30}(1-2), 81-93. \doi{10.2307/2332226}
 }
 \seealso{
 Other checks:

@@ -77,3 +77,9 @@ src/*.gcno
 src/*.gcov
 tests/testthat/testthat-problems.rds
 tests/testthat/_problems/
+
+# Quarto render artifacts
+.quarto/
+*.quarto_ipynb
+vignettes/*_files/
+README_files/

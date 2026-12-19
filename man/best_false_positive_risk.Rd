@@ -76,6 +76,7 @@ National Cancer Institute, 96}(6), 434-442. \doi{10.1093/jnci/djh075}
 }
 \seealso{
 Other planning:
+\code{\link[=best_calibrate]{best_calibrate()}},
 \code{\link[=best_design]{best_design()}},
 \code{\link[=best_guardrail]{best_guardrail()}},
 \code{\link[=best_looks]{best_looks()}},

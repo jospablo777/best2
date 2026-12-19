@@ -51,7 +51,8 @@ classical ones. A larger gap points to a prior that dominates, a model
 that misses the data, or a sampler problem. Needs \code{data}, except for
 conversions.
 \item With \code{data}: \strong{influence} of single rows by Pareto-smoothed
-leave-one-out (\code{loo}, up to 5,000 rows per arm), the \strong{empirical
+leave-one-out (\code{loo}, up to 5,000 rows per arm; Vehtari et al., 2017,
+2024), the \strong{empirical
 superiority} with ties counted half (Vargha & Delaney, 2000), and the
 \strong{balance} of covariates between arms.
 }
@@ -129,6 +130,14 @@ Vehtari, A., Gelman, A., Simpson, D., Carpenter, B., &
 Bürkner, P.-C. (2021). Rank-normalization, folding, and
 localization: An improved R-hat for assessing convergence of MCMC (with
 discussion). \emph{Bayesian Analysis, 16}(2), 667-718. \doi{10.1214/20-BA1221}
+
+Vehtari, A., Gelman, A., & Gabry, J. (2017). Practical Bayesian model
+evaluation using leave-one-out cross-validation and WAIC. \emph{Statistics and
+Computing, 27}(5), 1413-1432. \doi{10.1007/s11222-016-9696-4}
+
+Vehtari, A., Simpson, D., Gelman, A., Yao, Y., & Gabry, J. (2024). Pareto
+smoothed importance sampling. \emph{Journal of Machine Learning Research,
+25}(72), 1-58.
 }
 \seealso{
 Other checks:

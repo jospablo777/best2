@@ -558,3 +558,13 @@ count_shape <- function(fit, max_draws = defaults$superiority_draws) {
   })
   dplyr::bind_rows(out)
 }
+
+# References ----------------------------------------------------------------
+#
+# Lin, W. (2013). Agnostic notes on regression adjustments to experimental
+# data: Reexamining Freedman's critique. The Annals of Applied Statistics,
+# 7(1), 295-318. https://doi.org/10.1214/12-AOAS583
+#
+# Mueller, U. K. (2013). Risk of Bayesian inference in misspecified models,
+# and the sandwich covariance matrix. Econometrica, 81(5), 1805-1849.
+# https://doi.org/10.3982/ECTA9097

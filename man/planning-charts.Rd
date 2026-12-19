@@ -35,6 +35,12 @@ hides (Larsen et al., 2024).
 \examples{
 autoplot(best_looks(5))
 }
+\references{
+Larsen, N., Stallrich, J., Sengupta, S., Deng, A., Kohavi, R., & Stevens,
+N. T. (2024). Statistical challenges in online controlled experiments: A
+review of A/B testing methodology. \emph{The American Statistician, 78}(2),
+135-149. \doi{10.1080/00031305.2023.2257237}
+}
 \seealso{
 Other charts:
 \code{\link[=autoplot.best2_fit]{autoplot.best2_fit()}},

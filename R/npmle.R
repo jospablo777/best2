@@ -159,3 +159,13 @@ npmle_smooth <- function(fit, se) {
   fit$mass <- mass / sum(mass)
   fit
 }
+
+# References ----------------------------------------------------------------
+#
+# Kiefer, J., & Wolfowitz, J. (1956). Consistency of the maximum likelihood
+# estimator in the presence of infinitely many incidental parameters. The
+# Annals of Mathematical Statistics, 27(4), 887-906.
+# https://doi.org/10.1214/aoms/1177728066
+#
+# Koenker, R., & Gu, J. (2026). Empirical Bayes: Some tools, rules and duals.
+# Cambridge University Press.

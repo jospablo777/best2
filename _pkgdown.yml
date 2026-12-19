@@ -61,6 +61,7 @@ reference:
     desc: Learn what effects to expect from past experiments.
     contents:
       - best_shrink
+      - best_calibrate
       - best_threshold_sweep
       - best_registry_add
       - as_prior

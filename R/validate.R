@@ -599,3 +599,14 @@ check_binary <- function(y, outcome, call = rlang::caller_env()) {
     )
   }
 }
+
+# References ----------------------------------------------------------------
+#
+# Deng, A., Xu, Y., Kohavi, R., & Walker, T. (2013). Improving the sensitivity
+# of online controlled experiments by utilizing pre-experiment data. In
+# Proceedings of the Sixth ACM International Conference on Web Search and Data
+# Mining (pp. 123-132). https://doi.org/10.1145/2433396.2433413
+#
+# Saeilynoja, T., Johnson, A. R., Martin, O. A., & Vehtari, A. (2025).
+# Recommendations for visual predictive checks in Bayesian workflow. Journal
+# of Visualization and Interaction. https://doi.org/10.54337/jovi.v1i1.11478

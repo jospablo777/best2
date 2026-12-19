@@ -220,3 +220,9 @@ room_for_labels <- function(limits, ctx, p) {
   }
   limits
 }
+
+# References ----------------------------------------------------------------
+#
+# Kale, A., Kay, M., & Hullman, J. (2021). Visual reasoning strategies for
+# effect size judgments and decisions. IEEE Transactions on Visualization and
+# Computer Graphics, 27(2), 272-282. https://doi.org/10.1109/TVCG.2020.3030335

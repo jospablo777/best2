@@ -1,21 +1,17 @@
 ---
 title: "Skewed outcomes, point masses and bounds"
-output: rmarkdown::html_vignette
 vignette: >
   %\VignetteIndexEntry{Skewed outcomes, point masses and bounds}
-  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEngine{quarto::html}
   %\VignetteEncoding{UTF-8}
+knitr:
+  opts_chunk:
+    collapse: true
+    comment: "#>"
+    fig.width: 7
+    fig.height: 4
+    dpi: 96
 ---
-
-```{r, include = FALSE}
-knitr::opts_chunk$set(
-  collapse = TRUE,
-  comment = "#>",
-  fig.width = 7,
-  fig.height = 4,
-  dpi = 96
-)
-```
 
 By default, `best_fit()` describes each arm with a symmetric t distribution and compares their centers. But many outcomes in experiments are not symmetric at all: spend, time on a task, counts of events. In this vignette we will look at how to tell when the center answers your question, and which family to use when it doesn't. We have `"binomial"` for conversions, `"lognormal"` for positive skewed values, `"hurdle"` for values with many zeros and `"count"` for counts of events. At the end, I also cover outcomes with a hard limit and ordinal ratings.
 
@@ -45,7 +41,8 @@ visits$spend[new] <- round(rlnorm(sum(new), 3.55, 1.05), 2)
 
 Most visits end without a purchase, so most values of `spend` are 0. This is what happens if we fit the default model anyway:
 
-```{r, error = TRUE}
+```{r}
+#| error: true
 best_fit(visits, spend, page)
 ```
 

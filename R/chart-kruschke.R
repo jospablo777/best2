@@ -222,3 +222,9 @@ draw_kruschke_overview <- function(ctx) {
       "data of each group.", chart_title(ctx)
     ))
 }
+
+# References ----------------------------------------------------------------
+#
+# Kruschke, J. K. (2013). Bayesian estimation supersedes the t test. Journal
+# of Experimental Psychology: General, 142(2), 573-603.
+# https://doi.org/10.1037/a0029146

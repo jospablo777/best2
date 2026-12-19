@@ -4,8 +4,8 @@
 # empirical line outside the band shows a difference in shape the model can't
 # represent.
 #
-# Deciles come from Harrell-Davis estimates with percentile bootstrap
-# intervals, which allow ties (Rousselet et al., 2017, pp. 10, 23). Above
+# Deciles come from Harrell-Davis estimates with percentile bootstrap (Efron,
+# 1979) intervals, which allow ties (Rousselet et al., 2017, pp. 10, 23). Above
 # 5,000 rows per arm, or without data, sample quantiles with order-statistic
 # intervals replace them. Deciles 1 and 9 are dropped below 30 rows per arm.
 
@@ -33,7 +33,8 @@ shift_harrell_davis <- function(treatment, reference, probs, n_boot = 200) {
   boot <- matrix(boot, nrow = length(probs))
   difference <- estimate(treatment, reference)
   # Simultaneous band: the 95th percentile over bootstrap draws of the
-  # largest standardized gap across the deciles (the sup-t band).
+  # largest standardized gap across the deciles (the sup-t band of Montiel
+  # Olea & Plagborg-Moller, 2019).
   se <- apply(boot, 1, stats::sd)
   se[se == 0] <- min(se[se > 0], 1)
   worst <- apply(abs(boot - difference) / se, 2, max)
@@ -226,3 +227,17 @@ draw_shift <- function(ctx) {
     ) +
     theme_best(style)
 }
+
+# References ----------------------------------------------------------------
+#
+# Efron, B. (1979). Bootstrap methods: Another look at the jackknife. The
+# Annals of Statistics, 7(1), 1-26. https://doi.org/10.1214/aos/1176344552
+#
+# Montiel Olea, J. L., & Plagborg-Moller, M. (2019). Simultaneous confidence
+# bands: Theory, implementation, and an application to SVARs. Journal of
+# Applied Econometrics, 34(1), 1-17. https://doi.org/10.1002/jae.2656
+#
+# Rousselet, G. A., Pernet, C. R., & Wilcox, R. R. (2017). Beyond differences
+# in means: Robust graphical methods to compare two groups in neuroscience.
+# European Journal of Neuroscience, 46(2), 1738-1748.
+# https://doi.org/10.1111/ejn.13610

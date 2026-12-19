@@ -36,3 +36,10 @@ model {
   w ~ gamma(nu / 2, nu / 2);
   estimate ~ normal(effect, se);
 }
+
+// References ---------------------------------------------------------------
+//
+// Azevedo, E. M., Deng, A., Montiel Olea, J. L., & Weyl, E. G. (2019).
+// Empirical Bayes estimation of treatment effects with many A/B tests: An
+// overview. AEA Papers and Proceedings, 109, 43-47.
+// https://doi.org/10.1257/pandp.20191003

@@ -103,6 +103,10 @@ procedures for A/B testing: An overview. \emph{arXiv}.
 
 Ville, J. (1939). \emph{Étude critique de la notion de
 collectif}. Gauthier-Villars.
+
+Kruschke, J. K. (2013). Bayesian estimation supersedes the \emph{t} test.
+\emph{Journal of Experimental Psychology: General, 142}(2), 573-603.
+\doi{10.1037/a0029146}
 }
 \seealso{
 Other effects and decisions:

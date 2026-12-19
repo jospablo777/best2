@@ -444,6 +444,11 @@ describe_priors <- function(priors, scale = NULL) {
 #' @param x A result of [best_shrink()].
 #' @param ... Not used.
 #' @returns A prior for `best_priors(effect = )`.
+#' @references
+#' Schmidli, H., Gsteiger, S., Roychoudhury, S., O'Hagan, A., Spiegelhalter,
+#' D., & Neuenschwander, B. (2014). Robust meta-analytic-predictive priors in
+#' clinical trials with historical control information. *Biometrics, 70*(4),
+#' 1023-1032. \doi{10.1111/biom.12242}
 #' @family priors
 #' @export
 #' @examples
@@ -655,3 +660,8 @@ draw_prior_options <- function(priors, recommended, sd, rope, style) {
       legend.justification = "left"
     )
 }
+
+# References ----------------------------------------------------------------
+#
+# Koenker, R., & Gu, J. (2026). Empirical Bayes: Some tools, rules and duals.
+# Cambridge University Press.

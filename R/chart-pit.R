@@ -1,11 +1,12 @@
 # PIT: calibration of the model's predictions. For each row, the probability
 # the leave-one-out predictive distribution gives to values at or below the
-# observed one (LOO-PIT, by Pareto-smoothed importance sampling). Calibrated
-# predictions give uniform values, so the ECDF of the PIT values minus the
-# uniform CDF stays inside a 95% simultaneous band. LOO is needed because PIT
-# values of rows used in the fit crowd towards 0.5 (Saeilynoja et al., 2025,
-# pp. 4-5, 11). Data on a grid of whole numbers or fixed decimals get
-# randomized PIT values, since the model is continuous (p. 6).
+# observed one (LOO-PIT, by Pareto-smoothed importance sampling; Vehtari et
+# al., 2017, 2024). Calibrated predictions give uniform values, so the ECDF of
+# the PIT values minus the uniform CDF stays inside a 95% simultaneous band.
+# LOO is needed because PIT values of rows used in the fit crowd towards 0.5
+# (Saeilynoja et al., 2025, pp. 4-5, 11). Data on a grid of whole numbers or
+# fixed decimals get randomized PIT values, since the model is continuous (p.
+# 6).
 
 loo_pit <- function(fit, data, ndraws = 1000) {
   parts <- row_parameters(fit, data, ndraws)
@@ -156,3 +157,22 @@ draw_pit <- function(ctx) {
   }
   plot
 }
+
+# References ----------------------------------------------------------------
+#
+# Saeilynoja, T., Buerkner, P.-C., & Vehtari, A. (2022). Graphical test for
+# discrete uniformity and its applications in goodness-of-fit evaluation and
+# multiple sample comparison. Statistics and Computing, 32, 32.
+# https://doi.org/10.1007/s11222-022-10090-6
+#
+# Saeilynoja, T., Johnson, A. R., Martin, O. A., & Vehtari, A. (2025).
+# Recommendations for visual predictive checks in Bayesian workflow. Journal
+# of Visualization and Interaction. https://doi.org/10.54337/jovi.v1i1.11478
+#
+# Vehtari, A., Gelman, A., & Gabry, J. (2017). Practical Bayesian model
+# evaluation using leave-one-out cross-validation and WAIC. Statistics and
+# Computing, 27(5), 1413-1432. https://doi.org/10.1007/s11222-016-9696-4
+#
+# Vehtari, A., Simpson, D., Gelman, A., Yao, Y., & Gabry, J. (2024). Pareto
+# smoothed importance sampling. Journal of Machine Learning Research, 25(72),
+# 1-58.

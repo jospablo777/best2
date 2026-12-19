@@ -130,3 +130,9 @@ draw_predictive <- function(ctx) {
       panel.grid.major.y = ggplot2::element_blank()
     )
 }
+
+# References ----------------------------------------------------------------
+#
+# Saeilynoja, T., Johnson, A. R., Martin, O. A., & Vehtari, A. (2025).
+# Recommendations for visual predictive checks in Bayesian workflow. Journal
+# of Visualization and Interaction. https://doi.org/10.54337/jovi.v1i1.11478

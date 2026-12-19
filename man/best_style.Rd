@@ -67,6 +67,11 @@ best_style("modern", mode = "dark")
 best_style("modern", mode = "dark", background = "transparent")
 best_style(color_treatment = "#6a3fb5", base_size = 14)
 }
+\references{
+Kruschke, J. K. (2013). Bayesian estimation supersedes the \emph{t} test.
+\emph{Journal of Experimental Psychology: General, 142}(2), 573-603.
+\doi{10.1037/a0029146}
+}
 \seealso{
 Other charts:
 \code{\link[=autoplot.best2_fit]{autoplot.best2_fit()}},

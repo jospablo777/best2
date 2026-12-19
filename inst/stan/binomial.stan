@@ -62,3 +62,9 @@ generated quantities {
   vector[K] p = inv_logit(log_odds);
   real log_lik = binomial_logit_lpmf(successes | trials, log_odds);
 }
+
+// References ---------------------------------------------------------------
+//
+// Gronau, Q. F., Raj K. N., A., & Wagenmakers, E.-J. (2021). Informed
+// Bayesian inference for the A/B test. Journal of Statistical Software,
+// 100(17), 1-39. https://doi.org/10.18637/jss.v100.i17

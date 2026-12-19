@@ -34,6 +34,10 @@
 #'   which draw it with the metrics of Helvetica; on screen and in PNG, SVG and
 #'   Cairo files the font itself is used.
 #' @returns An object of class `best2_style`.
+#' @references
+#' Kruschke, J. K. (2013). Bayesian estimation supersedes the *t* test.
+#' *Journal of Experimental Psychology: General, 142*(2), 573-603.
+#' \doi{10.1037/a0029146}
 #' @family charts
 #' @export
 #' @examples

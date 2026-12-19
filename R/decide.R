@@ -146,6 +146,12 @@
 #' for psychology, part IV: Parameter estimation and Bayes factors.
 #' *Psychonomic Bulletin & Review, 25*(1), 102-113.
 #' \doi{10.3758/s13423-017-1420-7}
+#'
+#' Etz, A., `r "Ch\u00e1vez"` de la `r "Pe\u00f1a"`, A. F., Baroja, L.,
+#' Medriano, K., &
+#' Vandekerckhove, J. (2024). The HDI + ROPE decision rule is logically
+#' incoherent but we can fix it. *Psychological Methods*.
+#' \doi{10.1037/met0000660}
 #' @family effects and decisions
 #' @export
 #' @examples
@@ -496,3 +502,15 @@ print.best2_decision <- function(x, ...) {
   print(tibble::as_tibble(unclass(x)[setdiff(names(x), "statement")]), ...)
   invisible(x)
 }
+
+# References ----------------------------------------------------------------
+#
+# Linde, M., Tendeiro, J. N., Selker, R., Wagenmakers, E.-J., & van
+# Ravenzwaaij, D. (2023). Decisions about equivalence: A comparison of TOST,
+# HDI-ROPE, and the Bayes factor. Psychological Methods, 28(3), 740-755.
+# https://doi.org/10.1037/met0000402
+#
+# Vehtari, A., Gelman, A., Simpson, D., Carpenter, B., & Buerkner, P.-C.
+# (2021). Rank-normalization, folding, and localization: An improved R-hat for
+# assessing convergence of MCMC. Bayesian Analysis, 16(2), 667-718.
+# https://doi.org/10.1214/20-BA1221

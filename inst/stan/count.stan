@@ -157,3 +157,13 @@ generated quantities {
                               big, wy, w, log_exposure, eta, phi, start,
                               end);
 }
+
+// References ---------------------------------------------------------------
+//
+// Gronau, Q. F., Raj K. N., A., & Wagenmakers, E.-J. (2021). Informed
+// Bayesian inference for the A/B test. Journal of Statistical Software,
+// 100(17), 1-39. https://doi.org/10.18637/jss.v100.i17
+//
+// Lin, W. (2013). Agnostic notes on regression adjustments to experimental
+// data: Reexamining Freedman's critique. The Annals of Applied Statistics,
+// 7(1), 295-318. https://doi.org/10.1214/12-AOAS583

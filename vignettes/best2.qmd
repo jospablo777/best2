@@ -1,23 +1,19 @@
 ---
 title: "From question to chart"
-output: rmarkdown::html_vignette
 vignette: >
   %\VignetteIndexEntry{From question to chart}
-  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEngine{quarto::html}
   %\VignetteEncoding{UTF-8}
+knitr:
+  opts_chunk:
+    collapse: true
+    comment: "#>"
+    fig.width: 7
+    fig.height: 4
+    dpi: 96
 ---
 
-```{r, include = FALSE}
-knitr::opts_chunk$set(
-  collapse = TRUE,
-  comment = "#>",
-  fig.width = 7,
-  fig.height = 4,
-  dpi = 96
-)
-```
-
-In this vignette I follow one analysis from start to end, the way I run them myself: a team changed its checkout page and wants to know whether people finish faster.
+In this vignette I follow one analysis from start to end, the way I run them myself: a team changed its checkout page and wants to know whether people finish faster. best2 runs on Linux, macOS and Windows; the README lists what each needs to install it.
 
 ```{r}
 library(best2)
@@ -58,13 +54,15 @@ I let the decision rule speak before I do. The default rule decides when more th
 
 ## 5. Show it
 
-```{r, fig.alt = "Posterior of the difference in checkout time"}
+```{r}
+#| fig-alt: "Posterior of the difference in checkout time"
 autoplot(fit)
 ```
 
 For readers who do not read densities, the same result as 20 equally likely outcomes:
 
-```{r, fig.alt = "Twenty dots, one per equally likely outcome"}
+```{r}
+#| fig-alt: "Twenty dots, one per equally likely outcome"
 autoplot(fit, type = "dots")
 ```
 
@@ -99,7 +97,8 @@ glance(adjusted)
 
 `converged` reports whether every parameter passed the convergence rules (R-hat below 1.01, effective sample sizes of at least 400). When a check fails, `best_fit()` warns, names the parameter and suggests the fix.
 
-```{r, fig.alt = "Data of each arm and the model's predictions"}
+```{r}
+#| fig-alt: "Data of each arm and the model's predictions"
 autoplot(adjusted, type = "predictive")
 ```
 

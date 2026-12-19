@@ -168,6 +168,10 @@ variances. \emph{Biometrika, 61}(1), 165-170. \doi{10.1093/biomet/61.1.165}
 Zhang, Y., Wan, B., Qin, Y., Ma, J., & Guo, Y. (2026). Ensuring
 trustworthy online A/B testing: Addressing five key questions on CUPED.
 \emph{arXiv}. \doi{10.48550/arXiv.2606.18750}
+
+Yuen, K. K., & Dixon, W. J. (1973). The approximate behaviour and
+performance of the two-sample trimmed t. \emph{Biometrika, 60}(2), 369-374.
+\doi{10.2307/2334550}
 }
 \seealso{
 Other checks:

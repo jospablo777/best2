@@ -1,21 +1,17 @@
 ---
 title: "Planning and monitoring A/B tests"
-output: rmarkdown::html_vignette
 vignette: >
   %\VignetteIndexEntry{Planning and monitoring A/B tests}
-  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEngine{quarto::html}
   %\VignetteEncoding{UTF-8}
+knitr:
+  opts_chunk:
+    collapse: true
+    comment: "#>"
+    fig.width: 7
+    fig.height: 4
+    dpi: 96
 ---
-
-```{r, include = FALSE}
-knitr::opts_chunk$set(
-  collapse = TRUE,
-  comment = "#>",
-  fig.width = 7,
-  fig.height = 4,
-  dpi = 96
-)
-```
 
 An A/B test is a decision made under a deadline. This vignette follows one test from the choice of the ROPE to the decision, with looks at the data while it runs, and ends with what many past tests say about a new one.
 
@@ -116,7 +112,8 @@ Some assumptions can be checked from the plan: the number of rows between looks,
 
 `best_power()` runs the whole plan on simulated data with the t model, look by look, and counts each decision. With a plan, it also reports the rows the test is expected to use. Each simulation refits the model at every look, so it takes time; with `future.apply` installed it runs in parallel under `future::plan()`.
 
-```{r, eval = FALSE}
+```{r}
+#| eval: false
 best_power(difference = -0.5, sd = sd(baseline), plan = plan, n_sims = 200)
 ```
 
@@ -207,7 +204,8 @@ shrunk <- best_shrink(past, lift, se, label = test, cost = 0.1)
 shrunk
 ```
 
-```{r, fig.height = 7}
+```{r}
+#| fig-height: 7
 autoplot(shrunk)
 ```
 
@@ -224,7 +222,8 @@ quality
 
 The power warning is the one from section 3: at 800 users per page, a saving of twice the ROPE ships only about half the time. The score goes into the registry with the result, so I can follow the quality of the whole program:
 
-```{r, eval = FALSE}
+```{r}
+#| eval: false
 best_registry_add("tests.csv", fit_600,
   experiment = "new checkout", metric = "minutes",
   decision = decision_600, quality = quality
@@ -243,6 +242,8 @@ sweep
 
 Here the most lenient bar gives the largest expected gain, at the price of about a quarter of the launches doing nothing. Look at the raw gain next to it: the raw estimates of the same launches promise more than twice as much. That gap is the winner's curse, and it is why I plan with the shrunken numbers.
 
+Do the shrunken predictions hold up after launch? When some launched changes were measured again by a holdback group, `best_calibrate(shrunk, holdbacks, lift, se, label = test)` compares each holdback with its predictive interval and widens (or narrows) all the intervals so the holdbacks fall inside at the level I ask for. The guarantee holds in finite samples, whatever the shrinkage model, as long as the new tests are like the ones measured again (Koenker & Gu, 2026, sec. 11.6).
+
 And is a new result believable? `best_decide(fit, history = shrunk)` adds the share of the effects past tests predict that are at least as large as the new estimate. When that share is tiny, I check the implementation, the logging and the sample ratio before I celebrate.
 
 ## References
@@ -250,6 +251,8 @@ And is a new result believable? `best_decide(fit, history = shrunk)` adds the sh
 André, Q. (2022). Outlier exclusion procedures must be blind to the researcher's hypothesis. *Journal of Experimental Psychology: General, 151*(1), 213-223. https://doi.org/10.1037/xge0001069
 
 Azevedo, E. M., Deng, A., Montiel Olea, J. L., & Weyl, E. G. (2019). Empirical Bayes estimation of treatment effects with many A/B tests: An overview. *AEA Papers and Proceedings, 109*, 43-47. https://doi.org/10.1257/pandp.20191003
+
+Koenker, R., & Gu, J. (2026). *Empirical Bayes: Some tools, rules and duals*. Cambridge University Press.
 
 Kohavi, R., Deng, A., & Vermeer, L. (2022). A/B testing intuition busters: Common misunderstandings in online controlled experiments. In *Proceedings of the 28th ACM SIGKDD Conference on Knowledge Discovery and Data Mining* (pp. 3168-3177). https://doi.org/10.1145/3534678.3539160
 
