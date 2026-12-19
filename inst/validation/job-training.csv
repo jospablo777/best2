@@ -1,6 +1,0 @@
-"analysis","effect","sd"
-"Published: difference in means (Neyman)",1.79,0.63
-"Published: normal model",1.79,0.63
-"Published: two-part lognormal model with covariates",1.57,0.74
-"best2: family = ""mean""",1.78495655554416,0.669260870868812
-"best2: family = ""hurdle""",1.72497419871371,0.999299880978688
