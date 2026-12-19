@@ -2,6 +2,10 @@
 
 ## Documentation
 
+* `validation/compare-best.R` compares 16 runs of `best2` with 16 runs of
+  `BEST` 0.5.4 on four data sets. The largest of the 48 gaps between their
+  posteriors is 2% of a posterior standard deviation, within Monte Carlo
+  error. The reference of the tests used to be one run of `BEST`.
 * `citation("best2")` gives the package and Kruschke (2013).
 * The vignettes and the README are Quarto documents (`.qmd`), built with
   the `quarto` vignette engine.
