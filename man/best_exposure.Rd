@@ -30,7 +30,10 @@ the units reached.}
 A tibble of class \code{best2_exposure} with one row per \code{day}:
 \code{estimate}, \code{std_error}, \code{lower} and \code{upper} (95\%). The attribute \code{effect}
 is a tibble with the average effect over the \code{"whole window"}, the
-\code{"first days"} before it settled and what stays once \code{"settled"};
+\code{"first days"} before it settled, the days once it \code{"settled"}, and the
+\code{"lasting"} effect with its 95\% credible interval; \code{half_life} the median
+number of days in which the first impression halves; \code{curve} the fitted
+effect on each day;
 \code{settles} is the day, or \code{NA} if the effect was still moving at the end;
 \code{p_change} the p-value for a constant effect; \code{p_before} for no
 difference before the exposure; and \code{p_complete} for equal shares of
@@ -44,11 +47,18 @@ averages the first days with the rest reports neither the first impression
 nor what stays (Hohnhold et al., 2015; Sadeghi et al., 2022).
 \code{best_exposure()} lines up every unit at its own first day, shows the
 difference on each day since then, finds the day from which it no longer
-moves, and gives the effect after that day. Monzo measured a new home
-screen this way: the time of a session rose 11\% by day 2 and settled by day
-14, so they measured the effect after that day (Bryant, 2024).
+seems to move, and estimates the effect that will stay. Monzo followed a
+new home screen this way: the time of a session rose 11\% by day 2 and
+settled by day 14 (Bryant, 2024).
 }
 \details{
+The effect that stays is the number to take to a decision. A plateau in the
+chart can be a slow slope: in our simulations of two weeks with a novelty
+that halves every five days, the average of the days that looked settled
+held the true lasting effect in 13\% of the tests. So the function models
+the fading and lets it be as slow as the data allow. The interval is then
+wider when the novelty may not be over, which is the sign to run longer.
+
 \code{\link[=best_check_stability]{best_check_stability()}} reads the calendar: weekends, a campaign, an
 outage. \code{best_exposure()} reads the age of each unit in the test. A test
 where people join every day mixes the two, so look at both.
@@ -77,20 +87,32 @@ From day \eqn{s} to the last, the differences agree when
 with \eqn{m} the number of days and \eqn{\bar\delta_s}{dbar_s} their
 generalized least squares mean. The effect settles on the first day whose
 \eqn{Q_s} has a p-value above 0.05 and from which the differences have no
-slope (generalized least squares, p above 0.2). The effect from then on is
-the difference between the arms of each unit's mean over those days. It
-needs at least three days. The interval does not count the uncertainty about
-the settling day itself.
+slope (generalized least squares, p above 0.2). The \code{"settled"} row is the
+difference between the arms of each unit's mean over those days, at least
+three. It describes the days, and it does not count the uncertainty about
+the settling day.
+
+The lasting effect comes from the model
+\deqn{\hat\delta \sim N(\lambda + \alpha\, 2^{-d/h}, V),}{delta ~ N(lambda +
+  alpha 2^(-d / h), V),}
+where \eqn{\lambda}{lambda} is what stays and \eqn{\alpha}{alpha} a first
+impression, for good or for bad, that halves every \eqn{h} days. Hohnhold
+et al. (2015) and Sadeghi et al. (2022) describe user learning with a decay
+like this one. \eqn{\lambda}{lambda} has a flat prior, \eqn{\alpha}{alpha}
+a normal prior around 0 and \eqn{h} goes from half a day to half of the
+window. The width of the prior on \eqn{\alpha}{alpha}, zero included, and
+\eqn{h} are averaged over a grid with the weights that the data give them,
+so the posterior is computed without a sampler.
 }
 
 \section{How far to trust it}{
 
-In simulations of 15 days with 300 and 1,000 units per arm, the 95\% interval
-of what stays held the truth in 94\% to 95\% of the tests when the effect was
-constant or halved every day, in 89\% to 91\% when it faded by 20\% a day, and
-in 54\% to 77\% when it faded by 10\% a day. Such a slow fade looks like a
-plateau in two weeks. Look at the chart, and if the last days still lean to
-one side, run longer.
+The 95\% interval of the lasting effect held the truth in 94\% to 96\% of the
+tests in simulations of 15 days with novelties that halved every 1, 2, 3
+and 5 days, and without novelty (\code{validation/exposure.R}). It can't see a
+change that has not begun to fade, or one that comes later. When the days
+don't follow the model (chi-square test at 1\%), such as an effect that
+keeps growing, no lasting effect is given.
 }
 
 \examples{

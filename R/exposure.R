@@ -7,9 +7,16 @@
 #' nor what stays (Hohnhold et al., 2015; Sadeghi et al., 2022).
 #' `best_exposure()` lines up every unit at its own first day, shows the
 #' difference on each day since then, finds the day from which it no longer
-#' moves, and gives the effect after that day. Monzo measured a new home
-#' screen this way: the time of a session rose 11% by day 2 and settled by day
-#' 14, so they measured the effect after that day (Bryant, 2024).
+#' seems to move, and estimates the effect that will stay. Monzo followed a
+#' new home screen this way: the time of a session rose 11% by day 2 and
+#' settled by day 14 (Bryant, 2024).
+#'
+#' The effect that stays is the number to take to a decision. A plateau in the
+#' chart can be a slow slope: in our simulations of two weeks with a novelty
+#' that halves every five days, the average of the days that looked settled
+#' held the true lasting effect in 13% of the tests. So the function models
+#' the fading and lets it be as slow as the data allow. The interval is then
+#' wider when the novelty may not be over, which is the sign to run longer.
 #'
 #' [best_check_stability()] reads the calendar: weekends, a campaign, an
 #' outage. `best_exposure()` reads the age of each unit in the test. A test
@@ -38,18 +45,30 @@
 #' with \eqn{m} the number of days and \eqn{\bar\delta_s}{dbar_s} their
 #' generalized least squares mean. The effect settles on the first day whose
 #' \eqn{Q_s} has a p-value above 0.05 and from which the differences have no
-#' slope (generalized least squares, p above 0.2). The effect from then on is
-#' the difference between the arms of each unit's mean over those days. It
-#' needs at least three days. The interval does not count the uncertainty about
-#' the settling day itself.
+#' slope (generalized least squares, p above 0.2). The `"settled"` row is the
+#' difference between the arms of each unit's mean over those days, at least
+#' three. It describes the days, and it does not count the uncertainty about
+#' the settling day.
+#'
+#' The lasting effect comes from the model
+#' \deqn{\hat\delta \sim N(\lambda + \alpha\, 2^{-d/h}, V),}{delta ~ N(lambda +
+#'   alpha 2^(-d / h), V),}
+#' where \eqn{\lambda}{lambda} is what stays and \eqn{\alpha}{alpha} a first
+#' impression, for good or for bad, that halves every \eqn{h} days. Hohnhold
+#' et al. (2015) and Sadeghi et al. (2022) describe user learning with a decay
+#' like this one. \eqn{\lambda}{lambda} has a flat prior, \eqn{\alpha}{alpha}
+#' a normal prior around 0 and \eqn{h} goes from half a day to half of the
+#' window. The width of the prior on \eqn{\alpha}{alpha}, zero included, and
+#' \eqn{h} are averaged over a grid with the weights that the data give them,
+#' so the posterior is computed without a sampler.
 #'
 #' @section How far to trust it:
-#' In simulations of 15 days with 300 and 1,000 units per arm, the 95% interval
-#' of what stays held the truth in 94% to 95% of the tests when the effect was
-#' constant or halved every day, in 89% to 91% when it faded by 20% a day, and
-#' in 54% to 77% when it faded by 10% a day. Such a slow fade looks like a
-#' plateau in two weeks. Look at the chart, and if the last days still lean to
-#' one side, run longer.
+#' The 95% interval of the lasting effect held the truth in 94% to 96% of the
+#' tests in simulations of 15 days with novelties that halved every 1, 2, 3
+#' and 5 days, and without novelty (`validation/exposure.R`). It can't see a
+#' change that has not begun to fade, or one that comes later. When the days
+#' don't follow the model (chi-square test at 1%), such as an effect that
+#' keeps growing, no lasting effect is given.
 #'
 #' @param data A data frame with one row per unit and day.
 #' @param outcome Numeric column with the outcome of that day.
@@ -66,7 +85,10 @@
 #' @returns A tibble of class `best2_exposure` with one row per `day`:
 #'   `estimate`, `std_error`, `lower` and `upper` (95%). The attribute `effect`
 #'   is a tibble with the average effect over the `"whole window"`, the
-#'   `"first days"` before it settled and what stays once `"settled"`;
+#'   `"first days"` before it settled, the days once it `"settled"`, and the
+#'   `"lasting"` effect with its 95% credible interval; `half_life` the median
+#'   number of days in which the first impression halves; `curve` the fitted
+#'   effect on each day;
 #'   `settles` is the day, or `NA` if the effect was still moving at the end;
 #'   `p_change` the p-value for a constant effect; `p_before` for no
 #'   difference before the exposure; and `p_complete` for equal shares of
@@ -179,15 +201,8 @@ best_exposure <- function(data, outcome, group, unit, day, reference = NULL,
     day_covariance(moments[[2]], outcome) / size[2]
   se <- sqrt(diag(covariance))
   after <- which(days >= 0)
-  p_from <- vapply(after, function(s) {
-    constant_p(estimate, covariance, s:length(days))
-  }, numeric(1))
-  slope_from <- vapply(after, function(s) {
-    slope_p(estimate, covariance, s:length(days))
-  }, numeric(1))
-  days_left <- length(after) - seq_along(after) + 1
-  steady <- which(p_from > 0.05 & slope_from > 0.2 & days_left >= 3)
-  start <- if (length(steady) > 0) after[steady[1]] else NA
+  p_from <- constant_p(estimate, covariance, after[1]:length(days))
+  start <- settling_day(estimate, covariance, after)
   spans <- list("whole window" = after)
   if (!is.na(start) && start > after[1]) {
     spans[["first days"]] <- after[1]:(start - 1)
@@ -204,6 +219,10 @@ best_exposure <- function(data, outcome, group, unit, day, reference = NULL,
       upper = mean_effect + stats::qnorm(0.975) * mean_se
     )
   }))
+  lasting <- lasting_effect(
+    estimate[after], covariance[after, after, drop = FALSE], days[after]
+  )
+  effect <- dplyr::bind_rows(effect, lasting$effect)
   before <- which(days < 0)
   out <- tibble::tibble(
     day = days, estimate = estimate, std_error = se,
@@ -211,8 +230,10 @@ best_exposure <- function(data, outcome, group, unit, day, reference = NULL,
     upper = estimate + stats::qnorm(0.975) * se
   )
   attr(out, "effect") <- effect
+  attr(out, "half_life") <- lasting$half_life
+  attr(out, "curve") <- lasting$curve
   attr(out, "settles") <- if (is.na(start)) NA_real_ else days[start]
-  attr(out, "p_change") <- p_from[1]
+  attr(out, "p_change") <- p_from
   attr(out, "p_before") <- if (length(before) > 0) {
     zero_p(estimate[before], covariance[before, before, drop = FALSE])
   } else {
@@ -292,6 +313,95 @@ constant_p <- function(estimate, covariance, span) {
   stats::pchisq(q, length(span) - 1, lower.tail = FALSE)
 }
 
+# The first of the days `after` from which the differences to the last day
+# agree with each other and have no slope, with at least three days left; NA
+# when there is none.
+settling_day <- function(estimate, covariance, after) {
+  last <- length(estimate)
+  steady <- vapply(after, function(s) {
+    last - s >= 2 && constant_p(estimate, covariance, s:last) > 0.05 &&
+      slope_p(estimate, covariance, s:last) > 0.2
+  }, logical(1))
+  if (any(steady)) after[which(steady)[1]] else NA
+}
+
+# What stays of the effect once the first impression has gone. For each
+# half-life h and each width of the prior on alpha, lambda and alpha have a
+# normal posterior by least squares; the pairs are weighed by their marginal
+# likelihood. A width of 0 is the model without novelty.
+lasting_effect <- function(estimate, covariance, days, n_draws = 10000) {
+  if (length(days) < 3) {
+    return(NULL)
+  }
+  precision <- solve(covariance)
+  unit <- sqrt(mean(diag(covariance)))
+  half <- exp(seq(log(0.5), log(max(1, max(days) / 2)), length.out = 14))
+  width <- unit * c(0, exp(seq(log(0.5), log(60), length.out = 12)))
+  grid <- expand.grid(half = half, width = width)
+  fits <- lapply(seq_len(nrow(grid)), function(i) {
+    decay <- 0.5^(days / grid$half[i])
+    stays <- rep(1, length(days))
+    design <- if (grid$width[i] == 0) cbind(stays) else cbind(stays, decay)
+    weighted <- precision %*% design
+    information <- crossprod(design, weighted)
+    if (ncol(design) == 2) {
+      information[2, 2] <- information[2, 2] + 1 / grid$width[i]^2
+    }
+    spread <- solve(information)
+    center <- drop(spread %*% crossprod(weighted, estimate))
+    log_weight <- sum(center * (information %*% center)) / 2 +
+      log(det(spread)) / 2
+    if (ncol(design) == 2) log_weight <- log_weight - log(grid$width[i])
+    gap <- estimate - drop(design %*% center)
+    list(
+      center = center, spread = spread, log_weight = log_weight,
+      misfit = sum(gap * (precision %*% gap))
+    )
+  })
+  # An effect that keeps growing is not a first impression that fades, and
+  # the model would promise a plateau that nobody has seen. Three parameters
+  # leave length(days) - 3 degrees of freedom.
+  misfit <- min(vapply(fits, `[[`, numeric(1), "misfit"))
+  degrees <- max(1, length(days) - 3)
+  if (stats::pchisq(misfit, degrees, lower.tail = FALSE) < 0.01) {
+    return(NULL)
+  }
+  weight <- vapply(fits, `[[`, numeric(1), "log_weight")
+  weight <- exp(weight - max(weight))
+  picks <- with_package_seed(
+    3, sample.int(nrow(grid), n_draws, TRUE, weight)
+  )
+  draws <- matrix(0, n_draws, 2)
+  with_package_seed(4, for (i in unique(picks)) {
+    rows <- which(picks == i)
+    size <- length(fits[[i]]$center)
+    noise <- matrix(stats::rnorm(length(rows) * size), ncol = size) %*%
+      chol(fits[[i]]$spread)
+    draws[rows, seq_len(size)] <- sweep(noise, 2, fits[[i]]$center, "+")
+  })
+  limits <- posterior_interval(draws[, 1])
+  at <- seq(min(days), max(days), length.out = 60)
+  curve <- draws[, 1] + draws[, 2] * 0.5^outer(1 / grid$half[picks], at)
+  novelty <- picks[grid$width[picks] > 0]
+  list(
+    effect = tibble::tibble(
+      period = "lasting", from = NA_real_, to = NA_real_,
+      estimate = stats::median(draws[, 1]), std_error = stats::sd(draws[, 1]),
+      lower = limits[1], upper = limits[2]
+    ),
+    half_life = if (length(novelty) > 0) {
+      stats::median(grid$half[novelty])
+    } else {
+      NA_real_
+    },
+    curve = tibble::tibble(
+      day = at, median = apply(curve, 2, stats::median),
+      lower = apply(curve, 2, stats::quantile, 0.025, names = FALSE),
+      upper = apply(curve, 2, stats::quantile, 0.975, names = FALSE)
+    )
+  )
+}
+
 # p-value that the differences of the days in `span` follow no straight line. A
 # slow fade moves each day too little for constant_p() to see, and all of them
 # together in one direction.
@@ -331,21 +441,50 @@ print.best2_exposure <- function(x, ...) {
     " by days since the first exposure"
   )), "\n", sep = "")
   number <- function(v) format_limit(signif(v, 3))
+  stays <- effect[effect$period == "lasting", ]
+  settled <- effect[effect$period == "settled", ]
+  # The novelty may still be there when the model is far less sure than the
+  # days that look settled.
+  open <- is.na(settles) || (nrow(stays) == 1 &&
+    stays$upper - stays$lower > 1.5 * (settled$upper - settled$lower))
   text <- if (is.na(settles)) {
     "The effect was still moving at the end: run longer before deciding."
   } else if (!moved) {
     "The effect is the same from the first day on."
+  } else if (open) {
+    paste0(
+      "The effect seems to settle on day ", settles, ", but the first ",
+      "impression may not be over: run longer for a sharper answer."
+    )
   } else {
     paste0("The effect moved at first and settled on day ", settles, ".")
   }
-  cat(if (is.na(settles)) ui_warn(text) else ui_good(text), "\n\n", sep = "")
-  for (i in seq_len(nrow(effect))) {
+  cat(if (open) ui_warn(text) else ui_good(text), "\n\n", sep = "")
+  for (i in which(effect$period != "lasting")) {
     row <- effect[i, ]
     cat("  ", format(row$period, width = 12), " days ", row$from, " to ",
       row$to, ": ", number(row$estimate), ", 95% CI [", number(row$lower),
       ", ", number(row$upper), "]\n",
       sep = ""
     )
+  }
+  if (nrow(stays) == 0) {
+    cat(ui_warn(paste(
+      "  The days don't look like a first impression that fades, so there is",
+      "no estimate of what stays."
+    )), "\n", sep = "")
+  }
+  if (nrow(stays) == 1) {
+    cat(ui_strong(paste0(
+      "  ", format("what stays", width = 12), ": ", number(stays$estimate),
+      ", ", interval_label(), " [", number(stays$lower), ", ",
+      number(stays$upper), "]"
+    )), if (moved) {
+      ui_muted(paste0(
+        "; the first impression halves every ",
+        sprintf("%.1f", attr(x, "half_life")), " days"
+      ))
+    }, "\n", sep = "")
   }
   p_before <- attr(x, "p_before")
   if (!is.na(p_before)) {
@@ -372,9 +511,10 @@ print.best2_exposure <- function(x, ...) {
 #' Plot the effect by days since the first exposure
 #'
 #' Each point is the difference between the arms on one day since the units'
-#' first exposure, with its 95% confidence interval. The shaded band marks the
-#' days from which the effect no longer moves, and its line the effect that
-#' stays. Days before the exposure are drawn in grey and must lie around zero.
+#' first exposure, with its 95% confidence interval. The colored curve and its
+#' band are the fitted effect, a first impression that fades, and the dashed
+#' line the effect that stays. Days before the exposure are drawn in grey and
+#' must lie around zero.
 #'
 #' @param object A result of [best_exposure()].
 #' @param style A preset name or an object from [best_style()].
@@ -390,29 +530,34 @@ autoplot.best2_exposure <- function(object,
   data <- unclass_tibble(object)
   arms <- attr(object, "arms")
   effect <- attr(object, "effect")
-  settled <- effect[effect$period == "settled", ]
+  stays <- effect[effect$period == "lasting", ]
+  curve <- attr(object, "curve")
   number <- function(v) format_limit(signif(v, 3))
   ink <- ifelse(data$day < 0, style$muted, style$ink)
-  title <- if (nrow(settled) == 0) {
+  title <- if (nrow(stays) == 0 || is.na(attr(object, "settles"))) {
     "The effect was still moving at the end"
   } else {
     paste0(
-      "From day ", settled$from, " on the effect stays at ",
-      number(settled$estimate)
+      "What stays of the effect: ", number(stays$estimate), ", ",
+      interval_label(), " ", number(stays$lower), " to ", number(stays$upper)
     )
   }
   plot <- ggplot2::ggplot(data, ggplot2::aes(.data$day, .data$estimate))
-  if (nrow(settled) == 1) {
+  if (nrow(stays) == 1) {
     plot <- plot +
-      ggplot2::annotate("rect",
-        xmin = settled$from - 0.5, xmax = settled$to + 0.5,
-        ymin = settled$lower, ymax = settled$upper,
+      ggplot2::geom_ribbon(
+        data = curve, inherit.aes = FALSE,
+        ggplot2::aes(.data$day, ymin = .data$lower, ymax = .data$upper),
         fill = style$treatment, alpha = 0.22
       ) +
-      ggplot2::annotate("segment",
-        x = settled$from - 0.5, xend = settled$to + 0.5,
-        y = settled$estimate, yend = settled$estimate,
+      ggplot2::geom_line(
+        data = curve, ggplot2::aes(y = .data$median),
         color = style$treatment, linewidth = 1.1
+      ) +
+      ggplot2::annotate("segment",
+        x = 0, xend = max(data$day), y = stays$estimate,
+        yend = stays$estimate, color = style$treatment, linetype = "22",
+        linewidth = 0.7
       )
   }
   if (any(data$day < 0)) {
@@ -434,8 +579,11 @@ autoplot.best2_exposure <- function(object,
       subtitle = wrap_text(paste0(
         "Circles: difference on each day since the first exposure (", arms[2],
         " minus ", arms[1], ") with its 95% confidence interval.",
-        if (nrow(settled) == 1) {
-          " Colored line and band: the effect that stays, with its interval."
+        if (nrow(stays) == 1) {
+          paste(
+            " Curve and band: the fitted effect, a first impression that",
+            "fades, with its 95% equal-tailed interval. Dashed: what stays."
+          )
         },
         if (any(data$day < 0)) " Grey: days before the exposure."
       )),

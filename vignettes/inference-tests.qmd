@@ -253,8 +253,9 @@ A study where everything comes out right teaches little. Ours didn't. Each row b
 | The t model with skewed values | It was too sure: 82% of its intervals held the truth in the worst case | The interval takes the spread that the data support (Müller, 2013) |
 | Lognormal means of values that aren't lognormal | Revenue three times too high | A warning, and `family = "mean"` |
 | Constant hazards in pieces for the time to an event | With a hazard that rises, 27% of the intervals held the truth | Curves without a shape (Hjort, 1990) |
-| Launches chosen with the points of a nonparametric prior | Twice as many useless launches as promised | The smaller of two probabilities |
+| Lists of launches asked to hold 10% of useless ones | 18% to 33%, when most changes did nothing | The smaller of two probabilities |
 | The total of a program of launches | 13% to 29% too high | `best_impact()` repeats the selection and subtracts its luck |
+| The effect that stays after a novelty | With a slow fade, the days that looked settled held the truth in 14% of the tests | `best_exposure()` models the fading: 94% to 97% |
 | "The estimate drifts" after three looks | It rang in half of the healthy tests | It tests the new rows of each look, and rings in 1% |
 
 We fixed them, we ran the studies again, and the numbers in this article are the ones after the fix.

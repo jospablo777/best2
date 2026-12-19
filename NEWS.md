@@ -55,14 +55,19 @@ versions.
   the `horizon`.
 * Conversions: the prior on the mean of the log odds is centred at the pooled
   rate. Centred at 50%, it inflated the rates of rare events.
-* `best_shrink(effects = "nonparametric")` gives more careful probabilities of
-  beating the cost, so its list of launches has fewer false ones, and
+* `best_shrink()` gives more careful probabilities of beating the cost, so its
+  list of launches has fewer false ones. With 200 tests where most changes did
+  nothing, lists asked for 10% held 20% to 33%. And
   `best_impact()` no longer overstates the total of such a program.
 * `best_assumptions(fit, data = , cluster = )` tests whether the rows of one
   user, store or day resemble each other, and says how much wider the
   interval should be. With `data` it also compares the covariates of the arms.
 * `best_check()` judged the balance of the covariates by a fixed limit, which
   rang by chance in small samples; it now uses a test.
+* `best_exposure()` estimates the effect that stays with a model of how the first
+  impression fades (Hohnhold et al., 2015). The average of the days that
+  looked settled held the true lasting effect in 14% of the tests when the
+  novelty halved every five days.
 * Fixed: the guardrails of `best_plan()` took the priors of the main metric, in
   its units, and could not be 0/1. They now use default priors and the
   binomial model for 0/1 metrics; `best_guardrail(family = )` sets another.

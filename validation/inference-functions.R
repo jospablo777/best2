@@ -597,7 +597,7 @@ studies <- list(
       steady <- best_exposure(visits, steady, arm, user, day)
       fading <- best_exposure(visits, fading, arm, user, day)
       effect <- attr(fading, "effect")
-      stays <- effect[effect$period == "settled", ]
+      stays <- effect[effect$period == "lasting", ]
       c(
         exposure_false_alarm = attr(steady, "p_change") < 0.05,
         exposure_before_false_alarm = attr(steady, "p_before") < 0.01,

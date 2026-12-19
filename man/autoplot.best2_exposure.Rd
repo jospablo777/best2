@@ -18,9 +18,10 @@ A \code{ggplot} object.
 }
 \description{
 Each point is the difference between the arms on one day since the units'
-first exposure, with its 95\% confidence interval. The shaded band marks the
-days from which the effect no longer moves, and its line the effect that
-stays. Days before the exposure are drawn in grey and must lie around zero.
+first exposure, with its 95\% confidence interval. The colored curve and its
+band are the fitted effect, a first impression that fades, and the dashed
+line the effect that stays. Days before the exposure are drawn in grey and
+must lie around zero.
 }
 \seealso{
 Other charts:

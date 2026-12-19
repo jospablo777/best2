@@ -34,7 +34,12 @@ or \code{"nonparametric"}.}
 
 \item{fdr}{\code{NULL} (default) launches when the shrunken estimate beats
 \code{cost}. A number between 0 and 1 launches the longest list whose
-estimated share of false launches is at most \code{fdr}.}
+estimated share of false launches is at most \code{fdr}. The estimate leans on
+the distribution of the effects, which fewer than 50 experiments say
+little about. From 50 on, the probability of beating the cost is the
+smaller of the one from \code{effects} and the nonparametric one. Even so, in
+simulations where 80\% of the changes did nothing, lists asked for 10\%
+held about 15\% of useless changes (\code{vignette("when-to-trust")}).}
 
 \item{robust_intervals}{\code{FALSE} (default) or \code{TRUE} to add robust
 empirical Bayes confidence intervals (Armstrong et al., 2022): columns

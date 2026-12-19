@@ -46,7 +46,9 @@ test_that("the effect of a span is that of each unit's mean", {
 test_that("a constant effect settles on the first day", {
   out <- best_exposure(visits(), minutes, arm, user, day)
   expect_equal(attr(out, "settles"), 0)
-  expect_equal(attr(out, "effect")$period, c("whole window", "settled"))
+  expect_equal(attr(out, "effect")$period, c(
+    "whole window", "settled", "lasting"
+  ))
   expect_output(print(out), "same from the first day on")
 })
 
@@ -56,6 +58,9 @@ test_that("an effect that keeps moving does not settle", {
   out <- best_exposure(d, minutes, arm, user, day)
   expect_true(is.na(attr(out, "settles")))
   expect_output(print(out), "still moving")
+  # A straight line is not a first impression that fades.
+  expect_false("lasting" %in% attr(out, "effect")$period)
+  expect_output(print(out), "no estimate of what stays")
   expect_match(autoplot(out)$labels$title, "still moving")
 })
 
@@ -146,7 +151,7 @@ test_that("best_exposure() explains wrong input", {
 test_that("the chart marks what stays and the days before", {
   out <- best_exposure(visits(fade = 6), minutes, arm, user, day)
   plot <- autoplot(out)
-  expect_match(plot$labels$title, "on the effect stays at")
+  expect_match(plot$labels$title, "^What stays of the effect")
   expect_match(plot$labels$subtitle, "Grey: days before")
   expect_no_error(ggplot2::ggplot_build(plot))
 })
@@ -161,4 +166,32 @@ test_that("a day without activity does not break the analysis", {
   expect_error(best_exposure(d, minutes, arm, user, day),
     class = "best2_error_constant_group"
   )
+})
+
+test_that("the lasting effect is the posterior of the fading model", {
+  days <- 0:14
+  covariance <- (0.5 + 0.5 * diag(15)) * 0.004
+  estimate <- 0.1 + 0.9 * 0.5^(days / 2)
+  stays <- lasting_effect(estimate, covariance, days)
+  # Data without noise give back the truth and the half-life.
+  expect_equal(stays$effect$estimate, 0.1, tolerance = 0.1)
+  expect_equal(stays$half_life, 2, tolerance = 0.2)
+  expect_equal(stays$curve$median[1], 1, tolerance = 0.05)
+  # Without novelty it is the least squares mean of the days.
+  flat <- lasting_effect(rep(0.2, 15), covariance, days)
+  expect_equal(flat$effect$estimate, 0.2, tolerance = 0.02)
+  spread <- sqrt(1 / sum(solve(covariance)))
+  expect_gt(flat$effect$std_error, spread * 0.97)
+  expect_lt(flat$effect$std_error, spread * 1.25)
+  expect_null(lasting_effect(estimate[1:2], covariance[1:2, 1:2], days[1:2]))
+})
+
+test_that("the lasting effect holds the truth when the fading is slow", {
+  study <- utils::read.csv(
+    system.file("validation", "exposure.csv", package = "best2")
+  )
+  expect_gt(min(study$lasting), 0.925)
+  expect_lt(max(study$lasting), 0.98)
+  # The days that look settled do not, which is why the model is there.
+  expect_lt(min(study$settled), 0.5)
 })

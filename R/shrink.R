@@ -146,9 +146,11 @@
 #' @param fdr `NULL` (default) launches when the shrunken estimate beats
 #'   `cost`. A number between 0 and 1 launches the longest list whose
 #'   estimated share of false launches is at most `fdr`. The estimate leans on
-#'   the distribution of the effects. In simulations where 80% of the changes
-#'   did nothing, lists asked for 10% held 15% to 21% of useless changes
-#'   (`vignette("when-to-trust")`).
+#'   the distribution of the effects, which fewer than 50 experiments say
+#'   little about. From 50 on, the probability of beating the cost is the
+#'   smaller of the one from `effects` and the nonparametric one. Even so, in
+#'   simulations where 80% of the changes did nothing, lists asked for 10%
+#'   held about 15% of useless changes (`vignette("when-to-trust")`).
 #' @param df Optional column with the degrees of freedom of each standard
 #'   error, about the total rows minus 2 for a difference of two means. A
 #'   small test can look precise by luck; with `df` its estimate gets the t
@@ -287,7 +289,10 @@ best_shrink <- function(data,
   fitted <- if (effects == "nonparametric") {
     shrink_nonparametric(x, noise$se, cost, noise$df)
   } else {
-    shrink_parametric(x, noise$se, cost, effects, sampler, seed, noise$df)
+    careful_probability(
+      shrink_parametric(x, noise$se, cost, effects, sampler, seed, noise$df),
+      x, noise$se, cost, noise$df
+    )
   }
   experiments <- tibble::tibble(
     label = labels,
@@ -376,6 +381,23 @@ resolve_noise <- function(data, se, df_quo, pool, call = rlang::caller_env()) {
     se = pooled$se, df = pooled$df, estimated = TRUE,
     pooling = pooled[c("prior_df", "prior_sd")]
   )
+}
+
+#' The probability of beating the cost when no single shape is sure
+#'
+#' A t distribution of effects can't say that most changes do nothing and the
+#' rest work. When that is the truth its probabilities are too high: lists
+#' asked for 10% of false launches held 20% to 33% with 200 experiments
+#' (validation/launches.R). From 50 experiments on, the nonparametric fit can
+#' tell, and the smaller of the two probabilities is used.
+#' @noRd
+careful_probability <- function(fitted, x, se, cost, df) {
+  if (length(x) < 50) {
+    return(fitted)
+  }
+  free <- suppressWarnings(shrink_nonparametric(x, se, cost, df))
+  fitted$p_above_cost <- pmin(fitted$p_above_cost, free$p_above_cost)
+  fitted
 }
 
 #' Fit a t or normal distribution of effects with Stan
