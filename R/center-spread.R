@@ -62,8 +62,9 @@ stretch_centers <- function(raw, stan_data, threshold = 1.1) {
   score <- pull / sigma * to_center[arm, , drop = FALSE] +
     (pull * z - 1) * to_center[k + arm, , drop = FALSE]
   if (free_nu) {
-    of_nu <- v / 2 * (digamma((v + 1) / 2) - digamma(v / 2) - 1 / v -
-      log1p(z^2 / v) + (v + 1) * z^2 / (v * (v + z^2)))
+    constant <- digamma((v + 1) / 2) - digamma(v / 2) - 1 / v
+    by_row <- (v + 1) * z^2 / (v * (v + z^2)) - log1p(z^2 / v)
+    of_nu <- v / 2 * (constant + by_row)
     score <- score + outer(of_nu, to_center[2 * k + 1, ])
   }
   for (l in seq_len(p)) {

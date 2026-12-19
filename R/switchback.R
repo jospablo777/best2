@@ -114,8 +114,8 @@ best_switchback <- function(start, days, hours = 1, regions = NULL,
       class = "best2_error_bad_argument"
     )
   }
-  named <- is.null(regions) || (length(regions) > 0 && !anyNA(regions) &&
-    !anyDuplicated(regions))
+  distinct <- length(regions) > 0 && !anyNA(regions) && !anyDuplicated(regions)
+  named <- is.null(regions) || distinct
   if (!named) {
     best2_abort(
       "{.arg regions} must hold different names.",

@@ -83,7 +83,9 @@ reviews <- data.frame(
     sample(1:5, 400, TRUE, c(0.12, 0.06, 0.12, 0.30, 0.40))
   )
 )
-ratings <- best_ratings(reviews, stars, packaging, reference = "old", top = 4)
+ratings <- best_ratings(reviews, stars, packaging,
+  reference = "old", top = 4
+)
 ratings
 autoplot(ratings)
 }

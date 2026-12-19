@@ -18,15 +18,16 @@ start_progress <- function(total, label, envir = parent.frame()) {
   if (!shows_progress() || total < 2) {
     return(quiet)
   }
-  done <- 0
-  said <- ""
+  state <- new.env(parent = emptyenv())
+  state$done <- 0
+  state$said <- ""
   # What is left of the line after the label, the share, the note and the time.
   width <- max(8, min(24, cli::console_width() - nchar(label) - 46))
   # The text is drawn by cli in `envir`, where these variables are not visible,
   # so the label goes into the format and the rest into `extra`.
   id <- cli::cli_progress_bar(
     total = total, clear = TRUE, .envir = envir,
-    extra = list(bar = progress_bar(0, width), note = said),
+    extra = list(bar = progress_bar(0, width), note = state$said),
     format = paste0(
       "{cli::col_cyan(cli::pb_spin)} ", gsub("([{}])", "\\1\\1", label),
       " {cli::pb_extra$bar} {cli::pb_percent}",
@@ -36,11 +37,13 @@ start_progress <- function(total, label, envir = parent.frame()) {
     )
   )
   function(n = 1, note = NULL) {
-    done <<- done + n
-    if (!is.null(note)) said <<- paste0(" | ", note)
+    state$done <- state$done + n
+    if (!is.null(note)) state$said <- paste0(" | ", note)
     cli::cli_progress_update(
       inc = n, id = id, .envir = envir,
-      extra = list(bar = progress_bar(done / total, width), note = said)
+      extra = list(
+        bar = progress_bar(state$done / total, width), note = state$said
+      )
     )
     invisible()
   }

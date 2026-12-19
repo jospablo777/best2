@@ -101,9 +101,9 @@ best_diagnose <- function(fit, ...) {
 
 # Fits whose draws come straight from the posterior, without a chain.
 is_exact <- function(fit) {
-  identical(fit$family, "survival") ||
-    (identical(fit$family, "binomial") &&
-      identical(fit$priors$preset, "independent"))
+  beta <- identical(fit$family, "binomial") &&
+    identical(fit$priors$preset, "independent")
+  beta || identical(fit$family, "survival")
 }
 
 sampler_rows <- function(fit, parameters, exact) {

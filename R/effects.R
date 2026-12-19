@@ -167,8 +167,9 @@ best_effects <- function(fit, mass = 0.95, interval = interval_type(),
 #' @export
 print.best2_effects <- function(x, ...) {
   needed <- c("contrast", "metric", "median", "lower", "upper")
-  if (!all(needed %in% names(x)) || is.null(attr(x, "mass")) ||
-    !all(x$metric %in% c(names(metric_table), "difference_unadjusted"))) {
+  known <- c(names(metric_table), "difference_unadjusted")
+  whole <- all(needed %in% names(x)) && !is.null(attr(x, "mass"))
+  if (!whole || !all(x$metric %in% known)) {
     return(NextMethod())
   }
   label <- vapply(x$metric, function(m) {

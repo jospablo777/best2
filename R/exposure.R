@@ -185,8 +185,8 @@ best_exposure <- function(data, outcome, group, unit, day, reference = NULL,
   slope_from <- vapply(after, function(s) {
     slope_p(estimate, covariance, s:length(days))
   }, numeric(1))
-  steady <- which(p_from > 0.05 & slope_from > 0.2 &
-    length(after) - seq_along(after) + 1 >= 3)
+  days_left <- length(after) - seq_along(after) + 1
+  steady <- which(p_from > 0.05 & slope_from > 0.2 & days_left >= 3)
   start <- if (length(steady) > 0) after[steady[1]] else NA
   spans <- list("whole window" = after)
   if (!is.na(start) && start > after[1]) {

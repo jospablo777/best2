@@ -345,8 +345,8 @@ best_fit <- function(data,
         class = "best2_error_bad_argument"
       )
     }
-    if (!family %in% c("student", "mean") || has_covariates ||
-      !is.null(allocation)) {
+    extra <- has_covariates || !is.null(allocation)
+    if (extra || !family %in% c("student", "mean")) {
       best2_abort(
         c(
           "{.arg pair} works with {.code family = \"student\"} and

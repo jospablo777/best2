@@ -115,8 +115,9 @@ fit_paired <- function(data, outcome, group, pair, reference, rope, better,
 # The data that a paired fit describes, from the data the user gave: one
 # difference per pair. Other fits take their data as they are.
 fit_data <- function(fit, data) {
-  if (!is_paired(fit) || is.null(data) ||
-    !all(c(fit$pair$group, fit$pair$column) %in% names(data))) {
+  raw <- is_paired(fit) &&
+    all(c(fit$pair$group, fit$pair$column) %in% names(data))
+  if (!raw) {
     return(data)
   }
   pair_differences(

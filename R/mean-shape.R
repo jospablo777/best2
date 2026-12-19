@@ -119,8 +119,8 @@ mean_skewness <- function(values, arm, names) {
 
 warn_mean_skewness <- function(skewness, one_group = FALSE) {
   worst <- skewness[which.max(abs(skewness))]
-  if (length(worst) == 0 || is.na(worst) ||
-    abs(worst) <= mean_skewness_limit) {
+  known <- length(worst) > 0 && !is.na(worst)
+  if (!known || abs(worst) <= mean_skewness_limit) {
     return(invisible())
   }
   best2_warn(

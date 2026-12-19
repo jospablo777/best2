@@ -15,9 +15,9 @@ test_that("the bar fills from empty to full and keeps its width", {
 test_that("progress never changes a result and can be turned off", {
   f <- function(i, sampler) i^2
   expected <- as.list((1:30)^2)
-  seen <- integer()
+  seen <- new.env()
   note <- function(done) {
-    seen <<- c(seen, length(done))
+    seen$done <- length(done)
     "x"
   }
   expect_equal(map_fits(1:30, f, best_sampler()), expected)
@@ -25,7 +25,7 @@ test_that("progress never changes a result and can be turned off", {
   expect_equal(
     map_fits(1:30, f, best_sampler(), label = "a {b}", so_far = note), expected
   )
-  expect_length(seen, 0)
+  expect_null(seen$done)
   withr::with_options(list(cli.dynamic = TRUE), {
     expect_equal(
       map_fits(1:30, f, best_sampler(), label = "a {b}", so_far = note),
