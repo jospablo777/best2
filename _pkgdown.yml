@@ -118,6 +118,7 @@ articles:
       - ab-testing
       - reading-results
       - many-groups
+      - when-to-trust
       - inference-tests
   - title: More
     navbar: More

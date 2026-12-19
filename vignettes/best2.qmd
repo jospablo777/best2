@@ -158,6 +158,24 @@ On the left, each dot is a person and each line the center of a group. On the ri
 
 Welch's *t* test gives p = `r sprintf("%.2f", t.test(iq ~ group, smart_drug)$p.value)` for the same data, and many reports would end there with "no significant difference". The size of the difference and what we still don't know about it are more useful to whoever plans the next study.
 
+## 11. Other kinds of data
+
+Minutes and IQ scores are measurements, and the default model compares their typical values. For other questions we change one word, `family`:
+
+```{r}
+#| eval: false
+# The mean, or a total: revenue, cost, time. Zeros and long tails welcome.
+best_fit(visits, revenue, page, family = "mean")
+# A yes or no: did the visitor buy?
+best_fit(visits, bought, page, family = "binomial")
+# How many: orders, errors, visits per user.
+best_fit(users, orders, page, family = "count")
+# How long until it happens, with people still waiting.
+best_fit(users, days, page, family = "survival", event = left, horizon = 30)
+```
+
+The typical value and the mean are different things when a few values are very large. If somebody will multiply your result by the number of customers, they need the mean. `vignette("when-to-trust")` helps you choose, and shows where each family works and where it stops working.
+
 ## Where to go next
 
 For a real A/B test we do more before and after this analysis: we check the metric with simulated A/A tests, plan the size and the looks, and check the data before reading any effect. `vignette("ab-testing")` walks through that, and `vignette("reading-results")` covers what the verdicts mean and what a test assumes about the people in it.

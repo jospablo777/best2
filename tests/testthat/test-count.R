@@ -348,3 +348,26 @@ test_that("plans accept covariates for conversions and counts", {
   )
   expect_equal(plan$covariates, "before")
 })
+
+test_that("counts with many structural zeros say that they run wide", {
+  skip_on_cran()
+  data <- withr::with_seed(2, data.frame(
+    g = rep(c("a", "b"), each = 600),
+    y = stats::rpois(1200, 5) * stats::rbinom(1200, 1, 0.5)
+  ))
+  expect_message(
+    wide <- best_fit(data, y, g, reference = "a", family = "count", seed = 1),
+    class = "best2_message_count_too_wide"
+  )
+  means <- best_fit(data, y, g, reference = "a", family = "mean", seed = 1)
+  ratio <- stats::sd(wide$draws$difference) / stats::sd(means$draws$difference)
+  # The message gives the size of the excess.
+  expect_equal(ratio, 1 / sqrt(mean(wide$variance_ratio)), tolerance = 0.1)
+  usual <- withr::with_seed(3, data.frame(
+    g = rep(c("a", "b"), each = 600), y = stats::rnbinom(1200, mu = 2, size = 1)
+  ))
+  expect_no_message(
+    best_fit(usual, y, g, reference = "a", family = "count", seed = 1),
+    class = "best2_message_count_too_wide"
+  )
+})
