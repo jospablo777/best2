@@ -45,6 +45,7 @@ readme_figure <- function(make_plot, name, width, height, alt) {
 [![R-CMD-check](https://github.com/jospablo777/best2/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/jospablo777/best2/actions/workflows/R-CMD-check.yaml)
 [![lint](https://github.com/jospablo777/best2/actions/workflows/lint.yaml/badge.svg)](https://github.com/jospablo777/best2/actions/workflows/lint.yaml)
 [![Codecov test coverage](https://codecov.io/gh/jospablo777/best2/graph/badge.svg)](https://app.codecov.io/gh/jospablo777/best2)
+[![R-universe version](https://jospablo777.r-universe.dev/badges/best2)](https://jospablo777.r-universe.dev/best2)
 <!-- badges: end -->
 
 best2 compares groups. It estimates how much they differ, with the Bayesian model of Kruschke (2013) fitted by Stan. It takes a data frame, tells you the size of the difference in the units of your outcome with its uncertainty, says whether the difference is large enough to matter, and draws charts that a reader understands without a statistics course. The groups can come from an A/B test, a clinical trial, a lab experiment or a classroom study.
@@ -58,13 +59,20 @@ The model uses a t distribution for each group, so a few extreme values do not d
 ## Installation
 
 ```r
-# Development version
+install.packages("best2",
+  repos = c("https://jospablo777.r-universe.dev", "https://cloud.r-project.org")
+)
+```
+
+This brings best2 already compiled for Windows and macOS from [R-universe](https://jospablo777.r-universe.dev/best2), which rebuilds it after every change, so there is nothing else to install. To get it from GitHub:
+
+```r
 pak::pak("jospablo777/best2")
 ```
 
 best2 runs on Linux, macOS and Windows. On every change, R CMD check runs on Linux (Ubuntu on x86-64 with R 4.2 to R-devel, and on ARM64), macOS and Windows.
 
-Installing from GitHub compiles the package's Stan models once, so you need a C++ toolchain:
+Installing from GitHub, or on Linux, compiles the package's Stan models once, so you need a C++ toolchain:
 
 * **Linux:** a C++ compiler and GNU make, for example `sudo apt install build-essential` on Debian and Ubuntu, or `sudo dnf install gcc-c++ make` on Fedora. pak installs the dependencies as binaries where it can, and `pak::pkg_sysreqs("jospablo777/best2")` lists the system libraries they need on your distribution.
 * **macOS:** the Xcode command line tools (`xcode-select --install`).
