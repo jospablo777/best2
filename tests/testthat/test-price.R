@@ -28,7 +28,7 @@ test_that("the falling draws are the weighted isotonic regression", {
 
 test_that("without the constraint the shares are the exact Beta posteriors", {
   out <- best_price(price_test(), price, buyers,
-    visitors = visitors, monotone = FALSE, draws = 40000
+    visitors = visitors, monotone = FALSE, draws = 40000, interval = "eti"
   )
   expect_equal(out$demand, stats::qbeta(0.5, 1 + out$buyers, 1501 - out$buyers),
     tolerance = 0.005
@@ -139,6 +139,7 @@ test_that("price results print and draw", {
   )
   expect_match(printed, "Best tested price: 15", fixed = TRUE)
   expect_match(printed, "could earn at most", fixed = TRUE)
+  expect_match(printed, "95% HDI", fixed = TRUE)
   plot <- autoplot(out)
   expect_s3_class(plot, "patchwork")
   expect_no_warning(patchwork::patchworkGrob(plot))

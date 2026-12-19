@@ -2,7 +2,7 @@
 # lognormal amounts (median 8, log SD 0.8) and 15% of them consider buying at
 # all; five prices from 6 to 18, unit cost 2, 300 to 5,000 visitors per price,
 # 2,000 tests per size. best_price() with the falling demand is compared with
-# separate estimates of each price: coverage of the 95% intervals of the
+# separate estimates of each price: coverage of the 95% HDIs of the
 # share who buy, mean squared error of the shares, and the profit per visitor
 # given up by the chosen price, as a share of the best profit.
 #

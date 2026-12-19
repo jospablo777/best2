@@ -55,12 +55,15 @@
 #'   best one.
 #' @param monotone `TRUE` (default) makes the share who buy fall with the
 #'   price. `FALSE` estimates each price on its own.
+#' @param interval `"hdi"` for 95% highest density intervals or `"eti"` for
+#'   equal-tailed ones. The default comes from `getOption("best2.interval")`,
+#'   which is `"hdi"` unless set.
 #' @param draws Number of posterior draws.
 #' @param seed Seed of the draws.
 #' @returns A tibble of class `best2_price` with one row per price, from the
 #'   lowest: `price`, `visitors`, `buyers`; the share who buy, `demand`, and
 #'   the `profit` per visitor, each with its posterior median and 95%
-#'   equal-tailed interval (`_lower`, `_upper`); `p_best`, the probability
+#'   credible interval (`_lower`, `_upper`); `p_best`, the probability
 #'   that the price earns the most; `expected_loss`, the profit per visitor
 #'   given up on average by choosing it; and `p_near_best` with `rope`. The
 #'   attribute `best` is the price with the smallest expected loss, and
@@ -93,6 +96,7 @@ best_price <- function(data,
                        unit_cost = 0,
                        rope = NULL,
                        monotone = TRUE,
+                       interval = interval_type(),
                        draws = 4000,
                        seed = 1) {
   check_data_frame(data)
@@ -104,6 +108,7 @@ best_price <- function(data,
       class = "best2_error_bad_argument"
     )
   }
+  interval <- rlang::arg_match(interval, c("hdi", "eti"))
   check_count(draws, "draws")
   seed <- check_seed(seed)
   counts <- price_counts(
@@ -130,19 +135,20 @@ best_price <- function(data,
   # The isotonic step can tie the shares of two prices, but their profits
   # still differ, because the prices do.
   winner <- max.col(earned, ties.method = "first")
-  limits <- function(x, p) {
-    apply(x, 2, stats::quantile, probs = p, names = FALSE)
-  }
+  middle <- function(x) apply(x, 2, stats::median)
+  limits <- function(x) apply(x, 2, compute_interval, 0.95, interval)
+  demand_limits <- limits(shares)
+  earned_limits <- limits(earned)
   out <- tibble::tibble(
     price = counts$price,
     visitors = counts$visitors,
     buyers = counts$buyers,
-    demand = limits(shares, 0.5),
-    demand_lower = limits(shares, 0.025),
-    demand_upper = limits(shares, 0.975),
-    profit = limits(earned, 0.5),
-    profit_lower = limits(earned, 0.025),
-    profit_upper = limits(earned, 0.975),
+    demand = middle(shares),
+    demand_lower = demand_limits[1, ],
+    demand_upper = demand_limits[2, ],
+    profit = middle(earned),
+    profit_lower = earned_limits[1, ],
+    profit_upper = earned_limits[2, ],
     p_best = tabulate(winner, k) / draws,
     expected_loss = colMeans(top - earned)
   )
@@ -156,6 +162,7 @@ best_price <- function(data,
   attr(out, "unit_cost") <- unit_cost
   attr(out, "rope") <- rope
   attr(out, "monotone") <- monotone
+  attr(out, "interval") <- interval
   class(out) <- c("best2_price", class(out))
   out
 }
@@ -296,7 +303,8 @@ print.best2_price <- function(x, ...) {
   number <- function(v) format_limit(signif(v, 3))
   cat(ui_strong(paste0(
     "Best tested price: ", format_limit(best), " (", earns, " ",
-    number(row$profit), " per visitor, 95% interval ",
+    number(row$profit), " per visitor, ",
+    interval_label(interval = attr(x, "interval")), " ",
     number(row$profit_lower), " to ", number(row$profit_upper), ")"
   )), "\n", sep = "")
   cat(
@@ -408,9 +416,9 @@ autoplot.best2_price <- function(object,
       format_percent(row$p_best)
     ),
     subtitle = wrap_text(paste0(
-      "Points: posterior medians at each tested price, with 95% equal-tailed ",
-      "credible intervals (lines). Blue: the price with the smallest expected ",
-      "loss.",
+      "Points: posterior medians at each tested price. Lines: ",
+      interval_label(interval = attr(object, "interval")),
+      ". Blue: the price with the smallest expected loss.",
       if (isTRUE(attr(object, "monotone"))) {
         paste(
           " Grey boxes: where demand can lie between two tested prices, at",

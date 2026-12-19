@@ -12,6 +12,7 @@ best_price(
   unit_cost = 0,
   rope = NULL,
   monotone = TRUE,
+  interval = interval_type(),
   draws = 4000,
   seed = 1
 )
@@ -37,6 +38,10 @@ best one.}
 \item{monotone}{\code{TRUE} (default) makes the share who buy fall with the
 price. \code{FALSE} estimates each price on its own.}
 
+\item{interval}{\code{"hdi"} for 95\% highest density intervals or \code{"eti"} for
+equal-tailed ones. The default comes from \code{getOption("best2.interval")},
+which is \code{"hdi"} unless set.}
+
 \item{draws}{Number of posterior draws.}
 
 \item{seed}{Seed of the draws.}
@@ -45,7 +50,7 @@ price. \code{FALSE} estimates each price on its own.}
 A tibble of class \code{best2_price} with one row per price, from the
 lowest: \code{price}, \code{visitors}, \code{buyers}; the share who buy, \code{demand}, and
 the \code{profit} per visitor, each with its posterior median and 95\%
-equal-tailed interval (\verb{_lower}, \verb{_upper}); \code{p_best}, the probability
+credible interval (\verb{_lower}, \verb{_upper}); \code{p_best}, the probability
 that the price earns the most; \code{expected_loss}, the profit per visitor
 given up on average by choosing it; and \code{p_near_best} with \code{rope}. The
 attribute \code{best} is the price with the smallest expected loss, and
