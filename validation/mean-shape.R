@@ -37,12 +37,13 @@ any_shape <- c(positive[c(1, 2, 4)], list(
   "revenue, 5% buy, log SD 1.5" = function(n) purchases(n, 1.5)
 ))
 
+# Every experiment sets its own seed, so the results don't depend on the number
+# of cores.
 run <- function(one, reps) {
-  set.seed(1, kind = "L'Ecuyer-CMRG")
-  do.call(rbind, parallel::mclapply(
-    seq_len(reps), function(i) one(),
-    mc.cores = cores
-  ))
+  do.call(rbind, parallel::mclapply(seq_len(reps), function(i) {
+    set.seed(i)
+    one()
+  }, mc.cores = cores))
 }
 
 rows <- list()
