@@ -486,8 +486,8 @@ draw_rank_ecdf <- function(values, verdict, style) {
       title = verdict,
       subtitle = wrap_text(paste0(
         "Share of each chain's draws up to each rank among all the draws, ",
-        "minus the share expected from chains that agree. Grey band: where all ",
-        "the lines stay in 95% of the cases with agreement. ", where
+        "minus the share expected from chains that agree. Grey band: where ",
+        "all the lines stay in 95% of the cases with agreement. ", where
       )),
       x = "Rank among all the draws, from low to high",
       y = "Difference in share",
