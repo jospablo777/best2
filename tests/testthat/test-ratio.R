@@ -62,3 +62,28 @@ test_that("best_ratio() rejects data it can't use", {
     class = "best2_error_too_few_rows"
   )
 })
+
+test_that("a denominator that moves is reported", {
+  users <- withr::with_seed(5, data.frame(
+    arm = rep(c("old", "new"), each = 1500),
+    sessions = stats::rpois(3000, rep(c(5, 6), each = 1500)) + 1
+  ))
+  users$clicks <- withr::with_seed(6, stats::rpois(3000, 4))
+  expect_message(
+    out <- best_ratio(users, clicks, sessions, arm, reference = "old"),
+    class = "best2_message_denominator_moved"
+  )
+  expect_lt(out$denominator_p, 0.01)
+  # Clicks per user did not change; clicks per session fell.
+  expect_lt(out$upper, 0)
+  users$sessions <- withr::with_seed(7, stats::rpois(3000, 5) + 1)
+  expect_no_message(
+    out <- best_ratio(users, clicks, sessions, arm, reference = "old")
+  )
+  expect_gt(out$denominator_p, 0.01)
+  users$sessions <- 1
+  expect_no_message(
+    out <- best_ratio(users, clicks, sessions, arm, reference = "old")
+  )
+  expect_equal(out$denominator_p, 1)
+})

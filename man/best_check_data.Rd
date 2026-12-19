@@ -12,7 +12,8 @@ best_check_data(
   segments = NULL,
   time = NULL,
   covariates = NULL,
-  trigger = NULL
+  trigger = NULL,
+  outcome = NULL
 )
 }
 \arguments{
@@ -36,6 +37,9 @@ as a tidy selection.}
 
 \item{trigger}{Optional logical column: whether each unit was triggered,
 that is, reached the part of the product that changed.}
+
+\item{outcome}{Optional numeric column with the metric of the test, to
+compare the units that were not triggered. Needs \code{trigger}.}
 }
 \value{
 A tibble of class \code{best2_data_check} with \code{check}, \code{status}
@@ -65,7 +69,13 @@ reached the changed part of the product (in the reference arm, those
 that would have), the share triggered must be the same in every arm,
 and the sample ratio is tested again among the triggered units. A
 mismatch only among them points to the trigger condition or its
-logging (Fabijan et al., 2019, sec. 6, rule 1).
+logging (Fabijan et al., 2019, sec. 6, rule 1). With \code{outcome} as well,
+the units that were not triggered are compared between the arms: they
+never saw the change, so they must look like an A/A test. A difference
+among them, flagged at p below 0.01, means that the trigger misses users
+the change reached, that the logging differs, or that users influence
+each other, and the triggered analysis can't be trusted (Machmouchi &
+Gupta, 2021, the "triggered-complement" analysis).
 \item \strong{Balance.} With \code{covariates}, measured before assignment, the
 standardized difference of each between the arms and Welch's test,
 adjusted by Benjamini-Hochberg. Random assignment makes small
@@ -111,6 +121,11 @@ controlled experiments: A taxonomy and rules of thumb for practitioners.
 In \emph{Proceedings of the 25th ACM SIGKDD International Conference on
 Knowledge Discovery & Data Mining} (pp. 2156-2164).
 \doi{10.1145/3292500.3330722}
+
+Machmouchi, W., & Gupta, S. (2021). \emph{Patterns of trustworthy
+experimentation: Post-experiment stage}. Microsoft Experimentation
+Platform.
+\url{https://www.microsoft.com/en-us/research/articles/patterns-of-trustworthy-experimentation-post-experiment-stage/}
 }
 \seealso{
 Other checks:

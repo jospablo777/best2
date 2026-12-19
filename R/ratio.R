@@ -17,6 +17,13 @@
 #' table 1); for small ones, aggregate to a per-unit ratio and use
 #' [best_fit()].
 #'
+#' A ratio can move because its denominator did: if the new page brings more
+#' sessions and the extra ones are short, clicks per session fall while every
+#' user clicks as much as before. Machmouchi and Gupta (2021) advise testing
+#' the denominator as a metric of its own. `best_ratio()` does it with Welch's
+#' test and says so when the denominators differ at p below 0.01; read the
+#' numerator per unit then.
+#'
 #' @section Formulas:
 #' With \eqn{K} units in an arm, numerator sums \eqn{S_i} and denominator
 #' sums \eqn{N_i}, the ratio is \eqn{R = \bar S / \bar N}{R = mean(S) /
@@ -46,12 +53,18 @@
 #' @returns A tibble of class `best2_ratio` with one row per treatment:
 #'   `contrast`, `reference_ratio`, `treatment_ratio`, `difference`,
 #'   `lower`, `upper`, `lift` (relative, with `lift_lower` and
-#'   `lift_upper`), the ROPE zone probabilities and `decision`.
+#'   `lift_upper`), the ROPE zone probabilities, `decision` and
+#'   `denominator_p`, the p-value of the comparison of the denominators.
 #' @references
 #' Deng, A., Knoblich, U., & Lu, J. (2018). Applying the delta method in
 #' metric analytics: A practical guide with novel ideas. In *Proceedings of
 #' the 24th ACM SIGKDD International Conference on Knowledge Discovery &
 #' Data Mining* (pp. 233-242). \doi{10.1145/3219819.3219919}
+#'
+#' Machmouchi, W., & Gupta, S. (2021). *Patterns of trustworthy
+#' experimentation: Post-experiment stage*. Microsoft Experimentation
+#' Platform.
+#' <https://www.microsoft.com/en-us/research/articles/patterns-of-trustworthy-experimentation-post-experiment-stage/>
 #' @family effects and decisions
 #' @export
 #' @examples
@@ -156,15 +169,36 @@ best_ratio <- function(data,
       p_lower = zones[["lower"]],
       p_inside = zones[["inside"]],
       p_higher = zones[["higher"]],
-      decision = decision
+      decision = decision,
+      denominator_p = welch_p(n[g == arms[1]], n[g == arms[k]])
     )
   })
   out <- dplyr::bind_rows(rows)
+  moved <- out$contrast[out$denominator_p < 0.01]
+  if (length(moved) > 0) {
+    best2_inform(
+      c(
+        "{.var {denominator}} per unit differs between the arms in
+         {.val {moved}}, so the ratio can move on its own.",
+        "i" = "Compare {.var {numerator}} per unit with {.fn best_fit} before
+               you read the ratio."
+      ),
+      class = "best2_message_denominator_moved"
+    )
+  }
   attr(out, "names_used") <- c(numerator, denominator)
   attr(out, "mass") <- mass
   attr(out, "rope") <- rope
   class(out) <- c("best2_ratio", class(out))
   out
+}
+
+# p-value of Welch's test, 1 when both samples are constant and equal.
+welch_p <- function(x, y) {
+  if (stats::var(x) == 0 && stats::var(y) == 0) {
+    return(as.numeric(mean(x) == mean(y)))
+  }
+  stats::t.test(x, y)$p.value
 }
 
 #' Ratio of sums and its delta-method variance (Deng et al., 2018, eq. 6)

@@ -87,3 +87,11 @@ interval_label <- function(mass = 0.95, interval = interval_type(),
 capitalize <- function(x) {
   paste0(toupper(substr(x, 1, 1)), substr(x, 2, nchar(x)))
 }
+
+# The columns of a classed tibble as a plain tibble, for printing.
+unclass_tibble <- function(x) {
+  tibble::new_tibble(
+    lapply(stats::setNames(names(x), names(x)), function(n) x[[n]]),
+    nrow = nrow(x)
+  )
+}

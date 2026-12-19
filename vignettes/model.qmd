@@ -242,6 +242,12 @@ validation("small-tests")
 validation("price-tests")
 ```
 
+**The value of more data.** 4,000 simulated tests per row. A test of 60 rows per arm is fitted, `best_more_data()` promises what 120 more rows per arm are worth, the rows arrive, and the test is fitted again. `promised` and `realised` are the average gain per unit in SDs of the outcome, and `p_change` and `changed` the promised and real share of decisions that change. The true differences have an SD of 0.2 (0.1 in the last row). With a prior that matches the real effects the promise holds, also for heavy-tailed data; with a prior that is too wide it is too high, since such a prior expects large effects that don't exist.
+
+```{r}
+validation("more-data")
+```
+
 ## References
 
 Dunson, D. B., & Neelon, B. (2003). Bayesian inference on order-constrained parameters in generalized linear models. *Biometrics, 59*(2), 286-295. https://doi.org/10.1111/1541-0420.00035

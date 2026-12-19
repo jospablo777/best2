@@ -7,8 +7,11 @@
 #' stored with each result in a registry track the quality of a whole
 #' program of experiments over time.
 #'
-#' Booking.com makes experiment quality the main measure of its platform,
-#' and a test of its own process found that telling experimenters their test
+#' The three stages follow Booking.com, where the quality of the decisions, and
+#' not the number of tests, is the main measure of the experimentation platform
+#' (Perrin et al., 2021). The score measures how well the process was followed;
+#' that a higher score brings better decisions is sensible but not proven.
+#' A test of its own process found that telling experimenters their test
 #' was underpowered after one week of runtime raised the share of
 #' sufficiently powered tests by 10 points (Mueller, 2024, table 1). The
 #' power row here gives the same alert before the test starts.
@@ -23,6 +26,11 @@
 #' @references
 #' Mueller, M. J. I. (2024). *Meta-experiments: Improving experimentation
 #' through experimentation*. arXiv. \doi{10.48550/arXiv.2406.16629}
+#'
+#' Perrin, C., Mueller, M., & Vermeer, L. (2021, May 12).
+#' [Why we use experimentation quality as the main KPI for our experimentation
+#' platform](https://medium.com/booking-product/why-we-use-experimentation-quality-as-the-main-kpi-for-our-experimentation-platform-f4c1ce381b81).
+#' *Booking Product blog*.
 #' @family checks
 #' @export
 #' @examples

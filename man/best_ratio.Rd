@@ -40,7 +40,8 @@ ratios, one positive number or two limits.}
 A tibble of class \code{best2_ratio} with one row per treatment:
 \code{contrast}, \code{reference_ratio}, \code{treatment_ratio}, \code{difference},
 \code{lower}, \code{upper}, \code{lift} (relative, with \code{lift_lower} and
-\code{lift_upper}), the ROPE zone probabilities and \code{decision}.
+\code{lift_upper}), the ROPE zone probabilities, \code{decision} and
+\code{denominator_p}, the p-value of the comparison of the denominators.
 }
 \description{
 Many A/B metrics are ratios of two sums over the units that were
@@ -60,6 +61,13 @@ prior, so the interval is also the classical confidence interval. Use it
 for large tests, where the approximation is accurate (Deng et al., 2018,
 table 1); for small ones, aggregate to a per-unit ratio and use
 \code{\link[=best_fit]{best_fit()}}.
+
+A ratio can move because its denominator did: if the new page brings more
+sessions and the extra ones are short, clicks per session fall while every
+user clicks as much as before. Machmouchi and Gupta (2021) advise testing
+the denominator as a metric of its own. \code{best_ratio()} does it with Welch's
+test and says so when the denominators differ at p below 0.01; read the
+numerator per unit then.
 }
 \section{Formulas}{
 
@@ -93,6 +101,11 @@ Deng, A., Knoblich, U., & Lu, J. (2018). Applying the delta method in
 metric analytics: A practical guide with novel ideas. In \emph{Proceedings of
 the 24th ACM SIGKDD International Conference on Knowledge Discovery &
 Data Mining} (pp. 233-242). \doi{10.1145/3219819.3219919}
+
+Machmouchi, W., & Gupta, S. (2021). \emph{Patterns of trustworthy
+experimentation: Post-experiment stage}. Microsoft Experimentation
+Platform.
+\url{https://www.microsoft.com/en-us/research/articles/patterns-of-trustworthy-experimentation-post-experiment-stage/}
 }
 \seealso{
 Other effects and decisions:
@@ -101,6 +114,8 @@ Other effects and decisions:
 \code{\link[=best_decide_metrics]{best_decide_metrics()}},
 \code{\link[=best_effects]{best_effects()}},
 \code{\link[=best_estimate]{best_estimate()}},
+\code{\link[=best_impact]{best_impact()}},
+\code{\link[=best_pairs]{best_pairs()}},
 \code{\link[=best_price]{best_price()}},
 \code{\link[=best_quantile_effects]{best_quantile_effects()}},
 \code{\link[=best_rank]{best_rank()}},
