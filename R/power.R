@@ -209,7 +209,7 @@ best_power <- function(n = NULL,
         class = "best2_error_bad_argument"
       )
     }
-    inform_power_time(n_sims, plan, (if (is.null(plan)) sampler else plan$sampler)$cores)
+    inform_power_time(n_sims, plan, sampler$cores)
     return(power_arms(
       n, difference, sd, nu, rope, better, family, rate, dispersion, n_sims,
       threshold, priors, plan$sampler %||% sampler, seed, plan
@@ -315,8 +315,8 @@ best_power <- function(n = NULL,
       seed, family, covariates
     )
   }
-  inform_power_time(n_sims, plan, (if (is.null(plan)) sampler else plan$sampler)$cores)
   base <- if (is.null(plan)) sampler else plan$sampler
+  inform_power_time(n_sims, plan, base$cores)
   results <- map_fits(seq_len(n_sims), one, base,
     label = "Simulating tests", so_far = share_better
   )

@@ -61,6 +61,7 @@ Eidels
 Eppo
 Etz
 Fabijan
+Faltejsková
 Feit
 Fernández
 Filev
@@ -91,10 +92,12 @@ Hochberg
 Hohnhold
 Hu
 Hullman
+Huurre
 Imbens
 Intaraprasonk
 InvGamma
 Jeng
+Johari
 Juárez
 KDD
 KPI
@@ -105,6 +108,7 @@ Klami
 Knoblich
 Koenker
 Kohavi
+Koomen
 Kruschke
 LMU
 LaLonde
@@ -122,6 +126,7 @@ Meng
 Micceri
 Mikkola
 Mizera
+Modrák
 Moller
 Montiel
 Monzo
@@ -140,6 +145,7 @@ Omhover
 Optimizely
 Paananen
 Parmar
+Pekelis
 Pernet
 Pesonen
 Peña
@@ -153,6 +159,7 @@ Pouget
 Psychonomic
 Qin
 ROPEs
+RStudio
 Raiffa
 Ravenzwaaij
 Reevaluating
@@ -240,6 +247,7 @@ dt
 ebci
 eq
 eqs
+estimand
 frac
 heteroskedasticity
 infty
@@ -260,6 +268,7 @@ rd
 residualized
 rollout
 rollouts
+rstan
 rstanarm
 sim
 skeptical
