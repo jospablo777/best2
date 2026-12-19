@@ -178,7 +178,7 @@ compression[, c(
 )]
 ```
 
-**Simulation-based calibration** (Talts et al., 2018). In each of 500 simulations, parameters are drawn from the prior, two arms of 50 rows are simulated from them, and the rank of each true value among 99 thinned draws is recorded. Ranks are uniform when the model code and the sampler recover the posterior. With 50 rows every row is a point, so this study checks the model and the compression study checks the approximation. The table gives the chi-square test of uniformity over 10 bins for each quantity.
+**Simulation-based calibration** (Talts et al., 2018). In each of 1,000 simulations, parameters are drawn from the prior, two arms of 50 rows are simulated from them, and the rank of each true value among 99 thinned draws is recorded. Ranks are uniform when the model code and the sampler recover the posterior. With 50 rows every row is a point, so this study checks the model and the compression study checks the approximation. The table gives the chi-square test of uniformity over 10 bins for each quantity.
 
 ```{r}
 validation("sbc")
