@@ -78,6 +78,13 @@
   program can follow its quality over time. A low-power alert at one week
   of runtime raised the share of well-powered tests by 10 points at
   Booking.com (Mueller, 2024).
+* `best_price()` reads a price test: the share who buy at each tested price,
+  the profit per visitor after a unit cost, the probability that each price
+  earns the most and the profit given up by choosing it. The share who buy is
+  made to fall with the price (Dunson & Neelon, 2003), which lowers its
+  error in small tests (`validation/price-tests.R`), and the result says how
+  much an untested price between two others could earn at most (Koenker & Gu,
+  2026, sec. 10.1.1). `autoplot()` draws the demand curve and the profit.
 * Fixed: the 95% intervals of `best_shrink(effects = "nonparametric")` were
   too narrow when true effects vary smoothly. They held 80% to 87% of the
   true effects, because the kernel that smooths the fitted points was too

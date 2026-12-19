@@ -23,6 +23,7 @@ reference:
       - best_bayes_factor
       - best_quantile_effects
       - best_ratio
+      - best_price
       - best_rank
       - best_frequentist
       - best_summarise
