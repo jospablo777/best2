@@ -6,7 +6,7 @@
 
 [![R-CMD-check](https://github.com/jospablo777/best2/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/jospablo777/best2/actions/workflows/R-CMD-check.yaml) [![lint](https://github.com/jospablo777/best2/actions/workflows/lint.yaml/badge.svg)](https://github.com/jospablo777/best2/actions/workflows/lint.yaml) [![Codecov test coverage](https://codecov.io/gh/jospablo777/best2/graph/badge.svg)](https://app.codecov.io/gh/jospablo777/best2) <!-- badges: end -->
 
-best2 estimates how much two groups differ, with the Bayesian model of Kruschke (2013) fitted by Stan. I built it for A/B tests and experiments: it takes a data frame, tells you the size of the difference in the units of your outcome with its uncertainty, says whether the difference is large enough to matter, and draws charts that a reader understands without a statistics course.
+best2 estimates how much two groups differ, with the Bayesian model of Kruschke (2013) fitted by Stan. We built it for A/B tests and experiments: it takes a data frame, tells you the size of the difference in the units of your outcome with its uncertainty, says whether the difference is large enough to matter, and draws charts that a reader understands without a statistics course.
 
 The model uses a t distribution for each group, so a few extreme values do not distort the result, and it gives each group its own spread (Kruschke, 2013). Around it, best2 carries the checks that make an A/B result trustworthy: the metric before the test, the data before the effect, the plan before the looks, and the classical tests next to the posterior for anyone who wants a second view.
 
@@ -84,7 +84,7 @@ autoplot(fit, type = "overview")
 
 ## Before, during and after a test
 
-I wrote best2 to cover a test from start to end, with the checks I want at each step:
+We wrote best2 to cover a test from start to end, with the checks we want at each step:
 
 - **Before:** `best_aa()` runs simulated A/A tests on your historical data to see if the metric behaves when nothing changes (Mitchell et al., 2020; Sherman & Singh, 2021), and `best_metric()` tries caps and a log scale on a heavy-tailed metric and recommends the least aggressive version that passes, fixed before the test because caps chosen after seeing the result raise false positives (André, 2022). `best_plan()` fixes the ROPE, the size, the looks, the cap and the priors, and reports the error rates of the plan.
 - **During:** `best_check_data()` tests the arm sizes for a sample ratio mismatch (Fabijan et al., 2019), units that switched arms, triggered units and covariate balance, with the false discovery rate controlled across checks (Benjamini & Hochberg, 1995), before any effect is read; `best_aggregate()` turns event logs into one row per user, for the delta method (Deng et al., 2018). `best_monitor()` applies the plan at each look, with spending boundaries (Lan & DeMets, 1983) or a Bayes factor rule that allows looks at any time (Schultzberg & Frånberg, 2026; Ville, 1939). `best_predictive_success()` says how the test is likely to end (Zaidi et al., 2025).

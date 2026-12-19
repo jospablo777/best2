@@ -13,7 +13,7 @@ knitr:
     dpi: 96
 ---
 
-By default, `best_fit()` describes each arm with a symmetric t distribution and compares their centers. But many outcomes in experiments are not symmetric at all: spend, time on a task, counts of events. In this vignette we will look at how to tell when the center answers your question, and which family to use when it doesn't. We have `"binomial"` for conversions, `"lognormal"` for positive skewed values, `"hurdle"` for values with many zeros and `"count"` for counts of events. At the end, I also cover outcomes with a hard limit and ordinal ratings.
+By default, `best_fit()` describes each arm with a symmetric t distribution and compares their centers. But many outcomes in experiments are not symmetric at all: spend, time on a task, counts of events. In this vignette we will look at how to tell when the center answers your question, and which family to use when it doesn't. We have `"binomial"` for conversions, `"lognormal"` for positive skewed values, `"hurdle"` for values with many zeros and `"count"` for counts of events. At the end, we also cover outcomes with a hard limit and ordinal ratings.
 
 ```{r}
 library(best2)
@@ -21,7 +21,7 @@ library(best2)
 
 ## An example: spend per visit
 
-Imagine that you work for an online shop, and the team wants to test a new product page. Each visit either ends in a purchase or doesn't, and a purchase has a basket value. I simulated the data below so that the new page lowers the typical basket but makes very large baskets more frequent. Since we know the truth, we can check every answer against it.
+Imagine that you work for an online shop, and the team wants to test a new product page. Each visit either ends in a purchase or doesn't, and a purchase has a basket value. We simulated the data below so that the new page lowers the typical basket but makes very large baskets more frequent. Since we know the truth, we can check every answer against it.
 
 ```{r}
 set.seed(42)
@@ -117,7 +117,7 @@ spend_fit <- best_fit(buyers, spend, page, family = "lognormal", seed = 1)
 spend_fit
 ```
 
-I simulated the data with a mean basket of 54.8 on the old page and 60.4 on the new one, a difference of 5.6. In this sample the raw means differ by only 2.1, and the interval covers both values. The new page has the smaller log center and the larger log scale, so its mean can be higher while its typical basket is smaller. For the typical basket we have the ratio of medians, $\exp(\mu_t - \mu_r)$:
+We simulated the data with a mean basket of 54.8 on the old page and 60.4 on the new one, a difference of 5.6. In this sample the raw means differ by only 2.1, and the interval covers both values. The new page has the smaller log center and the larger log scale, so its mean can be higher while its typical basket is smaller. For the typical basket we have the ratio of medians, $\exp(\mu_t - \mu_r)$:
 
 ```{r}
 ratio <- as_draws_df(spend_fit)$ratio_medians
@@ -126,7 +126,7 @@ quantile(ratio, c(0.025, 0.5, 0.975))
 
 The typical basket on the new page is about 89% of the old one, while the mean basket is probably higher. Which one you report depends on the decision you have to make. Before you report either, run `best_assumptions(spend_fit)`: it checks that the log of each arm is close to symmetric, which is what the lognormal family assumes.
 
-When I have each buyer's spend from before the test, I add its log as a covariate: `best_fit(buyers, spend, page, family = "lognormal", covariates = log_spend_before)`. The slopes are on the log scale, one per arm, so the interval narrows as it does with CUPED. The difference stays a difference in means: each arm's mean is averaged over the covariates of every buyer in the test. The mean at the average buyer would be lower on a skewed outcome.
+When we have each buyer's spend from before the test, we add its log as a covariate: `best_fit(buyers, spend, page, family = "lognormal", covariates = log_spend_before)`. The slopes are on the log scale, one per arm, so the interval narrows as it does with CUPED. The difference stays a difference in means: each arm's mean is averaged over the covariates of every buyer in the test. The mean at the average buyer would be lower on a skewed outcome.
 
 ## Revenue per visit
 
@@ -156,7 +156,7 @@ With each visitor's revenue from before the test, `best_fit(visits, spend, page,
 
 Orders per user, support tickets, crashes per session: many metrics count events. Counts are whole numbers, often zero, and their spread grows with their mean. The t model reads a handful of distinct integers as an ordinal rating and warns you, and the difference in centers is again the wrong number when the business adds up orders. The count family fits a negative binomial model in each arm, with the arm's own rate and its own dispersion $\phi$, so the variance $m(1 + m/\phi)$ can be much larger than the Poisson variance $m$. Counts per user almost always need that extra spread; a Poisson model would give intervals that are too narrow.
 
-Here I simulate the orders of each user during a test of a new checkout, where the true mean goes from 1.2 to 1.32 orders per user:
+Here we simulate the orders of each user during a test of a new checkout, where the true mean goes from 1.2 to 1.32 orders per user:
 
 ```{r}
 set.seed(7)
@@ -169,7 +169,7 @@ orders_fit <- best_fit(users, orders, checkout, family = "count", seed = 1)
 orders_fit
 ```
 
-The difference is in orders per user, and the rate ratio is in the draws and in `best_effects()`, for the team that prefers "10% more orders". With one rate per arm, the posterior of each rate sits at the arm's mean count, so the estimate never drifts from the raw means; what the model adds is the shape around them, which sets the width of the interval. When a few heavy users make an arm's counts vary more than the negative binomial allows, `best_fit()` tells you and widens that arm's interval to the observed variance, so it is never too narrow; in my checks this took such a mixture from 83% to 96% coverage. `best_check()` compares the dispersion and the share of zeros of each arm with the model:
+The difference is in orders per user, and the rate ratio is in the draws and in `best_effects()`, for the team that prefers "10% more orders". With one rate per arm, the posterior of each rate sits at the arm's mean count, so the estimate never drifts from the raw means; what the model adds is the shape around them, which sets the width of the interval. When a few heavy users make an arm's counts vary more than the negative binomial allows, `best_fit()` tells you and widens that arm's interval to the observed variance, so it is never too narrow; in our checks this took such a mixture from 83% to 96% coverage. `best_check()` compares the dispersion and the share of zeros of each arm with the model:
 
 ```{r}
 best_check(orders_fit)
@@ -177,7 +177,7 @@ best_check(orders_fit)
 
 When the units had different chances to produce events (days in the test, sessions), give that column as `exposure`, and the rates become events per day or per session. The classical check then uses the delta method for a ratio of sums (Deng et al., 2018).
 
-With covariates, such as each user's orders in the month before the test, the count family switches to the linear adjustment CUPED uses for count metrics: a normal model of the count with a slope per arm. I chose this on purpose. A negative binomial regression averaged over the covariates estimates the arm means only when its log-linear mean model is right; when it isn't, its score weights the residuals by $1/(1 + m/\phi)$, and the averaged means drift from the arm means. In my checks with 200,000 users per arm and a mean that grew linearly with past orders, the averaged means came out 13% above the true ones. The linear adjustment estimates the difference in means whatever the distribution of the counts (Lin, 2013), and with thousands of users per arm, the usual size of these tests, its normal approximation is accurate.
+With covariates, such as each user's orders in the month before the test, the count family switches to the linear adjustment CUPED uses for count metrics: a normal model of the count with a slope per arm. We chose this on purpose. A negative binomial regression averaged over the covariates estimates the arm means only when its log-linear mean model is right; when it isn't, its score weights the residuals by $1/(1 + m/\phi)$, and the averaged means drift from the arm means. In our checks with 200,000 users per arm and a mean that grew linearly with past orders, the averaged means came out 13% above the true ones. The linear adjustment estimates the difference in means whatever the distribution of the counts (Lin, 2013), and with thousands of users per arm, the usual size of these tests, its normal approximation is accurate.
 
 ## Bounds
 
@@ -186,7 +186,7 @@ Scores on a 0 to 100 scale, response times above a physical minimum and similar 
 - the predictive 5% or 95% quantile in `best_check()` falls outside the simulated range;
 - the PIT chart, `autoplot(fit, type = "pit", data = ...)`, leaves its band, because no observed value lies beyond the limit where the model puts part of its predictions.
 
-When these checks fail at a bound, I recommend one of two things. Report the difference in centers with that caveat, or transform the outcome before fitting (the logarithm for positive values, the logit for proportions). For positive values, the lognormal family above does the transformation for you and still reports the difference in the original units.
+When these checks fail at a bound, we recommend one of two things. Report the difference in centers with that caveat, or transform the outcome before fitting (the logarithm for positive values, the logit for proportions). For positive values, the lognormal family above does the transformation for you and still reports the difference in the original units.
 
 ## Ordinal outcomes
 
