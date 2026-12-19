@@ -148,7 +148,7 @@ kruschke_data_panel <- function(ctx, k, n_curves = 30) {
     ggplot2::coord_cartesian(xlim = view) +
     ggplot2::labs(
       title = paste("Data of", arm, "with posterior predictive"),
-      x = fit$names$outcome, y = NULL
+      x = outcome_label(fit), y = NULL
     ) +
     theme_kruschke(ctx$style)
 }

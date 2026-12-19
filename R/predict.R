@@ -8,8 +8,13 @@
 #' @param object An object returned by [best_fit()].
 #' @param newdata A data frame with the group column, and the covariates or
 #'   the exposure column when the fit has them. Required by `log_lik()`.
-#'   For counts, predictions are negative binomial draws for each row, at
-#'   its exposure.
+#'   For lognormal and hurdle fits, predictions are lognormal values, zero
+#'   with the probability the hurdle model gives. For counts, they are
+#'   negative binomial draws for each row, at its exposure. For times to an
+#'   event, they are times cut at the horizon, `posterior_epred()` gives the
+#'   restricted mean of each row's arm, and `log_lik()` reads `event` to tell
+#'   events from censored times; all three use the up to 1,000 draws of the
+#'   hazards the fit keeps.
 #' @param ndraws Number of posterior draws to use. `NULL` uses all of them.
 #' @param ... Unused.
 #' @returns A matrix with one row per draw and one column per row of data.
@@ -44,6 +49,18 @@ rstantools::prior_summary
 #' @export
 posterior_predict.best2_fit <- function(object, newdata = NULL, ndraws = NULL,
                                         ...) {
+  if (identical(object$family, "survival")) {
+    return(survival_predict(object, newdata, ndraws))
+  }
+  if (isTRUE(object$family %in% c("lognormal", "hurdle"))) {
+    parts <- skewed_row_parameters(object, newdata, ndraws)
+    size <- length(parts$log_mean)
+    positive <- stats::rlnorm(size, parts$log_mean, parts$log_sigma)
+    return(matrix(
+      positive * stats::rbinom(size, 1, parts$rate),
+      nrow(parts$log_mean), ncol(parts$log_mean)
+    ))
+  }
   if (identical(object$family, "count")) {
     parts <- count_row_parameters(object, newdata, ndraws)
     return(matrix(
@@ -76,6 +93,18 @@ posterior_epred.best2_fit <- function(object, newdata = NULL, ndraws = NULL,
   if (identical(object$family, "count")) {
     return(count_row_parameters(object, newdata, ndraws)$mean)
   }
+  if (isTRUE(object$family %in% c("lognormal", "hurdle"))) {
+    parts <- skewed_row_parameters(object, newdata, ndraws)
+    return(parts$rate * exp(parts$log_mean + parts$log_sigma^2 / 2))
+  }
+  if (identical(object$family, "survival")) {
+    parts <- survival_rows(object, newdata, ndraws)
+    rmst <- vapply(parts$rate, function(r) {
+      survival_summaries(r, object$breaks)$rmst
+    }, numeric(length(parts$rows)))
+    rmst <- matrix(rmst, nrow = length(parts$rows))
+    return(rmst[, parts$index, drop = FALSE])
+  }
   row_parameters(object, newdata, ndraws)$center
 }
 
@@ -92,6 +121,9 @@ log_lik.best2_fit <- function(object, newdata, ndraws = NULL, ...) {
       class = "best2_error_bad_argument"
     )
   }
+  if (identical(object$family, "survival")) {
+    return(survival_log_lik(object, newdata, ndraws))
+  }
   y <- newdata[[object$names$outcome]]
   if (is.null(y)) {
     best2_abort(
@@ -99,6 +131,17 @@ log_lik.best2_fit <- function(object, newdata, ndraws = NULL, ...) {
        {.var {object$names$outcome}}.",
       class = "best2_error_missing_column"
     )
+  }
+  if (isTRUE(object$family %in% c("lognormal", "hurdle"))) {
+    parts <- skewed_row_parameters(object, newdata, ndraws)
+    y_matrix <- matrix(as.numeric(y), nrow(parts$log_mean), length(y),
+      byrow = TRUE
+    )
+    density <- log(parts$rate) +
+      stats::dlnorm(y_matrix, parts$log_mean, parts$log_sigma, log = TRUE)
+    zero <- y_matrix == 0
+    density[zero] <- log1p(-parts$rate[zero])
+    return(density)
   }
   if (identical(object$family, "count")) {
     parts <- count_row_parameters(object, newdata, ndraws)
@@ -138,12 +181,12 @@ prior_summary.best2_fit <- function(object, ...) {
   object$priors
 }
 
-# Center, scale and nu for each row of data and each draw. Rows of the
-# matrices are draws, columns are data rows.
-row_parameters <- function(object, newdata, ndraws) {
-  check_fit(object)
-  draws <- object$draws
-  total <- posterior::ndraws(draws)
+# The draws to use, the arm of each row and its centred covariates, for the
+# predictions of every family. `total` is the number of draws to choose from.
+prediction_rows <- function(object, newdata, ndraws,
+                            total = posterior::ndraws(object$draws),
+                            call = rlang::caller_env(2)) {
+  check_fit(object, call = call)
   rows <- if (is.null(ndraws)) {
     seq_len(total)
   } else {
@@ -151,27 +194,28 @@ row_parameters <- function(object, newdata, ndraws) {
     round(seq(1, total, length.out = min(ndraws, total)))
   }
   arms <- object$arms
-  names <- variable_names(nrow(arms))
+  needed <- c(object$names$covariates, object$names$exposure)
   if (is.null(newdata)) {
-    if (length(object$names$covariates) > 0) {
+    if (length(needed) > 0) {
       best2_abort(
-        "{.arg newdata} is required for a fit with covariates.",
-        class = "best2_error_bad_argument"
+        "{.arg newdata} is required for a fit with covariates or exposure.",
+        class = "best2_error_bad_argument",
+        call = call
       )
     }
     index <- rep(arms$arm, arms$n)
     x <- NULL
   } else {
     check_data_frame(newdata)
-    group <- newdata[[object$names$group]]
-    index <- match(as.character(group), arms$name)
+    index <- match(as.character(newdata[[object$names$group]]), arms$name)
     if (anyNA(index)) {
       best2_abort(
         c(
           "{.arg newdata} has arms the fit doesn't know.",
           "i" = "Known arms: {.val {arms$name}}."
         ),
-        class = "best2_error_bad_argument"
+        class = "best2_error_bad_argument",
+        call = call
       )
     }
     x <- covariates_for(object, newdata)
@@ -185,25 +229,56 @@ row_parameters <- function(object, newdata, ndraws) {
         "i" = "Use fewer draws with {.arg ndraws}, or fewer rows in
                {.arg newdata}?"
       ),
-      class = "best2_error_bad_argument"
+      class = "best2_error_bad_argument",
+      call = call
     )
   }
-  mu <- vapply(names$mu, function(v) draws[[v]][rows], numeric(length(rows)))
-  sigma <- vapply(
-    names$sigma, function(v) draws[[v]][rows],
-    numeric(length(rows))
+  list(rows = rows, index = index, x = x)
+}
+
+# Draws of one parameter for each row of data: a matrix with one row per
+# draw and one column per data row.
+row_draws <- function(object, variables, rows, index) {
+  values <- vapply(
+    variables, function(v) object$draws[[v]][rows], numeric(length(rows))
   )
-  mu <- matrix(mu, nrow = length(rows))
-  sigma <- matrix(sigma, nrow = length(rows))
-  center <- mu[, index, drop = FALSE]
-  if (!is.null(x)) {
-    center <- center + covariate_effect(object, x, index, rows)
+  matrix(values, nrow = length(rows))[, index, drop = FALSE]
+}
+
+# Center, scale and nu for each row of data and each draw. Rows of the
+# matrices are draws, columns are data rows.
+row_parameters <- function(object, newdata, ndraws) {
+  at <- prediction_rows(object, newdata, ndraws)
+  names <- variable_names(nrow(object$arms))
+  center <- row_draws(object, names$mu, at$rows, at$index)
+  if (!is.null(at$x)) {
+    center <- center + covariate_effect(object, at$x, at$index, at$rows)
   }
   list(
     center = center,
-    sigma = sigma[, index, drop = FALSE],
-    nu = draws$nu[rows]
+    sigma = row_draws(object, names$sigma, at$rows, at$index),
+    nu = object$draws$nu[at$rows]
   )
+}
+
+# Lognormal and hurdle fits: center and scale of the log of the positive
+# values, and the share of positive values (1 for the lognormal family).
+skewed_row_parameters <- function(object, newdata, ndraws) {
+  at <- prediction_rows(object, newdata, ndraws)
+  suffix <- variable_names(nrow(object$arms))$suffix
+  column <- function(prefix) {
+    row_draws(object, paste0(prefix, suffix), at$rows, at$index)
+  }
+  log_mean <- column("log_mu")
+  if (!is.null(at$x)) {
+    log_mean <- log_mean + covariate_effect(object, at$x, at$index, at$rows)
+  }
+  rate <- if (identical(object$family, "hurdle")) {
+    column("rate")
+  } else {
+    array(1, dim(log_mean))
+  }
+  list(log_mean = log_mean, log_sigma = column("log_sigma"), rate = rate)
 }
 
 covariates_for <- function(object, newdata) {
@@ -233,9 +308,7 @@ covariate_effect <- function(object, x, index, rows) {
   info <- object$covariates
   arms <- object$arms
   if (info$method == "two_stage") {
-    slopes <- matrix(
-      info$slopes$slope, nrow(arms), length(info$names)
-    )
+    slopes <- covariate_slopes(object)
     effect <- rowSums(x * slopes[index, , drop = FALSE])
     return(matrix(effect, length(rows), length(index), byrow = TRUE))
   }

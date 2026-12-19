@@ -216,6 +216,19 @@ format_footer <- function(x) {
       " the positive values; means per row compared."
     ))
   }
+  if (identical(x$family, "survival")) {
+    horizon <- format(signif(x$horizon, 4))
+    sizes <- paste0(
+      arms$name, ": ", format(arms$events, big.mark = ",", trim = TRUE),
+      " events in ", format(arms$n, big.mark = ",", trim = TRUE),
+      " units by ", horizon,
+      collapse = ", "
+    )
+    return(paste0(
+      sizes, ". Piecewise exponential model with ", ncol(x$pieces$events),
+      " pieces; mean time without the event up to ", horizon, " compared."
+    ))
+  }
   if (identical(x$family, "count")) {
     per <- if (is.null(x$names$exposure)) "per unit" else "per unit of exposure"
     sizes <- paste0(

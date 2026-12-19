@@ -21,9 +21,9 @@
 #' @param max_points Largest number of distinct points per arm kept exactly.
 #'   Larger arms are reduced to weighted bins (see Details of [best_fit()]).
 #'   `Inf` keeps every row.
-#' @param keep_sample If `TRUE`, keep up to 500 raw values per arm for the
-#'   charts that draw observations. These are raw data; set `FALSE` to drop
-#'   them.
+#' @param keep_sample If `TRUE`, keep up to 500 values per arm for the charts
+#'   that draw observations. These are raw data (adjusted for the covariates
+#'   when there are any); set `FALSE` to drop them.
 #' @param keep_stanfit If `TRUE`, keep the `stanfit` object. Its parameters
 #'   are on the standardized scale.
 #' @returns An object of class `best2_sampler`.

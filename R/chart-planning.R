@@ -72,7 +72,9 @@ rule_scale <- function() {
       inverse = function(x) 1 - 10^(-x)
     ),
     breaks = c(0.9, 0.95, 0.99, 0.999, 0.9999, 0.99999),
-    labels = c("90%", "95%", "99%", "99.9%", "99.99%", "99.999%")
+    labels = c("90%", "95%", "99%", "99.9%", "99.99%", "99.999%"),
+    # Room under the lowest rule for the label of a single look.
+    expand = ggplot2::expansion(c(0.12, 0.05))
   )
 }
 

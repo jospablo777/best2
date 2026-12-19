@@ -81,6 +81,10 @@ leave-one-out predictions put them (Säilynoja et al., 2025). To
 see how the result depends on the priors, draw \code{autoplot()} of a
 \code{\link[=best_sensitivity]{best_sensitivity()}} refit.
 
+With covariates, the charts that show the data draw the adjusted outcome:
+each value minus the effect of its covariates' distance from their
+average. That is the outcome the model describes, and the axis says so.
+
 Quantile dotplots with 20 dots gave the most precise probability readings
 of the designs tested by Kay et al. (2016). Readers tend to judge effect
 size from the distance between distributions (Kale et al., 2021), so every

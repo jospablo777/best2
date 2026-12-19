@@ -150,6 +150,9 @@ fit_assumptions <- function(fit) {
   if (identical(fit$family, "count")) {
     return(count_assumptions(fit))
   }
+  if (identical(fit$family, "survival")) {
+    return(survival_assumptions(fit))
+  }
   arms <- fit$arms
   rows <- list(
     assumption_row(
@@ -165,14 +168,18 @@ fit_assumptions <- function(fit) {
   if (nrow(arms) > 1) {
     rows <- c(rows, list(assumption_allocation(fit)))
   }
-  rows <- c(rows, list(
-    assumption_metric(fit),
-    assumption_point_mass(fit),
-    assumption_symmetry(fit)
-  ))
+  rows <- c(rows, if (means_only(fit)) {
+    list(assumption_normal_means(fit))
+  } else {
+    list(
+      assumption_metric(fit),
+      assumption_point_mass(fit),
+      assumption_symmetry(fit)
+    )
+  })
   if (nrow(arms) > 1) {
     rows <- c(rows, list(
-      assumption_tails(fit),
+      if (!means_only(fit)) assumption_tails(fit),
       assumption_row(
         "The arms may differ in spread.",
         "ok",
@@ -367,10 +374,33 @@ quantile_tail_ratio <- function(q) {
   (at(0.95) - at(0.05)) / (at(0.75) - at(0.25))
 }
 
+# Conversions, counts and revenue with covariates: the normal model holds for
+# the means, whatever the shape of the outcome, so the shape is not checked.
+assumption_normal_means <- function(fit) {
+  assumption_row(
+    "The arms are large enough for their means to be close to normal.",
+    "confirm",
+    paste0(
+      "The smallest arm has ", format(min(fit$arms$n), big.mark = ","),
+      " rows. The difference in means is valid for any outcome in large ",
+      "tests; rare events and long tails need more rows. best_aa() on past ",
+      "data shows how often a test of this size finds a false difference."
+    ),
+    "Lin (2013)"
+  )
+}
+
 assumption_symmetry <- function(fit) {
+  # With covariates the stored quantiles are those of the adjusted outcome, so
+  # this judges the residuals.
+  statement <- if (length(fit$names$covariates) > 0) {
+    "Each arm is symmetric around its center after the adjustment."
+  } else {
+    "Each arm is symmetric around its center."
+  }
   if (is.null(fit$quantiles)) {
     return(assumption_row(
-      "Each arm is symmetric around its center.",
+      statement,
       "confirm", "The fit holds no quantiles to check."
     ))
   }
@@ -380,7 +410,7 @@ assumption_symmetry <- function(fit) {
   small <- fit$arms$n < 50
   if (all(small)) {
     return(assumption_row(
-      "Each arm is symmetric around its center.",
+      statement,
       "confirm",
       "Fewer than 50 rows per arm: too few to judge the shape.",
       "Kruschke (2013)"
@@ -388,21 +418,8 @@ assumption_symmetry <- function(fit) {
   }
   worst <- which.max(ifelse(small, 0, abs(skew)))
   skewed <- abs(skew[worst]) > 0.25
-  if (length(fit$names$covariates) > 0) {
-    return(assumption_row(
-      "The residuals of each arm are symmetric around the regression line.",
-      "confirm",
-      paste0(
-        "With covariates the model assumes symmetric residuals. The raw ",
-        "outcome has quantile skewness up to ", sprintf("%.2f", skew[worst]),
-        ", which the covariates may explain; this check can't see the ",
-        "residuals."
-      ),
-      "Kruschke (2013)"
-    ))
-  }
   assumption_row(
-    "Each arm is symmetric around its center.",
+    statement,
     if (skewed) "warning" else "ok",
     paste0(
       "Quantile skewness (0 when symmetric) is at most ",
@@ -415,11 +432,17 @@ assumption_symmetry <- function(fit) {
       "with family = \"lognormal\" (or \"hurdle\" with zeros). Otherwise",
       "report the difference in centers as the difference of typical values."
     ),
-    see = paste(
-      "autoplot(fit, type = \"shift\", data = ) and",
+    see = paste0(
+      "autoplot(fit, type = \"", shape_chart(fit), "\", data = ) and ",
       "vignette(\"skewed-outcomes\")"
     )
   )
+}
+
+# The shift chart compares raw outcomes, so a fit with covariates uses the
+# predictive chart of the adjusted outcome.
+shape_chart <- function(fit) {
+  if (length(fit$names$covariates) > 0) "predictive" else "shift"
 }
 
 assumption_tails <- function(fit) {
@@ -435,7 +458,7 @@ assumption_tails <- function(fit) {
     quantile_tail_ratio(fit$quantiles[fit$quantiles$arm == a, ])
   }, numeric(1))
   spread <- max(ratio) / min(ratio)
-  differ <- spread > 1.5 && length(fit$names$covariates) == 0
+  differ <- spread > 1.5
   assumption_row(
     "The arms have tails of similar weight (they share nu).",
     if (differ) "warning" else "ok",
@@ -450,9 +473,11 @@ assumption_tails <- function(fit) {
       "The centers stay valid. Be careful with effect sizes in SD units and",
       "with claims about the tails; look at where the arms differ first."
     ),
-    see = paste(
-      "autoplot(fit, type = \"predictive\", data = ) and",
-      "autoplot(fit, type = \"shift\", data = )"
+    see = paste0(
+      "autoplot(fit, type = \"predictive\", data = )",
+      if (shape_chart(fit) == "shift") {
+        " and autoplot(fit, type = \"shift\", data = )"
+      }
     )
   )
 }
@@ -1451,6 +1476,68 @@ count_assumptions <- function(fit) {
     assumption_allocation(fit),
     dispersion,
     zeros,
+    assumption_row(
+      "Units in one arm don't change the outcomes of the other arm.",
+      "confirm",
+      paste(
+        "Shared resources, markets or social contact between arms bias the",
+        "difference (interference)."
+      ),
+      "Larsen et al. (2024)"
+    ),
+    assumption_convergence(fit),
+    assumption_prior(fit)
+  )
+}
+
+# Survival fits: time zero at assignment, censoring unrelated to the
+# outcome, enough events in each piece, and a horizon fixed before the data.
+survival_assumptions <- function(fit) {
+  censoring <- check_censoring(fit)
+  sparse <- fit$pieces$events < 5
+  list(
+    assumption_row(
+      "Time starts at assignment and each unit appears once.",
+      "confirm",
+      paste(
+        "Times must run from the moment a unit entered its arm. Units that",
+        "enter, leave and return need one row per unit, such as the first",
+        "churn."
+      )
+    ),
+    assumption_allocation(fit),
+    assumption_row(
+      "Censoring is unrelated to the outcome.",
+      censoring$status,
+      paste(
+        censoring$detail,
+        "Units still waiting when the data were taken are censored; units",
+        "removed for reasons tied to the event (support tickets, refunds)",
+        "are not, and bias the comparison."
+      ),
+      "Royston & Parmar (2013)"
+    ),
+    assumption_row(
+      "Each piece of the hazard has enough events.",
+      if (any(sparse)) "warning" else "ok",
+      paste0(
+        "Fewest events in a piece: ", min(fit$pieces$events), " across ",
+        ncol(fit$pieces$events), " pieces per arm.",
+        if (any(sparse)) {
+          " Pieces with fewer than 5 events lean on the prior."
+        } else {
+          ""
+        }
+      )
+    ),
+    assumption_row(
+      "The horizon was fixed before looking at the data.",
+      "confirm",
+      paste(
+        "The restricted mean depends on the horizon; a horizon chosen after",
+        "seeing the curves can make any gap look large."
+      )
+    ),
     assumption_row(
       "Units in one arm don't change the outcomes of the other arm.",
       "confirm",

@@ -173,3 +173,20 @@ local_kind_fit <- function(kind) {
   }
   fit_cache[[key]]
 }
+
+# Writes a chart snapshot whose text names the fonts of the package, then
+# the generic family. vdiffr names the font "sans", which SVG viewers don't
+# know, so they show the chart in Times when someone opens it to approve it.
+write_chart_svg <- function(plot, file, title = "") {
+  vdiffr::write_svg(plot, file, title)
+  # Quoted, because a name with a digit on its own ("Source Sans 3") makes
+  # the whole list invalid otherwise.
+  fonts <- paste0(
+    paste0("\"", modern_fonts, "\"", collapse = ", "), ", sans-serif"
+  )
+  svg <- readLines(file, encoding = "UTF-8")
+  svg <- gsub("font-family: sans;", paste0("font-family: ", fonts, ";"), svg,
+    fixed = TRUE
+  )
+  writeLines(svg, file, useBytes = TRUE)
+}

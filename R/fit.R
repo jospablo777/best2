@@ -87,6 +87,22 @@
 #' counts vary more than the model allows, the spread of its log rate is
 #' widened to the observed variance, the sandwich variance of the mean
 #' (`r "M\u00fcller"`, 2013); it is never narrowed.
+#'
+#' `family = "survival"`. The window from 0 to the horizon is cut into
+#' pieces \eqn{[c_{j-1}, c_j)}{[c_(j-1), c_j)} at quantiles of the event
+#' times, and arm \eqn{k} has hazard \eqn{\lambda_{kj}}{lambda_kj} in
+#' piece \eqn{j}. With \eqn{d_{kj}}{d_kj} events and \eqn{E_{kj}}{E_kj}
+#' time at risk, a \eqn{\mathrm{Gamma}(a, b)}{Gamma(a, b)} prior gives the
+#' posterior \eqn{\mathrm{Gamma}(a + d_{kj}, b + E_{kj})}{Gamma(a + d_kj,
+#' b + E_kj)}, drawn exactly. The shape \eqn{a = 1/2} is the Jeffreys prior
+#' of a Poisson rate (Jeffreys, 1946), and \eqn{b} puts the prior mean at
+#' the pooled hazard, so the prior is worth half an event in each piece.
+#' The restricted mean survival time is
+#' \deqn{\mu_k = \int_0^h S_k(t)\, dt, \quad S_k(t) = \exp\left(-\int_0^t
+#'   \lambda_k(u)\, du\right),}{mu_k = integral from 0 to h of S_k(t) dt,
+#'   S_k(t) = exp(-cumulative hazard),}
+#' the area under the survival curve up to the horizon \eqn{h} (Royston &
+#' Parmar, 2013), and the difference is \eqn{\mu_k - \mu_1}{mu_k - mu_1}.
 #' `vignette("model")` gives the sampling parameterization and the
 #' approximations for large data.
 #'
@@ -139,12 +155,28 @@
 #'   slope per arm, the linear adjustment CUPED applies to count metrics; it
 #'   estimates the difference in mean counts whatever their distribution
 #'   (Lin, 2013).
+#'
+#'   `"survival"` for the time until an event, such as churn or a first
+#'   purchase, with units still waiting when the data were taken (right
+#'   censoring): a piecewise exponential model in each arm. The difference
+#'   is in restricted mean survival time, the mean time without the event up
+#'   to `horizon` (Royston & Parmar, 2013), and survival at the horizon is
+#'   in the draws as `survival_*`. Hazard ratios are not reported, since they
+#'   drift over time even for a constant effect (Koenker & Gu, 2026, p.
+#'   144).
 #' @param trials For `family = "binomial"`, a column with the number of tries
 #'   in each row, when `outcome` counts successes. One row per arm is enough.
 #' @param exposure For `family = "count"`, a column with the time or number
 #'   of chances each unit had to produce events, such as sessions or days.
 #'   Means are then per unit of exposure. `NULL` gives every unit an
 #'   exposure of 1.
+#' @param event For `family = "survival"`, a column that is 1 (or `TRUE`)
+#'   when the unit's event happened at the time in `outcome`, and 0 (or
+#'   `FALSE`) when the unit was still waiting then. `NULL` treats every time
+#'   as an event.
+#' @param horizon For `family = "survival"`, the end of the window the arms
+#'   are compared over, in the units of `outcome`, such as day 30 of a
+#'   retention test. Fix it before looking at the data.
 #' @param allocation Planned share of each arm, used to check that the arm sizes
 #'   match the assignment (a sample ratio mismatch check). With two arms, one
 #'   number is the share of the treatment.
@@ -191,6 +223,18 @@
 #' models, and the sandwich covariance matrix. *Econometrica, 81*(5),
 #' 1805-1849. \doi{10.3982/ECTA9097}
 #'
+#' Jeffreys, H. (1946). An invariant form for the prior probability in
+#' estimation problems. *Proceedings of the Royal Society of London. Series
+#' A, 186*(1007), 453-461. \doi{10.1098/rspa.1946.0056}
+#'
+#' Royston, P., & Parmar, M. K. B. (2013). Restricted mean survival time: An
+#' alternative to the hazard ratio for the design and analysis of randomized
+#' trials with a time-to-event outcome. *BMC Medical Research Methodology,
+#' 13*, 152. \doi{10.1186/1471-2288-13-152}
+#'
+#' Koenker, R., & Gu, J. (2026). *Empirical Bayes: Some tools, rules and
+#' duals*. Cambridge University Press.
+#'
 #' Simpson, D., Rue, H., Riebler, A., Martins, T. G., & `r "S\u00f8rbye"`,
 #' S. H. (2017). Penalising model component complexity: A principled,
 #' practical approach to constructing priors. *Statistical Science, 32*(1),
@@ -212,10 +256,13 @@ best_fit <- function(data,
                      rope = NULL,
                      better = c("higher", "lower"),
                      family = c(
-                       "student", "binomial", "lognormal", "hurdle", "count"
+                       "student", "binomial", "lognormal", "hurdle", "count",
+                       "survival"
                      ),
                      trials = NULL,
                      exposure = NULL,
+                     event = NULL,
+                     horizon = NULL,
                      allocation = NULL,
                      missing_covariate = c("error", "indicator"),
                      priors = best_priors(),
@@ -263,6 +310,46 @@ best_fit <- function(data,
       ),
       class = "best2_error_bad_argument"
     )
+  }
+  event_quo <- rlang::enquo(event)
+  survival_arguments <- !rlang::quo_is_null(event_quo) || !is.null(horizon)
+  if (family != "survival" && survival_arguments) {
+    best2_abort(
+      "{.arg event} and {.arg horizon} are for {.code family = \"survival\"}.",
+      class = "best2_error_bad_argument"
+    )
+  }
+  if (family == "survival") {
+    group_quo <- rlang::enquo(group)
+    if (rlang::quo_is_missing(group_quo)) {
+      best2_abort(
+        "Times to an event need a {.arg group} with two or more arms.",
+        class = "best2_error_unsupported"
+      )
+    }
+    if (has_covariates) {
+      best2_abort(
+        c(
+          "Covariates are not available for the survival family.",
+          "i" = "Compare the arms without them. If every unit was followed
+                 up to the horizon, its event by then is a 0/1 outcome that
+                 {.code family = \"binomial\"} adjusts for covariates."
+        ),
+        class = "best2_error_unsupported"
+      )
+    }
+    event_name <- if (rlang::quo_is_null(event_quo)) {
+      NULL
+    } else {
+      select_column(data, event_quo, "event")
+    }
+    return(fit_survival(
+      data, select_column(data, rlang::enquo(outcome), "outcome"),
+      select_column(data, group_quo, "group"), reference, event_name,
+      horizon, defaults$survival_pieces, rope, better, allocation, priors,
+      sampler, prior_only, seed,
+      call = match.call()
+    ))
   }
   if (family == "count") {
     group_quo <- rlang::enquo(group)
@@ -488,6 +575,9 @@ best_fit <- function(data,
     call = match.call()
   )
   fit$unadjusted <- unadjusted
+  if (length(covariate_names) > 0) {
+    fit <- store_adjusted_outcome(fit, data)
+  }
   fit$settings <- list(missing_covariate = missing_covariate)
   warn_diagnostics(fit)
   fit
@@ -502,7 +592,7 @@ fit_linear <- function(data, outcome, group, reference, covariates, rope,
                        sampler, prior_only, seed, scaling) {
   normal <- priors
   normal$nu <- prior_fixed(Inf)
-  withr::with_options(
+  fit <- withr::with_options(
     list(best2.linear_adjustment = TRUE),
     best_fit(
       data, !!rlang::sym(outcome), !!rlang::sym(group),
@@ -513,6 +603,13 @@ fit_linear <- function(data, outcome, group, reference, covariates, rope,
       scaling = scaling
     )
   )
+  # The model is about the means; it does not describe single values.
+  fit$means_only <- TRUE
+  fit
+}
+
+means_only <- function(fit) {
+  isTRUE(fit$means_only)
 }
 
 # The same model without covariates, so the adjusted and unadjusted
@@ -851,7 +948,7 @@ slopes_to_outcome_units <- function(slopes, scale, covariate_sd, arms) {
   )
 }
 
-# Up to 500 raw values per arm, for the charts that draw observations. Drawn
+# Up to 500 values per arm, for the charts that draw observations. Drawn
 # with a fixed seed so the user's random stream is not touched.
 sample_values <- function(profiles, arms, size = 500) {
   with_package_seed(1, {
@@ -882,6 +979,50 @@ arm_quantiles <- function(profiles, arms) {
     )
   })
   dplyr::bind_rows(pieces)
+}
+
+# With covariates the model describes the outcome at the average covariates:
+# its scales are residual scales. The sample and the quantiles a fit keeps are
+# compared with the model by the charts and the assumption checks, so they
+# hold the adjusted outcome.
+store_adjusted_outcome <- function(fit, data) {
+  values <- adjusted_values(fit, data)
+  profiles <- lapply(fit$arms$name, function(a) {
+    list(sorted = sort(values$value[values$arm == a]))
+  })
+  if (!is.null(fit$sample)) {
+    fit$sample <- sample_values(profiles, fit$arms)
+  }
+  fit$quantiles <- arm_quantiles(profiles, fit$arms)
+  fit
+}
+
+# Outcome minus the effect of the centred covariates, with the posterior
+# median of each arm's slopes, or the least squares slopes of large fits.
+adjusted_values <- function(fit, data) {
+  arm <- as.character(data[[fit$names$group]])
+  index <- match(arm, fit$arms$name)
+  x <- suppressMessages(covariates_for(fit, data))
+  effect <- rowSums(x * covariate_slopes(fit)[index, , drop = FALSE])
+  tibble::tibble(
+    arm = arm, value = as.numeric(data[[fit$names$outcome]]) - effect
+  )
+}
+
+# Slopes in outcome units, one row per arm and one column per covariate.
+covariate_slopes <- function(fit) {
+  info <- fit$covariates
+  k_arms <- nrow(fit$arms)
+  if (info$method == "two_stage") {
+    return(matrix(info$slopes$slope, k_arms, length(info$names)))
+  }
+  suffix <- variable_names(k_arms)$suffix
+  slopes <- vapply(info$names, function(p) {
+    vapply(suffix, function(s) {
+      stats::median(fit$draws[[paste0("b_", p, s)]])
+    }, numeric(1))
+  }, numeric(k_arms))
+  matrix(slopes, k_arms, length(info$names))
 }
 
 # Draws ------------------------------------------------------------------------

@@ -75,7 +75,7 @@ draw_estimation <- function(ctx) {
       limits = c(0.5, 2.5)
     ) +
     ggplot2::coord_cartesian(ylim = data$view) +
-    ggplot2::labs(x = NULL, y = fit$names$outcome) +
+    ggplot2::labs(x = NULL, y = outcome_label(fit)) +
     theme_best(style)
   right <- difference_panel(ctx, data, data$view, style, "Difference")
   panels <- list(left, right)
@@ -90,14 +90,18 @@ draw_estimation <- function(ctx) {
     )
     widths <- c(3, 1, 1)
   }
+  text <- wrap_labels(list(
+    title = chart_title(ctx),
+    subtitle = wrap_text(paste0(
+      chart_subtitle(ctx),
+      " The difference axis starts at the center of ", ctx$reference, ".",
+      adjusted_sentence(fit)
+    ))
+  ), style)
   patchwork::wrap_plots(panels, widths = widths) +
     patchwork::plot_annotation(
-      title = chart_title(ctx),
-      subtitle = wrap_text(paste0(
-        chart_subtitle(ctx),
-        " The difference axis starts at the center of ", ctx$reference, "."
-      )),
-      theme = theme_best(style)
+      title = text$title, subtitle = text$subtitle,
+      theme = theme_look(style)
     ) &
     ggplot2::labs(alt = alt_text(ctx, "Estimation plot"))
 }

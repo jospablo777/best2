@@ -16,13 +16,15 @@ compute_predictive <- function(ctx, n_dots = 100, n_curves = 40) {
       value = stats::approx(q$prob, q$value, xout = probs)$y
     )
   }))
-  view <- range(data_dots$value)
+  view <- central_range(data_dots)
+  beyond <- data_dots$value < view[1] | data_dots$value > view[2]
   view <- view + c(-0.05, 0.05) * diff(view)
   width <- diff(view) / 40
   breaks <- seq(view[1] - width, view[2] + width, by = width)
   bin_center <- function(v) {
     breaks[findInterval(v, breaks, all.inside = TRUE)] + width / 2
   }
+  data_dots <- data_dots[!beyond, ]
   data_dots$x <- bin_center(data_dots$value)
   data_dots$y <- stats::ave(data_dots$x, data_dots$arm, data_dots$x,
     FUN = seq_along
@@ -60,7 +62,26 @@ compute_predictive <- function(ctx, n_dots = 100, n_curves = 40) {
     )
   }))
   summary <- summary[summary$high >= 1, ]
-  list(data = data_dots, predicted = summary, view = view, width = width)
+  list(
+    data = data_dots, predicted = summary, view = view, width = width,
+    beyond = sum(beyond)
+  )
+}
+
+# Range of the values within four interquartile ranges of the quartiles of
+# their arm. One extreme value would otherwise squeeze the rest of the data
+# into a few columns, where no difference between data and model shows.
+central_range <- function(dots, reach = 4) {
+  kept <- unlist(lapply(split(dots$value, dots$arm), function(v) {
+    quartiles <- stats::quantile(v, c(0.25, 0.75), names = FALSE)
+    spread <- diff(quartiles)
+    if (spread == 0) {
+      return(range(v))
+    }
+    fences <- quartiles + c(-1, 1) * reach * spread
+    range(v[v >= fences[1] & v <= fences[2]])
+  }))
+  range(kept)
 }
 
 draw_predictive <- function(ctx) {
@@ -108,12 +129,20 @@ draw_predictive <- function(ctx) {
     ggplot2::coord_cartesian(xlim = data$view) +
     ggplot2::labs(
       title = "Data and the model's predictions",
-      subtitle = wrap_text(paste(
-        "Dots: 100 quantiles of the data. Black ticks: height the model",
-        "predicts for each column, with lines for its 90% range over 40",
-        "posterior draws."
+      subtitle = wrap_text(paste0(
+        "Dots: 100 quantiles of the data. Black ticks: height the model ",
+        "predicts for each column, with lines for its 90% range over 40 ",
+        "posterior draws.",
+        if (data$beyond > 0) {
+          paste0(
+            " ", data$beyond,
+            if (data$beyond == 1) " dot lies" else " dots lie",
+            " beyond the axis."
+          )
+        },
+        adjusted_sentence(fit)
       )),
-      x = fit$names$outcome,
+      x = outcome_label(fit),
       y = NULL,
       alt = paste(
         "Quantile dotplots of the data of each group, with the column heights",

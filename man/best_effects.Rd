@@ -46,7 +46,10 @@ reference.
 
 With covariates, the scales are residual scales, so the last four metrics
 compare values at equal covariate values, and a row \code{difference_unadjusted}
-gives the difference without covariates (Freedman, 2008).
+gives the difference without covariates (Freedman, 2008). Conversions,
+counts and revenue with covariates are fitted with a normal model of the
+means, which says nothing about two random values, so \code{superiority} and
+\code{overlap} are left out.
 }
 \description{
 Summarizes the posterior of several measures of the difference between each

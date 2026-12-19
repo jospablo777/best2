@@ -123,6 +123,10 @@ lognormal_fit <- function(log_fit, rope, better, priors, call,
     ratio <- if (k == 2) "ratio_medians" else paste0("ratio_medians[", j, "]")
     variables[[ratio]] <- exp(raw[[names$difference[j]]])
   }
+  # Slopes on the log scale, for the predictions.
+  for (name in grep("^b_", posterior::variables(raw), value = TRUE)) {
+    variables[[name]] <- raw[[name]]
+  }
   variables$nu <- rep(Inf, posterior::ndraws(raw))
   variables$lprior <- raw$lprior
   variables$log_lik <- raw$log_lik

@@ -107,6 +107,19 @@ best_sensitivity <- function(fit, method = c("powerscale", "refit"),
 powerscale_table <- function(fit) {
   names <- variable_names(nrow(fit$arms))
   variables <- c(names$mu, names$sigma, names$difference)
+  if (identical(fit$family, "survival")) {
+    # The arms' restricted means sum many pieces whose rate priors all move
+    # the same way under power-scaling, so they show a sensitivity of about
+    # 0.1 even though, over 30 simulated tests, the prior shifted them by
+    # less than 0.05 posterior SD from the Kaplan-Meier estimate. The
+    # comparisons are measured instead.
+    k <- nrow(fit$arms)
+    variables <- c(names$difference, if (k == 2) {
+      "survival_difference"
+    } else {
+      paste0("survival_difference[", seq_len(k - 1), "]")
+    })
+  }
   if (!all(is.infinite(fit$draws$nu))) {
     variables <- c(variables, "nu")
   }
@@ -153,6 +166,16 @@ powerscale_table <- function(fit) {
 
 default_alternatives <- function(fit, data) {
   family <- fit$family %||% "student"
+  if (family == "survival") {
+    best2_abort(
+      c(
+        "The survival family has one prior, so there are no others to
+         refit with.",
+        "i" = "Use {.code method = \"powerscale\"}, or give {.arg priors}."
+      ),
+      class = "best2_error_unsupported"
+    )
+  }
   if (family %in% c("binomial", "count")) {
     # The effect prior is on the log odds or log rate ratio, Normal(0, 1).
     scale <- fit$priors$effect$sd %||% 1
@@ -254,6 +277,17 @@ refit_with <- function(fit, data, priors, sampler = fit$sampler) {
       data, !!rlang::sym(fit$names$outcome), !!rlang::sym(group),
       reference = fit$arms$name[1], family = fit$family,
       covariates = tidyselect::all_of(covariates),
+      rope = fit$rope, better = fit$better,
+      priors = priors, sampler = sampler, seed = fit$seed
+    ))
+  }
+  if (identical(fit$family, "survival")) {
+    event <- fit$names$event
+    event <- if (is.null(event)) NULL else rlang::sym(event)
+    return(best_fit(
+      data, !!rlang::sym(fit$names$outcome), !!rlang::sym(group),
+      reference = fit$arms$name[1], family = "survival",
+      event = !!event, horizon = fit$horizon,
       rope = fit$rope, better = fit$better,
       priors = priors, sampler = sampler, seed = fit$seed
     ))

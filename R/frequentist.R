@@ -300,6 +300,20 @@ frequentist_contrast <- function(fit, data, k, label, rope, trim, mass,
   x <- y[g == reference]
   z <- y[g == treatment]
   exposure <- fit$names$exposure
+  if (family == "survival") {
+    # Kaplan-Meier restricted mean of each arm with a grouped jackknife
+    # standard error (Royston & Parmar, 2013).
+    observed <- check_event(data, fit$names$event)
+    keep_r <- g == reference
+    keep_t <- g == treatment
+    r <- km_rmst_jackknife(y[keep_r], observed[keep_r], fit$horizon)
+    t <- km_rmst_jackknife(y[keep_t], observed[keep_t], fit$horizon)
+    result <- t_summary(
+      t$estimate - r$estimate, sqrt(r$se^2 + t$se^2),
+      Inf, mass
+    )
+    return(with_tost(result, "Kaplan-Meier RMST", label, rope))
+  }
   if (family == "count" && !is.null(exposure)) {
     # Counts per unit of exposure are a ratio of sums: the delta method
     # (Deng et al., 2018, eq. 6).
@@ -544,3 +558,8 @@ classical_decision <- function(rows, rope, alpha, better) {
 # analytics: A practical guide with novel ideas. In Proceedings of the 24th
 # ACM SIGKDD International Conference on Knowledge Discovery & Data Mining
 # (pp. 233-242). https://doi.org/10.1145/3219819.3219919
+#
+# Royston, P., & Parmar, M. K. B. (2013). Restricted mean survival time: An
+# alternative to the hazard ratio for the design and analysis of randomized
+# trials with a time-to-event outcome. BMC Medical Research Methodology, 13,
+# 152. https://doi.org/10.1186/1471-2288-13-152

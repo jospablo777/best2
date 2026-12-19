@@ -125,11 +125,7 @@ draw_prior_predictive <- function(ctx) {
     "Ten data sets drawn from the priors alone, below the observed data. ",
     format_percent(share), " of simulated values lie beyond 10 times the ",
     "observed range (triangles at the edges).",
-    if (length(ctx$fit$names$covariates) > 0) {
-      " Covariates at their mean."
-    } else {
-      ""
-    }
+    adjusted_sentence(ctx$fit)
   )
   points <- data$points
   ggplot2::ggplot(points, ggplot2::aes(.data$shown, .data$row)) +
@@ -152,7 +148,7 @@ draw_prior_predictive <- function(ctx) {
     ggplot2::labs(
       title = title,
       subtitle = wrap_text(subtitle),
-      x = paste(ctx$outcome, "(shaded: observed range)"),
+      x = paste(outcome_label(ctx$fit), "(shaded: observed range)"),
       y = NULL,
       alt = paste(
         "Observed values of", ctx$outcome, "and ten data sets simulated from",

@@ -127,7 +127,7 @@ best_check <- function(fit, data = NULL) {
   if (!is.null(data)) {
     check_data_frame(data)
   }
-  derived <- c("binomial", "lognormal", "hurdle", "count")
+  derived <- c("binomial", "lognormal", "hurdle", "count", "survival")
   if ((fit$family %||% "student") %in% derived) {
     # Convergence, assignment and prior; counts add the shape checks their
     # intervals rest on.
@@ -135,6 +135,7 @@ best_check <- function(fit, data = NULL) {
       check_convergence(fit),
       check_sample_ratio(fit),
       if (identical(fit$family, "count")) check_count_shape(fit),
+      if (identical(fit$family, "survival")) check_censoring(fit),
       check_prior_sensitivity(fit),
       check_prior_conflict(fit),
       check_frequentist(fit, data)
@@ -371,15 +372,16 @@ check_predictive <- function(fit, data, n_replications = 200,
       "Predictive statistics: no data stored; pass data."
     ))
   }
-  if (length(fit$names$covariates) > 0) {
+  if (means_only(fit)) {
     return(check_row(
       "predictive", "skipped",
       paste(
-        "Predictive statistics: not computed for fits with covariates, whose",
-        "arms are mixtures over the covariate values."
+        "Predictive statistics: this fit compares means with a normal model,",
+        "which doesn't describe single values."
       )
     ))
   }
+  adjusted <- if (length(fit$names$covariates) > 0) " after adjustment" else ""
   draws <- fit$draws
   rows_draws <- round(seq(1, posterior::ndraws(draws),
     length.out = n_replications
@@ -423,7 +425,7 @@ check_predictive <- function(fit, data, n_replications = 200,
         if (extreme) "warning" else "ok",
         paste0(
           "Predictive ", statistics[[stat]]$label, " of ",
-          arms$name[k], ": observed ", signif(t_obs, 3), ", ",
+          arms$name[k], adjusted, ": observed ", signif(t_obs, 3), ", ",
           format_percent(p), " of simulated data sets are larger.",
           if (extreme) " The model does not reproduce it." else ""
         ),
@@ -434,8 +436,13 @@ check_predictive <- function(fit, data, n_replications = 200,
   dplyr::bind_rows(out)
 }
 
+# The data the model describes, per arm: the outcome, or the outcome adjusted
+# to the average covariates. Without `data`, the sample the fit keeps.
 observed_values <- function(fit, data) {
   if (!is.null(data)) {
+    if (length(fit$names$covariates) > 0) {
+      return(adjusted_values(fit, data))
+    }
     if (nrow(fit$arms) == 1) {
       return(tibble::tibble(
         arm = fit$arms$name,
@@ -532,6 +539,49 @@ check_prior_conflict <- function(fit) {
       }
     ),
     weights[["posterior"]]
+  )
+}
+
+# Censoring before the horizon in each arm. Censoring must be unrelated to
+# the outcome. The share censored differs between arms whenever survival
+# does (an arm whose units stay longer has more of them still waiting), so
+# the arms are compared by their censoring hazards instead: within each
+# piece of the window, the pooled censoring rate times an arm's time at risk
+# gives its expected censorings, and sum (O - E)^2 / E across arms is
+# chi-square with arms - 1 degrees of freedom. Flagged at the sample ratio
+# level (defaults$srm_p).
+check_censoring <- function(fit) {
+  arms <- fit$arms
+  pieces <- fit$pieces
+  share <- arms$censored / arms$n
+  rate <- colSums(pieces$censored) / pmax(colSums(pieces$exposure), 1e-12)
+  observed <- rowSums(pieces$censored)
+  expected <- drop(pieces$exposure %*% rate)
+  p <- if (sum(observed) == 0 || any(expected <= 0)) {
+    1
+  } else {
+    stats::pchisq(sum((observed - expected)^2 / expected), nrow(arms) - 1,
+      lower.tail = FALSE
+    )
+  }
+  bad <- p < defaults$srm_p
+  check_row(
+    "censoring", if (bad) "warning" else "ok",
+    paste0(
+      "Censored before the horizon: ",
+      paste0(arms$name, " ", format_percent(share), collapse = ", "),
+      "; censoring hazards compared piece by piece (",
+      format_p(p, "chi-square p"), ").",
+      if (bad) {
+        paste(
+          " The arms lose units to censoring at different rates; if the",
+          "reason is tied to the outcome, the comparison is biased."
+        )
+      } else {
+        ""
+      }
+    ),
+    p
   )
 }
 
@@ -658,6 +708,12 @@ check_superiority <- function(fit, data) {
       "Empirical superiority: computed for two arms."
     ))
   }
+  if (means_only(fit)) {
+    return(check_row(
+      "superiority", "skipped",
+      "Superiority: not part of a fit that compares means."
+    ))
+  }
   values <- observed_values(fit, data)
   a <- values$value[values$arm == fit$arms$name[2]]
   b <- values$value[values$arm == fit$arms$name[1]]
@@ -731,6 +787,8 @@ check_frequentist <- function(fit, data) {
   bayes <- attr(frequentist, "bayesian")
   method <- if (family == "binomial") {
     "Two proportions"
+  } else if (family == "survival") {
+    "Kaplan-Meier RMST"
   } else if (family == "count" && !is.null(fit$names$exposure)) {
     "Delta method ratio"
   } else if (family %in% c("lognormal", "hurdle", "count")) {

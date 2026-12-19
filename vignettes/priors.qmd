@@ -38,7 +38,7 @@ autoplot(best_priors(), baseline = baseline, rope = 0.25)
 
 The other priors are on the spread of each arm (a half-normal on the scale of the outcome) and on `nu`, which says how heavy the tails are. The prior on `nu` lets the data choose between heavy tails with outliers and nearly normal data, so a few extreme values don't drag the estimate.
 
-## How strong is a prior?
+## Measuring the strength of a prior
 
 The easiest way to judge a prior is to ask how much data it is worth. best2 reports it as rows per arm: the amount of data that would carry as much information about the difference as the prior does (Morita et al., 2008). The default counts as about 2 rows per arm, so a study with a few hundred rows is decided by its data. A prior worth as many rows as the study itself is a strong claim and needs a source.
 
@@ -107,6 +107,10 @@ fit <- best_fit(checkout, minutes, arm,
   rope = 0.25, better = "lower",
   seed = 1
 )
+```
+
+```{r}
+#| eval: !expr requireNamespace("priorsense", quietly = TRUE)
 best_sensitivity(fit)
 ```
 
@@ -144,7 +148,7 @@ small[, c(
 
 For differences up to 1 SD the default is the more accurate choice: smaller errors and intervals about half as wide at 5 rows per arm. A difference of 2 SD is another matter. The default counts as 2 rows per arm, a fifth of a 10-row arm, and it pulls such a difference toward zero: 25% too small at 5 rows per arm, 12% at 10, with 95% intervals that miss it 10-15% of the time. The classic priors stay unbiased there, with wider intervals.
 
-So: with fewer than about 20 rows per arm, ask whether differences of 2 SD or more are possible. If they are, give the guide your plausible range or use the classic priors, and compare with `best_sensitivity(method = "refit")`. `best_assumptions(fit)` warns when the prior is heavy next to the data. A heavier-tailed default was tested and didn't help: the pull comes from the prior's scale, not its tails.
+So: with fewer than about 20 rows per arm, ask whether differences of 2 SD or more are possible. If they are, give the guide your plausible range or use the classic priors, and compare with `best_sensitivity(method = "refit")`. `best_assumptions(fit)` warns when the prior is heavy next to the data. A heavier-tailed default was tested and didn't help: the pull comes from the prior's scale, and heavier tails don't reduce it.
 
 Why do the intervals miss the large differences more often? A 95% credible interval covers the truth 95% of the time on average over the differences the prior expects. For one fixed difference far from the prior's center, its frequentist coverage is lower, and for differences near the center it is higher; Koenker and Gu (2026, sec. 11.2, Fig. 11.1) show this for a normal prior. With enough data the prior stops mattering and the two kinds of coverage meet. In small samples, if you need the frequentist guarantee for every possible difference, `best_frequentist()` gives the classical intervals next to the posterior.
 

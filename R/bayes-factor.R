@@ -94,7 +94,7 @@ best_bayes_factor <- function(fit,
   check_fit(fit)
   direction <- rlang::arg_match(direction)
   family <- fit$family %||% "student"
-  if (family %in% c("lognormal", "hurdle")) {
+  if (family %in% c("lognormal", "hurdle", "survival")) {
     best2_abort(
       c(
         "{.fn best_bayes_factor} needs the Student-t, binomial or count

@@ -143,7 +143,8 @@ S - k)} under a uniform prior, and the interval is its 95\% HDI (Kruschke,
 
 \examples{
 \donttest{
-best_power(n = 200, difference = 0.5, sd = 1, rope = 0.2, n_sims = 20)
+# 5 simulations keep the example short; use 200 or more for a plan.
+best_power(n = 200, difference = 0.5, sd = 1, rope = 0.2, n_sims = 5)
 }
 }
 \references{

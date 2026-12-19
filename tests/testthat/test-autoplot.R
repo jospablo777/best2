@@ -108,12 +108,14 @@ test_that("charts keep their approved appearance", {
   for (type in c("effect", "dots", "exceedance", "groups", "rope")) {
     vdiffr::expect_doppelganger(
       paste("chart", type),
-      autoplot(fit, type = type)
+      autoplot(fit, type = type),
+      writer = write_chart_svg
     )
   }
   vdiffr::expect_doppelganger(
     "chart kruschke effect",
-    autoplot(fit, style = "kruschke")
+    autoplot(fit, style = "kruschke"),
+    writer = write_chart_svg
   )
 })
 
@@ -215,4 +217,14 @@ test_that("other families draw their charts and explain the refused ones", {
     metric = "odds_ratio"
   )
   expect_s3_class(odds, "ggplot")
+})
+
+test_that("the label of a ROPE near the edge stays inside the chart", {
+  style <- best_style()
+  right <- rope_label(list(chosen = 2, upper = 2.1), 0.98, style)
+  left <- rope_label(list(chosen = 0.5, upper = 2.1), 0.2, style)
+  expect_gt(right$aes_params$hjust, 1)
+  expect_equal(right$data$y, 0)
+  expect_lt(left$aes_params$hjust, 0)
+  expect_equal(left$data$y, 0.2)
 })

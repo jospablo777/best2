@@ -38,6 +38,9 @@ defaults <- list(
   # (Simpson et al., 2017; Stan Development Team, Prior Choice
   # Recommendations, section "Prior for the shape parameter in
   # negative-binomial distribution").
+  # Survival (R/family-survival.R): largest number of pieces of the
+  # piecewise constant hazard, with about ten events per piece.
+  survival_pieces = 20,
   count_phi_prior = c(shape = 0.4, scale = 0.3),
 
   # Arms beyond which pooling is recommended
