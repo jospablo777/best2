@@ -20,6 +20,9 @@ prints, charts and reports.
 \code{\link[=best_style]{best_style()}}.
 \item \code{best2.progress}: \code{FALSE} hides the progress bars of long runs, which show
 only in a live console.
+\item \code{best2.font}: the font family of the charts.
+\item \code{best2.quiet}: \code{TRUE} silences the messages of the package. Warnings and
+errors stay.
 \item \code{best2.peeking}: \code{FALSE} turns off the warning of \code{\link[=best_decide]{best_decide()}} when an
 experiment is decided again with more rows.
 }

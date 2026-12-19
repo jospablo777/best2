@@ -15,7 +15,7 @@ prior_draws <- function(fit, n) {
     mu <- matrix(center + 1000 * scale * stats::rnorm(n * k), n, k)
     sigma <- matrix(scale * stats::runif(n * k, 0.001, 1000), n, k)
   } else {
-    effect <- resolve_prior(priors$effect %||% prior_normal(0, scale), scale)
+    effect <- fit_effect_prior(fit)
     if (k == 1) {
       mu <- matrix(
         arms$reference_value + draw_prior(effect, n), n, 1

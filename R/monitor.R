@@ -236,15 +236,8 @@ judge_arm <- function(fit, contrast, look, plan) {
 # ratio, the draws are used as they are, which the data dominate at the
 # sizes of A/B tests.
 monitor_likelihood <- function(fit, difference) {
-  unweighted <- !identical(fit$family %||% "student", "student") ||
-    identical(fit$priors$preset, "classic")
-  fitted <- if (unweighted) {
-    NULL
-  } else {
-    resolve_prior(
-      fit$priors$effect %||% prior_normal(0, fit$scaling$scale),
-      fit$scaling$scale
-    )
+  fitted <- if (identical(fit$family %||% "student", "student")) {
+    fit_effect_prior(fit)
   }
   suppressWarnings(likelihood_from_draws(difference, fitted))
 }

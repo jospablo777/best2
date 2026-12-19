@@ -178,7 +178,7 @@ binomial_center <- function(arms, priors) {
 
 binomial_stan_data <- function(arms, priors, prior_only) {
   effect <- priors$effect %||% prior_normal(0, 1)
-  components <- effect_components(effect, 1)
+  components <- effect_components(effect, 1, 1)
   center <- binomial_center(arms, priors)
   list(
     K = nrow(arms),

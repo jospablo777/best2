@@ -26,8 +26,10 @@ rates are dependent a priori.}
 \item{effect}{Prior on the difference between treatment and reference, in
 outcome units, made with \code{\link[=prior_normal]{prior_normal()}} or \code{\link[=prior_student_t]{prior_student_t()}}, or
 taken from past experiments with \code{\link[=as_prior]{as_prior()}}. \code{NULL} uses a normal prior
-with mean 0 and the pooled standard deviation of the outcome. It cannot
-be combined with the classic preset.}
+with mean 0 and 2.5 times the standard deviation of the outcome over all
+the arms, wide enough to leave the estimate to the data from 5 rows per
+arm on. With one group the distance to the reference is added to that SD.
+It cannot be combined with the classic preset.}
 
 \item{nu}{Prior on the degrees of freedom of the t distribution, made with
 \code{\link[=prior_exponential]{prior_exponential()}}, \code{\link[=prior_gamma]{prior_gamma()}} or \code{\link[=prior_fixed]{prior_fixed()}}. Limits below 1

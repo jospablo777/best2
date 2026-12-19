@@ -530,7 +530,7 @@ mixture_weights <- function(fit) {
   if (is.null(effect) || effect$dist != "mixture") {
     return(NULL)
   }
-  prior <- resolve_prior(effect, fit$scaling$scale)
+  prior <- fit_effect_prior(fit)
   d <- contrast_draws(fit, 1)$difference
   first <- prior$weight * prior_density(prior$components[[1]], d)
   second <- (1 - prior$weight) * prior_density(prior$components[[2]], d)

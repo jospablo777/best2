@@ -231,16 +231,16 @@ fit_assumptions <- function(fit) {
   ))
 }
 
-# A prior's worth in rows per arm against the smallest arm. In the package's
-# small-sample study (validation/small-samples.R) the default, worth 2 rows
-# per arm, estimated a 2-SD difference 25%, 16% and 12% too small at 5, 8 and
-# 10 rows per arm, with 95% intervals covering it 85-90% of the time.
+# A prior's worth in rows per arm against the smallest arm. A normal prior
+# with an SD of 1 SD of the outcome is worth 2 rows: with 5 to 20 rows per arm
+# its 95% interval held a difference of 2 SD in 87% to 93% of the studies
+# (validation/default-prior.R). The default is worth a third of a row.
 assumption_prior_weight <- function(fit) {
   if (fit$priors$preset == "classic" || nrow(fit$arms) == 1) {
     return(NULL)
   }
   scale <- fit$scaling$scale
-  prior <- resolve_prior(fit$priors$effect %||% prior_normal(0, scale), scale)
+  prior <- fit_effect_prior(fit)
   worth <- prior_rows(prior, scale)
   n <- min(fit$arms$n)
   heavy <- worth > 0.1 * n
@@ -252,18 +252,18 @@ assumption_prior_weight <- function(fit) {
       format(n, big.mark = ","), " in the smallest arm.",
       if (heavy) {
         paste(
-          " It can pull a large difference toward zero: in the package's",
-          "study, a difference of 2 SD with 5 to 10 rows per arm was",
-          "estimated 12-25% too small."
+          " It can pull a large difference toward its center: in the",
+          "package's study, a prior worth 2 rows missed a difference of 2 SD",
+          "in 13% of the studies with 5 rows per arm."
         )
       } else {
         ""
       }
     ),
-    "validation/small-samples.R",
+    "validation/default-prior.R",
     fix = paste(
-      "If differences that large are possible, compare the result with",
-      "best_priors(\"classic\") or a wider prior."
+      "If differences that large are possible, compare the result with the",
+      "default prior or best_priors(\"classic\")."
     ),
     see = paste(
       "best_sensitivity(fit, method = \"refit\", data = ) and",
@@ -647,10 +647,14 @@ assumption_plan_prior <- function(plan, first_rows) {
     ))
   }
   sd <- plan$scaling$scale %||% plan$sd
+  # Conversions and counts have their prior on the log odds or the log rate
+  # ratio.
+  logged <- (plan$family %||% "student") %in% c("binomial", "count")
+  spread <- if (logged) 1 else default_spread(sd)
   effect <- if (plan$priors$preset == "classic") {
     NULL
   } else {
-    resolve_prior(plan$priors$effect %||% prior_normal(0, sd), sd)
+    resolve_prior(plan$priors$effect %||% prior_normal(0, spread), sd, spread)
   }
   prior_sd <- if (is.null(effect)) {
     Inf
@@ -658,7 +662,15 @@ assumption_plan_prior <- function(plan, first_rows) {
     diff(prior_quantile(effect, c(0.025, 0.975))) / (2 * stats::qnorm(0.975))
   }
   se <- plan_sd(plan) * sqrt(2 / max(first_rows, 2))
-  ratio <- se / prior_sd
+  if (identical(plan$family, "binomial")) {
+    # A rate with SD sqrt(p (1 - p)): the log odds move 1 / (p (1 - p)) as
+    # much.
+    se <- se / plan$sd^2
+  } else if (identical(plan$family, "count")) {
+    center <- plan$priors$center$mean
+    se <- if (is.null(center)) NA_real_ else se / exp(center)
+  }
+  ratio <- if (is.na(se)) 0 else se / prior_sd
   centre <- if (is.null(effect)) 0 else prior_centre(effect)
   if (centre != 0) {
     return(assumption_row(

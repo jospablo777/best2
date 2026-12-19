@@ -234,7 +234,7 @@ count_estimates <- function(points, k) {
 count_stan_data <- function(points, arms, priors, prior_only) {
   k <- nrow(arms)
   effect <- priors$effect %||% prior_normal(0, 1)
-  components <- effect_components(effect, 1)
+  components <- effect_components(effect, 1, 1)
   pooled <- sum(arms$events) / sum(arms$exposure)
   center <- priors$center %||% prior_normal(log(pooled), 2)
   table <- stats::aggregate(

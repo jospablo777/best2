@@ -31,9 +31,9 @@
 #' mu_1}, with arm 1 the reference (Kruschke, 2013, pp. 574-575). With \eqn{m}
 #' and \eqn{s} the mean and SD of the outcome over all arms, the default
 #' priors are
-#' \deqn{\mu_1 \sim N(m, s), \quad \delta_k \sim N(0, s), \quad \sigma_k
+#' \deqn{\mu_1 \sim N(m, s), \quad \delta_k \sim N(0, 2.5 s), \quad \sigma_k
 #'   \sim N^+(0, s), \quad \nu - 1 \sim \mathrm{Exponential}(1/29),}{mu_1 ~
-#'   N(m, s), delta_k ~ N(0, s), sigma_k ~ half-N(0, s), nu - 1 ~
+#'   N(m, s), delta_k ~ N(0, 2.5 s), sigma_k ~ half-N(0, s), nu - 1 ~
 #'   Exponential(1/29),}
 #' and \eqn{\beta_k \sim N(0, 1)}{beta_k ~ N(0, 1)} in SDs of the outcome
 #' per SD of the covariate. The prior on \eqn{\nu} is that of Kruschke (2013,

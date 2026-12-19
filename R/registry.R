@@ -75,16 +75,7 @@ best_registry_add <- function(path,
   # Only the Student-t family puts its effect prior on the difference
   # itself; the others place it on another scale (log odds, log rates, log
   # values), so their draws of the difference are used as they are.
-  fitted <- if (identical(fit$priors$preset, "classic")) {
-    NULL
-  } else if (family != "student") {
-    NULL
-  } else {
-    resolve_prior(
-      fit$priors$effect %||% prior_normal(0, fit$scaling$scale),
-      fit$scaling$scale
-    )
-  }
+  fitted <- if (family == "student") fit_effect_prior(fit)
   labels <- contrast_labels(fit)
   rows <- lapply(seq_along(labels), function(k) {
     draws <- contrast_draws(fit, k)$difference

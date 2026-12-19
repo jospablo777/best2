@@ -338,7 +338,7 @@ report_priors <- function(fit, cite) {
   }
   if (identical(fit$family, "count")) {
     cite("simpson2017")
-    effect <- resolve_prior(priors$effect %||% prior_normal(0, 1), 1)
+    effect <- fit_effect_prior(fit)
     limits <- exp(prior_quantile(effect, c(0.025, 0.975)))
     pooled <- sum(fit$arms$events) / sum(fit$arms$exposure)
     center <- priors$center %||% prior_normal(log(pooled), 2)
@@ -357,7 +357,7 @@ report_priors <- function(fit, cite) {
       return("Each rate had a uniform Beta(1, 1) prior.")
     }
     center <- binomial_center(fit$arms, priors)
-    effect <- resolve_prior(priors$effect %||% prior_normal(0, 1), 1)
+    effect <- fit_effect_prior(fit)
     limits <- exp(prior_quantile(effect, c(0.025, 0.975)))
     return(paste0(
       "The mean log odds had prior ", format(center),
@@ -395,9 +395,7 @@ report_priors <- function(fit, cite) {
       "determine the estimates."
     ))
   }
-  effect <- resolve_prior(
-    priors$effect %||% prior_normal(0, fit$scaling$scale), fit$scaling$scale
-  )
+  effect <- fit_effect_prior(fit)
   effect_text <- format(effect)
   first <- if (nrow(fit$arms) == 1) {
     paste0(

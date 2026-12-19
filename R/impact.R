@@ -423,11 +423,18 @@ program_draws <- function(shrink, launched, seed, replays = 200L) {
     again <- npmle_fit(x, se, df, grid_size = 100L)
     posterior <- npmle_posterior(again, x, se, df)
     mean <- drop(posterior %*% again$grid)
-    above <- rowSums(posterior[, again$grid > shrink$cost, drop = FALSE])
-    launch <- launch_rule(mean, above, shrink$cost, shrink$fdr)
-    real <- npmle_posterior(
-      smooth_prior(again, x, se, df), e$estimate, se, df
-    )
+    smooth <- smooth_prior(again, x, se, df)
+    launch <- if (is.null(shrink$fdr)) {
+      mean > shrink$cost
+    } else {
+      over <- again$grid > shrink$cost
+      above <- pmin(
+        rowSums(posterior[, over, drop = FALSE]),
+        rowSums(npmle_posterior(smooth, x, se, df)[, over, drop = FALSE])
+      )
+      launch_rule(mean, above, shrink$cost, shrink$fdr)
+    }
+    real <- npmle_posterior(smooth, e$estimate, se, df)
     draws <- vapply(seq_len(n), function(j) {
       again$grid[sample.int(100L, each, TRUE, real[j, ])]
     }, numeric(each))

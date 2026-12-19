@@ -153,8 +153,10 @@ print.best2_prior <- function(x, ...) {
 #' @param effect Prior on the difference between treatment and reference, in
 #'   outcome units, made with [prior_normal()] or [prior_student_t()], or
 #'   taken from past experiments with [as_prior()]. `NULL` uses a normal prior
-#'   with mean 0 and the pooled standard deviation of the outcome. It cannot
-#'   be combined with the classic preset.
+#'   with mean 0 and 2.5 times the standard deviation of the outcome over all
+#'   the arms, wide enough to leave the estimate to the data from 5 rows per
+#'   arm on. With one group the distance to the reference is added to that SD.
+#'   It cannot be combined with the classic preset.
 #' @param center For conversion rates, the prior on the mean log odds of the
 #'   arms, made with [prior_normal()]. `NULL` centres it at the pooled rate
 #'   with an SD of 2, as for counts. Gronau et al. (2021, p. 7) use

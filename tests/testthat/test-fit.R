@@ -241,8 +241,38 @@ test_that("the one-group prior is centred on the reference value", {
     ),
     classes = "best2_warning_divergences"
   )
-  expect_equal(mean(fit$draws$difference), 0, tolerance = 0.3)
-  expect_equal(sd(fit$draws$difference), sd(d$iq), tolerance = 0.05)
+  expect_lt(abs(mean(fit$draws$difference)), 0.6)
+  # 2.5 times the spread around the reference, which adds the distance to it.
+  spread <- sqrt(stats::var(d$iq) + (mean(d$iq) - 100)^2)
+  expect_equal(sd(fit$draws$difference), 2.5 * spread, tolerance = 0.05)
+})
+
+test_that("a distant reference does not pull one group toward it", {
+  # With the prior 1 SD wide, 10 values around 102 gave a center of 50
+  # against a reference of 0.
+  data <- data.frame(y = withr::with_seed(1, stats::rnorm(10, 100, 15)))
+  center <- vapply(c(0, 100, 1000), function(reference) {
+    fit <- suppressMessages(suppressWarnings(best_fit(
+      data, y,
+      reference = reference, seed = 1
+    )))
+    stats::median(fit$draws$mu)
+  }, numeric(1))
+  se <- stats::sd(data$y) / sqrt(10)
+  expect_true(all(abs(center - mean(data$y)) < 0.5 * se))
+})
+
+test_that("a small study keeps a large difference", {
+  # 5 rows per arm, 3 SD apart.
+  data <- data.frame(
+    g = rep(c("a", "b"), each = 5),
+    y = c(-1, -0.5, 0, 0.5, 1, 2, 2.5, 3, 3.5, 4)
+  )
+  fit <- suppressMessages(suppressWarnings(best_fit(
+    data, y, g,
+    reference = "a", seed = 1
+  )))
+  expect_gt(stats::median(fit$draws$difference), 2.7)
 })
 
 test_that("one-group mode rejects arguments that need arms", {

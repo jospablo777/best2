@@ -20,8 +20,9 @@ set.}
 with \code{\link[=prior_normal]{prior_normal()}}, \code{\link[=prior_student_t]{prior_student_t()}} or \code{\link[=prior_mixture]{prior_mixture()}}, in
 the units of the difference (the log odds ratio for conversions, the
 log rate ratio for counts).
-\code{NULL} (default) uses the effect prior of the fit. Fix it before the
-data, from the size of effects you expect; a prior centred at 0 with
+\code{NULL} (default) uses the effect prior given to the fit, or a normal with
+an SD of one SD of the outcome when the fit used the default. Fix it
+before the data, from the size of effects you expect; a prior centred at 0 with
 a scale near the effects that matter is a common choice.}
 
 \item{direction}{\code{"two_sided"} (default) for an effect in either

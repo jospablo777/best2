@@ -561,7 +561,7 @@ print.best2_plan <- function(x, ...) {
     }, character(1)), collapse = ", "), "\n", sep = "")
   }
   prior <- if ((x$family %||% "student") %in% c("binomial", "count")) {
-    effect <- resolve_prior(x$priors$effect %||% prior_normal(0, 1), 1)
+    effect <- resolve_prior(x$priors$effect %||% prior_normal(0, 1), 1, 1)
     limits <- exp(prior_quantile(effect, c(0.025, 0.975)))
     kind <- if (x$family == "binomial") "odds" else "rate"
     paste0(

@@ -29,10 +29,11 @@
 #' normal shapes pull estimates toward the wrong value (Koenker & Gu, 2026,
 #' ch. 4). The points are a device for the estimates, not groups of
 #' experiments: read the shrunken estimates, not the points (Koenker & Gu,
-#' 2026, sec. 5.3). Shrunken estimates and probabilities come from the
-#' points; intervals come from a smooth version of the distribution (Efron,
-#' 2016), since intervals from a few points can miss the estimate they surround
-#' (Koenker & Gu, 2026, secs. 11.3 and 11.5). The fit is a plug-in estimate, so
+#' 2026, sec. 5.3). Shrunken estimates come from the points; intervals come
+#' from a smooth version of the distribution (Efron, 2016), since intervals from
+#' a few points can miss the estimate they surround (Koenker & Gu, 2026, secs.
+#' 11.3 and 11.5). The probability of beating the cost is the smaller of the
+#' two, because the points alone are too sure of it. The fit is a plug-in estimate, so
 #' its intervals leave out the uncertainty about the distribution itself. It
 #' needs many experiments; use it with 50 or more.
 #'
@@ -465,18 +466,26 @@ shrink_nonparametric <- function(x, se, cost, df = Inf) {
     )
   }
   posterior <- npmle_posterior(fit, x, se, df)
-  # Means and tail probabilities come from the fitted points; intervals
-  # from a smooth distribution (Koenker & Gu, 2026, secs. 11.3 and 11.5).
+  # Means come from the fitted points and intervals from a smooth distribution
+  # (Koenker & Gu, 2026, secs. 11.3 and 11.5). The probability of beating the
+  # cost is the smaller of the two. The points alone are too sure: a point just
+  # above the cost gives all its tests a probability near 1, and a list asked
+  # for 10% of false launches had 18% to 25% (validation/launches.R).
   smooth <- smooth_prior(fit, x, se, df)
   smooth_posterior <- npmle_posterior(smooth, x, se, df)
   population <- npmle_atoms(fit)
+  above <- fit$grid > cost
+  p_above <- pmin(
+    rowSums(posterior[, above, drop = FALSE]),
+    rowSums(smooth_posterior[, above, drop = FALSE])
+  )
   location <- sum(population$effect * population$mass)
   spread <- sqrt(sum(population$mass * (population$effect - location)^2))
   list(
     mean = drop(posterior %*% fit$grid),
     lower = discrete_quantile(smooth_posterior, fit$grid, 0.025),
     upper = discrete_quantile(smooth_posterior, fit$grid, 0.975),
-    p_above_cost = rowSums(posterior[, fit$grid > cost, drop = FALSE]),
+    p_above_cost = p_above,
     distribution = tibble::tibble(
       parameter = c("location", "scale"),
       median = c(location, spread),

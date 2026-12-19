@@ -35,6 +35,13 @@ defaults <- list(
   # P-value below which group sizes are reported as a sample ratio mismatch.
   srm_p = 0.001,
 
+  # Width of the default prior on a difference, in SDs of the outcome, the
+  # default of rstanarm for coefficients (Gabry & Goodrich, 2026). At 1 SD, as in
+  # the first versions, the 95% interval held a difference of 2 SD in 87% of
+  # the studies with 5 rows per arm and 93% with 20. At 2.5 it holds 94.5% to
+  # 97% for differences from 0 to 4 SD (validation/default-prior.R).
+  effect_scale = 2.5,
+
   # Counts (R/family-count.R): the inverse gamma prior on the dispersion
   # phi, which approximates the penalized complexity prior with lambda = 1
   # (Simpson et al., 2017; Stan Development Team, Prior Choice
@@ -62,6 +69,9 @@ defaults <- list(
 #
 # Betancourt, M. (2016). Diagnosing suboptimal cotangent disintegrations in
 # Hamiltonian Monte Carlo. arXiv. https://doi.org/10.48550/arXiv.1604.00695
+#
+# Gabry, J., & Goodrich, B. (2026). Prior distributions for rstanarm models.
+# https://mc-stan.org/rstanarm/articles/priors.html
 #
 # Liddell, T. M., & Kruschke, J. K. (2018). Analyzing ordinal data with metric
 # models: What could possibly go wrong? Journal of Experimental Social

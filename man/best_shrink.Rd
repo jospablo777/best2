@@ -109,10 +109,11 @@ near it. It adapts to effects that cluster or are skewed, where the t and
 normal shapes pull estimates toward the wrong value (Koenker & Gu, 2026,
 ch. 4). The points are a device for the estimates, not groups of
 experiments: read the shrunken estimates, not the points (Koenker & Gu,
-2026, sec. 5.3). Shrunken estimates and probabilities come from the
-points; intervals come from a smooth version of the distribution (Efron,
-2016), since intervals from a few points can miss the estimate they surround
-(Koenker & Gu, 2026, secs. 11.3 and 11.5). The fit is a plug-in estimate, so
+2026, sec. 5.3). Shrunken estimates come from the points; intervals come
+from a smooth version of the distribution (Efron, 2016), since intervals from
+a few points can miss the estimate they surround (Koenker & Gu, 2026, secs.
+11.3 and 11.5). The probability of beating the cost is the smaller of the
+two, because the points alone are too sure of it. The fit is a plug-in estimate, so
 its intervals leave out the uncertainty about the distribution itself. It
 needs many experiments; use it with 50 or more.
 
