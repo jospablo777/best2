@@ -1,0 +1,36 @@
+citHeader("To cite best2 in publications, cite the package and the study its model comes from:")
+
+if (!exists("meta") || is.null(meta)) meta <- packageDescription("best2")
+
+bibentry(
+  bibtype = "Manual",
+  key = "best2",
+  title = paste0("best2: ", meta$Title),
+  author = person(
+    given = "José Pablo",
+    family = "Barrantes-Villalobos"
+  ),
+  year = "2026",
+  note = paste("R package version", meta$Version),
+  url = "https://github.com/jospablo777/best2",
+  header = "The package:"
+)
+
+bibentry(
+  bibtype = "Article",
+  key = "Kruschke2013",
+  title = "Bayesian estimation supersedes the t test",
+  author = person(given = "John K.", family = "Kruschke"),
+  journal = "Journal of Experimental Psychology: General",
+  year = "2013",
+  volume = "142",
+  number = "2",
+  pages = "573--603",
+  doi = "10.1037/a0029146",
+  header = "The Student-t model and the region of practical equivalence:"
+)
+
+citFooter(paste(
+  "Each help page lists the studies behind the methods it documents;",
+  "please cite those you use."
+))

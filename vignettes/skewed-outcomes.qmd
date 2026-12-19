@@ -102,7 +102,7 @@ autoplot(fit, type = "shift", data = buyers)
 
 A model that only moves and stretches a symmetric shape implies a band that changes slowly across the deciles. When the points leave the band, the arms differ in shape, and a single difference in centers can't tell the whole story.
 
-## Which question are you asking?
+## Centers or means: choosing the question
 
 The center answers "how much does a typical buyer spend?". It follows the bulk of the data and pays little attention to the rare large baskets. For times and scores this is often what we want, because a few extreme values there come from errors or from a different process.
 
@@ -126,7 +126,7 @@ quantile(ratio, c(0.025, 0.5, 0.975))
 
 The typical basket on the new page is about 89% of the old one, while the mean basket is probably higher. Which one you report depends on the decision you have to make. Before you report either, run `best_assumptions(spend_fit)`: it checks that the log of each arm is close to symmetric, which is what the lognormal family assumes.
 
-When I have each buyer's spend from before the test, I add its log as a covariate: `best_fit(buyers, spend, page, family = "lognormal", covariates = log_spend_before)`. The slopes are on the log scale, one per arm, so the interval narrows as it does with CUPED. The difference stays a difference in means: each arm's mean is averaged over the covariates of every buyer in the test, not evaluated at the average buyer, whose mean on a skewed outcome would be lower.
+When I have each buyer's spend from before the test, I add its log as a covariate: `best_fit(buyers, spend, page, family = "lognormal", covariates = log_spend_before)`. The slopes are on the log scale, one per arm, so the interval narrows as it does with CUPED. The difference stays a difference in means: each arm's mean is averaged over the covariates of every buyer in the test. The mean at the average buyer would be lower on a skewed outcome.
 
 ## Revenue per visit
 

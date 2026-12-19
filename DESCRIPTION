@@ -3,12 +3,15 @@ Title: Bayesian Estimation for Two-Group Comparisons and A/B Tests
 Version: 0.0.0.9000
 Authors@R: 
     person("José Pablo", "Barrantes-Villalobos", , "jospablo777@gmail.com", role = c("aut", "cre"))
-Description: Estimates the difference between two groups with the
+Description: Estimates the difference between two or more groups with the
     Student-t model of Kruschke (2013) <doi:10.1037/a0029146>, fitted with
-    'Stan'. Takes a data frame and returns tidy summaries of the effect in
-    outcome units, with covariate adjustment, effect-size metrics and
-    plots. Reproduces the posterior of the archived 'BEST' package when
-    its priors are requested.
+    'Stan', and with models for conversions, counts, skewed outcomes and
+    times to an event. Takes a data frame and returns tidy summaries of the
+    effect in outcome units, with covariate adjustment, effect-size metrics,
+    checks and plots. Plans and monitors A/B tests, decides them against a
+    region of practical equivalence, and learns what effects to expect from
+    past tests. Reproduces the posterior of the archived 'BEST' package
+    when its priors are requested.
 License: MIT + file LICENSE
 URL: https://github.com/jospablo777/best2, https://jospablo777.github.io/best2/
 BugReports: https://github.com/jospablo777/best2/issues

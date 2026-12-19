@@ -21,7 +21,7 @@ library(best2)
 
 The `checkout` data hold 800 users per page, with the minutes each took to finish a purchase and the same measure from the month before the test.
 
-## 1. Before the test: can I trust the metric?
+## 1. Before the test: check the metric
 
 Before I plan anything, I want to know that the metric behaves when nothing changes. The cheapest way I know is to take data from before the test, split them at random into two fake arms many times, and run the test on each split. With no real difference, about 5% of the splits should come out significant at the 5% level, and the p-values should spread evenly between 0 and 1. Microsoft and Twitch run these simulated A/A tests before their experiments (Mitchell et al., 2020; Sherman & Singh, 2021).
 
@@ -142,7 +142,7 @@ The timeline shows the estimate at each look. An estimate that drifts across loo
 
 A status is a list: `status$action` is one of `"continue"`, `"ship"`, `"stop_equivalent"`, `"stop_harm"`, `"stop_srm"`, `"stop_undecided"` or `"retry"`, ready for a scheduler, and `status$explanation` says the same in words. `"retry"` means the fit can't be trusted, because it did not converge or a probability sits within Monte Carlo error of the rule.
 
-## 7. One decision, not many
+## 7. Decide once
 
 `best_decide()` answers one question at one moment: the test is over, what do the data say? If I call it again every morning on growing data and stop when it says "better", I am peeking, and its error rates no longer hold. In the simulations of Schultzberg and Frånberg (2026, table 2), a rule that shipped when the probability of being better passed 95%, checked after every new pair of users with a flat prior, shipped 45% of changes that did nothing. best2 notices when I decide on the same experiment twice with more rows, and warns:
 
@@ -164,7 +164,7 @@ The plans above are the way to look more than once. For a single analysis I some
 best_bayes_factor(fit_600, prior = prior_normal(0, 0.5))
 ```
 
-## 8. How often is a win real?
+## 8. The share of wins that are real
 
 A significant result is not right 95% of the time. If only one idea in ten really works, as reported for Booking.com, Google Ads and Netflix, about 22% of significant wins at the usual 5% level and 80% power are false (Kohavi et al., 2022, table 2):
 
@@ -186,7 +186,7 @@ rates <- utils::read.csv(system.file(
 rates[, c("plan", "prior", "target", "ship", "lower", "upper")]
 ```
 
-`target` is the rate the rules aim for, and `lower` and `upper` bound the measured rate from 600 simulated tests. With the default prior every plan stays at or near its target; the skeptical prior never ships at the ROPE limit, at a cost in power. A prior centred at twice the ROPE ships six to seven times as often as planned, because the rules assume that the data, not the prior, decide. `vignette("priors")` explains how to choose a prior.
+`target` is the rate the rules aim for, and `lower` and `upper` bound the measured rate from 600 simulated tests. With the default prior every plan stays at or near its target; the skeptical prior never ships at the ROPE limit, at a cost in power. A prior centred at twice the ROPE ships six to seven times as often as planned, because the rules assume that the data outweigh the prior. `vignette("priors")` explains how to choose a prior.
 
 ## 10. Many tests
 
