@@ -176,6 +176,17 @@ A *wrong ship* is the worst case for a decision: the true effect lies exactly on
 
 `revenue` and `revenue_mean` are the same data with two families, `"hurdle"` and `"mean"`. `small` has 15 rows per group, and there the prior counts. It pulls a difference of half a standard deviation toward zero, as it should do with so little data, and the intervals are a bit wider than needed. We set other limits for that row before running it, and they are in the file.
 
+### The other numbers
+
+The difference is not the only number that people copy into a slide. `best_effects()` also gives the lift in percent, effect sizes, the probability of superiority, the overlap, and odds and rate ratios.
+
+```{r}
+#| include: false
+effects <- stored("effects.csv")
+```
+
+We computed the truth of each one from two million raw values, without the formulas of the package, and compared: `r nrow(effects)` combinations of a number and a kind of data, with 1,000 experiments each. The 95% HDI held the truth in `r sprintf("%.0f%%", 100 * min(effects$hdi))` to `r sprintf("%.0f%%", 100 * max(effects$hdi))` of them.
+
 ### Ugly data
 
 Real data are seldom as tidy as these nine. So we also gave the default model data from shapes that it doesn't have: one value in a hundred fifty times too large, two separate peaks, skewed values, a Cauchy distribution, which has no mean at all. Each row is 500 experiments with 300 rows per group:

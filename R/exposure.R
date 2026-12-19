@@ -445,8 +445,10 @@ print.best2_exposure <- function(x, ...) {
   settled <- effect[effect$period == "settled", ]
   # The novelty may still be there when the model is far less sure than the
   # days that look settled.
-  open <- is.na(settles) || (nrow(stays) == 1 &&
-    stays$upper - stays$lower > 1.5 * (settled$upper - settled$lower))
+  width <- function(row) row$upper - row$lower
+  unsure <- nrow(stays) == 1 && !is.na(settles) &&
+    width(stays) > 1.5 * width(settled)
+  open <- is.na(settles) || unsure
   text <- if (is.na(settles)) {
     "The effect was still moving at the end: run longer before deciding."
   } else if (!moved) {
