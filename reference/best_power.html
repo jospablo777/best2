@@ -36,6 +36,7 @@ simulations."></head><body>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
+    <li><a class="dropdown-item" href="../articles/retention.html">Retention and time to an event</a></li>
     <li><a class="dropdown-item" href="../articles/priors.html">Choosing priors</a></li>
     <li><a class="dropdown-item" href="../articles/model.html">The model and its validation</a></li>
     <li><a class="dropdown-item" href="../articles/migrating-from-best.html">Migrating from BEST</a></li>
@@ -273,17 +274,16 @@ Bayesian perspective. <em>Psychonomic Bulletin &amp; Review, 25</em>(1), 178-206
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># \donttest{</span></span></span>
-<span class="r-in"><span><span class="fu">best_power</span><span class="op">(</span>n <span class="op">=</span> <span class="fl">200</span>, difference <span class="op">=</span> <span class="fl">0.5</span>, sd <span class="op">=</span> <span class="fl">1</span>, rope <span class="op">=</span> <span class="fl">0.2</span>, n_sims <span class="op">=</span> <span class="fl">20</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Running up to 20 fits; about 8 seconds on one core.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Set `future::plan(future::multisession)` to run the fits in parallel.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">Chance of each decision, from 20 simulated experiments</span></span>
+<span class="r-in"><span><span class="co"># 5 simulations keep the example short; use 200 or more for a plan.</span></span></span>
+<span class="r-in"><span><span class="fu">best_power</span><span class="op">(</span>n <span class="op">=</span> <span class="fl">200</span>, difference <span class="op">=</span> <span class="fl">0.5</span>, sd <span class="op">=</span> <span class="fl">1</span>, rope <span class="op">=</span> <span class="fl">0.2</span>, n_sims <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">Chance of each decision, from 5 simulated experiments</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">  better        85%  </span><span style="color: #555555;">(95% HDI 66% to 96%)</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   equivalent    &lt;1%  <span style="color: #555555;">(95% HDI &lt;1% to 13%)</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #D78700;">  undecided     15%  </span><span style="color: #555555;">(95% HDI 4% to 34%)</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BB0000;">  worse         &lt;1%  </span><span style="color: #555555;">(95% HDI &lt;1% to 13%)</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">  better       &gt;99%  </span><span style="color: #555555;">(95% HDI 61% to &gt;99%)</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   equivalent    &lt;1%  <span style="color: #555555;">(95% HDI &lt;1% to 39%)</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #D78700;">  undecided     &lt;1%  </span><span style="color: #555555;">(95% HDI &lt;1% to 39%)</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BB0000;">  worse         &lt;1%  </span><span style="color: #555555;">(95% HDI &lt;1% to 39%)</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Among decisive tests: &lt;1% decided against the sign of the true difference (Type S), and the estimates of the right decisions were 1.06 times the true difference (Type M; Gelman &amp; Carlin, 2014).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Among decisive tests: &lt;1% decided against the sign of the true difference (Type S), and the estimates of the right decisions were 1.05 times the true difference (Type M; Gelman &amp; Carlin, 2014).</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

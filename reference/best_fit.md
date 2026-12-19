@@ -17,9 +17,11 @@ best_fit(
   covariates = NULL,
   rope = NULL,
   better = c("higher", "lower"),
-  family = c("student", "binomial", "lognormal", "hurdle", "count"),
+  family = c("student", "binomial", "lognormal", "hurdle", "count", "survival"),
   trials = NULL,
   exposure = NULL,
+  event = NULL,
+  horizon = NULL,
   allocation = NULL,
   missing_covariate = c("error", "indicator"),
   priors = best_priors(),
@@ -110,6 +112,15 @@ best_fit(
   it estimates the difference in mean counts whatever their distribution
   (Lin, 2013).
 
+  `"survival"` for the time until an event, such as churn or a first
+  purchase, with units still waiting when the data were taken (right
+  censoring): a piecewise exponential model in each arm. The difference
+  is in restricted mean survival time, the mean time without the event
+  up to `horizon` (Royston & Parmar, 2013), and survival at the horizon
+  is in the draws as `survival_*`. Hazard ratios are not reported, since
+  they drift over time even for a constant effect (Koenker & Gu,
+  2026, p. 144).
+
 - trials:
 
   For `family = "binomial"`, a column with the number of tries in each
@@ -120,6 +131,19 @@ best_fit(
   For `family = "count"`, a column with the time or number of chances
   each unit had to produce events, such as sessions or days. Means are
   then per unit of exposure. `NULL` gives every unit an exposure of 1.
+
+- event:
+
+  For `family = "survival"`, a column that is 1 (or `TRUE`) when the
+  unit's event happened at the time in `outcome`, and 0 (or `FALSE`)
+  when the unit was still waiting then. `NULL` treats every time as an
+  event.
+
+- horizon:
+
+  For `family = "survival"`, the end of the window the arms are compared
+  over, in the units of `outcome`, such as day 30 of a retention test.
+  Fix it before looking at the data.
 
 - allocation:
 
@@ -251,6 +275,19 @@ averages over all units, \$\$\mu_k = e^{\eta_k} \sum_i e_i e^{x_i^\top
 an arm's counts vary more than the model allows, the spread of its log
 rate is widened to the observed variance, the sandwich variance of the
 mean (Müller, 2013); it is never narrowed.
+
+`family = "survival"`. The window from 0 to the horizon is cut into
+pieces \\\[c\_{j-1}, c_j)\\ at quantiles of the event times, and arm
+\\k\\ has hazard \\\lambda\_{kj}\\ in piece \\j\\. With \\d\_{kj}\\
+events and \\E\_{kj}\\ time at risk, a \\\mathrm{Gamma}(a, b)\\ prior
+gives the posterior \\\mathrm{Gamma}(a + d\_{kj}, b + E\_{kj})\\, drawn
+exactly. The shape \\a = 1/2\\ is the Jeffreys prior of a Poisson rate
+(Jeffreys, 1946), and \\b\\ puts the prior mean at the pooled hazard, so
+the prior is worth half an event in each piece. The restricted mean
+survival time is \$\$\mu_k = \int_0^h S_k(t)\\ dt, \quad S_k(t) =
+\exp\left(-\int_0^t \lambda_k(u)\\ du\right),\$\$ the area under the
+survival curve up to the horizon \\h\\ (Royston & Parmar, 2013), and the
+difference is \\\mu_k - \mu_1\\.
 [`vignette("model")`](https://jospablo777.github.io/best2/articles/model.md)
 gives the sampling parameterization and the approximations for large
 data.
@@ -279,6 +316,20 @@ data. *WSDM '13*, 123-132.
 Müller, U. K. (2013). Risk of Bayesian inference in misspecified models,
 and the sandwich covariance matrix. *Econometrica, 81*(5), 1805-1849.
 [doi:10.3982/ECTA9097](https://doi.org/10.3982/ECTA9097)
+
+Jeffreys, H. (1946). An invariant form for the prior probability in
+estimation problems. *Proceedings of the Royal Society of London. Series
+A, 186*(1007), 453-461.
+[doi:10.1098/rspa.1946.0056](https://doi.org/10.1098/rspa.1946.0056)
+
+Royston, P., & Parmar, M. K. B. (2013). Restricted mean survival time:
+An alternative to the hazard ratio for the design and analysis of
+randomized trials with a time-to-event outcome. *BMC Medical Research
+Methodology, 13*, 152.
+[doi:10.1186/1471-2288-13-152](https://doi.org/10.1186/1471-2288-13-152)
+
+Koenker, R., & Gu, J. (2026). *Empirical Bayes: Some tools, rules and
+duals*. Cambridge University Press.
 
 Simpson, D., Rue, H., Riebler, A., Martins, T. G., & Sørbye, S. H.
 (2017). Penalising model component complexity: A principled, practical

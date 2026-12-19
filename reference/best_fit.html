@@ -30,6 +30,7 @@ minus reference, in the units of the outcome."></head><body>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
+    <li><a class="dropdown-item" href="../articles/retention.html">Retention and time to an event</a></li>
     <li><a class="dropdown-item" href="../articles/priors.html">Choosing priors</a></li>
     <li><a class="dropdown-item" href="../articles/model.html">The model and its validation</a></li>
     <li><a class="dropdown-item" href="../articles/migrating-from-best.html">Migrating from BEST</a></li>
@@ -70,9 +71,11 @@ minus reference, in the units of the outcome.</p>
 <span>  covariates <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  rope <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  better <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"higher"</span>, <span class="st">"lower"</span><span class="op">)</span>,</span>
-<span>  family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"student"</span>, <span class="st">"binomial"</span>, <span class="st">"lognormal"</span>, <span class="st">"hurdle"</span>, <span class="st">"count"</span><span class="op">)</span>,</span>
+<span>  family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"student"</span>, <span class="st">"binomial"</span>, <span class="st">"lognormal"</span>, <span class="st">"hurdle"</span>, <span class="st">"count"</span>, <span class="st">"survival"</span><span class="op">)</span>,</span>
 <span>  trials <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  exposure <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  event <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  horizon <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  allocation <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  missing_covariate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"error"</span>, <span class="st">"indicator"</span><span class="op">)</span>,</span>
 <span>  priors <span class="op">=</span> <span class="fu"><a href="best_priors.html">best_priors</a></span><span class="op">(</span><span class="op">)</span>,</span>
@@ -158,7 +161,15 @@ each arm. The difference is in mean counts per unit (or per unit of
 <code>covariates</code>, counts are fitted as a normal model of the count with a
 slope per arm, the linear adjustment CUPED applies to count metrics; it
 estimates the difference in mean counts whatever their distribution
-(Lin, 2013).</p></dd>
+(Lin, 2013).</p>
+<p><code>"survival"</code> for the time until an event, such as churn or a first
+purchase, with units still waiting when the data were taken (right
+censoring): a piecewise exponential model in each arm. The difference
+is in restricted mean survival time, the mean time without the event up
+to <code>horizon</code> (Royston &amp; Parmar, 2013), and survival at the horizon is
+in the draws as <code>survival_*</code>. Hazard ratios are not reported, since they
+drift over time even for a constant effect (Koenker &amp; Gu, 2026, p.
+144).</p></dd>
 
 
 <dt id="arg-trials">trials<a class="anchor" aria-label="anchor" href="#arg-trials"></a></dt>
@@ -171,6 +182,19 @@ in each row, when <code>outcome</code> counts successes. One row per arm is enou
 of chances each unit had to produce events, such as sessions or days.
 Means are then per unit of exposure. <code>NULL</code> gives every unit an
 exposure of 1.</p></dd>
+
+
+<dt id="arg-event">event<a class="anchor" aria-label="anchor" href="#arg-event"></a></dt>
+<dd><p>For <code>family = "survival"</code>, a column that is 1 (or <code>TRUE</code>)
+when the unit's event happened at the time in <code>outcome</code>, and 0 (or
+<code>FALSE</code>) when the unit was still waiting then. <code>NULL</code> treats every time
+as an event.</p></dd>
+
+
+<dt id="arg-horizon">horizon<a class="anchor" aria-label="anchor" href="#arg-horizon"></a></dt>
+<dd><p>For <code>family = "survival"</code>, the end of the window the arms
+are compared over, in the units of <code>outcome</code>, such as day 30 of a
+retention test. Fix it before looking at the data.</p></dd>
 
 
 <dt id="arg-allocation">allocation<a class="anchor" aria-label="anchor" href="#arg-allocation"></a></dt>
@@ -298,7 +322,20 @@ $$\mu_k = e^{\eta_k} \sum_i e_i e^{x_i^\top \beta_k} / \sum_i
 and the difference is \(\mu_k - \mu_1\). When an arm's
 counts vary more than the model allows, the spread of its log rate is
 widened to the observed variance, the sandwich variance of the mean
-(Müller, 2013); it is never narrowed.
+(Müller, 2013); it is never narrowed.</p>
+<p><code>family = "survival"</code>. The window from 0 to the horizon is cut into
+pieces \([c_{j-1}, c_j)\) at quantiles of the event
+times, and arm \(k\) has hazard \(\lambda_{kj}\) in
+piece \(j\). With \(d_{kj}\) events and \(E_{kj}\)
+time at risk, a \(\mathrm{Gamma}(a, b)\) prior gives the
+posterior \(\mathrm{Gamma}(a + d_{kj}, b + E_{kj})\), drawn exactly. The shape \(a = 1/2\) is the Jeffreys prior
+of a Poisson rate (Jeffreys, 1946), and \(b\) puts the prior mean at
+the pooled hazard, so the prior is worth half an event in each piece.
+The restricted mean survival time is
+$$\mu_k = \int_0^h S_k(t)\, dt, \quad S_k(t) = \exp\left(-\int_0^t
+  \lambda_k(u)\, du\right),$$
+the area under the survival curve up to the horizon \(h\) (Royston &amp;
+Parmar, 2013), and the difference is \(\mu_k - \mu_1\).
 <code><a href="../articles/model.html">vignette("model")</a></code> gives the sampling parameterization and the
 approximations for large data.</p>
     </div>
@@ -319,6 +356,15 @@ of online controlled experiments by utilizing pre-experiment data.
 <p>Müller, U. K. (2013). Risk of Bayesian inference in misspecified
 models, and the sandwich covariance matrix. <em>Econometrica, 81</em>(5),
 1805-1849. <a href="https://doi.org/10.3982/ECTA9097" class="external-link">doi:10.3982/ECTA9097</a></p>
+<p>Jeffreys, H. (1946). An invariant form for the prior probability in
+estimation problems. <em>Proceedings of the Royal Society of London. Series
+A, 186</em>(1007), 453-461. <a href="https://doi.org/10.1098/rspa.1946.0056" class="external-link">doi:10.1098/rspa.1946.0056</a></p>
+<p>Royston, P., &amp; Parmar, M. K. B. (2013). Restricted mean survival time: An
+alternative to the hazard ratio for the design and analysis of randomized
+trials with a time-to-event outcome. <em>BMC Medical Research Methodology,
+13</em>, 152. <a href="https://doi.org/10.1186/1471-2288-13-152" class="external-link">doi:10.1186/1471-2288-13-152</a></p>
+<p>Koenker, R., &amp; Gu, J. (2026). <em>Empirical Bayes: Some tools, rules and
+duals</em>. Cambridge University Press.</p>
 <p>Simpson, D., Rue, H., Riebler, A., Martins, T. G., &amp; Sørbye,
 S. H. (2017). Penalising model component complexity: A principled,
 practical approach to constructing priors. <em>Statistical Science, 32</em>(1),

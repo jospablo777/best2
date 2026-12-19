@@ -10,8 +10,8 @@
 <script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="Bayesian Estimation for Two-Group Comparisons and A/B Tests">
-<meta name="description" content="Estimates the difference between two groups with the Student-t model of Kruschke (2013) &lt;doi:10.1037/a0029146&gt;, fitted with Stan. Takes a data frame and returns tidy summaries of the effect in outcome units, with covariate adjustment, effect-size metrics and plots. Reproduces the posterior of the archived BEST package when its priors are requested.">
-<meta property="og:description" content="Estimates the difference between two groups with the Student-t model of Kruschke (2013) &lt;doi:10.1037/a0029146&gt;, fitted with Stan. Takes a data frame and returns tidy summaries of the effect in outcome units, with covariate adjustment, effect-size metrics and plots. Reproduces the posterior of the archived BEST package when its priors are requested.">
+<meta name="description" content="Estimates the difference between two or more groups with the Student-t model of Kruschke (2013) &lt;doi:10.1037/a0029146&gt;, fitted with Stan, and with models for conversions, counts, skewed outcomes and times to an event. Takes a data frame and returns tidy summaries of the effect in outcome units, with covariate adjustment, effect-size metrics, checks and plots. Plans and monitors A/B tests, decides them against a region of practical equivalence, and learns what effects to expect from past tests. Reproduces the posterior of the archived BEST package when its priors are requested.">
+<meta property="og:description" content="Estimates the difference between two or more groups with the Student-t model of Kruschke (2013) &lt;doi:10.1037/a0029146&gt;, fitted with Stan, and with models for conversions, counts, skewed outcomes and times to an event. Takes a data frame and returns tidy summaries of the effect in outcome units, with covariate adjustment, effect-size metrics, checks and plots. Plans and monitors A/B tests, decides them against a region of practical equivalence, and learns what effects to expect from past tests. Reproduces the posterior of the archived BEST package when its priors are requested.">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -40,6 +40,7 @@
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
+    <li><a class="dropdown-item" href="articles/retention.html">Retention and time to an event</a></li>
     <li><a class="dropdown-item" href="articles/priors.html">Choosing priors</a></li>
     <li><a class="dropdown-item" href="articles/model.html">The model and its validation</a></li>
     <li><a class="dropdown-item" href="articles/migrating-from-best.html">Migrating from BEST</a></li>
@@ -183,7 +184,7 @@
 <tr>
 <td>Outcomes</td>
 <td>measured</td>
-<td>measured, conversions (Gronau et al., 2021), counts per unit or per exposure (negative binomial; Simpson et al., 2017; Müller, 2013), skewed positive (lognormal), zeros and positive values (hurdle), ratio metrics (Deng et al., 2018)</td>
+<td>measured, conversions (Gronau et al., 2021), counts per unit or per exposure (negative binomial; Simpson et al., 2017; Müller, 2013), skewed positive (lognormal), zeros and positive values (hurdle), time to an event with censoring, compared by restricted mean survival time (Royston &amp; Parmar, 2013), ratio metrics (Deng et al., 2018)</td>
 </tr>
 <tr>
 <td>Covariates</td>
@@ -233,6 +234,8 @@
 <li>
 <code><a href="articles/skewed-outcomes.html">vignette("skewed-outcomes")</a></code> covers skewed data, zeros and bounds.</li>
 <li>
+<code><a href="articles/retention.html">vignette("retention")</a></code> compares the time until users churn or buy, with censoring.</li>
+<li>
 <code><a href="articles/priors.html">vignette("priors")</a></code> says what the default prior believes and when to change it.</li>
 <li>
 <code><a href="articles/automation.html">vignette("automation")</a></code> runs tests from a scheduled job.</li>
@@ -272,6 +275,7 @@
 <p>Mueller, M. J. I. (2024). <em>Meta-experiments: Improving experimentation through experimentation</em>. arXiv. <a href="https://doi.org/10.48550/arXiv.2406.16629" class="external-link uri">https://doi.org/10.48550/arXiv.2406.16629</a></p>
 <p>Müller, U. K. (2013). Risk of Bayesian inference in misspecified models, and the sandwich covariance matrix. <em>Econometrica, 81</em>(5), 1805-1849. <a href="https://doi.org/10.3982/ECTA9097" class="external-link uri">https://doi.org/10.3982/ECTA9097</a></p>
 <p>Romano, Y., Patterson, E., &amp; Candès, E. (2019). Conformalized quantile regression. <em>Advances in Neural Information Processing Systems, 32</em>.</p>
+<p>Royston, P., &amp; Parmar, M. K. B. (2013). Restricted mean survival time: An alternative to the hazard ratio for the design and analysis of randomized trials with a time-to-event outcome. <em>BMC Medical Research Methodology, 13</em>, 152. <a href="https://doi.org/10.1186/1471-2288-13-152" class="external-link uri">https://doi.org/10.1186/1471-2288-13-152</a></p>
 <p>Rousselet, G. A., Pernet, C. R., &amp; Wilcox, R. R. (2017). Beyond differences in means: Robust graphical methods to compare two groups in neuroscience. <em>European Journal of Neuroscience, 46</em>(2), 1738-1748. <a href="https://doi.org/10.1111/ejn.13610" class="external-link uri">https://doi.org/10.1111/ejn.13610</a></p>
 <p>Säilynoja, T., Johnson, A. R., Martin, O. A., &amp; Vehtari, A. (2025). Recommendations for visual predictive checks in Bayesian workflow. <em>Journal of Visualization and Interaction</em>. <a href="https://doi.org/10.54337/jovi.v1i1.11478" class="external-link uri">https://doi.org/10.54337/jovi.v1i1.11478</a></p>
 <p>Saveski, M., Pouget-Abadie, J., Saint-Jacques, G., Duan, W., Ghosh, S., Xu, Y., &amp; Airoldi, E. M. (2017). Detecting network effects: Randomizing over randomized experiments. In <em>Proceedings of the 23rd ACM SIGKDD International Conference on Knowledge Discovery and Data Mining</em> (pp. 1027-1035). <a href="https://doi.org/10.1145/3097983.3098192" class="external-link uri">https://doi.org/10.1145/3097983.3098192</a></p>

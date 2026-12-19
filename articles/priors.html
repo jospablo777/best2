@@ -40,6 +40,7 @@
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
+    <li><a class="dropdown-item" href="../articles/retention.html">Retention and time to an event</a></li>
     <li><a class="dropdown-item" href="../articles/priors.html">Choosing priors</a></li>
     <li><a class="dropdown-item" href="../articles/model.html">The model and its validation</a></li>
     <li><a class="dropdown-item" href="../articles/migrating-from-best.html">Migrating from BEST</a></li>
@@ -111,7 +112,7 @@
 </div>
 </div>
 <p>The other priors are on the spread of each arm (a half-normal on the scale of the outcome) and on <code>nu</code>, which says how heavy the tails are. The prior on <code>nu</code> lets the data choose between heavy tails with outliers and nearly normal data, so a few extreme values don’t drag the estimate.</p>
-</section><section class="level2"><h2 id="how-strong-is-a-prior">How strong is a prior?<a class="anchor" aria-label="anchor" href="#how-strong-is-a-prior"></a>
+</section><section class="level2"><h2 id="measuring-the-strength-of-a-prior">Measuring the strength of a prior<a class="anchor" aria-label="anchor" href="#measuring-the-strength-of-a-prior"></a>
 </h2>
 <p>The easiest way to judge a prior is to ask how much data it is worth. best2 reports it as rows per arm: the amount of data that would carry as much information about the difference as the prior does (Morita et al., 2008). The default counts as about 2 rows per arm, so a study with a few hundred rows is decided by its data. A prior worth as many rows as the study itself is a strong claim and needs a source.</p>
 </section><section class="level2"><h2 id="when-to-choose-something-else">When to choose something else<a class="anchor" aria-label="anchor" href="#when-to-choose-something-else"></a>
@@ -233,8 +234,11 @@
 <code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/best_fit.html">best_fit</a></span><span class="op">(</span><span class="va">checkout</span>, <span class="va">minutes</span>, <span class="va">arm</span>,</span>
 <span>  rope <span class="op">=</span> <span class="fl">0.25</span>, better <span class="op">=</span> <span class="st">"lower"</span>,</span>
 <span>  seed <span class="op">=</span> <span class="fl">1</span></span>
-<span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/best_sensitivity.html">best_sensitivity</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/best_sensitivity.html">best_sensitivity</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Power-scaling sensitivity (Kallioinen et al., 2024). Values of 0.05 or more matter.</span></span>
 <span><span class="co">#&gt; ✔ The data dominate the prior.</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -250,16 +254,16 @@
 </div>
 <p><code><a href="../reference/best_sensitivity.html">best_sensitivity()</a></code> weakens and strengthens the prior and measures how much the result moves (Kallioinen et al., 2024). “The data dominate the prior” is what you want to read. With <code>method = "refit"</code> it refits under the other priors of the guide, so you can report how the estimate would change:</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/best_sensitivity.html">best_sensitivity</a></span><span class="op">(</span><span class="va">fit</span>, method <span class="op">=</span> <span class="st">"refit"</span>, data <span class="op">=</span> <span class="va">checkout</span><span class="op">)</span></span></code></pre></div>
 </div>
 <p>The prior predictive chart draws data sets the priors expect before seeing any data. Sensible priors expect data on the scale of what you observed:</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">fit</span>, type <span class="op">=</span> <span class="st">"prior_predictive"</span><span class="op">)</span></span></code></pre></div>
 <div class="cell-output-display">
 <div>
-<figure><p><img src="priors_files/figure-html/unnamed-chunk-11-1.png" width="672"></p>
+<figure><p><img src="priors_files/figure-html/unnamed-chunk-12-1.png" width="672"></p>
 </figure>
 </div>
 </div>
@@ -270,7 +274,7 @@
 </h2>
 <p>The package’s study fits normal data with 5 to 10 rows per arm, under the default and the classic priors. <code>bias</code> is the average error of the estimate, <code>rmse</code> its typical size, and <code>coverage</code> how often the 95% interval contains the true difference:</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">small</span> <span class="op">&lt;-</span> <span class="fu">utils</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.csv</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span></span>
 <span>  <span class="st">"validation"</span>, <span class="st">"small-samples.csv"</span>,</span>
 <span>  package <span class="op">=</span> <span class="st">"best2"</span></span>
@@ -306,7 +310,7 @@
 <span><span class="co">#&gt; 24           10        2.0 classic  0.002151793 0.4740933 0.9700000 2.097765</span></span></code></pre></div>
 </div>
 <p>For differences up to 1 SD the default is the more accurate choice: smaller errors and intervals about half as wide at 5 rows per arm. A difference of 2 SD is another matter. The default counts as 2 rows per arm, a fifth of a 10-row arm, and it pulls such a difference toward zero: 25% too small at 5 rows per arm, 12% at 10, with 95% intervals that miss it 10-15% of the time. The classic priors stay unbiased there, with wider intervals.</p>
-<p>So: with fewer than about 20 rows per arm, ask whether differences of 2 SD or more are possible. If they are, give the guide your plausible range or use the classic priors, and compare with <code>best_sensitivity(method = "refit")</code>. <code>best_assumptions(fit)</code> warns when the prior is heavy next to the data. A heavier-tailed default was tested and didn’t help: the pull comes from the prior’s scale, not its tails.</p>
+<p>So: with fewer than about 20 rows per arm, ask whether differences of 2 SD or more are possible. If they are, give the guide your plausible range or use the classic priors, and compare with <code>best_sensitivity(method = "refit")</code>. <code>best_assumptions(fit)</code> warns when the prior is heavy next to the data. A heavier-tailed default was tested and didn’t help: the pull comes from the prior’s scale, and heavier tails don’t reduce it.</p>
 <p>Why do the intervals miss the large differences more often? A 95% credible interval covers the truth 95% of the time on average over the differences the prior expects. For one fixed difference far from the prior’s center, its frequentist coverage is lower, and for differences near the center it is higher; Koenker and Gu (2026, sec. 11.2, Fig. 11.1) show this for a normal prior. With enough data the prior stops mattering and the two kinds of coverage meet. In small samples, if you need the frequentist guarantee for every possible difference, <code><a href="../reference/best_frequentist.html">best_frequentist()</a></code> gives the classical intervals next to the posterior.</p>
 </section><section class="level2"><h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>

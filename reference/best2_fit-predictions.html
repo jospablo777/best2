@@ -30,6 +30,7 @@ data had, ordered by arm with the reference first."></head><body>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
+    <li><a class="dropdown-item" href="../articles/retention.html">Retention and time to an event</a></li>
     <li><a class="dropdown-item" href="../articles/priors.html">Choosing priors</a></li>
     <li><a class="dropdown-item" href="../articles/model.html">The model and its validation</a></li>
     <li><a class="dropdown-item" href="../articles/migrating-from-best.html">Migrating from BEST</a></li>
@@ -85,8 +86,13 @@ data had, ordered by arm with the reference first.</p>
 <dt id="arg-newdata">newdata<a class="anchor" aria-label="anchor" href="#arg-newdata"></a></dt>
 <dd><p>A data frame with the group column, and the covariates or
 the exposure column when the fit has them. Required by <code><a href="https://mc-stan.org/rstantools/reference/log_lik.html" class="external-link">log_lik()</a></code>.
-For counts, predictions are negative binomial draws for each row, at
-its exposure.</p></dd>
+For lognormal and hurdle fits, predictions are lognormal values, zero
+with the probability the hurdle model gives. For counts, they are
+negative binomial draws for each row, at its exposure. For times to an
+event, they are times cut at the horizon, <code><a href="https://mc-stan.org/rstantools/reference/posterior_epred.html" class="external-link">posterior_epred()</a></code> gives the
+restricted mean of each row's arm, and <code><a href="https://mc-stan.org/rstantools/reference/log_lik.html" class="external-link">log_lik()</a></code> reads <code>event</code> to tell
+events from censored times; all three use the up to 1,000 draws of the
+hazards the fit keeps.</p></dd>
 
 
 <dt id="arg-ndraws">ndraws<a class="anchor" aria-label="anchor" href="#arg-ndraws"></a></dt>

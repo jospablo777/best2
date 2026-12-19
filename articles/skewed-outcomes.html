@@ -40,6 +40,7 @@
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
+    <li><a class="dropdown-item" href="../articles/retention.html">Retention and time to an event</a></li>
     <li><a class="dropdown-item" href="../articles/priors.html">Choosing priors</a></li>
     <li><a class="dropdown-item" href="../articles/model.html">The model and its validation</a></li>
     <li><a class="dropdown-item" href="../articles/migrating-from-best.html">Migrating from BEST</a></li>
@@ -210,7 +211,7 @@
 </div>
 </div>
 <p>A model that only moves and stretches a symmetric shape implies a band that changes slowly across the deciles. When the points leave the band, the arms differ in shape, and a single difference in centers can’t tell the whole story.</p>
-</section><section class="level2"><h2 id="which-question-are-you-asking">Which question are you asking?<a class="anchor" aria-label="anchor" href="#which-question-are-you-asking"></a>
+</section><section class="level2"><h2 id="centers-or-means-choosing-the-question">Centers or means: choosing the question<a class="anchor" aria-label="anchor" href="#centers-or-means-choosing-the-question"></a>
 </h2>
 <p>The center answers “how much does a typical buyer spend?”. It follows the bulk of the data and pays little attention to the rare large baskets. For times and scores this is often what we want, because a few extreme values there come from errors or from a different process.</p>
 <p>The mean answers “how much revenue does a buyer bring?”. Revenue adds up, so the totals depend on the tail that the center ignores. If your decision rests on totals (and in a shop it usually does), the difference in centers is the wrong number, and we need a model of the whole distribution.</p>
@@ -238,7 +239,7 @@
 <span><span class="co">#&gt; 0.8297181 0.8863762 0.9470625</span></span></code></pre></div>
 </div>
 <p>The typical basket on the new page is about 89% of the old one, while the mean basket is probably higher. Which one you report depends on the decision you have to make. Before you report either, run <code>best_assumptions(spend_fit)</code>: it checks that the log of each arm is close to symmetric, which is what the lognormal family assumes.</p>
-<p>When I have each buyer’s spend from before the test, I add its log as a covariate: <code>best_fit(buyers, spend, page, family = "lognormal", covariates = log_spend_before)</code>. The slopes are on the log scale, one per arm, so the interval narrows as it does with CUPED. The difference stays a difference in means: each arm’s mean is averaged over the covariates of every buyer in the test, not evaluated at the average buyer, whose mean on a skewed outcome would be lower.</p>
+<p>When I have each buyer’s spend from before the test, I add its log as a covariate: <code>best_fit(buyers, spend, page, family = "lognormal", covariates = log_spend_before)</code>. The slopes are on the log scale, one per arm, so the interval narrows as it does with CUPED. The difference stays a difference in means: each arm’s mean is averaged over the covariates of every buyer in the test. The mean at the average buyer would be lower on a skewed outcome.</p>
 </section><section class="level2"><h2 id="revenue-per-visit">Revenue per visit<a class="anchor" aria-label="anchor" href="#revenue-per-visit"></a>
 </h2>
 <p>Revenue per visit mixes our two questions, because a visit brings nothing unless it ends in a purchase. The hurdle family fits both parts at once: the share of rows above zero gets the binomial model, and the positive values get the lognormal model. The mean per row is the share times the mean of the positive values. This time we fit all the visits, zeros included:</p>

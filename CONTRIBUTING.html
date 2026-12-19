@@ -24,6 +24,7 @@
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
+    <li><a class="dropdown-item" href="articles/retention.html">Retention and time to an event</a></li>
     <li><a class="dropdown-item" href="articles/priors.html">Choosing priors</a></li>
     <li><a class="dropdown-item" href="articles/model.html">The model and its validation</a></li>
     <li><a class="dropdown-item" href="articles/migrating-from-best.html">Migrating from BEST</a></li>
@@ -64,7 +65,7 @@
 <span><span class="fu">devtools</span><span class="fu">::</span><span class="fu">load_all</span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="fu">devtools</span><span class="fu">::</span><span class="fu">test</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <p>After changing a file in <code>inst/stan/</code>, run <code><a href="https://mc-stan.org/rstantools/reference/rstan_config.html" class="external-link">rstantools::rstan_config()</a></code> before rebuilding.</p>
-<p>Before a pull request, run <code>devtools::check()</code>. It must end with 0 errors, 0 warnings and 0 notes. Format with <code>styler::style_pkg(exclude_dirs = c("rv", "do_not_commit"), exclude_files = "R/stanmodels.R")</code> (without the exclusions, styler rewrites files inside the rv library) and check with <code><a href="https://lintr.r-lib.org/reference/lint.html" class="external-link">lintr::lint_package()</a></code>.</p>
+<p>Before a pull request, run <code>devtools::check()</code>. It must end with 0 errors, 0 warnings and 0 notes. Format with <code>styler::style_pkg(exclude_dirs = "rv", exclude_files = "R/stanmodels.R")</code> (without the exclusions, styler rewrites files inside the rv library) and check with <code><a href="https://lintr.r-lib.org/reference/lint.html" class="external-link">lintr::lint_package()</a></code>.</p>
 </div>
 <div class="section level2">
 <h2 id="validation-studies">Validation studies<a class="anchor" aria-label="anchor" href="#validation-studies"></a></h2>

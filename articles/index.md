@@ -13,6 +13,8 @@
 
 - [Skewed outcomes, point masses and
   bounds](https://jospablo777.github.io/best2/articles/skewed-outcomes.md):
+- [Retention and time to an
+  event](https://jospablo777.github.io/best2/articles/retention.md):
 - [Choosing
   priors](https://jospablo777.github.io/best2/articles/priors.md):
 - [The model and its

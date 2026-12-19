@@ -1,11 +1,15 @@
 # best2: Bayesian Estimation for Two-Group Comparisons and A/B Tests
 
-Estimates the difference between two groups with the Student-t model of
-Kruschke (2013) [doi:10.1037/a0029146](https://doi.org/10.1037/a0029146)
-, fitted with 'Stan'. Takes a data frame and returns tidy summaries of
-the effect in outcome units, with covariate adjustment, effect-size
-metrics and plots. Reproduces the posterior of the archived 'BEST'
-package when its priors are requested.
+Estimates the difference between two or more groups with the Student-t
+model of Kruschke (2013)
+[doi:10.1037/a0029146](https://doi.org/10.1037/a0029146) , fitted with
+'Stan', and with models for conversions, counts, skewed outcomes and
+times to an event. Takes a data frame and returns tidy summaries of the
+effect in outcome units, with covariate adjustment, effect-size metrics,
+checks and plots. Plans and monitors A/B tests, decides them against a
+region of practical equivalence, and learns what effects to expect from
+past tests. Reproduces the posterior of the archived 'BEST' package when
+its priors are requested.
 
 ## Platforms
 

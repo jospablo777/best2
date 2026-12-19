@@ -37,7 +37,7 @@ before rebuilding.
 
 Before a pull request, run `devtools::check()`. It must end with 0
 errors, 0 warnings and 0 notes. Format with
-`styler::style_pkg(exclude_dirs = c("rv", "do_not_commit"), exclude_files = "R/stanmodels.R")`
+`styler::style_pkg(exclude_dirs = "rv", exclude_files = "R/stanmodels.R")`
 (without the exclusions, styler rewrites files inside the rv library)
 and check with
 [`lintr::lint_package()`](https://lintr.r-lib.org/reference/lint.html).

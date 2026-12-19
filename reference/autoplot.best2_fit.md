@@ -109,6 +109,11 @@ a
 [`best_sensitivity()`](https://jospablo777.github.io/best2/reference/best_sensitivity.md)
 refit.
 
+With covariates, the charts that show the data draw the adjusted
+outcome: each value minus the effect of its covariates' distance from
+their average. That is the outcome the model describes, and the axis
+says so.
+
 Quantile dotplots with 20 dots gave the most precise probability
 readings of the designs tested by Kay et al. (2016). Readers tend to
 judge effect size from the distance between distributions (Kale et al.,

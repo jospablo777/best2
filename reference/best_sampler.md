@@ -66,8 +66,9 @@ best_sampler(
 
 - keep_sample:
 
-  If `TRUE`, keep up to 500 raw values per arm for the charts that draw
-  observations. These are raw data; set `FALSE` to drop them.
+  If `TRUE`, keep up to 500 values per arm for the charts that draw
+  observations. These are raw data (adjusted for the covariates when
+  there are any); set `FALSE` to drop them.
 
 - keep_stanfit:
 

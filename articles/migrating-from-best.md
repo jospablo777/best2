@@ -77,9 +77,9 @@ drug minus placebo.
 | `pairs(fit)` | `bayesplot::mcmc_pairs(as_draws_df(fit))` |
 | `fit$mu1`, `fit$sigma2`, … | `as_draws_df(fit)$mu_reference`, `$sigma_treatment`, … |
 
-In `best2` the ROPE belongs to the fit, not to the plot, because it is
-part of the question. It is set once, before looking at the results, and
-every chart, table and decision uses it.
+In `best2` the ROPE belongs to the fit, because it is part of the
+question. It is set once, before looking at the results, and every
+chart, table and decision uses it.
 
 ## Charts in the style of the paper
 
@@ -91,10 +91,10 @@ autoplot(fit, type = "overview", style = "kruschke")
 ![](migrating-from-best_files/figure-html/unnamed-chunk-4-1.png)
 
 The Kruschke style follows the figures of the 2013 paper, with two
-changes: the scale parameters are labelled as scales, not standard
-deviations, and labels sit outside the bars so they don’t cover the
-interval. The default style, `"modern"`, draws the charts chosen from
-studies of how readers judge uncertainty;
+changes: the scale parameters are labelled as scales (the SD of a t
+distribution is larger than its scale), and labels sit outside the bars
+so they don’t cover the interval. The default style, `"modern"`, draws
+the charts chosen from studies of how readers judge uncertainty;
 [`vignette("best2")`](https://jospablo777.github.io/best2/articles/best2.md)
 shows them.
 

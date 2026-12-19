@@ -16,7 +16,8 @@ best_style(
   color_rope = NULL,
   background = c("paper", "transparent"),
   base_size = NULL,
-  base_family = NULL
+  base_family = NULL,
+  width = NULL
 )
 ```
 
@@ -57,6 +58,19 @@ best_style(
   A named family is also registered for the PDF and PostScript devices,
   which draw it with the metrics of Helvetica; on screen and in PNG, SVG
   and Cairo files the font itself is used.
+
+  An SVG file names the font without containing it, so on a computer
+  without that font the text falls back to the viewer's default, often
+  Times. To share an SVG, choose a font every reader has, such as
+  `"Arial"`, or save a PNG.
+
+- width:
+
+  Width the chart will have, in inches, for charts narrower than the 7
+  inches the text is laid out for, such as `3.5` for one column of a
+  paper or a phone. Titles and subtitles then wrap to that width,
+  measured in the chart's font, and `base_size` and the labels shrink
+  with it. `NULL` (the default) keeps the layout for 7 inches.
 
 ## Value
 
@@ -104,6 +118,12 @@ best_style("modern", mode = "dark", background = "transparent")
 #> <best2_style> modern (dark)
 #>   reference: #e06c2c, treatment: #3b8ae8, too small to matter: #8f8e88
 #>   base size: 12
+
+# For one column of a paper, saved at 3.5 x 2.5 inches
+best_style(width = 3.5)
+#> <best2_style> modern (light)
+#>   reference: #e06c2c, treatment: #3b8ae8, too small to matter: #8f8e88
+#>   base size: 8.485281
 best_style(color_treatment = "#6a3fb5", base_size = 14)
 #> <best2_style> modern (light)
 #>   reference: #e06c2c, treatment: #6a3fb5, too small to matter: #8f8e88

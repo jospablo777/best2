@@ -4,6 +4,7 @@
 
 ### Documentation
 
+- `citation("best2")` gives the package and Kruschke (2013).
 - The vignettes and the README are Quarto documents (`.qmd`), built with
   the `quarto` vignette engine.
 - Every method is attributed to the study it comes from. The README
@@ -17,6 +18,52 @@
   trimmed t of Yuen and Dixon (1973).
 
 ### Fitting
+
+- Fixed: charts of fits with covariates drew the raw outcome against a
+  model of the adjusted outcome, so a good fit looked far too narrow.
+  The `"predictive"`, `"groups"`, `"estimation"`, `"prior_predictive"`
+  and Kruschke-style charts now draw the adjusted outcome and say so on
+  the axis.
+  [`best_check()`](https://jospablo777.github.io/best2/reference/best_check.md)
+  compares the adjusted outcome too, and runs its predictive statistics
+  on fits with covariates, which it used to skip;
+  [`best_assumptions()`](https://jospablo777.github.io/best2/reference/best_assumptions.md)
+  judges symmetry and tails after the adjustment.
+
+- The predictive chart keeps its axis on the central data and states how
+  many dots lie beyond it, so one extreme value no longer squeezes the
+  rest into a few columns.
+
+- Conversions, counts and revenue with covariates compare means with a
+  normal model. These fits no longer report `superiority` and `overlap`,
+  draw charts of single values, or warn about the shape of the outcome,
+  since that model describes the means only.
+
+- Fixed: predictions of lognormal and hurdle fits came from a normal
+  distribution, with negative values and no zeros.
+  [`posterior_predict()`](https://mc-stan.org/rstantools/reference/posterior_predict.html),
+  [`posterior_epred()`](https://mc-stan.org/rstantools/reference/posterior_epred.html)
+  and
+  [`log_lik()`](https://mc-stan.org/rstantools/reference/log_lik.html)
+  now use each family’s own distribution, with the covariate slopes on
+  the log scale, so `bayesplot` and `loo` read these fits correctly.
+
+- `best_fit(family = "survival")` compares the time until an event, such
+  as churn or a first purchase, when some units are still waiting (right
+  censoring): a piecewise constant hazard in each arm with an exact
+  gamma posterior, compared by the restricted mean survival time up to a
+  `horizon` and by survival at the horizon (Royston & Parmar, 2013).
+  Hazard ratios are left out: under heterogeneity they drift over time
+  even for a constant effect (Koenker & Gu, 2026, p. 144).
+  [`best_check()`](https://jospablo777.github.io/best2/reference/best_check.md)
+  adds a comparison of the arms’ censoring hazards and a Kaplan-Meier
+  restricted mean; `autoplot(type = "survival")` draws the curves;
+  [`vignette("retention")`](https://jospablo777.github.io/best2/articles/retention.md)
+  walks through an example.
+
+- [`best_report()`](https://jospablo777.github.io/best2/reference/best_report.md)
+  says when the posterior draws are exact; it used to describe a sampler
+  run for conversions with independent priors too.
 
 - `best_fit(family = "count")` compares mean counts per unit, such as
   orders or errors per user, with a negative binomial model: each arm
@@ -571,6 +618,12 @@
 
 ### Output
 
+- `best_style(width = 3.5)` fits a chart to one column of a paper or a
+  phone: titles and subtitles wrap to the width, measured in the chart’s
+  font, and the text shrinks with it. At 3.5 inches the default layout
+  cuts titles off.
+- Fixed: the label of your ROPE in `autoplot(type = "rope")` was cut off
+  when the ROPE lay near the right edge of the chart.
 - [`best_summarise()`](https://jospablo777.github.io/best2/reference/best_summarise.md)
   flattens a fit and its decision into one row per contrast, or JSON,
   for dashboards and scheduled jobs.

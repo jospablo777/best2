@@ -36,8 +36,15 @@ prior_summary(object, ...)
   A data frame with the group column, and the covariates or the exposure
   column when the fit has them. Required by
   [`log_lik()`](https://mc-stan.org/rstantools/reference/log_lik.html).
-  For counts, predictions are negative binomial draws for each row, at
-  its exposure.
+  For lognormal and hurdle fits, predictions are lognormal values, zero
+  with the probability the hurdle model gives. For counts, they are
+  negative binomial draws for each row, at its exposure. For times to an
+  event, they are times cut at the horizon,
+  [`posterior_epred()`](https://mc-stan.org/rstantools/reference/posterior_epred.html)
+  gives the restricted mean of each row's arm, and
+  [`log_lik()`](https://mc-stan.org/rstantools/reference/log_lik.html)
+  reads `event` to tell events from censored times; all three use the up
+  to 1,000 draws of the hazards the fit keeps.
 
 - ndraws:
 

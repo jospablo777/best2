@@ -226,16 +226,15 @@ Other planning:
 
 ``` r
 # \donttest{
-best_power(n = 200, difference = 0.5, sd = 1, rope = 0.2, n_sims = 20)
-#> Running up to 20 fits; about 8 seconds on one core.
-#> ℹ Set `future::plan(future::multisession)` to run the fits in parallel.
-#> Chance of each decision, from 20 simulated experiments
+# 5 simulations keep the example short; use 200 or more for a plan.
+best_power(n = 200, difference = 0.5, sd = 1, rope = 0.2, n_sims = 5)
+#> Chance of each decision, from 5 simulated experiments
 #> 
-#>   better        85%  (95% HDI 66% to 96%)
-#>   equivalent    <1%  (95% HDI <1% to 13%)
-#>   undecided     15%  (95% HDI 4% to 34%)
-#>   worse         <1%  (95% HDI <1% to 13%)
+#>   better       >99%  (95% HDI 61% to >99%)
+#>   equivalent    <1%  (95% HDI <1% to 39%)
+#>   undecided     <1%  (95% HDI <1% to 39%)
+#>   worse         <1%  (95% HDI <1% to 39%)
 #> 
-#> Among decisive tests: <1% decided against the sign of the true difference (Type S), and the estimates of the right decisions were 1.06 times the true difference (Type M; Gelman & Carlin, 2014).
+#> Among decisive tests: <1% decided against the sign of the true difference (Type S), and the estimates of the right decisions were 1.05 times the true difference (Type M; Gelman & Carlin, 2014).
 # }
 ```

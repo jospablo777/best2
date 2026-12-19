@@ -26,6 +26,7 @@ treatment and the reference."></head><body>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
+    <li><a class="dropdown-item" href="../articles/retention.html">Retention and time to an event</a></li>
     <li><a class="dropdown-item" href="../articles/priors.html">Choosing priors</a></li>
     <li><a class="dropdown-item" href="../articles/model.html">The model and its validation</a></li>
     <li><a class="dropdown-item" href="../articles/migrating-from-best.html">Migrating from BEST</a></li>
@@ -106,7 +107,10 @@ reference.</p></li>
 reference.</p></li>
 </ul><p>With covariates, the scales are residual scales, so the last four metrics
 compare values at equal covariate values, and a row <code>difference_unadjusted</code>
-gives the difference without covariates (Freedman, 2008).</p>
+gives the difference without covariates (Freedman, 2008). Conversions,
+counts and revenue with covariates are fitted with a normal model of the
+means, which says nothing about two random values, so <code>superiority</code> and
+<code>overlap</code> are left out.</p>
     </div>
     <div class="section level2">
     <h2 id="formulas">Formulas<a class="anchor" aria-label="anchor" href="#formulas"></a></h2>

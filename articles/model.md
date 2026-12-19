@@ -267,6 +267,50 @@ model of the previous sections with $`\nu = \infty`$, whose difference
 estimates the difference in mean counts for any distribution of the
 counts (Lin, 2013).
 
+## Times to an event
+
+`family = "survival"` needs no sampler. The window from 0 to the horizon
+$`h`$ is cut into at most 20 pieces $`[c_{j-1}, c_j)`$ at quantiles of
+the event times, with about ten events in each, and arm $`k`$ has a
+constant hazard $`\lambda_{kj}`$ in piece $`j`$. Times beyond the
+horizon are censored at it. With $`d_{kj}`$ events and $`E_{kj}`$ time
+at risk in the piece, the likelihood is
+$`\prod_j \lambda_{kj}^{d_{kj}} e^{-\lambda_{kj} E_{kj}}`$, and a
+$`\text{Gamma}(a, b)`$ prior gives the posterior
+$`\text{Gamma}(a + d_{kj}, b + E_{kj})`$, drawn exactly. The shape
+$`a = 1/2`$ is the Jeffreys prior of a Poisson rate, $`\lambda^{-1/2}`$
+(Jeffreys, 1946), and $`b`$ puts the prior mean at the pooled hazard, so
+the prior is worth half an event per piece.
+
+Survival is $`S(t) = \exp(-\int_0^t \lambda(u)\,du)`$. Within a piece
+from $`a`$ to $`b`$ with hazard $`\lambda`$, width $`w = b - a`$ and
+$`x = \lambda w`$,
+
+``` math
+\int_a^b S(t)\,dt = S(a)\frac{1 - e^{-x}}{\lambda}, \qquad
+\int_a^b t\,S(t)\,dt = S(a)\left(a\frac{1 - e^{-x}}{\lambda} + \frac{1 - e^{-x}(1 + x)}{\lambda^2}\right),
+```
+
+so each draw gives the restricted mean $`\mu_k = \int_0^h S_k(t)\,dt`$,
+the area under the survival curve up to the horizon (Royston & Parmar,
+2013), the SD of $`\min(T, h)`$ from
+$`E[\min(T, h)^2] = 2\int_0^h t\,S(t)\,dt`$, and survival at the
+horizon. The difference of restricted means is the quantity of interest;
+hazard ratios are not reported, because under heterogeneity between
+units the population hazard is $`\alpha(t)/(1 + \delta A(t))`$ for gamma
+frailty with variance $`\delta`$ (Koenker & Gu, 2026, p. 144), so a
+constant effect on every unit’s hazard shows a population hazard ratio
+that drifts toward 1.
+
+The classical comparison in
+[`best_check()`](https://jospablo777.github.io/best2/reference/best_check.md)
+and
+[`best_frequentist()`](https://jospablo777.github.io/best2/reference/best_frequentist.md)
+is the Kaplan-Meier restricted mean with a grouped jackknife standard
+error. The censoring check compares, piece by piece, the number of units
+censored in each arm with the number expected from its time at risk at
+the pooled censoring rate.
+
 ## Validation
 
 The studies live in `validation/` in the source repository. Summaries
@@ -592,6 +636,37 @@ validation("hurdle-covariates")
 #> 1   200    0.955 0.01541104          0.4887114       0.8675662       0.8962657
 ```
 
+**Times to an event.** 200 tests per scenario, with units that join at
+different times and a horizon of 30: exponential times with and without
+a difference, a rising hazard, gamma frailty under a constant effect on
+every unit, 100 units per arm, and heavy censoring. The table gives the
+coverage of the 95% intervals of the difference in restricted means and
+in survival at the horizon, the coverage of the Kaplan-Meier interval on
+the same data, the width of the Bayesian interval over it, and how often
+the censoring check warned although both arms were censored alike.
+Coverage lies between 92.5% and 96%, within two Monte Carlo standard
+errors of 95%, and moves with that of the Kaplan-Meier interval, since
+both use the same simulated data.
+
+``` r
+
+validation("survival-family")
+#>          scenario tests coverage survival_coverage km_coverage      mc_se
+#> 1     exponential   200    0.930             0.955       0.935 0.01541104
+#> 2   no_difference   200    0.925             0.955       0.920 0.01541104
+#> 3   rising_hazard   200    0.930             0.955       0.930 0.01541104
+#> 4         frailty   200    0.960             0.945       0.955 0.01541104
+#> 5           small   200    0.960             0.955       0.955 0.01541104
+#> 6 heavy_censoring   200    0.940             0.925       0.940 0.01541104
+#>   median_width_ratio censoring_flags converged median_seconds
+#> 1          0.9893912           0.000         1     0.03996897
+#> 2          0.9887966           0.005         1     0.03878140
+#> 3          0.9890564           0.005         1     0.04018998
+#> 4          0.9876589           0.000         1     0.03988397
+#> 5          0.9418337           0.000         1     0.02806902
+#> 6          0.9831699           0.000         1     0.03816152
+```
+
 ## References
 
 Gelman, A., Meng, X.-L., & Stern, H. (1996). Posterior predictive
@@ -628,6 +703,10 @@ metric models: What could possibly go wrong? *Journal of Experimental
 Social Psychology, 79*, 328-348.
 https://doi.org/10.1016/j.jesp.2018.08.009
 
+Jeffreys, H. (1946). An invariant form for the prior probability in
+estimation problems. *Proceedings of the Royal Society of London. Series
+A, 186*(1007), 453-461. https://doi.org/10.1098/rspa.1946.0056
+
 Lin, W. (2013). Agnostic notes on regression adjustments to experimental
 data: Reexamining Freedman’s critique. *The Annals of Applied
 Statistics, 7*(1), 295-318. https://doi.org/10.1214/12-AOAS583
@@ -640,6 +719,11 @@ https://doi.org/10.1214/16-STS576
 Stan Development Team. Prior choice recommendations, section “Prior for
 the shape parameter in negative-binomial distribution”.
 https://github.com/stan-dev/stan/wiki/Prior-Choice-Recommendations
+
+Royston, P., & Parmar, M. K. B. (2013). Restricted mean survival time:
+An alternative to the hazard ratio for the design and analysis of
+randomized trials with a time-to-event outcome. *BMC Medical Research
+Methodology, 13*, 152. https://doi.org/10.1186/1471-2288-13-152
 
 Säilynoja, T., Johnson, A. R., Martin, O. A., & Vehtari, A. (2025).
 Recommendations for visual predictive checks in Bayesian workflow.

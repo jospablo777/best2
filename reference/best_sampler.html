@@ -26,6 +26,7 @@ the arguments of best_fit() that define the question."></head><body>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
+    <li><a class="dropdown-item" href="../articles/retention.html">Retention and time to an event</a></li>
     <li><a class="dropdown-item" href="../articles/priors.html">Choosing priors</a></li>
     <li><a class="dropdown-item" href="../articles/model.html">The model and its validation</a></li>
     <li><a class="dropdown-item" href="../articles/migrating-from-best.html">Migrating from BEST</a></li>
@@ -112,9 +113,9 @@ Larger arms are reduced to weighted bins (see Details of <code><a href="best_fit
 
 
 <dt id="arg-keep-sample">keep_sample<a class="anchor" aria-label="anchor" href="#arg-keep-sample"></a></dt>
-<dd><p>If <code>TRUE</code>, keep up to 500 raw values per arm for the
-charts that draw observations. These are raw data; set <code>FALSE</code> to drop
-them.</p></dd>
+<dd><p>If <code>TRUE</code>, keep up to 500 values per arm for the charts
+that draw observations. These are raw data (adjusted for the covariates
+when there are any); set <code>FALSE</code> to drop them.</p></dd>
 
 
 <dt id="arg-keep-stanfit">keep_stanfit<a class="anchor" aria-label="anchor" href="#arg-keep-stanfit"></a></dt>

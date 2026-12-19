@@ -29,8 +29,8 @@ are too small to matter. That range is the *region of practical
 equivalence*, or ROPE. Shorter times are better.
 
 The ROPE is set in the units of the outcome. It must come from what the
-difference means for the product, not from the spread of the data you
-are about to analyse; a ROPE derived from the observed standard
+difference means for the product, before you look at the spread of the
+data you are about to analyse; a ROPE derived from the observed standard
 deviation changes the error rates of the decision (Campbell & Gustafson,
 2024).
 
@@ -70,11 +70,12 @@ fit
 The first number is what I read first: the estimate of the difference in
 minutes, with its 95% highest density interval (HDI): the narrowest
 range that holds the difference with 95% probability given the data and
-the model. It is a Bayesian credible interval, not a confidence
-interval. `options(best2.interval = "eti")` reports the equal-tailed
-interval instead, from the 2.5% to the 97.5% posterior quantile. The
-lines below say how likely it is that the difference is too small to
-matter, and how likely it is that it goes either way by more than that.
+the model. It is a Bayesian credible interval; the confidence intervals
+of classical tests come later in this vignette.
+`options(best2.interval = "eti")` reports the equal-tailed interval
+instead, from the 2.5% to the 97.5% posterior quantile. The lines below
+say how likely it is that the difference is too small to matter, and how
+likely it is that it goes either way by more than that.
 
 ## 4. Decide
 
@@ -119,6 +120,16 @@ autoplot(fit, type = "dots")
 
 ![Twenty dots, one per equally likely
 outcome](best2_files/figure-html/unnamed-chunk-6-1.png)
+
+The charts are laid out for about 7 inches. For one column of a paper or
+a phone, tell the style the width you will save at, and the text wraps
+and shrinks to fit:
+
+``` r
+
+narrow <- autoplot(fit, style = best_style(width = 3.5))
+ggplot2::ggsave("checkout.png", narrow, width = 3.5, height = 2.8)
+```
 
 ## 6. Use what was measured before the test
 
@@ -177,7 +188,8 @@ best_effects(adjusted)
 `lift_pct` is the difference as a percentage of the reference center.
 `superiority` is the probability that a random user of the new page
 takes longer than a random user of the old one; one minus it is the
-chance they are faster.
+chance they are faster. Since this fit is adjusted, the two users are
+ones with the same checkout time in the week before.
 
 ## 8. Check the fit
 
@@ -187,7 +199,7 @@ glance(adjusted)
 #> # A tibble: 1 × 10
 #>    nobs n_arms n_points n_draws rhat_max ess_min divergences seconds converged
 #>   <int>  <int>    <int>   <int>    <dbl>   <dbl>       <int>   <dbl> <lgl>    
-#> 1  1600      2     1600    4000     1.00   2865.           0    20.2 TRUE     
+#> 1  1600      2     1600    4000     1.00   2865.           0    25.2 TRUE     
 #> # ℹ 1 more variable: variance_ratio <dbl>
 ```
 
@@ -203,7 +215,11 @@ autoplot(adjusted, type = "predictive")
 ```
 
 ![Data of each arm and the model's
-predictions](best2_files/figure-html/unnamed-chunk-10-1.png)
+predictions](best2_files/figure-html/unnamed-chunk-11-1.png)
+
+Where the black ticks sit on top of the dots, the model reproduces the
+data. The fit is adjusted, so the dots show each user’s time at the
+average `minutes_before`, the outcome this model describes.
 
 ## 9. Compare with classical results
 
@@ -235,8 +251,8 @@ adjusted fit the row to compare is Yuen’s test on the CUPED-adjusted
 outcome, and the two are close. Welch’s test and Lin’s regression
 estimate the difference in means, which is smaller here, because
 checkout times have a long right tail and a few very slow checkouts pull
-the means. That gap is about the question (centers or means), not about
-Bayesian against classical methods;
+the means. That gap comes from the question (centers or means), and both
+kinds of method show it;
 [`vignette("skewed-outcomes")`](https://jospablo777.github.io/best2/articles/skewed-outcomes.md)
 shows how to choose, and `family = "lognormal"` gives a Bayesian
 estimate of the means.
@@ -245,14 +261,14 @@ When both kinds of method estimate the same thing, they should agree:
 Campbell and Gustafson (2024) show that the HDI and ROPE rule and
 frequentist equivalence tests can be reverse engineered from one another
 almost exactly. So I read the classical results as a second view of the
-same data, not as a second experiment that confirms the first. Their
-real use is as a diagnostic. `best_check(adjusted, data = checkout)`
-compares the Bayesian estimate with its matching classical one and warns
-when they drift apart by more than one standard error, which in the
-package’s simulations happened in fewer than 1% of fits where the model
-was right. When it warns, look at the prior and at the predictive checks
-first, since a prior that dominates or a model that misses the tails are
-the usual causes.
+same data; they can’t confirm the first one the way a new experiment
+would. Their real use is as a diagnostic.
+`best_check(adjusted, data = checkout)` compares the Bayesian estimate
+with its matching classical one and warns when they drift apart by more
+than one standard error, which in the package’s simulations happened in
+fewer than 1% of fits where the model was right. When it warns, look at
+the prior and at the predictive checks first, since a prior that
+dominates or a model that misses the tails are the usual causes.
 
 One thing I recommend against: picking the Bayesian or the classical
 answer after seeing which one you like. Decide which rule makes the call

@@ -58,7 +58,7 @@ scale of the outcome) and on `nu`, which says how heavy the tails are.
 The prior on `nu` lets the data choose between heavy tails with outliers
 and nearly normal data, so a few extreme values don’t drag the estimate.
 
-## How strong is a prior?
+## Measuring the strength of a prior
 
 The easiest way to judge a prior is to ask how much data it is worth.
 best2 reports it as rows per arm: the amount of data that would carry as
@@ -228,6 +228,10 @@ fit <- best_fit(checkout, minutes, arm,
   rope = 0.25, better = "lower",
   seed = 1
 )
+```
+
+``` r
+
 best_sensitivity(fit)
 #> Power-scaling sensitivity (Kallioinen et al., 2024). Values of 0.05 or more matter.
 #> ✔ The data dominate the prior.
@@ -263,7 +267,7 @@ observed:
 autoplot(fit, type = "prior_predictive")
 ```
 
-![](priors_files/figure-html/unnamed-chunk-11-1.png)
+![](priors_files/figure-html/unnamed-chunk-12-1.png)
 
 With a robust prior from past experiments,
 [`best_check()`](https://jospablo777.github.io/best2/reference/best_check.md)
@@ -334,7 +338,8 @@ SD or more are possible. If they are, give the guide your plausible
 range or use the classic priors, and compare with
 `best_sensitivity(method = "refit")`. `best_assumptions(fit)` warns when
 the prior is heavy next to the data. A heavier-tailed default was tested
-and didn’t help: the pull comes from the prior’s scale, not its tails.
+and didn’t help: the pull comes from the prior’s scale, and heavier
+tails don’t reduce it.
 
 Why do the intervals miss the large differences more often? A 95%
 credible interval covers the truth 95% of the time on average over the

@@ -14,7 +14,7 @@ The `checkout` data hold 800 users per page, with the minutes each took
 to finish a purchase and the same measure from the month before the
 test.
 
-## 1. Before the test: can I trust the metric?
+## 1. Before the test: check the metric
 
 Before I plan anything, I want to know that the metric behaves when
 nothing changes. The cheapest way I know is to take data from before the
@@ -237,7 +237,7 @@ best_assumptions(plan)
 #> 5 hold, 0 need attention, 2 for you to confirm
 #> 
 #> ? confirm The plan, the ROPE and the rules were fixed before the data.
-#>           Plan created 2026-12-19 00:59:23 UTC. Changing them after seeing
+#>           Plan created 2026-12-19 02:43:48 UTC. Changing them after seeing
 #>           results voids the error rates.
 #> ? confirm Every row adds the same information: the outcome's spread and the effect stay the same over the experiment.
 #>           Novelty or learning effects change the effect with time. The status
@@ -338,7 +338,7 @@ A status is a list: `status$action` is one of `"continue"`, `"ship"`,
 in words. `"retry"` means the fit can’t be trusted, because it did not
 converge or a probability sits within Monte Carlo error of the rule.
 
-## 7. One decision, not many
+## 7. Decide once
 
 [`best_decide()`](https://jospablo777.github.io/best2/reference/best_decide.md)
 answers one question at one moment: the test is over, what do the data
@@ -406,7 +406,7 @@ best_bayes_factor(fit_600, prior = prior_normal(0, 0.5))
 #> 1 new - old two_sided   -0.576     0.135 1252.     7.13 Normal(0, 0.5)
 ```
 
-## 8. How often is a win real?
+## 8. The share of wins that are real
 
 A significant result is not right 95% of the time. If only one idea in
 ten really works, as reported for Booking.com, Google Ads and Netflix,
@@ -462,7 +462,7 @@ the measured rate from 600 simulated tests. With the default prior every
 plan stays at or near its target; the skeptical prior never ships at the
 ROPE limit, at a cost in power. A prior centred at twice the ROPE ships
 six to seven times as often as planned, because the rules assume that
-the data, not the prior, decide.
+the data outweigh the prior.
 [`vignette("priors")`](https://jospablo777.github.io/best2/articles/priors.md)
 explains how to choose a prior.
 
@@ -548,7 +548,7 @@ quality
 #> 
 #> Design
 #> ✔ ok      A plan was fixed before the data
-#>           Plan a328a937, created 2026-12-19 00:59:23 UTC, with ROPE [-0.25,
+#>           Plan a328a937, created 2026-12-19 02:43:48 UTC, with ROPE [-0.25,
 #>           0.25] and 4 looks.
 #> ! warn    Power for effects that matter
 #>           Ships an effect of -0.5 (twice the ROPE limit) with probability

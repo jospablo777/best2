@@ -54,7 +54,7 @@ I find it useful to say “undecided” out loud in meetings. “No
 significant difference” gets heard as “no difference”, and those are
 very different claims.
 
-## 2. Where in the distribution did it act?
+## 2. Where in the distribution it acted
 
 A difference in centers says how the typical user moved.
 [`best_quantile_effects()`](https://jospablo777.github.io/best2/reference/best_quantile_effects.md)
@@ -226,15 +226,15 @@ assignment that difference is the effect of the change, and without it
 the groups can differ for reasons that have nothing to do with the
 change. Methods for that case rest on assumptions about how units ended
 up in each group (Imbens & Rubin, 2015, part III), and best2 does not
-make them. I report such comparisons as differences between groups, not
-as effects.
+make them. I report such comparisons as differences between groups and
+keep the word effect for randomized tests.
 
 One design sits in between. When users can’t be split, because a change
 applies to a whole market at once (prices, dispatch, a ranking that
 every user shares), the arms can be randomized over time instead: each
 hour or day, the market runs one version, chosen at random. That is a
-switchback test. The randomized unit is then the time block, not the
-user, so I analyse one row per block:
+switchback test. The randomized unit is then the time block, so I
+analyse one row per block:
 [`best_aggregate()`](https://jospablo777.github.io/best2/reference/best_aggregate.md)
 with the block as the unit, and the block’s outcome per user. Blocks
 next to each other are not independent, and a change can carry over into

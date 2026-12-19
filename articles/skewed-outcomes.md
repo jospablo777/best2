@@ -195,7 +195,7 @@ that changes slowly across the deciles. When the points leave the band,
 the arms differ in shape, and a single difference in centers can’t tell
 the whole story.
 
-## Which question are you asking?
+## Centers or means: choosing the question
 
 The center answers “how much does a typical buyer spend?”. It follows
 the bulk of the data and pays little attention to the rare large
@@ -256,9 +256,8 @@ covariate:
 `best_fit(buyers, spend, page, family = "lognormal", covariates = log_spend_before)`.
 The slopes are on the log scale, one per arm, so the interval narrows as
 it does with CUPED. The difference stays a difference in means: each
-arm’s mean is averaged over the covariates of every buyer in the test,
-not evaluated at the average buyer, whose mean on a skewed outcome would
-be lower.
+arm’s mean is averaged over the covariates of every buyer in the test.
+The mean at the average buyer would be lower on a skewed outcome.
 
 ## Revenue per visit
 

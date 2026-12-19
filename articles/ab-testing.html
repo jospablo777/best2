@@ -40,6 +40,7 @@
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
+    <li><a class="dropdown-item" href="../articles/retention.html">Retention and time to an event</a></li>
     <li><a class="dropdown-item" href="../articles/priors.html">Choosing priors</a></li>
     <li><a class="dropdown-item" href="../articles/model.html">The model and its validation</a></li>
     <li><a class="dropdown-item" href="../articles/migrating-from-best.html">Migrating from BEST</a></li>
@@ -82,7 +83,7 @@
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/jospablo777/best2" class="external-link">best2</a></span><span class="op">)</span></span></code></pre></div>
 </div>
 <p>The <code>checkout</code> data hold 800 users per page, with the minutes each took to finish a purchase and the same measure from the month before the test.</p>
-<section class="level2"><h2 id="before-the-test-can-i-trust-the-metric">1. Before the test: can I trust the metric?<a class="anchor" aria-label="anchor" href="#before-the-test-can-i-trust-the-metric"></a>
+<section class="level2"><h2 id="before-the-test-check-the-metric">1. Before the test: check the metric<a class="anchor" aria-label="anchor" href="#before-the-test-check-the-metric"></a>
 </h2>
 <p>Before I plan anything, I want to know that the metric behaves when nothing changes. The cheapest way I know is to take data from before the test, split them at random into two fake arms many times, and run the test on each split. With no real difference, about 5% of the splits should come out significant at the 5% level, and the p-values should spread evenly between 0 and 1. Microsoft and Twitch run these simulated A/A tests before their experiments (Mitchell et al., 2020; Sherman &amp; Singh, 2021).</p>
 <div class="cell">
@@ -233,7 +234,7 @@
 <span><span class="co">#&gt; 5 hold, 0 need attention, 2 for you to confirm</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; ? confirm The plan, the ROPE and the rules were fixed before the data.</span></span>
-<span><span class="co">#&gt;           Plan created 2026-12-19 00:59:23 UTC. Changing them after seeing</span></span>
+<span><span class="co">#&gt;           Plan created 2026-12-19 02:43:48 UTC. Changing them after seeing</span></span>
 <span><span class="co">#&gt;           results voids the error rates.</span></span>
 <span><span class="co">#&gt; ? confirm Every row adds the same information: the outcome's spread and the effect stay the same over the experiment.</span></span>
 <span><span class="co">#&gt;           Novelty or learning effects change the effect with time. The status</span></span>
@@ -311,7 +312,7 @@
 </div>
 <p>The timeline shows the estimate at each look. An estimate that drifts across looks points to effects that change with time, such as novelty; the status warns about it.</p>
 <p>A status is a list: <code>status$action</code> is one of <code>"continue"</code>, <code>"ship"</code>, <code>"stop_equivalent"</code>, <code>"stop_harm"</code>, <code>"stop_srm"</code>, <code>"stop_undecided"</code> or <code>"retry"</code>, ready for a scheduler, and <code>status$explanation</code> says the same in words. <code>"retry"</code> means the fit can’t be trusted, because it did not converge or a probability sits within Monte Carlo error of the rule.</p>
-</section><section class="level2"><h2 id="one-decision-not-many">7. One decision, not many<a class="anchor" aria-label="anchor" href="#one-decision-not-many"></a>
+</section><section class="level2"><h2 id="decide-once">7. Decide once<a class="anchor" aria-label="anchor" href="#decide-once"></a>
 </h2>
 <p><code><a href="../reference/best_decide.html">best_decide()</a></code> answers one question at one moment: the test is over, what do the data say? If I call it again every morning on growing data and stop when it says “better”, I am peeking, and its error rates no longer hold. In the simulations of Schultzberg and Frånberg (2026, table 2), a rule that shipped when the probability of being better passed 95%, checked after every new pair of users with a flat prior, shipped 45% of changes that did nothing. best2 notices when I decide on the same experiment twice with more rows, and warns:</p>
 <div class="cell">
@@ -363,7 +364,7 @@
 <span><span class="co">#&gt;   &lt;chr&gt;     &lt;chr&gt;        &lt;dbl&gt;     &lt;dbl&gt; &lt;dbl&gt;    &lt;dbl&gt; &lt;chr&gt;         </span></span>
 <span><span class="co">#&gt; 1 new - old two_sided   -0.576     0.135 1252.     7.13 Normal(0, 0.5)</span></span></code></pre></div>
 </div>
-</section><section class="level2"><h2 id="how-often-is-a-win-real">8. How often is a win real?<a class="anchor" aria-label="anchor" href="#how-often-is-a-win-real"></a>
+</section><section class="level2"><h2 id="the-share-of-wins-that-are-real">8. The share of wins that are real<a class="anchor" aria-label="anchor" href="#the-share-of-wins-that-are-real"></a>
 </h2>
 <p>A significant result is not right 95% of the time. If only one idea in ten really works, as reported for Booking.com, Google Ads and Netflix, about 22% of significant wins at the usual 5% level and 80% power are false (Kohavi et al., 2022, table 2):</p>
 <div class="cell">
@@ -401,7 +402,7 @@
 <span><span class="co">#&gt; 11 Pocock constant, 4 looks  skeptical  0.025 0.00000000 0.00000000 0.004972177</span></span>
 <span><span class="co">#&gt; 12 Pocock constant, 4 looks optimistic  0.025 0.18000000 0.15068017 0.212041062</span></span></code></pre></div>
 </div>
-<p><code>target</code> is the rate the rules aim for, and <code>lower</code> and <code>upper</code> bound the measured rate from 600 simulated tests. With the default prior every plan stays at or near its target; the skeptical prior never ships at the ROPE limit, at a cost in power. A prior centred at twice the ROPE ships six to seven times as often as planned, because the rules assume that the data, not the prior, decide. <code><a href="../articles/priors.html">vignette("priors")</a></code> explains how to choose a prior.</p>
+<p><code>target</code> is the rate the rules aim for, and <code>lower</code> and <code>upper</code> bound the measured rate from 600 simulated tests. With the default prior every plan stays at or near its target; the skeptical prior never ships at the ROPE limit, at a cost in power. A prior centred at twice the ROPE ships six to seven times as often as planned, because the rules assume that the data outweigh the prior. <code><a href="../articles/priors.html">vignette("priors")</a></code> explains how to choose a prior.</p>
 </section><section class="level2"><h2 id="many-tests">10. Many tests<a class="anchor" aria-label="anchor" href="#many-tests"></a>
 </h2>
 <p>A team that runs many tests learns what effects to expect. The winner of a single test is partly lucky, so its estimate is too large. <code><a href="../reference/best_shrink.html">best_shrink()</a></code> fits the distribution of true effects across past tests and pulls each estimate toward it (Azevedo et al., 2019):</p>
@@ -459,7 +460,7 @@
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Design</span></span>
 <span><span class="co">#&gt; ✔ ok      A plan was fixed before the data</span></span>
-<span><span class="co">#&gt;           Plan a328a937, created 2026-12-19 00:59:23 UTC, with ROPE [-0.25,</span></span>
+<span><span class="co">#&gt;           Plan a328a937, created 2026-12-19 02:43:48 UTC, with ROPE [-0.25,</span></span>
 <span><span class="co">#&gt;           0.25] and 4 looks.</span></span>
 <span><span class="co">#&gt; ! warn    Power for effects that matter</span></span>
 <span><span class="co">#&gt;           Ships an effect of -0.5 (twice the ROPE limit) with probability</span></span>

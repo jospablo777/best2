@@ -40,6 +40,7 @@
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
+    <li><a class="dropdown-item" href="../articles/retention.html">Retention and time to an event</a></li>
     <li><a class="dropdown-item" href="../articles/priors.html">Choosing priors</a></li>
     <li><a class="dropdown-item" href="../articles/model.html">The model and its validation</a></li>
     <li><a class="dropdown-item" href="../articles/migrating-from-best.html">Migrating from BEST</a></li>
@@ -183,7 +184,7 @@
 </tr>
 </tbody>
 </table>
-<p>In <code>best2</code> the ROPE belongs to the fit, not to the plot, because it is part of the question. It is set once, before looking at the results, and every chart, table and decision uses it.</p>
+<p>In <code>best2</code> the ROPE belongs to the fit, because it is part of the question. It is set once, before looking at the results, and every chart, table and decision uses it.</p>
 </section><section class="level2"><h2 id="charts-in-the-style-of-the-paper">Charts in the style of the paper<a class="anchor" aria-label="anchor" href="#charts-in-the-style-of-the-paper"></a>
 </h2>
 <div class="cell">
@@ -196,7 +197,7 @@
 </div>
 </div>
 </div>
-<p>The Kruschke style follows the figures of the 2013 paper, with two changes: the scale parameters are labelled as scales, not standard deviations, and labels sit outside the bars so they don’t cover the interval. The default style, <code>"modern"</code>, draws the charts chosen from studies of how readers judge uncertainty; <code><a href="../articles/best2.html">vignette("best2")</a></code> shows them.</p>
+<p>The Kruschke style follows the figures of the 2013 paper, with two changes: the scale parameters are labelled as scales (the SD of a t distribution is larger than its scale), and labels sit outside the bars so they don’t cover the interval. The default style, <code>"modern"</code>, draws the charts chosen from studies of how readers judge uncertainty; <code><a href="../articles/best2.html">vignette("best2")</a></code> shows them.</p>
 </section><section class="level2"><h2 id="priors">Priors<a class="anchor" aria-label="anchor" href="#priors"></a>
 </h2>
 <p><code>best_priors("classic")</code> gives the priors of the paper. They are broad enough that the data decide the posterior, and <code>best2</code> with these priors reproduces <code>BEST</code>. The table compares <code>best2</code> with posterior summaries from <code>BEST</code> 0.5.4 on four data sets: the gap, in combined Monte Carlo standard errors, for the mean and the 2.5% and 97.5% quantiles of each quantity.</p>
