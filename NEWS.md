@@ -28,6 +28,9 @@
   axis. `best_check()` compares the adjusted outcome too, and runs its
   predictive statistics on fits with covariates, which it used to skip;
   `best_assumptions()` judges symmetry and tails after the adjustment.
+* The labels of the exceedance chart no longer overlap when lower is better,
+  also in the narrow panel of the overview, and dots shrink with the width
+  given to `best_style()`.
 * The predictive chart keeps its axis on the central data and states how many
   dots lie beyond it, so one extreme value no longer squeezes the rest into
   a few columns.

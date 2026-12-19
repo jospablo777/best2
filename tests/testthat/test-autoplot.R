@@ -228,3 +228,45 @@ test_that("the label of a ROPE near the edge stays inside the chart", {
   expect_lt(left$aes_params$hjust, 0)
   expect_equal(left$data$y, 0.2)
 })
+
+test_that("labels of the exceedance marks never overlap", {
+  # Boxes of the labels in inches, in a panel 0.6 inches narrower than the
+  # figure and 1.7 inches high, with lines of 0.15 inches.
+  boxes <- function(x, y, rising, width) {
+    marks <- tibble::tibble(x = x, y = y, label = c("94% below -0.25", "x"))
+    marks$label[2] <- ">99% below 0"
+    m <- exceedance_labels(marks, rising, c(0, 1), width)
+    lines <- strsplit(m$label, "\n", fixed = TRUE)
+    wide <- vapply(lines, function(l) max(nchar(l)), numeric(1)) * 0.07
+    high <- lengths(lines) * 0.15
+    left <- m$x * (width - 0.6) - m$hjust * wide
+    bottom <- m$y * 1.7 - m$vjust * high
+    data.frame(left = left, right = left + wide, bottom, top = bottom + high)
+  }
+  overlap <- function(b) {
+    b$left[1] < b$right[2] && b$left[2] < b$right[1] &&
+      b$bottom[1] < b$top[2] - 0.02 && b$bottom[2] < b$top[1] - 0.02
+  }
+  for (width in c(3.5, 7)) {
+    for (low in seq(0.02, 0.98, by = 0.04)) {
+      for (gap in c(0.005, 0.05, 0.11)) {
+        y <- c(low, min(low + gap, 1))
+        expect_false(overlap(boxes(c(0.4, 0.65), y, TRUE, width)))
+        expect_false(overlap(boxes(c(0.4, 0.65), rev(y), FALSE, width)))
+      }
+    }
+  }
+})
+
+test_that("dots shrink with the width of the chart", {
+  skip_on_cran()
+  fit <- local_example_fit()
+  dot_size <- function(style) {
+    plot <- autoplot(fit, type = "dots", style = style)
+    points <- vapply(
+      plot$layers, function(l) inherits(l$geom, "GeomPoint"), logical(1)
+    )
+    plot$layers[[which(points)]]$aes_params$size
+  }
+  expect_lt(dot_size(best_style(width = 3)), dot_size(best_style()))
+})

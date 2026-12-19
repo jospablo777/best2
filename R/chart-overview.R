@@ -10,12 +10,15 @@ draw_overview <- function(ctx) {
     ggplot2::labs(
       title = wrap_text(
         superiority_sentence(ctx, superiority, "The groups: a random "),
-        width = 38
+        width = 41
       ),
       subtitle = NULL
     ) +
     ggplot2::theme(plot.title = ggplot2::element_text(size = ggplot2::rel(0.9)))
-  exceedance <- draw_exceedance(ctx) +
+  # The lower panels have half the width of the figure each.
+  narrow <- ctx
+  narrow$figure_width <- (style$width %||% chart_width) / 2
+  exceedance <- draw_exceedance(narrow) +
     ggplot2::labs(
       title = if (ctx$better == "lower") {
         "Probability of a smaller difference"
@@ -25,7 +28,6 @@ draw_overview <- function(ctx) {
       subtitle = NULL
     ) +
     ggplot2::theme(plot.title = ggplot2::element_text(size = ggplot2::rel(0.9)))
-  # The lower panels have half the width of the figure each.
   half <- style
   half$width <- if (!is.null(style$width)) style$width / 2
   groups$labels <- wrap_labels(groups$labels, half)

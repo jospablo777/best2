@@ -49,7 +49,13 @@ draw_dots <- function(ctx) {
     )
   }
   # Dot size from the panel: rows of the tallest column fill about 85% of it.
+  # On a narrow chart neighbouring columns limit it too: the panel is the width
+  # of the figure less about half an inch, in mm.
   size <- min(9, 60 / max(max_height, 6))
+  if (!is.null(style$width)) {
+    columns <- diff(limits) / data$width
+    size <- min(size, 25.4 * (style$width - 0.5) / columns)
+  }
   plot <- ggplot2::ggplot(dots, ggplot2::aes(.data$x, .data$y))
   if (!is.null(ctx$rope)) {
     plot <- plot + ggplot2::annotate(
@@ -68,7 +74,12 @@ draw_dots <- function(ctx) {
         "text",
         x = ctx$rope[1] + 0.02 * diff(limits),
         y = max(max_height * 1.15, 4) * 0.97,
-        label = "too small to matter", vjust = 1, hjust = 0, size = 3.3,
+        label = if (isTRUE(style$width < 5)) {
+          "too small\nto matter"
+        } else {
+          "too small to matter"
+        },
+        vjust = 1, hjust = 0, size = 3.3, lineheight = 0.95,
         color = style$muted
       )
     }) +
