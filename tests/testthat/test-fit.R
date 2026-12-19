@@ -164,21 +164,37 @@ test_that("large arms are compressed and give the same answer", {
     g = rep(c("a", "b"), each = n),
     y = c(rt(n, 4), 0.2 + rt(n, 4))
   )
-  compressed <- best_fit(d, y, g, reference = "a", seed = 1)
+  compressed <- best_fit(
+    d, y, g,
+    reference = "a", seed = 1,
+    sampler = best_sampler(iter = 5000)
+  )
   full <- best_fit(
     d, y, g,
     reference = "a", seed = 1,
-    sampler = best_sampler(max_points = Inf)
+    sampler = best_sampler(iter = 5000, max_points = Inf)
   )
   expect_equal(unname(compressed$compression), c("bins", "bins"))
   expect_lt(nrow(compressed$points), 2 * defaults$n_bins + 1)
-  # Agreement within 5% of a posterior SD for the mean and the 95% limits.
-  sd_full <- sd(full$draws$difference)
-  for (f in list(mean, \(x) quantile(x, 0.025), \(x) quantile(x, 0.975))) {
-    expect_lt(
-      abs(f(compressed$draws$difference) - f(full$draws$difference)),
-      0.1 * sd_full
+  # Agreement within 5% of a posterior SD, the limit of
+  # validation/compression.R, plus 4 combined Monte Carlo standard errors:
+  # a tail quantile of 16,000 draws moves by about 2% of an SD on its own.
+  a <- compressed$draws$difference
+  b <- full$draws$difference
+  summaries <- list(
+    list(value = mean, se = posterior::mcse_mean),
+    list(
+      value = \(x) quantile(x, 0.025, names = FALSE),
+      se = \(x) posterior::mcse_quantile(x, 0.025, names = FALSE)
+    ),
+    list(
+      value = \(x) quantile(x, 0.975, names = FALSE),
+      se = \(x) posterior::mcse_quantile(x, 0.975, names = FALSE)
     )
+  )
+  for (s in summaries) {
+    noise <- sqrt(s$se(a)^2 + s$se(b)^2)
+    expect_lt(abs(s$value(a) - s$value(b)), 0.05 * sd(b) + 4 * noise)
   }
 })
 
