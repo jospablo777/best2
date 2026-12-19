@@ -191,7 +191,7 @@ best_metric <- function(data,
     shares
   }
   first <- which(out$passes)[1]
-  out$recommended <- seq_len(nrow(out)) == (first %||% 0)
+  out$recommended <- seq_len(nrow(out)) %in% first
   attr(out, "outcome") <- outcome
   attr(out, "n") <- length(y)
   class(out) <- c("best2_metric", class(out))

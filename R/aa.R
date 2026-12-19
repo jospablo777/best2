@@ -154,11 +154,11 @@ best_aa <- function(data,
       )
     }
   }
-  splits <- with_package_seed(seed, lapply(seq_len(n_sims), function(i) {
-    sample.int(n, n_b)
-  }))
-  sims <- welch_splits(y, splits)
+  sims <- with_package_seed(seed, welch_splits(y, n_b, n_sims))
   if (method == "model") {
+    splits <- with_package_seed(seed, lapply(seq_len(n_sims), function(i) {
+      sample.int(n, n_b)
+    }))
     sims <- dplyr::bind_cols(sims, model_splits(y, splits, rope, seed))
   }
   significant <- sum(sims$p_value < alpha)
@@ -183,16 +183,17 @@ best_aa <- function(data,
 }
 
 # Welch's test on every split from running sums, so a split costs one pass
-# over the rows of arm B.
-welch_splits <- function(y, splits) {
+# over the rows of arm B. Each split is drawn, used and dropped: keeping 200
+# of them takes 400 MB with a million rows.
+welch_splits <- function(y, n_b, n_sims) {
   # Centred first: sums of squares of values far from zero lose precision.
   y <- y - mean(y)
   n <- length(y)
   total <- sum(y)
   total_sq <- sum(y^2)
-  rows <- lapply(splits, function(b) {
-    n_b <- length(b)
-    n_a <- n - n_b
+  n_a <- n - n_b
+  rows <- lapply(seq_len(n_sims), function(i) {
+    b <- sample.int(n, n_b)
     sum_b <- sum(y[b])
     sq_b <- sum(y[b]^2)
     mean_b <- sum_b / n_b
@@ -210,7 +211,7 @@ welch_splits <- function(y, splits) {
   })
   values <- do.call(rbind, rows)
   tibble::tibble(
-    sim = seq_along(splits),
+    sim = seq_len(n_sims),
     estimate = values[, 1],
     p_value = values[, 2]
   )
@@ -248,11 +249,12 @@ model_splits <- function(y, splits, rope, seed) {
 aa_causes <- function(y) {
   deviation <- (y - mean(y))^2
   total <- sum(deviation)
-  top <- sort(deviation, decreasing = TRUE)
-  share_1 <- top[1] / total
-  share_2 <- sum(top[1:2]) / total
-  common <- as.numeric(names(which.max(table(y))))
-  differ <- sum(y != common)
+  first <- which.max(deviation)
+  share_1 <- deviation[first] / total
+  share_2 <- share_1 + max(deviation[-first]) / total
+  runs <- rle(sort(y))
+  common <- runs$values[which.max(runs$lengths)]
+  differ <- length(y) - max(runs$lengths)
   causes <- list()
   if (share_1 > 0.5) {
     causes$one_value <- paste0(

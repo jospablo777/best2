@@ -203,6 +203,10 @@ price_counts <- function(data, price, bought, visitors,
       call = call
     )
   }
+  # A price that nobody saw says nothing.
+  v <- v[n > 0]
+  y <- y[n > 0]
+  n <- n[n > 0]
   prices <- sort(unique(v))
   if (length(prices) < 2) {
     best2_abort(

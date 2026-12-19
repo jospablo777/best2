@@ -139,6 +139,10 @@
 * `best_sql()` takes a schema and a table, `c("sales", "orders")`.
 * `best_check_data()` reads the names of `allocation`; it used to take the
   shares in sorted order of the arms whatever their names.
+* Fixed: `best_metric()` gave `NA`, and not `FALSE`, as its recommendation when
+  no version of the metric passed, and `best_price()` failed when nobody had
+  seen one of the prices.
+* `best_aa()` takes a fifth of the memory on large data, with the same results.
 * `best_aggregate()` says which rows have no unit or no arm; one missing
   identifier used to stop it with an obscure error. It is eight times faster
   on millions of rows and keeps the type of the identifiers.
