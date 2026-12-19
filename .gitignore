@@ -37,7 +37,9 @@ rv/
 *.Rcheck/
 revdep/
 
-# Caches of the validation studies; their summarised results are committed
+# One row per experiment of the validation studies, for exploration. The stored
+# results are the summaries in inst/validation/.
+validation/scratch/
 validation/cache/
 
 # Vignettes built locally

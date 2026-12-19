@@ -8,6 +8,8 @@
 #
 #   Rscript validation/small-tests.R
 # Results: inst/validation/small-tests.csv
+#
+# Depends: shrink
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
 quiet <- function(expr) suppressMessages(suppressWarnings(expr))

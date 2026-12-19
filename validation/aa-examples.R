@@ -3,6 +3,8 @@
 #
 #   Rscript validation/aa-examples.R
 # Results: inst/validation/aa-examples.csv
+#
+# Depends: fit R/aa.R R/metric.R
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
 set.seed(1)

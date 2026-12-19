@@ -16,6 +16,8 @@
 #
 #   Rscript validation/pooling.R
 # Results: inst/validation/pooling.csv
+#
+# Depends: R/pairs.R
 
 tau <- c(0, exp(seq(log(1e-2), log(200), length.out = 300)))
 width <- (c(diff(tau), 0) + c(0, diff(tau))) / 2

@@ -5,6 +5,8 @@
 #
 #   Rscript validation/frequentist-agreement.R
 # Results: inst/validation/frequentist-agreement.csv
+#
+# Depends: fit R/frequentist.R
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
 settings <- expand.grid(

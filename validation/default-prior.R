@@ -18,6 +18,8 @@
 #   Rscript validation/default-prior.R
 # Results: inst/validation/default-prior.csv and
 # inst/validation/default-prior-one-group.csv
+#
+# Depends: fit
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
 quiet <- function(expr) suppressMessages(suppressWarnings(expr))

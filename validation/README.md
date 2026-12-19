@@ -2,9 +2,10 @@
 
 Every statistical claim of best2 was tested with experiments whose truth is
 known. The scripts of those experiments are here. Their results are in
-[`inst/validation/`](../inst/validation), so they travel with the package and
-the articles read their numbers from them; `results/` keeps the raw rows of a
-few studies. What we learned is told in the articles
+[`inst/validation/`](../inst/validation), the only place where results are
+stored, so they travel with the package and the articles read their numbers from
+them. Some scripts also write one row per experiment to `validation/scratch/`,
+which git ignores. What we learned is told in the articles
 [Inference tests](https://jospablo777.github.io/best2/articles/inference-tests.html)
 and
 [When to trust](https://jospablo777.github.io/best2/articles/when-to-trust.html).
@@ -12,8 +13,10 @@ and
 | File | What it is |
 |---|---|
 | [`studies.csv`](studies.csv) | The list: each study, its arguments, and the question it answers |
-| [`../inst/validation/manifest.csv`](../inst/validation/manifest.csv) | What produced each result: command, commit, date, minutes, versions, system, cores and MD5 sum |
+| [`manifest.csv`](manifest.csv) | What produced each result: command, commit, date, minutes, versions, system, cores and MD5 sum |
 | [`run.R`](run.R) | Runs the studies and writes that manifest |
+| [`depends.R`](depends.R) | Reads the `# Depends:` lines of a script and finds which of those files changed after a result |
+| [`ademp.R`](ademp.R) | Performance measures with their Monte Carlo standard errors (Morris et al., 2019, Table 6), and one random stream per experiment |
 | [`inference-tolerances.R`](inference-tolerances.R) | The limits that the main results must respect, with the reason of each one |
 | [`original-best/`](original-best) | A container with BEST 0.5.4 and JAGS, to compare with the original |
 
@@ -48,8 +51,9 @@ Rscript validation/run.R --all            # every study of the list
 ```
 
 The code has to be in a commit first; the runner refuses otherwise. `--all`
-skips a study when neither the package nor its script changed since the commit
-of its results, so it can be stopped and started again. The minutes of each study are in the manifest.
+skips a study when none of the files it depends on has a commit newer than its
+result, so it can be stopped and started again. `--stale` lists what it would
+run. The minutes of each study are in the manifest.
 
 `large-samples-best.R` needs Docker, and its image:
 
@@ -64,7 +68,19 @@ docker build --load -t best-original validation/original-best
 2. Every result is stored, also the ones that went against us. A claim outside
    its limit is either fixed or documented.
 3. The main study has a negative control, a wrong model, which must fail.
-4. `tests/testthat/test-inference.R` reads the stored results in each check of
-   the package: they must be inside the limits, have the MD5 sum of the
-   manifest, and agree with new fits of the current code. A model can't change
-   and keep old results.
+4. `tests/testthat/test-validation.R` fails when a result has no row in the
+   manifest, when its file is not the one that its run wrote, when a file it
+   depends on has a newer commit, or when the limits were written after the
+   result.
+5. `tests/testthat/test-inference.R` fails when a result is outside its limits,
+   and when a new fit of the current code gives another answer than the stored
+   one.
+6. Every rate, coverage, bias and error is stored with its Monte Carlo standard
+   error, and the header of each script says how many experiments it needs and
+   why.
+
+## References
+
+Morris, T. P., White, I. R., & Crowther, M. J. (2019). Using simulation studies
+to evaluate statistical methods. *Statistics in Medicine, 38*(11), 2074-2102.
+https://doi.org/10.1002/sim.8086

@@ -11,8 +11,10 @@
 #
 # Run from the package root:
 #   Rscript validation/compression.R
-# Results: validation/results/compression.csv (every comparison) and
+# Results: validation/scratch/compression.csv (every comparison) and
 # inst/validation/compression.csv
+#
+# Depends: fit
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
 
@@ -130,8 +132,8 @@ run <- function() {
     ))
   }
   results <- do.call(rbind, results)
-  dir.create("validation/results", showWarnings = FALSE, recursive = TRUE)
-  utils::write.csv(results, "validation/results/compression.csv",
+  dir.create("validation/scratch", showWarnings = FALSE, recursive = TRUE)
+  utils::write.csv(results, "validation/scratch/compression.csv",
     row.names = FALSE
   )
   invisible(results)

@@ -9,6 +9,8 @@
 #
 #   Rscript validation/hurdle-covariates.R
 # Results: inst/validation/hurdle-covariates.csv
+#
+# Depends: fit lognormal
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
 quiet <- function(expr) suppressMessages(suppressWarnings(expr))

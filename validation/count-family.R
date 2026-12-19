@@ -6,8 +6,10 @@
 # by more than 10% of its variance. 200 tests per scenario.
 #
 #   Rscript validation/count-family.R
-# Results: validation/results/count-family.csv (one row per test) and
+# Results: validation/scratch/count-family.csv (one row per test) and
 # inst/validation/count-family.csv (one row per scenario).
+#
+# Depends: fit count R/check.R R/frequentist.R
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
 quiet <- function(expr) suppressMessages(suppressWarnings(expr))
@@ -95,8 +97,8 @@ reps <- 200
 results <- do.call(rbind, lapply(names(scenarios), function(name) {
   do.call(rbind, lapply(seq_len(reps), function(rep) one(name, rep)))
 }))
-dir.create("validation/results", showWarnings = FALSE)
-utils::write.csv(results, "validation/results/count-family.csv",
+dir.create("validation/scratch", showWarnings = FALSE)
+utils::write.csv(results, "validation/scratch/count-family.csv",
   row.names = FALSE
 )
 summary <- do.call(rbind, lapply(split(results, results$scenario), function(r) {

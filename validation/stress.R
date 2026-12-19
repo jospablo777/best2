@@ -23,6 +23,8 @@
 #
 #   Rscript validation/stress.R [experiments] [pattern]
 # Results: inst/validation/stress.csv
+#
+# Depends: fit binomial count lognormal survival
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
 

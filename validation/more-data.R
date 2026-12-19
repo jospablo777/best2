@@ -11,6 +11,8 @@
 #
 #   Rscript validation/more-data.R
 # Results: inst/validation/more-data.csv
+#
+# Depends: fit R/more-data.R
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
 quiet <- function(expr) suppressMessages(suppressWarnings(expr))

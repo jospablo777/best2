@@ -290,7 +290,7 @@ The studies are scripts in the `validation` folder of the repository. They use a
 # Rscript validation/run.R --check inference.R 2000
 ```
 
-The [README of that folder](https://github.com/jospablo777/best2/tree/main/validation) has the list of the studies and the question of each one. A file next to the results, `manifest.csv`, says which command, which version of the code and which machine produced each number.
+The [README of that folder](https://github.com/jospablo777/best2/tree/main/validation) has the list of the studies and the question of each one. Its file `manifest.csv` says which command, which version of the code and which machine produced each number, and the tests of the repository fail when the code is newer than a result.
 
 Every time the tests of the package run, they check the stored results against the limits, fit the first experiment of each scenario again to see that the model still gives the stored answer, and draw 240 new experiments. If we change a model and forget to run the studies again, the tests fail.
 

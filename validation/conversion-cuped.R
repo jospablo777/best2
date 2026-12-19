@@ -5,6 +5,8 @@
 #
 #   Rscript validation/conversion-cuped.R
 # Results: inst/validation/conversion-cuped.csv
+#
+# Depends: fit binomial
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
 quiet <- function(expr) suppressMessages(suppressWarnings(expr))

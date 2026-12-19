@@ -8,6 +8,8 @@
 #
 #   Rscript validation/count-covariates.R
 # Results: inst/validation/count-covariates.csv
+#
+# Depends: fit count
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
 

@@ -8,7 +8,9 @@
 #
 # Run from the package root:
 #   Rscript validation/sbc.R
-# Results: validation/results/sbc.csv (every rank) and inst/validation/sbc.csv
+# Results: validation/scratch/sbc.csv (every rank) and inst/validation/sbc.csv
+#
+# Depends: fit
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
 
@@ -70,8 +72,8 @@ summary <- do.call(rbind, lapply(split(results, results$variable), function(r) {
     p_value = test$p.value, min_bin = min(counts), max_bin = max(counts)
   )
 }))
-dir.create("validation/results", showWarnings = FALSE, recursive = TRUE)
-utils::write.csv(results, "validation/results/sbc.csv", row.names = FALSE)
+dir.create("validation/scratch", showWarnings = FALSE, recursive = TRUE)
+utils::write.csv(results, "validation/scratch/sbc.csv", row.names = FALSE)
 dir.create("inst/validation", showWarnings = FALSE, recursive = TRUE)
 utils::write.csv(summary, "inst/validation/sbc.csv", row.names = FALSE)
 print(summary, row.names = FALSE)

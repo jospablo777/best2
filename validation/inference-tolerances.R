@@ -1,12 +1,17 @@
 # Tolerances of the inference tests, written before any of the studies ran.
-# Change one only with a reason that does not come from a result, and say so
-# in the commit. `scenario` "all" holds unless a row names the scenario.
+# Change one only with a reason that does not come from a result. A limit that is
+# changed after its result was seen keeps the old value and the reason in the
+# column `changed`. `scenario` "all" holds unless a row names the scenario.
 #
 #   Rscript validation/inference-tolerances.R
 # Results: inst/validation/inference-tolerances.csv
+#
+# Depends: validation/inference-tolerances.R
 
-row <- function(quantity, scenario, lower, upper, why) {
-  data.frame(quantity, scenario, lower, upper, why)
+# `changed` is empty, or holds the old limit, the new one and the reason when a
+# limit was changed after its result was seen.
+row <- function(quantity, scenario, lower, upper, why, changed = "") {
+  data.frame(quantity, scenario, lower, upper, why, changed)
 }
 
 tolerances <- rbind(

@@ -23,6 +23,8 @@
 #
 #   Rscript validation/impact.R
 # Results: inst/validation/impact.csv
+#
+# Depends: fit shrink R/impact.R
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
 

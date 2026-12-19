@@ -11,6 +11,8 @@
 #
 #   Rscript validation/effects.R [experiments]
 # Results: inst/validation/effects.csv
+#
+# Depends: fit binomial count lognormal survival R/metrics.R
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
 experiments <- as.integer(c(commandArgs(trailingOnly = TRUE), 1000)[1])

@@ -8,6 +8,8 @@
 #
 #   Rscript validation/price-tests.R
 # Results: inst/validation/price-tests.csv
+#
+# Depends: R/defaults.R R/price.R
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
 

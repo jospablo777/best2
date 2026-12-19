@@ -18,6 +18,8 @@
 # Run from the package root:
 #   Rscript validation/compare-best.R
 # Results: inst/validation/compare-best-{agreement,speed}.csv
+#
+# Depends: fit
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
 

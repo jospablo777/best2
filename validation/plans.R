@@ -15,6 +15,8 @@
 # Run from the package root:
 #   Rscript validation/plans.R
 # Results: inst/validation/plans.csv
+#
+# Depends: fit R/plan.R R/looks.R R/power.R R/decide.R R/monitor.R
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
 
@@ -48,8 +50,8 @@ priors <- list(
 )
 
 results <- list()
-dir.create("validation/results", showWarnings = FALSE, recursive = TRUE)
-partial <- "validation/results/plans-partial.csv"
+dir.create("validation/scratch", showWarnings = FALSE, recursive = TRUE)
+partial <- "validation/scratch/plans-partial.csv"
 for (plan_name in names(plans)) {
   for (prior_name in names(priors)) {
     plan <- best_plan(

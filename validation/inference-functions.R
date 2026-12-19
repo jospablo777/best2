@@ -7,6 +7,15 @@
 # `scale` multiplies the number of experiments (default 1). Naming studies
 # runs only those and updates their rows.
 # Results: inst/validation/inference-functions.csv
+#
+# Depends: fit binomial count lognormal survival shrink R/aggregate.R R/aa.R
+# Depends: R/assumptions.R R/calibrate.R R/check.R R/check-data.R
+# Depends: R/check-interaction.R R/check-interference.R R/check-overlap.R
+# Depends: R/check-stability.R R/decide.R R/decide-metrics.R R/design.R
+# Depends: R/exposure.R R/frequentist.R R/independence.R R/looks.R R/monitor.R
+# Depends: R/notes.R R/paired.R R/pairs.R R/plan.R R/power.R R/predict.R
+# Depends: R/quantile-effects.R R/rank.R R/ratings.R R/ratio.R R/simulate.R
+# Depends: R/surrogate.R R/switchback.R R/uptake.R
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
 

@@ -757,21 +757,7 @@ show(
 
 ## 17. Where each number comes from
 
-```{r}
-#| include: false
-manifest <- stored("manifest")
-```
-
-The scripts are in [the folder `validation` of the repository](https://github.com/jospablo777/best2/tree/main/validation), with instructions to run them again. Each experiment sets its own seed.
-
-```{r}
-if (!is.null(manifest)) {
-  show(
-    Result = basename(manifest$result), Command = manifest$command,
-    Commit = manifest$commit, Date = manifest$date, Minutes = manifest$minutes
-  )
-}
-```
+The scripts are in [the folder `validation` of the repository](https://github.com/jospablo777/best2/tree/main/validation). [`manifest.csv`](https://github.com/jospablo777/best2/blob/main/validation/manifest.csv) gives, for each table of this article, the command that produced it, the commit of the code, the date, the minutes, the versions of R, rstan and Stan, and the MD5 sum of the file. Each experiment has its own random stream or seed, so the tables do not depend on the number of cores.
 
 ## References
 

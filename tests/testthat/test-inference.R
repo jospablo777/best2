@@ -352,26 +352,6 @@ test_that("best2 does not follow the original BEST into the collapse", {
   expect_true(all(is.na(collapsed$best2_width)))
 })
 
-test_that("every stored result is the one of its run", {
-  manifest <- stored("manifest.csv")
-  own <- startsWith(manifest$result, "inst/validation/")
-  manifest <- manifest[own, ]
-  files <- list.files(system.file("validation", package = "best2"), "csv$")
-  expect_setequal(
-    basename(manifest$result),
-    setdiff(files, c("manifest.csv", "inference-tolerances.csv"))
-  )
-  # Git may change the ends of the lines on Windows, so they are put back.
-  sums <- vapply(basename(manifest$result), function(name) {
-    path <- system.file("validation", name, package = "best2")
-    copy <- withr::local_tempfile()
-    lines <- paste0(readLines(path), "\n", collapse = "")
-    writeBin(charToRaw(enc2utf8(lines)), copy)
-    unname(tools::md5sum(copy))
-  }, character(1))
-  expect_equal(unname(sums), manifest$md5)
-})
-
 # The scenarios of validation/inference.R, with the same arguments.
 inference_fit <- function(name, seed = 1, n = NULL) {
   scenario <- switch(name,

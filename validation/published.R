@@ -13,6 +13,8 @@
 #
 #   Rscript validation/published.R
 # Results: inst/validation/published.csv
+#
+# Depends: fit lognormal R/paired.R R/uptake.R
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
 quiet <- function(expr) suppressMessages(suppressWarnings(expr))

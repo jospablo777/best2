@@ -19,6 +19,8 @@
 #   Rscript validation/large-samples.R [experiments] [parts...]
 # The limits are in inst/validation/inference-tolerances.csv, scenario "large".
 # Results: inst/validation/large-{bins,width,coverage}.csv
+#
+# Depends: fit binomial count lognormal survival
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
 arguments <- commandArgs(trailingOnly = TRUE)

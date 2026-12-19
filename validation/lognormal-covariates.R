@@ -4,6 +4,8 @@
 #
 #   Rscript validation/lognormal-covariates.R
 # Results: inst/validation/lognormal-covariates.csv
+#
+# Depends: fit lognormal
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
 quiet <- function(expr) suppressMessages(suppressWarnings(expr))

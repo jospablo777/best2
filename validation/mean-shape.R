@@ -12,6 +12,8 @@
 #
 #   Rscript validation/mean-shape.R [experiments]
 # Results: inst/validation/mean-shape.csv
+#
+# Depends: R/defaults.R R/mean-shape.R R/family-lognormal.R
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
 

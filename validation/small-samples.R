@@ -10,6 +10,8 @@
 # Run from the package root:
 #   Rscript validation/small-samples.R
 # Results: inst/validation/small-samples.csv
+#
+# Depends: fit
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
 

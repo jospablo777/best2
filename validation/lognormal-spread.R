@@ -5,6 +5,8 @@
 #
 #   Rscript validation/lognormal-spread.R
 # Results: inst/validation/lognormal-spread.csv
+#
+# Depends: fit lognormal
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
 set.seed(4)

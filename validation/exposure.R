@@ -14,6 +14,8 @@
 #
 #   Rscript validation/exposure.R [tests]
 # Results: inst/validation/exposure.csv
+#
+# Depends: R/defaults.R R/exposure.R R/check-stability.R
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
 tests <- as.integer(c(commandArgs(trailingOnly = TRUE), 2000)[1])

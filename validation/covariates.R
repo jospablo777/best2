@@ -17,8 +17,10 @@
 #
 # Run from the package root:
 #   Rscript validation/covariates.R
-# Results: validation/results/covariates.csv (one row per randomization) and
+# Results: validation/scratch/covariates.csv (one row per randomization) and
 # inst/validation/covariates.csv
+#
+# Depends: fit
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
 
@@ -101,8 +103,8 @@ summary <- do.call(rbind, lapply(split(results, results$p_treated), function(r) 
     coverage_adjusted = mean(r$covers_adjusted)
   )
 }))
-dir.create("validation/results", showWarnings = FALSE, recursive = TRUE)
-utils::write.csv(results, "validation/results/covariates.csv", row.names = FALSE)
+dir.create("validation/scratch", showWarnings = FALSE, recursive = TRUE)
+utils::write.csv(results, "validation/scratch/covariates.csv", row.names = FALSE)
 dir.create("inst/validation", showWarnings = FALSE, recursive = TRUE)
 utils::write.csv(summary, "inst/validation/covariates.csv", row.names = FALSE)
 print(summary, row.names = FALSE)

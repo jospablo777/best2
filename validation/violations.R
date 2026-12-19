@@ -13,6 +13,9 @@
 #
 #   Rscript validation/violations.R [data sets]
 # Results: inst/validation/violations.csv
+#
+# Depends: fit binomial count lognormal survival R/assumptions.R R/check.R
+# Depends: R/independence.R R/ratings.R
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
 reps <- as.integer(c(commandArgs(trailingOnly = TRUE), 300)[1])

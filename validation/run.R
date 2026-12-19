@@ -2,26 +2,29 @@
 #
 #   Rscript validation/run.R stress.R 500   one study, with its arguments
 #   Rscript validation/run.R --all          every study of validation/studies.csv
+#   Rscript validation/run.R --stale        the studies that --all would run
 #   Rscript validation/run.R --check sbc.R  run again and compare, store nothing
 #
-# A run adds one row to inst/validation/manifest.csv for every file it writes:
-# the command, the commit of the code, the date, the minutes, the versions of R,
-# rstan and Stan, the system, the cores and the MD5 sum of the file. A test
-# (tests/testthat/test-inference.R) compares the sums, so a result can't be
-# edited by hand or left behind.
+# A run adds one row to validation/manifest.csv for every file it writes in
+# inst/validation/: the command, the commit of the code, the date, the minutes,
+# the versions of R, rstan and Stan, the system, the cores and the MD5 sum of
+# the file. tests/testthat/test-validation.R checks that every result has one
+# row, that its MD5 sum matches, and that no file it depends on has a newer
+# commit.
 #
-# The code has to be in a commit, or the run could not be repeated. `--all`
-# skips a study when neither the package nor its script changed since the commit
-# of its results, so it can be stopped and started again. See
-# validation/README.md.
+# Each script names the files it depends on in lines that start with
+# "# Depends:". The runner adds the script itself and validation/ademp.R when
+# the script sources it. The code has to be in a commit, or the run could not be
+# repeated. --all skips the results that are up to date, so it can be stopped
+# and started again. See validation/README.md.
 
 arguments <- commandArgs(trailingOnly = TRUE)
-manifest <- "inst/validation/manifest.csv"
-folders <- c("inst/validation", "validation/results")
+manifest <- "validation/manifest.csv"
+folder <- "inst/validation"
+source("validation/depends.R")
 
 result_files <- function() {
-  files <- list.files(folders, "\\.csv$", full.names = TRUE)
-  setdiff(files, manifest)
+  list.files(folder, "\\.csv$", full.names = TRUE)
 }
 git <- function(...) {
   system2("git", c(...), stdout = TRUE)
@@ -32,23 +35,22 @@ read_manifest <- function() {
   }
 }
 head_commit <- git("rev-parse", "--short=10", "HEAD")
-package_code <- c("R", "src", "inst/stan")
 
 # Are the results of `command` those of the code we have now?
 is_current <- function(command, script) {
   old <- read_manifest()
-  commits <- unique(old$commit[old$command == command])
-  length(commits) == 1 && system2(
-    "git", c("diff", "--quiet", commits, "HEAD", "--", package_code, script),
-    stderr = FALSE
-  ) == 0
+  rows <- old[old$command == command, ]
+  nrow(rows) > 0 && all(file.exists(rows$result)) &&
+    all(vapply(rows$commit, function(commit) {
+      length(newer_files(depends_on(script), commit)) == 0
+    }, logical(1)))
 }
 
 # Runs a study. Returns the files it wrote and the minutes it took.
 run_study <- function(study, options) {
   script <- file.path("validation", study)
   stopifnot(file.exists(script))
-  dirty <- git("status", "--porcelain", package_code, script)
+  dirty <- git("status", "--porcelain", depends_on(script))
   if (length(dirty) > 0) {
     stop(
       "Commit these first, so the run can be repeated:\n",
@@ -118,7 +120,7 @@ check <- function(study, options) {
 
 split_options <- function(x) strsplit(trimws(x), " +")[[1]]
 
-if (identical(arguments[1], "--all")) {
+if (arguments[1] %in% c("--all", "--stale")) {
   studies <- utils::read.csv("validation/studies.csv", colClasses = "character")
   for (i in seq_len(nrow(studies))) {
     options <- split_options(studies$arguments[i])
@@ -126,6 +128,10 @@ if (identical(arguments[1], "--all")) {
     command <- trimws(paste(c("Rscript", script, options), collapse = " "))
     if (is_current(command, script)) {
       message("Up to date: ", command)
+      next
+    }
+    if (arguments[1] == "--stale") {
+      message("Stale: ", command)
       next
     }
     message(format(Sys.time(), "%H:%M "), command)

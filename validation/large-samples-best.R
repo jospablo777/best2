@@ -13,11 +13,13 @@
 #
 # The widths of best2 are empty where it refuses the data.
 #
-# Each finished run of BEST is added to validation/results/large-best-runs.csv,
+# Each finished run of BEST is added to inst/validation/large-best-runs.csv,
 # and a run that is there is not repeated. Delete the file to start again.
 # BEST keeps 10,000 steps (3,000 with 100,000 rows) instead of its default of
 # 100,000, which would take a day; the effective sample sizes are in the table.
 # Results: inst/validation/large-best.csv, one row per data set.
+#
+# Depends: fit validation/original-best
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
 source("validation/original-best/shapes.R")
@@ -40,7 +42,7 @@ runs <- rbind(
     steps = 3000, stringsAsFactors = FALSE
   )
 )
-path <- "validation/results/large-best-runs.csv"
+path <- "inst/validation/large-best-runs.csv"
 columns <- c(
   "shape", "n", "seed", "draws", "mean", "sd", "lower", "upper", "rhat",
   "ess_centers", "ess_nu", "chain_gap", "nu", "distinct", "seconds"

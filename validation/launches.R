@@ -20,6 +20,8 @@
 #
 #   Rscript validation/launches.R [programs]
 # Results: inst/validation/launches.csv
+#
+# Depends: fit shrink
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
 programs <- as.integer(c(commandArgs(trailingOnly = TRUE), 500)[1])

@@ -6,6 +6,8 @@
 #
 #   Rscript validation/frequentist-agreement-families.R
 # Results: inst/validation/frequentist-agreement-families.csv
+#
+# Depends: fit binomial lognormal R/check.R R/frequentist.R
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
 quiet <- function(expr) suppressMessages(suppressWarnings(expr))

@@ -9,6 +9,8 @@
 #
 #   Rscript validation/shrink-intervals.R
 # Results: inst/validation/shrink-intervals.csv
+#
+# Depends: fit shrink
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
 quiet <- function(expr) suppressMessages(suppressWarnings(expr))

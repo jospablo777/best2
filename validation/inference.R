@@ -21,6 +21,8 @@
 # Results: inst/validation/inference.csv, one row per scenario, and
 # inst/validation/inference-answers.csv, the posterior of one experiment per
 # scenario, which the tests fit again to notice a changed model.
+#
+# Depends: fit binomial count lognormal survival R/simulate.R
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
 

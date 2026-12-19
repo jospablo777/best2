@@ -7,8 +7,10 @@
 # scenario, horizon 30.
 #
 #   Rscript validation/survival-family.R
-# Results: validation/results/survival-family.csv (one row per test) and
+# Results: validation/scratch/survival-family.csv (one row per test) and
 # inst/validation/survival-family.csv (one row per scenario).
+#
+# Depends: survival R/defaults.R R/check.R R/frequentist.R
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
 quiet <- function(expr) suppressMessages(suppressWarnings(expr))
@@ -118,8 +120,8 @@ results <- do.call(rbind, lapply(names(scenarios), function(name) {
     mc.cores = max(1, parallel::detectCores() - 2)
   ))
 }))
-dir.create("validation/results", showWarnings = FALSE)
-utils::write.csv(results, "validation/results/survival-family.csv",
+dir.create("validation/scratch", showWarnings = FALSE)
+utils::write.csv(results, "validation/scratch/survival-family.csv",
   row.names = FALSE
 )
 summary <- do.call(rbind, lapply(split(results, results$scenario), function(r) {
