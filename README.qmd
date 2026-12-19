@@ -49,6 +49,8 @@ readme_figure <- function(make_plot, name, width, height, alt) {
 
 best2 estimates how much two groups differ, with the Bayesian model of Kruschke (2013) fitted by Stan. We built it for A/B tests and experiments: it takes a data frame, tells you the size of the difference in the units of your outcome with its uncertainty, says whether the difference is large enough to matter, and draws charts that a reader understands without a statistics course.
 
+The documentation, with articles, worked examples and every function, is at **<https://jospablo777.github.io/best2/>**.
+
 The model uses a t distribution for each group, so a few extreme values do not distort the result, and it gives each group its own spread (Kruschke, 2013). Around it, best2 carries the checks that make an A/B result trustworthy: the metric before the test, the data before the effect, the plan before the looks, and the classical tests next to the posterior for anyone who wants a second view.
 
 ## Installation
@@ -141,16 +143,16 @@ best2 succeeds the `BEST` package by John Kruschke and Mike Meredith, archived o
 
 ## Learn more
 
-* `vignette("best2")` walks through one analysis from question to chart.
-* `vignette("ab-testing")` checks the metric, plans, monitors and decides an A/B test.
-* `vignette("reading-results")` reads a result: what each verdict means, surprising wins, many metrics, interference.
-* `vignette("skewed-outcomes")` covers skewed data, zeros and bounds.
-* `vignette("retention")` compares the time until users churn or buy, with censoring.
-* `vignette("priors")` says what the default prior believes and when to change it.
-* `vignette("automation")` runs tests from a scheduled job.
-* `vignette("migrating-from-best")` maps `BEST` code to best2.
-* `vignette("model")` writes out the model and its validation.
-* `?best_fit`, `?best_decide` and `?autoplot.best2_fit` document every option.
+* [`vignette("best2")`](https://jospablo777.github.io/best2/articles/best2.html) walks through one analysis from question to chart.
+* [`vignette("ab-testing")`](https://jospablo777.github.io/best2/articles/ab-testing.html) checks the metric, plans, monitors and decides an A/B test.
+* [`vignette("reading-results")`](https://jospablo777.github.io/best2/articles/reading-results.html) reads a result: what each verdict means, surprising wins, many metrics, interference.
+* [`vignette("skewed-outcomes")`](https://jospablo777.github.io/best2/articles/skewed-outcomes.html) covers skewed data, zeros and bounds.
+* [`vignette("retention")`](https://jospablo777.github.io/best2/articles/retention.html) compares the time until users churn or buy, with censoring.
+* [`vignette("priors")`](https://jospablo777.github.io/best2/articles/priors.html) says what the default prior believes and when to change it.
+* [`vignette("automation")`](https://jospablo777.github.io/best2/articles/automation.html) runs tests from a scheduled job.
+* [`vignette("migrating-from-best")`](https://jospablo777.github.io/best2/articles/migrating-from-best.html) maps `BEST` code to best2.
+* [`vignette("model")`](https://jospablo777.github.io/best2/articles/model.html) writes out the model and its validation.
+* `?best_fit`, `?best_decide` and `?autoplot.best2_fit` document every option; the site lists [all the functions](https://jospablo777.github.io/best2/reference/index.html).
 
 ## Authors
 
