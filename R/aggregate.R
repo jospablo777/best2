@@ -70,39 +70,44 @@ best_aggregate <- function(data, unit, group, ..., rows = "rows") {
     )
   }
   units <- data[[unit]]
-  arms <- tapply(as.character(data[[group]]), units, function(x) {
-    unique(x)
-  }, simplify = FALSE)
-  crossing <- names(arms)[lengths(arms) > 1]
-  if (length(crossing) > 0) {
+  arm <- data[[group]]
+  if (anyNA(units) || anyNA(arm)) {
+    best2_abort(
+      c(
+        "{sum(is.na(units) | is.na(arm))} row{?s} ha{?s/ve} no
+         {.var {unit}} or no {.var {group}}.",
+        "i" = "A row without its unit can't be added to anyone. Drop these
+               rows, and check first that every arm lost the same share."
+      ),
+      class = "best2_error_missing_values"
+    )
+  }
+  # Units in order of appearance. Integer codes keep this fast with millions of
+  # rows, and the identifiers are copied, never turned into text.
+  known <- unique(units)
+  key <- match(units, known)
+  first <- match(seq_along(known), key)
+  mixed <- which(arm != arm[first][key])
+  if (length(mixed) > 0) {
+    crossing <- unique(units[mixed])
     best2_abort(
       c(
         "{length(crossing)} unit{?s} {?is/are} in more than one arm, for
-         example {.val {utils::head(crossing, 3)}}.",
+         example {.val {as.character(utils::head(crossing, 3))}}.",
         "i" = "Their assignment changed; drop them or find why first, with
                {.fn best_check_data}."
       ),
       class = "best2_error_bad_argument"
     )
   }
-  key <- factor(units, levels = unique(units))
   out <- tibble::tibble(
-    unit = levels(key),
-    group = unname(vapply(
-      split(as.character(data[[group]]), key), `[`, character(1), 1
-    )),
-    rows = as.numeric(tabulate(key))
+    unit = known, group = arm[first],
+    rows = as.numeric(tabulate(key, length(known)))
   )
   names(out) <- c(unit, group, rows)
-  if (is.numeric(units)) {
-    out[[unit]] <- as.numeric(out[[unit]])
-  }
-  if (is.factor(data[[group]])) {
-    out[[group]] <- factor(out[[group]], levels = levels(data[[group]]))
-  }
+  sums <- rowsum(as.matrix(data[outcomes]), key, reorder = FALSE)
   for (column in outcomes) {
-    sums <- rowsum(data[[column]], key, reorder = FALSE)
-    out[[column]] <- as.numeric(sums[, 1])
+    out[[column]] <- as.numeric(sums[, column])
   }
   out
 }

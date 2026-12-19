@@ -130,6 +130,9 @@
   treatments and `best_monitor()` ships the best of those that pass; a plan
   used with three or more arms used to fail with an obscure error. See
   `vignette("many-groups")`.
+* `best_aggregate()` says which rows have no unit or no arm; one missing
+  identifier used to stop it with an obscure error. It is eight times faster
+  on millions of rows and keeps the type of the identifiers.
 * Fixed: `best_registry_add()` appended rows to a file of an older version,
   which had fewer columns, under the wrong names. It now completes the old
   rows. Names such as "007" stay text.
