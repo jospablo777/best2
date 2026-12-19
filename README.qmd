@@ -197,8 +197,12 @@ best2 succeeds the `BEST` package by John Kruschke and Mike Meredith, archived o
 * [`vignette("ab-testing")`](https://jospablo777.github.io/best2/articles/ab-testing.html) checks the metric, plans, monitors and decides an A/B test.
 * [`vignette("reading-results")`](https://jospablo777.github.io/best2/articles/reading-results.html) reads a result: what each verdict means, surprising wins, many metrics, interference.
 * [`vignette("many-groups")`](https://jospablo777.github.io/best2/articles/many-groups.html) compares more than two groups: which is the best, which differ, and how much of the lead is luck.
+* [`vignette("good-practices")`](https://jospablo777.github.io/best2/articles/good-practices.html) shows with charts what to do and what not to do: pitfalls, patterns, anti-patterns and a checklist.
+* [`vignette("troubled-test")`](https://jospablo777.github.io/best2/articles/troubled-test.html) is an exercise: a test that looked great, and the three problems behind it.
 * [`vignette("when-to-trust")`](https://jospablo777.github.io/best2/articles/when-to-trust.html) is a map of what you can trust, what can fool you and what to do about it.
 * [`vignette("inference-tests")`](https://jospablo777.github.io/best2/articles/inference-tests.html) shows how often the answers are right, with thousands of simulated experiments, and the caveats they revealed.
+* [`vignette("large-samples")`](https://jospablo777.github.io/best2/articles/large-samples.html) goes up to 10 million rows per group, and shows how the intervals of the original `BEST` collapse when many rows are equal.
+* [`vignette("recorded-behaviour")`](https://jospablo777.github.io/best2/articles/recorded-behaviour.html) has every result of every simulation, for each kind of data.
 * [`vignette("skewed-outcomes")`](https://jospablo777.github.io/best2/articles/skewed-outcomes.html) covers skewed data, zeros and bounds.
 * [`vignette("retention")`](https://jospablo777.github.io/best2/articles/retention.html) compares the time until users churn or buy, with censoring.
 * [`vignette("priors")`](https://jospablo777.github.io/best2/articles/priors.html) says what the default prior believes and when to change it.

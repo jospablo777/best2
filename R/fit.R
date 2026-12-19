@@ -232,6 +232,23 @@
 #' @returns An object of class `best2_fit`. Use [best_effects()],
 #'   [best_decide()], [tidy()][best2_fit-methods], [as_draws_df()] and
 #'   [autoplot()][autoplot.best2_fit] to read it.
+#' @section Warnings and notes:
+#' `best_fit()` looks for what makes an answer wrong, and tells you:
+#'
+#' * **The design.** Users with several rows that are alike, groups whose sizes
+#'   don't match the plan or an equal split, covariates that differ between the
+#'   groups.
+#' * **The data.** A value that holds a quarter of a group or more, ratings and
+#'   yes/no values in a model for measurements, skewed values whose center and
+#'   mean differ, a small group with a long tail, means that don't match the
+#'   lognormal shape, a horizon that nobody reached.
+#' * **The sampler.** Chains that don't agree.
+#'
+#' It refuses data that would give a wrong answer without any sign of it, such
+#' as those with nearly half of a group on one value. The fit keeps all the
+#' messages: [best_notes()] shows them again, with what to do.
+#' `vignette("good-practices")` explains each problem with charts.
+#'
 #' @references
 #' Imbens, G. W., & Rubin, D. B. (2015). *Causal inference for statistics,
 #' social, and biomedical sciences*. Cambridge University Press.

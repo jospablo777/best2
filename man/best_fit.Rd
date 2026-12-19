@@ -292,6 +292,26 @@ Parmar, 2013), and the difference is \eqn{\mu_k - \mu_1}{mu_k - mu_1}.
 approximations for large data.
 }
 
+\section{Warnings and notes}{
+
+\code{best_fit()} looks for what makes an answer wrong, and tells you:
+\itemize{
+\item \strong{The design.} Users with several rows that are alike, groups whose sizes
+don't match the plan or an equal split, covariates that differ between the
+groups.
+\item \strong{The data.} A value that holds a quarter of a group or more, ratings and
+yes/no values in a model for measurements, skewed values whose center and
+mean differ, a small group with a long tail, means that don't match the
+lognormal shape, a horizon that nobody reached.
+\item \strong{The sampler.} Chains that don't agree.
+}
+
+It refuses data that would give a wrong answer without any sign of it, such
+as those with nearly half of a group on one value. The fit keeps all the
+messages: \code{\link[=best_notes]{best_notes()}} shows them again, with what to do.
+\code{vignette("good-practices")} explains each problem with charts.
+}
+
 \examples{
 \donttest{
 fit <- best_fit(smart_drug, iq, group, rope = 2, seed = 1)
