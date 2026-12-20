@@ -306,6 +306,33 @@ show(
 )
 ```
 
+Rows of the same user, with more or less in common, and two tests that measure if the units affect each other. `Gap` is the distance between the effect by unit and the one by cluster, in standard errors:
+
+```{r}
+together <- stored("dependence")
+show(
+  Study = together$part,
+  Correlation = ifelse(is.na(together$correlation), "", together$correlation),
+  `Rows per user` = ifelse(is.na(together$per_user), "", together$per_user),
+  `Users per group` = whole(together$users),
+  Gap = ifelse(is.na(together$gap), "", together$gap),
+  `Right intervals, rows` = rate(together, "coverage_rows"),
+  `Right intervals, users` = rate(together, "coverage_users"),
+  `Alarm rings` = rate(together, "warned")
+)
+```
+
+The alarm of the group sizes, when one group loses a part of its users, read once and at each of 20 looks:
+
+```{r}
+sizes <- stored("group-sizes")
+show(
+  Users = whole(sizes$units), `Lost in one group` = percent(sizes$lost, 0),
+  `Rings, one look` = rate(sizes, "once", 2),
+  `Rings, 20 looks` = rate(sizes, "twenty_looks", 2)
+)
+```
+
 The alarm about the shape of a mean rings before a lognormal mean is used, and the one about skewness before a small group with a long tail is trusted:
 
 ```{r}
@@ -474,6 +501,69 @@ show(
 ```
 
 The boundaries of a plan are made for a prior that doesn't take sides. An optimistic prior breaks the promise, and a sceptical one almost never launches. The default is the one to use with them.
+
+A test that is read every day, with the true difference on the limit of the ROPE (shipping is an error) and at three times that limit. `every day` uses the rule for one analysis each day until it decides:
+
+```{r}
+watch <- stored("monitoring")
+watch <- watch[watch$difference > 0, ]
+show(
+  Strategy = watch$strategy, Days = watch$days,
+  `True difference, SDs` = watch$difference, Ships = rate(watch, "ship"),
+  `Stops early` = rate(watch, "stopped_early"),
+  `Rows per group` = whole(watch$expected_rows)
+)
+```
+
+The part of the prior in the decision, with exact values. The ROPE is 0.2 SDs; a wrong launch is one with a true difference of 0.2, and the power is for 0.4:
+
+```{r}
+part <- stored("prior-decision")
+show(
+  `Rows per group` = whole(part$rows_per_arm),
+  `Center of the prior` = part$prior_mean, `SD of the prior` = part$prior_sd,
+  `Wrong launches` = percent(part$false_ship), Power = percent(part$power),
+  `A skeptic disagrees` = percent(part$skeptic_disagrees)
+)
+```
+
+The two rules of `best_decide()`. `better` with a difference on the limit is an error, and `equivalent` without a difference is right:
+
+```{r}
+rules <- stored("rope")
+show(
+  Rule = rules$rule, `ROPE, SDs` = rules$rope,
+  `True difference` = rules$difference, Better = rate(rules, "better"),
+  Equivalent = rate(rules, "equivalent"),
+  `Changes with the scale` = rate(rules, "changes_with_scale")
+)
+```
+
+Decisions close to the limit, with 100 seeds for each data set. The message should come when another seed could change the decision:
+
+```{r}
+edge <- stored("stability")
+show(
+  `Probability of the zone` = number(edge$probability, 3),
+  `Fits with the message` = rate(edge, "flagged"),
+  `Pairs of seeds that disagree` = rate(edge, "changes"),
+  `Disagree without a message` = rate(edge, "unseen")
+)
+```
+
+Tests without any effect, with many metrics or many groups. `winner bias` is how much the lead of the best group is too large, in posterior SDs; `together` pools the groups:
+
+```{r}
+many_tests <- stored("multiplicity")
+show(
+  Study = many_tests$part, Size = many_tests$size,
+  Correlation = ifelse(
+    is.na(many_tests$correlation), "", many_tests$correlation
+  ),
+  Method = many_tests$method, `Something ships` = rate(many_tests, "ship"),
+  `Winner bias` = value(many_tests, "winner_bias")
+)
+```
 
 The guards that come from the research of large companies, with the published number next to ours:
 
@@ -768,6 +858,44 @@ show(
 )
 ```
 
+How often the sampler fails its own limits (Vehtari et al., 2021), and whether a seed repeats the draws:
+
+```{r}
+engine <- stored("sampler")
+show(
+  Data = engine$data, `Fits that fail` = rate(engine, "failed"),
+  `With divergences` = rate(engine, "divergences"),
+  `Smallest effective sample` = whole(engine$smallest_ess),
+  `Same seed, same draws` = ifelse(engine$same_seed, "yes", "no")
+)
+```
+
+The same model written for brms, an independent program. The gaps are in posterior SDs, and their SD in Monte Carlo errors should be 1:
+
+```{r}
+other <- stored("tools-model")
+show(
+  Parameter = gsub("_", " ", other$quantity),
+  `Data sets` = other$data_sets, `Mean gap` = value(other, "gap_in_sd", 4),
+  `Largest gap` = number(other$largest_gap_in_sd, 3),
+  `SD of the gaps` = number(other$z_sd),
+  `Ratio of the SDs` = value(other, "sd_ratio", 3)
+)
+```
+
+The usual tests on the same data. `Disagree` is the share of data sets where only one of the two intervals leaves out zero:
+
+```{r}
+usual <- stored("tools-tests")
+show(
+  Data = usual$data, `Gap, SEs` = value(usual, "gap"),
+  `Width over the usual` = value(usual, "width_ratio"),
+  Disagree = rate(usual, "disagree"),
+  `Right intervals, best2` = rate(usual, "coverage"),
+  `Right intervals, usual` = rate(usual, "classical_coverage")
+)
+```
+
 Against the original `BEST`, 16 runs of each one. The gaps are in posterior SDs:
 
 ```{r}
@@ -851,3 +979,5 @@ Müller, U. K. (2013). Risk of Bayesian inference in misspecified models, and th
 Säilynoja, T., Bürkner, P.-C., & Vehtari, A. (2022). Graphical test for discrete uniformity and its applications in goodness-of-fit evaluation and multiple sample comparison. *Statistics and Computing, 32*, 32. https://doi.org/10.1007/s11222-022-10090-6
 
 Talts, S., Betancourt, M., Simpson, D., Vehtari, A., & Gelman, A. (2018). Validating Bayesian inference algorithms with simulation-based calibration. *arXiv:1804.06788*. https://arxiv.org/abs/1804.06788
+
+Vehtari, A., Gelman, A., Simpson, D., Carpenter, B., & Bürkner, P.-C. (2021). Rank-normalization, folding, and localization: An improved R-hat for assessing convergence of MCMC. *Bayesian Analysis, 16*(2), 667-718. https://doi.org/10.1214/20-BA1221
