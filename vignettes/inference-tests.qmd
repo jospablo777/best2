@@ -253,6 +253,8 @@ knitr::kable(
 #| include: false
 luck <- claims$value[claims$quantity == "pairs_pooled_winner_bias"]
 arms <- stored("multiplicity.csv")
+single <- stored("one-group.csv")
+single <- single$coverage[single$method == "default" & single$rows < 6]
 alone <- arms[arms$part == "arms" & arms$method == "each alone", ]
 alone <- alone$winner_bias[alone$size == 3]
 ```
@@ -277,7 +279,7 @@ Each row below gave wrong answers in data that people have, and none of them mad
 | The check of the group sizes counted visits and not users | A change that brings people back looked like a broken split | It counts users |
 | "The prior matters" read as "the prior is wrong" | It rang in 12% of the fits whose prior was right | A check of the contradiction itself (Box, 1980) |
 | Covariates whose slopes differ between the groups | The interval held the effect on the population in 82% of the tests | It includes the sampling of the covariates (Lin, 2013, p. 307) |
-| One group of five rows, or five pairs | The interval held the truth in 91% to 92% of the tests, since the prior on the spread keeps it narrow | `best_fit()` prints a message below six; `vignette("for-statisticians")` has the numbers |
+| One group, or pairs, with 3 to 5 rows | The interval held the truth in `r sprintf("%.0f%%", 100 * min(single))` to `r sprintf("%.0f%%", 100 * max(single))` of the tests, since the prior on the spread keeps it narrow | `best_fit()` prints a message below six; `vignette("for-statisticians")` has the numbers |
 | Groups of three to five rows | The sampler moved slowly, and with the priors of `BEST` nearly every fit had divergences | The center is sampled relative to the current scale, and a fit with divergences is repeated with smaller steps |
 | "The estimate drifts" after three looks | It rang in half of the healthy tests | It tests the new rows of each look, and rings in 1% |
 

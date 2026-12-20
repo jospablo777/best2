@@ -125,7 +125,7 @@ inform_small_group <- function(n, paired) {
     c(
       "There are only {n} {rows}, so the answer leans on the prior.",
       "i" = "In simulated tests with 3 {rows} the 95% interval held the true
-             value 87% of the time, and with 5 about 92%. From
+             value 85% to 88% of the time, and with 5 about 93%. From
              {one_group_rows} {rows} on it came within two points of 95%.",
       "i" = "Collect more {rows}. Until then, compare with the t interval of
              {.fn best_frequentist}, which is wider."
