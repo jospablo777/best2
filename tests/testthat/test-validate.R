@@ -290,3 +290,31 @@ test_that("the error about many zeros carries the family to use", {
   expect_equal(problem$family, "mean")
   expect_match(conditionMessage(problem), "family = \"mean\"", fixed = TRUE)
 })
+
+test_that("a value that repeats pulls the center by about its share", {
+  # The reason of defaults$large_mass_share, on the most likely center of the t
+  # model for the quantiles of three shapes with a mass at zero.
+  center <- function(x, w) {
+    loss <- function(p) {
+      nu <- exp(p[3]) + 1
+      -sum(w * (stats::dt((x - p[1]) / exp(p[2]), nu, log = TRUE) - p[2]))
+    }
+    starts <- list(c(0, 0, log(10)), c(sum(w * x), 0, log(10)))
+    fits <- lapply(starts, stats::optim, loss,
+      control = list(maxit = 5000, reltol = 1e-12)
+    )
+    losses <- vapply(fits, `[[`, 0, "value")
+    fits[[which.min(losses)]]$par[1]
+  }
+  q <- stats::ppoints(1000)
+  shapes <- list(
+    stats::qnorm(q, 3), stats::qlnorm(q, 1, 0.6), stats::qgamma(q, 2)
+  )
+  share <- defaults$large_mass_share
+  moved <- vapply(shapes, function(x) {
+    own <- center(x, rep(1 / 1000, 1000))
+    with_mass <- center(c(0, x), c(share, rep((1 - share) / 1000, 1000)))
+    1 - with_mass / own
+  }, numeric(1))
+  expect_equal(moved, rep(share, 3), tolerance = 0.12)
+})

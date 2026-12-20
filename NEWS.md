@@ -62,6 +62,36 @@
 * `autoplot(best_diagnose(fit), type = "ecdf")` compares the chains without bins,
   with the simultaneous band of Säilynoja et al. (2022).
 
+## Defaults that changed
+
+* The prior on a difference: SD of 2.5 SDs of the outcome, before 1. The narrow
+  one missed large differences in small samples (`default-prior.csv`).
+* The bins that stand for the rows of a large test: 100, before 200. The center
+  moves by less than 0.0004 standard errors (`compression.csv`).
+* `adapt_delta` of `best_shrink()`: 0.99, before 0.95. The old value left
+  divergences in programs with few tests.
+* New limits for messages: 5 rows in an arm (`small-samples.csv`), a tenth of the
+  spread in one value (`zeros.csv`) and a quarter of the rows with one value. A
+  value that repeats pulls the center toward it by about its share of the rows:
+  23% to 27% of the way at the limit, in three shapes.
+* Intervals of adjusted fits are for the effect on the population, and were for
+  the units of the test (`adjustment.csv`).
+
+## Results run again
+
+* Every file of `inst/validation/` was computed again from one commit, since the
+  changes of the default prior, of the Stan code and of the adjusted intervals
+  touch all of them. `validation/manifest.csv` has the commit, the date, the
+  minutes and the versions of each one, and a test fails when the code is newer
+  than a result.
+* Each study states its aims, data, estimand, methods and performance measures,
+  and each number has its Monte Carlo error (Morris et al., 2019).
+* `sbc.csv` and `small-samples.csv` described the prior of 1 SD. Both studies are
+  new: 12 designs and two wrong models in the first, and 3 to 20 rows per group
+  in the second.
+* `adjustment.csv` takes the place of the four files about covariates of
+  conversions, counts, revenue and lognormal values.
+
 ## Documentation
 
 * New articles: `vignette("good-practices")`, with diagrams of what to do and
