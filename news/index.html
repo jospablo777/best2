@@ -57,6 +57,13 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.0.0.9000" id="best2-0009000">best2 0.0.0.9000<a class="anchor" aria-label="anchor" href="#best2-0009000"></a></h2>
 <div class="section level3">
+<h3 id="the-console-0-0-0-9000">The console<a class="anchor" aria-label="anchor" href="#the-console-0-0-0-9000"></a></h3>
+<ul><li>Fitting no longer fills the console with “package ‘rstan’ was built under R version …”. In consoles that can’t fork, such as Positron, RStudio and those of Windows, <code>rstan</code> started new R processes for each fit, which took seconds and printed their loading warnings. The chains now run in background sessions that start once, stay for the next fits and print nothing. <code>fit$version</code> keeps those versions, with the R version that each package was built under.</li>
+<li>A fit that takes more than half a second shows what it is doing: its stage (starting, warming up, sampling), how many chains are ready, the share done, the time so far and the time left.</li>
+<li>
+<code><a href="../reference/best_power.html">best_power()</a></code>, <code>best_aa(method = "model")</code> and the refits of <code><a href="../reference/best_sensitivity.html">best_sensitivity()</a></code> use all the cores by themselves, without <code><a href="https://future.futureverse.org/reference/plan.html" class="external-link">future::plan()</a></code>.</li>
+</ul></div>
+<div class="section level3">
 <h3 id="documentation-0-0-0-9000">Documentation<a class="anchor" aria-label="anchor" href="#documentation-0-0-0-9000"></a></h3>
 <ul><li>The README and <code><a href="../articles/best2.html">vignette("best2")</a></code> introduce best2 as a way to compare any groups without p-values, with an example from a study next to the A/B test.</li>
 <li>The site has a dark mode. The charts of its home page follow the theme of the site; they used to follow the theme of the computer, with pale text on a white page.</li>

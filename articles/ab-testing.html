@@ -251,7 +251,7 @@
 <span><span class="co">#&gt; 5 hold, 0 need attention, 2 for you to confirm</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; ? confirm The plan, the ROPE and the rules were fixed before the data.</span></span>
-<span><span class="co">#&gt;           Plan created 2026-12-19 20:05:57 UTC. Changing them after seeing</span></span>
+<span><span class="co">#&gt;           Plan created 2026-12-20 00:20:54 UTC. Changing them after seeing</span></span>
 <span><span class="co">#&gt;           results voids the error rates.</span></span>
 <span><span class="co">#&gt; ? confirm Every row adds the same information: the outcome's spread and the effect stay the same over the experiment.</span></span>
 <span><span class="co">#&gt;           Novelty or learning effects change the effect with time. From the</span></span>
@@ -276,7 +276,7 @@
 <p>Some assumptions can be checked from the plan: the number of rows between looks, the weight of the prior at the first look, the fixed scale. Others only the team can confirm, such as fixing the plan before seeing data.</p>
 </section><section class="level2"><h2 id="power">5. Power<a class="anchor" aria-label="anchor" href="#power"></a>
 </h2>
-<p><code><a href="../reference/best_power.html">best_power()</a></code> runs the whole plan on simulated data with the t model, look by look, and counts each decision. With a plan, it also reports the rows the test is expected to use. Each simulation refits the model at every look, so it takes time; with <code>future.apply</code> installed it runs in parallel under <code><a href="https://future.futureverse.org/reference/plan.html" class="external-link">future::plan()</a></code>.</p>
+<p><code><a href="../reference/best_power.html">best_power()</a></code> runs the whole plan on simulated data with the t model, look by look, and counts each decision. With a plan, it also reports the rows the test is expected to use. Each simulation refits the model at every look, so it takes time; best2 shares the fits out among the cores of the computer and shows how far it is.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/best_power.html">best_power</a></span><span class="op">(</span>difference <span class="op">=</span> <span class="op">-</span><span class="fl">0.5</span>, sd <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/sd.html" class="external-link">sd</a></span><span class="op">(</span><span class="va">baseline</span><span class="op">)</span>, plan <span class="op">=</span> <span class="va">plan</span>, n_sims <span class="op">=</span> <span class="fl">200</span><span class="op">)</span></span></code></pre></div>
@@ -628,7 +628,7 @@
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Design</span></span>
 <span><span class="co">#&gt; ✔ ok      A plan was fixed before the data</span></span>
-<span><span class="co">#&gt;           Plan 0c32162a, created 2026-12-19 20:05:57 UTC, with ROPE [-0.25,</span></span>
+<span><span class="co">#&gt;           Plan 0c32162a, created 2026-12-20 00:20:54 UTC, with ROPE [-0.25,</span></span>
 <span><span class="co">#&gt;           0.25] and 4 looks.</span></span>
 <span><span class="co">#&gt; ! warn    Power for effects that matter</span></span>
 <span><span class="co">#&gt;           Ships an effect of -0.5 (twice the ROPE limit) with probability</span></span>

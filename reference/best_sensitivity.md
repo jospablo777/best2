@@ -64,9 +64,8 @@ draws the `"refit"` result.
 
 - `"refit"` fits the model again under other priors and reports the
   estimate and the ROPE probabilities under each, as the reporting
-  guidelines of Kruschke (2021) ask. It needs the data. With
-  `future.apply` installed, the fits run in parallel under the user's
-  [`future::plan()`](https://future.futureverse.org/reference/plan.html).
+  guidelines of Kruschke (2021) ask. It needs the data. Long fits are
+  shared out among the cores.
 
 ## Formulas
 

@@ -224,8 +224,8 @@ looks best is the one that is best, how often some treatment is declared
 better, and how often a treatment that does not beat the ROPE is declared
 better. The last one grows with the number of treatments: each has its own
 chance to be lucky.</p>
-<p>Fits run in parallel with <code>future.apply</code> when it is installed, following
-the user's <code><a href="https://future.futureverse.org/reference/plan.html" class="external-link">future::plan()</a></code>.</p>
+<p>The fits are shared out among the cores by background processes of R, or
+among the workers of <code><a href="https://future.futureverse.org/reference/plan.html" class="external-link">future::plan()</a></code> when you set one. <code>best_sampler(cores = 1)</code> keeps them in this process.</p>
     </div>
     <div class="section level2">
     <h2 id="formulas">Formulas<a class="anchor" aria-label="anchor" href="#formulas"></a></h2>

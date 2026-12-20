@@ -165,9 +165,10 @@ better, and how often a treatment that does not beat the ROPE is
 declared better. The last one grows with the number of treatments: each
 has its own chance to be lucky.
 
-Fits run in parallel with `future.apply` when it is installed, following
-the user's
-[`future::plan()`](https://future.futureverse.org/reference/plan.html).
+The fits are shared out among the cores by background processes of R, or
+among the workers of
+[`future::plan()`](https://future.futureverse.org/reference/plan.html)
+when you set one. `best_sampler(cores = 1)` keeps them in this process.
 
 ## Formulas
 
