@@ -47,6 +47,13 @@ Limits are in `validation/inference-tolerances.R`. Commit a new limit before the
 
 Every pull request that changes the package changes `Version` in `DESCRIPTION` and the heading of `NEWS.md`. Versions are 0.x.y: x grows with major new features, and y with patches and bug fixes.
 
+A release is a tag on `main`, once its checks are green. The workflow `release.yaml` takes the notes from the section of that version in `NEWS.md`:
+
+```sh
+git tag -a v0.1.0 -m "best2 0.1.0"
+git push origin v0.1.0
+```
+
 ## Code conventions
 
 - Tidyverse style, native pipe, snake_case, exported functions start with `best_`.
