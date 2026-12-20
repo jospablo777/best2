@@ -93,3 +93,16 @@ test_that("a copy of the process does not start more work", {
   expect_equal(available_cores(), 1)
   expect_false(shows_progress())
 })
+
+test_that("a fit with divergences is sampled again with shorter steps", {
+  skip_on_cran()
+  # An acceptance target this low makes long steps that diverge.
+  withr::local_seed(1)
+  data <- data.frame(g = rep(c("a", "b"), each = 4), y = stats::rcauchy(8))
+  fit <- suppressMessages(suppressWarnings(best_fit(
+    data, y, g,
+    reference = "a", seed = 1,
+    sampler = best_sampler(adapt_delta = 0.05)
+  )))
+  expect_equal(fit$diagnostics$adapt_delta, 0.99)
+})

@@ -1388,7 +1388,7 @@ shrink_convergence_row <- function(x) {
     },
     "Vehtari et al. (2021)",
     fix = paste(
-      "Refit with sampler = best_sampler(\"precise\", adapt_delta = 0.99)."
+      "Refit with sampler = best_sampler(\"precise\", adapt_delta = 0.999)."
     )
   )
 }

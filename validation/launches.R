@@ -60,7 +60,7 @@ one <- function(seed, draw, tests) {
   student <- suppressMessages(suppressWarnings(best_shrink(past, lift, se,
     cost = cost, fdr = 0.1, seed = seed,
     sampler = best_sampler(
-      chains = 2, iter = 1500, warmup = 500, cores = 1, adapt_delta = 0.95
+      chains = 2, iter = 1500, warmup = 500, cores = 1, adapt_delta = 0.99
     )
   )))$experiments
   probability$t <- student$p_above_cost

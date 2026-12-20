@@ -181,8 +181,29 @@ close_sessions <- function(sessions = workers$sessions) {
 # about how many values the likelihood visits; `label` says what is fitted.
 # Chains that run one by one or together give the same draws, since each one
 # takes its random numbers from the seed and its own number.
+#
+# Divergent steps mean that a part of the posterior may be missing, and shorter
+# steps are the remedy. A fit that has them is sampled again with adapt_delta =
+# 0.99 before anybody is warned; both runs have the same target, so the second
+# one only explores it better.
 sample_stan <- function(model, data, sampler, seed, work, label, pars, include,
                         init = "random") {
+  fit <- sample_once(
+    model, data, sampler, seed, work, label, pars, include, init
+  )
+  if (sampler$adapt_delta < 0.99 && fit@mode == 0L &&
+    rstan::get_num_divergent(fit) > 0) {
+    sampler$adapt_delta <- 0.99
+    fit <- sample_once(
+      model, data, sampler, seed, work, paste(label, "with shorter steps"),
+      pars, include, init
+    )
+  }
+  fit
+}
+
+sample_once <- function(model, data, sampler, seed, work, label, pars, include,
+                        init) {
   chain <- list(
     model = model, data = data, iter = sampler$iter, warmup = sampler$warmup,
     seed = seed, adapt_delta = sampler$adapt_delta, pars = pars,

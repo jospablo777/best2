@@ -325,7 +325,7 @@ note_guide <- function() {
     c(
       "warning", "best2_warning_divergences",
       "The sampler failed in some corner of the model, and the interval can be wrong there.",
-      "Refit with sampler = best_sampler(adapt_delta = 0.99).",
+      "Refit with sampler = best_sampler(adapt_delta = 0.999).",
       "?best_diagnose"
     ),
     c(

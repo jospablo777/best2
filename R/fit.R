@@ -1393,6 +1393,10 @@ diagnose_fit <- function(draws, stanfit, k_arms) {
     } else {
       rstan::get_num_divergent(stanfit)
     },
+    # 0.99 when the first try had divergences; see sample_stan().
+    adapt_delta = if (!is.null(stanfit)) {
+      stanfit@stan_args[[1]]$control$adapt_delta
+    },
     max_treedepth = if (is.null(stanfit)) {
       0
     } else {
@@ -1457,7 +1461,7 @@ warn_diagnostics <- function(fit) {
       c(
         "{diagnostics$divergences} of {total} transitions diverged.",
         "i" = "Estimates may be biased where the sampler failed.",
-        "i" = "Refit with {.code sampler = best_sampler(adapt_delta = 0.99)}?"
+        "i" = "Refit with {.code sampler = best_sampler(adapt_delta = 0.999)}?"
       ),
       class = "best2_warning_divergences"
     )

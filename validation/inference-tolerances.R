@@ -454,6 +454,81 @@ tolerances <- rbind(
   )
 )
 
+# Monitoring, ROPE rules, unstable decisions, multiplicity, dependence, group
+# sizes and the sampler: validation/monitoring.R, rope.R, stability.R,
+# multiplicity.R, dependence.R, group-sizes.R and sampler.R. Written after trials
+# of 24 to 1,200 experiments that checked the scripts, and before their runs.
+tolerances <- rbind(
+  tolerances,
+  row(
+    "planned_ship", "monitoring", 0, 0.0375,
+    paste(
+      "Plans spend 2.5% on the side that ships; one and a half times, as",
+      "Bradley's (1978) criterion. Also with more looks than planned, since the",
+      "spending function adapts (Lan & DeMets, 1983)."
+    )
+  ),
+  row(
+    "unplanned_ship", "monitoring", 0.1, 1,
+    paste(
+      "Negative control: the rule for one analysis, read every day, must ship",
+      "more than its 5% (Johari et al., 2017, p. 1517)."
+    )
+  ),
+  row(
+    "better", "rope", 0, 0.075,
+    "Both rules with the difference on the limit of the ROPE; 5% is allowed."
+  ),
+  row(
+    "flagged_at_threshold", "stability", 0.9, 1,
+    paste(
+      "Two Monte Carlo standard errors hold 95% of the fits when the probability",
+      "is on its threshold (Vehtari et al., 2021, sec. 4)."
+    )
+  ),
+  row(
+    "unseen", "stability", 0, 0.01,
+    "Pairs of seeds that decide differently while neither fit gives the message."
+  ),
+  row(
+    "together", "multiplicity", 0, 0.075,
+    "The family-wise error of 5%, with Bradley's (1978) upper limit."
+  ),
+  row(
+    "coverage_users", "dependence", 0.925, 0.975,
+    "One row per user; Bradley's (1978) liberal criterion."
+  ),
+  row(
+    "false_warning", "dependence", 0, 0.075,
+    paste(
+      "The check of the rows works at the 0.1% level and the one of",
+      "interference at 5%."
+    )
+  ),
+  row(
+    "found", "dependence", 0.9, 1,
+    paste(
+      "Rows with a correlation of 0.3, and effects that differ by 4 standard",
+      "errors."
+    )
+  ),
+  row(
+    "once", "group_sizes", 0, 0.0015,
+    "A level of 0.1%, one and a half times."
+  ),
+  row(
+    "twenty_looks", "group_sizes", 0, 0.02,
+    paste(
+      "Twenty tests at 0.1% ring in 2% of the healthy tests if they were",
+      "independent, an upper limit."
+    )
+  ),
+  row(
+    "failed", "sampler", 0, 0.01,
+    "Fits that fail a limit of Vehtari et al. (2021, pp. 671-672)."
+  )
+)
+
 utils::write.csv(
   tolerances, "inst/validation/inference-tolerances.csv",
   row.names = FALSE
@@ -473,8 +548,17 @@ print(tolerances[, 1:4], row.names = FALSE)
 # Holm, S. (1979). A simple sequentially rejective multiple test procedure.
 # Scandinavian Journal of Statistics, 6(2), 65-70.
 #
+# Johari, R., Koomen, P., Pekelis, L., & Walsh, D. (2017). Peeking at A/B tests:
+# Why it matters, and what to do about it. In Proceedings of the 23rd ACM SIGKDD
+# International Conference on Knowledge Discovery and Data Mining (pp.
+# 1517-1525). https://doi.org/10.1145/3097983.3097992
+#
 # Koenker, R., & Gu, J. (2026). Empirical Bayes: Some tools, rules and duals.
 # Cambridge University Press.
+#
+# Lan, K. K. G., & DeMets, D. L. (1983). Discrete sequential boundaries for
+# clinical trials. Biometrika, 70(3), 659-663.
+# https://doi.org/10.1093/biomet/70.3.659
 #
 # Lin, W. (2013). Agnostic notes on regression adjustments to experimental data:
 # Reexamining Freedman's critique. Annals of Applied Statistics, 7(1), 295-318.
@@ -488,3 +572,8 @@ print(tolerances[, 1:4], row.names = FALSE)
 # Talts, S., Betancourt, M., Simpson, D., Vehtari, A., & Gelman, A. (2018).
 # Validating Bayesian inference algorithms with simulation-based calibration.
 # arXiv. https://doi.org/10.48550/arXiv.1804.06788
+#
+# Vehtari, A., Gelman, A., Simpson, D., Carpenter, B., & Burkner, P.-C. (2021).
+# Rank-normalization, folding, and localization: An improved R-hat for assessing
+# convergence of MCMC. Bayesian Analysis, 16(2), 667-718.
+# https://doi.org/10.1214/20-BA1221

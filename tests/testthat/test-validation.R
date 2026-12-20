@@ -69,7 +69,11 @@ judges <- list(
   "sbc.csv" = c("sbc", "sbc_control"),
   "small-samples.csv" = "small_samples",
   "population.csv" = "population",
-  "zeros.csv" = "zeros"
+  "zeros.csv" = "zeros",
+  "monitoring.csv" = "monitoring", "rope.csv" = "rope",
+  "stability.csv" = "stability", "multiplicity.csv" = "multiplicity",
+  "dependence.csv" = "dependence", "group-sizes.csv" = "group_sizes",
+  "sampler.csv" = "sampler"
 )
 
 test_that("the tolerances were written before the results they judge", {

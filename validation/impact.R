@@ -50,7 +50,7 @@ one <- function(seed, draw, model) {
     past, lift, se,
     effects = model, seed = seed,
     sampler = best_sampler(
-      chains = 2, iter = 1500, warmup = 500, cores = 1, adapt_delta = 0.95
+      chains = 2, iter = 1500, warmup = 500, cores = 1, adapt_delta = 0.99
     )
   )))
   launched <- shrunk$experiments$launch

@@ -161,7 +161,7 @@
 #'   what the other tests suggest (Smyth, 2004). Use it when every test
 #'   measures the same outcome on similar units, such as the segments of one
 #'   experiment. Needs `df`.
-#' @param sampler As in [best_fit()]. The default takes `adapt_delta = 0.95`,
+#' @param sampler As in [best_fit()]. The default takes `adapt_delta = 0.99`,
 #'   since hierarchical models need small steps where the scale is small.
 #' @param seed Seed of the fit. Not used by `"nonparametric"`, which has no
 #'   random step.
@@ -239,7 +239,7 @@ best_shrink <- function(data,
                         robust_intervals = FALSE,
                         df = NULL,
                         pool_se = FALSE,
-                        sampler = best_sampler(adapt_delta = 0.95),
+                        sampler = best_sampler(adapt_delta = 0.99),
                         seed = 1) {
   check_data_frame(data)
   effects <- rlang::arg_match(effects)
@@ -443,7 +443,7 @@ shrink_parametric <- function(x, se, cost, effects, sampler, seed,
       c(
         "The fit of the distribution of effects did not converge.",
         "i" = "Refit with {.code sampler = best_sampler(\"precise\",
-               adapt_delta = 0.99)}?"
+               adapt_delta = 0.999)}?"
       ),
       class = "best2_warning_not_converged"
     )

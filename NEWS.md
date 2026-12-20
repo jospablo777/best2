@@ -14,6 +14,9 @@
 * `best_power()`, `best_aa(method = "model")` and the refits of
   `best_sensitivity()` use all the cores by themselves, without
   `future::plan()`.
+* A fit with divergent transitions is sampled again with shorter steps before
+  anybody is warned. In 1,200 data sets with two to five rows per group none was
+  left. `best_shrink()` starts with those steps.
 * `best_monitor()` repeats a doubtful look with more draws by itself and no
   longer asks you to do it.
 

@@ -189,7 +189,7 @@ sampler_rows <- function(fit, parameters, exact) {
       paste0(
         divergences, " of ", format(total, big.mark = ","), " steps diverged, ",
         "so a part of the posterior may be missing. Refit with ",
-        "best_sampler(adapt_delta = 0.99)."
+        "best_sampler(adapt_delta = 0.999)."
       )
     }
   )))

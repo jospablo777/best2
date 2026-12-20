@@ -524,7 +524,7 @@ report_computation <- function(fit, cite) {
     format(s$iter - s$warmup, big.mark = ","), " draws after ",
     format(s$warmup, big.mark = ","), " warm-up iterations (",
     format(draws, big.mark = ","), " draws in all), adapt_delta ",
-    s$adapt_delta, ", seed ", fit$seed, ". "
+    d$adapt_delta %||% s$adapt_delta, ", seed ", fit$seed, ". "
   )
   if (isTRUE(d$converged)) {
     text <- paste0(

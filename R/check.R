@@ -301,7 +301,7 @@ check_convergence <- function(fit) {
       "divergences", "warning",
       paste0(
         d$divergences, " divergent transitions. Refit with ",
-        "sampler = best_sampler(adapt_delta = 0.99)."
+        "sampler = best_sampler(adapt_delta = 0.999)."
       ),
       d$divergences
     )
