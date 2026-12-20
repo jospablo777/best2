@@ -36,6 +36,13 @@ test_that("ranks follow the centers and respect the direction", {
   expect_s3_class(autoplot(r), "ggplot")
 })
 
+test_that("the print says that a part of the lead is luck", {
+  # The winner's curse of the best arm: validation/multiplicity.R.
+  expect_output(print(best_rank(rank_fit(c(0, 0.5, 0.2)))), "lead is luck")
+  two <- utils::capture.output(print(best_rank(rank_fit(c(0, 0.5)))))
+  expect_no_match(two, "lead is luck")
+})
+
 test_that("close arms share the chance of being near the best", {
   r <- best_rank(rank_fit(c(0.50, 0.48, 0.10), sd = 0.03))
   near <- stats::setNames(r$p_near_best, r$arm)

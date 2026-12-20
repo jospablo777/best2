@@ -756,6 +756,6 @@ show(
 )
 ```
 
-Two more have no message, since the data cannot show them. The winner among several pooled arms keeps a part of its luck (section 9). Lists of launches hold more useless changes than asked when most changes do nothing (section 9).
+Two more have no warning, since the data cannot show them. The winner among several pooled arms keeps a part of its luck (section 9); `best_rank()` prints that with three arms or more. Lists of launches hold more useless changes than asked when most changes do nothing (section 9).
 
 ## References
