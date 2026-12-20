@@ -145,6 +145,40 @@ warn_mean_skewness <- function(skewness, one_group = FALSE) {
   )
 }
 
+# Share of the sum of squares of each arm that its largest value holds. When one
+# value holds most of it, that value sets both the difference and its standard
+# error, the t statistic stays near 1, and almost no difference is seen
+# (validation/zeros.R).
+tail_share <- function(values, arm, names) {
+  pieces <- split(values, factor(match(arm, names), levels = seq_along(names)))
+  out <- vapply(pieces, function(v) {
+    away <- (v - mean(v))^2
+    if (sum(away) > 0) max(away) / sum(away) else 0
+  }, numeric(1))
+  stats::setNames(out, names)
+}
+
+inform_long_tail <- function(share) {
+  worst <- share[which.max(share)]
+  if (length(worst) == 0 || worst < defaults$tail_share) {
+    return(invisible())
+  }
+  best2_inform(
+    c(
+      "One value holds {format_percent(worst)} of the spread of
+       {.val {names(worst)}}, so this comparison of means sees few
+       differences.",
+      "i" = "With a tail this long a real change is easily missed. Cap the values
+             at a limit fixed before the test, and try the capped metric with
+             {.fn best_aa}.",
+      "i" = "{.code family = \"lognormal\"} or {.code family = \"hurdle\"} see
+             more, if the positive values are lognormal. They warn when they
+             are not."
+    ),
+    class = "best2_message_long_tail"
+  )
+}
+
 # References -------------------------------------------------------------------
 #
 # Hausman, J. A. (1978). Specification tests in econometrics. Econometrica,

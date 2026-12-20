@@ -67,6 +67,7 @@ no_notes <- tibble::tibble(
 
 # Two mistakes that no model can see, because they are not in the outcome.
 check_design <- function(fit, data) {
+  inform_small_arm(fit)
   if (nrow(fit$arms) < 2 || is_paired(fit)) {
     return(invisible())
   }
@@ -82,6 +83,26 @@ check_design <- function(fit, data) {
     inform_moved_covariates(fit, data)
   }
   invisible()
+}
+
+inform_small_arm <- function(fit) {
+  n <- fit$arms$n
+  if (min(n) >= defaults$small_arm || identical(fit$family, "binomial")) {
+    return(invisible())
+  }
+  small <- fit$arms$name[n < defaults$small_arm]
+  best2_inform(
+    c(
+      "{.val {small}} {?has/have} {n[n < defaults$small_arm]} rows, so the
+       answer leans on the prior.",
+      "i" = "In simulated tests with 3 rows per group the 95% interval held some
+             true differences 91% of the time. From {defaults$small_arm} rows
+             on it held all of them.",
+      "i" = "Say what difference you could believe in with
+             {.code best_priors(effect = )}, or collect more rows."
+    ),
+    class = "best2_message_small_arm"
+  )
 }
 
 # A column that identifies who brought each row. Its values repeat, and all the

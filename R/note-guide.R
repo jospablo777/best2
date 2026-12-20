@@ -96,6 +96,18 @@ note_guide <- function() {
       trust
     ),
     c(
+      "note", "best2_message_long_tail",
+      "One value holds a large part of the spread, so the comparison of means sees few differences.",
+      "Cap the values at a limit fixed before the test, or use a family that fits them.",
+      "vignette(\"skewed-outcomes\")"
+    ),
+    c(
+      "note", "best2_message_small_arm",
+      "There are so few rows that the answer leans on the prior.",
+      "Collect more rows, or say what difference you could believe in with best_priors().",
+      "vignette(\"for-statisticians\")"
+    ),
+    c(
       "note", "best2_message_count_widened",
       "The counts vary more than the model allows, so the interval uses the spread of the data.",
       "Nothing. If a few users have most of the events, look at them.",

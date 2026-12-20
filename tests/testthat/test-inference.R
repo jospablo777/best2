@@ -283,8 +283,8 @@ test_that("survival holds the truth whatever the hazard does", {
 
 test_that("the checks ring when an assumption breaks and not before", {
   study <- stored("violations.csv")
-  expect_gte(min(study$data_sets), 300)
-  expect_lt(max(study$alarms), 0.06)
+  expect_gte(min(study$data_sets), 1000)
+  expect_lt(max(study$alarms_upper), 0.06)
   expect_gt(min(study$detected), 0.8)
 })
 

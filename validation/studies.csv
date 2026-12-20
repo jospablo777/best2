@@ -21,6 +21,7 @@ dependence.R,,"What do repeated users and interference do, and do the checks see
 group-sizes.R,,"How large a loss of users does the check of the group sizes find?"
 sampler.R,,"How often does the sampler fail, and does a seed repeat the draws?"
 default-prior.R,,"How wide must the default prior be?"
+tools.R,,"How do the answers compare with brms and with the usual tests?"
 compare-best.R,,"Does best2 agree with BEST 0.5.4, and how fast is it?"
 compression.R,,"Do the bins change the answer?"
 adjustment.R,1000,"What does a covariate do to the interval, in each family?"

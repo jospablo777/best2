@@ -1,0 +1,538 @@
+---
+title: "For statisticians: the evidence, question by question"
+vignette: >
+  %\VignetteIndexEntry{For statisticians: the evidence, question by question}
+  %\VignetteEngine{quarto::html}
+  %\VignetteEncoding{UTF-8}
+bibliography: references.bib
+link-citations: true
+knitr:
+  opts_chunk:
+    collapse: true
+    comment: "#>"
+    echo: false
+    fig.width: 7
+    fig.height: 4.2
+    dpi: 96
+---
+
+This article collects what a methodologist needs to judge best2. Each section states a question, names the study that answers it, and gives its numbers. The numbers are read from the stored results when the article is built. A number in parentheses is the Monte Carlo standard error (MCSE) of the value before it [@morris2019, Table 6]. Percentages carry their MCSE in points.
+
+The scripts are in [`validation/`](https://github.com/jospablo777/best2/tree/main/validation). Each one states its aims, data, estimands, methods, performance measures and number of experiments in the structure of @morris2019. The limits that a result must respect were committed before the study ran; a test of the package compares both dates, the commit of the code with the commit of each result, and the MD5 sum of each file with the one that the run recorded. `manifest.csv` has the command, commit, versions and minutes of every result.
+
+```{r}
+#| include: false
+library(best2)
+library(ggplot2)
+stored <- function(name) {
+  path <- system.file("validation", paste0(name, ".csv"), package = "best2")
+  utils::read.csv(path)
+}
+limits <- stored("inference-tolerances")
+limit <- function(quantity, scenario) {
+  row <- limits[limits$quantity == quantity & limits$scenario == scenario, ]
+  c(row$lower, row$upper)
+}
+percent <- function(x, digits = 1) {
+  ifelse(is.na(x), "", sprintf("%.*f%%", digits, 100 * x))
+}
+number <- function(x, digits = 2) {
+  ifelse(is.na(x), "", formatC(x, digits = digits, format = "f", big.mark = ","))
+}
+with_error <- function(table, name, digits, times, text) {
+  error <- table[[paste0(name, "_mcse")]]
+  known <- !is.na(error) & nzchar(text)
+  text[known] <- sprintf("%s (%.*f)", text, digits, times * error)[known]
+  text
+}
+rate <- function(table, name, digits = 1) {
+  with_error(table, name, digits, 100, percent(table[[name]], digits))
+}
+value <- function(table, name, digits = 2) {
+  with_error(table, name, digits, 1, number(table[[name]], digits))
+}
+whole <- function(x) {
+  format(round(x), big.mark = ",", trim = TRUE, scientific = FALSE)
+}
+between <- function(x, digits = 1) {
+  paste(percent(min(x), digits), "to", percent(max(x), digits))
+}
+# Inside its limits, or outside by less than two MCSEs.
+passes <- function(x, mcse, quantity, scenario) {
+  l <- limit(quantity, scenario)
+  if (all(x + 2 * mcse >= l[1] & x - 2 * mcse <= l[2])) "passed" else "failed"
+}
+show <- function(..., caption = NULL) {
+  table <- data.frame(..., check.names = FALSE)
+  knitr::kable(table,
+    caption = caption, row.names = FALSE,
+    align = ifelse(vapply(table, function(column) {
+      all(grepl("^[-+0-9., %()<>]*$", column))
+    }, logical(1)), "r", "l")
+  )
+}
+theme_set(theme_minimal())
+blue <- "#1F5673"
+orange <- "#C8553D"
+```
+
+## 1. The estimand
+
+The number called `difference` estimates one quantity per family, and every print names it. A test of the package fails when the printed estimand and the family disagree.
+
+| `family` | The difference is in | Other quantities in the draws |
+|---|---|---|
+| `"student"` | centers, the location of a Student-t distribution | standardized effects, ratio of scales |
+| `"mean"` | means | |
+| `"binomial"` | rates (risk difference) | log odds ratio |
+| `"count"` | mean counts per unit or per unit of exposure | rate ratio |
+| `"lognormal"` | means, if the values are lognormal | ratio of medians |
+| `"hurdle"` | means per row, zeros included, if the positive values are lognormal | share above zero |
+| `"survival"` | mean time without the event up to the horizon | survival at the horizon |
+
+```{r}
+#| include: false
+main <- stored("inference")
+wrong <- main[main$scenario == "wrong_model", ]
+```
+
+The location of a Student-t distribution is the mean only for symmetric values. The scenario `wrong_model` of the main study reads the default model as if it estimated the mean of revenue: its 95% interval holds the mean in `r percent(wrong$coverage)` of the experiments. The print of the fit, `best_assumptions()` and `best_check()` say so for skewed values. For data with many zeros `best_fit()` stops and recommends `family = "mean"`.
+
+With covariates the estimand is the effect on the population that the units come from, at equal covariates. When the slopes differ between the arms, its variance has a term for the sampling of the covariate means that the usual adjusted variance leaves out [@lin2013, p. 307]. best2 adds it.
+
+## 2. Coverage with the defaults
+
+```{r}
+real <- main[main$scenario != "wrong_model", ]
+show(
+  Scenario = gsub("_", " ", real$scenario), Coverage = rate(real, "coverage"),
+  `Wrong ships` = rate(real, "false_ship"),
+  `Bias / SE` = value(real, "bias_ratio"),
+  `Posterior SD / SE` = value(real, "spread_ratio"),
+  Converged = percent(real$converged)
+)
+```
+
+`inference.R`, `r whole(real$experiments[1])` experiments per scenario. Wrong ships are the experiments with a posterior probability above 95% for a difference larger than the true one. Limits: coverage of 92.5% to 97.5%, the liberal criterion of @bradley1978, up to 7.5% of wrong ships, a bias of 0.1 standard errors and a posterior SD within 10% of the empirical standard error. Coverage goes from `r between(real$coverage)`.
+
+## 3. Calibration of the computation
+
+```{r}
+#| include: false
+sbc <- stored("sbc")
+control <- grepl("^control", sbc$design)
+tested <- sbc$quantity != "reported"
+worst <- tapply(sbc$p_holm[!control], sbc$design[!control], min, na.rm = TRUE)
+found <- tapply(sbc$p_holm[control], sbc$design[control], min, na.rm = TRUE)
+```
+
+Simulation-based calibration [@talts2018] covers `r length(worst)` designs: the Student-t model with 5, 20 and 200 rows per arm, with and without a covariate, and every other family with 20 rows. Each design has `r whole(sbc$experiments[1])` simulated data sets and 127 draws per fit, thinned by the smallest effective sample size [@talts2018, algorithm 2]. The test quantities include the log likelihood and the log prior, which find errors that the parameters hide [@modrak2025, sec. 6.1]. The statistic is the gamma of @sailynoja2022 with the correction of @holm1979 within each design.
+
+The smallest corrected p-value over the designs is `r number(min(worst))`, so no design fails at 5%. The two negative controls, a prior of the wrong width and a model that does not see some rows, have corrected p-values below `r if (max(found) < 0.001) "0.001" else number(max(found), 3)`. `vignette("model")` has the charts of the rank distributions.
+
+Calibration fixes the scale of the prior. The default prior of best2 takes its scale from the data, and no joint distribution exists from which calibration could draw. Section 4 measures what that costs.
+
+An independent implementation agrees. The same likelihood and priors written for brms [@burkner2017] give, over `r stored("tools-model")$data_sets[1]` data sets, a mean gap in the posterior mean of the difference of `r with(stored("tools-model")[1, ], sprintf("%.4f (%.4f)", gap_in_sd, gap_in_sd_mcse))` posterior SDs.
+
+## 4. Very small samples and the double use of the data
+
+```{r}
+#| include: false
+small <- stored("small-samples")
+ours <- small[small$method == "default", ]
+smallest <- best2:::defaults$small_arm
+```
+
+`small-samples.R` compares the default prior, the priors of the original BEST [@kruschke2013], Welch's interval and Yuen's trimmed means [-@yuen1974] on the same `r whole(small$experiments[1])` data sets per cell.
+
+```{r}
+#| label: fig-small
+#| fig-cap: "Coverage of the 95% intervals for true differences of 0 to 4 SDs (one line each). Dashed: 92.5% and 97.5%."
+#| fig-alt: "Lines of coverage against rows per arm for four methods, with equal and with unequal spreads."
+#| fig.height: 5
+small$spreads <- ifelse(
+  small$spread == 1, "equal spreads", "treatment three times as spread"
+)
+small$method <- factor(small$method, c("default", "classic", "Welch", "Yuen"))
+ggplot(small, aes(rows_per_arm, 100 * coverage, group = difference)) +
+  geom_hline(
+    yintercept = c(92.5, 97.5), linetype = "22", color = "grey50"
+  ) +
+  geom_line(aes(color = difference)) +
+  facet_grid(spreads ~ method) +
+  scale_color_gradient(low = "#9DB9C7", high = blue, name = "True difference, SDs") +
+  labs(x = "Rows per arm", y = "Coverage, %") +
+  theme(legend.position = "bottom")
+```
+
+With fewer than `r smallest` rows per arm the coverage of the default prior at some true differences is below 92.5%: the lowest value is `r percent(min(ours$coverage[ours$rows_per_arm < smallest]))`. From `r smallest` rows on it lies between `r between(ours$coverage[ours$rows_per_arm >= smallest])`. `best_fit()` prints a message below that size. The classic priors cover nearly always, with intervals `r number(with(small, mean(width[method == "classic" & rows_per_arm == 5] / width[method == "default" & rows_per_arm == 5])), 1)` times as wide at 5 rows.
+
+A small test that finds a difference exaggerates it [@gelman2014]. The table has the share of intervals that leave out zero, and among them the share with the wrong sign (type S) and the size of the estimate over the true one (type M), for equal spreads and the default prior.
+
+```{r}
+pick <- ours[ours$spread == 1 & ours$difference %in% c(0.5, 1) &
+  ours$rows_per_arm %in% c(5, 10, 20), ]
+show(
+  `Rows per arm` = pick$rows_per_arm, `True difference, SDs` = pick$difference,
+  Power = rate(pick, "stands_out"), `Type S` = rate(pick, "type_s"),
+  `Type M` = value(pick, "type_m")
+)
+```
+
+Coverage at one true value is a frequentist property. A posterior promises something else: coverage on average over the effects of the prior. `population.R` draws the true parameters of each experiment from a fixed population and fits with the defaults, whose scale comes from the same data.
+
+```{r}
+population <- stored("population")
+default <- population[population$prior == "default", ]
+show(
+  `Rows per arm` = default$rows_per_arm,
+  `SD of the effects` = default$effects_sd,
+  `50% interval` = rate(default, "coverage_50"),
+  `80% interval` = rate(default, "coverage_80"),
+  `95% interval` = rate(default, "coverage_95")
+)
+```
+
+Someone with one experiment and no knowledge of the population should read the coverage at fixed values. Someone who runs many experiments and takes the prior from them [`as_prior()`] can use the average.
+
+## 5. Error rates when the test is watched
+
+```{r}
+monitoring <- stored("monitoring")
+shown <- monitoring[monitoring$days == 20, ]
+at <- function(d) shown[shown$difference == d, ]
+show(
+  Strategy = at(0.1)$strategy,
+  `Ships at the ROPE limit` = rate(at(0.1), "ship"),
+  `Rows, at the limit` = whole(at(0.1)$expected_rows),
+  `Ships at 3 times the limit` = rate(at(0.3), "ship"),
+  `Rows, at 3 times` = whole(at(0.3)$expected_rows)
+)
+```
+
+`monitoring.R`, 20 daily looks at up to 1,000 rows per arm. Reading the rule for one analysis every day ships `r percent(at(0.1)$ship[at(0.1)$strategy == "every day"])` of the changes at the limit, and `r percent(with(monitoring, ship[strategy == "every day" & days == 30 & difference == 0.1]))` with 30 looks. A posterior probability does not protect against peeking; @johari2017 show the same for p-values. Plans with a spending function [@lan1983] keep the rate, also when looks are added, because the boundary is computed from the fraction of rows that has arrived. The plan with four looks has the boundaries of the frequentist group-sequential test, so its row is that test too. The mixture sequential test of @johari2017 is the same procedure as the Bayes factor plan and needs no schedule.
+
+`best_monitor()` follows a plan. `best_decide()` warns when the same experiment is decided again with more rows. With Bayes factor looks `best_monitor()` also gives an interval that holds the difference at every look at once.
+
+## 6. The part of the prior in a decision
+
+```{r}
+#| label: fig-prior
+#| fig-cap: "Probability that a difference exactly on the limit of the ROPE ships, by the center and the SD of a normal prior, with 400 rows per arm. Dashed: the 5% of the rule."
+#| fig-alt: "Three curves against the SD of the prior. All of them reach 5% for wide priors; the one centered on the expected effect starts at 27%."
+prior <- stored("prior-decision")
+one <- prior[prior$rows_per_arm == 400, ]
+ggplot(one, aes(
+  prior_sd, 100 * false_ship,
+  color = factor(prior_mean), group = prior_mean
+)) +
+  geom_hline(yintercept = 5, linetype = "22", color = "grey50") +
+  geom_line(linewidth = 0.9) +
+  geom_point(size = 2) +
+  scale_x_log10(breaks = unique(one$prior_sd)) +
+  scale_color_manual(
+    values = c("0" = blue, "0.2" = "grey45", "0.4" = orange),
+    labels = c("0, no effect", "0.2, the limit", "0.4, the hoped effect"),
+    name = "Center of the prior"
+  ) +
+  labs(x = "SD of the prior, in SDs of the outcome", y = "Wrong ships, %") +
+  theme(legend.position = "bottom")
+```
+
+`prior-decision.R` has exact values for a normal outcome. A prior of SD 0.1 centered on the hoped effect ships `r percent(with(one, false_ship[prior_mean == 0.4 & prior_sd == 0.1]))` of the changes that sit on the limit. The default, centered on no effect with 2.5 SDs of the outcome, the width that rstanarm gives to coefficients [@gabry2026], ships `r percent(with(one, false_ship[prior_mean == 0 & prior_sd == 2.5]))`.
+
+`best_decide()` gives the answer of a reader with a skeptical prior, normal around zero with the limit of the ROPE as its SD, and says when it differs from the one of the fit, as @kruschke2021 [p. 1288] asks. `best_plan()` and `best_power()` measure the error rates of any prior before the test. `autoplot(type = "prior_predictive")` draws the data that a prior expects.
+
+## 7. The ROPE and the rule
+
+The default rule decides when the posterior gives a zone more than 95%. @schwaferts2020 derive it from a loss with constant costs inside and outside the region, where 95% stands for a range of cost ratios from 1/19 to 19, and criticize that range as arbitrary (p. 16). `cost_ratio` takes the ratio of the real decision, or one for a wrong difference and another for a wrong equivalence.
+
+The rule of @kruschke2018 asks the 95% highest density interval to lie in one zone. @schwaferts2020 show that it answers a question about intervals. Its answer also depends on the scale, since an HDI of a ratio is not the exponential of the HDI of its logarithm.
+
+```{r}
+rope <- stored("rope")
+errors <- rope[rope$part == "errors", ]
+at_limit <- errors[errors$difference > 0, ]
+at_zero <- errors[errors$difference == 0, ]
+show(
+  Rule = ifelse(at_limit$rule == "rope", "probability", "HDI"),
+  `ROPE, SDs` = at_limit$rope,
+  `Wrong ships at the limit` = rate(at_limit, "better"),
+  `Equivalent, without a difference` = rate(at_zero, "equivalent")
+)
+```
+
+`rope.R`. With conversions of 5% and 6.5% the HDI rule gives different decisions on the ratio and on its logarithm in `r percent(rope$changes_with_scale[rope$part == "scale"])` of the data sets. The probability rule cannot.
+
+```{r}
+#| label: fig-rope
+#| fig-cap: "Posterior probability of each zone as the ROPE widens, for the data sets of the package. Dashed: the 95% of the rule."
+#| fig-alt: "For each data set, the probability of a relevant difference falls and the probability of equivalence rises as the ROPE widens."
+examples <- stored("rope-examples")
+better <- ifelse(grepl("checkout", examples$data), examples$below, examples$above)
+long <- rbind(
+  data.frame(examples[c("data", "width_sd")], zone = "better", p = better),
+  data.frame(examples[c("data", "width_sd")],
+    zone = "equivalent",
+    p = examples$inside
+  )
+)
+ggplot(long, aes(width_sd, 100 * p, color = zone)) +
+  geom_hline(yintercept = 95, linetype = "22", color = "grey50") +
+  geom_line(linewidth = 0.9) +
+  facet_wrap(vars(data)) +
+  scale_color_manual(values = c(better = blue, equivalent = orange), name = NULL) +
+  labs(x = "Half-width of the ROPE, in SDs of the outcome", y = "Probability, %") +
+  theme(legend.position = "bottom")
+```
+
+Between the two curves there is a range of widths where the data decide nothing. The ROPE has to come from the costs of the decision and be fixed before the data [@kruschke2018, pp. 276-278].
+
+## 8. Decisions on the edge
+
+```{r}
+edge <- stored("stability")
+show(
+  `Probability` = number(edge$probability, 3),
+  `Fits with the message` = rate(edge, "flagged"),
+  `Pairs of seeds that disagree` = rate(edge, "changes"),
+  `Disagree without a message` = rate(edge, "unseen")
+)
+move <- stored("stability-limits")
+```
+
+`stability.R`: 20 data sets with the threshold of 95% placed at a known posterior probability, and 100 seeds each. `best_decide()` gives a message when a probability is within two MCSEs of its threshold, computed from the effective sample size of the indicator [@vehtari2021, sec. 4.3]. `best_monitor()` repeats such a look with ten times the draws.
+
+With the 4,000 draws of the default sampler the limits of a 95% HDI have an MCSE of `r number(move$sd_of_limit[move$interval == "hdi"], 2)` posterior SDs, and those of the equal-tailed interval `r number(move$sd_of_limit[move$interval == "eti"], 2)`. @kruschke2021 [p. 1286] asks for 10,000 effective draws for the limits of an HDI; `best_sampler("precise")` takes 40,000.
+
+## 9. Many metrics, many arms, many experiments
+
+```{r}
+multiple <- stored("multiplicity")
+metrics <- multiple[multiple$part == "metrics", ]
+wide <- function(m) metrics[metrics$method == m, ]
+show(
+  Metrics = wide("together")$size,
+  Correlation = wide("together")$correlation,
+  `Any metric wins, each alone` = rate(wide("each alone"), "ship"),
+  `best_decide_metrics()` = rate(wide("together"), "ship")
+)
+arms <- multiple[multiple$part == "arms", ]
+bias <- arms[arms$size > 1, ]
+launches <- stored("launches")
+used <- launches[launches$rule == "t" & launches$tests == 200, ]
+```
+
+`multiplicity.R`: every metric is exactly on the limit of its ROPE. `best_decide_metrics()` controls the family-wise rate, and so do `best_plan(treatments = )` for several arms: with seven treatments on the limit, `r percent(arms$ship[arms$size == 7 & arms$method == "together"])` of the tests ship one, and `r percent(arms$ship[arms$size == 7 & arms$method == "each alone"])` when each arm is read alone.
+
+The arm that looks best is partly lucky. With seven treatments its lead is `r number(bias$winner_bias[bias$size == 7 & bias$method == "each alone"])` posterior SDs too large, and `r number(bias$winner_bias[bias$size == 7 & bias$method == "together"])` with `best_pairs(pool = TRUE)`.
+
+Over many experiments, `best_shrink(fdr = 0.1)` aims at 10% of useless launches. With 200 tests the share goes from `r between(used$false)` over five distributions of true effects; the largest values belong to worlds where 80% of the changes do nothing (`launches.R`).
+
+## 10. Dependence between rows and between units
+
+```{r}
+dependence <- stored("dependence")
+rows <- dependence[dependence$part == "rows" & dependence$users == 400, ]
+show(
+  `Rows per user` = rows$per_user, Correlation = rows$correlation,
+  `Coverage, rows as independent` = rate(rows, "coverage_rows"),
+  `Coverage, one row per user` = rate(rows, "coverage_users"),
+  `best_fit() warns` = rate(rows, "warned")
+)
+between_units <- dependence[dependence$part == "interference", ]
+```
+
+`dependence.R`, 400 users per arm. The warning comes from a test at the 0.1% level of the correlation within users. `best_check_interference()` compares a test by unit with a test by cluster: it rings in `r percent(between_units$warned[between_units$gap == 0])` of the pairs without interference and in `r percent(between_units$warned[between_units$gap == 3])` when the two effects differ by three standard errors. Tests that alternate in time have their own negative controls in `vignette("inference-tests")`.
+
+## 11. Covariates
+
+```{r}
+adjustment <- stored("adjustment")
+lin <- stored("covariates")
+many <- adjustment[adjustment$part == "many", ]
+```
+
+Adjustment with one slope per arm cannot lose precision in large samples, also with unequal arms [@lin2013, corollary 1.1]; with one common slope it can [@freedman2008]. In the design of @lin2013 [Table 1] with 75% treated, the SD of the estimate (times 1,000) is `r value(lin, "sd_adjusted", 0)[lin$p_treated == 0.75]` for best2, `r value(lin, "sd_unadjusted", 0)[lin$p_treated == 0.75]` without the covariate and `r value(lin, "sd_ols_common", 0)[lin$p_treated == 0.75]` with a common slope.
+
+Over the `r nrow(adjustment)` cells of `adjustment.R` (families, equal and unequal arms, useful and useless covariates, slopes that differ, many covariates) the coverage with covariates goes from `r between(adjustment$coverage)`. A useless covariate leaves the width as it was, at most `r number(max(adjustment$width_ratio[adjustment$part == "families" & adjustment$covariate == "useless"]))` times. Many useless covariates cost width: `best_fit()` warns below `r best2:::defaults$rows_per_covariate` rows per covariate in an arm.
+
+```{r}
+show(
+  Covariates = gsub("_", " ", many$covariate), `Units in all` = many$units,
+  Coverage = rate(many, "coverage"),
+  `Width over no covariates` = value(many, "width_ratio")
+)
+```
+
+## 12. Large data
+
+```{r}
+bins <- stored("large-bins")
+large <- stored("large-coverage")
+large <- large[!grepl("^BEST", large$family), ]
+compression <- stored("compression")
+```
+
+Above 1,000 rows per arm the likelihood uses about `r best2:::defaults$n_bins` weighted points per arm. The largest error of the center, over six shapes and up to 10 million rows, is `r signif(max(abs(bins$error_in_se)), 2)` standard errors. Against fits of every row, `r sum(compression$failed)` of `r sum(compression$comparisons)` comparisons of means and quantiles differ by more than 5% of a posterior SD and more than the Monte Carlo error. With 100,000 and 1,000,000 rows the coverage goes from `r between(large$coverage)`. `vignette("large-samples")` has the details and the comparison with the original BEST.
+
+## 13. The sampler
+
+```{r}
+sampler <- stored("sampler")
+show(
+  Data = sampler$data, `Fits that fail a limit` = rate(sampler, "failed"),
+  `With divergences` = rate(sampler, "divergences"),
+  `Smallest effective sample` = whole(sampler$smallest_ess),
+  `Median` = whole(sampler$median_ess)
+)
+```
+
+`sampler.R`, `r whole(sampler$experiments[1])` fits per kind of data. The limits are those of @vehtari2021 [pp. 671-672]: R-hat below 1.01 and at least 400 effective draws in the bulk and in the tails. A fit with divergences is sampled again with smaller steps, and a warning comes if a limit still fails. The same seed gives identical draws on one machine, with one process or with several. Across systems the draws differ in their last digits and the chains drift apart; the checks of the package on Linux, macOS and Windows compare new fits with the stored answers and accept only differences within the Monte Carlo error.
+
+## 14. The check of the group sizes
+
+```{r}
+sizes <- stored("group-sizes")
+table <- reshape(
+  data.frame(sizes[c("units", "lost")], once = rate(sizes, "once", 2)),
+  idvar = "units", timevar = "lost", direction = "wide"
+)
+names(table) <- c("Units", paste0(
+  100 * unique(sizes$lost), "% of one arm lost"
+))
+table$Units <- whole(table$Units)
+knitr::kable(table, row.names = FALSE, align = "r")
+fair <- sizes[sizes$lost == 0, ]
+```
+
+Share of alarms of the chi-square test at p < 0.001 (`group-sizes.R`). Read at each of 20 looks it rings in `r between(fair$twenty_looks, 2)` of the healthy tests, so a check at every look costs little.
+
+## 15. Revenue with many zeros
+
+```{r}
+#| include: false
+zeros <- stored("zeros")
+null <- zeros[zeros$lift == 0, ]
+```
+
+```{r}
+called <- reshape(
+  data.frame(null[c("zeros", "log_sd", "method")], called = rate(null, "called")),
+  idvar = c("zeros", "log_sd"), timevar = "method", direction = "wide"
+)
+show(
+  `Share of zeros` = percent(called$zeros, 0), `Log SD` = called$log_sd,
+  Default = called$called.default, `Family of the data` = called$called.shape,
+  Mean = called$called.mean, Welch = called$called.welch,
+  Capped = called$called.capped,
+  caption = "False positives at 5%, with 5,000 visitors per arm"
+)
+```
+
+`zeros.R`. The zeros alone do not lower the rate of false positives. The tail does: when one value holds a large share of the sum of squares, it enters the numerator and the denominator of the t statistic, whose size then stays near 1. The zeros make it worse because they leave fewer values above zero.
+
+## 16. Agreement with the usual tests
+
+```{r}
+tests <- stored("tools-tests")
+show(
+  Data = tests$data, `Gap, SEs` = value(tests, "gap"),
+  `Width ratio` = value(tests, "width_ratio"),
+  Disagree = rate(tests, "disagree"), `Coverage, best2` = rate(tests, "coverage"),
+  `Coverage, classical` = rate(tests, "classical_coverage")
+)
+```
+
+`tools.R`: Welch's t-test, CUPED with one pooled slope [@deng2013] for the covariate, and the test of two proportions for conversions. The answers agree except with heavy tails, where the Student-t model gives extreme values less weight and its interval is `r number(tests$width_ratio[grepl("heavy", tests$data)])` times as wide.
+
+## 17. Limits fixed in advance, and what changed
+
+```{r}
+changed <- limits[nzchar(limits$changed) & !is.na(limits$changed), ]
+```
+
+`inference-tolerances.csv` has `r nrow(limits)` limits, each with its reason. `r nrow(changed)` changed after a result was seen, all of them in the scenario `small`, and became stricter: they were written for the pull of a default prior of 1 SD, which is now 2.5 SDs.
+
+`default-prior.R` chose the width of 2.5 SDs, so it is no independent evidence for it. The evidence is in sections 2, 4 and 5.
+
+## Known limitations
+
+Each row has a situation that a study found to fail, or that the package cannot analyse, and the message that covers it. `best_notes()` explains every message.
+
+```{r}
+known <- function(situation, what, class) {
+  stopifnot(all(class %in% best_notes()$class))
+  data.frame(situation, what, message = paste0("`", class, "`", collapse = ", "))
+}
+map <- stored("stress")
+cell <- function(pattern) map[grepl(pattern, map$condition), ]
+table <- rbind(
+  known(
+    paste("Fewer than", smallest, "rows in an arm"),
+    paste0(
+      "Coverage down to ",
+      percent(min(ours$coverage[ours$rows_per_arm < smallest])),
+      " for some differences"
+    ), "best2_message_small_arm"
+  ),
+  known(
+    "The default model read as a comparison of means, with skewed values",
+    paste0("The interval holds the mean in ", percent(wrong$coverage)),
+    c("best2_warning_skew", "best2_warning_large_mass")
+  ),
+  known(
+    "Positive values that are not lognormal, in the lognormal and hurdle families",
+    paste0(
+      "Means up to ", number(max(cell("^(lognormal|revenue) shape")$arm_error) + 1, 1),
+      " times the true ones"
+    ), "best2_warning_lognormal_mean"
+  ),
+  known(
+    "Means of values with a long tail, arms of different size",
+    paste0(
+      "The small arm looks worse in ",
+      percent(max(stored("mean-shape")$too_low, na.rm = TRUE)), " and not in 5%"
+    ), "best2_warning_mean_skewness"
+  ),
+  known(
+    "Means when one value holds much of the spread",
+    paste0(
+      "False positives down to ",
+      percent(min(null$called[null$method == "mean"])), ", and little power"
+    ), "best2_message_long_tail"
+  ),
+  known(
+    "Several rows per unit, read as independent",
+    paste0("Coverage down to ", percent(min(dependence$coverage_rows, na.rm = TRUE))),
+    "best2_warning_repeated_units"
+  ),
+  known(
+    "Deciding again as the rows arrive, without a plan",
+    paste0(
+      percent(with(monitoring, ship[strategy == "every day" & days == 30 &
+        difference == 0.1])), " of wrong ships in 30 looks"
+    ), "best2_warning_peeking"
+  ),
+  known(
+    "Nobody followed up to the horizon of a survival test",
+    paste0("Coverage down to ", percent(min(cell("followed 5-25")$hdi))),
+    "best2_warning_horizon"
+  ),
+  known(
+    paste("Fewer than", best2:::defaults$rows_per_covariate, "rows per covariate in an arm"),
+    paste0("Intervals up to ", number(max(many$width_ratio)), " times as wide"),
+    "best2_warning_few_rows_per_covariate"
+  ),
+  known(
+    "A record of experiments with only the significant ones",
+    "The distribution of the true effects cannot be learned",
+    "best2_warning_only_winners"
+  )
+)
+show(Situation = table$situation, `What fails` = table$what, Message = table$message)
+```
+
+Two more have no message, since the data cannot show them. The winner among several pooled arms keeps a part of its luck (section 9). Lists of launches hold more useless changes than asked when most changes do nothing (section 9).
+
+## References

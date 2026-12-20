@@ -782,6 +782,8 @@ fit_linear <- function(data, outcome, group, reference, covariates, rope,
     }
     fit$mean_skewness <- mean_skewness(values, arm, fit$arms$name)
     warn_mean_skewness(fit$mean_skewness, one_group = is.null(group))
+    fit$tail_share <- tail_share(values, arm, fit$arms$name)
+    inform_long_tail(fit$tail_share)
   }
   fit
 }

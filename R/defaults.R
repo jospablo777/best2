@@ -27,6 +27,14 @@ defaults <- list(
   point_mass_share = 0.02,
   # From this share on, the center of the t model is pulled to the value.
   large_mass_share = 0.25,
+  # Rows in an arm below which best_fit() says that the answer leans on the
+  # prior. With 3 rows the 95% interval of the default prior held some
+  # differences in less than 92.5% of the tests, and with 5 rows or more it held
+  # all of them (validation/small-samples.R).
+  small_arm = 5,
+  # Share of an arm's sum of squares in one value from which a comparison of
+  # means says that it sees few differences (validation/zeros.R).
+  tail_share = 0.1,
   # Outcomes with 2 to this many distinct integers look ordinal
   # (Liddell & Kruschke, 2018).
   ordinal_max_levels = 11,
