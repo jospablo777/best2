@@ -596,13 +596,17 @@ The guards that come from the research of large companies, with the published nu
 
 ```{r}
 guards <- stored("decision-guards")
-guards <- guards[guards$check != "Bayes factor from a fit", ]
+factors <- guards$check == "Bayes factor from a fit"
+gaps <- exp(abs(guards$value[factors]))
+guards <- guards[!factors, ]
 show(
   Check = guards$check, Setting = guards$setting,
   Value = value(guards, "value", 3),
   Reference = ifelse(is.na(guards$reference), "", guards$reference)
 )
 ```
+
+The same study compares the Bayes factor of `r length(gaps)` fits, read from their draws by `best_bayes_factor()`, with the one of the formula for normal data. Half of them differ by a factor below `r number(stats::median(gaps), 2)`, and the worst by `r number(max(gaps), 2)`. The error comes from the draws and grows with the evidence, so the large gaps appear where the Bayes factor is already far above any threshold. Read its size, and leave the decimals out.
 
 What `best_more_data()` promises and what more data really brought, as loss avoided:
 
