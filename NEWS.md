@@ -83,7 +83,7 @@
 
 ## Results run again
 
-* Every file of `inst/validation/` was computed again from one commit, since the
+* Every file of `inst/validation/` was computed again, since the
   changes of the default prior, of the Stan code and of the adjusted intervals
   touch all of them. `validation/manifest.csv` has the commit, the date, the
   minutes and the versions of each one, and a test fails when the code is newer
