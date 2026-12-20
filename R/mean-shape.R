@@ -22,6 +22,13 @@
 # distribution is simulated with the fitted sigma. `fitted` holds the fitted
 # log values, which differ between rows only with covariates. Arms with more
 # than `cap` rows are tested on a random part of them.
+#
+# With few rows and a long tail that ratio varies so much that it hides other
+# shapes: it found 4% of samples of 100 rows from a Weibull with shape 0.3, whose
+# lognormal mean is wrong by orders of magnitude. The test of Shapiro and Wilk
+# (1965) on the logs finds 86% of them. The p-value is the smaller of the two,
+# doubled for taking two chances (Bonferroni): 81% found, and under 1% of alarms
+# for lognormal data at the 1% level.
 lognormal_gap <- function(y, fitted = rep(0, length(y)), cap = 10000,
                           reps = 399) {
   if (length(y) > cap) {
@@ -47,7 +54,19 @@ lognormal_gap <- function(y, fitted = rep(0, length(y)), cap = 10000,
     gap(stats::rnorm(n, 0, sigma))
   }, numeric(1))
   tail <- min(sum(null <= observed), sum(null >= observed))
-  list(ratio = exp(-observed), p = min(1, 2 * (1 + tail) / (reps + 1)))
+  of_mean <- min(1, 2 * (1 + tail) / (reps + 1))
+  list(
+    ratio = exp(-observed), p = min(1, 2 * min(of_mean, normal_p(residual)))
+  )
+}
+
+# The test of Shapiro and Wilk takes 3 to 5,000 values that are not all equal.
+normal_p <- function(x) {
+  if (length(x) < 3 || diff(range(x)) == 0) {
+    return(1)
+  }
+  if (length(x) > 5000) x <- x[sample.int(length(x), 5000)]
+  stats::shapiro.test(x)$p.value
 }
 
 # One row per arm: the mean of the data, the mean the lognormal model gives,
@@ -183,3 +202,7 @@ inform_long_tail <- function(share) {
 #
 # Hausman, J. A. (1978). Specification tests in econometrics. Econometrica,
 # 46(6), 1251-1271. https://doi.org/10.2307/1913827
+#
+# Shapiro, S. S., & Wilk, M. B. (1965). An analysis of variance test for
+# normality (complete samples). Biometrika, 52(3-4), 591-611.
+# https://doi.org/10.1093/biomet/52.3-4.591

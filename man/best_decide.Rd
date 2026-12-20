@@ -61,8 +61,9 @@ ROPE, the probability below, inside and above it, the decision
 (\code{"better"}, \code{"worse"}, \code{"equivalent"}, \code{"undecided"} or \code{"invalid"},
 from the side of the treatment, using \code{better} from \code{\link[=best_fit]{best_fit()}}), a
 sentence stating it, the expected loss of choosing each arm in outcome
-units, and \code{skeptical}, the decision under a skeptical prior. The attribute \code{looks} counts earlier decisions on the
-same experiment with fewer rows in this session.
+units, and \code{skeptical}, the decision under a skeptical prior. The attribute
+\code{looks} counts earlier decisions on the same experiment with fewer rows in
+this session.
 }
 \description{
 Compares each treatment with the reference against the region of practical

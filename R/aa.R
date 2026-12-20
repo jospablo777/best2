@@ -10,6 +10,15 @@
 #' checks in a typical product (Mitchell et al., 2020), and Twitch runs them
 #' before experiments on skewed metrics (Sherman & Singh, 2021).
 #'
+#' All the splits use the same rows. Given those rows the splits are independent,
+#' so the binomial and the uniformity tests are valid for one question: does
+#' Welch's test keep its level when *these* rows are assigned at random? They say
+#' nothing about other samples of the same metric. With light tails that makes no
+#' difference: over 120 data sets of each kind, the rates differed by what
+#' independent tests would give. With a long tail the rate depends on the few
+#' largest values of the sample, and it differed by three to four times as much
+#' (`validation/zeros.R`). There, repeat the check on data of another period.
+#'
 #' The data themselves explain most failures, and `best_aa()` names the
 #' cause it finds:
 #'
@@ -315,6 +324,9 @@ print.best2_aa <- function(x, ...) {
     )
   }
   fails <- x$binomial_p < 0.01 || x$uniformity_p < 0.01
+  cat(ui_muted(
+    "  All the splits use these rows; another sample can behave differently."
+  ), "\n", sep = "")
   cat("\n")
   if (!fails && nrow(x$causes) == 0) {
     cat(ui_good(paste(

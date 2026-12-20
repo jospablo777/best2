@@ -55,6 +55,15 @@ checks in a typical product (Mitchell et al., 2020), and Twitch runs them
 before experiments on skewed metrics (Sherman & Singh, 2021).
 }
 \details{
+All the splits use the same rows. Given those rows the splits are independent,
+so the binomial and the uniformity tests are valid for one question: does
+Welch's test keep its level when \emph{these} rows are assigned at random? They say
+nothing about other samples of the same metric. With light tails that makes no
+difference: over 120 data sets of each kind, the rates differed by what
+independent tests would give. With a long tail the rate depends on the few
+largest values of the sample, and it differed by three to four times as much
+(\code{validation/zeros.R}). There, repeat the check on data of another period.
+
 The data themselves explain most failures, and \code{best_aa()} names the
 cause it finds:
 \itemize{

@@ -511,15 +511,18 @@ check_point_mass <- function(profiles, arms, outcome, nu_lower = 1,
     limit <- degenerate_share(nu_lower)
     # With two rows each value holds half of the arm, and nothing repeats.
     if (share >= limit && p$top_count > 1 && p$n_distinct > 1) {
+      family <- family_with_zeros(profiles)
       best2_abort(
         c(
           "{round(100 * share)}% of {.val {arms$name[k]}} is the single value
            {value}; the t model can't describe that.",
           "i" = "With so many equal values, the most likely t distribution
                  has a scale of 0 at {value}, and the fit collapses there.",
-          point_mass_hint(p, value)
+          point_mass_hint(p, value, family)
         ),
         class = "best2_error_point_mass",
+        # What to use instead, for code that catches the error.
+        family = family,
         call = call
       )
     }
@@ -572,7 +575,7 @@ check_point_mass <- function(profiles, arms, outcome, nu_lower = 1,
 #' Zeros below positive values (revenue per visitor) have two families; any
 #' other mass gets the general advice.
 #' @noRd
-point_mass_hint <- function(profile, value) {
+point_mass_hint <- function(profile, value, family = "mean") {
   few <- profile$n_distinct <= defaults$ordinal_max_levels
   if (few && all(profile$sorted == round(profile$sorted))) {
     return(c(
@@ -583,6 +586,14 @@ point_mass_hint <- function(profile, value) {
     ))
   }
   zeros_below <- profile$top_value == 0 && profile$sorted[1] >= 0
+  if (zeros_below && family == "hurdle") {
+    return(c(
+      "i" = "Use {.code family = \"hurdle\"}: the share above zero and the size
+             of the other values, whose tail is long and looks lognormal.",
+      "i" = "{.code family = \"mean\"} assumes no shape, but with this tail one
+             value holds much of the spread and it misses most changes."
+    ))
+  }
   if (zeros_below) {
     return(c(
       "i" = "Use {.code family = \"mean\"}: it compares the means per row,
@@ -593,6 +604,29 @@ point_mass_hint <- function(profile, value) {
   }
   c("i" = "For the means use {.code family = \"mean\"}. Or analyse the share at
            {value} and the other values separately?")
+}
+
+# The family for values with many zeros. The comparison of means is right for any
+# shape. When one value holds much of the spread it sees almost no change, and
+# then the hurdle family is better, if the values above zero are lognormal
+# (validation/zeros.R). With 200 of them per group the test of their shape finds
+# the other shapes in 85% to 100% of the samples at the 5% level; with 50 it
+# misses half of them, and a wrong shape gives a mean that is off by orders of
+# magnitude, so then it stays with the means.
+family_with_zeros <- function(profiles) {
+  positive <- lapply(profiles, function(p) p$sorted[p$sorted > 0])
+  long <- max(vapply(profiles, function(p) {
+    tail_share(p$sorted, rep("a", p$n), "a")
+  }, numeric(1))) >= defaults$tail_share
+  enough <- min(lengths(positive)) >= 200
+  none_below <- all(vapply(profiles, function(p) p$sorted[1] >= 0, logical(1)))
+  if (!long || !enough || !none_below) {
+    return("mean")
+  }
+  lognormal <- vapply(positive, function(y) {
+    with_package_seed(7, lognormal_gap(y))$p >= 0.05
+  }, logical(1))
+  if (all(lognormal)) "hurdle" else "mean"
 }
 
 # Share of pairs (reference, treatment) with equal values, from the runs of

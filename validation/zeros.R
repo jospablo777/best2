@@ -12,8 +12,9 @@
 #   without zeros, the Student-t, which compares centers; the same factor moves
 #   both.
 # Methods, on the same data. `default`: best_fit() without a family, and the
-#   family that it recommends when it refuses the data, family = "mean" from 45%
-#   of equal values on. `shape`: the family of the data, lognormal without zeros
+#   family that it recommends when it refuses the data, which it does from 45% of
+#   equal values on: "mean", or "hurdle" when one value holds a tenth of the
+#   spread and at least 200 values per arm are above zero and look lognormal. `shape`: the family of the data, lognormal without zeros
 #   and hurdle with them. `mean`: family = "mean". `welch`: Welch's test.
 #   `capped`: Welch's test after both arms are capped at the 99.9th percentile of
 #   all the values.
@@ -66,7 +67,9 @@ one <- function(i, zeros, log_sd, lift) {
   c(
     default = tryCatch(
       calls(),
-      best2_error_point_mass = function(e) mean_family
+      best2_error_point_mass = function(e) {
+        if (e$family == "mean") mean_family else calls(family = e$family)
+      }
     ),
     shape = calls(family = if (zeros == 0) "lognormal" else "hurdle"),
     mean = mean_family, welch = welch(y),

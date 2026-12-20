@@ -113,6 +113,17 @@ versions.
   about the mean of the covariates in their population (Lin, 2013, p. 307). With
   slopes of 0 and 2 and 200 rows per arm, the 95% interval held the population
   effect in 82% of the tests. With equal slopes nothing changes.
+* The warning about positive values that are not lognormal sees much more with
+  few rows. It adds the test of Shapiro and Wilk (1965) on the logs to the test of
+  the mean. With 100 rows from a Weibull distribution with shape 0.3, whose
+  lognormal mean is wrong by orders of magnitude, it warned in 4% of the samples
+  and now does in 81%.
+* When `best_fit()` refuses values with many zeros it recommends the family for
+  them: `"hurdle"` when the tail is so long that a comparison of means sees almost
+  nothing and the values above zero are lognormal, and `"mean"` otherwise. The
+  error has the name of that family in `cnd$family`.
+* `?best_aa` says what its p-values are about: the rows of the data, and no other
+  sample of the metric.
 * Fits with very few rows are sampled better: the center is now sampled
   relative to the current scale and not to a fixed one. With three rows per
   group the smallest effective sample size of 48 data sets went from 208 to

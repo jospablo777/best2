@@ -455,6 +455,29 @@ show(
 
 `zeros.R`. The zeros alone do not lower the rate of false positives. The tail does: when one value holds a large share of the sum of squares, it enters the numerator and the denominator of the t statistic, whose size then stays near 1. The zeros make it worse because they leave fewer values above zero.
 
+```{r}
+#| include: false
+power_gap <- function(method) {
+  cells <- split(zeros, paste(zeros$zeros, zeros$log_sd))
+  max(vapply(cells, function(cell) {
+    null <- cell[cell$lift == 0, ]
+    l <- limit("called", "zeros")
+    fair <- null$method[null$called >= l[1] & null$called <= l[2]]
+    with_lift <- cell[cell$lift > 0, ]
+    max(vapply(split(with_lift, with_lift$lift), function(one) {
+      max(one$called[one$method %in% fair]) - one$called[one$method == method]
+    }, numeric(1)))
+  }, numeric(1)))
+}
+splits <- stored("zeros-splits")
+light <- splits[splits$log_sd == 0.5, ]
+heavy <- splits[splits$log_sd == 2.5, ]
+```
+
+A conservative test costs power. The largest loss of power of the default route against the best method that keeps its false positives within the limits, over lifts of 2%, 5% and 10%, is `r number(100 * power_gap("default"), 0)` points, and that of `family = "mean"` is `r number(100 * power_gap("mean"), 0)` points. The default route recommends the hurdle family when one value holds a tenth of the spread and at least 200 values per arm are above zero and pass two tests of the lognormal shape, the one of its mean and the one of Shapiro and Wilk on the logs. It recommends the comparison of means otherwise, and a message says when one value holds much of the spread.
+
+`best_aa()` splits one data set many times. Given its rows the splits are independent, so its binomial test is valid for the rate of those rows. Over `r splits$data_sets[1]` data sets per cell the rates vary `r number(min(light$spread_over_independent), 1)` to `r number(max(light$spread_over_independent), 1)` times as much as independent tests would with a log SD of 0.5, and `r number(min(heavy$spread_over_independent), 1)` to `r number(max(heavy$spread_over_independent), 1)` times with 2.5. With long tails the result of one data set does not carry over to the next.
+
 ## 16. Agreement with the usual tests
 
 ```{r}

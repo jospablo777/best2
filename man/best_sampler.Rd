@@ -32,12 +32,12 @@ chains reveal convergence problems that one chain hides (Vehtari et al.,
 \item{cores}{Number of chains run in parallel. \code{"auto"} runs them in
 parallel when the data are large enough to gain from it: on macOS and
 Linux workers start in milliseconds, so chains run in parallel above about
-100 points; on Windows starting workers takes seconds, so only fits with
-many points use them. A number sets the cores directly.}
+100 points; in other consoles background sessions open at the first long
+fit and stay for the next ones. A number sets the cores directly.}
 
-\item{adapt_delta}{Target acceptance rate of the sampler. A fit with divergent
-transitions is sampled again with 0.99 by itself; raise it, for example to
-0.999, when they are still there.}
+\item{adapt_delta}{Target acceptance rate of the sampler. A fit with
+divergent transitions is sampled again with 0.99 by itself; raise it, for
+example to 0.999, when they are still there.}
 
 \item{max_points}{Largest number of distinct points per arm kept exactly.
 Larger arms are reduced to weighted bins (see Details of \code{\link[=best_fit]{best_fit()}}).
