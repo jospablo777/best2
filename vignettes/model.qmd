@@ -241,7 +241,8 @@ ggplot2::ggplot(long, ggplot2::aes(at, gap)) +
     x = "Rank of the true value, as a share",
     y = "Difference of the ECDF from uniform"
   ) +
-  ggplot2::theme_minimal()
+  ggplot2::theme_minimal() +
+  ggplot2::theme(panel.spacing.x = ggplot2::unit(1.2, "lines"))
 ```
 
 The table gives, for each design, the quantity with the smallest p-value of the gamma statistic (Modrák et al., 2025, eq. 7) and that p-value after the correction of Holm (1979) for all the quantities of the design. A design passes when it is above 0.05.

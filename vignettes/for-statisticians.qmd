@@ -43,7 +43,7 @@ number <- function(x, digits = 2) {
 with_error <- function(table, name, digits, times, text) {
   error <- table[[paste0(name, "_mcse")]]
   known <- !is.na(error) & nzchar(text)
-  text[known] <- sprintf("%s (%.*f)", text, digits, times * error)[known]
+  text[known] <- sprintf("%s\u00a0(%.*f)", text, digits, times * error)[known]
   text
 }
 rate <- function(table, name, digits = 1) {
@@ -63,7 +63,7 @@ show <- function(..., caption = NULL) {
   knitr::kable(table,
     caption = caption, row.names = FALSE,
     align = ifelse(vapply(table, function(column) {
-      all(grepl("^[-+0-9., %()<>]*$", column))
+      all(grepl("^[-+0-9., %()<>\u00a0]*$", column))
     }, logical(1)), "r", "l")
   )
 }
