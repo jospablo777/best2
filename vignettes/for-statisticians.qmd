@@ -58,11 +58,6 @@ whole <- function(x) {
 between <- function(x, digits = 1) {
   paste(percent(min(x), digits), "to", percent(max(x), digits))
 }
-# Inside its limits, or outside by less than two MCSEs.
-passes <- function(x, mcse, quantity, scenario) {
-  l <- limit(quantity, scenario)
-  if (all(x + 2 * mcse >= l[1] & x - 2 * mcse <= l[2])) "passed" else "failed"
-}
 show <- function(..., caption = NULL) {
   table <- data.frame(..., check.names = FALSE)
   knitr::kable(table,
@@ -75,6 +70,177 @@ show <- function(..., caption = NULL) {
 theme_set(theme_minimal())
 blue <- "#1F5673"
 orange <- "#C8553D"
+```
+
+## Every limit and its verdict
+
+The table has the range of each result over the cells of its study. A result passes when it is inside its limits, or outside by less than two MCSEs. Section 3 of `vignette("inference-tests")` has the claims of every function.
+
+```{r}
+verdict <- function(study, label, table, column, quantity, scenario) {
+  x <- table[[column]]
+  mcse <- table[[paste0(column, "_mcse")]]
+  if (is.null(mcse)) mcse <- 0
+  l <- limit(quantity, scenario)
+  ok <- x + 2 * mcse >= l[1] & x - 2 * mcse <= l[2]
+  data.frame(
+    Study = paste0("`", study, ".R`"), Result = label,
+    Lowest = signif(min(x), 3), Highest = signif(max(x), 3),
+    Limits = paste(l[1], "to", l[2]),
+    Passed = if (all(ok)) "yes" else paste("no,", sum(!ok), "of", length(ok))
+  )
+}
+pick <- function(name, condition = quote(TRUE)) {
+  table <- stored(name)
+  keep <- rep_len(eval(condition, table), nrow(table))
+  table[keep %in% TRUE, ]
+}
+real <- quote(scenario != "wrong_model")
+calibrated <- function(control) {
+  table <- pick("sbc", quote(quantity != "reported"))
+  table <- table[grepl("^control", table$design) == control, ]
+  data.frame(p_holm = tapply(table$p_holm, table$design, min))
+}
+small_arm <- best2:::defaults$small_arm
+planned <- c(
+  "plan, 4 looks", "plan, every day", "plan, futility", "Bayes factor", "mSPRT"
+)
+power_gap <- local({
+  zeros <- stored("zeros")
+  l <- limit("called", "zeros")
+  cells <- split(zeros, paste(zeros$zeros, zeros$log_sd))
+  do.call(rbind, lapply(cells, function(cell) {
+    null <- cell[cell$lift == 0, ]
+    fair <- null$method[null$called >= l[1] & null$called <= l[2]]
+    lifted <- split(cell[cell$lift > 0, ], cell$lift[cell$lift > 0])
+    do.call(rbind, lapply(lifted, function(one) {
+      best <- max(one$called[one$method %in% c(fair, "default")])
+      own <- one$method == "default"
+      data.frame(
+        gap = best - one$called[own], gap_mcse = one$called_mcse[own]
+      )
+    }))
+  }))
+})
+rows <- rbind(
+  verdict(
+    "inference", "coverage", pick("inference", real), "coverage",
+    "coverage", "all"
+  ),
+  verdict(
+    "inference", "wrong ships", pick("inference", real), "false_ship",
+    "false_ship", "all"
+  ),
+  verdict(
+    "inference", "bias over SE", pick("inference", real), "bias_ratio",
+    "bias_ratio", "all"
+  ),
+  verdict(
+    "inference", "posterior SD over SE", pick("inference", real),
+    "spread_ratio", "spread_ratio", "all"
+  ),
+  verdict(
+    "inference", "coverage of the wrong model",
+    pick("inference", quote(scenario == "wrong_model")), "coverage",
+    "coverage", "wrong_model"
+  ),
+  verdict(
+    "sbc", "corrected p-value", calibrated(FALSE), "p_holm", "p_holm", "sbc"
+  ),
+  verdict(
+    "sbc", "the same, negative controls", calibrated(TRUE), "p_holm",
+    "p_holm", "sbc_control"
+  ),
+  verdict(
+    "small-samples", paste("coverage from", small_arm, "rows on"),
+    pick("small-samples", bquote(
+      method == "default" & rows_per_arm >= .(small_arm)
+    )), "coverage", "coverage", "small_samples"
+  ),
+  verdict(
+    "population", "coverage over effects",
+    pick("population", bquote(
+      prior == "default" & rows_per_arm >= .(small_arm)
+    )), "coverage_95", "coverage_95", "population"
+  ),
+  verdict(
+    "monitoring", "ships at the limit, plans",
+    pick("monitoring", bquote(difference == 0.1 & strategy %in% .(planned))),
+    "ship", "planned_ship", "monitoring"
+  ),
+  verdict(
+    "monitoring", "the same, rule for one look read daily",
+    pick("monitoring", quote(difference == 0.1 & grepl("^every", strategy))),
+    "ship", "unplanned_ship", "monitoring"
+  ),
+  verdict(
+    "rope", "wrong ships", pick("rope", quote(
+      part == "errors" & difference > 0
+    )), "better", "better", "rope"
+  ),
+  verdict(
+    "stability", "message on the threshold",
+    pick("stability", quote(probability == 0.95)), "flagged",
+    "flagged_at_threshold", "stability"
+  ),
+  verdict(
+    "stability", "change of decision without a message", pick("stability"),
+    "unseen", "unseen", "stability"
+  ),
+  verdict(
+    "multiplicity", "family-wise rate",
+    pick("multiplicity", quote(method == "together")), "ship", "together",
+    "multiplicity"
+  ),
+  verdict(
+    "dependence", "coverage, one row per user",
+    pick("dependence", quote(part == "rows")), "coverage_users",
+    "coverage_users", "dependence"
+  ),
+  verdict(
+    "dependence", "false warnings",
+    pick("dependence", quote(correlation %in% 0 | gap %in% 0)), "warned",
+    "false_warning", "dependence"
+  ),
+  verdict(
+    "dependence", "warnings with a strong dependence",
+    pick("dependence", quote(correlation %in% 0.3 | gap %in% 4)), "warned",
+    "found", "dependence"
+  ),
+  verdict(
+    "adjustment", "coverage", pick("adjustment"), "coverage", "coverage",
+    "adjustment"
+  ),
+  verdict(
+    "adjustment", "width with a useless covariate",
+    pick("adjustment", quote(part == "families" & covariate == "useless")),
+    "width_ratio", "width_ratio_useless", "adjustment"
+  ),
+  verdict(
+    "group-sizes", "false alarms, one look",
+    pick("group-sizes", quote(lost == 0)), "once", "once", "group_sizes"
+  ),
+  verdict(
+    "group-sizes", "false alarms, 20 looks",
+    pick("group-sizes", quote(lost == 0)), "twenty_looks", "twenty_looks",
+    "group_sizes"
+  ),
+  verdict(
+    "sampler", "fits that fail",
+    pick("sampler", quote(!grepl("classic", data))), "failed", "failed",
+    "sampler"
+  ),
+  verdict(
+    "zeros", "false positives, default route",
+    pick("zeros", quote(method == "default" & lift == 0)), "called", "called",
+    "zeros"
+  ),
+  verdict(
+    "zeros", "power lost, default route", power_gap, "gap", "power_gap",
+    "zeros"
+  )
+)
+knitr::kable(rows, row.names = FALSE, align = "llrrrl")
 ```
 
 ## 1. The estimand
@@ -200,7 +366,7 @@ show(
 )
 ```
 
-Someone with one experiment and no knowledge of the population should read the coverage at fixed values. Someone who runs many experiments and takes the prior from them [`as_prior()`] can use the average.
+Someone with one experiment and no knowledge of the population should read the coverage at fixed values. Someone who runs many experiments and takes the prior from them with `as_prior()` can use the average.
 
 ## 5. Error rates when the test is watched
 
@@ -217,7 +383,7 @@ show(
 )
 ```
 
-`monitoring.R`, 20 daily looks at up to 1,000 rows per arm. Reading the rule for one analysis every day ships `r percent(at(0.1)$ship[at(0.1)$strategy == "every day"])` of the changes at the limit, and `r percent(with(monitoring, ship[strategy == "every day" & days == 30 & difference == 0.1]))` with 30 looks. A posterior probability does not protect against peeking; @johari2017 show the same for p-values. Plans with a spending function [@lan1983] keep the rate, also when looks are added, because the boundary is computed from the fraction of rows that has arrived. The plan with four looks has the boundaries of the frequentist group-sequential test, so its row is that test too. The mixture sequential test of @johari2017 is the same procedure as the Bayes factor plan and needs no schedule.
+`monitoring.R`, 20 daily looks at up to 1,000 rows per arm. Reading the rule for one analysis every day ships `r percent(at(0.1)$ship[at(0.1)$strategy == "every day"])` of the changes at the limit, and `r percent(with(monitoring, ship[strategy == "every day" & days == 30 & difference == 0.1]))` with 30 looks. A posterior probability does not protect against peeking; @johari2017 show the same for p-values. Plans with a spending function [@lan1983] keep the rate, also when looks are added, because the boundary is computed from the fraction of rows that has arrived. The plan with four looks has the boundaries of the frequentist group-sequential test, so its row is that test too. The Bayes factor plan is the one-sided form of the mixture sequential test of @johari2017 and needs no schedule.
 
 `best_monitor()` follows a plan. `best_decide()` warns when the same experiment is decided again with more rows. With Bayes factor looks `best_monitor()` also gives an interval that holds the difference at every look at once.
 
@@ -457,7 +623,7 @@ show(
 
 ```{r}
 #| include: false
-power_gap <- function(method) {
+lost_power <- function(method) {
   cells <- split(zeros, paste(zeros$zeros, zeros$log_sd))
   max(vapply(cells, function(cell) {
     null <- cell[cell$lift == 0, ]
@@ -474,7 +640,7 @@ light <- splits[splits$log_sd == 0.5, ]
 heavy <- splits[splits$log_sd == 2.5, ]
 ```
 
-A conservative test costs power. The largest loss of power of the default route against the best method that keeps its false positives within the limits, over lifts of 2%, 5% and 10%, is `r number(100 * power_gap("default"), 0)` points, and that of `family = "mean"` is `r number(100 * power_gap("mean"), 0)` points. The default route recommends the hurdle family when one value holds a tenth of the spread and at least 200 values per arm are above zero and pass two tests of the lognormal shape, the one of its mean and the one of Shapiro and Wilk on the logs. It recommends the comparison of means otherwise, and a message says when one value holds much of the spread.
+A conservative test costs power. The largest loss of power of the default route against the best method that keeps its false positives within the limits, over lifts of 2%, 5% and 10%, is `r number(100 * lost_power("default"), 0)` points, and that of `family = "mean"` is `r number(100 * lost_power("mean"), 0)` points. The default route recommends the hurdle family when one value holds a tenth of the spread and at least 200 values per arm are above zero and pass two tests of the lognormal shape, the one of its mean and the one of Shapiro and Wilk on the logs. It recommends the comparison of means otherwise, and a message says when one value holds much of the spread.
 
 `best_aa()` splits one data set many times. Given its rows the splits are independent, so its binomial test is valid for the rate of those rows. Over `r splits$data_sets[1]` data sets per cell the rates vary `r number(min(light$spread_over_independent), 1)` to `r number(max(light$spread_over_independent), 1)` times as much as independent tests would with a log SD of 0.5, and `r number(min(heavy$spread_over_independent), 1)` to `r number(max(heavy$spread_over_independent), 1)` times with 2.5. With long tails the result of one data set does not carry over to the next.
 

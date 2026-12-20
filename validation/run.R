@@ -40,6 +40,9 @@ head_commit <- git("rev-parse", "--short=10", "HEAD")
 # Are the results of `command` those of the code we have now?
 is_current <- function(command, script) {
   old <- read_manifest()
+  if (is.null(old)) {
+    return(FALSE)
+  }
   rows <- old[old$command == command, ]
   nrow(rows) > 0 && all(file.exists(rows$result)) &&
     all(vapply(rows$commit, function(commit) {
