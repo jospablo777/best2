@@ -406,6 +406,18 @@ show(
 )
 ```
 
+One group with few rows, or the differences of a few pairs. `wide spread` has a prior on the SD 2.5 times as wide as the default one:
+
+```{r}
+single <- stored("one-group")
+show(
+  Design = single$design, Rows = single$rows,
+  `Distance, SDs` = single$distance, Method = single$method,
+  `Right intervals` = rate(single, "coverage"), Width = value(single, "width"),
+  Bias = value(single, "bias")
+)
+```
+
 Very small groups, with the default prior, the classic priors of `BEST`, Welch's interval and Yuen's trimmed means on the same data. `Sees a difference` is the share of 95% intervals that leave out zero. Among those, `Wrong sign` is the share that points to the wrong side (type S error) and `Too large by` the mean size of the estimate over the true one (type M error; Gelman & Carlin, 2014):
 
 ```{r}

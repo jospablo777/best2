@@ -333,7 +333,7 @@ knitr::kable(data.frame(
 ), row.names = FALSE, align = "r")
 ```
 
-In `adjustment.R` each family is fitted with and without a covariate. Coverage with the covariate goes from `r percent_range(adjustment$coverage)` over its `r nrow(adjustment)` cells.
+In `adjustment.R` each family is fitted with and without a covariate. Coverage with the covariate goes from `r percent_range(adjustment$coverage)` over its `r nrow(adjustment)` cells. The highest ones come from 2 and 3 rows per covariate in an arm, where the intervals are wider than needed and `best_fit()` warns.
 
 When the spread of the log outcome grows with the covariate, the lognormal model with one log scale per arm puts each mean `r sprintf("%.1f%%", 100 * max(abs(validation("lognormal-spread")$relative_error)))` low at 50,000 buyers per arm; `best_assumptions()` asks to confirm that the spread does not change with the covariates.
 

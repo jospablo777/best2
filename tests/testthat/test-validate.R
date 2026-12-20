@@ -116,6 +116,14 @@ test_that("covariates are checked", {
   )
 })
 
+test_that("few rows for many covariates are warned about", {
+  arms <- data.frame(name = c("a", "b"), n = c(50, 20))
+  expect_no_warning(check_rows_per_covariate(arms, 2))
+  expect_warning(check_rows_per_covariate(arms, 3),
+    class = "best2_warning_few_rows_per_covariate"
+  )
+})
+
 test_that("missing covariates can use an indicator", {
   d <- tibble::tibble(x = c(1, NA, 3, 4))
   expect_message(m <- build_covariates(d, "x"),

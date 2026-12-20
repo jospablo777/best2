@@ -114,6 +114,7 @@ calibrated <- function(control) {
 }
 ours <- quote(!grepl("^BEST", family))
 small_arm <- best2:::defaults$small_arm
+few_rows <- best2:::defaults$rows_per_covariate
 planned <- c(
   "plan, 4 looks", "plan, every day", "plan, futility", "Bayes factor", "mSPRT"
 )
@@ -183,6 +184,12 @@ rows <- rbind(
     )), "coverage", "coverage", "small_samples"
   ),
   verdict(
+    "one-group", paste("coverage from", best2:::one_group_rows, "rows on"),
+    pick("one-group", bquote(
+      method == "default" & rows >= .(best2:::one_group_rows)
+    )), "coverage", "coverage", "one_group"
+  ),
+  verdict(
     "population", "coverage over effects",
     pick("population", bquote(
       prior == "default" & rows_per_arm >= .(small_arm)
@@ -233,8 +240,9 @@ rows <- rbind(
     "found", "dependence"
   ),
   verdict(
-    "adjustment", "coverage", pick("adjustment"), "coverage", "coverage",
-    "adjustment"
+    "adjustment", "coverage where no warning comes",
+    pick("adjustment", bquote(part != "many" | units / 10 >= .(few_rows))),
+    "coverage", "coverage", "adjustment"
   ),
   verdict(
     "adjustment", "bias over SE", pick("adjustment"), "bias_ratio",
@@ -405,6 +413,7 @@ An independent implementation agrees. The same likelihood and priors written for
 small <- stored("small-samples")
 ours <- small[small$method == "default", ]
 smallest <- best2:::defaults$small_arm
+single <- stored("one-group")
 ```
 
 `small-samples.R` compares the default prior, the priors of the original BEST [@kruschke2013], Welch's interval and Yuen's trimmed means [-@yuen1974] on the same `r whole(small$experiments[1])` data sets per cell.
@@ -436,6 +445,23 @@ ggplot(small, aes(rows_per_arm, 100 * coverage, group = difference)) +
 ```
 
 With fewer than `r smallest` rows per arm the coverage of the default prior at some true differences is below 92.5%: the lowest value is `r percent(min(ours$coverage[ours$rows_per_arm < smallest]))`. From `r smallest` rows on it lies between `r between(ours$coverage[ours$rows_per_arm >= smallest])`. `best_fit()` prints a message below that size. The classic priors cover nearly always, with intervals `r number(with(small, mean(width[method == "classic" & rows_per_arm == 5] / width[method == "default" & rows_per_arm == 5])), 1)` times as wide at 5 rows.
+
+One group against a fixed value, or the differences of some pairs, has half the rows of a comparison of two, and `one-group.R` measures it with `r whole(single$experiments[1])` data sets per cell. The same draws weighted to a prior on the SD 2.5 times as wide show the reason: the half-normal prior, with the SD of the data as its scale, makes the intervals of a few rows narrower than the t interval.
+
+```{r}
+few <- single[single$rows <= 10, ]
+cells <- tapply(
+  few$coverage, list(few$rows, few$method), function(x) percent(min(x))
+)
+show(
+  Rows = rownames(cells), `Default prior` = cells[, "default"],
+  `Wider prior on the SD` = cells[, "wide spread"],
+  `Classic priors` = cells[, "classic"], `t interval` = cells[, "t interval"],
+  caption = "Lowest coverage over the distances, with one group and with pairs"
+)
+```
+
+`best_fit()` prints its message below `r best2:::one_group_rows` rows or pairs.
 
 A small test that finds a difference exaggerates it [@gelman2014]. The table has the share of intervals that leave out zero, and among them the share with the wrong sign (type S) and the size of the estimate over the true one (type M), for equal spreads and the default prior.
 
@@ -638,7 +664,7 @@ many <- adjustment[adjustment$part == "many", ]
 
 Adjustment with one slope per arm cannot lose precision in large samples, also with unequal arms [@lin2013, corollary 1.1]; with one common slope it can [@freedman2008]. In the design of @lin2013 [Table 1] with 75% treated, the SD of the estimate (times 1,000) is `r value(lin, "sd_adjusted", 0)[lin$p_treated == 0.75]` for best2, `r value(lin, "sd_unadjusted", 0)[lin$p_treated == 0.75]` without the covariate and `r value(lin, "sd_ols_common", 0)[lin$p_treated == 0.75]` with a common slope.
 
-Over the `r nrow(adjustment)` cells of `adjustment.R` (families, equal and unequal arms, useful and useless covariates, slopes that differ, many covariates) the coverage with covariates goes from `r between(adjustment$coverage)`. A useless covariate leaves the width as it was, at most `r number(max(adjustment$width_ratio[adjustment$part == "families" & adjustment$covariate == "useless"]))` times. Many useless covariates cost width: `best_fit()` warns below `r best2:::defaults$rows_per_covariate` rows per covariate in an arm.
+Over the `r nrow(adjustment)` cells of `adjustment.R` (families, equal and unequal arms, useful and useless covariates, slopes that differ, many covariates) the coverage with covariates goes from `r between(adjustment$coverage)`. A useless covariate leaves the width as it was, at most `r number(max(adjustment$width_ratio[adjustment$part == "families" & adjustment$covariate == "useless"]))` times. Many useless covariates cost width, and their intervals hold the effect more often than 95%: `best_fit()` warns below `r few_rows` rows per covariate in an arm.
 
 ```{r}
 show(
@@ -778,7 +804,7 @@ show(
 changed <- limits[nzchar(limits$changed) & !is.na(limits$changed), ]
 ```
 
-`inference-tolerances.csv` has `r nrow(limits)` limits, each with its reason. `r nrow(changed)` changed after a result was seen. `r sum(changed$scenario == "small")` of them, in the scenario `small`, became stricter: they were written for the pull of a default prior of 1 SD, which is now 2.5 SDs. The other keeps its value and gained the repetition of section 3.
+`inference-tolerances.csv` has `r nrow(limits)` limits, each with its reason. `r nrow(changed)` were written or changed after a result was seen. `r sum(changed$scenario == "small")` of them, in the scenario `small`, became stricter: they were written for the pull of a default prior of 1 SD, which is now 2.5 SDs. The others keep the value of the general rule. The limit of `sbc` gained the repetition of section 3, the one of `adjustment` is read where `best_fit()` gives no warning (section 11), and the one of `one_group` was written when another study gave too low a coverage with 5 rows (section 4).
 
 `default-prior.R` chose the width of 2.5 SDs, so it is no independent evidence for it. The evidence is in sections 2, 4 and 5.
 
@@ -805,6 +831,14 @@ table <- rbind(
       "Coverage down to ",
       percent(min(ours$coverage[ours$rows_per_arm < smallest])),
       " for some differences"
+    ), "best2_message_small_arm"
+  ),
+  known(
+    paste("One group or pairs, fewer than", best2:::one_group_rows, "of them"),
+    paste(
+      "Coverage down to", percent(min(single$coverage[
+        single$method == "default" & single$rows < best2:::one_group_rows
+      ]))
     ), "best2_message_small_arm"
   ),
   known(
@@ -858,10 +892,12 @@ table <- rbind(
   ),
   known(
     paste(
-      "Fewer than", best2:::defaults$rows_per_covariate,
-      "rows per covariate in an arm"
+      "Fewer than", few_rows, "rows per covariate in an arm"
     ),
-    paste0("Intervals up to ", number(max(many$width_ratio)), " times as wide"),
+    paste0(
+      "Intervals up to ", number(max(many$width_ratio)),
+      " times as wide, with a coverage up to ", percent(max(many$coverage))
+    ),
     "best2_warning_few_rows_per_covariate"
   ),
   known(

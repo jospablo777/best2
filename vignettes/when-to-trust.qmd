@@ -213,7 +213,7 @@ tiny <- few[few$rows_per_arm == 3, ]
 ten <- few[few$rows_per_arm == 10 & few$difference == 0.5, ]
 ```
 
-From 5 rows per group on, the intervals hold the truth as often as they say. With 3 rows they hold some differences in only `r percent(min(tiny$coverage))` of the tests, and `best_fit()` tells you. A right interval can still be useless: with 10 rows per group and a true difference of half an SD, `r percent(ten$stands_out)` of the intervals leave out zero, and the estimates of those tests are `r sprintf("%.1f", ten$type_m)` times too large on average (the type M error of Gelman & Carlin, 2014). Look at the whole interval, and before the test ask `best_power()` how many rows you need.
+From 5 rows per group on, the intervals hold the truth as often as they say. With 3 rows they hold some differences in only `r percent(min(tiny$coverage))` of the tests, and `best_fit()` tells you. One group against a fixed value, or the differences of some pairs, needs `r best2:::one_group_rows` rows or pairs. A right interval can still be useless: with 10 rows per group and a true difference of half an SD, `r percent(ten$stands_out)` of the intervals leave out zero, and the estimates of those tests are `r sprintf("%.1f", ten$type_m)` times too large on average (the type M error of Gelman & Carlin, 2014). Look at the whole interval, and before the test ask `best_power()` how many rows you need.
 
 Rare conversions are the same problem. Three conversions against seven say very little, whatever the number of visitors.
 

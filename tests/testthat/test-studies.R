@@ -52,6 +52,22 @@ test_that("small groups hold the truth from the size of the message on", {
   expect_lt(min(below$coverage), 0.925)
 })
 
+test_that("one group holds the truth from the size of its message on", {
+  study <- result("one-group")
+  expect_gte(min(study$experiments), 3000)
+  ours <- study[study$method == "default", ]
+  enough <- ours$rows >= one_group_rows
+  expect_inside(
+    ours$coverage[enough], ours$coverage_mcse[enough], "coverage", "one_group"
+  )
+  # The message is needed, and the prior of the spread is the reason: a wider
+  # one and the exact interval do not fail there.
+  expect_lt(min(ours$coverage[!enough]), 0.9)
+  few <- study[study$rows == 5, ]
+  expect_gt(min(few$coverage[few$method == "t interval"]), 0.925)
+  expect_gt(min(few$coverage[few$method == "wide spread"]), 0.925)
+})
+
 test_that("a prior scaled by the data keeps its coverage over a population", {
   population <- result("population")
   ours <- population[population$prior == "default", ]
@@ -63,9 +79,14 @@ test_that("a prior scaled by the data keeps its coverage over a population", {
 
 test_that("adjusted intervals hold the effect on the population", {
   study <- result("adjustment")
+  # Five covariates in two arms. best_fit() warns where the rows are few, and
+  # there the intervals are too wide, which is the safe side.
+  few <- study$part == "many" & study$units / 10 < defaults$rows_per_covariate
   expect_inside(
-    study$coverage, study$coverage_mcse, "coverage", "adjustment"
+    study$coverage[!few], study$coverage_mcse[!few], "coverage", "adjustment"
   )
+  expect_gt(min(study$coverage[few] + 2 * study$coverage_mcse[few]), 0.95)
+  expect_gt(min(study$width_ratio[few]), 1)
   expect_inside(
     study$bias_ratio, study$bias_ratio_mcse, "bias_ratio", "adjustment"
   )

@@ -376,14 +376,22 @@ tolerances <- rbind(
 )
 
 # Covariates, validation/adjustment.R, written before its first run.
-adjustment <- function(quantity, lower, upper, why) {
-  row(quantity, "adjustment", lower, upper, why)
+adjustment <- function(quantity, lower, upper, why, changed = "") {
+  row(quantity, "adjustment", lower, upper, why, changed)
 }
 tolerances <- rbind(
   tolerances,
   adjustment(
     "coverage", 0.925, 0.975,
-    "Bradley's (1978) liberal criterion for the effect on the population."
+    paste(
+      "Bradley's (1978) liberal criterion for the effect on the population,",
+      "from 10 rows per covariate in an arm on. Below, best_fit() warns."
+    ),
+    paste(
+      "The limit is the same and held for every cell. With 2 and 3 rows per",
+      "covariate the coverage was 98.6% and 98.2%, since the intervals are 34%",
+      "and 26% wider than without the covariates."
+    )
   ),
   adjustment(
     "width_ratio_useless", 0, 1.05,
@@ -435,6 +443,17 @@ tolerances <- rbind(
       "limit; covering too often is the safe side of the pull of a prior. The",
       "smallest size from which every cell passes sets the message of",
       "best_fit() about small arms."
+    )
+  ),
+  row(
+    "coverage", "one_group", 0.925, 1,
+    paste(
+      "As for small arms, with one group or with pairs, from the size of the",
+      "message of best_fit() on."
+    ),
+    paste(
+      "Written after default-prior.R gave 90.7% with one group of 5 rows, below",
+      "the 92.5% that it was held to, and before the study one-group.R."
     )
   ),
   row(

@@ -167,3 +167,20 @@ test_that("aggregated rows are not taken for units", {
     suppressMessages(quick_fit(data, y, g, reference = "a", weights = n))
   )
 })
+
+test_that("one group with few rows, or few pairs, is told", {
+  y <- c(0.3, -0.8, 1.1, 0.2, -0.4, 0.9)
+  expect_message(
+    quick_fit(data.frame(y = y[1:5]), y, reference = 0), "only 5 rows",
+    class = "best2_message_small_arm"
+  )
+  fit <- quick_fit(data.frame(y = y), y, reference = 0)
+  expect_false("best2_message_small_arm" %in% best_notes(fit)$class)
+  pairs <- data.frame(
+    id = rep(1:4, 2), g = rep(c("a", "b"), each = 4), y = c(y, 0.1, 0.5)
+  )
+  expect_message(
+    quick_fit(pairs, y, g, reference = "a", pair = id), "only 4 pairs",
+    class = "best2_message_small_arm"
+  )
+})

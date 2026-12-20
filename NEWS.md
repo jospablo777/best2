@@ -46,8 +46,9 @@
 * Long lines of the prints break at the width of the console.
 * Every print of an effect says what the number estimates: a difference in
   centers, in means, in rates or in restricted mean times.
-* `best_fit()` says when an arm has fewer than 5 rows, where the answer leans on
-  the prior, and when one value holds so much of the spread that a comparison of
+* `best_fit()` says when an arm has fewer than 5 rows, or one group or a paired
+  comparison fewer than 6 (`one-group.csv`), where the answer leans on the
+  prior, and when one value holds so much of the spread that a comparison of
   means sees few differences.
 * A comparison of means also says that a large change looks smaller than it is
   when one value holds a fifth of the spread. With 1% of buyers and a treatment

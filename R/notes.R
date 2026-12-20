@@ -85,9 +85,23 @@ check_design <- function(fit, data) {
   invisible()
 }
 
+# One group, or the differences of some pairs, has half the rows of a comparison
+# of two arms. With 5 of them the 95% interval still held the truth in less than
+# 92.5% of the tests, and from this size on in more (validation/one-group.R).
+one_group_rows <- 6
+
 inform_small_arm <- function(fit) {
   n <- fit$arms$n
-  if (min(n) >= defaults$small_arm || identical(fit$family, "binomial")) {
+  if (identical(fit$family, "binomial")) {
+    return(invisible())
+  }
+  if (length(n) == 1) {
+    if (n < one_group_rows) {
+      inform_small_group(n, is_paired(fit))
+    }
+    return(invisible())
+  }
+  if (min(n) >= defaults$small_arm) {
     return(invisible())
   }
   small <- fit$arms$name[n < defaults$small_arm]
@@ -100,6 +114,21 @@ inform_small_arm <- function(fit) {
              on it held all of them.",
       "i" = "Say what difference you could believe in with
              {.code best_priors(effect = )}, or collect more rows."
+    ),
+    class = "best2_message_small_arm"
+  )
+}
+
+inform_small_group <- function(n, paired) {
+  rows <- if (paired) "pairs" else "rows"
+  best2_inform(
+    c(
+      "There are only {n} {rows}, so the answer leans on the prior.",
+      "i" = "In simulated tests with 3 {rows} the 95% interval held the true
+             value 87% of the time, and with 5 about 92%. From
+             {one_group_rows} {rows} on it came within two points of 95%.",
+      "i" = "Collect more {rows}. Until then, compare with the t interval of
+             {.fn best_frequentist}, which is wider."
     ),
     class = "best2_message_small_arm"
   )
