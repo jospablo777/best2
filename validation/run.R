@@ -50,6 +50,15 @@ is_current <- function(command, script) {
     }, logical(1)))
 }
 
+# Files that the header of a script names after "# Results:".
+named_results <- function(script) {
+  lines <- readLines(script)
+  header <- lines[seq_len(which(!startsWith(lines, "#"))[1] - 1)]
+  header <- header[cumsum(startsWith(header, "# Results:")) > 0]
+  files <- regmatches(header, gregexpr("inst/validation/[a-z-]+\\.csv", header))
+  unique(unlist(files))
+}
+
 # Runs a study. Returns the files it wrote and the minutes it took.
 run_study <- function(study, options) {
   script <- file.path("validation", study)
@@ -76,6 +85,10 @@ run_study <- function(study, options) {
   if (length(files) == 0) {
     stop("The study ", study, " wrote no result.")
   }
+  # validation/large-samples-best.R keeps its runs of BEST and adds only those
+  # that are missing. A file that was complete already belongs to the run too.
+  kept <- setdiff(intersect(named_results(script), result_files()), files)
+  files <- c(files, setdiff(kept, read_manifest()$result))
   list(
     files = files,
     minutes = round(as.numeric(Sys.time() - started, units = "mins"), 1)
