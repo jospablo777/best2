@@ -1,0 +1,32 @@
+# A change of the package needs a new version, so that an update can be told
+# from the copy that is already installed.
+on:
+  pull_request:
+    branches: [main]
+
+name: version
+
+permissions: read-all
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Compare the version with main
+        run: |
+          base="origin/${{ github.base_ref }}"
+          changed=$(git diff --name-only "$base...HEAD" -- R src inst/stan DESCRIPTION NAMESPACE data)
+          if [ -z "$changed" ]; then
+            echo "No change of the package."
+            exit 0
+          fi
+          old=$(git show "$base:DESCRIPTION" | sed -n 's/^Version: //p')
+          new=$(sed -n 's/^Version: //p' DESCRIPTION)
+          echo "main: $old, here: $new"
+          if [ "$old" = "$new" ]; then
+            echo "::error file=DESCRIPTION::Change Version: the package changed and it is still $old."
+            exit 1
+          fi
