@@ -109,9 +109,9 @@ inform_small_arm <- function(fit) {
     c(
       "{.val {small}} {?has/have} {n[n < defaults$small_arm]} rows, so the
        answer leans on the prior.",
-      "i" = "In simulated tests with 3 rows per group the 95% interval held some
-             true differences 91% of the time. From {defaults$small_arm} rows
-             on it held all of them.",
+      "i" = "In simulated tests with 3 rows per group the 95% interval held
+             large true differences 92% of the time. From {defaults$small_arm}
+             rows on it held every one at least 94% of the time.",
       "i" = "Say what difference you could believe in with
              {.code best_priors(effect = )}, or collect more rows."
     ),

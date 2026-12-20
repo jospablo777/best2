@@ -221,9 +221,9 @@ best_prior_guide <- function(baseline = NULL,
       "large differences are possible: it doesn't pull them toward zero."
     ),
     caution = paste(
-      "Intervals are wider: 1.3 to 2.1 times the default's at 5-10 rows per",
-      "arm in the package's study. It expects data far outside anything",
-      "observed."
+      "Intervals are wider: 1.3 to 1.8 times the default's with 5 rows per",
+      "arm in the package's study, and up to 1.2 times with 10. It expects",
+      "data far outside anything observed."
     )
   )
 
