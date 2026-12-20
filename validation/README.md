@@ -6,9 +6,9 @@ known. The scripts of those experiments are here. Their results are in
 stored, so they travel with the package and the articles read their numbers from
 them. Some scripts also write one row per experiment to `validation/scratch/`,
 which git ignores. What we learned is told in the articles
+[For statisticians](https://jospablo777.github.io/best2/articles/for-statisticians.html),
 [Inference tests](https://jospablo777.github.io/best2/articles/inference-tests.html)
-and
-[When to trust](https://jospablo777.github.io/best2/articles/when-to-trust.html).
+and [When to trust](https://jospablo777.github.io/best2/articles/when-to-trust.html).
 
 | File | What it is |
 |---|---|
@@ -30,14 +30,20 @@ git checkout <commit>
 Rscript validation/effects.R 1000
 ```
 
+To see if a study works, with 24 experiments and without storing anything:
+
+```sh
+Rscript validation/run.R --try effects.R
+```
+
 To compare the new numbers with the stored ones, without touching them:
 
 ```sh
 Rscript validation/run.R --check effects.R 1000
 ```
 
-Each experiment sets its own seed, so the number of cores doesn't change the
-results. On the system of the manifest, with the same versions of R and rstan,
+Each experiment has its own random stream, so the number of cores doesn't change
+the results. On the system of the manifest, with the same versions of R and rstan,
 we get the same digits. Another system or another compiler rounds in another
 way and the chains drift apart: there the numbers agree within their simulation
 error, which is 0.5 points for a coverage measured with 2,000 experiments. Only
@@ -55,7 +61,8 @@ skips a study when none of the files it depends on has a commit newer than its
 result, so it can be stopped and started again. `--stale` lists what it would
 run. The minutes of each study are in the manifest.
 
-`large-samples-best.R` needs Docker, and its image:
+`tools.R` needs the package brms. When it is in another library, name its folder
+in the variable `BRMS_LIB`. `large-samples-best.R` needs Docker, and its image:
 
 ```sh
 docker build --load -t best-original validation/original-best

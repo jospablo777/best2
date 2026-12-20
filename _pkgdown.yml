@@ -127,6 +127,7 @@ articles:
       - when-to-trust
       - large-samples
       - inference-tests
+      - for-statisticians
       - recorded-behaviour
   - title: More
     navbar: More

@@ -1,7 +1,7 @@
 ---
-title: "Is the answer right? The inference tests"
+title: "The inference tests"
 vignette: >
-  %\VignetteIndexEntry{Is the answer right? The inference tests}
+  %\VignetteIndexEntry{The inference tests}
   %\VignetteEngine{quarto::html}
   %\VignetteEncoding{UTF-8}
 knitr:
@@ -77,7 +77,7 @@ attr(visits, "truth")
 
 ## 2. How much error we accept
 
-We wrote the limits before we ran any study, and the history of the repository shows it: the file with the limits was committed first. Without that order it is easy to fall in love with our results and accept whatever they say.
+We wrote the limits before we ran any study, and the history of the repository shows it: the file with the limits was committed first. A test of the package compares both dates. When a limit changes after a result was seen, the file keeps the old one and the reason.
 
 ```{r}
 #| echo: false
@@ -97,7 +97,7 @@ The criterion of Bradley (1978) is the anchor. It says that a procedure meant to
 
 Some posteriors can be computed without any sampler. With two groups, the center of one meets the other only in the prior, so we can add up the whole posterior on a grid of numbers, in plain R. It takes longer and it works only in small problems, but it shares no code with Stan. The tests of the package compute it for the Student-t model with all its priors, for conversion rates and for the shrinkage of many experiments, and the fits must agree within their Monte Carlo error. They do.
 
-We also compare with the software that came before. In 16 runs on each of four data sets, the posteriors of best2 and of `BEST` (Kruschke, 2013) differ by 2% of a posterior standard deviation at most, which is what two runs of `BEST` differ from each other. And simulation-based calibration (Talts et al., 2018) draws the parameters from the prior, simulates the data, and checks that the truth falls anywhere in the posterior with the same frequency. Both studies are in `vignette("model")`.
+We also compare with the software that came before. In 16 runs on each of four data sets, the posteriors of best2 and of `BEST` (Kruschke, 2013) differ by 2% of a posterior standard deviation at most, which is what two runs of `BEST` differ from each other. Simulation-based calibration (Talts et al., 2018) draws the parameters from the prior, simulates the data, and checks that the truth falls anywhere in the posterior with the same frequency. We did it for every family, and `vignette("model")` has the charts. A program that shares no code with ours, brms, gives the same posterior for the same model (`vignette("for-statisticians")`).
 
 And then real studies, whose answers were published long before best2 existed. Imbens and Rubin (2015) print the data, or tell where to find them, of four experiments on people: job training for men out of work (LaLonde, 1986; [data of Dehejia and Wahba](https://users.nber.org/~rdehejia/nswdata2.html), 1999), a television program that teaches to read, small classes in schools of Tennessee, and vitamin A for children (Sommer & Zeger, 1991). We repeated each analysis with the function made for it:
 
@@ -120,7 +120,7 @@ They agree, with the exception that we put there on purpose. The earnings of the
 
 ## 4. Thousands of experiments
 
-Now the question that matters to a user: with the defaults, how often is the 95% interval right? For each scenario we drew `r format(min(study$experiments), big.mark = ",")` experiments, fitted each one, and compared it with its truth.
+For each scenario we drew `r format(min(study$experiments), big.mark = ",")` experiments, fitted each one with the defaults, and compared the interval with the truth.
 
 ```{r}
 #| echo: false
@@ -157,13 +157,15 @@ ggplot(shown, aes(coverage, scenario)) +
 ```{r}
 #| echo: false
 table <- study[study$scenario != "wrong_model", ]
+rate <- function(name) {
+  error <- table[[paste0(name, "_mcse")]]
+  sprintf("%.1f%% (%.1f)", 100 * table[[name]], 100 * error)
+}
 knitr::kable(
   data.frame(
     Scenario = table$scenario,
-    Coverage = sprintf("%.1f%%", 100 * table$coverage),
-    `Misses below` = sprintf("%.1f%%", 100 * table$miss_low),
-    `Misses above` = sprintf("%.1f%%", 100 * table$miss_high),
-    `Wrong ships` = sprintf("%.1f%%", 100 * table$false_ship),
+    Coverage = rate("coverage"), `Misses below` = rate("miss_low"),
+    `Misses above` = rate("miss_high"), `Wrong ships` = rate("false_ship"),
     `Bias / SE` = sub("^-0.00$", "0.00", sprintf("%.2f", table$bias_ratio)),
     `Posterior SD / real spread` = sprintf("%.2f", table$spread_ratio),
     check.names = FALSE
@@ -172,9 +174,9 @@ knitr::kable(
 )
 ```
 
-A *wrong ship* is the worst case for a decision: the true effect lies exactly on the limit of the ROPE, where shipping is an error, and the rule asks for 95%. It should happen in 5% of the experiments or fewer.
+In parentheses, the Monte Carlo standard error in points (Morris et al., 2019). A *wrong ship* is the worst case for a decision: the true effect lies exactly on the limit of the ROPE, where shipping is an error, and the rule asks for 95%. It should happen in 5% of the experiments or fewer.
 
-`revenue` and `revenue_mean` are the same data with two families, `"hurdle"` and `"mean"`. `small` has 15 rows per group, and there the prior counts. It pulls a difference of half a standard deviation toward zero, as it should do with so little data, and the intervals are a bit wider than needed. We set other limits for that row before running it, and they are in the file.
+`revenue` and `revenue_mean` are the same data with two families, `"hurdle"` and `"mean"`, and `revenue_sparse` has 99% of zeros and a longer tail. `small` has 15 rows per group. Its first limits were wider, since the first default prior pulled its estimates; the prior is now wide enough to leave them alone, and the row has the same limits as the others.
 
 ### The other numbers
 
@@ -187,9 +189,9 @@ effects <- stored("effects.csv")
 
 We computed the truth of each one from two million raw values, without the formulas of the package, and compared: `r nrow(effects)` combinations of a number and a kind of data, with 1,000 experiments each. The 95% HDI held the truth in `r sprintf("%.0f%%", 100 * min(effects$hdi))` to `r sprintf("%.0f%%", 100 * max(effects$hdi))` of them.
 
-### Ugly data
+### Data of other shapes
 
-Real data are seldom as tidy as these nine. So we also gave the default model data from shapes that it doesn't have: one value in a hundred fifty times too large, two separate peaks, skewed values, a Cauchy distribution, which has no mean at all. Each row is 500 experiments with 300 rows per group:
+We also gave the default model data from shapes that it doesn't have: one value in a hundred fifty times too large, two separate peaks, skewed values, and a Cauchy distribution, which has no mean. Each row is 500 experiments with 300 rows per group:
 
 ```{r}
 #| echo: false
@@ -218,15 +220,15 @@ knitr::kable(
 )
 ```
 
-The last column is the reason to use this model. Here the change moves every value by the same amount, so both intervals look for the same number. Welch's is also right for most of these data, but an outlier makes it huge. With one outlier in a hundred, the interval of best2 is about four times narrower, and it holds the truth just as often. It's like having sixteen times the data for free.
+The last column is the reason to use this model. Here the change moves every value by the same amount, so both intervals look for the same number. Welch's is also right for most of these data, but an outlier makes it huge. With one outlier in a hundred, the interval of best2 is about four times narrower, and it holds the truth just as often. A four times narrower interval is what sixteen times the rows would give to Welch's test.
 
 ### A test that has to fail
 
-If every test passes, we should ask if the tests can fail at all. So we planted an error: we gave the Student-t model data on revenue and compared its answer with the difference in means. That model estimates the center of the group, and the center of revenue is far from its mean. The interval held the truth in `r sprintf("%.0f%%", 100 * study$coverage[study$scenario == "wrong_model"])` of the experiments. Good: the test sees the problem. `best_check()` sees it too, and points to the model that fits.
+A test that cannot fail says nothing, so we planted an error. We gave the Student-t model data on revenue and compared its answer with the difference in means. That model estimates the center of the group, and the center of revenue is far from its mean. The interval held the truth in `r sprintf("%.0f%%", 100 * study$coverage[study$scenario == "wrong_model"])` of the experiments, so the test sees the problem. `best_check()` sees it too, and points to the model that fits.
 
 ## 5. One claim for each function
 
-A fit is only the beginning. The functions around it also promise things: that a probability is a probability, that an alarm rings when it should and stays quiet when it shouldn't. Each promise has its own simulated experiments and its own limits:
+The functions around a fit also promise things: that a probability is a probability, that an alarm rings when it should and stays quiet when it shouldn't. Each promise has its own simulated experiments and its own limits:
 
 ```{r}
 #| echo: false
@@ -248,13 +250,16 @@ knitr::kable(
 ```{r}
 #| include: false
 luck <- claims$value[claims$quantity == "pairs_pooled_winner_bias"]
+arms <- stored("multiplicity.csv")
+alone <- arms[arms$part == "arms" & arms$method == "each alone", ]
+alone <- alone$winner_bias[alone$size == 3]
 ```
 
-One result is outside its limits, and we leave it in the table. `best_pairs(pool = TRUE)` corrects the luck of the best of several groups, and the best still comes out too high by `r sprintf("%.2f", luck)` posterior SDs, when we had asked for 0.10 at most. Without pooling it is 0.84. We have a prior that takes away all the luck, and we don't use it, because it also takes away real differences when the groups are really different. Of the two errors, we prefer the small one.
+One result is outside its limits, and we leave it in the table. `best_pairs(pool = TRUE)` corrects the luck of the best of several groups, and the best still comes out too high by `r sprintf("%.2f", luck)` posterior SDs, when we had asked for 0.10 at most. Without pooling it is `r sprintf("%.2f", alone)`. We have a prior that takes away all the luck, and we don't use it, because it also takes away real differences when the groups are really different. Of the two errors, we prefer the small one.
 
 ## 6. What the tests taught us
 
-A study where everything comes out right teaches little. Ours didn't. Each row below gave wrong answers in data that people have, and none of them made the code stop or complain:
+Each row below gave wrong answers in data that people have, and none of them made the code stop or complain:
 
 | What was wrong | What it did | What we did |
 |---|---|---|
@@ -269,11 +274,13 @@ A study where everything comes out right teaches little. Ours didn't. Each row b
 | The effect that stays after a novelty | With a slow fade, the days that looked settled held the truth in 14% of the tests | `best_exposure()` models the fading: 94% to 97% |
 | The check of the group sizes counted visits and not users | A change that brings people back looked like a broken split | It counts users |
 | "The prior matters" read as "the prior is wrong" | It rang in 12% of the fits whose prior was right | A check of the contradiction itself (Box, 1980) |
+| Covariates whose slopes differ between the groups | The interval held the effect on the population in 82% of the tests | It includes the sampling of the covariates (Lin, 2013, p. 307) |
+| Groups of three to five rows | The sampler moved slowly, and with the priors of `BEST` nearly every fit had divergences | The center is sampled relative to the current scale, and a fit with divergences is repeated with smaller steps |
 | "The estimate drifts" after three looks | It rang in half of the healthy tests | It tests the new rows of each look, and rings in 1% |
 
 We fixed them, we ran the studies again, and the numbers in this article are the ones after the fix.
 
-Some limits remain, and they are not bugs. They are the edge of what data can say: groups of very different size with long tails, horizons that nobody has reached, the winners of a search where most changes do nothing. `vignette("when-to-trust")` is the map of those edges, with what best2 does at each one and what you can do, and `vignette("recorded-behaviour")` has every result.
+Some limits remain, because the data cannot say more: groups of very different size with long tails, horizons that nobody has reached, the winners of a search where most changes do nothing. `vignette("when-to-trust")` is the map of those edges, with what best2 does at each one and what you can do, and `vignette("recorded-behaviour")` has every result.
 
 ## 7. Run them yourself
 
@@ -315,6 +322,8 @@ Imbens, G. W., & Rubin, D. B. (2015). *Causal inference for statistics, social, 
 Kruschke, J. K. (2013). Bayesian estimation supersedes the t test. *Journal of Experimental Psychology: General, 142*(2), 573-603. https://doi.org/10.1037/a0029146
 
 LaLonde, R. J. (1986). Evaluating the econometric evaluations of training programs with experimental data. *The American Economic Review, 76*(4), 604-620.
+
+Lin, W. (2013). Agnostic notes on regression adjustments to experimental data: Reexamining Freedman's critique. *The Annals of Applied Statistics, 7*(1), 295-318. https://doi.org/10.1214/12-AOAS583
 
 Limpert, E., Stahel, W. A., & Abbt, M. (2001). Log-normal distributions across the sciences: Keys and clues. *BioScience, 51*(5), 341-352. https://doi.org/10.1641/0006-3568(2001)051[0341:LNDATS]2.0.CO;2
 
