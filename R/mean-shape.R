@@ -169,8 +169,8 @@ inform_long_tail <- function(share) {
        {.val {names(worst)}}, so this comparison of means sees few
        differences.",
       "i" = "With a tail this long a real change is easily missed. Cap the
-             values at a limit fixed before the test, and try the capped metric with
-             {.fn best_aa}.",
+             values at a limit fixed before the test, and try the capped metric
+             with {.fn best_aa}.",
       "i" = "{.code family = \"lognormal\"} or {.code family = \"hurdle\"} see
              more, if the positive values are lognormal. They warn when they
              are not."

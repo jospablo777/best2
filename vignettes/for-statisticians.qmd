@@ -177,8 +177,8 @@ With fewer than `r smallest` rows per arm the coverage of the default prior at s
 A small test that finds a difference exaggerates it [@gelman2014]. The table has the share of intervals that leave out zero, and among them the share with the wrong sign (type S) and the size of the estimate over the true one (type M), for equal spreads and the default prior.
 
 ```{r}
-pick <- ours[ours$spread == 1 & ours$difference %in% c(0.5, 1) &
-  ours$rows_per_arm %in% c(5, 10, 20), ]
+pick <- ours[ours$spread == 1 & ours$rows_per_arm %in% c(5, 10, 20), ]
+pick <- pick[pick$difference %in% c(0.5, 1), ]
 show(
   `Rows per arm` = pick$rows_per_arm, `True difference, SDs` = pick$difference,
   Power = rate(pick, "stands_out"), `Type S` = rate(pick, "type_s"),
@@ -493,6 +493,8 @@ known <- function(situation, what, class) {
 map <- stored("stress")
 cell <- function(pattern) map[grepl(pattern, map$condition), ]
 worst_mean <- max(cell("^(lognormal|revenue) shape")$arm_error)
+peeked <- monitoring[monitoring$days == 30 & monitoring$difference == 0.1, ]
+peeked <- peeked[peeked$strategy == "every day", ]
 worst_rows <- min(dependence$coverage_rows, na.rm = TRUE)
 table <- rbind(
   known(
@@ -513,7 +515,8 @@ table <- rbind(
       "Positive values that are not lognormal, in the lognormal and hurdle",
       "families"
     ),
-    paste0("Means up to ", number(1 + worst_mean, 1), " times the true ones"), "best2_warning_lognormal_mean"
+    paste0("Means up to ", number(1 + worst_mean, 1), " times the true ones"),
+    "best2_warning_lognormal_mean"
   ),
   known(
     "Means of values with a long tail, arms of different size",
@@ -536,10 +539,8 @@ table <- rbind(
   ),
   known(
     "Deciding again as the rows arrive, without a plan",
-    paste0(
-      percent(with(monitoring, ship[strategy == "every day" & days == 30 &
-        difference == 0.1])), " of wrong ships in 30 looks"
-    ), "best2_warning_peeking"
+    paste(percent(peeked$ship), "of wrong ships in 30 looks"),
+    "best2_warning_peeking"
   ),
   known(
     "Nobody followed up to the horizon of a survival test",

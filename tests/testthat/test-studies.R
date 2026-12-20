@@ -101,7 +101,7 @@ test_that("a decision changes with the seed only after a message", {
   expect_inside(study$unseen, study$unseen_mcse, "unseen", "stability")
 })
 
-test_that("the functions for many metrics and arms keep the family-wise error", {
+test_that("many metrics and many arms keep the family-wise error", {
   study <- result("multiplicity")
   together <- study[study$method == "together", ]
   expect_inside(together$ship, together$ship_mcse, "together", "multiplicity")

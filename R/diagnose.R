@@ -472,7 +472,8 @@ draw_rank_ecdf <- function(values, verdict, style) {
   } else {
     paste0(
       "Outside the band: chain ", paste(out, collapse = ", "),
-      ". A line above zero has too many low draws, and one below zero too many high ones."
+      ". A line above zero has too many low draws, and one below zero too ",
+      "many high ones."
     )
   }
   ggplot2::ggplot(data, ggplot2::aes(.data$at, .data$difference)) +
