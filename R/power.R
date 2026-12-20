@@ -31,8 +31,9 @@
 #' better. The last one grows with the number of treatments: each has its own
 #' chance to be lucky.
 #'
-#' Fits run in parallel with `future.apply` when it is installed, following
-#' the user's `future::plan()`.
+#' The fits are shared out among the cores by background processes of R, or
+#' among the workers of `future::plan()` when you set one. `best_sampler(cores =
+#' 1)` keeps them in this process.
 #'
 #' @section Formulas:
 #' Without `fit`, each simulated experiment draws \eqn{n} rows per arm,
@@ -208,7 +209,7 @@ best_power <- function(n = NULL,
         class = "best2_error_bad_argument"
       )
     }
-    inform_power_time(n_sims, plan)
+    inform_power_time(n_sims, plan, sampler$cores)
     return(power_arms(
       n, difference, sd, nu, rope, better, family, rate, dispersion, n_sims,
       threshold, priors, plan$sampler %||% sampler, seed, plan
@@ -314,8 +315,8 @@ best_power <- function(n = NULL,
       seed, family, covariates
     )
   }
-  inform_power_time(n_sims, plan)
   base <- if (is.null(plan)) sampler else plan$sampler
+  inform_power_time(n_sims, plan, base$cores)
   results <- map_fits(seq_len(n_sims), one, base,
     label = "Simulating tests", so_far = share_better
   )
@@ -465,37 +466,23 @@ plan_rows <- function(data) {
   nrow(data) / 2
 }
 
-inform_power_time <- function(n_sims, plan) {
+inform_power_time <- function(n_sims, plan, sampler_cores = "auto") {
   fits <- n_sims * (if (is.null(plan)) 1 else nrow(plan$rule))
   seconds <- fits * 0.4
   if (seconds <= defaults$time_message) {
     return(invisible())
   }
+  cores <- if (uses_future()) future::nbrOfWorkers() else many_fits_cores()
+  if (!identical(sampler_cores, "auto")) cores <- 1
+  seconds <- max(1, seconds / cores)
   duration <- if (seconds < 90) {
     paste(round(seconds), "seconds")
   } else {
     paste(ceiling(seconds / 60), "minutes")
   }
-  workers <- if (requireNamespace("future", quietly = TRUE)) {
-    future::nbrOfWorkers()
-  } else {
-    1
-  }
-  hint <- if (!requireNamespace("future.apply", quietly = TRUE)) {
-    "Install {.pkg future.apply} and set {.code future::plan()} to run the
-     fits in parallel."
-  } else if (workers == 1) {
-    "Set {.code future::plan(future::multisession)} to run the fits in
-     parallel."
-  } else {
-    "Running on {workers} parallel workers."
-  }
   best2_inform(
-    c(
-      "Running up to {format(fits, big.mark = ',')} fits; about {duration}
-       on one core.",
-      "i" = hint
-    ),
+    "Running up to {format(fits, big.mark = ',')} fits on {cores} core{?s}:
+     about {duration}.",
     class = "best2_message_time"
   )
 }

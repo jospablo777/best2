@@ -136,12 +136,7 @@ fit_count <- function(data, outcome, group, reference, exposure, rope,
       seed = seed,
       diagnostics = diagnostics,
       stanfit = if (isTRUE(sampler$keep_stanfit)) stanfit,
-      version = list(
-        best2 = as.character(utils::packageVersion("best2")),
-        rstan = as.character(utils::packageVersion("rstan")),
-        stan = rstan::stan_version(),
-        r = paste(R.version$major, R.version$minor, sep = ".")
-      ),
+      version = fit_versions(),
       call = call
     ),
     class = "best2_fit"
@@ -299,36 +294,12 @@ count_stan_data <- function(points, arms, priors, prior_only) {
 
 run_count <- function(stan_data, sampler, seed) {
   start <- attr(stan_data, "over_start") %||% as.array(rep(0, stan_data$K))
-  inits <- function() {
-    list(eta_raw = as.array(rep(0, stan_data$K)), over_raw = start)
-  }
-  stanfit <- withCallingHandlers(
-    rstan::sampling(
-      stanmodels$count,
-      data = stan_data,
-      chains = sampler$chains,
-      iter = sampler$iter,
-      warmup = sampler$warmup,
-      cores = resolve_cores(sampler, stan_data$N),
-      seed = seed,
-      init = inits,
-      pars = c("eta_raw", "over_raw", "overdispersion", "alpha", "psi_free"),
-      include = FALSE,
-      control = list(adapt_delta = sampler$adapt_delta),
-      refresh = 0,
-      show_messages = FALSE
-    ),
-    warning = function(cnd) {
-      message <- conditionMessage(cnd)
-      pattern <- paste(
-        "divergent|Bulk Effective|Tail Effective|R-hat|pairs\\(\\)",
-        "maximum treedepth|BFMI",
-        sep = "|"
-      )
-      if (grepl(pattern, message)) {
-        rlang::cnd_muffle(cnd)
-      }
-    }
+  init <- list(eta_raw = as.array(rep(0, stan_data$K)), over_raw = start)
+  stanfit <- sample_stan(
+    "count", stan_data, sampler, seed,
+    work = stan_data$N, label = "Fitting the counts",
+    pars = c("eta_raw", "over_raw", "overdispersion", "alpha", "psi_free"),
+    include = FALSE, init = rep(list(init), sampler$chains)
   )
   if (stanfit@mode != 0L) {
     best2_abort(

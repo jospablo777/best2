@@ -1,5 +1,20 @@
 # best2 0.0.0.9000
 
+## The console
+
+* Fitting no longer fills the console with "package 'rstan' was built under R
+  version ...". In consoles that can't fork, such as Positron, RStudio and those
+  of Windows, `rstan` started new R processes for each fit, which took seconds
+  and printed their loading warnings. The chains now run in background sessions
+  that start once, stay for the next fits and print nothing. `fit$version` keeps
+  those versions, with the R version that each package was built under.
+* A fit that takes more than half a second shows what it is doing: its stage
+  (starting, warming up, sampling), how many chains are ready, the share done,
+  the time so far and the time left.
+* `best_power()`, `best_aa(method = "model")` and the refits of
+  `best_sensitivity()` use all the cores by themselves, without
+  `future::plan()`.
+
 ## Documentation
 
 * The README and `vignette("best2")` introduce best2 as a way to compare any

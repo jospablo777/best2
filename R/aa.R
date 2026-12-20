@@ -58,8 +58,7 @@
 #' @param method `"welch"` (default) runs Welch's t test on each split, in
 #'   a fraction of a second for most data. `"model"` also fits best2's
 #'   Student-t model and applies [best_decide()] with `rope`, which takes a
-#'   second or more per split; fits run in parallel under the user's
-#'   `future::plan()` when `future.apply` is installed.
+#'   second or more per split; the fits are shared out among the cores.
 #' @param rope Region of practical equivalence for `method = "model"`.
 #' @param seed Integer seed for the splits.
 #' @returns An object of class `best2_aa`: a list with `sims` (a tibble
