@@ -1,5 +1,6 @@
 # A change of the package needs a new version, so that an update can be told
-# from the copy that is already installed.
+# from the copy that is already installed. Versions are 0.x.y: x grows with major
+# new features, y with patches and bug fixes.
 on:
   pull_request:
     branches: [main]
@@ -27,6 +28,6 @@ jobs:
           new=$(sed -n 's/^Version: //p' DESCRIPTION)
           echo "main: $old, here: $new"
           if [ "$old" = "$new" ]; then
-            echo "::error file=DESCRIPTION::Change Version: the package changed and it is still $old."
+            echo "::error file=DESCRIPTION::Change Version: the package changed and it is still $old. 0.x.y: x for features, y for fixes."
             exit 1
           fi
