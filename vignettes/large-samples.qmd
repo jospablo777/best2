@@ -17,7 +17,7 @@ More data, narrower interval. That's the deal, and it's why we wait two weeks fo
 
 So we went after it. We brought back the original `BEST`, gave it the same data as best2, from 100 rows per group to 100,000, and then took best2 alone up to 10 million. This article is what we found, and what to watch when your table has millions of rows.
 
-The short version: **the sampler of `BEST` was fine. The problem is the model when many rows repeat the same value, and it gets worse, not better, with more data.** best2 refuses those data and tells you what to use.
+The short version: **the sampler of `BEST` was fine. The problem is the model when many rows repeat the same value, and it gets worse with more data.** best2 refuses those data and tells you what to use.
 
 ```{r}
 #| message: false
@@ -32,7 +32,7 @@ coverage <- stored("large-coverage.csv")
 percent <- function(x, digits = 0) sprintf("%.*f%%", digits, 100 * x)
 ```
 
-## How fast must an interval shrink?
+## How fast an interval must shrink
 
 With the square root of the number of rows. For 100 times the data, the interval must be 10 times narrower:
 
@@ -105,7 +105,7 @@ Now look at the pink points.
 
 In those data 60% of the rows are zero and the other 40% are amounts, 20% larger in one of the groups. Any revenue table looks like this, and most look worse. The means are clearly different, 0.13 apart. With only 100 rows per group, the HDI of `BEST` has a width of `r sprintf("%.4f", zero_width)` and sits exactly on zero. It says "no difference", and with a certainty that no data set of 100 rows can give. R-hat is fine. Nothing warns you.
 
-Why does it happen? The t distribution has a center, a scale and the degrees of freedom $\nu$. If one value holds a share $f$ of the rows, the model can put the center on that value and make the scale $\sigma$ as small as it wants. Each repeated row multiplies the likelihood by $1/\sigma$, and each of the others by about $\sigma^\nu$. Together,
+The t distribution has a center, a scale and the degrees of freedom $\nu$. If one value holds a share $f$ of the rows, the model can put the center on that value and make the scale $\sigma$ as small as it wants. Each repeated row multiplies the likelihood by $1/\sigma$, and each of the others by about $\sigma^\nu$. Together,
 
 $$
 L(\sigma) \propto \sigma^{\,n\,[\nu (1 - f) - f]},
@@ -151,7 +151,7 @@ best2 checks how much the center really varies in your data and widens the inter
 
 ## best2 with millions of rows
 
-best2 doesn't read every row in each step. It sorts each group in at most 100 bins and keeps the count, the mean and the spread of each one (`vignette("model")`). Is something lost there? An error so small that nobody sees it with 1,000 rows can be larger than the whole interval with 10 million. So we measured it against that interval:
+best2 doesn't read every row in each step. It sorts each group in at most 100 bins and keeps the count, the mean and the spread of each one (`vignette("model")`). An error so small that nobody sees it with 1,000 rows can be larger than the whole interval with 10 million. So we measured it against that interval:
 
 ```{r}
 #| echo: false
@@ -199,7 +199,7 @@ The column of widths compares what the interval says with how much the estimates
 
 The sampling error is now tiny. Every other error is still there with its full size, and the interval doesn't know about it. This is what we would check, in this order:
 
-1. **Is the difference large enough to matter?** With a million rows, a difference of 0.4% of a standard deviation is "certainly" above zero, and useless. Set a region of practical equivalence, `rope = `, before you look, and let `best_decide()` use it. With large samples this is the question that decides, and not if the effect is different from zero.
+1. **The size of the difference.** With a million rows, a difference of 0.4% of a standard deviation is "certainly" above zero, and useless. Set a region of practical equivalence, `rope = `, before you look, and let `best_decide()` use it. With large samples this is the question that decides, and not if the effect is different from zero.
 
 ```{r}
 set.seed(4)
@@ -211,11 +211,11 @@ fit <- best_fit(times, seconds, page, reference = "old", rope = 0.5, seed = 1)
 best_decide(fit)
 ```
 
-2. **Is it the right question?** The center and the mean are different numbers when the data are skewed. With 100 rows the interval is wide enough to hold both. With a million it holds one of them. `vignette("skewed-outcomes")` helps you to choose.
+2. **The question.** The center and the mean are different numbers when the data are skewed. With 100 rows the interval is wide enough to hold both. With a million it holds one of them. `vignette("skewed-outcomes")` helps you to choose.
 
-3. **Are the rows independent?** A million rows from 5,000 users are closer to 5,000 rows. `best_assumptions(fit, data, cluster = user)` measures it, and `best_aggregate()` gives one row per user.
+3. **Independent rows.** A million rows from 5,000 users are closer to 5,000 rows. `best_assumptions(fit, data, cluster = user)` measures it, and `best_aggregate()` gives one row per user.
 
-4. **Were the groups assigned at random?** Meng (2018) showed that a small defect in how the data were collected, invisible in a small sample, dominates the error in a very large one: the more data, the surer we are of the wrong number. `best_check_data()` looks at the group sizes, and an A/A test with `best_aa()` looks at the whole pipeline.
+4. **Random assignment.** Meng (2018) showed that a small defect in how the data were collected, invisible in a small sample, dominates the error in a very large one: the more data, the surer we are of the wrong number. `best_check_data()` looks at the group sizes, and an A/A test with `best_aa()` looks at the whole pipeline.
 
 There's also good news. With this much data, the prior stops being a discussion, and you can afford a shorter test or a smaller effect. `best_plan()` tells you how many rows you need; it's often much less than what you have.
 

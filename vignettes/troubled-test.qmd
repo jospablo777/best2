@@ -58,7 +58,7 @@ visits |>
   summarise(visits = n(), mean_spend = mean(spend), .by = page)
 ```
 
-More spend on the new page. Champagne?
+The new page shows more spend.
 
 ## First try
 
@@ -101,7 +101,7 @@ fit
 
 It's still positive, and quite sure. Now the message is about the size of the groups.
 
-## Did the split work?
+## The split
 
 We should have asked this first. Before any effect, `best_check_data()` looks at the data themselves:
 
@@ -132,7 +132,7 @@ ggplot(count(users, page, phone), aes(n, phone, fill = page)) +
   theme_minimal()
 ```
 
-Think about what happened. The new page is heavier. On some old phones it didn't load, and the visit never reached the log. Now, who has an old phone? In this shop, people who spend less:
+Think about what happened. The new page is heavier. On some old phones it didn't load, and the visit never reached the log. In this shop the people with an old phone spend less:
 
 ```{r}
 by_user |>
@@ -145,7 +145,7 @@ Read that table slowly. Within the recent phones the two pages are about the sam
 
 ## The honest answer
 
-With recent phones nothing was lost, so there the comparison is fair. Is it fair to keep only them? Yes, because the phone was there before the test. We couldn't do the same with something that the page could change, like the number of visits.
+With recent phones nothing was lost, so there the comparison is fair. We can keep only them, because the phone was there before the test. We couldn't do the same with something that the page could change, like the number of visits.
 
 ```{r}
 recent <- filter(visits, phone == "recent")
@@ -193,4 +193,4 @@ We made these data. Both pages were identical: **the true effect was zero** for 
 
 `vignette("good-practices")` has the rest of the pitfalls and a checklist to print.
 
-Can you break it in another way? Change the exercise: send more visits to one group, let some users see both pages, or add an outlier of 50,000. Run the same steps and see which one catches it. It's the fastest way to learn to trust these tools, and to know when you shouldn't.
+Change the exercise to break it in another way: send more visits to one group, let some users see both pages, or add an outlier of 50,000. Run the same steps and see which one catches it. It's the fastest way to learn to trust these tools, and to know when you shouldn't.

@@ -132,9 +132,9 @@ diagram(phases, rbind(down, across), 3.2)
 
 `vignette("ab-testing")` walks this route with an example, step by step. If yours is a study and not an online test, the route is the same with other names: the protocol, the collection, the analysis.
 
-## Which model?
+## The model for each question
 
-Start from the question, not from the histogram:
+Start from the question and leave the histogram for later:
 
 ```{r}
 #| echo: false
@@ -289,9 +289,9 @@ The probability of a test without effect wanders up and down all the time. If yo
 
 **Do this:** choose the size with `best_power()` and decide once, or write a plan with `best_plan()` and look when it says. If you decide the same test twice with more data, `best_decide()` warns you.
 
-### 3. Above zero, so what?
+### 3. Above zero and too small to matter
 
-A result has two questions: how sure are we, and is it large enough? The region of practical equivalence (ROPE) answers the second one, and then every result falls in one of these cases:
+A result says how sure we are and how large the change is. The region of practical equivalence (ROPE) states which changes are too small to matter, and with it every result falls in one of these cases:
 
 ```{r}
 #| echo: false
@@ -459,7 +459,7 @@ diagram(timeline, steps, 3.5) +
   coord_cartesian(ylim = c(0.1, 3.2))
 ```
 
-If the new page makes people visit more pages, and you adjust for the number of pages, you ask "what does the change do, without the part that it does through more pages?". Nobody wants that answer. When a covariate differs between the groups by more than chance, `best_fit()` tells you.
+If the new page makes people visit more pages, and you adjust for the number of pages, you ask "what does the change do, without the part that it does through more pages?". That answer leaves out a part of the effect. When a covariate differs between the groups by more than chance, `best_fit()` tells you.
 
 ### 8. The best of many
 
@@ -604,7 +604,7 @@ No warning means that we didn't find a problem. It doesn't mean that there is no
 
 Before:
 
-- [ ] The question in one sentence, with one metric: the mean or the typical value?
+- [ ] The question in one sentence, with one metric, the mean or the typical value.
 - [ ] The smallest difference that would change what we do
 - [ ] The unit that we assign, and its id in the data
 - [ ] The size and the looks, written down
@@ -612,16 +612,16 @@ Before:
 
 After, and before reading the effect:
 
-- [ ] `best_check_data()`: are the groups of the planned size, is anybody in both?
+- [ ] `best_check_data()`: the groups have the planned size and nobody is in both.
 - [ ] One row per unit
-- [ ] `best_notes(fit)` and `best_check(fit, data)`: did we read all of them?
+- [ ] `best_notes(fit)` and `best_check(fit, data)`: every message was read.
 - [ ] Covariates from before the test only
 
 In the report:
 
 - [ ] The difference with its interval, in the units of the business
 - [ ] What is too small to matter, and where the interval falls
-- [ ] How many metrics, groups and looks there were, not only the one that won
+- [ ] How many metrics, groups and looks there were, and which of them won
 - [ ] What we still don't know
 
 ## Where to go next
