@@ -113,8 +113,9 @@
 #'   (`"better"`, `"worse"`, `"equivalent"`, `"undecided"` or `"invalid"`,
 #'   from the side of the treatment, using `better` from [best_fit()]), a
 #'   sentence stating it, the expected loss of choosing each arm in outcome
-#'   units, and `skeptical`, the decision under a skeptical prior. The attribute `looks` counts earlier decisions on the
-#'   same experiment with fewer rows in this session.
+#'   units, and `skeptical`, the decision under a skeptical prior. The attribute
+#'   `looks` counts earlier decisions on the same experiment with fewer rows in
+#'   this session.
 #' @references
 #' Kruschke, J. K. (2018). Rejecting or accepting parameter values in Bayesian
 #' estimation. *Advances in Methods and Practices in Psychological Science,
@@ -548,8 +549,8 @@ print.best2_decision <- function(x, ...) {
       )), exdent = 2)
     }
   }
-  moved <- which(x$decision %in% c("better", "worse") &
-    x$skeptical != x$decision)
+  decided <- x$decision %in% c("better", "worse")
+  moved <- which(decided & x$skeptical != x$decision)
   for (i in moved) {
     cat_wrapped(ui_warn(paste0(
       "! A skeptical reader would not say so yet (", x$contrast[i], "). With ",

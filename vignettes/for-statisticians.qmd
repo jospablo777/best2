@@ -37,7 +37,8 @@ percent <- function(x, digits = 1) {
   ifelse(is.na(x), "", sprintf("%.*f%%", digits, 100 * x))
 }
 number <- function(x, digits = 2) {
-  ifelse(is.na(x), "", formatC(x, digits = digits, format = "f", big.mark = ","))
+  text <- formatC(x, digits = digits, format = "f", big.mark = ",")
+  ifelse(is.na(x), "", text)
 }
 with_error <- function(table, name, digits, times, text) {
   error <- table[[paste0(name, "_mcse")]]
@@ -147,8 +148,12 @@ smallest <- best2:::defaults$small_arm
 
 ```{r}
 #| label: fig-small
-#| fig-cap: "Coverage of the 95% intervals for true differences of 0 to 4 SDs (one line each). Dashed: 92.5% and 97.5%."
-#| fig-alt: "Lines of coverage against rows per arm for four methods, with equal and with unequal spreads."
+#| fig-cap: >
+#|   Coverage of the 95% intervals for true differences of 0 to 4 SDs (one line
+#|   each). Dashed: 92.5% and 97.5%.
+#| fig-alt: >
+#|   Lines of coverage against rows per arm for four methods, with equal and
+#|   with unequal spreads.
 #| fig.height: 5
 small$spreads <- ifelse(
   small$spread == 1, "equal spreads", "treatment three times as spread"
@@ -160,7 +165,9 @@ ggplot(small, aes(rows_per_arm, 100 * coverage, group = difference)) +
   ) +
   geom_line(aes(color = difference)) +
   facet_grid(spreads ~ method) +
-  scale_color_gradient(low = "#9DB9C7", high = blue, name = "True difference, SDs") +
+  scale_color_gradient(
+    low = "#9DB9C7", high = blue, name = "True difference, SDs"
+  ) +
   labs(x = "Rows per arm", y = "Coverage, %") +
   theme(legend.position = "bottom")
 ```
@@ -218,8 +225,13 @@ show(
 
 ```{r}
 #| label: fig-prior
-#| fig-cap: "Probability that a difference exactly on the limit of the ROPE ships, by the center and the SD of a normal prior, with 400 rows per arm. Dashed: the 5% of the rule."
-#| fig-alt: "Three curves against the SD of the prior. All of them reach 5% for wide priors; the one centered on the expected effect starts at 27%."
+#| fig-cap: >
+#|   Probability that a difference exactly on the limit of the ROPE ships, by
+#|   the center and the SD of a normal prior, with 400 rows per arm. Dashed:
+#|   the 5% of the rule.
+#| fig-alt: >
+#|   Three curves against the SD of the prior. All of them reach 5% for wide
+#|   priors; the one centered on the expected effect starts at 27%.
 prior <- stored("prior-decision")
 one <- prior[prior$rows_per_arm == 400, ]
 ggplot(one, aes(
@@ -266,10 +278,14 @@ show(
 
 ```{r}
 #| label: fig-rope
-#| fig-cap: "Posterior probability of each zone as the ROPE widens, for the data sets of the package. Dashed: the 95% of the rule."
-#| fig-alt: "For each data set, the probability of a relevant difference falls and the probability of equivalence rises as the ROPE widens."
+#| fig-cap: >
+#|   Posterior probability of each zone as the ROPE widens, for the data sets
+#|   of the package. Dashed: the 95% of the rule.
+#| fig-alt: >
+#|   For each data set, the probability of a relevant difference falls and the
+#|   probability of equivalence rises as the ROPE widens.
 examples <- stored("rope-examples")
-better <- ifelse(grepl("checkout", examples$data), examples$below, examples$above)
+better <- with(examples, ifelse(grepl("checkout", data), below, above))
 long <- rbind(
   data.frame(examples[c("data", "width_sd")], zone = "better", p = better),
   data.frame(examples[c("data", "width_sd")],
@@ -281,8 +297,12 @@ ggplot(long, aes(width_sd, 100 * p, color = zone)) +
   geom_hline(yintercept = 95, linetype = "22", color = "grey50") +
   geom_line(linewidth = 0.9) +
   facet_wrap(vars(data)) +
-  scale_color_manual(values = c(better = blue, equivalent = orange), name = NULL) +
-  labs(x = "Half-width of the ROPE, in SDs of the outcome", y = "Probability, %") +
+  scale_color_manual(
+    values = c(better = blue, equivalent = orange), name = NULL
+  ) +
+  labs(
+    x = "Half-width of the ROPE, in SDs of the outcome", y = "Probability, %"
+  ) +
   theme(legend.position = "bottom")
 ```
 
@@ -418,7 +438,10 @@ null <- zeros[zeros$lift == 0, ]
 
 ```{r}
 called <- reshape(
-  data.frame(null[c("zeros", "log_sd", "method")], called = rate(null, "called")),
+  data.frame(
+    null[c("zeros", "log_sd", "method")],
+    called = rate(null, "called")
+  ),
   idvar = c("zeros", "log_sd"), timevar = "method", direction = "wide"
 )
 show(
@@ -439,7 +462,8 @@ tests <- stored("tools-tests")
 show(
   Data = tests$data, `Gap, SEs` = value(tests, "gap"),
   `Width ratio` = value(tests, "width_ratio"),
-  Disagree = rate(tests, "disagree"), `Coverage, best2` = rate(tests, "coverage"),
+  Disagree = rate(tests, "disagree"),
+  `Coverage, best2` = rate(tests, "coverage"),
   `Coverage, classical` = rate(tests, "classical_coverage")
 )
 ```
@@ -463,10 +487,13 @@ Each row has a situation that a study found to fail, or that the package cannot 
 ```{r}
 known <- function(situation, what, class) {
   stopifnot(all(class %in% best_notes()$class))
-  data.frame(situation, what, message = paste0("`", class, "`", collapse = ", "))
+  message <- paste0("`", class, "`", collapse = ", ")
+  data.frame(situation, what, message)
 }
 map <- stored("stress")
 cell <- function(pattern) map[grepl(pattern, map$condition), ]
+worst_mean <- max(cell("^(lognormal|revenue) shape")$arm_error)
+worst_rows <- min(dependence$coverage_rows, na.rm = TRUE)
 table <- rbind(
   known(
     paste("Fewer than", smallest, "rows in an arm"),
@@ -482,11 +509,11 @@ table <- rbind(
     c("best2_warning_skew", "best2_warning_large_mass")
   ),
   known(
-    "Positive values that are not lognormal, in the lognormal and hurdle families",
-    paste0(
-      "Means up to ", number(max(cell("^(lognormal|revenue) shape")$arm_error) + 1, 1),
-      " times the true ones"
-    ), "best2_warning_lognormal_mean"
+    paste(
+      "Positive values that are not lognormal, in the lognormal and hurdle",
+      "families"
+    ),
+    paste0("Means up to ", number(1 + worst_mean, 1), " times the true ones"), "best2_warning_lognormal_mean"
   ),
   known(
     "Means of values with a long tail, arms of different size",
@@ -504,7 +531,7 @@ table <- rbind(
   ),
   known(
     "Several rows per unit, read as independent",
-    paste0("Coverage down to ", percent(min(dependence$coverage_rows, na.rm = TRUE))),
+    paste0("Coverage down to ", percent(worst_rows)),
     "best2_warning_repeated_units"
   ),
   known(
@@ -520,7 +547,10 @@ table <- rbind(
     "best2_warning_horizon"
   ),
   known(
-    paste("Fewer than", best2:::defaults$rows_per_covariate, "rows per covariate in an arm"),
+    paste(
+      "Fewer than", best2:::defaults$rows_per_covariate,
+      "rows per covariate in an arm"
+    ),
     paste0("Intervals up to ", number(max(many$width_ratio)), " times as wide"),
     "best2_warning_few_rows_per_covariate"
   ),
@@ -530,7 +560,10 @@ table <- rbind(
     "best2_warning_only_winners"
   )
 )
-show(Situation = table$situation, `What fails` = table$what, Message = table$message)
+show(
+  Situation = table$situation, `What fails` = table$what,
+  Message = table$message
+)
 ```
 
 Two more have no message, since the data cannot show them. The winner among several pooled arms keeps a part of its luck (section 9). Lists of launches hold more useless changes than asked when most changes do nothing (section 9).

@@ -191,8 +191,8 @@ sample_stan <- function(model, data, sampler, seed, work, label, pars, include,
   fit <- sample_once(
     model, data, sampler, seed, work, label, pars, include, init
   )
-  if (sampler$adapt_delta < 0.99 && fit@mode == 0L &&
-    rstan::get_num_divergent(fit) > 0) {
+  diverged <- fit@mode == 0L && rstan::get_num_divergent(fit) > 0
+  if (diverged && sampler$adapt_delta < 0.99) {
     sampler$adapt_delta <- 0.99
     fit <- sample_once(
       model, data, sampler, seed, work, paste(label, "with shorter steps"),

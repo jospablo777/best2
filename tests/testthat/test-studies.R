@@ -1,7 +1,7 @@
 # The stored results of the studies about calibration, small samples, zeros,
 # monitoring, decisions and the sampler, against the limits that
-# validation/inference-tolerances.R wrote before they ran. A value passes when it
-# is inside its limits, or outside by less than two Monte Carlo standard errors.
+# validation/inference-tolerances.R wrote before they ran. A value passes when
+# it is inside its limits, or outside by less than two Monte Carlo errors.
 
 result <- function(name) {
   path <- system.file("validation", paste0(name, ".csv"), package = "best2")
@@ -74,7 +74,8 @@ test_that("plans keep their error with any number of looks, and peeking not", {
   study <- result("monitoring")
   at_limit <- study[study$difference == 0.1, ]
   planned <- at_limit[at_limit$strategy %in% c(
-    "plan, 4 looks", "plan, every day", "plan, futility", "Bayes factor", "mSPRT"
+    "plan, 4 looks", "plan, every day", "plan, futility", "Bayes factor",
+    "mSPRT"
   ), ]
   expect_equal(nrow(planned), 10)
   expect_inside(planned$ship, planned$ship_mcse, "planned_ship", "monitoring")
@@ -94,7 +95,9 @@ test_that("both ROPE rules respect their error, and one depends on the scale", {
 test_that("a decision changes with the seed only after a message", {
   study <- result("stability")
   at <- study[study$probability == 0.95, ]
-  expect_inside(at$flagged, at$flagged_mcse, "flagged_at_threshold", "stability")
+  expect_inside(
+    at$flagged, at$flagged_mcse, "flagged_at_threshold", "stability"
+  )
   expect_inside(study$unseen, study$unseen_mcse, "unseen", "stability")
 })
 
@@ -119,7 +122,9 @@ test_that("dependence is seen, and one row per user is right", {
   expect_inside(
     study$warned[quiet], study$warned_mcse[quiet], "false_warning", "dependence"
   )
-  expect_inside(study$warned[loud], study$warned_mcse[loud], "found", "dependence")
+  expect_inside(
+    study$warned[loud], study$warned_mcse[loud], "found", "dependence"
+  )
   expect_lt(min(rows$coverage_rows), 0.7)
 })
 

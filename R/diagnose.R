@@ -426,7 +426,8 @@ draw_ranks <- function(values, verdict, style, bins = 20) {
 # at every rank (sec. 3.2).
 rank_ecdf <- function(values, points = 100, n_sims = 1000, level = 0.95) {
   chains <- ncol(values)
-  worth <- max(50, min(posterior::ess_bulk(values), posterior::ess_tail(values)))
+  worth <- min(posterior::ess_bulk(values), posterior::ess_tail(values))
+  worth <- max(50, worth)
   step <- max(1, ceiling(length(values) / worth))
   values <- values[seq(1, nrow(values), by = step), , drop = FALSE]
   n <- nrow(values)
@@ -470,8 +471,8 @@ draw_rank_ecdf <- function(values, verdict, style) {
     "Every chain stays inside the band."
   } else {
     paste0(
-      "Outside the band: chain ", paste(out, collapse = ", "), ". A line above ",
-      "zero has too many low draws, and one below zero too many high ones."
+      "Outside the band: chain ", paste(out, collapse = ", "),
+      ". A line above zero has too many low draws, and one below zero too many high ones."
     )
   }
   ggplot2::ggplot(data, ggplot2::aes(.data$at, .data$difference)) +
