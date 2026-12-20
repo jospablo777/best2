@@ -74,9 +74,13 @@ orange <- "#C8553D"
 
 ## Every limit and its verdict
 
-The table has the range of each result over the cells of its study. A result passes when it is inside its limits, or outside by less than two MCSEs. Section 3 of `vignette("inference-tests")` has the claims of every function.
+The table has the range of each result over the cells of its study. A result passes when it is inside its limits, or outside by less than two MCSEs. Section 5 of `vignette("inference-tests")` has the claims of every function.
 
 ```{r}
+# Three digits that count, without powers of ten.
+short <- function(x) {
+  format(signif(x, 3), scientific = FALSE, drop0trailing = TRUE)
+}
 verdict <- function(study, label, table, column, quantity, scenario) {
   x <- table[[column]]
   mcse <- table[[paste0(column, "_mcse")]]
@@ -85,7 +89,7 @@ verdict <- function(study, label, table, column, quantity, scenario) {
   ok <- x + 2 * mcse >= l[1] & x - 2 * mcse <= l[2]
   data.frame(
     Study = paste0("`", study, ".R`"), Result = label,
-    Lowest = signif(min(x), 3), Highest = signif(max(x), 3),
+    Lowest = short(min(x)), Highest = short(max(x)),
     Limits = paste(l[1], "to", l[2]),
     Passed = if (all(ok)) "yes" else paste("no,", sum(!ok), "of", length(ok)),
     judged = paste(scenario, quantity)
