@@ -143,7 +143,7 @@ Novelty and primacy: A long-term estimator for online experiments.
 
 Weber, B. (2017, January 16). A/B testing using staged rollouts. \emph{Game
 Developer}.
-\url{https://gamedeveloper.com/business/a-b-testing-using-staged-rollouts}
+\url{https://www.gamedeveloper.com/business/a-b-testing-using-staged-rollouts}
 }
 \seealso{
 Other checks:

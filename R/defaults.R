@@ -25,16 +25,22 @@ defaults <- list(
   # A value holding more than this share of a group is a point mass
   # (Saeilynoja et al., 2025, p. 10).
   point_mass_share = 0.02,
-  # From this share on, the center of the t model is pulled to the value.
+  # From this share on, the center of the t model is pulled to the value, by
+  # about its share of the rows (tests/testthat/test-validate.R).
   large_mass_share = 0.25,
   # Rows in an arm below which best_fit() says that the answer leans on the
   # prior. With 3 rows the 95% interval of the default prior held some
   # differences in less than 92.5% of the tests, and with 5 rows or more it held
   # all of them (validation/small-samples.R).
   small_arm = 5,
-  # Share of an arm's sum of squares in one value from which a comparison of
-  # means says that it sees few differences (validation/zeros.R).
+  # Share of an arm's sum of squares in one value from which best_fit()
+  # recommends the hurdle family for values with zeros (validation/zeros.R).
   tail_share = 0.1,
+  # The same share from which a comparison of means warns of its tail. At 0.1
+  # the message came in most tests of ordinary revenue, where the comparison is
+  # right; at 0.3 it missed the samples with the largest errors
+  # (validation/mean-tail.R).
+  long_tail = 0.2,
   # Outcomes with 2 to this many distinct integers look ordinal
   # (Liddell & Kruschke, 2018).
   ordinal_max_levels = 11,

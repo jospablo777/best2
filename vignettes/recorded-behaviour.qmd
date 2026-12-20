@@ -357,6 +357,21 @@ show(
 
 In this second table nothing changed between the groups, so "looks better" and "looks worse" should both be 5%.
 
+When the treatment multiplies values with a long tail, the groups have the same size and different spreads. The interval of the means then falls on one side of the truth too often. Each side should miss in 2.5% of the tests:
+
+```{r}
+tail <- stored("mean-tail")
+show(
+  `Rows per group` = whole(tail$rows), Buyers = percent(tail$buyers, 0),
+  `Log SD` = value(tail, "log_sd", 1),
+  `Times the amount` = value(tail, "factor"),
+  `Interval below` = rate(tail, "miss_low"),
+  `Interval above` = rate(tail, "miss_high"),
+  `Message comes` = rate(tail, "told_20"),
+  `Misses without message` = rate(tail, "silent_miss")
+)
+```
+
 ## 6. Priors and very small samples
 
 Right intervals for each candidate of the default prior, with a true difference of 0 to 4 SDs. The columns are the rows per group. `sd_2.5` is our default and `sd_1` the one of the first versions.

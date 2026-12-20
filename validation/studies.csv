@@ -31,6 +31,7 @@ lognormal-spread.R,,"How far do lognormal means drift when the spread depends on
 count-family.R,,"Do the intervals of counts hold the truth for other shapes?"
 survival-family.R,,"Do the intervals of times to an event hold the truth for any hazard?"
 mean-shape.R,4000,"When does the mean of skewed data need family = ""mean""?"
+mean-tail.R,10000,"On which side does the interval of a mean miss when a treatment changes long tails?"
 exposure.R,2000,"Does the lasting effect separate novelty from the change?"
 more-data.R,,"Does more data reduce the loss as much as best_more_data() says?"
 plans.R,,"Do plans with interim looks keep their error rates?"

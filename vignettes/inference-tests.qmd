@@ -178,6 +178,8 @@ In parentheses, the Monte Carlo standard error in points (Morris et al., 2019). 
 
 `revenue` and `revenue_mean` are the same data with two families, `"hurdle"` and `"mean"`, and `revenue_sparse` has 99% of zeros and a longer tail. `small` has 15 rows per group. Its first limits were wider, since the first default prior pulled its estimates; the prior is now wide enough to leave them alone, and the row has the same limits as the others.
 
+`revenue_sparse_mean` is the row that fails. It compares the means of the data of `revenue_sparse`, and its misses are not shared between the two sides: `r sprintf("%.1f%%", 100 * table$miss_low[table$scenario == "revenue_sparse_mean"])` of the intervals lie below the truth and `r sprintf("%.1f%%", 100 * table$miss_high[table$scenario == "revenue_sparse_mean"])` above it. The treatment multiplies a few very large amounts, so the group with the largest mean has also the largest spread, and a large effect looks smaller than it is. `best_fit()` tells you when one value decides that much.
+
 ### The other numbers
 
 The difference is not the only number that people copy into a slide. `best_effects()` also gives the lift in percent, effect sizes, the probability of superiority, the overlap, and odds and rate ratios.

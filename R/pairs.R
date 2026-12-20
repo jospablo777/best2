@@ -278,7 +278,8 @@ print.best2_pairs <- function(x, ...) {
   if (!is.null(attr(x, "pulled"))) {
     cat(ui_muted(paste0(
       "  Pooled: the arms moved ", format_percent(attr(x, "pulled")),
-      " of the way to their common mean."
+      " of the way to their common mean.\n",
+      "  The one that looks best keeps a part of its luck."
     )), "\n", sep = "")
   }
   invisible(x)

@@ -49,6 +49,10 @@
 * `best_fit()` says when an arm has fewer than 5 rows, where the answer leans on
   the prior, and when one value holds so much of the spread that a comparison of
   means sees few differences.
+* A comparison of means also says that a large change looks smaller than it is
+  when one value holds a fifth of the spread. With 1% of buyers and a treatment
+  that multiplies what they spend by 1.6, 5% of the intervals lie below the true
+  difference and 1% above it, and each should be 2.5% (`mean-tail.csv`).
 * `best_decide()` says when a treatment that looks better or worse would not for
   a reader with a skeptical prior, and gives that answer in the column
   `skeptical` (Kruschke, 2021, p. 1288). `cost_ratio` takes two numbers, the
@@ -70,8 +74,8 @@
   moves by less than 0.0004 standard errors (`compression.csv`).
 * `adapt_delta` of `best_shrink()`: 0.99, before 0.95. The old value left
   divergences in programs with few tests.
-* New limits for messages: 5 rows in an arm (`small-samples.csv`), a tenth of the
-  spread in one value (`zeros.csv`) and a quarter of the rows with one value. A
+* New limits for messages: 5 rows in an arm (`small-samples.csv`), a fifth of the
+  spread in one value (`mean-tail.csv`) and a quarter of the rows with one value. A
   value that repeats pulls the center toward it by about its share of the rows:
   23% to 27% of the way at the limit, in three shapes.
 * Intervals of adjusted fits are for the effect on the population, and were for

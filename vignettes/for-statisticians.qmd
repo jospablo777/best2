@@ -87,7 +87,8 @@ verdict <- function(study, label, table, column, quantity, scenario) {
     Study = paste0("`", study, ".R`"), Result = label,
     Lowest = signif(min(x), 3), Highest = signif(max(x), 3),
     Limits = paste(l[1], "to", l[2]),
-    Passed = if (all(ok)) "yes" else paste("no,", sum(!ok), "of", length(ok))
+    Passed = if (all(ok)) "yes" else paste("no,", sum(!ok), "of", length(ok)),
+    judged = paste(scenario, quantity)
   )
 }
 pick <- function(name, condition = quote(TRUE)) {
@@ -101,6 +102,7 @@ calibrated <- function(control) {
   table <- table[grepl("^control", table$design) == control, ]
   data.frame(p_holm = tapply(table$p_holm, table$design, min))
 }
+ours <- quote(!grepl("^BEST", family))
 small_arm <- best2:::defaults$small_arm
 planned <- c(
   "plan, 4 looks", "plan, every day", "plan, futility", "Bayes factor", "mSPRT"
@@ -138,6 +140,18 @@ rows <- rbind(
   verdict(
     "inference", "posterior SD over SE", pick("inference", real),
     "spread_ratio", "spread_ratio", "all"
+  ),
+  verdict(
+    "inference", "intervals below the truth", pick("inference", real),
+    "miss_low", "miss_low", "all"
+  ),
+  verdict(
+    "inference", "intervals above the truth", pick("inference", real),
+    "miss_high", "miss_high", "all"
+  ),
+  verdict(
+    "inference", "share of fits that converge", pick("inference", real),
+    "converged", "converged", "all"
   ),
   verdict(
     "inference", "coverage of the wrong model",
@@ -212,9 +226,46 @@ rows <- rbind(
     "adjustment"
   ),
   verdict(
+    "adjustment", "bias over SE", pick("adjustment"), "bias_ratio",
+    "bias_ratio", "adjustment"
+  ),
+  verdict(
     "adjustment", "width with a useless covariate",
     pick("adjustment", quote(part == "families" & covariate == "useless")),
     "width_ratio", "width_ratio_useless", "adjustment"
+  ),
+  verdict(
+    "large-samples", "coverage", pick("large-coverage", ours),
+    "coverage", "coverage", "large"
+  ),
+  verdict(
+    "large-samples", "posterior SD over SE",
+    pick("large-coverage", ours), "spread_ratio",
+    "spread_ratio", "large"
+  ),
+  verdict(
+    "large-samples", "bias over SE",
+    pick("large-coverage", ours), "bias_ratio", "bias_ratio",
+    "large"
+  ),
+  verdict(
+    "large-samples", "share of fits that converge",
+    pick("large-coverage", ours), "converged", "converged",
+    "large"
+  ),
+  verdict(
+    "large-samples", "width over the one of theory",
+    pick("large-width", quote(rows >= 1e4 & !is.na(over_theory))),
+    "over_theory", "over_theory", "large"
+  ),
+  verdict(
+    "large-samples", "error of the bins, in SEs", pick("large-bins"),
+    "error_in_se", "error_in_se", "large"
+  ),
+  verdict(
+    "large-samples", "coverage, the model of BEST with skewed data",
+    pick("large-coverage", quote(grepl("^BEST", family))), "coverage",
+    "best_model_coverage", "large"
   ),
   verdict(
     "group-sizes", "false alarms, one look",
@@ -240,8 +291,25 @@ rows <- rbind(
     "zeros"
   )
 )
+# The article stops here if a limit has no row. `small` has those of `all`.
+own_limits <- limits[!limits$scenario %in% c("functions", "small"), ]
+stopifnot(
+  setequal(rows$judged, paste(own_limits$scenario, own_limits$quantity))
+)
+rows$judged <- NULL
 knitr::kable(rows, row.names = FALSE, align = "llrrrl")
+claims <- merge(
+  stored("inference-functions"), limits[limits$scenario == "functions", ],
+  by = "quantity"
+)
+broken <- claims$value < claims$lower | claims$value > claims$upper
+sparse <- stored("inference")
+sparse <- sparse[sparse$scenario == "revenue_sparse_mean", ]
 ```
+
+`inference-functions.R` has `r nrow(claims)` more limits, one or more per function, and `r sum(!broken)` results are inside. Outside: `r paste0("\x60", claims$quantity[broken], "\x60", collapse = ", ")` (section 9).
+
+The interval of `family = "mean"` misses on one side in the scenario `revenue_sparse_mean`, where 1% of the visitors buy and the treatment multiplies their amounts by 1.6: `r percent(sparse$miss_low)` of the intervals lie below the true difference and `r percent(sparse$miss_high)` above it. Section 15 has the reason.
 
 ## 1. The estimand
 
@@ -642,6 +710,22 @@ heavy <- splits[splits$log_sd == 2.5, ]
 
 A conservative test costs power. The largest loss of power of the default route against the best method that keeps its false positives within the limits, over lifts of 2%, 5% and 10%, is `r number(100 * lost_power("default"), 0)` points, and that of `family = "mean"` is `r number(100 * lost_power("mean"), 0)` points. The default route recommends the hurdle family when one value holds a tenth of the spread and at least 200 values per arm are above zero and pass two tests of the lognormal shape, the one of its mean and the one of Shapiro and Wilk on the logs. It recommends the comparison of means otherwise, and a message says when one value holds much of the spread.
 
+The skewness of two means cancels in their difference when the arms have the same size and the same spread. A treatment that multiplies the amounts changes the spread too. `mean-tail.R` measures it:
+
+```{r}
+tail <- stored("mean-tail")
+tail <- tail[order(tail$log_sd, tail$buyers, tail$rows, tail$factor), ]
+show(
+  `Rows per arm` = whole(tail$rows), Buyers = percent(tail$buyers, 0),
+  `Log SD` = number(tail$log_sd, 1), Factor = number(tail$factor, 2),
+  `Interval below the truth` = rate(tail, "miss_low"),
+  `Interval above the truth` = rate(tail, "miss_high"),
+  `Message` = rate(tail, "told_20", 0)
+)
+```
+
+Both columns of misses should be 2.5%. With a factor above 1 the interval lies below the truth too often, so a large effect looks smaller than it is. The message `best2_message_long_tail` comes when one value holds `r percent(best2:::defaults$long_tail, 0)` of the spread of an arm. The skewness of these samples is too noisy to correct the interval with it.
+
 `best_aa()` splits one data set many times. Given its rows the splits are independent, so its binomial test is valid for the rate of those rows. Over `r splits$data_sets[1]` data sets per cell the rates vary `r number(min(light$spread_over_independent), 1)` to `r number(max(light$spread_over_independent), 1)` times as much as independent tests would with a log SD of 0.5, and `r number(min(heavy$spread_over_independent), 1)` to `r number(max(heavy$spread_over_independent), 1)` times with 2.5. With long tails the result of one data set does not carry over to the next.
 
 ## 16. Agreement with the usual tests
@@ -719,6 +803,13 @@ table <- rbind(
     paste0(
       "False positives down to ",
       percent(min(null$called[null$method == "mean"])), ", and little power"
+    ), "best2_message_long_tail"
+  ),
+  known(
+    "Means of values with a long tail that the treatment multiplies",
+    paste0(
+      "Intervals below the true difference in up to ",
+      percent(max(stored("mean-tail")$miss_low)), " of the tests, and not 2.5%"
     ), "best2_message_long_tail"
   ),
   known(

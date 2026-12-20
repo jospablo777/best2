@@ -167,7 +167,12 @@ warn_mean_skewness <- function(skewness, one_group = FALSE) {
 # Share of the sum of squares of each arm that its largest value holds. When one
 # value holds most of it, that value sets both the difference and its standard
 # error, the t statistic stays near 1, and almost no difference is seen
-# (validation/zeros.R).
+# (validation/zeros.R). A treatment that multiplies the values also spreads
+# them, so the skewness of the two means no longer cancels and the interval
+# falls short of a large effect too often (validation/mean-tail.R).
+# mean_skewness() does not see that case: with such tails the skewness of a
+# sample is too noisy, and a version with the spread of each arm rang in 30% of
+# the tests without an effect and found 45% of those with one.
 tail_share <- function(values, arm, names) {
   pieces <- split(values, factor(match(arm, names), levels = seq_along(names)))
   out <- vapply(pieces, function(v) {
@@ -179,17 +184,16 @@ tail_share <- function(values, arm, names) {
 
 inform_long_tail <- function(share) {
   worst <- share[which.max(share)]
-  if (length(worst) == 0 || worst < defaults$tail_share) {
+  if (length(worst) == 0 || worst < defaults$long_tail) {
     return(invisible())
   }
   best2_inform(
     c(
       "One value holds {format_percent(worst)} of the spread of
-       {.val {names(worst)}}, so this comparison of means sees few
-       differences.",
-      "i" = "With a tail this long a real change is easily missed. Cap the
-             values at a limit fixed before the test, and try the capped metric
-             with {.fn best_aa}.",
+       {.val {names(worst)}}, so it decides much of this comparison of means.",
+      "i" = "With a tail this long a real change is easily missed, and a large
+             one looks smaller than it is. Cap the values at a limit fixed
+             before the test, and try the capped metric with {.fn best_aa}.",
       "i" = "{.code family = \"lognormal\"} or {.code family = \"hurdle\"} see
              more, if the positive values are lognormal. They warn when they
              are not."

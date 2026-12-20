@@ -109,7 +109,7 @@
 #'
 #' Weber, B. (2017, January 16). A/B testing using staged rollouts. *Game
 #' Developer*.
-#' <https://gamedeveloper.com/business/a-b-testing-using-staged-rollouts>
+#' <https://www.gamedeveloper.com/business/a-b-testing-using-staged-rollouts>
 #' @family checks
 #' @export
 #' @examples

@@ -97,7 +97,7 @@ note_guide <- function() {
     ),
     c(
       "note", "best2_message_long_tail",
-      "One value holds a large part of the spread, so the comparison of means sees few differences.",
+      "One value holds a large part of the spread, so it decides much of the comparison of means. Small changes are missed, and large ones look smaller.",
       "Cap the values at a limit fixed before the test, or use a family that fits them.",
       "vignette(\"skewed-outcomes\")"
     ),
