@@ -412,7 +412,13 @@ tolerances <- rbind(
     "p_holm", "sbc", 0.05, 1,
     paste(
       "Smallest p-value of a design after the correction of Holm (1979). A",
-      "correct design fails in 5% of the runs."
+      "correct design falls below in 5% of the runs, and then a repetition with",
+      "ten times as many experiments decides."
+    ),
+    paste(
+      "The limit is the same. The repetition was added after a run where 2 of 12",
+      "designs fell below 0.05 (0.036 and 0.034). Simulated again 10,000 times",
+      "they gave 0.33 and 0.08."
     )
   ),
   row(

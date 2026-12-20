@@ -66,7 +66,7 @@ judges <- list(
   "large-coverage.csv" = "large", "large-width.csv" = "large",
   "large-bins.csv" = "large",
   "adjustment.csv" = "adjustment",
-  "sbc.csv" = c("sbc", "sbc_control"),
+  "sbc.csv" = c("sbc", "sbc_control"), "sbc-repeat.csv" = "sbc",
   "small-samples.csv" = "small_samples",
   "population.csv" = "population",
   "zeros.csv" = "zeros",

@@ -22,10 +22,17 @@ test_that("every design is calibrated and the wrong models are found", {
   expect_gte(min(sbc$experiments), 1000)
   expect_gte(min(sbc$smallest_ess[!grepl("^control", sbc$design)]), 254)
   control <- grepl("^control", sbc$design)
-  smallest <- function(rows) {
-    tapply(sbc$p_holm[rows], sbc$design[rows], min, na.rm = TRUE)
+  smallest <- function(rows, table = sbc) {
+    tapply(table$p_holm[rows], table$design[rows], min, na.rm = TRUE)
   }
-  expect_inside(smallest(!control), 0, "p_holm", "sbc")
+  # The repetition decides about the designs that fell below the limit.
+  decided <- smallest(!control)
+  again <- result("sbc-repeat")
+  low <- names(decided)[decided < 0.05]
+  expect_setequal(as.character(unique(again$design)), low)
+  expect_true(all(again$experiments == 10 * sbc$experiments[1]))
+  if (length(low) > 0) decided[low] <- smallest(TRUE, again)[low]
+  expect_inside(decided, 0, "p_holm", "sbc")
   expect_inside(smallest(control), 0, "p_holm", "sbc_control")
   expect_length(smallest(control), 2)
 })

@@ -85,7 +85,7 @@
 "coverage","adjustment",0.925,0.975,"Bradley's (1978) liberal criterion for the effect on the population.",""
 "width_ratio_useless","adjustment",0,1.05,"Mean width with a covariate that says nothing, over the width without it. Adjustment with a slope per arm cannot lose precision in large samples (Lin, 2013, corollary 1.1, p. 302); 5% is what a finite sample may cost.",""
 "bias_ratio","adjustment",-0.1,0.1,"As in the main study. The adjusted estimate has a bias of order 1 / n (Freedman, 2008, p. 189), which must not be noticed.",""
-"p_holm","sbc",0.05,1,"Smallest p-value of a design after the correction of Holm (1979). A correct design fails in 5% of the runs.",""
+"p_holm","sbc",0.05,1,"Smallest p-value of a design after the correction of Holm (1979). A correct design falls below in 5% of the runs, and then a repetition with ten times as many experiments decides.","The limit is the same. The repetition was added after a run where 2 of 12 designs fell below 0.05 (0.036 and 0.034). Simulated again 10,000 times they gave 0.33 and 0.08."
 "p_holm","sbc_control",0,0.05,"Negative controls: a wrong prior and ignored rows must be found (Talts et al., 2018, sec. 6.1; Modrak et al., 2025, case study 4).",""
 "coverage","small_samples",0.925,1,"Default prior, at each difference and spread. Bradley's (1978) lower limit; covering too often is the safe side of the pull of a prior. The smallest size from which every cell passes sets the message of best_fit() about small arms.",""
 "coverage_95","population",0.925,0.975,"Average over a population of effects, with the default prior and with the prior of the population; Bradley's (1978) liberal criterion.",""

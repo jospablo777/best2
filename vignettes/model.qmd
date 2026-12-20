@@ -204,8 +204,8 @@ The lines show the empirical distribution of the ranks minus the uniform one. In
 #|   negative controls, models that are wrong on purpose.
 #| fig-alt: >
 #|   Fourteen small charts with lines of rank differences. In twelve of them
-#|   the lines stay inside a grey band around zero. In the two controls some
-#|   lines leave it.
+#|   the lines stay inside a grey band around zero or touch its edge. In the
+#|   two controls some lines leave it by far.
 #| fig.height: 8
 #| echo: false
 ecdf <- validation("sbc-ecdf")
@@ -245,7 +245,7 @@ ggplot2::ggplot(long, ggplot2::aes(at, gap)) +
   ggplot2::theme(panel.spacing.x = ggplot2::unit(1.2, "lines"))
 ```
 
-The table gives, for each design, the quantity with the smallest p-value of the gamma statistic (Modrák et al., 2025, eq. 7) and that p-value after the correction of Holm (1979) for all the quantities of the design. A design passes when it is above 0.05.
+The table gives, for each design, the quantity with the smallest p-value of the gamma statistic (Modrák et al., 2025, eq. 7) and that p-value after the correction of Holm (1979) for all the quantities of the design. A design passes when it is above 0.05. One that falls below is simulated again with ten times as many data sets and other seeds, and the repetition decides, since `r length(unique(real$design))` correct designs tested at 5% give at least one false alarm in up to `r round(100 * (1 - 0.95^length(unique(real$design))))`% of the runs.
 
 ```{r}
 #| echo: false
@@ -254,13 +254,18 @@ worst <- do.call(rbind, lapply(unique(tested$design), function(d) {
   rows <- tested[tested$design == d, ]
   rows[which.min(rows$p_value), ]
 }))
+again <- validation("sbc-repeat")
+again <- again[again$quantity != "reported", ]
+second <- tapply(again$p_holm, again$design, min)[worst$design]
+last <- ifelse(is.na(second), worst$p_holm, second)
 knitr::kable(data.frame(
   Design = worst$design,
   Quantities = as.numeric(table(tested$design)[worst$design]),
   `Least uniform` = gsub("_", " ", worst$quantity),
   `p-value` = signif(worst$p_value, 2), `After Holm` = signif(worst$p_holm, 2),
   `Smallest effective sample` = round(worst$smallest_ess),
-  Passes = ifelse(worst$p_holm > 0.05, "yes", "no"), check.names = FALSE
+  `After Holm, repeated` = ifelse(is.na(second), "", signif(second, 2)),
+  Passes = ifelse(last > 0.05, "yes", "no"), check.names = FALSE
 ), row.names = FALSE)
 ```
 

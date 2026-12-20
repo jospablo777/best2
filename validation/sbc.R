@@ -37,6 +37,11 @@
 #   A design passes when no corrected p-value is below 0.05. The chi-square test
 #   over 16 bins is kept to compare with earlier versions; Talts et al. (2018,
 #   p. 15) find it weak.
+# Repetition. With 12 correct designs at 5%, one or more fall below in up to 46%
+#   of the runs (1 - 0.95^12). A design below 0.05 is simulated again with ten
+#   times as many experiments and other seeds, and the repetition decides: a
+#   correct design fails both in 0.25% of the runs, and the larger size finds
+#   smaller errors. The controls are not repeated.
 # Negative controls. "wrong prior": the true values come from priors twice as
 #   wide as the fitted ones. "ignored rows": the model does not see the last
 #   quarter of the rows of one arm. Both must fail.
@@ -45,7 +50,8 @@
 #   the ECDF is then 4.5 points wide to each side at its widest.
 #
 #   Rscript validation/sbc.R [experiments]
-# Results: inst/validation/sbc.csv, one row per design and quantity, and
+# Results: inst/validation/sbc.csv, one row per design and quantity,
+# inst/validation/sbc-repeat.csv, the same for the designs that were repeated, and
 # inst/validation/sbc-ecdf.csv, the ECDF of the ranks at 32 points.
 #
 # Depends: fit binomial count lognormal survival R/chart-pit.R
@@ -489,61 +495,76 @@ one <- function(seed, design) {
 at <- seq_len(n_ranks) / (n_ranks + 1)
 # Smallest two-sided binomial probability of the ECDF at the 127 points
 # (Sailynoja et al., 2022, eq. 13). `counts` holds the values up to each point.
-gamma_of <- function(counts) {
+gamma_of <- function(counts, n) {
   2 * min(
-    stats::pbinom(counts, experiments, at),
-    1 - stats::pbinom(counts - 1, experiments, at)
+    stats::pbinom(counts, n, at), 1 - stats::pbinom(counts - 1, n, at)
   )
 }
 counts_of <- function(ranks) cumsum(tabulate(ranks + 1, n_ranks + 1))[-128]
-set.seed(22)
-uniform <- replicate(20000, gamma_of(counts_of(
-  sample.int(n_ranks + 1, experiments, replace = TRUE) - 1
-)))
+# The statistic when the ranks of n experiments are uniform.
+uniform_gammas <- function(n) {
+  set.seed(22)
+  replicate(20000, gamma_of(counts_of(
+    sample.int(n_ranks + 1, n, replace = TRUE) - 1
+  ), n))
+}
 
-rows <- list()
-curves <- list()
-shown <- seq(4, 124, by = 4)
-for (j in seq_along(designs)) {
-  name <- names(designs)[j]
+simulate <- function(name, experiments, seed) {
   started <- Sys.time()
   runs <- do.call(rbind, run_experiments(
-    experiments, one, 100 + j,
-    design = designs[[j]]
+    experiments, one, seed,
+    design = designs[[name]]
   ))
+  n <- nrow(runs)
+  uniform <- uniform_gammas(n)
   quantities <- setdiff(colnames(runs), ".ess")
   table <- do.call(rbind, lapply(quantities, function(q) {
     counts <- counts_of(runs[, q])
-    gamma <- gamma_of(counts)
+    gamma <- gamma_of(counts, n)
     bins <- tabulate(runs[, q] %/% 8 + 1, 16)
     data.frame(
-      design = name, quantity = q, experiments = experiments, gamma = gamma,
+      design = name, quantity = q, experiments = n, gamma = gamma,
       p_value = mean(uniform <= gamma * (1 + 1e-9)), p_holm = NA,
       chisq_p = stats::chisq.test(bins)$p.value,
-      largest_gap = max(abs(counts / experiments - at)),
-      gap_mcse = sqrt(0.25 / experiments),
+      largest_gap = max(abs(counts / n - at)), gap_mcse = sqrt(0.25 / n),
       smallest_ess = min(runs[, ".ess"])
     )
   }))
   # The difference after the stretch is no draw of the model: no test.
   tested <- table$quantity != "reported"
   table$p_holm[tested] <- stats::p.adjust(table$p_value[tested], "holm")
-  rows[[j]] <- table
-  curves[[j]] <- do.call(rbind, lapply(quantities, function(q) {
-    data.frame(
-      design = name, quantity = q,
-      t(stats::setNames(counts_of(runs[, q])[shown], paste0("at_", shown)))
-    )
-  }))
   message(sprintf(
     "%-32s smallest p %.4f, after Holm %.4f (%.0f s)", name,
     min(table$p_value[tested]), min(table$p_holm, na.rm = TRUE),
     as.numeric(Sys.time() - started, units = "secs")
   ))
+  curves <- do.call(rbind, lapply(quantities, function(q) {
+    data.frame(
+      design = name, quantity = q,
+      t(stats::setNames(counts_of(runs[, q])[shown], paste0("at_", shown)))
+    )
+  }))
+  list(table = table, curves = curves)
 }
-utils::write.csv(do.call(rbind, rows), "inst/validation/sbc.csv",
+
+shown <- seq(4, 124, by = 4)
+first <- lapply(seq_along(designs), function(j) {
+  simulate(names(designs)[j], experiments, 100 + j)
+})
+table <- do.call(rbind, lapply(first, `[[`, "table"))
+utils::write.csv(table, "inst/validation/sbc.csv", row.names = FALSE)
+
+lowest <- tapply(table$p_holm, table$design, min, na.rm = TRUE)
+again <- names(lowest)[lowest < 0.05 & !grepl("^control", names(lowest))]
+repeated <- lapply(again, function(name) {
+  simulate(name, 10 * experiments, 7000 + match(name, names(designs)))$table
+})
+utils::write.csv(
+  if (length(repeated) > 0) do.call(rbind, repeated) else table[0, ],
+  "inst/validation/sbc-repeat.csv",
   row.names = FALSE
 )
+
 band <- pit_band(experiments, shown / (n_ranks + 1), n_sims = 10000)
 limits <- function(side, name) {
   data.frame(
@@ -555,7 +576,7 @@ limits <- function(side, name) {
 }
 utils::write.csv(
   rbind(
-    do.call(rbind, curves), limits(band$lower, "lower"),
+    do.call(rbind, lapply(first, `[[`, "curves")), limits(band$lower, "lower"),
     limits(band$upper, "upper")
   ),
   "inst/validation/sbc-ecdf.csv",

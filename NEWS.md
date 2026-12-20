@@ -93,6 +93,9 @@
 * `sbc.csv` and `small-samples.csv` described the prior of 1 SD. Both studies are
   new: 12 designs and two wrong models in the first, and 3 to 20 rows per group
   in the second.
+* A design that falls below the limit of the calibration study is simulated again
+  with ten times as many data sets, and that result decides. The rule was added
+  after two of the 12 designs fell below it by chance (`sbc-repeat.csv`).
 * `adjustment.csv` takes the place of the four files about covariates of
   conversions, counts, revenue and lognormal values.
 

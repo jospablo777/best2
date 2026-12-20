@@ -858,6 +858,25 @@ show(
 )
 ```
 
+```{r}
+#| include: false
+again <- stored("sbc-repeat")
+```
+
+A design below 0.05 after the correction is simulated again with ten times as many data sets, and that result decides. This happened to `r length(unique(again$design))` of them:
+
+```{r}
+if (nrow(again) > 0) {
+  show(
+    Design = again$design, Quantity = gsub("_", " ", again$quantity),
+    `Data sets` = whole(again$experiments),
+    `p-value` = number(again$p_value, 4),
+    `After Holm` = number(again$p_holm, 3),
+    `Largest gap` = number(again$largest_gap, 3)
+  )
+}
+```
+
 Bins against every row, on the same data. `Worst gap` is in posterior SDs:
 
 ```{r}
