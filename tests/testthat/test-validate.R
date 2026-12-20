@@ -266,8 +266,10 @@ test_that("the family for many zeros depends on the tail", {
     arms <- data.frame(arm = 1:2, name = c("a", "b"))
     arm_profiles(y, rep(1:2, each = length(y) / 2), arms)
   }
-  expect_equal(family_with_zeros(profiles(stats::rlnorm(400, 3, 0.5))), "mean")
-  expect_equal(family_with_zeros(profiles(stats::rlnorm(400, 3, 2.5))), "hurdle")
+  short <- stats::rlnorm(400, 3, 0.5)
+  long <- stats::rlnorm(400, 3, 2.5)
+  expect_equal(family_with_zeros(profiles(short)), "mean")
+  expect_equal(family_with_zeros(profiles(long)), "hurdle")
   # A long tail that is not lognormal: most buyers alike and a few giants.
   giants <- c(stats::rlnorm(395, 3, 0.2), 20000 * 1:5)
   expect_equal(family_with_zeros(profiles(giants)), "mean")

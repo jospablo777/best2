@@ -606,9 +606,9 @@ point_mass_hint <- function(profile, value, family = "mean") {
            {value} and the other values separately?")
 }
 
-# The family for values with many zeros. The comparison of means is right for any
-# shape. When one value holds much of the spread it sees almost no change, and
-# then the hurdle family is better, if the values above zero are lognormal
+# The family for values with many zeros. The comparison of means is right for
+# any shape. When one value holds much of the spread it sees almost no change,
+# and then the hurdle family is better, if the values above zero are lognormal
 # (validation/zeros.R). With 200 of them per group the test of their shape finds
 # the other shapes in 85% to 100% of the samples at the 5% level; with 50 it
 # misses half of them, and a wrong shape gives a mean that is off by orders of

@@ -24,11 +24,11 @@
 # than `cap` rows are tested on a random part of them.
 #
 # With few rows and a long tail that ratio varies so much that it hides other
-# shapes: it found 4% of samples of 100 rows from a Weibull with shape 0.3, whose
-# lognormal mean is wrong by orders of magnitude. The test of Shapiro and Wilk
-# (1965) on the logs finds 86% of them. The p-value is the smaller of the two,
-# doubled for taking two chances (Bonferroni): 81% found, and under 1% of alarms
-# for lognormal data at the 1% level.
+# shapes: it found 4% of samples of 100 rows from a Weibull with shape 0.3,
+# whose lognormal mean is wrong by orders of magnitude. The test of Shapiro and
+# Wilk (1965) on the logs finds 86% of them. The p-value is the smaller of the
+# two, doubled for taking two chances (Bonferroni): 81% found, and under 1% of
+# alarms for lognormal data at the 1% level.
 lognormal_gap <- function(y, fitted = rep(0, length(y)), cap = 10000,
                           reps = 399) {
   if (length(y) > cap) {
