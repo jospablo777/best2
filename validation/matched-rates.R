@@ -79,7 +79,8 @@ summarise <- function(runs, cell) {
     r <- runs[runs[, "contrast"] == j, , drop = FALSE]
     on_limit <- abs(r[1, "truth"] - cell$rope) < 1e-12
     data.frame(
-      cell, contrast = j, experiments = nrow(r),
+      cell,
+      contrast = j, experiments = nrow(r),
       measure("coverage", share_mcse(r[, "covered"] == 1)),
       measure("miss_low", share_mcse(r[, "miss_low"] == 1)),
       measure("miss_high", share_mcse(r[, "miss_high"] == 1)),

@@ -22,8 +22,8 @@ fit_matched_rates <- function(data, outcome, group, pair, reference, rope,
                               better, priors, sampler, prior_only, seed,
                               call, error_call = rlang::caller_env()) {
   started <- Sys.time()
-  if (!is.null(priors$effect) || !is.null(priors$center) ||
-    priors$preset == "classic") {
+  chosen <- !is.null(priors$effect) || !is.null(priors$center)
+  if (chosen || priors$preset == "classic") {
     best2_abort(
       c(
         "Paired rates take no prior on the difference or the center.",
