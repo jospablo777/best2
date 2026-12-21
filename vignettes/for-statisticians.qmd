@@ -308,6 +308,30 @@ rows <- rbind(
   verdict(
     "zeros", "power lost, default route", power_gap, "gap", "power_gap",
     "zeros"
+  ),
+  verdict(
+    "matched-rates", "paired width over unpaired", pick("matched-rates"),
+    "width_ratio", "width_ratio", "matched"
+  ),
+  verdict(
+    "matched-rates", "coverage, fewer than 10 units that differ",
+    pick("matched-rates", quote(discordant < 10)), "coverage", "coverage",
+    "matched_few"
+  ),
+  verdict(
+    "matched-rates", "misses below, fewer than 10 units that differ",
+    pick("matched-rates", quote(discordant < 10)), "miss_low", "miss_low",
+    "matched_few"
+  ),
+  verdict(
+    "matched-rates", "misses above, fewer than 10 units that differ",
+    pick("matched-rates", quote(discordant < 10)), "miss_high", "miss_high",
+    "matched_few"
+  ),
+  verdict(
+    "matched-rates", "posterior SD over SE, fewer than 10 units that differ",
+    pick("matched-rates", quote(discordant < 10)), "spread_ratio",
+    "spread_ratio", "matched_few"
   )
 )
 # The article stops here if a limit has no row. `small` has those of `all`.

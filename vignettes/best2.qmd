@@ -177,16 +177,26 @@ reading <- data.frame(
     60.6, 55.5, 84.8, 101.9, 70.6, 78.4, 84.2, 108.6
   )
 )
-best_fit(reading, score, television, reference = "no", pair = school, seed = 1)
+paired <- best_fit(reading, score, television,
+  reference = "no", pair = school, seed = 1
+)
+paired
 ```
 
 With `pair = school` each school is compared with itself. If we forget it, the good schools and the bad ones go into the same bag, and the differences between schools hide the effect of the program:
 
 ```{r}
-best_fit(reading, score, television, reference = "no", seed = 1)
+apart <- best_fit(reading, score, television, reference = "no", seed = 1)
+apart
 ```
 
-Same data, same model, and an interval almost twice as wide that now includes zero. If your rows come in pairs, say so.
+```{r}
+#| include: false
+width <- function(fit) diff(best2:::posterior_interval(fit$draws$difference))
+wider <- sprintf("%.1f", width(apart) / width(paired))
+```
+
+Same data, same model, and an interval `r wider` times as wide that now includes zero. If your rows come in pairs, say so.
 
 ## 11. Other kinds of data
 
