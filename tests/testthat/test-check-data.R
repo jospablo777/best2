@@ -227,3 +227,22 @@ test_that("a column argument selects one column", {
     class = "best2_error_bad_argument"
   )
 })
+
+test_that("data checks take factors, dates and small segments", {
+  withr::local_seed(12)
+  n <- 2000
+  data <- data.frame(
+    arm = factor(sample(c("a", "b"), n, replace = TRUE)),
+    day = as.Date("2026-01-01") + sample(0:13, n, replace = TRUE),
+    segment = sample(c(paste0("s", 1:5), "rare"), n,
+      replace = TRUE, prob = c(rep(0.198, 5), 0.01)
+    ),
+    bought = stats::runif(n) < 0.2,
+    reached = stats::runif(n) < 0.5
+  )
+  checks <- best_check_data(data, arm,
+    time = day, segments = segment, trigger = reached, outcome = bought
+  )
+  expect_s3_class(checks, "best2_data_check")
+  expect_true("sample_ratio_segments" %in% checks$check)
+})

@@ -170,3 +170,30 @@ test_that("fits of means are refitted as means", {
   gap <- mean(data$y[data$g == "b"]) - mean(data$y[data$g == "a"])
   expect_equal(refits$median, rep(gap, 3), tolerance = 0.1)
 })
+
+test_that("refits cover the log and count families", {
+  skip_on_cran()
+  for (kind in "lognormal") {
+    fit <- local_kind_fit(kind)
+    data <- fit_cache[[paste0("data_", kind)]]
+    out <- suppressMessages(suppressWarnings(
+      best_sensitivity(fit, method = "refit", data = data)
+    ))
+    expect_s3_class(out, "best2_sensitivity")
+  }
+  counts <- local_extra_fit("exposure")
+  data <- fit_cache$data_exposure
+  out <- suppressMessages(suppressWarnings(
+    best_sensitivity(counts, method = "refit", data = data)
+  ))
+  expect_s3_class(out, "best2_sensitivity")
+})
+
+test_that("power-scaling that fails is said to fail", {
+  skip_if_not_installed("priorsense")
+  local_mocked_bindings(powerscale_table = function(fit) NULL)
+  expect_error(
+    best_sensitivity(local_example_fit()),
+    class = "best2_error_unsupported"
+  )
+})

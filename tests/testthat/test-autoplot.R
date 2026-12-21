@@ -320,3 +320,81 @@ test_that("every metric gets an axis, a title and a subtitle", {
   withr::local_pdf(NULL)
   expect_invisible(plot(fit))
 })
+
+test_that("effect charts draw equal-tailed intervals and far comparisons", {
+  withr::local_options(best2.interval = "eti")
+  plot <- autoplot(local_snapshot_fit())
+  expect_no_error(ggplot2::ggplot_build(plot))
+})
+
+test_that("prior predictive charts take every kind of prior", {
+  skip_on_cran()
+  fit <- local_example_fit()
+  draw <- function(fit, data) {
+    plot <- autoplot(fit, type = "prior_predictive", data = data)
+    expect_no_error(ggplot2::ggplot_build(plot))
+  }
+  draw(fit, smart_drug)
+  for (prior in list(
+    prior_student_t(0, 1, 3),
+    prior_mixture(prior_normal(0, 0.5), weight = 0.5)
+  )) {
+    with_prior <- fit
+    with_prior$priors <- best_priors(effect = prior)
+    draw(with_prior, smart_drug)
+  }
+  for (nu in list(prior_fixed(Inf), prior_gamma(2, 0.1))) {
+    with_nu <- fit
+    with_nu$priors$nu <- nu
+    draw(with_nu, smart_drug)
+  }
+  draw(local_kind_fit("one_group"), fit_cache$data_one_group)
+  draw(local_extra_fit("binned"), fit_cache$data_binned)
+})
+
+test_that("PIT and shift charts draw for other fits", {
+  skip_on_cran()
+  skip_if_not_installed("loo")
+  pit <- function(fit, data) {
+    plot <- suppressWarnings(autoplot(fit, type = "pit", data = data))
+    expect_no_error(ggplot2::ggplot_build(plot))
+  }
+  pit(local_extra_fit("gaussian_two"), fit_cache$data_gaussian_two)
+  pit(local_kind_fit("one_group"), fit_cache$data_one_group)
+  big <- local_extra_fit("binned")
+  big$arms$n <- c(6000L, 6000L)
+  expect_error(
+    autoplot(big, type = "pit", data = fit_cache$data_binned),
+    class = "best2_error_unsupported"
+  )
+  small <- local_extra_fit("gaussian_two")
+  small$arms$n <- c(20L, 20L)
+  shift <- autoplot(small, type = "shift", data = fit_cache$data_gaussian_two)
+  expect_no_error(ggplot2::ggplot_build(shift))
+  binned <- autoplot(local_extra_fit("binned"), type = "shift")
+  expect_no_error(ggplot2::ggplot_build(binned))
+})
+
+test_that("Kruschke's style draws one group, normal tails and other metrics", {
+  skip_on_cran()
+  build <- function(...) {
+    expect_no_error(ggplot2::ggplot_build(autoplot(..., style = "kruschke")))
+  }
+  build(local_kind_fit("one_group"))
+  build(local_snapshot_fit(), metric = "scale_ratio")
+  gaussian <- local_extra_fit("gaussian_two")
+  build(gaussian, type = "overview")
+  bare <- gaussian
+  bare["sample"] <- list(NULL)
+  build(bare, type = "overview")
+})
+
+test_that("plan charts need looks and draw one-sided rules", {
+  one <- best_plan(y, g, reference = "a", rope = 0.1, n = 100)
+  expect_error(autoplot(one), class = "best2_error_unsupported")
+  sided <- best_plan(y, g,
+    reference = "a", rope = 0.1, n = 100,
+    looks = best_looks(3, sided = "one")
+  )
+  expect_no_error(ggplot2::ggplot_build(autoplot(sided)))
+})

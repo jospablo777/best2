@@ -92,3 +92,22 @@ test_that("predictions use the covariates of new data", {
     class = "best2_error_missing_column"
   )
 })
+
+test_that("prints cover failed sampling, priors and other models", {
+  stuck <- local_example_fit()
+  stuck$diagnostics$converged <- FALSE
+  expect_output(print(stuck), "converge")
+  expect_output(print(local_extra_fit("prior_only")), "prior only")
+  one <- local_kind_fit("one_group")
+  one$better <- "lower"
+  expect_output(print(one), "below")
+  lopsided <- local_example_fit()
+  lopsided$rope <- c(-1, 3)
+  expect_output(print(lopsided), "\\[-1, 3\\]")
+  expect_output(print(local_extra_fit("rates_independent")), "Independent")
+  expect_output(print(local_extra_fit("exposure")), "per unit of")
+  expect_output(print(local_extra_fit("chosen")), "your own priors")
+  three <- local_extra_fit("three")
+  three$diagnostics$converged <- FALSE
+  expect_output(print(three), "converge")
+})

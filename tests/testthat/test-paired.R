@@ -115,8 +115,9 @@ test_that("pairs need an id, two arms and two complete pairs", {
     best_fit(gap, y, g, reference = "a", pair = id),
     class = "best2_error_missing_values"
   )
-  three <- d
-  three$g[6] <- "c"
+  three <- data.frame(
+    id = rep(1:2, 3), g = rep(c("a", "b", "c"), each = 2), y = 1:6
+  )
   expect_error(
     best_fit(three, y, g, reference = "a", pair = id),
     class = "best2_error_unsupported"
@@ -126,5 +127,27 @@ test_that("pairs need an id, two arms and two complete pairs", {
   expect_error(
     best_fit(few, y, g, reference = "a", pair = id),
     class = "best2_error_too_few_rows"
+  )
+})
+
+test_that("pairs take 0/1 outcomes and say when pairing gains nothing", {
+  skip_on_cran()
+  withr::local_seed(5)
+  base <- stats::rnorm(40)
+  d <- data.frame(
+    id = rep(1:40, 2), g = rep(c("a", "b"), each = 40),
+    y = c(base, -base + stats::rnorm(40, 0.3, 0.2))
+  )
+  quick <- best_sampler(chains = 1, iter = 400, warmup = 200)
+  fit <- suppressMessages(suppressWarnings(
+    best_fit(d, y, g, reference = "a", pair = id, seed = 1, sampler = quick)
+  ))
+  expect_output(print(fit), "pairing gained nothing")
+  # Differences of 0/1 outcomes take three values, which the t model of the
+  # differences can't describe.
+  d$won <- d$y > 0
+  expect_error(
+    best_fit(d, won, g, reference = "a", pair = id),
+    class = "best2_error_input"
   )
 })

@@ -144,3 +144,30 @@ test_that("the guide lists beliefs and past tests, and prints them", {
   expect_output(print(guide), "Prior choices for a plan")
   expect_output(print(guide), "Mind:")
 })
+
+test_that("the guide reads baselines, past tests and beliefs", {
+  withr::local_seed(3)
+  past <- data.frame(
+    estimate = stats::rnorm(25, 0, 0.1), std.error = 0.05
+  )
+  guide <- suppressWarnings(best_prior_guide(
+    baseline = stats::rnorm(200, 10, 2), past = past, n = 20,
+    beliefs = prior_normal(0, 1), goal = "plan"
+  ))
+  expect_output(print(guide), "a plan")
+  few <- suppressWarnings(best_prior_guide(past = past[1:10, ], n = 100))
+  expect_output(print(few), "an analysis")
+  expect_no_error(ggplot2::ggplot_build(autoplot(guide)))
+})
+
+test_that("priors are described in words for every preset and nu", {
+  classic <- best_priors("classic")
+  expect_match(
+    paste(describe_priors(classic), collapse = " "),
+    "uniform"
+  )
+  for (nu in list(prior_fixed(Inf), prior_fixed(5))) {
+    text <- describe_priors(best_priors(nu = nu))
+    expect_match(paste(text, collapse = " "), "nu is")
+  }
+})

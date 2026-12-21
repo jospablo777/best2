@@ -228,3 +228,28 @@ test_that("pool_se is TRUE or FALSE and errors are positive", {
   d$s[2] <- 0
   expect_error(best_shrink(d, x, s), class = "best2_error_bad_argument")
 })
+
+test_that("shrinkage prints its other cases", {
+  withr::local_seed(4)
+  d <- data.frame(
+    id = paste("t", 1:60),
+    x = stats::rnorm(60, 0, 0.1) + stats::rnorm(60, 0, 0.05),
+    s = 0.05,
+    dof = 38
+  )
+  normal <- suppressWarnings(
+    best_shrink(d, x, s, label = id, effects = "normal", cost = 0.05)
+  )
+  expect_output(print(normal), "typical effect")
+  careful <- suppressWarnings(best_shrink(d, x, s, label = id, cost = 0.05))
+  expect_output(print(careful), "launch rule")
+  pooled <- suppressWarnings(
+    best_shrink(d, x, s, label = id, pool_se = TRUE, df = dof)
+  )
+  expect_output(print(pooled), "standard errors pooled")
+  flat <- data.frame(x = rep(0.1, 12), s = 0.05)
+  expect_s3_class(
+    suppressWarnings(best_shrink(flat, x, s, effects = "normal")),
+    "best2_shrink"
+  )
+})
