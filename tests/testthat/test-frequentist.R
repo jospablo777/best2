@@ -64,6 +64,47 @@ test_that("Lin's regression estimate matches lm() with interactions", {
   expect_gt(ours$se, 0)
 })
 
+test_that("the shared-slope regression matches lm() with HC2 errors", {
+  withr::local_seed(3)
+  n <- 16
+  treated <- rep(c(FALSE, TRUE), each = n / 2)
+  x <- stats::rnorm(n)
+  y <- 0.5 * treated + x + stats::rnorm(n)
+  ours <- lin_regression(y, treated, matrix(x), 0.95, interactions = FALSE)
+  ref <- stats::lm(y ~ treated + x)
+  expect_equal(ours$estimate, unname(stats::coef(ref)["treatedTRUE"]))
+  # HC2: squared residuals divided by 1 - hat value (MacKinnon & White, 1985).
+  design <- stats::model.matrix(ref)
+  bread <- solve(crossprod(design))
+  meat <- crossprod(design * (stats::residuals(ref) /
+    sqrt(1 - stats::hatvalues(ref))))
+  expect_equal(ours$se, sqrt((bread %*% meat %*% bread)[2, 2]))
+  expect_equal(ours$df, stats::df.residual(ref))
+  # The outcome adjusted with the shared slope gives the same difference.
+  adjusted <- cuped_outcome(y, matrix(x), treated, common = TRUE)
+  expect_equal(
+    mean(adjusted[treated]) - mean(adjusted[!treated]),
+    ours$estimate
+  )
+})
+
+test_that("fits whose arms share slopes are compared with shared slopes", {
+  skip_on_cran()
+  withr::local_seed(4)
+  d <- data.frame(g = rep(c("a", "b"), each = 8), x = stats::rnorm(16))
+  d$y <- 1 + 0.5 * (d$g == "b") + 0.8 * d$x + stats::rnorm(16)
+  fit <- suppressWarnings(suppressMessages(best_fit(d, y, g,
+    reference = "a", covariates = x, family = "mean", seed = 1
+  )))
+  rows <- suppressMessages(best_frequentist(fit, data = d))
+  expect_true("Regression, shared slopes (HC2)" %in% rows$method)
+  expect_false("Lin regression (HC2)" %in% rows$method)
+  checks <- suppressMessages(best_check(fit, data = d))
+  agreement <- checks[checks$check == "frequentist_agreement", ]
+  expect_match(agreement$detail, "Regression, shared slopes \\(HC2\\) ")
+  expect_false(anyNA(agreement$value))
+})
+
 test_that("TOST finds equivalence only when the interval sits in the ROPE", {
   inside <- list(
     estimate = 0, se = 0.1, df = 100, lower = -0.2, upper = 0.2,

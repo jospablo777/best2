@@ -85,7 +85,10 @@
 #' covariates, the regression of Lin (2013), with a slope for each arm and
 #' HC2 robust standard errors, for the difference in means, and Yuen's test
 #' on the outcome adjusted as in CUPED (Deng et al., 2013), for the
-#' difference in centers that the t model estimates. With one group, the
+#' difference in centers that the t model estimates. When the fit's arms
+#' share the slopes (fewer than 10 rows per covariate in an arm), both use
+#' one slope fitted within the arms, and the regression is named
+#' "Regression, shared slopes (HC2)". With one group, the
 #' one-sample versions.
 #'
 #' Compare like with like: the t model estimates centers, as Yuen's test
@@ -368,10 +371,16 @@ frequentist_contrast <- function(fit, data, k, label, rope, trim, mass,
     keep <- g %in% c(reference, treatment)
     x_keep <- x[keep, , drop = FALSE]
     treated <- g[keep] == treatment
-    lin <- lin_regression(y[keep], treated, x_keep, mass, centre)
-    rows <- c(rows, list(with_tost(lin, "Lin regression (HC2)", label, rope)))
+    # When the fit's arms share the slopes, so do the classical estimates.
+    common <- isTRUE(fit$covariates$common)
+    lin <- lin_regression(y[keep], treated, x_keep, mass, centre,
+      interactions = !common
+    )
+    rows <- c(rows, list(with_tost(lin, regression_method(fit), label, rope)))
     if (!means_only(fit)) {
-      adjusted <- cuped_outcome(y[keep], x_keep, treated, centre)
+      adjusted <- cuped_outcome(y[keep], x_keep, treated, centre,
+        common = common
+      )
       cuped <- yuen_two(adjusted[!treated], adjusted[treated], trim, mass)
       rows <- c(rows, list(
         with_tost(cuped, "Yuen trimmed, CUPED", label, rope)
@@ -517,12 +526,16 @@ matched_proportion_test <- function(fit, k, label, rope, mass) {
 #' Regression of Lin (2013): the outcome on the treatment, the covariates
 #' centred at `centre` and their interactions, with HC2 standard errors.
 #' `centre` defaults to the mean of the rows given; with more than two arms
-#' pass the mean over all arms.
+#' pass the mean over all arms. `interactions = FALSE` leaves the
+#' interactions out, for one slope shared by the arms; the sandwich standard
+#' error is consistent or asymptotically conservative either way (Lin, 2013,
+#' p. 296 and theorem 2, p. 306).
 #' @noRd
 lin_regression <- function(y, treated, covariates, mass,
-                           centre = colMeans(covariates)) {
+                           centre = colMeans(covariates),
+                           interactions = TRUE) {
   centred <- sweep(covariates, 2, centre)
-  design <- cbind(1, treated, centred, treated * centred)
+  design <- cbind(1, treated, centred, if (interactions) treated * centred)
   fit <- stats::lm.fit(design, y)
   bread <- solve(crossprod(design))
   hat <- rowSums((design %*% bread) * design)
@@ -555,10 +568,18 @@ lin_regression <- function(y, treated, covariates, mass,
 #' nubank/>
 #' @param treated Logical vector, `TRUE` for the treatment arm; `NULL` uses
 #'   one pooled slope for all rows.
+#' @param common `TRUE` for one slope shared by the arms, fitted within the
+#'   arms (an intercept per arm), as `best_fit()` does with few rows per
+#'   covariate.
 #' @noRd
 cuped_outcome <- function(y, covariates, treated = NULL,
-                          centre = colMeans(covariates)) {
+                          centre = colMeans(covariates), common = FALSE) {
   centred <- sweep(covariates, 2, centre)
+  if (common && !is.null(treated)) {
+    design <- cbind(1, treated, centred)
+    slopes <- stats::lm.fit(design, y)$coefficients[-(1:2)]
+    return(y - drop(centred %*% slopes))
+  }
   slopes_of <- function(rows) {
     design <- cbind(1, centred[rows, , drop = FALSE])
     stats::lm.fit(design, y[rows])$coefficients[-1]
@@ -580,6 +601,16 @@ cuped_outcome <- function(y, covariates, treated = NULL,
     adjusted[rows] <- y[rows] - drop(centred[rows, , drop = FALSE] %*% slopes)
   }
   adjusted
+}
+
+# The name of the regression row: Lin's interacted regression, or the one
+# with slopes shared by the arms when the fit shares them.
+regression_method <- function(fit) {
+  if (isTRUE(fit$covariates$common)) {
+    "Regression, shared slopes (HC2)"
+  } else {
+    "Lin regression (HC2)"
+  }
 }
 
 #' Classical decision on the terms of best_decide()

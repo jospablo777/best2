@@ -1004,7 +1004,7 @@ check_frequentist <- function(fit, data) {
     "Welch t"
   } else if (means_only(fit)) {
     if (length(fit$names$covariates) > 0) {
-      "Lin regression (HC2)"
+      regression_method(fit)
     } else {
       "Welch t"
     }

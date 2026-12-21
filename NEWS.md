@@ -29,6 +29,10 @@
   Project STAR's standard error 1.27 times the published one. The first line
   of the print says when the slopes are shared, and the precision gain it
   reports charges each arm its share of the shared slopes.
+  `best_frequentist()` and `best_check()` then compare the fit with the
+  regression that shares the slopes too, with HC2 errors, which stay valid
+  without interactions (Lin, 2013, theorem 2), and with CUPED on one slope
+  fitted within the arms.
 
 ## Fixes
 
