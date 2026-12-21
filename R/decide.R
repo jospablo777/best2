@@ -513,16 +513,41 @@ inform_unreachable <- function(fit, difference, rope, k, label) {
   }
   arms <- fit$arms
   n_now <- if (nrow(arms) == 1) arms$n else arms$n[c(1, k + 1)]
-  needed <- ceiling(max(n_now) * (half_width / rope_half)^2)
+  needed <- ceiling(equal_arm_size(fit, n_now, k) * (half_width / rope_half)^2)
   best2_inform(
     c(
       "For {label}, practical equivalence can't be shown with this much data.",
       "i" = "The {interval_label()} is wider than the ROPE. It would need about
              {format(needed, big.mark = ',')} rows per arm at this spread;
-             there are {format(max(n_now), big.mark = ',')}."
+             there are {format_arm_sizes(n_now)}."
     ),
     class = "best2_message_equivalence_unreachable"
   )
+}
+
+# The rows per arm of two equal arms that give the difference the variance it
+# has now, sigma_1^2 / n_1 + sigma_2^2 / n_2. Without spreads, as for
+# proportions, the harmonic mean of the two sizes.
+equal_arm_size <- function(fit, n_now, k) {
+  if (length(n_now) == 1) {
+    return(n_now)
+  }
+  names <- variable_names(nrow(fit$arms))$sigma[c(1, k + 1)]
+  sigma <- if (all(names %in% names(fit$draws))) {
+    vapply(names, function(v) stats::median(fit$draws[[v]]), numeric(1))
+  }
+  if (length(sigma) != 2 || !all(is.finite(sigma) & sigma > 0)) {
+    sigma <- c(1, 1)
+  }
+  sum(sigma^2) / sum(sigma^2 / n_now)
+}
+
+format_arm_sizes <- function(n_now) {
+  n_now <- format(n_now, big.mark = ",", trim = TRUE)
+  if (length(n_now) == 1 || n_now[1] == n_now[2]) {
+    return(n_now[1])
+  }
+  paste(n_now, collapse = " and ")
 }
 
 #' @export
