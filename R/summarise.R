@@ -51,6 +51,8 @@ best_summarise <- function(fit, decision = NULL, format = c("tibble", "json"),
       outcome = fit$names$outcome,
       contrast = labels[k],
       family = fit$family %||% "student",
+      # Arms measured on the same units: pairs of rows, or paired rates.
+      paired = is_paired(fit) || !is.null(fit$matched),
       n_reference = fit$arms$n[1],
       n_treatment = fit$arms$n[min(k + 1, nrow(fit$arms))],
       median = stats::median(difference),
