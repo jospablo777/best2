@@ -145,6 +145,12 @@ note_guide <- function() {
       "?best_fit"
     ),
     c(
+      "note", "best2_message_few_discordant",
+      "Few units have different values in the two arms, and only they inform the difference.",
+      "Read the interval as wide on purpose; more units, or units on which the arms disagree more often, narrow it.",
+      "?best_fit"
+    ),
+    c(
       "note", "best2_message_missing_covariate",
       "Some rows have no value of a covariate. They take the mean and a column that marks them.",
       "Nothing, if the values were missing before the assignment.",

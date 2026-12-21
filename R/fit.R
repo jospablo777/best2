@@ -228,7 +228,11 @@
 #'   differences within the pairs are then compared with zero (Imbens &
 #'   Rubin, 2015, ch. 10). Without it the two arms count as different units,
 #'   and the spread between pairs hides the effect. Pairs with a row in only
-#'   one arm are left out.
+#'   one arm are left out. With `family = "binomial"`, two or more arms (up to
+#'   10) measured on the same units, such as models that answer the same
+#'   questions: each unit's 0/1 values form a pattern, and the rates come from
+#'   the posterior of the patterns, so the comparison keeps the pairing (see
+#'   `vignette("comparing-models")`).
 #' @param allocation Planned share of each arm, used to check that the arm sizes
 #'   match the assignment (a sample ratio mismatch check). With two arms, one
 #'   number is the share of the treatment.

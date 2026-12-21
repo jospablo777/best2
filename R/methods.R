@@ -232,7 +232,12 @@ format_footer <- function(x) {
       sprintf("%.1f%%", 100 * arms$successes / arms$n), ")",
       collapse = ", "
     )
-    model <- if (x$priors$preset == "independent") {
+    model <- if (!is.null(x$matched)) {
+      paste0(
+        "Paired by ", x$matched$column, ": the same ",
+        commas(x$matched$units), " units in every arm, uniform priors"
+      )
+    } else if (x$priors$preset == "independent") {
       "Independent Beta priors"
     } else {
       paste("Logistic model (Gronau et al., 2021),", priors_label(x$priors))

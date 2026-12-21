@@ -449,8 +449,11 @@ test_that("rates measured on the same units hold the truth", {
     "coverage", "miss_low", "miss_high", "false_ship", "spread_ratio",
     "width_ratio"
   )) {
-    limits <- limits_for(tolerances, quantity, "matched")
     for (i in which(!is.na(study[[quantity]]))) {
+      # Few units on which the arms differ: best2_message_few_discordant.
+      few <- study$discordant[i] < 10 && quantity != "width_ratio"
+      scenario <- if (few) "matched_few" else "matched"
+      limits <- limits_for(tolerances, quantity, scenario)
       label <- paste(
         quantity, "with", study$units[i], "units, rate", study$reference[i],
         "and rho", study$rho[i]

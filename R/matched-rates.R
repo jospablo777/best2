@@ -46,6 +46,7 @@ fit_matched_rates <- function(data, outcome, group, pair, reference, rope,
   }
   arms <- table$arms
   k <- nrow(arms)
+  inform_few_discordant(table$discordant, arms)
   n_draws <- sampler$chains * (sampler$iter - sampler$warmup)
   counts <- if (prior_only) 0 * table$counts else table$counts
   draws <- matched_draws(counts, k, n_draws, sampler$chains, seed)
@@ -162,7 +163,32 @@ matched_table <- function(data, outcome, group, pair, reference,
   arms$n <- rep(nrow(values), k)
   list(
     arms = arms, counts = counts, units = nrow(values),
-    dropped = max(key) - nrow(values)
+    dropped = max(key) - nrow(values),
+    discordant = colSums(values[, -1, drop = FALSE] != values[, 1])
+  )
+}
+
+# Only the units on which two arms differ inform their difference. With fewer
+# than 7 of them on average the 95% interval held the truth in up to 99.9% of
+# the tests and its spread was up to 2.1 times that of the estimates; from 7
+# on, every coverage lay between 93.6% and 95.9% (validation/matched-rates.R).
+few_discordant <- 10
+
+inform_few_discordant <- function(discordant, arms) {
+  few <- which(discordant < few_discordant)
+  if (length(few) == 0) {
+    return(invisible())
+  }
+  j <- few[which.min(discordant[few])]
+  best2_inform(
+    c(
+      "Only {discordant[j]} unit{?s} {?has/have} different values in
+       {arms$name[j + 1]} and {arms$name[1]}, and the difference rests on
+       them.",
+      "i" = "The interval leans on the prior and is wider than these units
+             alone would make it: it errs on the safe side."
+    ),
+    class = "best2_message_few_discordant"
   )
 }
 

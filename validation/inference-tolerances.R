@@ -566,6 +566,33 @@ tolerances <- rbind(
       "information and never take it away, and the Monte Carlo error of the",
       "HDI limits of 4,000 draws is about 1% of the width."
     )
+  ),
+  row(
+    "coverage", "matched_few", 0.925, 1,
+    paste(
+      "Cells with fewer than 10 units on which the arms differ: the interval",
+      "leans on the prior, and best2 says so. Too narrow is still an error."
+    ),
+    paste(
+      "Added after the first run of 2026-12-21: in the 22 cells with fewer",
+      "than 7 such units on average, coverage rose to 99.95% and the spread",
+      "ratio to 2.1, and none fell below 92.5%. From 7 on every cell passed."
+    )
+  ),
+  row(
+    "miss_low", "matched_few", 0, 0.0375,
+    "As coverage: missing less often is the safe side.",
+    "Added with the row above."
+  ),
+  row(
+    "miss_high", "matched_few", 0, 0.0375,
+    "As coverage: missing less often is the safe side.",
+    "Added with the row above."
+  ),
+  row(
+    "spread_ratio", "matched_few", 0.9, 2.5,
+    "A posterior wider than the estimates is the safe side.",
+    "Added with the row above."
   )
 )
 

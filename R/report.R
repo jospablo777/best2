@@ -261,6 +261,18 @@ report_model <- function(fit, cite) {
     ))
   }
   if (identical(fit$family, "binomial")) {
+    if (!is.null(fit$matched)) {
+      cite("gelman_bda")
+      return(paste0(
+        "Every arm was measured on the same ", commas(fit$matched$units),
+        " units (", fit$matched$column, "), so the 0/1 values of a unit ",
+        "form one pattern and the counts of the patterns are multinomial. ",
+        "A Dirichlet prior on the patterns gives exact draws from the ",
+        "posterior (Gelman et al., 2013, sec. 3.4), and the rate of each arm ",
+        "is the sum of the patterns in which it has a 1, so the difference ",
+        "keeps the pairing of the units."
+      ))
+    }
     if (fit$priors$preset == "independent") {
       return(paste(
         "The conversions of each arm were modelled as binomial with an",
@@ -408,6 +420,12 @@ report_priors <- function(fit, cite) {
     ))
   }
   if (identical(fit$family, "binomial")) {
+    if (!is.null(fit$matched)) {
+      return(paste(
+        "Each pattern had a prior weight of 2^-(K - 1) for K arms, two units",
+        "in all, so the rate of each arm had a uniform Beta(1, 1) prior."
+      ))
+    }
     if (priors$preset == "independent") {
       return("Each rate had a uniform Beta(1, 1) prior.")
     }
@@ -868,6 +886,10 @@ report_references <- c(
     "(2017). Penalising model component complexity: A principled, ",
     "practical approach to constructing priors. Statistical Science, ",
     "32(1), 1-28. https://doi.org/10.1214/16-STS576"
+  ),
+  gelman_bda = paste0(
+    "Gelman, A., Carlin, J. B., Stern, H. S., Dunson, D. B., Vehtari, A., & ",
+    "Rubin, D. B. (2013). Bayesian data analysis (3rd ed.). CRC Press."
   ),
   gronau = paste0(
     "Gronau, Q. F., Raj K. N., A., & Wagenmakers, E.-J. (2021). Informed ",
