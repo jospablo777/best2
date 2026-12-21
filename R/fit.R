@@ -918,6 +918,7 @@ prepare_data <- function(data, outcome, group, reference, covariates,
   z <- if (!compress_profiles) (y - scaling$center) / scaling$scale
 
   x <- build_covariates(data, covariates)
+  check_collinear_covariates(x)
   check_rows_per_covariate(arms, ncol(x))
   covariate_info <- list(
     method = "none",
@@ -1395,9 +1396,11 @@ diagnose_fit <- function(draws, stanfit, k_arms) {
     logical(1)
   )
   table <- if (any(varies)) {
-    draws |>
-      posterior::subset_draws(variable = checked[varies]) |>
-      posterior::summarise_draws("rhat", "ess_bulk", "ess_tail")
+    quiet_capped_ess(
+      draws |>
+        posterior::subset_draws(variable = checked[varies]) |>
+        posterior::summarise_draws("rhat", "ess_bulk", "ess_tail")
+    )
   } else {
     tibble::tibble(
       variable = character(), rhat = numeric(), ess_bulk = numeric(),

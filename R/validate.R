@@ -23,6 +23,13 @@ check_data_frame <- function(data, call = rlang::caller_env()) {
       call = call
     )
   }
+  if (nrow(data) == 0) {
+    best2_abort(
+      "{.arg data} has no rows.",
+      class = "best2_error_too_few_rows",
+      call = call
+    )
+  }
   if (inherits(data, "grouped_df")) {
     groups <- setdiff(names(attr(data, "groups")), ".rows")
     best2_abort(
@@ -713,6 +720,30 @@ check_exact_covariates <- function(residual, z, index, arms, names,
     }
   }
   invisible()
+}
+
+# A covariate that is a combination of others has no slope of its own: the data
+# say nothing about how to share the effect between them.
+check_collinear_covariates <- function(x, call = rlang::caller_env()) {
+  if (ncol(x) < 2) {
+    return(invisible())
+  }
+  q <- qr(cbind(1, scale(x, scale = FALSE)))
+  if (q$rank == ncol(x) + 1) {
+    return(invisible())
+  }
+  fixed <- colnames(x)[q$pivot[seq(q$rank + 1, ncol(x) + 1)] - 1]
+  one <- length(fixed) == 1
+  best2_abort(
+    c(
+      "{.var {fixed}} {if (one) 'is' else 'are'} a linear combination of the
+       other covariates.",
+      "i" = "Leave {if (one) 'it' else 'them'} out: the data can't tell
+             {if (one) 'its slope' else 'their slopes'} from the others'."
+    ),
+    class = "best2_error_covariate",
+    call = call
+  )
 }
 
 check_rows_per_covariate <- function(arms, p) {

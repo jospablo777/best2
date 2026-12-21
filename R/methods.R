@@ -418,14 +418,16 @@ tidy.best2_fit <- function(x, conf.level = 0.95, ...) { # nolint
   check_mass(conf.level, "conf.level")
   probs <- c((1 - conf.level) / 2, (1 + conf.level) / 2)
   variables <- setdiff(posterior::variables(x$draws), c("lprior", "log_lik"))
-  summary <- x$draws |>
-    posterior::subset_draws(variable = variables) |>
-    posterior::summarise_draws(
-      estimate = stats::median,
-      std.error = stats::sd,
-      ~ stats::quantile(.x, probs, names = FALSE),
-      "rhat", "ess_bulk", "ess_tail"
-    )
+  summary <- quiet_capped_ess(
+    x$draws |>
+      posterior::subset_draws(variable = variables) |>
+      posterior::summarise_draws(
+        estimate = stats::median,
+        std.error = stats::sd,
+        ~ stats::quantile(.x, probs, names = FALSE),
+        "rhat", "ess_bulk", "ess_tail"
+      )
+  )
   tibble::tibble(
     term = summary$variable,
     estimate = summary$estimate,
