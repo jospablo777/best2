@@ -26,7 +26,9 @@
   (`validation/one-group.R`).
 * When an arm has fewer than 10 rows per covariate, the arms share one set of
   slopes. Their own slopes made the interval up to 1.34 times too wide, and
-  Project STAR's standard error 1.27 times the published one.
+  Project STAR's standard error 1.27 times the published one. The first line
+  of the print says when the slopes are shared, and the precision gain it
+  reports charges each arm its share of the shared slopes.
 
 ## Fixes
 
@@ -42,6 +44,9 @@
   reaches the user; best2 judges the capped values in its own checks.
 * Numbers that round to zero print as 0.0, not -0.0.
 * The two-arm check names the function that called it, from a frame or a call.
+* The share of the unadjusted variance that the print reports for covariates
+  can pass 100%, when the slopes cost more degrees of freedom than they
+  explain; it printed as ">99%" next to a gain below 1 times the rows.
 * A paired 0/1 outcome given without `family` stops at once and names
   `family = "binomial"` with `pair`. It warned that the outcome looked ordinal
   and then failed on the point mass of the differences.

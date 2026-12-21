@@ -342,6 +342,36 @@ test_that("the covariate gain matches 1 - rho^2", {
   expect_equal(gain$multiplier, 1 / gain$variance_ratio)
 })
 
+test_that("shared slopes charge each arm its share of the degrees of freedom", {
+  withr::local_seed(22)
+  arms <- tibble::tibble(arm = 1:2, name = c("a", "b"), n = c(6, 10))
+  index <- rep(1:2, c(6, 10))
+  x <- matrix(stats::rnorm(16))
+  z <- index + 2 * x[, 1] + stats::rnorm(16)
+  gain <- adjustment_gain(z, x, index, arms, common = TRUE)
+  raw <- tapply(z, index, stats::var)
+  residual_var <- (1 - gain$r2) * raw
+  # Summed over the arms, the residual variances times their degrees of
+  # freedom give the residual sum of squares of least squares, which has
+  # 16 - 2 - 1 degrees of freedom.
+  df <- c(6, 10) - 1 - c(6, 10) / 16
+  ls <- stats::lm(z ~ factor(index) + x[, 1])
+  expect_equal(sum(residual_var * df), stats::deviance(ls))
+  expect_equal(sum(df), stats::df.residual(ls))
+})
+
+test_that("a variance ratio above 100% prints as it is", {
+  fit <- list(
+    notes = tibble::tibble(class = character()),
+    covariates = list(gain = list(
+      r2 = c(a = 0, b = 0), variance_ratio = 1.02, multiplier = 1 / 1.02
+    ))
+  )
+  lines <- format_adjustment(fit, c(0, 1), c(0, 1))
+  expect_match(lines[1], "102% of its unadjusted variance")
+  expect_match(lines[1], "worth 0.98 times the rows")
+})
+
 test_that("fits with covariates print and glance their gain", {
   skip_on_cran()
   fit <- local_kind_fit("covariates")

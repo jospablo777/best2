@@ -111,7 +111,8 @@ format_adjustment <- function(x, difference, unadjusted) {
     lines <- c(lines, ui_muted(paste0(
       "  Covariates explain ", format_percent(mean(gain$r2)),
       " of the outcome variance: the difference has ",
-      format_percent(gain$variance_ratio[1]), " of its unadjusted variance, ",
+      format_ratio_percent(gain$variance_ratio[1]),
+      " of its unadjusted variance, ",
       "worth ", sprintf("%.2f", gain$multiplier[1]), " times the rows."
     )))
   }
@@ -146,7 +147,8 @@ format_header <- function(x) {
   }
   if (length(x$names$covariates) > 0) {
     header <- paste0(
-      header, ", adjusted for ", paste(x$names$covariates, collapse = ", ")
+      header, ", adjusted for ", paste(x$names$covariates, collapse = ", "),
+      if (isTRUE(x$covariates$common)) " (slopes shared by the arms)"
     )
   }
   header
@@ -401,6 +403,12 @@ format_percent <- function(p) {
     p < 0.01, "<1%",
     ifelse(p > 0.99, ">99%", paste0(round(100 * p), "%"))
   )
+}
+
+# A ratio that can pass 100%, such as a variance after adjustment that the
+# degrees of freedom of the slopes made larger than before.
+format_ratio_percent <- function(p) {
+  if (p > 0.99) paste0(round(100 * p), "%") else format_percent(p)
 }
 
 #' @rdname best2_fit-methods

@@ -45,7 +45,8 @@ Without \code{group}, the number the center is compared with (default 0).}
 
 \item{covariates}{Columns used for adjustment, as a tidy selection, all of
 them measured before the test. Numbers get one slope per arm, or one
-shared by the arms when an arm has fewer than 10 rows per covariate.
+shared by the arms when an arm has fewer than 10 rows per covariate;
+the draws then keep a column per arm, with equal values.
 Categories (text or factors, up to 20 levels) get one for each level
 except the most common. The difference is the effect on the population
 that the units come from, as it is without covariates: the interval
