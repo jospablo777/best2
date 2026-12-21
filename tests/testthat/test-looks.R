@@ -103,3 +103,7 @@ test_that("a Bayes factor plan keeps false positives below alpha", {
   big <- plan$operating[plan$operating$difference == 0.2, ]
   expect_gt(big$ship, 0.5)
 })
+
+test_that("at most 50 looks", {
+  expect_error(best_looks(51), class = "best2_error_bad_argument")
+})

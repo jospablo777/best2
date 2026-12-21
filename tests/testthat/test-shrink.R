@@ -218,3 +218,13 @@ test_that("two fits of the same experiments can be compared", {
     class = "best2_error_bad_argument"
   )
 })
+
+test_that("pool_se is TRUE or FALSE and errors are positive", {
+  d <- data.frame(x = stats::rnorm(10), s = 0.1)
+  expect_error(
+    best_shrink(d, x, s, pool_se = 1),
+    class = "best2_error_bad_argument"
+  )
+  d$s[2] <- 0
+  expect_error(best_shrink(d, x, s), class = "best2_error_bad_argument")
+})

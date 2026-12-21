@@ -19,3 +19,14 @@ test_that("priors print their parameters", {
     best_priors(effect = prior_normal(0, 2), nu = prior_gamma())
   )
 })
+
+test_that("a prior on the center is normal and goes with the default preset", {
+  expect_error(
+    best_priors(center = prior_student_t(0, 1)),
+    class = "best2_error_bad_argument"
+  )
+  expect_error(
+    best_priors("classic", center = prior_normal(0, 1)),
+    class = "best2_error_bad_argument"
+  )
+})

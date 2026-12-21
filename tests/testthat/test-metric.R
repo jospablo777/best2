@@ -74,3 +74,9 @@ test_that("nothing is recommended when no version passes", {
   expect_identical(out$recommended, rep(FALSE, nrow(out)))
   expect_no_error(capture.output(print(out)))
 })
+
+test_that("best_metric() wants one outcome with two values or more", {
+  d <- data.frame(a = stats::rnorm(20), b = stats::rnorm(20), c = 1)
+  expect_error(best_metric(d, c(a, b)), class = "best2_error_bad_argument")
+  expect_error(best_metric(d, c), class = "best2_error_too_few_rows")
+})

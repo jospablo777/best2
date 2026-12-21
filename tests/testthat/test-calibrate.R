@@ -109,3 +109,14 @@ test_that("calibration repairs intervals from understated standard errors", {
   expect_lt(covered[1], 0.85)
   expect_gt(covered[2], 0.86)
 })
+
+test_that("standard errors of the follow-up can't be negative", {
+  d <- calibration_data(1)
+  shrunk <- best_shrink(d$past, lift, se, label = test, effects = "normal")
+  measured <- d$follow[1:20, ]
+  measured$se[1] <- -0.2
+  expect_error(
+    best_calibrate(shrunk, measured, lift, se, label = test),
+    class = "best2_error_bad_argument"
+  )
+})

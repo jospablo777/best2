@@ -326,3 +326,50 @@ test_that("a value that repeats pulls the center by about its share", {
   }, numeric(1))
   expect_equal(moved, rep(share, 3), tolerance = 0.12)
 })
+
+test_that("inputs are checked before any work", {
+  lazy <- structure(list(), class = c("tbl_lazy", "list"))
+  expect_error(best_fit(lazy, y, g), class = "best2_error_lazy_table")
+  d <- data.frame(y = stats::rnorm(10), g = c("a", "b"), z = 1, ok = TRUE)
+  expect_error(
+    best_fit(d, c(y, z), g, reference = "a"),
+    class = "best2_error_bad_argument"
+  )
+  expect_error(best_metric(d, ok), class = "best2_error_outcome_type")
+  gap <- d
+  gap$g[1] <- NA
+  expect_error(
+    best_fit(gap, y, g, reference = "a"),
+    class = "best2_error_missing_values"
+  )
+  expect_error(
+    best_fit(d, y, g, reference = "a", covariates = y),
+    class = "best2_error_covariate"
+  )
+  far <- d
+  far$z[1] <- Inf
+  expect_error(
+    best_fit(far, y, g, reference = "a", covariates = z),
+    class = "best2_error_covariate"
+  )
+})
+
+test_that("named shares are matched to the arms", {
+  skip_on_cran()
+  fit <- suppressMessages(best_fit(smart_drug, iq, group,
+    allocation = c(drug = 0.5, placebo = 0.5), seed = 1,
+    sampler = best_sampler(chains = 1, iter = 400, warmup = 200)
+  ))
+  expect_equal(unname(fit$allocation), c(0.5, 0.5))
+})
+
+test_that("a point mass gets advice for its kind of outcome", {
+  rating <- list(n_distinct = 4, sorted = c(1, 2, 3, 4), top_value = 3)
+  expect_match(point_mass_hint(rating, 3), "best_ratings", all = FALSE)
+  zeros <- list(n_distinct = 50, sorted = c(0, 0.5, 3), top_value = 0)
+  expect_match(
+    point_mass_hint(zeros, 0, family = "hurdle"),
+    "hurdle",
+    all = FALSE
+  )
+})

@@ -108,3 +108,10 @@ test_that("fits of means give means and no single values", {
     class = "best2_error_missing_column"
   )
 })
+
+test_that("log_lik() needs the outcome in newdata", {
+  expect_error(
+    log_lik(local_example_fit(), newdata = data.frame(group = "drug")),
+    class = "best2_error_missing_column"
+  )
+})

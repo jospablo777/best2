@@ -144,3 +144,10 @@ test_that("the prior that a conclusion needs is the one of Kruschke (2021)", {
   # His figure 2: a Bayes factor of 10 needs 0.655.
   expect_equal(19 / (19 + 10), 0.655, tolerance = 1e-3)
 })
+
+test_that("the prior of a Bayes factor must be normal, t or a mixture", {
+  expect_error(
+    best_bayes_factor(local_example_fit(), prior = prior_gamma(2, 1)),
+    class = "best2_error_bad_argument"
+  )
+})

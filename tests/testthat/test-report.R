@@ -192,3 +192,99 @@ test_that("the report names the interval, the quantity and the widening", {
   expect_no_match(text, "center", fixed = TRUE)
   expect_no_match(text, "nu was fixed", fixed = TRUE)
 })
+
+report_text <- function(...) {
+  text <- paste(format(suppressMessages(best_report(...))), collapse = " ")
+  gsub("\\s+", " ", text)
+}
+
+test_that("reports describe every kind of model in words", {
+  skip_on_cran()
+  expect_match(report_text(local_extra_fit("exposure")), "per unit of days")
+  expect_match(
+    report_text(local_extra_fit("paired")),
+    "1 incomplete pairs were left out"
+  )
+  three <- report_text(local_extra_fit("three"))
+  expect_match(three, "between each of 2 arms and the reference arm")
+  expect_match(three, "Posterior median and 95%")
+  expect_match(report_text(local_extra_fit("mean_one")), "The mean was")
+  expect_match(
+    report_text(local_extra_fit("mean_two")),
+    "The means of the arms were"
+  )
+  expect_match(
+    report_text(local_extra_fit("gaussian_one")),
+    "described by a normal distribution with a center"
+  )
+  expect_match(
+    report_text(local_extra_fit("gaussian_two")),
+    "normal distribution with its own center"
+  )
+  expect_match(
+    report_text(local_extra_fit("prior_only")),
+    "sampled the prior alone"
+  )
+  expect_match(
+    report_text(local_extra_fit("chosen")),
+    "chosen by the analyst"
+  )
+  independent <- report_text(local_extra_fit("rates_independent"))
+  expect_match(independent, "exact Beta posteriors")
+  expect_match(independent, "uniform Beta\\(1, 1\\) prior")
+  expect_match(
+    report_text(local_extra_fit("rates_chosen")),
+    "chosen by the analyst"
+  )
+  expect_match(
+    report_text(local_extra_fit("exposure")),
+    "centred at the pooled rate"
+  )
+  expect_match(report_text(local_extra_fit("binned")), "values in each bin")
+})
+
+test_that("reports say when the sampler failed or diverged", {
+  fit <- local_example_fit()
+  fit$diagnostics$converged <- FALSE
+  fit$diagnostics$failed <- data.frame(variable = "nu")
+  fit$diagnostics$divergences <- 3
+  text <- report_text(fit)
+  expect_match(text, "did not converge for nu")
+  expect_match(text, "There were 3 divergent transitions")
+})
+
+test_that("reports name the rule, the warnings and the flagged checks", {
+  fit <- local_example_fit()
+  rule <- report_text(fit, decision = best_decide(fit, rule = "hdi_rope"))
+  expect_match(rule, "Kruschke, 2018")
+  warned <- fit
+  warned$notes <- tibble::tibble(
+    type = "warning", class = "best2_warning_skew",
+    message = "x The arms are skewed.\ni A hint."
+  )
+  expect_match(report_text(warned), "best_fit\\(\\) gave a warning")
+  checks <- suppressMessages(best_check(fit, data = smart_drug))
+  checks$status[1] <- "warning"
+  expect_match(report_text(fit, check = checks), "Flagged")
+  one <- local_kind_fit("one_group")
+  expect_no_error(report_text(one, decision = best_decide(one)))
+})
+
+test_that("reports state plans with one look, a Bayes factor or a cap", {
+  fit <- local_example_fit()
+  one_look <- best_plan(iq, group,
+    reference = "placebo", rope = 2, n = 200, sd = 5
+  )
+  expect_match(report_text(fit, plan = one_look), "one analysis at the end")
+  expect_match(report_text(fit, plan = one_look), "rows in the smaller arm")
+  factor <- best_plan(iq, group,
+    reference = "placebo", rope = 2, n = 200, sd = 5,
+    looks = best_looks(4, type = "bayes_factor")
+  )
+  expect_match(report_text(fit, plan = factor), "Bayes factor")
+  candidates <- best_rope(baseline = smart_drug$iq, cost = 1)
+  chosen <- best_plan(iq, group,
+    reference = "placebo", rope = candidates[1, ], n = 40, sd = 5
+  )
+  expect_match(report_text(fit, plan = chosen), "region of practical")
+})

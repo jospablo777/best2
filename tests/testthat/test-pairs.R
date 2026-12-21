@@ -146,3 +146,10 @@ test_that("each row of pairs has the decimals of the print of the fit", {
   expect_no_match(rows, "[0-9]\\.[0-9]")
   expect_match(rows, "1,3[0-9]{2}  \\[", all = FALSE)
 })
+
+test_that("best_pairs() needs two arms", {
+  expect_error(
+    best_pairs(local_kind_fit("one_group")),
+    class = "best2_error_unsupported"
+  )
+})

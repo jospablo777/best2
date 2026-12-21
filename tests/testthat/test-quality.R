@@ -95,3 +95,36 @@ test_that("best_quality() checks its inputs", {
     class = "best2_error_bad_argument"
   )
 })
+
+status_of_check <- function(quality, check) {
+  quality$status[quality$check == check]
+}
+
+test_that("quality scores plans with looks, guardrails and no sd", {
+  no_sd <- suppressMessages(best_plan(iq, group,
+    reference = "placebo", rope = 2, n = 40
+  ))
+  expect_s3_class(best_quality(no_sd), "best2_quality")
+  guarded <- quality_plan(
+    n = 400, sd = 2, looks = best_looks(3),
+    guardrails = list(best_guardrail("errors", harm = 0.1))
+  )
+  quality <- best_quality(guarded)
+  expect_equal(status_of_check(quality, "Guardrail metrics named"), "ok")
+})
+
+test_that("quality judges the execution of a fit against its plan", {
+  plan <- quality_plan(n = 400, sd = 2)
+  fit <- local_example_fit()
+  quality <- best_quality(plan, fit)
+  expect_equal(status_of_check(quality, "Planned size reached"), "confirm")
+  stuck <- fit
+  stuck$diagnostics$converged <- FALSE
+  stuck$allocation <- c(0.5, 0.5)
+  stuck$srm_p <- 1e-8
+  quality <- best_quality(plan, stuck)
+  expect_equal(status_of_check(quality, "The sampler converged"), "warning")
+  other <- fit
+  other$names$outcome <- "score"
+  expect_s3_class(best_quality(plan, other), "best2_quality")
+})

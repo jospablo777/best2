@@ -104,3 +104,27 @@ test_that("a few rows of decimals are not a rating", {
   rows <- best_assumptions(fit)
   expect_equal(rows$status[grepl("ordinal", rows$assumption)], "ok")
 })
+
+test_that("pairs need an id, two arms and two complete pairs", {
+  d <- data.frame(
+    id = rep(1:3, 2), g = rep(c("a", "b"), each = 3), y = stats::rnorm(6)
+  )
+  gap <- d
+  gap$id[1] <- NA
+  expect_error(
+    best_fit(gap, y, g, reference = "a", pair = id),
+    class = "best2_error_missing_values"
+  )
+  three <- d
+  three$g[6] <- "c"
+  expect_error(
+    best_fit(three, y, g, reference = "a", pair = id),
+    class = "best2_error_unsupported"
+  )
+  few <- d[c(1, 4, 2, 6), ]
+  few$id <- c(1, 1, 2, 3)
+  expect_error(
+    best_fit(few, y, g, reference = "a", pair = id),
+    class = "best2_error_too_few_rows"
+  )
+})

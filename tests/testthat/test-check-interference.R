@@ -37,3 +37,11 @@ test_that("without interference the test rejects at its level", {
   })
   expect_lt(abs(mean(rejected) - 0.05), 3 * sqrt(0.05 * 0.95 / 1000) + 0.01)
 })
+
+test_that("both fits of the interference check compare two arms", {
+  one <- local_kind_fit("one_group")
+  expect_error(
+    best_check_interference(one, local_example_fit()),
+    class = "best2_error_unsupported"
+  )
+})

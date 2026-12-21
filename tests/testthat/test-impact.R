@@ -183,3 +183,10 @@ test_that("the charts draw the numbers of the object", {
   expect_equal(band$x, c(1, 2, 2, 3, 3))
   expect_equal(band$lower, c(1, 1, 2, 2, 3))
 })
+
+test_that("best_impact() needs two arms", {
+  expect_error(
+    best_impact(local_kind_fit("one_group")),
+    class = "best2_error_unsupported"
+  )
+})

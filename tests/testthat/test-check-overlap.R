@@ -66,3 +66,23 @@ test_that("each test needs two arms with users in every pair", {
     class = "best2_error_too_few_rows"
   )
 })
+
+test_that("the overlap check needs every row in an arm and some spread", {
+  d <- data.frame(
+    y = stats::rnorm(40),
+    a = rep(c("x", "y"), 20),
+    b = rep(c("p", "p", "q", "q"), 10)
+  )
+  na <- d
+  na$a[1] <- NA
+  expect_error(
+    best_check_overlap(na, y, a, b),
+    class = "best2_error_missing_values"
+  )
+  flat <- d
+  flat$y <- 1
+  expect_error(
+    best_check_overlap(flat, y, a, b),
+    class = "best2_error_constant_group"
+  )
+})

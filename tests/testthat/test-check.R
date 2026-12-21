@@ -171,3 +171,80 @@ test_that("the check of the prior is Box's, and knows whose prior it is", {
   )
   expect_null(check_prior_conflict(default))
 })
+
+test_that("the print counts the checks that need attention", {
+  rows <- function(status) {
+    structure(
+      tibble::tibble(check = "a", status = status, detail = "d", value = 1),
+      class = c("best2_check", "tbl_df", "tbl", "data.frame")
+    )
+  }
+  expect_output(print(rows("ok")), "No problems found")
+  expect_output(print(rows(c("warning", "warning"))), "2 checks need")
+  other <- structure(
+    tibble::tibble(a = 1),
+    class = c("best2_check", "tbl_df", "tbl", "data.frame")
+  )
+  expect_output(print(other), "a")
+})
+
+test_that("each check of a fit can fail", {
+  fit <- local_example_fit()
+  fit$mean_skewness <- c(placebo = 0.1, drug = 5)
+  expect_equal(check_mean_skewness(fit)$status, "warning")
+  fit$mean_skewness <- NULL
+  expect_null(check_mean_skewness(fit))
+  stuck <- local_example_fit()
+  stuck$diagnostics$converged <- FALSE
+  stuck$diagnostics$failed <- data.frame(variable = "nu")
+  stuck$diagnostics$divergences <- 4
+  rows <- check_convergence(stuck)
+  expect_true(all(rows$status == "warning"))
+  expect_match(rows$detail[2], "4 divergent transitions")
+  shares <- local_example_fit()
+  shares$allocation <- c(0.5, 0.5)
+  shares$srm_p <- 1e-8
+  expect_equal(check_sample_ratio(shares)$status, "warning")
+  shares$srm_p <- 0.5
+  expect_equal(check_sample_ratio(shares)$status, "ok")
+})
+
+test_that("the predictive check needs data and samples long arms", {
+  long <- local_extra_fit("binned")
+  # A fit made with keep_sample = FALSE holds no rows.
+  bare <- long
+  bare["sample"] <- list(NULL)
+  expect_equal(check_predictive(bare, NULL)$status, "skipped")
+  gaussian <- local_extra_fit("gaussian_two")
+  expect_s3_class(
+    check_predictive(long, fit_data(long, fit_cache$data_binned),
+      max_rows = 200
+    ),
+    "tbl_df"
+  )
+  expect_s3_class(
+    check_predictive(gaussian, fit_data(gaussian, fit_cache$data_gaussian_two)),
+    "tbl_df"
+  )
+})
+
+test_that("prior sensitivity reports a failed estimate and a chosen prior", {
+  skip_if_not_installed("priorsense")
+  fit <- local_example_fit()
+  local_mocked_bindings(powerscale_table = function(fit) NULL)
+  expect_equal(check_prior_sensitivity(fit)$status, "skipped")
+  local_mocked_bindings(powerscale_table = function(fit) {
+    tibble::tibble(
+      variable = "difference", prior = 0.2, likelihood = 0.1,
+      diagnosis = "prior-data conflict"
+    )
+  })
+  expect_equal(check_prior_sensitivity(fit)$status, "warning")
+  mine <- fit
+  mine$priors <- best_priors(effect = prior_normal(0, 1))
+  expect_equal(check_prior_sensitivity(mine)$status, "confirm")
+})
+
+test_that("a fit without covariate means has no parts to show", {
+  expect_equal(nrow(adjustment_parts(local_example_fit(), 1)), 0)
+})

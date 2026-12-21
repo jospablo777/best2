@@ -64,3 +64,10 @@ test_that("a narrow style wraps and shrinks the text of a chart", {
   expect_equal(best_style(width = 10)$base_size, best_style()$base_size)
   expect_error(best_style(width = 0.5), class = "best2_error_bad_argument")
 })
+
+test_that("colours must be colours", {
+  expect_error(
+    best_style(color_reference = "not a colour"),
+    class = "best2_error_bad_argument"
+  )
+})

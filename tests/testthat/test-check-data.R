@@ -219,3 +219,11 @@ test_that("a unit is triggered when any of its rows is", {
   check <- best_check_data(visits, arm, unit = user, trigger = seen)
   expect_match(check$detail[check$check == "trigger_rate"], "A >99%, B >99%")
 })
+
+test_that("a column argument selects one column", {
+  d <- data.frame(g = c("a", "b"), u = 1:2, v = 1:2)
+  expect_error(
+    best_check_data(d, g, unit = c(u, v)),
+    class = "best2_error_bad_argument"
+  )
+})

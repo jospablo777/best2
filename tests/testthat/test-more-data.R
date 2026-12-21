@@ -116,3 +116,10 @@ test_that("the print says that a default prior overstates the value", {
     printed(best_priors(effect = prior_normal(0, 1))), "upper estimate"
   )
 })
+
+test_that("best_more_data() needs two arms", {
+  expect_error(
+    best_more_data(local_kind_fit("one_group")),
+    class = "best2_error_unsupported"
+  )
+})

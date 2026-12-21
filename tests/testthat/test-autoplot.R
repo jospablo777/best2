@@ -286,3 +286,37 @@ test_that("captions name the colour the chart is drawn in", {
     expect_no_match(caption(type, "dark"), "Black|black")
   }
 })
+
+test_that("every metric gets an axis, a title and a subtitle", {
+  skip_on_cran()
+  fit <- local_snapshot_fit()
+  for (metric in c("lift_pct", "d_scale", "scale_ratio", "superiority")) {
+    plot <- autoplot(fit, metric = metric)
+    expect_no_error(ggplot2::ggplot_build(plot))
+  }
+  expect_no_error(ggplot2::ggplot_build(autoplot(fit, rope = c(-1, 1))))
+  expect_error(
+    autoplot(local_example_fit(), metric = "d_sd"),
+    class = "best2_error_unsupported"
+  )
+  one <- local_kind_fit("one_group")
+  for (metric in c("difference", "superiority")) {
+    expect_no_error(ggplot2::ggplot_build(autoplot(one, metric = metric)))
+  }
+  open <- local_example_fit()
+  open$rope <- NULL
+  expect_no_error(ggplot2::ggplot_build(autoplot(open)))
+  rates <- local_kind_fit("binomial")
+  expect_no_error(
+    ggplot2::ggplot_build(autoplot(rates, metric = "odds_ratio"))
+  )
+  counts <- local_extra_fit("exposure")
+  expect_no_error(
+    ggplot2::ggplot_build(autoplot(counts, metric = "rate_ratio"))
+  )
+  # A difference far from zero: the axis points to zero with an arrow.
+  three <- local_extra_fit("three")
+  expect_no_error(ggplot2::ggplot_build(autoplot(three, contrast = 2)))
+  withr::local_pdf(NULL)
+  expect_invisible(plot(fit))
+})
