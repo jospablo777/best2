@@ -113,13 +113,16 @@ reference:
     contents:
       - checkout
       - smart_drug
+      - palmer_penguins
 
 articles:
   - title: Get started
     navbar: ~
     contents:
+      - articles/how-it-works
       - best2
       - ab-testing
+      - penguins
       - reading-results
       - many-groups
       - good-practices

@@ -1,0 +1,93 @@
+---
+title: "How best2 compares two groups"
+---
+
+```{r}
+#| echo: false
+# The page is in how-it-works/page.html. Here it gets the logos and the
+# results of the monitoring study stored in inst/validation/monitoring.csv.
+folder <- file.path(dirname(knitr::current_input(dir = TRUE)), "how-it-works")
+page <- readLines(file.path(folder, "page.html"), encoding = "UTF-8")
+page <- paste(page, collapse = "\n")
+
+as_data_uri <- function(path, type) {
+  bytes <- readBin(path, "raw", file.size(path))
+  paste0("data:", type, ";base64,", jsonlite::base64_enc(bytes))
+}
+logo <- system.file("help", "figures", "logo.png", package = "best2")
+if (!nzchar(logo)) {
+  logo <- file.path(folder, "..", "..", "..", "man", "figures", "logo.png")
+}
+
+monitoring <- utils::read.csv(
+  system.file("validation", "monitoring.csv", package = "best2")
+)
+days <- 20
+limit <- 0.1
+at_limit <- abs(monitoring$difference - limit) < 1e-9
+study <- monitoring[monitoring$days == days & at_limit, ]
+share <- function(strategy) study$ship[study$strategy == strategy]
+bars <- data.frame(
+  who = c(
+    paste("One look at day", days),
+    "Every day, stop at the first decision",
+    "Plan with 4 looks",
+    "Bayes factor, every day",
+    "mSPRT, every day"
+  ),
+  how = c(
+    "the 95% rule of best_decide()",
+    paste0("the same rule, read ", days, " times"),
+    "best_looks(4), O'Brien-Fleming spending",
+    "best_looks(type = \"bayes_factor\")",
+    "frequentist, Johari et al. (2017)"
+  ),
+  share = c(
+    share("one look"), share("every day"), share("plan, 4 looks"),
+    share("Bayes factor"), share("mSPRT")
+  )
+)
+stopifnot(nrow(bars) == 5, !anyNA(bars$share))
+rows <- paste0(
+  "[\n",
+  paste0(
+    "    [", vapply(bars$who, jsonlite::toJSON, "", auto_unbox = TRUE), ", ",
+    vapply(bars$how, jsonlite::toJSON, "", auto_unbox = TRUE), ", ",
+    format(bars$share, digits = 4), ", ",
+    ifelse(seq_len(nrow(bars)) == 2, "true", "false"), "]",
+    collapse = ",\n"
+  ),
+  "\n  ]"
+)
+percent <- function(p) paste0(formatC(100 * p, format = "f", digits = 1), "%")
+shown <- study$strategy %in% c(
+  "one look", "every day", "plan, 4 looks", "Bayes factor", "mSPRT"
+)
+mcse <- max(study$ship_mcse[shown])
+
+fill <- c(
+  "@@BEST2@@" = as_data_uri(logo, "image/png"),
+  "@@RLOGO@@" = as_data_uri(file.path(folder, "r-logo.svg"), "image/svg+xml"),
+  "@@STAN@@" = as_data_uri(
+    file.path(folder, "stan-logo.svg"), "image/svg+xml"
+  ),
+  "@@ROWS@@" = rows,
+  "@@ONE@@" = percent(share("one look")),
+  "@@DAILY@@" = percent(share("every day")),
+  "@@DAYS@@" = days,
+  "@@LIMIT@@" = limit,
+  "@@ROWSPERARM@@" = format(
+    study$expected_rows[study$strategy == "one look"],
+    big.mark = ","
+  ),
+  "@@TESTS@@" = format(min(study$experiments[shown]), big.mark = ","),
+  # "At most": rounded up.
+  "@@MCSE@@" = formatC(ceiling(1000 * mcse) / 10, format = "f", digits = 1),
+  "@@VERSION@@" = as.character(utils::packageVersion("best2"))
+)
+for (key in names(fill)) {
+  page <- gsub(key, fill[[key]], page, fixed = TRUE)
+}
+stopifnot(!grepl("@@", page, fixed = TRUE))
+knitr::raw_html(page)
+```
