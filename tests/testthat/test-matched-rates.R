@@ -110,3 +110,19 @@ test_that("paired rates print and report their pairing", {
   text <- paste(format(suppressMessages(best_report(fit))), collapse = " ")
   expect_match(gsub("\\s+", " ", text), "same 100 units")
 })
+
+test_that("pooling refuses arms measured on the same units", {
+  withr::local_seed(4)
+  n <- 200
+  z <- stats::rnorm(n)
+  d <- data.frame(
+    item = rep(seq_len(n), 3),
+    model = factor(rep(c("a", "b", "c"), each = n), c("a", "b", "c")),
+    right = as.numeric(rep(z, 3) + stats::rnorm(3 * n, 0, 0.5) > 0)
+  )
+  fit <- suppressMessages(
+    best_fit(d, right, model, pair = item, family = "binomial", seed = 1)
+  )
+  expect_error(best_pairs(fit, pool = TRUE), class = "best2_error_unsupported")
+  expect_s3_class(best_rank(fit), "best2_rank")
+})
