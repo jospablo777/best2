@@ -42,6 +42,9 @@
   reaches the user; best2 judges the capped values in its own checks.
 * Numbers that round to zero print as 0.0, not -0.0.
 * The two-arm check names the function that called it, from a frame or a call.
+* A paired 0/1 outcome given without `family` stops at once and names
+  `family = "binomial"` with `pair`. It warned that the outcome looked ordinal
+  and then failed on the point mass of the differences.
 
 ## The checks follow the new defaults
 
