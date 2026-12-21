@@ -57,8 +57,9 @@ test_that("the t model gives the posterior of its formulas", {
     y = c(stats::rt(25, 4), 0.7 + 1.5 * stats::rt(25, 4))
   ))
   # Priors written out: centers N(0, 1) for the reference, N(0, 1) for the
-  # difference, half-normal(1) for each scale, and nu - 1 exponential with
-  # mean 29. The scaling is fixed so they mean the same in outcome units.
+  # difference, half-normal with scale defaults$sigma_scale for each scale, and
+  # nu - 1 exponential with mean 29. The scaling is fixed so they mean the same
+  # in outcome units.
   fit <- precise_fit(data, y, g,
     reference = "a", scaling = list(center = 0, scale = 1),
     priors = best_priors(effect = prior_normal(0, 1))
@@ -66,13 +67,14 @@ test_that("the t model gives the posterior of its formulas", {
   centers <- seq(-2.5, 4, length.out = 131)
   scales <- seq(0.05, 5, length.out = 100)
   nus <- 1 + stats::qexp((seq_len(40) - 0.5) / 40, 1 / 29)
+  scale_prior <- stats::dnorm(scales, 0, defaults$sigma_scale, log = TRUE)
   arm_likelihood <- function(y, nu) {
     sum_out(
       function(m, s) {
         sum(stats::dt((y - m) / s, nu, log = TRUE)) -
           length(y) * log(s)
       },
-      centers, scales, stats::dnorm(scales, log = TRUE)
+      centers, scales, scale_prior
     )
   }
   a <- data$y[data$g == "a"]

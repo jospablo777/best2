@@ -767,7 +767,8 @@ check_rows_per_covariate <- function(arms, p) {
 }
 
 # 0/1 or logical outcomes are conversions; the t model can't describe them.
-check_binary <- function(y, outcome, call = rlang::caller_env()) {
+check_binary <- function(y, outcome, paired = FALSE,
+                         call = rlang::caller_env()) {
   # Conversions, counts and values with zeros take the normal model on
   # purpose when they have covariates; best_fit() sets this option around
   # that call only.
@@ -783,8 +784,12 @@ check_binary <- function(y, outcome, call = rlang::caller_env()) {
       c(
         "{.var {outcome}} takes only the values 0 and 1: it records
          conversions.",
-        "i" = "Use {.code family = \"binomial\"} to compare conversion
-               rates."
+        "i" = if (paired) {
+          "Use {.code family = \"binomial\"} with {.arg pair} to compare
+           the rates of the same units."
+        } else {
+          "Use {.code family = \"binomial\"} to compare conversion rates."
+        }
       ),
       class = "best2_error_binary_outcome",
       call = call

@@ -43,6 +43,14 @@
 * Numbers that round to zero print as 0.0, not -0.0.
 * The two-arm check names the function that called it, from a frame or a call.
 
+## The checks follow the new defaults
+
+* `validation/sbc.R` draws the true spreads from the wider prior, and below 10
+  rows per covariate one slope shared by the arms, as `best_fit()` now fits.
+  It stops if the two disagree on sharing.
+* `validation/tools.R` gives brms the same prior on the spreads as best2, and
+  the test of the exact posterior integrates over that prior.
+
 # best2 0.1.0
 
 ## The console

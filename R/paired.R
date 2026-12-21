@@ -89,6 +89,13 @@ pair_differences <- function(data, outcome, group, pair, reference = NULL,
 fit_paired <- function(data, outcome, group, pair, reference, rope, better,
                        family, priors, sampler, prior_only, seed, scaling,
                        call) {
+  # The differences of 0/1 values take three values, which the t model can't
+  # describe; paired rates have their own model.
+  if (family == "student") {
+    check_binary(data[[outcome]], outcome,
+      paired = TRUE, call = rlang::caller_env()
+    )
+  }
   paired <- pair_differences(data, outcome, group, pair, reference,
     call = rlang::caller_env()
   )
