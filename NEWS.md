@@ -1,3 +1,48 @@
+# best2 0.2.0 (in development)
+
+## New
+
+* `best_fit(family = "binomial", pair = )` compares rates measured on the
+  same units, from 2 to 10 arms: models answering the same test items, raters
+  judging the same cases, tests run on the same patients. The 0/1 values of a
+  unit form a pattern; a Dirichlet prior on the patterns gives exact draws,
+  and each arm's rate keeps the pairing of the units (Gelman et al., 2013,
+  sec. 3.4). `validation/matched-rates.R` checks it from 50 to 100,000 units.
+  When fewer than 10 units separate two arms, `best_fit()` says that the
+  interval leans on the prior. `best_frequentist()` gives the paired t test,
+  `best_assumptions()` the assumptions of the design, and
+  `best_sensitivity(method = "refit")` changes the weight of the prior.
+* `vignette("comparing-models")`: comparing machine learning models on the
+  same test items, the luck of the best of many versions, cross-validation
+  folds, AUC and PR-AUC, recall within an alert budget, and fair comparisons
+  in production.
+* `best_bayes_factor()` reports the Monte Carlo SE of the log Bayes factor.
+
+## Defaults that changed
+
+* The prior on the spread of each arm is half-normal with 2.5 SDs of the
+  outcome, not 1. With one group of 5 rows the 95% interval held the truth in
+  90.8% of the tests, and with the wider prior in 96%
+  (`validation/one-group.R`).
+* When an arm has fewer than 10 rows per covariate, the arms share one set of
+  slopes. Their own slopes made the interval up to 1.34 times too wide, and
+  Project STAR's standard error 1.27 times the published one.
+
+## Fixes
+
+* `best_power(fit = )` simulated every pilot as continuous data and analysed it
+  with the t model, conversions included. A conversion pilot now draws 0/1
+  data and is analysed as conversions, a fit of means as means; lognormal,
+  hurdle, survival and paired fits are refused.
+* `best_pairs(pool = TRUE)` refuses arms measured on the same units: pooling
+  takes each arm's noise as its own.
+* `best_fit()` refuses an empty data frame and covariates that are a linear
+  combination of others.
+* posterior's warning that it capped an effective sample size no longer
+  reaches the user; best2 judges the capped values in its own checks.
+* Numbers that round to zero print as 0.0, not -0.0.
+* The two-arm check names the function that called it, from a frame or a call.
+
 # best2 0.1.0
 
 ## The console
