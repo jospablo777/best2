@@ -398,3 +398,29 @@ test_that("plan charts need looks and draw one-sided rules", {
   )
   expect_no_error(ggplot2::ggplot_build(autoplot(sided)))
 })
+
+test_that("the adjustment chart draws without a ROPE", {
+  fit <- local_kind_fit("covariates")
+  expect_no_error(ggplot2::ggplot_build(autoplot(fit, type = "adjustment")))
+  fit$rope <- NULL
+  expect_no_error(ggplot2::ggplot_build(autoplot(fit, type = "adjustment")))
+  expect_error(
+    autoplot(local_example_fit(), type = "adjustment"),
+    class = "best2_error_unsupported"
+  )
+})
+
+test_that("arm charts draw lower-is-better fits, means and many points", {
+  skip_on_cran()
+  three <- local_extra_fit("three")
+  three$better <- "lower"
+  expect_no_error(ggplot2::ggplot_build(autoplot(three, type = "arms")))
+  means <- local_extra_fit("mean_two")
+  expect_no_error(ggplot2::ggplot_build(autoplot(means, type = "arms")))
+  long <- local_extra_fit("binned")
+  expect_no_error(ggplot2::ggplot_build(autoplot(long, type = "groups")))
+  narrow <- autoplot(local_snapshot_fit(),
+    type = "overview", style = best_style(width = 6)
+  )
+  expect_no_error(ggplot2::ggplot_build(narrow))
+})

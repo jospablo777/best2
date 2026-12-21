@@ -261,3 +261,25 @@ test_that("the decision of a skeptical reader uses the prior of the guide", {
   # The HDI rule has no posterior of a skeptical reader to compare with.
   expect_true(is.na(best_decide(fit, rule = "hdi_rope")$skeptical))
 })
+
+test_that("Kruschke's rule names each zone", {
+  fit <- new_test_fit(difference = -5, rope = c(-1, 1))
+  expect_equal(best_decide(fit, rule = "hdi_rope")$decision, "worse")
+  wide <- new_test_fit(
+    difference = withr::with_seed(2, stats::rnorm(4000, 0, 3)),
+    n_draws = 4000, rope = c(-1, 1)
+  )
+  expect_equal(
+    suppressMessages(best_decide(wide, rule = "hdi_rope"))$decision,
+    "undecided"
+  )
+  expect_output(print(best_decide(fit)), "lower")
+})
+
+test_that("a surprise counts the past tests at least as far out", {
+  withr::local_seed(6)
+  past <- data.frame(estimate = stats::rnorm(40, 0, 0.5), std.error = 0.2)
+  history <- suppressWarnings(best_shrink(past, estimate, std.error))
+  fit <- new_test_fit(difference = -2, rope = c(-0.1, 0.1))
+  expect_s3_class(best_decide(fit, history = history), "best2_decision")
+})

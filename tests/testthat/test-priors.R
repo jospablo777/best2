@@ -30,3 +30,21 @@ test_that("a prior on the center is normal and goes with the default preset", {
     class = "best2_error_bad_argument"
   )
 })
+
+test_that("priors print in words", {
+  expect_output(print(prior_fixed(5)), "fixed at 5")
+  mixed <- prior_mixture(prior_normal(0, 1), weight = 0.7)
+  expect_match(format(mixed), "the default")
+  robust <- prior_mixture(
+    prior_normal(0, 1),
+    weight = 0.7, robust = prior_normal(0, 10)
+  )
+  expect_match(format(robust), "Normal\\(0, 10\\)")
+  expect_error(
+    best_fit(smart_drug, iq, group,
+      family = "binomial",
+      priors = best_priors(center = prior_normal(0, 1))
+    ),
+    class = "best2_error_input"
+  )
+})

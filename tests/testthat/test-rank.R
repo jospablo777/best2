@@ -69,3 +69,12 @@ test_that("arms are selected under a false discovery rate and a capacity", {
   no_rope <- rank_fit(c(0, 0.5, 0.2), rope = NULL)
   expect_error(best_rank(no_rope, fdr = 0.1), class = "best2_error_no_rope")
 })
+
+test_that("ranks of three arms print, with a false discovery rate", {
+  three <- local_extra_fit("three")
+  ranked <- best_rank(three, fdr = 0.1)
+  expect_output(print(ranked), "best")
+  close <- local_extra_fit("three")
+  close$draws$`mu[3]` <- close$draws$`mu[2]`
+  expect_output(print(best_rank(close)), "best")
+})

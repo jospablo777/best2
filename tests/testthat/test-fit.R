@@ -515,3 +515,15 @@ test_that("divergences are warned about", {
   fit$diagnostics$divergences <- 5
   expect_warning(warn_diagnostics(fit), class = "best2_warning_divergences")
 })
+
+test_that("a gamma prior on nu and a t prior on the difference reach Stan", {
+  skip_on_cran()
+  fit <- suppressMessages(suppressWarnings(best_fit(smart_drug, iq, group,
+    seed = 1,
+    priors = best_priors(
+      nu = prior_gamma(2, 0.1), effect = prior_student_t(0, 2, 3)
+    ),
+    sampler = best_sampler(chains = 1, iter = 400, warmup = 200)
+  )))
+  expect_s3_class(fit, "best2_fit")
+})

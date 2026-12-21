@@ -107,3 +107,9 @@ test_that("a Bayes factor plan keeps false positives below alpha", {
 test_that("at most 50 looks", {
   expect_error(best_looks(51), class = "best2_error_bad_argument")
 })
+
+test_that("looks print their type and prior", {
+  expect_output(print(best_looks(3, type = "pocock")), "Pocock")
+  factor <- best_looks(3, type = "bayes_factor", prior = prior_normal(0, 1))
+  expect_output(print(factor), "Normal")
+})
