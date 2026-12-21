@@ -119,7 +119,6 @@ articles:
   - title: Get started
     navbar: ~
     contents:
-      - articles/how-it-works
       - best2
       - ab-testing
       - penguins
