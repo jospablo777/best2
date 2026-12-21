@@ -32,7 +32,8 @@ direction, as set by \code{better} in \code{\link[=best_fit]{best_fit()}}.}
 \value{
 A tibble of class \code{best2_bayes_factor} with one row per
 contrast: \code{contrast}, \code{direction}, \code{estimate} and \code{std_error} (the
-normal approximation of the likelihood), \code{bf10} and \code{log_bf10},
+normal approximation of the likelihood), \code{bf10}, \code{log_bf10} and
+\code{log_bf10_mcse}, the Monte Carlo SE of the log Bayes factor,
 \code{prior_needed}, the prior probability that the favoured hypothesis needs
 for a posterior one of 95\%, and \code{prior}, a description of the prior under
 the alternative.

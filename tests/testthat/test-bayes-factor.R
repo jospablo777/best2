@@ -69,7 +69,7 @@ test_that("Bayes factors come out for a fitted effect", {
   expect_s3_class(bf, "best2_bayes_factor")
   expect_named(bf, c(
     "contrast", "direction", "estimate", "std_error", "bf10", "log_bf10",
-    "prior_needed",
+    "log_bf10_mcse", "prior_needed",
     "prior"
   ))
   expect_equal(bf$bf10, exp(bf$log_bf10))
@@ -172,4 +172,23 @@ test_that("ratios are written in full or in scientific notation", {
   expect_equal(format_ratio(Inf), "Inf")
   expect_match(format_ratio(2.5e7), "e\\+07")
   expect_match(format_ratio(1e-5), "e-05")
+})
+
+test_that("the Monte Carlo SE of the log Bayes factor matches its spread", {
+  skip_on_cran()
+  quick <- best_sampler(chains = 2, iter = 1500, warmup = 500)
+  log_bf <- vapply(1:12, function(seed) {
+    fit <- suppressMessages(suppressWarnings(
+      best_fit(smart_drug, iq, group, seed = seed, sampler = quick)
+    ))
+    best_bayes_factor(fit)$log_bf10
+  }, numeric(1))
+  fit <- suppressMessages(suppressWarnings(
+    best_fit(smart_drug, iq, group, seed = 1, sampler = quick)
+  ))
+  out <- best_bayes_factor(fit)
+  # Twelve fits give the spread to within about a fifth of its value.
+  expect_gt(out$log_bf10_mcse, 0.4 * stats::sd(log_bf))
+  expect_lt(out$log_bf10_mcse, 2.5 * stats::sd(log_bf))
+  expect_output(print(out), "Monte Carlo SE")
 })
