@@ -38,11 +38,14 @@
 #' @param method `"powerscale"` or `"refit"`.
 #' @param data The data used to fit. Required for `"refit"`.
 #' @param priors For `"refit"`, a named list of [best_priors()] objects.
-#' @param contrast For `"refit"` with more than two arms, which treatment to
-#'   compare with the reference.
 #'   `NULL` uses the default priors, the classic priors, a normal likelihood,
 #'   a prior on `nu` that keeps the standard deviation finite, and effect
-#'   priors half and twice as wide as the default.
+#'   priors half and twice as wide as the default. Rates measured on the same
+#'   units (`best_fit(family = "binomial", pair = )`) take no other priors:
+#'   their refit puts half a unit, 2 units (the default) and 8 units of prior
+#'   on the patterns, and needs no `data`.
+#' @param contrast For `"refit"` with more than two arms, which treatment to
+#'   compare with the reference.
 #' @returns A tibble of class `best2_sensitivity`. For `"powerscale"`: one row
 #'   per parameter with the prior and likelihood sensitivity and the
 #'   diagnosis. For `"refit"`: one row per prior with the median, the 95%
@@ -93,6 +96,20 @@ best_sensitivity <- function(fit, method = c("powerscale", "refit"),
       )
     }
     tibble::as_tibble(table)
+  } else if (!is.null(fit$matched)) {
+    # Paired rates take one prior, uniform on each rate; its weight is what
+    # can change, and the patterns are stored in the fit.
+    if (!is.null(priors)) {
+      best2_abort(
+        c(
+          "Paired rates take no other priors.",
+          "i" = "Leave {.arg priors} out: the refit changes the weight of the
+                 prior on the patterns."
+        ),
+        class = "best2_error_unsupported"
+      )
+    }
+    matched_sensitivity(fit, contrast)
   } else {
     if (is.null(data)) {
       best2_abort(

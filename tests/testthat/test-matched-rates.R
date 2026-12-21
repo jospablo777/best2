@@ -142,3 +142,22 @@ test_that("the rank of paired arms points to a fresh test, not to pooling", {
   out <- capture.output(print(best_rank(fit)))
   expect_no_match(paste(out, collapse = " "), "pool = TRUE")
 })
+
+test_that("sensitivity of paired rates changes the weight of the prior", {
+  a <- rep(c(1, 0, 1, 1, 0), 40)
+  b <- rep(c(1, 1, 0, 1, 1), 40)
+  fit <- suppressMessages(best_fit(answers_of(a, b), right, model,
+    pair = item, family = "binomial", rope = 0.02, seed = 1
+  ))
+  out <- best_sensitivity(fit, method = "refit")
+  expect_equal(nrow(out), 3)
+  expect_match(out$prior[1], "default")
+  # The default row is the fit itself.
+  expect_equal(out$median[1], stats::median(fit$draws$difference))
+  expect_error(
+    best_sensitivity(fit,
+      method = "refit", priors = list(x = best_priors())
+    ),
+    class = "best2_error_unsupported"
+  )
+})

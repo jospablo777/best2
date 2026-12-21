@@ -193,9 +193,10 @@ inform_few_discordant <- function(discordant, arms) {
 }
 
 # Exact draws of the rates from the Dirichlet posterior of the patterns.
-matched_draws <- function(counts, k, n_draws, chains, seed) {
+matched_draws <- function(counts, k, n_draws, chains, seed, weight = 2) {
   cells <- length(counts)
-  alpha <- counts + 2^-(k - 1)
+  # `weight` units of prior spread evenly over the patterns.
+  alpha <- counts + weight / cells
   bits <- vapply(seq_len(k), function(j) {
     as.numeric(bitwAnd(seq_len(cells) - 1, 2^(j - 1)) > 0)
   }, numeric(cells))
@@ -210,6 +211,43 @@ matched_draws <- function(counts, k, n_draws, chains, seed) {
   # The multinomial log likelihood of the counts, without its constant.
   log_lik <- drop(log(pmax(theta, .Machine$double.xmin)) %*% counts)
   binomial_named_draws(p, chains, lprior = rep(0, n_draws), log_lik = log_lik)
+}
+
+# The paired rates under priors of other weights, for best_sensitivity(): half
+# a unit, the default 2 units, and 8 units spread over the patterns.
+matched_sensitivity <- function(fit, contrast) {
+  k <- nrow(fit$arms)
+  n_draws <- posterior::ndraws(fit$draws)
+  chains <- posterior::nchains(fit$draws)
+  weights <- c(
+    "default (2 units of prior)" = 2, "half a unit of prior" = 0.5,
+    "8 units of prior" = 8
+  )
+  rope <- fit$rope
+  rows <- lapply(names(weights), function(label) {
+    draws <- matched_draws(
+      if (fit$prior_only) 0 * fit$matched$patterns else fit$matched$patterns,
+      k, n_draws, chains, fit$seed %||% 1,
+      weight = weights[[label]]
+    )
+    difference <- draws[[variable_names(k)$difference[contrast]]]
+    limits <- posterior_interval(difference)
+    tibble::tibble(
+      prior = label,
+      median = stats::median(difference),
+      lower = limits[1],
+      upper = limits[2],
+      p_lower = if (is.null(rope)) NA_real_ else mean(difference < rope[1]),
+      p_inside = if (is.null(rope)) {
+        NA_real_
+      } else {
+        mean(difference >= rope[1] & difference <= rope[2])
+      },
+      p_higher = if (is.null(rope)) NA_real_ else mean(difference > rope[2]),
+      converged = TRUE
+    )
+  })
+  dplyr::bind_rows(rows)
 }
 
 # References -------------------------------------------------------------------
