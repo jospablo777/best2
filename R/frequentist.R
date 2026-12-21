@@ -78,7 +78,9 @@
 #' rows in an arm a message says so.
 #'
 #' For conversions (`family = "binomial"`) it is the difference of two
-#' proportions with a Wald interval and the chi-squared test. For the
+#' proportions with a Wald interval and the chi-squared test, and for rates
+#' measured on the same units (`pair`) the paired t test of the units'
+#' differences. For the
 #' lognormal and hurdle families, Welch's test of the means. With
 #' covariates, the regression of Lin (2013), with a slope for each arm and
 #' HC2 robust standard errors, for the difference in means, and Yuen's test
@@ -293,6 +295,9 @@ format_p <- function(p, label) {
 frequentist_contrast <- function(fit, data, k, label, rope, trim, mass,
                                  family) {
   arms <- fit$arms
+  if (!is.null(fit$matched)) {
+    return(matched_proportion_test(fit, k, label, rope, mass))
+  }
   if (family == "binomial") {
     return(proportion_test(arms, k, label, rope, mass))
   }
@@ -477,6 +482,36 @@ proportion_test <- function(arms, k, label, rope, mass) {
     p_value = 2 * stats::pnorm(-abs(z))
   )
   with_tost(result, "Two proportions", label, rope)
+}
+
+#' Rates measured on the same units: the paired t test of the differences of
+#' each unit's 0/1 values, -1, 0 or 1, from the counts of the patterns
+#' @noRd
+matched_proportion_test <- function(fit, k, label, rope, mass) {
+  counts <- fit$matched$patterns
+  pattern <- seq_along(counts) - 1
+  bit <- function(j) as.numeric(bitwAnd(pattern, 2^(j - 1)) > 0)
+  d <- bit(k + 1) - bit(1)
+  n <- sum(counts)
+  estimate <- sum(counts * d) / n
+  variance <- sum(counts * (d - estimate)^2) / (n - 1)
+  se <- sqrt(variance / n)
+  df <- n - 1
+  if (se == 0) {
+    # No unit separates the arms: nothing to test.
+    return(tibble::tibble(
+      contrast = label, method = "Paired t", estimate = estimate,
+      lower = estimate, upper = estimate, p_value = NA_real_,
+      p_equivalence = NA_real_, se = 0, df = df
+    ))
+  }
+  q <- stats::qt((1 + mass) / 2, df)
+  result <- list(
+    estimate = estimate, se = se, df = df,
+    lower = estimate - q * se, upper = estimate + q * se,
+    p_value = 2 * stats::pt(-abs(estimate / se), df)
+  )
+  with_tost(result, "Paired t", label, rope)
 }
 
 #' Regression of Lin (2013): the outcome on the treatment, the covariates

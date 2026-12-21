@@ -109,7 +109,9 @@ rows (Yuen, 1974, p. 167, citing Yuen & Dixon, 1973); with fewer than 10
 rows in an arm a message says so.
 
 For conversions (\code{family = "binomial"}) it is the difference of two
-proportions with a Wald interval and the chi-squared test. For the
+proportions with a Wald interval and the chi-squared test, and for rates
+measured on the same units (\code{pair}) the paired t test of the units'
+differences. For the
 lognormal and hurdle families, Welch's test of the means. With
 covariates, the regression of Lin (2013), with a slope for each arm and
 HC2 robust standard errors, for the difference in means, and Yuen's test

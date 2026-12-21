@@ -296,3 +296,32 @@ test_that("power of a plan with several treatments", {
   ))
   expect_true("worse" %in% hurt$decision)
 })
+
+test_that("power from a fit simulates and analyses its family", {
+  skip_on_cran()
+  quick <- best_sampler(chains = 1, iter = 400, warmup = 200, cores = 1)
+  rates <- local_extra_fit("rates_independent")
+  simulate <- binomial_fit_simulator(rates, 1)
+  data <- simulate(1, 50)
+  expect_true(all(data$y %in% c(0, 1)))
+  power <- suppressMessages(suppressWarnings(
+    best_power(n = 200, fit = rates, rope = 0.01, n_sims = 3, sampler = quick)
+  ))
+  expect_s3_class(power, "best2_power")
+  expect_error(
+    best_power(n = 200, fit = local_kind_fit("lognormal"), rope = 1),
+    class = "best2_error_unsupported"
+  )
+  a <- rep(c(1, 0, 1, 1), 25)
+  items <- data.frame(
+    item = rep(1:100, 2), model = rep(c("a", "b"), each = 100),
+    right = c(a, rev(a))
+  )
+  matched <- suppressMessages(best_fit(items, right, model,
+    pair = item, family = "binomial", reference = "a", seed = 1
+  ))
+  expect_error(
+    best_power(n = 200, fit = matched, rope = 0.01),
+    class = "best2_error_unsupported"
+  )
+})

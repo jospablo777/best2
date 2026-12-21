@@ -992,7 +992,9 @@ check_frequentist <- function(fit, data) {
   }
   frequentist <- best_frequentist(fit, data)
   bayes <- attr(frequentist, "bayesian")
-  method <- if (family == "binomial") {
+  method <- if (!is.null(fit$matched)) {
+    "Paired t"
+  } else if (family == "binomial") {
     "Two proportions"
   } else if (family == "survival") {
     "Kaplan-Meier RMST"

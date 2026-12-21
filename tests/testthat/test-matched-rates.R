@@ -161,3 +161,43 @@ test_that("sensitivity of paired rates changes the weight of the prior", {
     class = "best2_error_unsupported"
   )
 })
+
+test_that("the classical result of paired rates is the paired t test", {
+  withr::local_seed(6)
+  n <- 1000
+  z <- stats::rnorm(n)
+  a <- as.numeric(z + stats::rnorm(n, 0, 0.5) > 0)
+  b <- as.numeric(z + stats::rnorm(n, 0, 0.5) > -0.08)
+  data <- answers_of(a, b)
+  fit <- suppressMessages(best_fit(data, right, model,
+    pair = item, family = "binomial", rope = 0.02, seed = 1
+  ))
+  out <- best_frequentist(fit)
+  t <- stats::t.test(b, a, paired = TRUE)
+  expect_equal(out$method, "Paired t")
+  expect_equal(out$estimate, unname(t$estimate))
+  expect_equal(c(out$lower, out$upper), as.numeric(t$conf.int))
+  expect_equal(out$p_value, t$p.value)
+  # The paired t and the Dirichlet agree, so the check doesn't ring.
+  checks <- best_check(fit, data)
+  expect_equal(checks$status[grepl("^frequentist", checks$check)], "ok")
+})
+
+test_that("paired rates list their own assumptions", {
+  a <- c(rep(1, 45), 0, rep(0, 4))
+  b <- c(rep(1, 45), 1, rep(0, 4))
+  data <- answers_of(a, b)
+  fit <- suppressMessages(best_fit(data, right, model,
+    pair = item, family = "binomial", seed = 1
+  ))
+  rows <- best_assumptions(fit)
+  expect_equal(
+    rows$status[rows$assumption == "Enough units separate the arms."],
+    "warning"
+  )
+  expect_false(any(grepl("assigned to the arms", rows$assumption)))
+  expect_error(
+    best_assumptions(fit, data = data, cluster = item),
+    class = "best2_error_unsupported"
+  )
+})

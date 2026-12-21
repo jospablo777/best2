@@ -188,6 +188,19 @@ best_assumptions.best2_fit <- function(x, data = NULL, cluster = NULL, ...) {
     rows
   }
   if (by_cluster) {
+    if (!is.null(x$matched)) {
+      best2_abort(
+        c(
+          "Paired rates are checked by unit already: every unit is in every
+           arm.",
+          "i" = "When units come in groups, such as several questions of one
+                 user, compare the shares per group with
+                 {.code family = \"mean\"} and {.code pair = } the group (see
+                 {.code vignette(\"comparing-models\")})."
+        ),
+        class = "best2_error_unsupported"
+      )
+    }
     if (!is.null(x$names$trials)) {
       best2_abort(
         "The fit has one row per arm or group of tries, so it can't be
@@ -210,6 +223,9 @@ best_assumptions.best2_fit <- function(x, data = NULL, cluster = NULL, ...) {
 }
 
 fit_assumptions <- function(fit) {
+  if (!is.null(fit$matched)) {
+    return(matched_assumptions(fit))
+  }
   if (identical(fit$family, "binomial")) {
     return(binomial_assumptions(fit))
   }
@@ -1543,6 +1559,77 @@ best_assumptions.best2_priors <- function(x, ...) {
   new_assumptions(rows)
 }
 
+
+# Rates measured on the same units: no assignment to check, and the units, not
+# the rows, must be independent.
+matched_assumptions <- function(fit) {
+  patterns <- fit$matched$patterns
+  k <- nrow(fit$arms)
+  pattern <- seq_along(patterns) - 1
+  bit <- function(j) bitwAnd(pattern, 2^(j - 1)) > 0
+  discordant <- vapply(seq_len(k - 1), function(j) {
+    sum(patterns[bit(j + 1) != bit(1)])
+  }, numeric(1))
+  few <- min(discordant) < few_discordant
+  units <- fit$matched$units
+  list(
+    assumption_row(
+      "Units are independent of each other.",
+      "confirm",
+      paste(
+        "Several items of one user, or near copies of one item, make the",
+        "intervals too narrow. Compare the shares per user with",
+        "family = \"mean\" and pair = user."
+      ),
+      see = "vignette(\"comparing-models\"), section 4"
+    ),
+    assumption_row(
+      "The units are a fair sample of those the comparison is about.",
+      "confirm",
+      paste(
+        "The result holds for units like these. A test set unlike",
+        "production, or one used to choose among versions, speaks for",
+        "itself only."
+      ),
+      see = "vignette(\"comparing-models\"), sections 3 and 7"
+    ),
+    assumption_row(
+      "Every arm sees every unit in the same conditions.",
+      "confirm",
+      paste(
+        "One arm must not have seen the units before, such as a model",
+        "trained on part of the test set."
+      )
+    ),
+    assumption_row(
+      "Enough units separate the arms.",
+      if (few) "warning" else "ok",
+      paste0(
+        "Units on which the arms differ: ",
+        paste(format(discordant, big.mark = ","), collapse = ", "), ".",
+        if (few) {
+          paste0(
+            " Fewer than ", few_discordant, ": the interval leans on the",
+            " prior and is wider than these units alone would make it."
+          )
+        } else {
+          ""
+        }
+      ),
+      "validation/matched-rates.R",
+      fix = "More units, or units on which the arms disagree more often."
+    ),
+    assumption_row(
+      "The prior weighs little next to the data.",
+      if (units >= 20) "ok" else "confirm",
+      paste0(
+        "The prior counts as 2 units against ", format(units, big.mark = ","),
+        "."
+      ),
+      see = "best_sensitivity(fit, method = \"refit\")"
+    )
+  )
+}
 
 binomial_assumptions <- function(fit) {
   list(
