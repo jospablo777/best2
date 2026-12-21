@@ -531,7 +531,10 @@ test_that("a gamma prior on nu and a t prior on the difference reach Stan", {
 test_that("the two-arm check names the function from its frame or its call", {
   three <- local_extra_fit("three")
   wrapper <- function(fit) check_two_arms(fit)
-  expect_error(wrapper(three), "wrapper\\(\\)", class = "best2_error_two_arms_only")
+  expect_error(
+    wrapper(three), "wrapper\\(\\)",
+    class = "best2_error_two_arms_only"
+  )
   expect_error(
     check_two_arms(three, call = quote(best_power())),
     "best_power",
