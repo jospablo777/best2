@@ -166,8 +166,8 @@
 <thead><tr><th>Parameter</th><th>best2 default</th><th>Classic BEST</th></tr></thead>
 <tbody>
 <tr><td>Centre of A, μA</td><td>Normal(0, 1)</td><td>Normal(0, 1000)</td></tr>
-<tr><td>Difference δ</td><td>Normal(0, 2.5)</td><td>from μB ~ Normal(0, 1000)</td></tr>
-<tr><td>Spreads σA, σB</td><td>Half-normal(0, 1)</td><td>Uniform(0.001, 1000)</td></tr>
+<tr><td>Difference δ</td><td>Normal(0, @@EFFECT@@)</td><td>from μB ~ Normal(0, 1000)</td></tr>
+<tr><td>Spreads σA, σB</td><td>Half-normal(0, @@SIGMA@@)</td><td>Uniform(0.001, 1000)</td></tr>
 <tr><td>Normality ν</td><td>1 + Exponential(mean 29)</td><td>1 + Exponential(mean 29)</td></tr>
 </tbody></table>
 </div>
@@ -405,7 +405,8 @@ function fitBest(a, b, seed) {
   };
   const prior = p => {
     const sa = Math.exp(p[2]), sb = Math.exp(p[3]), n1 = Math.exp(p[4]);
-    return -0.5 * p[0] * p[0] - p[1] * p[1] / 12.5 - 0.5 * sa * sa - 0.5 * sb * sb + p[2] + p[3] - n1 / 29 + p[4];
+    const ve = 2 * @@EFFECT@@ * @@EFFECT@@, vs = 2 * @@SIGMA@@ * @@SIGMA@@;
+    return -0.5 * p[0] * p[0] - p[1] * p[1] / ve - (sa * sa + sb * sb) / vs + p[2] + p[3] - n1 / 29 + p[4];
   };
   const llA = p => ll(za, p[0], Math.exp(p[2]), 1 + Math.exp(p[4]));
   const llB = p => ll(zb, p[0] + p[1], Math.exp(p[3]), 1 + Math.exp(p[4]));
@@ -509,11 +510,11 @@ function el(tag, attrs, text) {
     gB.appendChild(el("circle", {cx: 40 + 100 + 30 * r.z() + 22, cy: 212 + 18 * r.u(), r: 4.2, opacity: 0.85}));
   }
   const icons = [
-    {x: 60, name: "σA", law: "Half-normal(0, 1)", kind: "half", w: 1},
+    {x: 60, name: "σA", law: "Half-normal(0, @@SIGMA@@)", kind: "half", w: 1.6},
     {x: 168, name: "μA", law: "Normal(0, 1)", kind: "bell", w: 1},
     {x: 280, name: "ν", law: "1 + Exp(mean 29)", kind: "exp", w: 1},
-    {x: 394, name: "δ", law: "Normal(0, 2.5)", kind: "bell", w: 1.6},
-    {x: 500, name: "σB", law: "Half-normal(0, 1)", kind: "half", w: 1}
+    {x: 394, name: "δ", law: "Normal(0, @@EFFECT@@)", kind: "bell", w: 1.6},
+    {x: 500, name: "σB", law: "Half-normal(0, @@SIGMA@@)", kind: "half", w: 1.6}
   ];
   const g = $("priorIcons");
   for (const ic of icons) {

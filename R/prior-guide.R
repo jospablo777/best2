@@ -402,7 +402,7 @@ describe_priors <- function(priors, scale = NULL) {
   } else {
     paste0(
       "each arm's spread is half-normal; 95% of it lies below ",
-      unit(stats::qnorm(0.975)), "."
+      unit(defaults$sigma_scale * stats::qnorm(0.975)), "."
     )
   }
   nu <- priors$nu

@@ -59,6 +59,16 @@ defaults <- list(
   # of the studies with 5 rows per arm and 93% with 20. At 2.5 it holds 94.5%
   # to 97% for differences from 0 to 4 SD (validation/default-prior.R).
   effect_scale = 2.5,
+  # SD of the half-normal prior on the spread of each arm, in SDs of the
+  # outcome. At 1 SD, as up to version 0.1, one group of 5 rows held the truth
+  # in 90.8% of the tests and 3 rows in 87%; at 2.5 in 96% and 92.5%
+  # (validation/one-group.R, "wide spread").
+  sigma_scale = 2.5,
+  # One group, or the differences of some pairs, has half the rows of a
+  # comparison of two arms. With the prior on the SD of version 0.1, 5 of them
+  # held the truth in less than 92.5% of the tests, and from this size on in
+  # more (validation/one-group.R). Below it best_fit() says so.
+  one_group_rows = 6,
 
   # Counts (R/family-count.R): the inverse gamma prior on the dispersion
   # phi, which approximates the penalized complexity prior with lambda = 1

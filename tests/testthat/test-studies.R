@@ -56,7 +56,7 @@ test_that("one group holds the truth from the size of its message on", {
   study <- result("one-group")
   expect_gte(min(study$experiments), 3000)
   ours <- study[study$method == "default", ]
-  enough <- ours$rows >= one_group_rows
+  enough <- ours$rows >= defaults$one_group_rows
   expect_inside(
     ours$coverage[enough], ours$coverage_mcse[enough], "coverage", "one_group"
   )
@@ -65,7 +65,7 @@ test_that("one group holds the truth from the size of its message on", {
   expect_lt(min(ours$coverage[!enough]), 0.9)
   few <- study[study$rows == 5, ]
   expect_gt(min(few$coverage[few$method == "t interval"]), 0.925)
-  expect_gt(min(few$coverage[few$method == "wide spread"]), 0.925)
+  expect_gt(min(few$coverage[few$method == "default"]), 0.925)
 })
 
 test_that("a prior scaled by the data keeps its coverage over a population", {

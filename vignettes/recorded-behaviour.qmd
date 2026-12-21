@@ -406,7 +406,7 @@ show(
 )
 ```
 
-One group with few rows, or the differences of a few pairs. `wide spread` has a prior on the SD 2.5 times as wide as the default one:
+One group with few rows, or the differences of a few pairs. `narrow spread` has the prior on the SD of versions up to 0.1, 2.5 times as narrow as the default one:
 
 ```{r}
 single <- stored("one-group")

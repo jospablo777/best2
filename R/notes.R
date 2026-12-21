@@ -150,10 +150,6 @@ warn_no_overlap <- function(fit, data) {
   invisible(TRUE)
 }
 
-# One group, or the differences of some pairs, has half the rows of a comparison
-# of two arms. With 5 of them the 95% interval still held the truth in less than
-# 92.5% of the tests, and from this size on in more (validation/one-group.R).
-one_group_rows <- 6
 
 inform_small_arm <- function(fit) {
   n <- fit$arms$n
@@ -161,7 +157,7 @@ inform_small_arm <- function(fit) {
     return(invisible())
   }
   if (length(n) == 1) {
-    if (n < one_group_rows) {
+    if (n < defaults$one_group_rows) {
       inform_small_group(n, is_paired(fit))
     }
     return(invisible())
@@ -186,12 +182,13 @@ inform_small_arm <- function(fit) {
 
 inform_small_group <- function(n, paired) {
   rows <- if (paired) "pairs" else "rows"
+  enough <- defaults$one_group_rows
   best2_inform(
     c(
       "There are only {n} {rows}, so the answer leans on the prior.",
       "i" = "In simulated tests with 3 {rows} the 95% interval held the true
              value 85% to 88% of the time, and with 5 about 93%. From
-             {one_group_rows} {rows} on it came within two points of 95%.",
+             {enough} {rows} on it came within two points of 95%.",
       "i" = "Collect more {rows}. Until then, compare with the t interval of
              {.fn best_frequentist}, which is wider."
     ),

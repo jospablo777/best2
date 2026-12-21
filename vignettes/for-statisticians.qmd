@@ -184,9 +184,9 @@ rows <- rbind(
     )), "coverage", "coverage", "small_samples"
   ),
   verdict(
-    "one-group", paste("coverage from", best2:::one_group_rows, "rows on"),
+    "one-group", paste("coverage from", best2:::defaults$one_group_rows, "rows on"),
     pick("one-group", bquote(
-      method == "default" & rows >= .(best2:::one_group_rows)
+      method == "default" & rows >= .(best2:::defaults$one_group_rows)
     )), "coverage", "coverage", "one_group"
   ),
   verdict(
@@ -455,13 +455,13 @@ cells <- tapply(
 )
 show(
   Rows = rownames(cells), `Default prior` = cells[, "default"],
-  `Wider prior on the SD` = cells[, "wide spread"],
+  `Prior on the SD up to 0.1` = cells[, "narrow spread"],
   `Classic priors` = cells[, "classic"], `t interval` = cells[, "t interval"],
   caption = "Lowest coverage over the distances, with one group and with pairs"
 )
 ```
 
-`best_fit()` prints its message below `r best2:::one_group_rows` rows or pairs.
+`best_fit()` prints its message below `r best2:::defaults$one_group_rows` rows or pairs.
 
 A small test that finds a difference exaggerates it [@gelman2014]. The table has the share of intervals that leave out zero, and among them the share with the wrong sign (type S) and the size of the estimate over the true one (type M), for equal spreads and the default prior.
 
@@ -834,10 +834,10 @@ table <- rbind(
     ), "best2_message_small_arm"
   ),
   known(
-    paste("One group or pairs, fewer than", best2:::one_group_rows, "of them"),
+    paste("One group or pairs, fewer than", best2:::defaults$one_group_rows, "of them"),
     paste(
       "Coverage down to", percent(min(single$coverage[
-        single$method == "default" & single$rows < best2:::one_group_rows
+        single$method == "default" & single$rows < best2:::defaults$one_group_rows
       ]))
     ), "best2_message_small_arm"
   ),

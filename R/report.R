@@ -493,7 +493,9 @@ report_priors <- function(fit, cite) {
     },
     center, ", SD ", scale, "): ", first, ", ",
     if (nrow(fit$arms) == 1) "the scale" else "each scale",
-    " half-normal with SD ", scale, if (!means_only(fit)) paste0(", ", nu),
+    " half-normal with SD ",
+    signif(defaults$sigma_scale * fit$scaling$scale, 3),
+    if (!means_only(fit)) paste0(", ", nu),
     if (length(fit$names$covariates) > 0) {
       paste(
         ", and each slope Normal(0, 1) in SDs of the outcome per SD of the",

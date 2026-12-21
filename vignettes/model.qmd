@@ -45,10 +45,10 @@ The outcome is standardized before sampling with its mean $m$ and standard devia
 
 $$
 \mu_1 \sim N(m, s), \quad \delta_k \sim N(0, 2.5 s), \quad
-\sigma_k \sim N^+(0, s), \quad \nu - 1 \sim \text{Exponential}(1/29),
+\sigma_k \sim N^+(0, 2.5 s), \quad \nu - 1 \sim \text{Exponential}(1/29),
 $$
 
-with $\beta_k \sim N(0, 1)$ in standard deviations of the outcome per standard deviation of the covariate. The prior on $\nu$ is the one of Kruschke (2013). The prior on the difference is placed on $\delta_k$ directly, so it can be set from what is known about effects with `best_priors(effect = prior_normal(0, 2))`. With one group, the center's prior is centred on the comparison value $c$ and its width is $2.5 \sqrt{s^2 + (m - c)^2}$, so that a distant comparison value does not pull the estimate.
+The prior on each scale was $N^+(0, s)$ up to version 0.1; with one group of 5 rows its 95% interval held the truth in 90.8% of the tests, and with $N^+(0, 2.5 s)$ in 96% (`validation/one-group.R`). With $\beta_k \sim N(0, 1)$ in standard deviations of the outcome per standard deviation of the covariate. The prior on $\nu$ is the one of Kruschke (2013). The prior on the difference is placed on $\delta_k$ directly, so it can be set from what is known about effects with `best_priors(effect = prior_normal(0, 2))`. With one group, the center's prior is centred on the comparison value $c$ and its width is $2.5 \sqrt{s^2 + (m - c)^2}$, so that a distant comparison value does not pull the estimate.
 
 `best_priors("classic")` reproduces the priors of Kruschke (2013): each center $N(m, 1000 s)$ and each scale uniform between $s/1000$ and $1000 s$. They are flat over any plausible value. The prior predictive chart shows what each set of priors expects before seeing data (Gabry et al., 2019):
 

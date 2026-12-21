@@ -83,7 +83,9 @@ fill <- c(
   "@@TESTS@@" = format(min(study$experiments[shown]), big.mark = ","),
   # "At most": rounded up.
   "@@MCSE@@" = formatC(ceiling(1000 * mcse) / 10, format = "f", digits = 1),
-  "@@VERSION@@" = as.character(utils::packageVersion("best2"))
+  "@@VERSION@@" = as.character(utils::packageVersion("best2")),
+  "@@SIGMA@@" = format(best2:::defaults$sigma_scale),
+  "@@EFFECT@@" = format(best2:::defaults$effect_scale)
 )
 for (key in names(fill)) {
   page <- gsub(key, fill[[key]], page, fixed = TRUE)
