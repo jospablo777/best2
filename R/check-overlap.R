@@ -94,7 +94,9 @@ best_check_overlap <- function(data, outcome, first, second, alpha = 0.01) {
   covariance <- bread %*% meat %*% bread
   gamma <- unname(fit$coefficients[4])
   se <- sqrt(covariance[4, 4])
-  if (!is.finite(se) || se == 0) {
+  # A constant outcome leaves a standard error of rounding error, near 1e-15,
+  # and an interaction of the same size: test the outcome itself.
+  if (length(unique(y)) < 2 || !is.finite(se) || se == 0) {
     best2_abort(
       "{.var {outcome}} is constant, so there is nothing to compare.",
       class = "best2_error_constant_group"
