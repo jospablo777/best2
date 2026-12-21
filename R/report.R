@@ -195,8 +195,18 @@ report_data <- function(fit, cite) {
     text <- paste0(
       text, " The estimate is adjusted for ",
       paste(covariates, collapse = ", "),
-      ", with a separate slope in each arm and the covariates centred at",
-      " their pooled mean (Lin, 2013)",
+      if (isTRUE(fit$covariates$common)) {
+        paste0(
+          ", with one set of slopes shared by the arms, because an arm had ",
+          "fewer than ", defaults$rows_per_covariate, " rows per covariate, ",
+          "and the covariates centred at their pooled mean"
+        )
+      } else {
+        paste0(
+          ", with a separate slope in each arm and the covariates centred at",
+          " their pooled mean (Lin, 2013)"
+        )
+      },
       if (two_stage) {
         "; the slopes were estimated by least squares before sampling"
       } else {

@@ -35,7 +35,8 @@ as_stan_data <- function(prepared, priors, prior_only) {
         matrix(0, nrow(prepared$arms), ncol(x))
       } else {
         prepared$robust$slopes
-      }
+      },
+      common_slopes = as.integer(isTRUE(prepared$covariates$common))
     ),
     as_stan_priors(priors, scale, prepared)
   )
@@ -131,7 +132,10 @@ create_inits <- function(stan_data) {
     mu_raw = array(rep(0, stan_data$K)),
     sigma_raw = array(pmax(0, as.vector(lowest))),
     nu_free = array(rep(stan_data$nu_lower + 5, stan_data$nu_type > 0)),
-    beta_raw = matrix(0, stan_data$K, stan_data$P)
+    beta_raw = matrix(
+      0, if (isTRUE(stan_data$common_slopes == 1)) 1 else stan_data$K,
+      stan_data$P
+    )
   )
 }
 

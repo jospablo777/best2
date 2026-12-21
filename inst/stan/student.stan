@@ -113,6 +113,10 @@ data {
   vector<lower=0>[K] s_hat;
   vector<lower=0>[K] n_arm;
   matrix[K, P] beta_hat;
+  // 1 when the arms share one set of slopes: below
+  // defaults$rows_per_covariate rows per covariate in an arm, its own slopes
+  // made the interval of the difference too wide (validation/adjustment.R).
+  int<lower=0, upper=1> common_slopes;
 }
 transformed data {
   vector[K] w_arm;
@@ -134,19 +138,26 @@ parameters {
   vector[K] mu_raw;
   vector<lower=raw_lower, upper=raw_upper>[K] sigma_raw;
   array[nu_type > 0] real<lower=nu_lower> nu_free;
-  matrix[K, P] beta_raw;
+  matrix[common_slopes ? 1 : K, P] beta_raw;
 }
 transformed parameters {
   real nu = nu_type > 0 ? nu_free[1] : nu_value;
   vector[K] sigma = s_hat .* exp(log_sigma_step .* sigma_raw);
   vector[K] mu = m_hat + (prior_only ? mu_raw : sigma ./ root_n .* mu_raw);
-  matrix[K, P] beta = beta_hat
-                      + (prior_only ? beta_raw
-                         : diag_pre_multiply(sigma ./ root_n, beta_raw));
+  matrix[K, P] beta;
+  if (common_slopes) {
+    // One step for the shared slopes: the SE of a slope pooled over the arms.
+    real step = prior_only ? 1 : inv_sqrt(sum(n_arm ./ square(sigma)));
+    beta = rep_matrix(beta_hat[1] + step * beta_raw[1], K);
+  } else {
+    beta = beta_hat + (prior_only ? beta_raw
+                       : diag_pre_multiply(sigma ./ root_n, beta_raw));
+  }
   real mu_ref = mu[1];
   vector[K - 1] delta = mu[2:K] - mu[1];
   // Log prior density with constants, for power-scaling sensitivity.
-  real lprior = normal_lpdf(to_vector(beta) | 0, prior_beta_sd);
+  real lprior = common_slopes ? normal_lpdf(beta[1] | 0, prior_beta_sd)
+                              : normal_lpdf(to_vector(beta) | 0, prior_beta_sd);
   if (classic) {
     lprior += normal_lpdf(mu | 0, 1000);
     lprior += uniform_lpdf(sigma | 0.001, 1000);
@@ -171,8 +182,13 @@ transformed parameters {
 }
 model {
   // Jacobian of sigma = s_hat * exp(step * sigma_raw), and of mu and the P
-  // slopes, whose steps are proportional to sigma.
-  target += lprior + (prior_only ? 1 : 2 + P) * sum(log(sigma));
+  // slopes, whose steps are proportional to sigma; shared slopes have one
+  // step for all the arms.
+  target += lprior + (prior_only ? 1 : 2 + (common_slopes ? 0 : P))
+                     * sum(log(sigma));
+  if (common_slopes && !prior_only) {
+    target += P * log(inv_sqrt(sum(n_arm ./ square(sigma))));
+  }
   if (!prior_only) {
     target += points_log_lik(y, w, ss, X, mu, beta, sigma, nu, weighted,
                              gaussian, start, end, w_arm);

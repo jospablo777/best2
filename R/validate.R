@@ -723,10 +723,12 @@ check_rows_per_covariate <- function(arms, p) {
   if (any(low)) {
     best2_warn(
       c(
-        "{.val {arms$name[low]}} ha{?s/ve} few rows for {p} covariate{?s}.",
-        "i" = "Adjustment is reliable with about
-               {defaults$rows_per_covariate} rows per covariate or more
-               (Lin, 2013)."
+        "{.val {arms$name[low]}} ha{?s/ve} few rows for {p} covariate{?s},
+         so the arms share one set of slopes.",
+        "i" = "Each arm gets its own slopes from about
+               {defaults$rows_per_covariate} rows per covariate on (Lin, 2013);
+               shared slopes assume that the covariates act alike in every
+               arm."
       ),
       class = "best2_warning_few_rows_per_covariate"
     )
