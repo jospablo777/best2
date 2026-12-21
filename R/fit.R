@@ -402,17 +402,25 @@ best_fit <- function(data,
       )
     }
     extra <- has_covariates || !is.null(allocation)
-    if (extra || !family %in% c("student", "mean")) {
+    if (extra || !family %in% c("student", "mean", "binomial")) {
       best2_abort(
         c(
-          "{.arg pair} works with {.code family = \"student\"} and
-           {.code family = \"mean\"}, without {.arg covariates} or
-           {.arg allocation}.",
-          "i" = "For 0/1 outcomes and counts of pairs use
-                 {.code family = \"mean\"}: it compares their means."
+          "{.arg pair} works with {.code family = \"student\"},
+           {.code family = \"mean\"} and {.code family = \"binomial\"},
+           without {.arg covariates} or {.arg allocation}.",
+          "i" = "For counts of pairs use {.code family = \"mean\"}: it
+                 compares their means."
         ),
         class = "best2_error_unsupported"
       )
+    }
+    if (family == "binomial") {
+      return(fit_matched_rates(
+        data, select_column(data, rlang::enquo(outcome), "outcome"),
+        select_column(data, group_quo, "group"),
+        select_column(data, pair_quo, "pair"), reference, rope, better,
+        priors, sampler, prior_only, seed, match.call()
+      ))
     }
     return(fit_paired(
       data, select_column(data, rlang::enquo(outcome), "outcome"),

@@ -440,3 +440,23 @@ test_that("intervals hold the truth in new experiments", {
   # 240 experiments at 95%: fewer than 214 held happens once in 10,000 runs.
   expect_gte(sum(held), stats::qbinom(1e-4, length(held), 0.95))
 })
+
+test_that("rates measured on the same units hold the truth", {
+  tolerances <- stored("inference-tolerances.csv")
+  study <- stored("matched-rates.csv")
+  expect_gte(min(study$experiments), 2000)
+  for (quantity in c(
+    "coverage", "miss_low", "miss_high", "false_ship", "spread_ratio",
+    "width_ratio"
+  )) {
+    limits <- limits_for(tolerances, quantity, "matched")
+    for (i in which(!is.na(study[[quantity]]))) {
+      label <- paste(
+        quantity, "with", study$units[i], "units, rate", study$reference[i],
+        "and rho", study$rho[i]
+      )
+      expect_gte(study[[quantity]][i], limits$lower, label = label)
+      expect_lte(study[[quantity]][i], limits$upper, label = label)
+    }
+  }
+})

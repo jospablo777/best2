@@ -554,6 +554,21 @@ tolerances <- rbind(
   )
 )
 
+# Rates measured on the same units: validation/matched-rates.R. Written on
+# 2026-12-21, before its first full run. Coverage, misses, false ships and the
+# spread ratio take the limits of the main study.
+tolerances <- rbind(
+  tolerances,
+  row(
+    "width_ratio", "matched", 0, 1.03,
+    paste(
+      "Width of the paired 95% HDI over that of independent rates. Pairs add",
+      "information and never take it away, and the Monte Carlo error of the",
+      "HDI limits of 4,000 draws is about 1% of the width."
+    )
+  )
+)
+
 utils::write.csv(
   tolerances, "inst/validation/inference-tolerances.csv",
   row.names = FALSE

@@ -104,3 +104,4 @@
 "once","group_sizes",0,0.0015,"A level of 0.1%, one and a half times.",""
 "twenty_looks","group_sizes",0,0.02,"Twenty tests at 0.1% ring in 2% of the healthy tests if they were independent, an upper limit.",""
 "failed","sampler",0,0.01,"Fits that fail a limit of Vehtari et al. (2021, pp. 671-672).",""
+"width_ratio","matched",0,1.03,"Width of the paired 95% HDI over that of independent rates. Pairs add information and never take it away, and the Monte Carlo error of the HDI limits of 4,000 draws is about 1% of the width.",""
