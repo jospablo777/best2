@@ -33,6 +33,7 @@
   regression that shares the slopes too, with HC2 errors, which stay valid
   without interactions (Lin, 2013, theorem 2), and with CUPED on one slope
   fitted within the arms.
+  `best_assumptions()` adds that the covariates act alike in every arm.
 
 ## Fixes
 

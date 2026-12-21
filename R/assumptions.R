@@ -292,11 +292,31 @@ fit_assumptions <- function(fit) {
         "In each arm, the outcome changes linearly with the covariates.",
         "confirm",
         paste(
-          "With one slope per arm the adjusted difference stays valid when",
-          "the relation is not linear, but the gain in precision shrinks."
+          if (isTRUE(fit$covariates$common)) {
+            "The"
+          } else {
+            "With one slope per arm the"
+          },
+          "adjusted difference stays valid when the relation is not linear,",
+          "but the gain in precision shrinks."
         ),
         "Lin (2013)"
-      )
+      ),
+      if (isTRUE(fit$covariates$common)) {
+        assumption_row(
+          "The covariates act alike in every arm.",
+          "confirm",
+          paste(
+            "With fewer than", defaults$rows_per_covariate, "rows per",
+            "covariate in an arm the arms share one set of slopes. If the",
+            "treatment changes a slope, the shared one can lose precision",
+            "against no adjustment when more than three quarters of the rows",
+            "are in one arm (Lin, 2013, p. 304, remark v)."
+          ),
+          "Lin (2013)",
+          fix = "Collect more rows per arm, or use fewer covariates."
+        )
+      }
     ))
   }
   if (nrow(arms) > 1) {
