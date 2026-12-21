@@ -73,6 +73,60 @@
 * `validation/tools.R` gives brms the same prior on the spreads as best2, and
   the test of the exact posterior integrates over that prior.
 
+# best2 0.1.1
+
+## Fixes
+
+* `best_fit()` warns when the arms don't overlap in a covariate: when a
+  covariate can't vary within one arm as it does in the data, such as a level
+  of a category that the arm lacks. Some slopes of that arm then come from the
+  prior alone, and the adjusted difference is a guess outside the data (Imbens
+  & Rubin, 2015, sec. 14.7). The print no longer claims a gain in precision for
+  such a fit, and `glance()` gives `NA` for it. Comparing the islands of the
+  Palmer penguins adjusted for species gave an interval nine times as wide as
+  without, with no word of why.
+* When equivalence can't be shown, `best_decide()` counts both arms in the
+  rows it says are needed. With arms of 151 and 68 rows it asked for 214 rows
+  per arm and said there were 151; it now asks for about 143 per arm, the equal
+  arms that would give the same precision, and names both sizes.
+* `best_power(fit = )` with a fit of more than two arms stopped with an error
+  of rlang ("`call` must be a defused call, not an environment"). It now says
+  that it compares two arms and how many the fit has.
+* `best_check_overlap()` stops when the outcome is constant. Rounding left a
+  standard error near 1e-15, and the check reported an interaction of that
+  size with a p-value.
+* `best_pairs()` and `best_frequentist()` print as many decimals as the print
+  of the fit, from the width of each interval. Before, a row of `best_pairs()`
+  could read `33 [-83.1, 150]`, and `best_frequentist()` gave grams with three
+  decimals.
+
+## Documentation
+
+* `vignette("penguins")` is a tutorial with the Palmer penguins: the sexes of
+  Adelie penguins, two species that weigh about the same, the three species at
+  once, a comparison of islands that only works within the species they share,
+  and the two birds of a nest as pairs. The t test sits beside each answer. The
+  data ship as `palmer_penguins`, which is `datasets::penguins` (in base R from
+  4.5 on) with the nest of each bird (Gorman, Williams & Fraser, 2014).
+* The home page of the site explains how best2 compares two groups: each step
+  of a fit in a picture, the model as a diagram, a small version of the model
+  that runs in the page beside Welch's t test, and the error rates of daily
+  reading from the stored monitoring study. The README follows it.
+
+## Tests
+
+* Tests now reach most of the branches that none reached before: the errors
+  for wrong input, the warning branch of every assumption and check, and the
+  wording of reports and prints for the less common fits (three arms, counts
+  with exposure, the normal model of the means, fixed normal tails, prior
+  only, chosen priors, pairs and binned arms). Writing them found the errors of
+  `best_power()` and `best_check_overlap()` above.
+
+## Results run again
+
+* The studies that depend on the changed files ran again from one commit.
+  Their numbers are the same: the changes touch messages and prints.
+
 # best2 0.1.0
 
 ## The console
