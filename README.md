@@ -164,6 +164,7 @@ best2 succeeds the `BEST` package by John Kruschke and Mike Meredith, archived o
 - [`vignette("penguins")`](https://jospablo777.github.io/best2/articles/penguins.html) compares the Palmer penguins: sexes, species, a trap with islands and birds caught in pairs.
 - [`vignette("reading-results")`](https://jospablo777.github.io/best2/articles/reading-results.html) reads a result: what each verdict means, surprising wins, many metrics, interference.
 - [`vignette("many-groups")`](https://jospablo777.github.io/best2/articles/many-groups.html) compares more than two groups: which is the best, which differ, and how much of the lead is luck.
+- [`vignette("comparing-models")`](https://jospablo777.github.io/best2/articles/comparing-models.html) compares machine learning models on the same test items, and says where best2 is not the tool.
 - [`vignette("when-to-trust")`](https://jospablo777.github.io/best2/articles/when-to-trust.html) is a map of what you can trust, what can fool you and what to do about it.
 - [`vignette("inference-tests")`](https://jospablo777.github.io/best2/articles/inference-tests.html) shows how often the answers are right, with thousands of simulated experiments, and the caveats they revealed.
 - [`vignette("skewed-outcomes")`](https://jospablo777.github.io/best2/articles/skewed-outcomes.html) covers skewed data, zeros and bounds.

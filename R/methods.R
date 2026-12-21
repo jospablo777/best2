@@ -384,6 +384,8 @@ width_digits <- function(half_width) {
 }
 
 format_number <- function(x, digits) {
+  # A value that rounds to zero is written 0, not -0.
+  x[!is.na(x) & abs(x) < 0.5 * 10^-digits] <- 0
   formatC(x, format = "f", digits = digits, big.mark = ",")
 }
 

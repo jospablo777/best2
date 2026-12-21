@@ -122,6 +122,7 @@ best_rank <- function(fit, rope = fit$rope, fdr = NULL, capacity = NULL) {
   attr(out, "pairwise") <- pairwise[order, order]
   attr(out, "outcome") <- fit$names$outcome
   attr(out, "better") <- fit$better
+  attr(out, "matched") <- !is.null(fit$matched)
   class(out) <- c("best2_rank", class(out))
   out
 }
@@ -158,7 +159,12 @@ print.best2_rank <- function(x, ...) {
       )
     },
     # The leader was picked by the same data that measured it.
-    if (nrow(x) > 2) {
+    if (nrow(x) > 2 && isTRUE(attr(x, "matched"))) {
+      paste(
+        "Part of a lead is luck, more so with many arms: test the leader again",
+        "on units that played no part in choosing it."
+      )
+    } else if (nrow(x) > 2) {
       paste(
         "Part of a lead is luck, more so with many arms:",
         "best_pairs(fit, pool = TRUE) takes some of it away."
