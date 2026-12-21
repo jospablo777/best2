@@ -88,6 +88,27 @@ test_that("the shared-slope regression matches lm() with HC2 errors", {
   )
 })
 
+test_that("the CUPED variance adds the error of the slopes", {
+  # With one shared slope the variance of the adjusted difference is
+  # sigma^2 (1 / n_1 + 1 / n_2) plus the gap in covariate means squared
+  # times the variance of the slope: the least-squares variance of the
+  # treatment coefficient.
+  withr::local_seed(8)
+  n <- 10
+  treated <- rep(c(FALSE, TRUE), each = n)
+  x <- stats::rnorm(2 * n, treated * 0.8)
+  y <- 0.5 * treated + x + stats::rnorm(2 * n)
+  adjusted <- cuped_outcome(y, matrix(x), treated, common = TRUE)
+  welch <- welch_two(adjusted[!treated], adjusted[treated], 0.95)
+  total <- welch$se^2 + attr(adjusted, "slope_variance")
+  ls <- summary(stats::lm(y ~ treated + x))
+  expect_gt(attr(adjusted, "slope_variance"), 0)
+  expect_equal(total, ls$coefficients[2, 2]^2, tolerance = 0.1)
+  # The same with a slope per arm: the arm regressions' variances.
+  adjusted <- cuped_outcome(y, matrix(x), treated)
+  expect_gt(attr(adjusted, "slope_variance"), 0)
+})
+
 test_that("fits whose arms share slopes are compared with shared slopes", {
   skip_on_cran()
   withr::local_seed(4)

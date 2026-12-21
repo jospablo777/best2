@@ -52,6 +52,12 @@
 * The share of the unadjusted variance that the print reports for covariates
   can pass 100%, when the slopes cost more degrees of freedom than they
   explain; it printed as ">99%" next to a gain below 1 times the rows.
+* The CUPED row of `best_frequentist()` adds the error of the estimated slopes
+  to Yuen's standard error. CUPED takes them as known, which made the interval
+  too narrow in small arms: with one covariate `best_check()` warned of
+  disagreement in 4% of correct fits with 8 rows per arm and 2% with 15,
+  against 1% intended, and in 1% and 0% now.
+  `validation/frequentist-agreement-families.R` has cells with 8 and 15 rows.
 * A paired 0/1 outcome given without `family` stops at once and names
   `family = "binomial"` with `pair`. It warned that the outcome looked ordinal
   and then failed on the point mass of the differences.

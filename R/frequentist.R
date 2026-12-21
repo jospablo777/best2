@@ -85,7 +85,9 @@
 #' covariates, the regression of Lin (2013), with a slope for each arm and
 #' HC2 robust standard errors, for the difference in means, and Yuen's test
 #' on the outcome adjusted as in CUPED (Deng et al., 2013), for the
-#' difference in centers that the t model estimates. When the fit's arms
+#' difference in centers that the t model estimates; its standard error adds
+#' the error of the estimated slopes, which CUPED leaves out and which
+#' matters in small arms. When the fit's arms
 #' share the slopes (fewer than 10 rows per covariate in an arm), both use
 #' one slope fitted within the arms, and the regression is named
 #' "Regression, shared slopes (HC2)". With one group, the
@@ -382,6 +384,14 @@ frequentist_contrast <- function(fit, data, k, label, rope, trim, mass,
         common = common
       )
       cuped <- yuen_two(adjusted[!treated], adjusted[treated], trim, mass)
+      # Yuen's error of the adjusted outcome takes the slopes as known; add
+      # their error, which matters in small arms.
+      slope_variance <- attr(adjusted, "slope_variance")
+      if (is.finite(slope_variance)) {
+        cuped <- t_summary(
+          cuped$estimate, sqrt(cuped$se^2 + slope_variance), cuped$df, mass
+        )
+      }
       rows <- c(rows, list(
         with_tost(cuped, "Yuen trimmed, CUPED", label, rope)
       ))
@@ -558,8 +568,9 @@ lin_regression <- function(y, treated, covariates, mass,
 #' unequal and the treatment changes the slope (Lin, 2013, sec. 4.2, remark
 #' v); Nubank reported this in simulations with a 90/10 split (Nubank
 #' Experimentation Platform team, 2025, lesson 1). An arm with too
-#' few rows for its own slopes uses the pooled ones. The variance of the
-#' slope estimates is left out, as in CUPED.
+#' few rows for its own slopes uses the pooled ones. CUPED takes the slopes
+#' as known; the variance their error adds to the difference of the
+#' adjusted means is returned in the attribute `slope_variance`.
 #'
 #' Nubank Experimentation Platform team (2025, November 25). 3 lessons from
 #' implementing controlled-experiment using pre-experiment data (CUPED) at
@@ -575,31 +586,54 @@ lin_regression <- function(y, treated, covariates, mass,
 cuped_outcome <- function(y, covariates, treated = NULL,
                           centre = colMeans(covariates), common = FALSE) {
   centred <- sweep(covariates, 2, centre)
+  # Least-squares slopes of `columns` and their covariance.
+  slopes_of <- function(design, y, columns) {
+    fit <- stats::lm.fit(design, y)
+    residual_df <- max(1, nrow(design) - fit$rank)
+    inverse <- tryCatch(solve(crossprod(design)), error = function(e) NULL)
+    covariance <- if (is.null(inverse)) {
+      matrix(NA_real_, length(columns), length(columns))
+    } else {
+      sum(fit$residuals^2) / residual_df * inverse[columns, columns]
+    }
+    list(slopes = fit$coefficients[columns], covariance = covariance)
+  }
+  # The adjusted mean of a group of rows is its mean minus
+  # slopes' (its covariate mean - centre); the error of the slopes adds
+  # (that gap)' V (that gap) to the variance of the difference.
+  added <- function(gap, covariance) drop(t(gap) %*% covariance %*% gap)
+  p <- ncol(centred)
   if (common && !is.null(treated)) {
-    design <- cbind(1, treated, centred)
-    slopes <- stats::lm.fit(design, y)$coefficients[-(1:2)]
-    return(y - drop(centred %*% slopes))
+    shared <- slopes_of(cbind(1, treated, centred), y, 2 + seq_len(p))
+    adjusted <- y - drop(centred %*% shared$slopes)
+    gap <- colMeans(centred[treated, , drop = FALSE]) -
+      colMeans(centred[!treated, , drop = FALSE])
+    attr(adjusted, "slope_variance") <- added(gap, shared$covariance)
+    return(adjusted)
   }
-  slopes_of <- function(rows) {
-    design <- cbind(1, centred[rows, , drop = FALSE])
-    stats::lm.fit(design, y[rows])$coefficients[-1]
-  }
-  pooled <- slopes_of(rep(TRUE, length(y)))
+  pooled <- slopes_of(cbind(1, centred), y, 1 + seq_len(p))
   if (is.null(treated)) {
-    return(y - drop(centred %*% pooled))
+    return(y - drop(centred %*% pooled$slopes))
   }
   adjusted <- y
+  extra <- 0
   for (arm in c(FALSE, TRUE)) {
     rows <- treated == arm
-    slopes <- pooled
-    if (sum(rows) > ncol(centred) + 1) {
-      own <- slopes_of(rows)
-      if (!anyNA(own)) {
-        slopes <- own
+    used <- pooled
+    if (sum(rows) > p + 1) {
+      own <- slopes_of(
+        cbind(1, centred[rows, , drop = FALSE]), y[rows], 1 + seq_len(p)
+      )
+      if (!anyNA(own$slopes)) {
+        used <- own
       }
     }
-    adjusted[rows] <- y[rows] - drop(centred[rows, , drop = FALSE] %*% slopes)
+    adjusted[rows] <- y[rows] -
+      drop(centred[rows, , drop = FALSE] %*% used$slopes)
+    extra <- extra +
+      added(colMeans(centred[rows, , drop = FALSE]), used$covariance)
   }
+  attr(adjusted, "slope_variance") <- extra
   adjusted
 }
 

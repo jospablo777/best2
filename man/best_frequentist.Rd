@@ -116,7 +116,9 @@ lognormal and hurdle families, Welch's test of the means. With
 covariates, the regression of Lin (2013), with a slope for each arm and
 HC2 robust standard errors, for the difference in means, and Yuen's test
 on the outcome adjusted as in CUPED (Deng et al., 2013), for the
-difference in centers that the t model estimates. When the fit's arms
+difference in centers that the t model estimates; its standard error adds
+the error of the estimated slopes, which CUPED leaves out and which
+matters in small arms. When the fit's arms
 share the slopes (fewer than 10 rows per covariate in an arm), both use
 one slope fitted within the arms, and the regression is named
 "Regression, shared slopes (HC2)". With one group, the
