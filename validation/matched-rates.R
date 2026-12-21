@@ -18,8 +18,9 @@
 #   for the width, independent Beta(1, 1) posteriors that ignore the pairs.
 # Performance measures. Coverage of the 95% HDI, the share that misses on each
 #   side, the share of ships when the difference is on the limit of the ROPE,
-#   the posterior SD over the spread of the estimates, and the width of the
-#   paired interval over the unpaired one.
+#   the posterior SD over the spread of the estimates, the width of the
+#   paired interval over the unpaired one, and the mean number of units on
+#   which the two arms differ.
 # Number of experiments. 2,000 per cell: the MCSE of a coverage of 95% is 0.5
 #   points.
 #
@@ -57,8 +58,11 @@ one <- function(i, n, rates, rho, rope) {
     a <- stats::rbeta(n_draws, 1 + sum(y[, 1]), 1 + n - sum(y[, 1]))
     b <- stats::rbeta(n_draws, 1 + sum(y[, j + 1]), 1 + n - sum(y[, j + 1]))
     apart <- posterior_interval(b - a)
+    # Units on which the two arms differ: the only ones that inform the
+    # difference.
+    discordant <- sum(y[, 1] != y[, j + 1])
     out[[j]] <- c(
-      contrast = j,
+      contrast = j, discordant = discordant,
       estimate = stats::median(d), sd = stats::sd(d), truth = truth,
       covered = limits[1] <= truth && truth <= limits[2],
       miss_low = truth < limits[1], miss_high = truth > limits[2],
@@ -84,7 +88,8 @@ summarise <- function(runs, cell) {
         if (on_limit) share_mcse(r[, "ship"] == 1) else c(value = NA, mcse = NA)
       ),
       measure("spread_ratio", spread_ratio(r[, "estimate"], r[, "sd"])),
-      measure("width_ratio", mean_mcse(r[, "width_ratio"]))
+      measure("width_ratio", mean_mcse(r[, "width_ratio"])),
+      measure("discordant", mean_mcse(r[, "discordant"]))
     )
   })
   do.call(rbind, rows)
