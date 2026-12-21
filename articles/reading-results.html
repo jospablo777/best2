@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -45,8 +45,13 @@
 <li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
     <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="../articles/good-practices.html">Good practices and pitfalls</a></li>
+    <li><a class="dropdown-item" href="../articles/troubled-test.html">An exercise: the test that looked great</a></li>
     <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
-    <li><a class="dropdown-item" href="../articles/inference-tests.html">Is the answer right? The inference tests</a></li>
+    <li><a class="dropdown-item" href="../articles/large-samples.html">Large samples</a></li>
+    <li><a class="dropdown-item" href="../articles/inference-tests.html">The inference tests</a></li>
+    <li><a class="dropdown-item" href="../articles/for-statisticians.html">For statisticians: the evidence, question by question</a></li>
+    <li><a class="dropdown-item" href="../articles/recorded-behaviour.html">Everything we measured</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
@@ -109,14 +114,18 @@
 <div class="cell">
 <div class="sourceCode cell-code" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/best_decide.html">best_decide</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
-<span><span class="co">#&gt; ! Undecided: no zone reaches 95% (below 94%, inside 6%, above &lt;1%).</span></span>
-<span><span class="co">#&gt; A single analysis at the planned size. Deciding again as data arrive needs a plan: best_plan() and best_monitor().</span></span>
+<span><span class="co">#&gt; ! Undecided: no zone reaches 95% (below 93%, inside 7%, above &lt;1%).</span></span>
+<span><span class="co">#&gt; Estimates the difference in centers, the location of a Student-t distribution,</span></span>
+<span><span class="co">#&gt; which are the means only if the values are symmetric.</span></span>
+<span><span class="co">#&gt; A single analysis at the planned size. Deciding again as data arrive needs a</span></span>
+<span><span class="co">#&gt; plan: best_plan() and best_monitor().</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; # A tibble: 1 × 10</span></span>
+<span><span class="co">#&gt; # A tibble: 1 × 11</span></span>
 <span><span class="co">#&gt;   contrast  rule  rope_lower rope_upper p_lower p_inside p_higher decision </span></span>
 <span><span class="co">#&gt;   &lt;chr&gt;     &lt;chr&gt;      &lt;dbl&gt;      &lt;dbl&gt;   &lt;dbl&gt;    &lt;dbl&gt;    &lt;dbl&gt; &lt;chr&gt;    </span></span>
-<span><span class="co">#&gt; 1 new - old rope       -0.25       0.25   0.936   0.0635        0 undecided</span></span>
-<span><span class="co">#&gt; # ℹ 2 more variables: loss_treatment &lt;dbl&gt;, loss_reference &lt;dbl&gt;</span></span></code></pre></div>
+<span><span class="co">#&gt; 1 new - old rope       -0.25       0.25   0.932    0.068        0 undecided</span></span>
+<span><span class="co">#&gt; # ℹ 3 more variables: loss_treatment &lt;dbl&gt;, loss_reference &lt;dbl&gt;,</span></span>
+<span><span class="co">#&gt; #   skeptical &lt;chr&gt;</span></span></code></pre></div>
 </div>
 <p>Here the new page is faster by more than a quarter of a minute with probability 94%, just short of the 95% the rule asks for, and so close that another seed could tip it, which the message says. The verdict is undecided.</p>
 <ul>
@@ -141,15 +150,15 @@
 <span><span class="co">#&gt; # A tibble: 9 × 6</span></span>
 <span><span class="co">#&gt;    prob difference band_lower band_upper  model disagree</span></span>
 <span><span class="co">#&gt;   &lt;dbl&gt;      &lt;dbl&gt;      &lt;dbl&gt;      &lt;dbl&gt;  &lt;dbl&gt; &lt;lgl&gt;   </span></span>
-<span><span class="co">#&gt; 1   0.1     -0.224     -0.587   0.139    -0.434 FALSE   </span></span>
-<span><span class="co">#&gt; 2   0.2     -0.295     -0.636   0.0473   -0.436 FALSE   </span></span>
-<span><span class="co">#&gt; 3   0.3     -0.370     -0.740   0.000388 -0.435 FALSE   </span></span>
-<span><span class="co">#&gt; 4   0.4     -0.404     -0.768  -0.0392   -0.437 FALSE   </span></span>
-<span><span class="co">#&gt; 5   0.5     -0.494     -0.816  -0.173    -0.437 FALSE   </span></span>
+<span><span class="co">#&gt; 1   0.1     -0.224     -0.587   0.139    -0.427 FALSE   </span></span>
+<span><span class="co">#&gt; 2   0.2     -0.295     -0.636   0.0473   -0.429 FALSE   </span></span>
+<span><span class="co">#&gt; 3   0.3     -0.370     -0.740   0.000388 -0.430 FALSE   </span></span>
+<span><span class="co">#&gt; 4   0.4     -0.404     -0.768  -0.0392   -0.428 FALSE   </span></span>
+<span><span class="co">#&gt; 5   0.5     -0.494     -0.816  -0.173    -0.430 FALSE   </span></span>
 <span><span class="co">#&gt; 6   0.6     -0.517     -0.905  -0.129    -0.432 FALSE   </span></span>
-<span><span class="co">#&gt; 7   0.7     -0.420     -0.927   0.0861   -0.428 FALSE   </span></span>
-<span><span class="co">#&gt; 8   0.8     -0.274     -0.836   0.287    -0.433 FALSE   </span></span>
-<span><span class="co">#&gt; 9   0.9     -0.288     -1.11    0.537    -0.432 FALSE</span></span></code></pre></div>
+<span><span class="co">#&gt; 7   0.7     -0.420     -0.927   0.0861   -0.431 FALSE   </span></span>
+<span><span class="co">#&gt; 8   0.8     -0.274     -0.836   0.287    -0.429 FALSE   </span></span>
+<span><span class="co">#&gt; 9   0.9     -0.288     -1.11    0.537    -0.434 FALSE</span></span></code></pre></div>
 </div>
 <p>The band covers all deciles at once, so we read it when asking which part of the distribution moved. When a decile disagrees with the model, the arms differ in shape and the t model’s single shift misses it; <code>autoplot(fit, type = "shift")</code> draws the same comparison.</p>
 </section><section class="level2"><h2 id="surprising-results-need-more-evidence">3. Surprising results need more evidence<a class="anchor" aria-label="anchor" href="#surprising-results-need-more-evidence"></a>
@@ -186,10 +195,14 @@
 <span><span class="fu"><a href="../reference/best_rank.html">best_rank</a></span><span class="op">(</span><span class="va">layout_fit</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Arms ranked by minutes (lower is better)</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   C  █████████████████▌·· best  88%, expected rank 1.1, within the ROPE of the best 99%</span></span>
-<span><span class="co">#&gt;   B  ██▌················· best  12%, expected rank 1.9, within the ROPE of the best 49%</span></span>
+<span><span class="co">#&gt;   C  █████████████████▋·· best  88%, expected rank 1.1, within the ROPE of the best 99%</span></span>
+<span><span class="co">#&gt;   B  ██▍················· best  12%, expected rank 1.9, within the ROPE of the best 50%</span></span>
 <span><span class="co">#&gt;   A  ···················· best  &lt;1%, expected rank 3.4, within the ROPE of the best &lt;1%</span></span>
-<span><span class="co">#&gt;   D  ···················· best  &lt;1%, expected rank 3.6, within the ROPE of the best &lt;1%</span></span></code></pre></div>
+<span><span class="co">#&gt;   D  ···················· best  &lt;1%, expected rank 3.6, within the ROPE of the best &lt;1%</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; No arm is clearly the best: C leads with 88%.</span></span>
+<span><span class="co">#&gt; Part of a lead is luck, more so with many arms: best_pairs(fit, pool = TRUE)</span></span>
+<span><span class="co">#&gt;   takes some of it away.</span></span></code></pre></div>
 </div>
 <p>Here C is probably the fastest, but B is within the ROPE of the best almost half the time, so if B is cheaper to keep, the data don’t argue against it. <code><a href="../articles/many-groups.html">vignette("many-groups")</a></code> goes on from here: every pair of arms, how much of the winner’s lead is luck, and how to plan such a test.</p>
 <p>Some metrics are ratios: revenue per session, clicks per impression. When the randomized unit is the user and users have many sessions, the sessions are not independent, and treating them as rows understates the uncertainty. We sum each user’s numerator and denominator with <code><a href="../reference/best_aggregate.html">best_aggregate()</a></code> and compare the ratios with <code><a href="../reference/best_ratio.html">best_ratio()</a></code>, which uses the delta method for the standard error (Deng et al., 2018):</p>

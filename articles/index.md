@@ -10,10 +10,20 @@
   test](https://jospablo777.github.io/best2/articles/reading-results.md):
 - [More than two
   groups](https://jospablo777.github.io/best2/articles/many-groups.md):
+- [Good practices and
+  pitfalls](https://jospablo777.github.io/best2/articles/good-practices.md):
+- [An exercise: the test that looked
+  great](https://jospablo777.github.io/best2/articles/troubled-test.md):
 - [When to trust the
   numbers](https://jospablo777.github.io/best2/articles/when-to-trust.md):
-- [Is the answer right? The inference
+- [Large
+  samples](https://jospablo777.github.io/best2/articles/large-samples.md):
+- [The inference
   tests](https://jospablo777.github.io/best2/articles/inference-tests.md):
+- [For statisticians: the evidence, question by
+  question](https://jospablo777.github.io/best2/articles/for-statisticians.md):
+- [Everything we
+  measured](https://jospablo777.github.io/best2/articles/recorded-behaviour.md):
 
 ### More
 

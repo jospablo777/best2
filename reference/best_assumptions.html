@@ -19,7 +19,7 @@ count of each status and lists the warnings first."><meta property="og:image" co
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -34,8 +34,13 @@ count of each status and lists the warnings first."><meta property="og:image" co
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
     <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="../articles/good-practices.html">Good practices and pitfalls</a></li>
+    <li><a class="dropdown-item" href="../articles/troubled-test.html">An exercise: the test that looked great</a></li>
     <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
-    <li><a class="dropdown-item" href="../articles/inference-tests.html">Is the answer right? The inference tests</a></li>
+    <li><a class="dropdown-item" href="../articles/large-samples.html">Large samples</a></li>
+    <li><a class="dropdown-item" href="../articles/inference-tests.html">The inference tests</a></li>
+    <li><a class="dropdown-item" href="../articles/for-statisticians.html">For statisticians: the evidence, question by question</a></li>
+    <li><a class="dropdown-item" href="../articles/recorded-behaviour.html">Everything we measured</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
@@ -188,6 +193,7 @@ of clinical trials. <em>Biometrika, 64</em>(2), 191-199.
 <code><a href="best_exposure.html">best_exposure()</a></code>,
 <code><a href="best_frequentist.html">best_frequentist()</a></code>,
 <code><a href="best_metric.html">best_metric()</a></code>,
+<code><a href="best_notes.html">best_notes()</a></code>,
 <code><a href="best_quality.html">best_quality()</a></code>,
 <code><a href="best_report.html">best_report()</a></code>,
 <code><a href="best_sensitivity.html">best_sensitivity()</a></code></p></div>
@@ -204,7 +210,7 @@ of clinical trials. <em>Biometrika, 64</em>(2), 191-199.
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">4 hold, 0 need attention, 3 for you to confirm</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">? confirm</span> <span style="font-weight: bold;">The plan, the ROPE and the rules were fixed before the data.</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          Plan created 2026-12-20 00:19:30 UTC. Changing them after seeing</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          Plan created 2026-12-21 03:02:46 UTC. Changing them after seeing</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          results voids the error rates.</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">? confirm</span> <span style="font-weight: bold;">Arms keep their planned shares at every look.</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          No allocation in the plan, so looks don't test the arm sizes.</span></span>
@@ -234,6 +240,11 @@ of clinical trials. <em>Biometrika, 64</em>(2), 191-199.
 <span class="r-in"><span><span class="va">sessions</span> <span class="op">&lt;-</span> <span class="va">users</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">300</span>, each <span class="op">=</span> <span class="fl">3</span><span class="op">)</span>, <span class="op">]</span></span></span>
 <span class="r-in"><span><span class="va">sessions</span><span class="op">$</span><span class="va">minutes</span> <span class="op">&lt;-</span> <span class="fl">10</span> <span class="op">+</span> <span class="va">sessions</span><span class="op">$</span><span class="va">taste</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">900</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="best_fit.html">best_fit</a></span><span class="op">(</span><span class="va">sessions</span>, <span class="va">minutes</span>, <span class="va">page</span>, reference <span class="op">=</span> <span class="st">"old"</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>The rows are not independent: `user` repeats, and its rows are alike.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span style="color: #BB0000;">✖</span> Each value of `user` has 3 rows on average, all in one group. The intervals</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span>   should be about 1.4 times as wide.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Fit one row per `user`: `best_aggregate()` adds them up, and `best_ratio()`</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span>   compares a ratio such as revenue per session.</span>
 <span class="r-in"><span><span class="fu">best_assumptions</span><span class="op">(</span><span class="va">fit</span>, data <span class="op">=</span> <span class="va">sessions</span>, cluster <span class="op">=</span> <span class="va">user</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #D78700;">8 hold, 1 needs attention, 2 for you to confirm</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>

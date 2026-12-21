@@ -146,6 +146,7 @@ Other checks:
 [`best_exposure()`](https://jospablo777.github.io/best2/reference/best_exposure.md),
 [`best_frequentist()`](https://jospablo777.github.io/best2/reference/best_frequentist.md),
 [`best_metric()`](https://jospablo777.github.io/best2/reference/best_metric.md),
+[`best_notes()`](https://jospablo777.github.io/best2/reference/best_notes.md),
 [`best_quality()`](https://jospablo777.github.io/best2/reference/best_quality.md),
 [`best_report()`](https://jospablo777.github.io/best2/reference/best_report.md),
 [`best_sensitivity()`](https://jospablo777.github.io/best2/reference/best_sensitivity.md)
@@ -162,7 +163,7 @@ best_assumptions(plan)
 #> 4 hold, 0 need attention, 3 for you to confirm
 #> 
 #> ? confirm The plan, the ROPE and the rules were fixed before the data.
-#>           Plan created 2026-12-20 00:19:30 UTC. Changing them after seeing
+#>           Plan created 2026-12-21 03:02:46 UTC. Changing them after seeing
 #>           results voids the error rates.
 #> ? confirm Arms keep their planned shares at every look.
 #>           No allocation in the plan, so looks don't test the arm sizes.
@@ -192,6 +193,11 @@ users$taste <- rnorm(300)
 sessions <- users[rep(1:300, each = 3), ]
 sessions$minutes <- 10 + sessions$taste + rnorm(900)
 fit <- best_fit(sessions, minutes, page, reference = "old", seed = 1)
+#> Warning: The rows are not independent: `user` repeats, and its rows are alike.
+#> ✖ Each value of `user` has 3 rows on average, all in one group. The intervals
+#>   should be about 1.4 times as wide.
+#> ℹ Fit one row per `user`: `best_aggregate()` adds them up, and `best_ratio()`
+#>   compares a ratio such as revenue per session.
 best_assumptions(fit, data = sessions, cluster = user)
 #> 8 hold, 1 needs attention, 2 for you to confirm
 #> 

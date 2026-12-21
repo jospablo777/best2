@@ -104,6 +104,8 @@ Check the data and follow the plan look by look.
 
 Whether the fit can be trusted and what it assumes.
 
+- [`best_notes()`](https://jospablo777.github.io/best2/reference/best_notes.md)
+  : Read the warnings of a fit again
 - [`best_check()`](https://jospablo777.github.io/best2/reference/best_check.md)
   : Check a fit
 - [`best_diagnose()`](https://jospablo777.github.io/best2/reference/best_diagnose.md)

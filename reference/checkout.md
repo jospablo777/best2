@@ -39,13 +39,15 @@ The new page shortens the typical time by about 0.4 minutes.
 fit <- best_fit(checkout, minutes, arm, rope = 0.25, better = "lower")
 fit
 #> minutes: new minus old
+#> Estimates the difference in centers, the location of a Student-t distribution,
+#> which are the means only if the values are symmetric.
 #> 
-#>   -0.43  95% HDI [-0.67, -0.19]
+#>   -0.43  95% HDI [-0.69, -0.18]
 #> 
 #>   new lower with probability >99%
-#>   Inside +/-0.25 (too small to matter): 7%
+#>   Inside +/-0.25 (too small to matter): 8%
 #>   Higher by more than 0.25: <1%
-#>   Lower by more than 0.25: 93%
+#>   Lower by more than 0.25: 92%
 #> 
 #> old: 800 rows, new: 800 rows. Student-t model, default priors.
 # }

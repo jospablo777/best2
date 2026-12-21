@@ -30,7 +30,9 @@ script or in your `.Rprofile`:
 - `best2.font`: the font family of the charts.
 
 - `best2.quiet`: `TRUE` silences the messages of the package. Warnings
-  and errors stay.
+  and errors stay, and
+  [`best_notes()`](https://jospablo777.github.io/best2/reference/best_notes.md)
+  still has the messages of a fit.
 
 - `best2.peeking`: `FALSE` turns off the warning of
   [`best_decide()`](https://jospablo777.github.io/best2/reference/best_decide.md)

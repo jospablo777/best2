@@ -155,20 +155,24 @@ best_effects(fit)
 #> ℹ 70% of the draws have nu of 2 or less, where the standard deviation is
 #>   infinite.
 #> drug - placebo  median and 95% HDI of iq
-#>   Difference                       1.03  [0.132, 1.83]
-#>   Lift (%)                         1.02  [0.131, 1.82]
-#>   Effect size (by scale)          0.644  [0.0735, 1.23]
+#>   Difference                       1.01  [0.148, 1.81]
+#>   Lift (%)                         1.01  [0.146, 1.8]
+#>   Effect size (by scale)          0.631  [0.0876, 1.21]
 #>   Effect size (by SD)         undefined  
-#>   Ratio of scales                  1.95  [1.11, 2.99]
-#>   Probability of superiority      0.633  [0.526, 0.728]
-#>   Overlap                         0.659  [0.511, 0.801]
+#>   Ratio of scales                  1.93  [1.09, 3.04]
+#>   Probability of superiority      0.626  [0.523, 0.718]
+#>   Overlap                         0.666  [0.526, 0.836]
 #> 
+#> The difference is the difference in centers, the location of a Student-t
+#> distribution, which are the means only if the values are symmetric.
 #> The columns are contrast, metric, median, lower and upper; see ?best_effects for what each metric means.
 best_effects(fit, metrics = c("difference", "superiority"))
 #> drug - placebo  median and 95% HDI of iq
-#>   Difference                   1.03  [0.132, 1.83]
-#>   Probability of superiority  0.633  [0.526, 0.728]
+#>   Difference                   1.01  [0.148, 1.81]
+#>   Probability of superiority  0.626  [0.523, 0.718]
 #> 
+#> The difference is the difference in centers, the location of a Student-t
+#> distribution, which are the means only if the values are symmetric.
 #> The columns are contrast, metric, median, lower and upper; see ?best_effects for what each metric means.
 # }
 ```

@@ -82,6 +82,7 @@ Other checks:
 [`best_exposure()`](https://jospablo777.github.io/best2/reference/best_exposure.md),
 [`best_frequentist()`](https://jospablo777.github.io/best2/reference/best_frequentist.md),
 [`best_metric()`](https://jospablo777.github.io/best2/reference/best_metric.md),
+[`best_notes()`](https://jospablo777.github.io/best2/reference/best_notes.md),
 [`best_report()`](https://jospablo777.github.io/best2/reference/best_report.md),
 [`best_sensitivity()`](https://jospablo777.github.io/best2/reference/best_sensitivity.md)
 
@@ -97,7 +98,7 @@ best_quality(plan)
 #> 
 #> Design
 #> ✔ ok      A plan was fixed before the data
-#>           Plan ddd05d58, created 2026-12-20 00:20:19 UTC, with ROPE [-0.25,
+#>           Plan cd4b2936, created 2026-12-21 03:03:33 UTC, with ROPE [-0.25,
 #>           0.25] and 1 look.
 #> ✔ ok      Power for effects that matter
 #>           Ships an effect of 0.5 (twice the ROPE limit) with probability 90%.

@@ -15,7 +15,7 @@ calls best_effects()."><meta property="og:image" content="https://jospablo777.gi
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -30,8 +30,13 @@ calls best_effects()."><meta property="og:image" content="https://jospablo777.gi
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
     <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="../articles/good-practices.html">Good practices and pitfalls</a></li>
+    <li><a class="dropdown-item" href="../articles/troubled-test.html">An exercise: the test that looked great</a></li>
     <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
-    <li><a class="dropdown-item" href="../articles/inference-tests.html">Is the answer right? The inference tests</a></li>
+    <li><a class="dropdown-item" href="../articles/large-samples.html">Large samples</a></li>
+    <li><a class="dropdown-item" href="../articles/inference-tests.html">The inference tests</a></li>
+    <li><a class="dropdown-item" href="../articles/for-statisticians.html">For statisticians: the evidence, question by question</a></li>
+    <li><a class="dropdown-item" href="../articles/recorded-behaviour.html">Everything we measured</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
@@ -146,10 +151,12 @@ data: Reexamining Freedman's critique. <em>The Annals of Applied Statistics,
 <span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="best_fit.html">best_fit</a></span><span class="op">(</span><span class="va">smart_drug</span>, <span class="va">iq</span>, <span class="va">group</span>, rope <span class="op">=</span> <span class="fl">2</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">fit</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">iq: drug minus placebo</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">Estimates the difference in centers, the location of a Student-t distribution,</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">which are the means only if the values are symmetric.</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="font-weight: bold;">1.03</span>  95% HDI [0.13, 1.83]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="font-weight: bold;">1.01</span>  95% HDI [0.15, 1.81]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   drug higher with probability &gt;99%</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   drug higher with probability 99%</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555; font-weight: bold;">  Inside +/-2 (too small to matter): 99%</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">  Higher by more than 2: 1%</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BB0000;">  Lower by more than 2: &lt;1%</span></span>
@@ -159,17 +166,17 @@ data: Reexamining Freedman's critique. <em>The Annals of Applied Statistics,
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 6 × 8</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   term            estimate std.error conf.low conf.high  rhat ess_bulk ess_tail</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>              <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> mu_reference      101.       0.210  100.       101.    1.00    <span style="text-decoration: underline;">4</span>277.    <span style="text-decoration: underline;">2</span>976.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> mu_treatment      102.       0.383  101.       102.    1.00    <span style="text-decoration: underline;">4</span>158.    <span style="text-decoration: underline;">2</span>675.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">3</span> sigma_reference     1.03     0.203    0.697      1.48  1.00    <span style="text-decoration: underline;">3</span>413.    <span style="text-decoration: underline;">3</span>061.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">4</span> sigma_treatment     2.01     0.410    1.33       2.91  1.00    <span style="text-decoration: underline;">3</span>556.    <span style="text-decoration: underline;">2</span>914.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">5</span> difference          1.03     0.434    0.153      1.86  1.00    <span style="text-decoration: underline;">4</span>270.    <span style="text-decoration: underline;">2</span>691.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">6</span> nu                  1.75     0.464    1.13       2.93  1.00    <span style="text-decoration: underline;">2</span>881.    <span style="text-decoration: underline;">2</span>145.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> mu_reference      101.       0.213  100.       101.   1.00     <span style="text-decoration: underline;">4</span>808.    <span style="text-decoration: underline;">3</span>037.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> mu_treatment      102.       0.368  101.       102.   1.00     <span style="text-decoration: underline;">4</span>105.    <span style="text-decoration: underline;">2</span>833.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">3</span> sigma_reference     1.04     0.207    0.701      1.51 1.00     <span style="text-decoration: underline;">3</span>780.    <span style="text-decoration: underline;">3</span>087.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">4</span> sigma_treatment     2.00     0.427    1.31       2.98 1.000    <span style="text-decoration: underline;">2</span>610.    <span style="text-decoration: underline;">2</span>670.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">5</span> difference          1.01     0.428    0.172      1.84 1.00     <span style="text-decoration: underline;">4</span>421.    <span style="text-decoration: underline;">3</span>071.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">6</span> nu                  1.75     0.467    1.14       2.96 1.00     <span style="text-decoration: underline;">2</span>287.    <span style="text-decoration: underline;">1</span>895.</span>
 <span class="r-in"><span><span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 1 × 10</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    nobs n_arms n_points n_draws rhat_max ess_min divergences seconds converged</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>       <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;lgl&gt;</span>    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span>    89      2       89    <span style="text-decoration: underline;">4</span>000     1.00   <span style="text-decoration: underline;">2</span>145.           0   0.441 TRUE     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span>    89      2       89    <span style="text-decoration: underline;">4</span>000     1.00   <span style="text-decoration: underline;">1</span>895.           0   0.372 TRUE     </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 1 more variable: variance_ratio &lt;dbl&gt;</span></span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>

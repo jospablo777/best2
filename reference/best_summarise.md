@@ -69,7 +69,7 @@ best_summarise(fit, decision = best_decide(fit))
 #> # A tibble: 1 × 21
 #>   outcome contrast  family n_reference n_treatment median  lower  upper interval
 #>   <chr>   <chr>     <chr>        <int>       <int>  <dbl>  <dbl>  <dbl> <chr>   
-#> 1 minutes new - old stude…         800         800 -0.432 -0.645 -0.182 hdi     
+#> 1 minutes new - old stude…         800         800 -0.429 -0.666 -0.191 hdi     
 #> # ℹ 12 more variables: mass <dbl>, lift_pct <dbl>, rope_lower <dbl>,
 #> #   rope_upper <dbl>, p_lower <dbl>, p_inside <dbl>, p_higher <dbl>,
 #> #   decision <chr>, srm_p <dbl>, converged <lgl>, seed <int>, best2 <chr>

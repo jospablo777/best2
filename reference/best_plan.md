@@ -239,7 +239,7 @@ plan
 #>   Rows per arm at the last look: 800
 #>   4 looks (O'Brien-Fleming spending, two-sided, alpha 0.05): rules 0.9999+, 0.9985, 0.9908, 0.9780
 #>   Prior on the difference: 95% of the prior lies between -12 and 12, centred on no difference. It counts as less than 1 row per arm of data.
-#>   Seed 1, plan ae8293b3
+#>   Seed 1, plan aa03b6f3
 #> 
 #> What the plan does, from 20,000 simulated experiments:
 #>  difference  ship  harm equivalent undecided rows per arm

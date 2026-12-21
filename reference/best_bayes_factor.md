@@ -50,8 +50,10 @@ best_bayes_factor(
 
 A tibble of class `best2_bayes_factor` with one row per contrast:
 `contrast`, `direction`, `estimate` and `std_error` (the normal
-approximation of the likelihood), `bf10` and `log_bf10`, and `prior`, a
-description of the prior under the alternative.
+approximation of the likelihood), `bf10` and `log_bf10`, `prior_needed`,
+the prior probability that the favoured hypothesis needs for a posterior
+one of 95%, and `prior`, a description of the prior under the
+alternative.
 
 ## Details
 
@@ -72,6 +74,13 @@ subtracting precisions, and other priors by weighting the draws by one
 over the prior density. A warning says when the fit's prior is so narrow
 next to the data that the weights are unstable.
 
+A Bayes factor is not the probability of an effect. That one also needs
+how likely an effect was before the data, so Kruschke (2021, p. 1288)
+asks for the prior probability with which the conclusion reaches a
+posterior probability of 95%: `prior_needed`. With a Bayes factor of 10
+it is 0.655, so an effect that was as likely as not before the data is
+still below 95%.
+
 ## Formulas
 
 With \\\hat\delta\\ and \\v\\ the estimate and variance of the effect
@@ -89,6 +98,8 @@ keeps the prior on one side of 0, renormalized. With posterior draws
 martingale, and Ville's inequality gives \$\$P\left(\sup_n
 \mathrm{BF}\_{10,n} \ge 1/\alpha \mid H_0\right) \le \alpha\$\$
 (Schultzberg & Frånberg, 2026, sec. 3.2.1, eq. 5; Ville, 1939).
+`prior_needed` is \\19 / (19 + B)\\, with \\B\\ the Bayes factor in
+favour of the hypothesis that the data favour.
 
 ## References
 
@@ -106,6 +117,10 @@ Gauthier-Villars.
 Kruschke, J. K. (2013). Bayesian estimation supersedes the *t* test.
 *Journal of Experimental Psychology: General, 142*(2), 573-603.
 [doi:10.1037/a0029146](https://doi.org/10.1037/a0029146)
+
+Kruschke, J. K. (2021). Bayesian analysis reporting guidelines. *Nature
+Human Behaviour, 5*, 1282-1291.
+[doi:10.1038/s41562-021-01177-7](https://doi.org/10.1038/s41562-021-01177-7)
 
 ## See also
 
@@ -131,24 +146,28 @@ Other effects and decisions:
 fit <- best_fit(smart_drug, iq, group, rope = 2, seed = 1)
 # Effects of a few IQ points are plausible
 best_bayes_factor(fit, prior = prior_normal(0, 5))
-#> drug - placebo: BF10 = 1.36
-#>   With effects spread as Normal(0, 5) on the difference, the data are 1.36 times more likely under an effect than under none.
+#> drug - placebo: BF10 = 1.35
+#>   With effects spread as Normal(0, 5) on the difference, the data are 1.35 times more likely under an effect than under none.
+#> To be 95% sure of an effect you had to give it a probability of at least 93%
+#>   before the data.
 #> 
 #> Stopping the first time BF10 exceeds 1 / alpha keeps false positives below alpha under any schedule of looks, if the prior was fixed before the data.
 #> 
-#> # A tibble: 1 × 7
-#>   contrast       direction estimate std_error  bf10 log_bf10 prior       
-#>   <chr>          <chr>        <dbl>     <dbl> <dbl>    <dbl> <chr>       
-#> 1 drug - placebo two_sided     1.02     0.434  1.36    0.310 Normal(0, 5)
+#> # A tibble: 1 × 8
+#>   contrast       direction estimate std_error  bf10 log_bf10 prior_needed prior 
+#>   <chr>          <chr>        <dbl>     <dbl> <dbl>    <dbl>        <dbl> <chr> 
+#> 1 drug - placebo two_sided     1.01     0.428  1.35    0.298        0.934 Norma…
 best_bayes_factor(fit, prior = prior_normal(0, 5), direction = "better")
-#> drug - placebo: BF10 = 2.7
-#>   With effects in the better direction spread as Normal(0, 5) on the difference, the data are 2.7 times more likely under an effect than under none.
+#> drug - placebo: BF10 = 2.67
+#>   With effects in the better direction spread as Normal(0, 5) on the difference, the data are 2.67 times more likely under an effect than under none.
+#> To be 95% sure of an effect you had to give it a probability of at least 88%
+#>   before the data.
 #> 
 #> Stopping the first time BF10 exceeds 1 / alpha keeps false positives below alpha under any schedule of looks, if the prior was fixed before the data.
 #> 
-#> # A tibble: 1 × 7
-#>   contrast       direction estimate std_error  bf10 log_bf10 prior       
-#>   <chr>          <chr>        <dbl>     <dbl> <dbl>    <dbl> <chr>       
-#> 1 drug - placebo better        1.02     0.434  2.70    0.994 Normal(0, 5)
+#> # A tibble: 1 × 8
+#>   contrast       direction estimate std_error  bf10 log_bf10 prior_needed prior 
+#>   <chr>          <chr>        <dbl>     <dbl> <dbl>    <dbl>        <dbl> <chr> 
+#> 1 drug - placebo better        1.01     0.428  2.67    0.982        0.877 Norma…
 # }
 ```

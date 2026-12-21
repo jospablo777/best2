@@ -11,7 +11,7 @@ sessions, as real timing data do."><meta property="og:image" content="https://jo
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -26,8 +26,13 @@ sessions, as real timing data do."><meta property="og:image" content="https://jo
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
     <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="../articles/good-practices.html">Good practices and pitfalls</a></li>
+    <li><a class="dropdown-item" href="../articles/troubled-test.html">An exercise: the test that looked great</a></li>
     <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
-    <li><a class="dropdown-item" href="../articles/inference-tests.html">Is the answer right? The inference tests</a></li>
+    <li><a class="dropdown-item" href="../articles/large-samples.html">Large samples</a></li>
+    <li><a class="dropdown-item" href="../articles/inference-tests.html">The inference tests</a></li>
+    <li><a class="dropdown-item" href="../articles/for-statisticians.html">For statisticians: the evidence, question by question</a></li>
+    <li><a class="dropdown-item" href="../articles/recorded-behaviour.html">Everything we measured</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
@@ -96,13 +101,15 @@ repository. The new page shortens the typical time by about 0.4 minutes.</p>
 <span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="best_fit.html">best_fit</a></span><span class="op">(</span><span class="va">checkout</span>, <span class="va">minutes</span>, <span class="va">arm</span>, rope <span class="op">=</span> <span class="fl">0.25</span>, better <span class="op">=</span> <span class="st">"lower"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">fit</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">minutes: new minus old</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">Estimates the difference in centers, the location of a Student-t distribution,</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">which are the means only if the values are symmetric.</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="font-weight: bold;">-0.43</span>  95% HDI [-0.67, -0.19]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="font-weight: bold;">-0.43</span>  95% HDI [-0.69, -0.18]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   new lower with probability &gt;99%</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">  Inside +/-0.25 (too small to matter): 7%</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">  Inside +/-0.25 (too small to matter): 8%</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BB0000;">  Higher by more than 0.25: &lt;1%</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00; font-weight: bold;">  Lower by more than 0.25: 93%</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00; font-weight: bold;">  Lower by more than 0.25: 92%</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">old: 800 rows, new: 800 rows. Student-t model, default priors.</span></span>
 <span class="r-in"><span><span class="co"># }</span></span></span>

@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -45,8 +45,13 @@
 <li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
     <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="../articles/good-practices.html">Good practices and pitfalls</a></li>
+    <li><a class="dropdown-item" href="../articles/troubled-test.html">An exercise: the test that looked great</a></li>
     <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
-    <li><a class="dropdown-item" href="../articles/inference-tests.html">Is the answer right? The inference tests</a></li>
+    <li><a class="dropdown-item" href="../articles/large-samples.html">Large samples</a></li>
+    <li><a class="dropdown-item" href="../articles/inference-tests.html">The inference tests</a></li>
+    <li><a class="dropdown-item" href="../articles/for-statisticians.html">For statisticians: the evidence, question by question</a></li>
+    <li><a class="dropdown-item" href="../articles/recorded-behaviour.html">Everything we measured</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
@@ -124,10 +129,12 @@
 <code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/best_fit.html">best_fit</a></span><span class="op">(</span><span class="va">data</span>, <span class="va">iq</span>, <span class="va">group</span>, reference <span class="op">=</span> <span class="st">"placebo"</span>, rope <span class="op">=</span> <span class="fl">2</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">fit</span></span>
 <span><span class="co">#&gt; iq: drug minus placebo</span></span>
+<span><span class="co">#&gt; Estimates the difference in centers, the location of a Student-t distribution,</span></span>
+<span><span class="co">#&gt; which are the means only if the values are symmetric.</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   1.03  95% HDI [0.13, 1.83]</span></span>
+<span><span class="co">#&gt;   1.01  95% HDI [0.15, 1.81]</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   drug higher with probability &gt;99%</span></span>
+<span><span class="co">#&gt;   drug higher with probability 99%</span></span>
 <span><span class="co">#&gt;   Inside +/-2 (too small to matter): 99%</span></span>
 <span><span class="co">#&gt;   Higher by more than 2: 1%</span></span>
 <span><span class="co">#&gt;   Lower by more than 2: &lt;1%</span></span>
@@ -172,7 +179,7 @@
 <tr class="even">
 <td><code>summary(fit)</code></td>
 <td>
-<code>best_effects(fit, interval = "hdi")</code> and <code>best_decide(fit)</code>
+<code>best_effects(fit)</code> and <code>best_decide(fit)</code>
 </td>
 </tr>
 <tr class="odd">
@@ -228,22 +235,22 @@
 <span><span class="va">agreement</span><span class="op">[</span><span class="va">columns</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">agreement</span><span class="op">[</span><span class="va">columns</span><span class="op">]</span>, <span class="fl">3</span><span class="op">)</span></span>
 <span><span class="va">agreement</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"data"</span>, <span class="st">"variable"</span>, <span class="va">columns</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt;             data        variable gap_mean gap_q025 gap_q975 max_abs_z</span></span>
-<span><span class="co">#&gt; 1     smart_drug      difference    0.001    0.002    0.008     1.624</span></span>
-<span><span class="co">#&gt; 2     smart_drug sigma_reference    0.001    0.001    0.005     0.501</span></span>
-<span><span class="co">#&gt; 3     smart_drug sigma_treatment    0.000    0.002    0.000     0.573</span></span>
-<span><span class="co">#&gt; 4     smart_drug              nu    0.001    0.004    0.000     1.308</span></span>
-<span><span class="co">#&gt; 5   outliers_100      difference   -0.002    0.001   -0.008     1.396</span></span>
-<span><span class="co">#&gt; 6   outliers_100 sigma_reference   -0.002   -0.001    0.002     0.879</span></span>
-<span><span class="co">#&gt; 7   outliers_100 sigma_treatment   -0.002    0.001   -0.003     0.829</span></span>
-<span><span class="co">#&gt; 8   outliers_100              nu   -0.002    0.000   -0.016     1.996</span></span>
-<span><span class="co">#&gt; 9       normal_8      difference    0.004    0.006    0.002     1.425</span></span>
-<span><span class="co">#&gt; 10      normal_8 sigma_reference    0.003    0.000    0.017     1.120</span></span>
-<span><span class="co">#&gt; 11      normal_8 sigma_treatment    0.001   -0.002    0.015     0.993</span></span>
-<span><span class="co">#&gt; 12      normal_8              nu   -0.003    0.000   -0.022     1.839</span></span>
-<span><span class="co">#&gt; 13 unequal_20_60      difference    0.001    0.001    0.001     0.517</span></span>
-<span><span class="co">#&gt; 14 unequal_20_60 sigma_reference    0.000    0.006    0.007     1.840</span></span>
-<span><span class="co">#&gt; 15 unequal_20_60 sigma_treatment   -0.001    0.002   -0.007     0.954</span></span>
-<span><span class="co">#&gt; 16 unequal_20_60              nu   -0.002    0.000   -0.010     0.881</span></span></code></pre></div>
+<span><span class="co">#&gt; 1     smart_drug      difference    0.001    0.007    0.008     1.555</span></span>
+<span><span class="co">#&gt; 2     smart_drug sigma_reference    0.001    0.001    0.006     0.596</span></span>
+<span><span class="co">#&gt; 3     smart_drug sigma_treatment   -0.002    0.000   -0.001     0.852</span></span>
+<span><span class="co">#&gt; 4     smart_drug              nu    0.000    0.006   -0.002     2.563</span></span>
+<span><span class="co">#&gt; 5   outliers_100      difference    0.000    0.002   -0.001     0.476</span></span>
+<span><span class="co">#&gt; 6   outliers_100 sigma_reference   -0.002    0.003    0.001     1.107</span></span>
+<span><span class="co">#&gt; 7   outliers_100 sigma_treatment   -0.001   -0.005    0.003     0.921</span></span>
+<span><span class="co">#&gt; 8   outliers_100              nu   -0.002   -0.001   -0.005     0.700</span></span>
+<span><span class="co">#&gt; 9       normal_8      difference    0.002   -0.003    0.001     1.143</span></span>
+<span><span class="co">#&gt; 10      normal_8 sigma_reference    0.000    0.003    0.006     1.414</span></span>
+<span><span class="co">#&gt; 11      normal_8 sigma_treatment    0.002   -0.001    0.016     0.945</span></span>
+<span><span class="co">#&gt; 12      normal_8              nu    0.000    0.000   -0.003     0.273</span></span>
+<span><span class="co">#&gt; 13 unequal_20_60      difference    0.001    0.000    0.003     0.570</span></span>
+<span><span class="co">#&gt; 14 unequal_20_60 sigma_reference   -0.002    0.003   -0.004     0.970</span></span>
+<span><span class="co">#&gt; 15 unequal_20_60 sigma_treatment   -0.002    0.000   -0.004     1.506</span></span>
+<span><span class="co">#&gt; 16 unequal_20_60              nu   -0.005    0.000    0.002     2.105</span></span></code></pre></div>
 </div>
 <p>The largest of the 48 gaps is about 2% of a posterior standard deviation, and none reaches 2 standard errors. That is what two correct samplers show when they draw from the same posterior.</p>
 <p>The default priors of <code>best2</code> are weakly informative and scaled to the data. The classic priors imply data sets hundreds of standard deviations away from anything observed, which <code>autoplot(fit, type = "prior_predictive")</code> shows. With moderate data the two give the same answer, and <code><a href="../reference/best_sensitivity.html">best_sensitivity()</a></code> checks whether that holds for yours. <code><a href="../articles/model.html">vignette("model")</a></code> writes out both sets.</p>
@@ -253,7 +260,7 @@
 <li>
 <strong>Effect size.</strong> <code>BEST</code> divides the difference by a pooled scale of the t distributions and calls it the effect size. <code>best2</code> gives two metrics with different names: <code>d_scale</code> divides by the pooled scale, as <code>BEST</code> does, and <code>d_sd</code> divides by the pooled standard deviation implied by the t distributions, which exists only for nu above 2. <code><a href="../reference/best_effects.html">best_effects()</a></code> reports both.</li>
 <li>
-<strong>Intervals.</strong> <code>BEST</code> reports highest density intervals. <code>best2</code> prints equal-tailed intervals, which need fewer draws to be stable, and gives HDI with <code>best_effects(fit, interval = "hdi")</code>.</li>
+<strong>Intervals.</strong> <code>BEST</code> reports highest density intervals. So does <code>best2</code>, and it says so next to each interval. <code>best_effects(fit, interval = "eti")</code> gives equal-tailed intervals, which need fewer draws to be stable.</li>
 <li>
 <strong>Draws.</strong> <code>BEST</code> saves 100,000 draws from 3 chains. <code>best2</code> keeps 4,000 from 4 chains and checks that they suffice: R-hat below 1.01 and bulk and tail effective sample sizes of at least 400 (Vehtari et al., 2021). Printed numbers never carry more digits than the Monte Carlo error supports.</li>
 <li>
@@ -271,12 +278,12 @@
 <span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">speed</span></span>
 <span><span class="co">#&gt;                     data    rows best2_seconds best2_mem_mb fit_size_mb points</span></span>
-<span><span class="co">#&gt; 1 smart drug (42 and 47)      89     0.2532861     79.14473   0.3218307     89</span></span>
-<span><span class="co">#&gt; 2            100 per arm     200     0.4130859     79.16934   0.3269119    200</span></span>
-<span><span class="co">#&gt; 3          1,000 per arm    2000     0.9623709     80.01343   0.3940506   2000</span></span>
-<span><span class="co">#&gt; 4          5,000 per arm   10000     0.9293621     81.39469   0.3433304    338</span></span>
-<span><span class="co">#&gt; 5        100,000 per arm  200000     1.7056510    120.97044   0.3437881    353</span></span>
-<span><span class="co">#&gt; 6      1,000,000 per arm 2000000     1.4425440    492.00562   0.3443985    373</span></span>
+<span><span class="co">#&gt; 1 smart drug (42 and 47)      89     0.2310009    112.57227   0.3244553     89</span></span>
+<span><span class="co">#&gt; 2            100 per arm     200     0.2805359     82.41840   0.3292007    200</span></span>
+<span><span class="co">#&gt; 3          1,000 per arm    2000     0.5707500     83.68229   0.3963394   2000</span></span>
+<span><span class="co">#&gt; 4          5,000 per arm   10000     0.4824002     85.14795   0.3407974    180</span></span>
+<span><span class="co">#&gt; 5        100,000 per arm  200000     0.8462300    132.94021   0.3410416    188</span></span>
+<span><span class="co">#&gt; 6      1,000,000 per arm 2000000     0.8560641    579.79785   0.3411636    192</span></span>
 <span><span class="co">#&gt;   best_seconds</span></span>
 <span><span class="co">#&gt; 1         24.7</span></span>
 <span><span class="co">#&gt; 2         62.3</span></span>

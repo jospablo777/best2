@@ -254,6 +254,6 @@ best_power(n = 200, difference = 0.5, sd = 1, rope = 0.2, n_sims = 5)
 #>   undecided     <1%  (95% HDI <1% to 39%)
 #>   worse         <1%  (95% HDI <1% to 39%)
 #> 
-#> Among decisive tests: <1% decided against the sign of the true difference (Type S), and the estimates of the right decisions were 1.06 times the true difference (Type M; Gelman & Carlin, 2014).
+#> Among decisive tests: <1% decided against the sign of the true difference (Type S), and the estimates of the right decisions were 1.05 times the true difference (Type M; Gelman & Carlin, 2014).
 # }
 ```

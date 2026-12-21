@@ -147,6 +147,7 @@ Other checks:
 [`best_diagnose()`](https://jospablo777.github.io/best2/reference/best_diagnose.md),
 [`best_exposure()`](https://jospablo777.github.io/best2/reference/best_exposure.md),
 [`best_frequentist()`](https://jospablo777.github.io/best2/reference/best_frequentist.md),
+[`best_notes()`](https://jospablo777.github.io/best2/reference/best_notes.md),
 [`best_quality()`](https://jospablo777.github.io/best2/reference/best_quality.md),
 [`best_report()`](https://jospablo777.github.io/best2/reference/best_report.md),
 [`best_sensitivity()`](https://jospablo777.github.io/best2/reference/best_sensitivity.md)

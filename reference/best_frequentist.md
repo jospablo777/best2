@@ -195,6 +195,7 @@ Other checks:
 [`best_diagnose()`](https://jospablo777.github.io/best2/reference/best_diagnose.md),
 [`best_exposure()`](https://jospablo777.github.io/best2/reference/best_exposure.md),
 [`best_metric()`](https://jospablo777.github.io/best2/reference/best_metric.md),
+[`best_notes()`](https://jospablo777.github.io/best2/reference/best_notes.md),
 [`best_quality()`](https://jospablo777.github.io/best2/reference/best_quality.md),
 [`best_report()`](https://jospablo777.github.io/best2/reference/best_report.md),
 [`best_sensitivity()`](https://jospablo777.github.io/best2/reference/best_sensitivity.md)
@@ -207,9 +208,11 @@ fit <- best_fit(smart_drug, iq, group, rope = 2, seed = 1)
 best_frequentist(fit, smart_drug)
 #> Frequentist results next to the Bayesian ones
 #> A second view of the same data, not independent confirmation.
+#> The Bayesian row estimates the difference in centers, the location of a
+#> Student-t distribution, which are the means only if the values are symmetric.
 #> 
 #> drug - placebo
-#>   Bayesian, 95% HDI                  1.030  [0.132, 1.826]  decision: equivalent
+#>   Bayesian, 95% HDI                  1.010  [0.148, 1.805]  decision: equivalent
 #>   Welch t, 95% CI                    1.558  [-0.361, 3.477]  p = 0.11, TOST p = 0.32  decision: undecided
 #>   Yuen trimmed, 95% CI               1.048  [0.210, 1.885]  p = 0.015, TOST p = 0.013  decision: equivalent
 #> 

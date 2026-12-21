@@ -13,7 +13,7 @@ minus reference, in the units of the outcome."><meta property="og:image" content
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -28,8 +28,13 @@ minus reference, in the units of the outcome."><meta property="og:image" content
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
     <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="../articles/good-practices.html">Good practices and pitfalls</a></li>
+    <li><a class="dropdown-item" href="../articles/troubled-test.html">An exercise: the test that looked great</a></li>
     <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
-    <li><a class="dropdown-item" href="../articles/inference-tests.html">Is the answer right? The inference tests</a></li>
+    <li><a class="dropdown-item" href="../articles/large-samples.html">Large samples</a></li>
+    <li><a class="dropdown-item" href="../articles/inference-tests.html">The inference tests</a></li>
+    <li><a class="dropdown-item" href="../articles/for-statisticians.html">For statisticians: the evidence, question by question</a></li>
+    <li><a class="dropdown-item" href="../articles/recorded-behaviour.html">Everything we measured</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
@@ -127,7 +132,10 @@ Without <code>group</code>, the number the center is compared with (default 0).<
 <dd><p>Columns used for adjustment, as a tidy selection, all of
 them measured before the test. Numbers get one slope per arm. Categories
 (text or factors, up to 20 levels) get one for each level except the most
-common.</p></dd>
+common. The difference is the effect on the population that the units come
+from, as it is without covariates: the interval includes the uncertainty
+about the mean of the covariates in that population, which matters when
+the slopes of the arms differ (Lin, 2013, p. 307).</p></dd>
 
 
 <dt id="arg-rope">rope<a class="anchor" aria-label="anchor" href="#arg-rope"></a></dt>
@@ -284,7 +292,7 @@ the raw rows.</p></dd>
 
 <p>Sampling time grows with the number of rows. An arm with more than 1,000
 rows is reduced to its distinct values when it has at most <code>max_points</code> of
-them (see <code><a href="best_sampler.html">best_sampler()</a></code>), which is exact, or otherwise to 200 bins that
+them (see <code><a href="best_sampler.html">best_sampler()</a></code>), which is exact, or otherwise to 100 bins that
 keep each bin's mean, count and sum of squares. The bins enter the
 likelihood through a second-order expansion, exact for the normal
 likelihood and for tied values. <code>best_sampler(max_points = Inf)</code> uses every
@@ -300,6 +308,25 @@ centers compare arms at the same covariate values and adjustment cannot
 lose precision against no adjustment (Lin, 2013). When an arm has more than
 1,000 rows, the slopes are estimated first by least squares and the
 adjusted outcome is fitted, as in CUPED (Deng et al., 2013).</p>
+    </div>
+    <div class="section level2">
+    <h2 id="what-the-difference-estimates">What the difference estimates<a class="anchor" aria-label="anchor" href="#what-the-difference-estimates"></a></h2>
+
+
+<p>Every print says it in one line. The difference is in</p><ul><li><p><code>"student"</code>: centers, the location of a Student-t distribution. They are
+the means only if the values are symmetric.</p></li>
+<li><p><code>"mean"</code>: means, whatever the shape of the values.</p></li>
+<li><p><code>"binomial"</code>: rates, a risk difference. The log odds ratio is in the draws.</p></li>
+<li><p><code>"count"</code>: mean counts per unit, or per unit of <code>exposure</code>. The rate ratio
+is in the draws.</p></li>
+<li><p><code>"lognormal"</code>: means, if the values are lognormal. The ratio of medians is
+in the draws.</p></li>
+<li><p><code>"hurdle"</code>: means per row, zeros included, if the values above zero are
+lognormal.</p></li>
+<li><p><code>"survival"</code>: mean time without the event up to <code>horizon</code>. The difference
+in survival at the horizon is in the draws.</p></li>
+</ul><p>With <code>covariates</code> the difference compares groups with the same covariates,
+and it is the one of the population that the rows come from.</p>
     </div>
     <div class="section level2">
     <h2 id="formulas">Formulas<a class="anchor" aria-label="anchor" href="#formulas"></a></h2>
@@ -380,6 +407,23 @@ Parmar, 2013), and the difference is \(\mu_k - \mu_1\).
 approximations for large data.</p>
     </div>
     <div class="section level2">
+    <h2 id="warnings-and-notes">Warnings and notes<a class="anchor" aria-label="anchor" href="#warnings-and-notes"></a></h2>
+
+
+<p><code>best_fit()</code> looks for what makes an answer wrong, and tells you:</p><ul><li><p><strong>The design.</strong> Users with several rows that are alike, groups whose sizes
+don't match the plan or an equal split, covariates that differ between the
+groups.</p></li>
+<li><p><strong>The data.</strong> A value that holds a quarter of a group or more, ratings and
+yes/no values in a model for measurements, skewed values whose center and
+mean differ, a small group with a long tail, means that don't match the
+lognormal shape, a horizon that nobody reached.</p></li>
+<li><p><strong>The sampler.</strong> Chains that don't agree.</p></li>
+</ul><p>It refuses data that would give a wrong answer without any sign of it, such
+as those with nearly half of a group on one value. The fit keeps all the
+messages: <code><a href="best_notes.html">best_notes()</a></code> shows them again, with what to do.
+<code><a href="../articles/good-practices.html">vignette("good-practices")</a></code> explains each problem with charts.</p>
+    </div>
+    <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>Imbens, G. W., &amp; Rubin, D. B. (2015). <em>Causal inference for statistics,
 social, and biomedical sciences</em>. Cambridge University Press.
@@ -429,10 +473,12 @@ practical approach to constructing priors. <em>Statistical Science, 32</em>(1),
 <span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu">best_fit</span><span class="op">(</span><span class="va">smart_drug</span>, <span class="va">iq</span>, <span class="va">group</span>, rope <span class="op">=</span> <span class="fl">2</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">fit</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">iq: drug minus placebo</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">Estimates the difference in centers, the location of a Student-t distribution,</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">which are the means only if the values are symmetric.</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="font-weight: bold;">1.03</span>  95% HDI [0.13, 1.83]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="font-weight: bold;">1.01</span>  95% HDI [0.15, 1.81]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   drug higher with probability &gt;99%</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   drug higher with probability 99%</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555; font-weight: bold;">  Inside +/-2 (too small to matter): 99%</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">  Higher by more than 2: 1%</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BB0000;">  Lower by more than 2: &lt;1%</span></span>
@@ -443,14 +489,16 @@ practical approach to constructing priors. <em>Statistical Science, 32</em>(1),
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> 70% of the draws have nu of 2 or less, where the standard deviation is</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span>   infinite.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">drug - placebo</span><span style="color: #555555;">  median and 95% HDI of iq</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">  Difference                       1.03  [0.132, 1.83]</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Lift (%)                         1.02  [0.131, 1.82]</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Effect size (by scale)          0.644  [0.0735, 1.23]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">  Difference                       1.01  [0.148, 1.81]</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Lift (%)                         1.01  [0.146, 1.8]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Effect size (by scale)          0.631  [0.0876, 1.21]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Effect size (by SD)         undefined  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Ratio of scales                  1.95  [1.11, 2.99]</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Probability of superiority      0.633  [0.526, 0.728]</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Overlap                         0.659  [0.511, 0.801]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Ratio of scales                  1.93  [1.09, 3.04]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Probability of superiority      0.626  [0.523, 0.718]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Overlap                         0.666  [0.526, 0.836]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">The difference is the difference in centers, the location of a Student-t</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">distribution, which are the means only if the values are symmetric.</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">The columns are contrast, metric, median, lower and upper; see ?best_effects for what each metric means.</span></span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>

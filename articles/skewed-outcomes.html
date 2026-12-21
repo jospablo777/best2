@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -45,8 +45,13 @@
 <li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
     <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="../articles/good-practices.html">Good practices and pitfalls</a></li>
+    <li><a class="dropdown-item" href="../articles/troubled-test.html">An exercise: the test that looked great</a></li>
     <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
-    <li><a class="dropdown-item" href="../articles/inference-tests.html">Is the answer right? The inference tests</a></li>
+    <li><a class="dropdown-item" href="../articles/large-samples.html">Large samples</a></li>
+    <li><a class="dropdown-item" href="../articles/inference-tests.html">The inference tests</a></li>
+    <li><a class="dropdown-item" href="../articles/for-statisticians.html">For statisticians: the evidence, question by question</a></li>
+    <li><a class="dropdown-item" href="../articles/recorded-behaviour.html">Everything we measured</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
@@ -150,12 +155,14 @@
 <code class="sourceCode R"><span><span class="va">bought_fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/best_fit.html">best_fit</a></span><span class="op">(</span><span class="va">visits</span>, <span class="va">bought</span>, <span class="va">page</span>, family <span class="op">=</span> <span class="st">"binomial"</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">bought_fit</span></span>
 <span><span class="co">#&gt; bought: new minus old</span></span>
+<span><span class="co">#&gt; Estimates the difference in rates.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   3.5 points  95% HDI [1.5, 5.2]</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   new higher with probability &gt;99%</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; old: 1,501 of 5,000 (30.0%), new: 1,675 of 5,000 (33.5%). Logistic model (Gronau et al., 2021), default priors.</span></span></code></pre></div>
+<span><span class="co">#&gt; old: 1,501 of 5,000 (30.0%), new: 1,675 of 5,000 (33.5%). Logistic model</span></span>
+<span><span class="co">#&gt; (Gronau et al., 2021), default priors.</span></span></code></pre></div>
 </div>
 <p>The new page converts about 3.5 more visits in 100 (the effect is in percentage points). The prior sits on the log odds ratio, the scale where conversion effects are usually stated, and <code><a href="../reference/best_effects.html">best_effects()</a></code> reports the odds ratio next to the other metrics. If you have to present this to people outside the data team, “about 3 or 4 more sales for every 100 visits” is a sentence anyone can remember.</p>
 <p>Now, the second question: the spend of the buyers.</p>
@@ -166,20 +173,24 @@
 <code class="sourceCode R"><span><span class="va">buyers</span> <span class="op">&lt;-</span> <span class="va">visits</span><span class="op">[</span><span class="va">visits</span><span class="op">$</span><span class="va">bought</span>, <span class="op">]</span></span>
 <span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/best_fit.html">best_fit</a></span><span class="op">(</span><span class="va">buyers</span>, <span class="va">spend</span>, <span class="va">page</span>, rope <span class="op">=</span> <span class="fl">2</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="co">#&gt; The values are skewed, so the t model alone is too sure about the centers. The</span></span>
-<span><span class="co">#&gt; interval of "new" was widened by 22%, to the spread the data support (Müller,</span></span>
+<span><span class="co">#&gt; interval of "new" was widened by 17%, to the spread the data support (Müller,</span></span>
 <span><span class="co">#&gt; 2013).</span></span>
 <span><span class="co">#&gt; ℹ For means or totals, use `family = "mean"`.</span></span>
 <span><span class="va">fit</span></span>
 <span><span class="co">#&gt; spend: new minus old</span></span>
+<span><span class="co">#&gt; Estimates the difference in centers, the location of a Student-t distribution,</span></span>
+<span><span class="co">#&gt; which are the means only if the values are symmetric.</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   -5.2  95% HDI [-7.8, -2.6]</span></span>
+<span><span class="co">#&gt;   -5.2  95% HDI [-7.7, -2.7]</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   new higher with probability &lt;1%</span></span>
 <span><span class="co">#&gt;   Inside +/-2 (too small to matter): &lt;1%</span></span>
 <span><span class="co">#&gt;   Higher by more than 2: &lt;1%</span></span>
 <span><span class="co">#&gt;   Lower by more than 2: &gt;99%</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; old: 1,501 rows, new: 1,675 rows. Student-t model, default priors.</span></span></code></pre></div>
+<span><span class="co">#&gt; old: 1,501 rows, new: 1,675 rows. Student-t model, default priors.</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; 1 note about this fit: best_notes(fit)</span></span></code></pre></div>
 </div>
 <p>The typical basket is about 5 lower on the new page. Before we call the new page a failure, we should look at the raw means:</p>
 <div class="cell">
@@ -200,7 +211,7 @@
 <code class="sourceCode R"><span><span class="va">checks</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/best_check.html">best_check</a></span><span class="op">(</span><span class="va">fit</span>, data <span class="op">=</span> <span class="va">buyers</span><span class="op">)</span></span>
 <span><span class="va">checks</span></span>
 <span><span class="co">#&gt; ✔ ok      Sampler converged: R-hat at most 1.003, smallest effective sample</span></span>
-<span><span class="co">#&gt;           size 2501.</span></span>
+<span><span class="co">#&gt;           size 2427.</span></span>
 <span><span class="co">#&gt; ✔ ok      Centers and means (new - old): difference in centers -5.2, difference</span></span>
 <span><span class="co">#&gt;           in raw means 2.1.</span></span>
 <span><span class="co">#&gt; - skipped Sample ratio: not checked; give allocation to best_fit() to check the</span></span>
@@ -218,9 +229,8 @@
 <span><span class="co">#&gt; ! warn    Predictive 95% quantile of new: observed 194, &lt;1% of simulated data</span></span>
 <span><span class="co">#&gt;           sets are larger. The model does not reproduce it.</span></span>
 <span><span class="co">#&gt; ✔ ok      Prior sensitivity: the data dominate the prior for every parameter.</span></span>
-<span><span class="co">#&gt; ✔ ok      Frequentist agreement (new - old): Bayesian -5.17 [-7.78, -2.57],</span></span>
-<span><span class="co">#&gt;           Yuen trimmed -4.42 [-7.4, -1.45]; gap -0.49 SE, interval width ratio</span></span>
-<span><span class="co">#&gt;           0.88.</span></span>
+<span><span class="co">#&gt; ✔ ok      Frequentist agreement (new - old): Bayesian -5.2 [-7.65, -2.67], Yuen</span></span>
+<span><span class="co">#&gt;           trimmed -4.42 [-7.4, -1.45]; gap -0.51 SE, interval width ratio 0.84.</span></span>
 <span><span class="co">#&gt; ✔ ok      Influence: no single row dominates the fit (all Pareto k below 0.7).</span></span>
 <span><span class="co">#&gt; ✔ ok      Superiority: observed 0.462 (ties counted half), model 0.456.</span></span>
 <span><span class="co">#&gt; - skipped Balance: no covariates to compare.</span></span>
@@ -252,12 +262,16 @@
 <code class="sourceCode R"><span><span class="va">mean_fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/best_fit.html">best_fit</a></span><span class="op">(</span><span class="va">visits</span>, <span class="va">spend</span>, <span class="va">page</span>, family <span class="op">=</span> <span class="st">"mean"</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">mean_fit</span></span>
 <span><span class="co">#&gt; spend: new minus old</span></span>
+<span><span class="co">#&gt; Estimates the difference in means, whatever the shape of the values.</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   2.7  95% HDI [0.7, 4.6]</span></span>
+<span><span class="co">#&gt;   2.7  95% HDI [0.7, 4.5]</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   new higher with probability &gt;99%</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; old: 5,000 rows, new: 5,000 rows. Normal model, default priors; means compared.</span></span></code></pre></div>
+<span><span class="co">#&gt; old: 5,000 rows, new: 5,000 rows. Normal model, default priors; means compared.</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; A clear difference, and a small one: less than 0.1 SDs. Does it matter? The</span></span>
+<span><span class="co">#&gt;   argument `rope` sets the smallest one that does.</span></span></code></pre></div>
 </div>
 <p>In the simulation the mean revenue per visit is 16.4 on the old page and 19.9 on the new one, so the true gain of 3.5 is inside the interval.</p>
 <p>How many rows make “many”? We expected a hard answer and found a pleasant one. With two arms of the same size, the skewness of one mean cancels that of the other, and in our simulations 50 rows per arm were enough even for very skewed values. With unequal arms it doesn’t cancel. This is the usual start of a rollout, with 10% of the users on the new version. With 5,000 visits against 500, where 5% of them buy, the small arm looked worse in about 13% of the tests where nothing had changed, instead of 5%. <code><a href="../reference/best_fit.html">best_fit()</a></code> measures this and warns you, and the cure is more rows in the small arm.</p>
@@ -282,36 +296,36 @@
 <tr class="odd">
 <td style="text-align: left;">lognormal, log SD 1</td>
 <td style="text-align: left;">500 and 500</td>
-<td style="text-align: left;">4.7%</td>
-<td style="text-align: left;">4.1%</td>
+<td style="text-align: left;">5.1%</td>
+<td style="text-align: left;">5.1%</td>
 <td style="text-align: left;">0%</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">lognormal, log SD 1</td>
 <td style="text-align: left;">500 and 50</td>
-<td style="text-align: left;">1.7%</td>
-<td style="text-align: left;">11.6%</td>
+<td style="text-align: left;">2.1%</td>
+<td style="text-align: left;">13.0%</td>
 <td style="text-align: left;">100%</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">lognormal, log SD 1</td>
 <td style="text-align: left;">5,000 and 500</td>
-<td style="text-align: left;">3.4%</td>
-<td style="text-align: left;">8.2%</td>
+<td style="text-align: left;">3.1%</td>
+<td style="text-align: left;">7.8%</td>
 <td style="text-align: left;">42%</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">lognormal, log SD 1</td>
 <td style="text-align: left;">45,000 and 5,000</td>
-<td style="text-align: left;">4.9%</td>
-<td style="text-align: left;">5.5%</td>
+<td style="text-align: left;">4.5%</td>
+<td style="text-align: left;">6.1%</td>
 <td style="text-align: left;">0%</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">conversions, 2%</td>
 <td style="text-align: left;">500 and 500</td>
 <td style="text-align: left;">4.7%</td>
-<td style="text-align: left;">5.1%</td>
+<td style="text-align: left;">4.9%</td>
 <td style="text-align: left;">0%</td>
 </tr>
 <tr class="even">
@@ -324,43 +338,43 @@
 <tr class="odd">
 <td style="text-align: left;">conversions, 2%</td>
 <td style="text-align: left;">5,000 and 500</td>
-<td style="text-align: left;">2.2%</td>
-<td style="text-align: left;">9.0%</td>
+<td style="text-align: left;">2.9%</td>
+<td style="text-align: left;">8.6%</td>
 <td style="text-align: left;">100%</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">conversions, 2%</td>
 <td style="text-align: left;">45,000 and 5,000</td>
-<td style="text-align: left;">4.6%</td>
-<td style="text-align: left;">5.6%</td>
+<td style="text-align: left;">4.2%</td>
+<td style="text-align: left;">5.3%</td>
 <td style="text-align: left;">0%</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">revenue, 5% buy, log SD 1</td>
 <td style="text-align: left;">500 and 500</td>
-<td style="text-align: left;">4.4%</td>
-<td style="text-align: left;">4.5%</td>
+<td style="text-align: left;">5.0%</td>
+<td style="text-align: left;">4.6%</td>
 <td style="text-align: left;">0%</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">revenue, 5% buy, log SD 1</td>
 <td style="text-align: left;">500 and 50</td>
-<td style="text-align: left;">0.2%</td>
-<td style="text-align: left;">20.2%</td>
+<td style="text-align: left;">0.6%</td>
+<td style="text-align: left;">20.5%</td>
 <td style="text-align: left;">100%</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">revenue, 5% buy, log SD 1</td>
 <td style="text-align: left;">5,000 and 500</td>
-<td style="text-align: left;">1.2%</td>
-<td style="text-align: left;">12.8%</td>
+<td style="text-align: left;">1.8%</td>
+<td style="text-align: left;">13.1%</td>
 <td style="text-align: left;">100%</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">revenue, 5% buy, log SD 1</td>
 <td style="text-align: left;">45,000 and 5,000</td>
 <td style="text-align: left;">2.9%</td>
-<td style="text-align: left;">7.4%</td>
+<td style="text-align: left;">8.0%</td>
 <td style="text-align: left;">47%</td>
 </tr>
 </tbody>
@@ -376,10 +390,11 @@
 <code class="sourceCode R"><span><span class="va">spend_fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/best_fit.html">best_fit</a></span><span class="op">(</span><span class="va">buyers</span>, <span class="va">spend</span>, <span class="va">page</span>, family <span class="op">=</span> <span class="st">"lognormal"</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">spend_fit</span></span>
 <span><span class="co">#&gt; spend: new minus old</span></span>
+<span><span class="co">#&gt; Estimates the difference in means, if the values are lognormal.</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   0.8  95% HDI [-4.1, 5.7]</span></span>
+<span><span class="co">#&gt;   0.8  95% HDI [-4.0, 5.6]</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   new higher with probability 62%</span></span>
+<span><span class="co">#&gt;   new higher with probability 63%</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; old: 1,501 rows, new: 1,675 rows. Lognormal model; means compared.</span></span></code></pre></div>
 </div>
@@ -389,7 +404,7 @@
 <code class="sourceCode R"><span><span class="va">ratio</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://mc-stan.org/posterior/reference/draws_df.html" class="external-link">as_draws_df</a></span><span class="op">(</span><span class="va">spend_fit</span><span class="op">)</span><span class="op">$</span><span class="va">ratio_medians</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/quantile.html" class="external-link">quantile</a></span><span class="op">(</span><span class="va">ratio</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.025</span>, <span class="fl">0.5</span>, <span class="fl">0.975</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;      2.5%       50%     97.5% </span></span>
-<span><span class="co">#&gt; 0.8283569 0.8863681 0.9525482</span></span></code></pre></div>
+<span><span class="co">#&gt; 0.8287199 0.8869123 0.9497627</span></span></code></pre></div>
 </div>
 <p>The typical basket on the new page is about 89% of the old one, while the mean basket is probably higher. Which one you report depends on the decision you have to make.</p>
 <div>
@@ -435,31 +450,31 @@
 <tr class="even">
 <td style="text-align: left;">lognormal, log SD 1</td>
 <td style="text-align: right;">30</td>
-<td style="text-align: left;">1.01</td>
-<td style="text-align: left;">0%</td>
+<td style="text-align: left;">1.02</td>
+<td style="text-align: left;">1%</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">lognormal, log SD 1</td>
 <td style="text-align: right;">100</td>
 <td style="text-align: left;">1.01</td>
-<td style="text-align: left;">1%</td>
+<td style="text-align: left;">0%</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">lognormal, log SD 1</td>
 <td style="text-align: right;">1000</td>
 <td style="text-align: left;">1.00</td>
-<td style="text-align: left;">0%</td>
+<td style="text-align: left;">1%</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">lognormal, log SD 2</td>
 <td style="text-align: right;">30</td>
-<td style="text-align: left;">1.24</td>
-<td style="text-align: left;">0%</td>
+<td style="text-align: left;">1.25</td>
+<td style="text-align: left;">1%</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">lognormal, log SD 2</td>
 <td style="text-align: right;">100</td>
-<td style="text-align: left;">1.15</td>
+<td style="text-align: left;">1.17</td>
 <td style="text-align: left;">0%</td>
 </tr>
 <tr class="odd">
@@ -471,32 +486,32 @@
 <tr class="even">
 <td style="text-align: left;">gamma, shape 0.5</td>
 <td style="text-align: right;">30</td>
-<td style="text-align: left;">2.55</td>
-<td style="text-align: left;">1%</td>
+<td style="text-align: left;">2.65</td>
+<td style="text-align: left;">41%</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">gamma, shape 0.5</td>
 <td style="text-align: right;">100</td>
-<td style="text-align: left;">3.04</td>
-<td style="text-align: left;">80%</td>
+<td style="text-align: left;">3.01</td>
+<td style="text-align: left;">98%</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">gamma, shape 0.5</td>
 <td style="text-align: right;">1000</td>
-<td style="text-align: left;">3.28</td>
+<td style="text-align: left;">3.29</td>
 <td style="text-align: left;">100%</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">gamma, shape 2</td>
 <td style="text-align: right;">30</td>
 <td style="text-align: left;">1.04</td>
-<td style="text-align: left;">2%</td>
+<td style="text-align: left;">9%</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">gamma, shape 2</td>
 <td style="text-align: right;">100</td>
 <td style="text-align: left;">1.05</td>
-<td style="text-align: left;">30%</td>
+<td style="text-align: left;">44%</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">gamma, shape 2</td>
@@ -507,14 +522,14 @@
 <tr class="even">
 <td style="text-align: left;">Weibull, shape 0.7</td>
 <td style="text-align: right;">30</td>
-<td style="text-align: left;">1.67</td>
-<td style="text-align: left;">1%</td>
+<td style="text-align: left;">1.66</td>
+<td style="text-align: left;">21%</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Weibull, shape 0.7</td>
 <td style="text-align: right;">100</td>
-<td style="text-align: left;">1.79</td>
-<td style="text-align: left;">51%</td>
+<td style="text-align: left;">1.76</td>
+<td style="text-align: left;">81%</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Weibull, shape 0.7</td>
@@ -526,13 +541,13 @@
 <td style="text-align: left;">two kinds of buyers</td>
 <td style="text-align: right;">30</td>
 <td style="text-align: left;">0.94</td>
-<td style="text-align: left;">8%</td>
+<td style="text-align: left;">29%</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">two kinds of buyers</td>
 <td style="text-align: right;">100</td>
 <td style="text-align: left;">0.93</td>
-<td style="text-align: left;">48%</td>
+<td style="text-align: left;">93%</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">two kinds of buyers</td>
@@ -554,12 +569,16 @@
 <code class="sourceCode R"><span><span class="va">revenue_fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/best_fit.html">best_fit</a></span><span class="op">(</span><span class="va">visits</span>, <span class="va">spend</span>, <span class="va">page</span>, family <span class="op">=</span> <span class="st">"hurdle"</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">revenue_fit</span></span>
 <span><span class="co">#&gt; spend: new minus old</span></span>
+<span><span class="co">#&gt; Estimates the difference in means per row, zeros included, if the values above</span></span>
+<span><span class="co">#&gt; zero are lognormal.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   2.2  95% HDI [0.4, 4.1]</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   new higher with probability &gt;99%</span></span>
+<span><span class="co">#&gt;   new higher with probability 99%</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; old: 5,000 rows, 1,501 above zero; new: 5,000 rows, 1,675 above zero. Hurdle model: share above zero times the lognormal mean of the positive values; means per row compared.</span></span></code></pre></div>
+<span><span class="co">#&gt; old: 5,000 rows, 1,501 above zero; new: 5,000 rows, 1,675 above zero. Hurdle</span></span>
+<span><span class="co">#&gt; model: share above zero times the lognormal mean of the positive values; means</span></span>
+<span><span class="co">#&gt; per row compared.</span></span></code></pre></div>
 </div>
 <p>The answer is close to that of the model of the means above. What we gain here are the two parts in the draws, <code>rate_*</code> for the share of buyers and <code>positive_mu_*</code> for the mean basket, so we can see where the gain comes from with the same fit:</p>
 <div class="cell">
@@ -572,8 +591,8 @@
 <span>  <span class="va">draws</span><span class="op">$</span><span class="va">positive_mu_treatment</span> <span class="op">-</span> <span class="va">draws</span><span class="op">$</span><span class="va">positive_mu_reference</span>,</span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.025</span>, <span class="fl">0.5</span>, <span class="fl">0.975</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
-<span><span class="co">#&gt;       2.5%        50%      97.5% </span></span>
-<span><span class="co">#&gt; -4.0422000  0.7877803  5.7558486</span></span></code></pre></div>
+<span><span class="co">#&gt;      2.5%       50%     97.5% </span></span>
+<span><span class="co">#&gt; -4.033594  0.753363  5.584450</span></span></code></pre></div>
 </div>
 <p>Most of the gain comes from more visits ending in a purchase; the change in the mean basket is small and uncertain. One caveat: the two parts are fitted as independent. That holds when the chance of buying says nothing about how much a buyer spends, so think about whether it holds for your product before you trust the split.</p>
 <p>With each visitor’s revenue from before the test, <code>best_fit(visits, spend, page, family = "hurdle", covariates = spend_before)</code> fits the linear adjustment CUPED applies to revenue: a normal model of the revenue per visit with a slope per arm. You lose the split into buyers and baskets, but you keep the difference in means per visit, and Lin (2013) shows that this adjustment estimates it whatever the distribution of the revenue, zeros and long tail included.</p>
@@ -592,12 +611,14 @@
 <span><span class="va">orders_fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/best_fit.html">best_fit</a></span><span class="op">(</span><span class="va">users</span>, <span class="va">orders</span>, <span class="va">checkout</span>, family <span class="op">=</span> <span class="st">"count"</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">orders_fit</span></span>
 <span><span class="co">#&gt; orders: new minus old</span></span>
+<span><span class="co">#&gt; Estimates the difference in mean counts per unit.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   0.099  95% HDI [0.005, 0.188]</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   new higher with probability 98%</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; old: 3,664 events in 3,000 rows (1.22 per unit), new: 3,963 events in 3,000 rows (1.32 per unit). Negative binomial model; mean counts per unit compared.</span></span></code></pre></div>
+<span><span class="co">#&gt; old: 3,664 events in 3,000 rows (1.22 per unit), new: 3,963 events in 3,000</span></span>
+<span><span class="co">#&gt; rows (1.32 per unit). Negative binomial model; mean counts per unit compared.</span></span></code></pre></div>
 </div>
 <p>The difference is in orders per user, and the rate ratio is in the draws and in <code><a href="../reference/best_effects.html">best_effects()</a></code>, for the team that prefers “10% more orders”. With one rate per arm, the posterior of each rate sits at the arm’s mean count, so the estimate never drifts from the raw means; what the model adds is the shape around them, which sets the width of the interval. When a few heavy users make an arm’s counts vary more than the negative binomial allows, <code><a href="../reference/best_fit.html">best_fit()</a></code> tells you and widens that arm’s interval to the observed variance, so it is never too narrow; in our checks this took such a mixture from 83% to 96% coverage. <code><a href="../reference/best_check.html">best_check()</a></code> compares the dispersion and the share of zeros of each arm with the model:</p>
 <div class="cell">

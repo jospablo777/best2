@@ -64,7 +64,10 @@ best_fit(
   Columns used for adjustment, as a tidy selection, all of them measured
   before the test. Numbers get one slope per arm. Categories (text or
   factors, up to 20 levels) get one for each level except the most
-  common.
+  common. The difference is the effect on the population that the units
+  come from, as it is without covariates: the interval includes the
+  uncertainty about the mean of the covariates in that population, which
+  matters when the slopes of the arms differ (Lin, 2013, p. 307).
 
 - rope:
 
@@ -235,7 +238,7 @@ Sampling time grows with the number of rows. An arm with more than 1,000
 rows is reduced to its distinct values when it has at most `max_points`
 of them (see
 [`best_sampler()`](https://jospablo777.github.io/best2/reference/best_sampler.md)),
-which is exact, or otherwise to 200 bins that keep each bin's mean,
+which is exact, or otherwise to 100 bins that keep each bin's mean,
 count and sum of squares. The bins enter the likelihood through a
 second-order expansion, exact for the normal likelihood and for tied
 values. `best_sampler(max_points = Inf)` uses every row.
@@ -248,6 +251,33 @@ the centers compare arms at the same covariate values and adjustment
 cannot lose precision against no adjustment (Lin, 2013). When an arm has
 more than 1,000 rows, the slopes are estimated first by least squares
 and the adjusted outcome is fitted, as in CUPED (Deng et al., 2013).
+
+## What the difference estimates
+
+Every print says it in one line. The difference is in
+
+- `"student"`: centers, the location of a Student-t distribution. They
+  are the means only if the values are symmetric.
+
+- `"mean"`: means, whatever the shape of the values.
+
+- `"binomial"`: rates, a risk difference. The log odds ratio is in the
+  draws.
+
+- `"count"`: mean counts per unit, or per unit of `exposure`. The rate
+  ratio is in the draws.
+
+- `"lognormal"`: means, if the values are lognormal. The ratio of
+  medians is in the draws.
+
+- `"hurdle"`: means per row, zeros included, if the values above zero
+  are lognormal.
+
+- `"survival"`: mean time without the event up to `horizon`. The
+  difference in survival at the horizon is in the draws.
+
+With `covariates` the difference compares groups with the same
+covariates, and it is the one of the population that the rows come from.
 
 ## Formulas
 
@@ -324,6 +354,29 @@ up to the horizon \\h\\ (Royston & Parmar, 2013), and the difference is
 gives the sampling parameterization and the approximations for large
 data.
 
+## Warnings and notes
+
+`best_fit()` looks for what makes an answer wrong, and tells you:
+
+- **The design.** Users with several rows that are alike, groups whose
+  sizes don't match the plan or an equal split, covariates that differ
+  between the groups.
+
+- **The data.** A value that holds a quarter of a group or more, ratings
+  and yes/no values in a model for measurements, skewed values whose
+  center and mean differ, a small group with a long tail, means that
+  don't match the lognormal shape, a horizon that nobody reached.
+
+- **The sampler.** Chains that don't agree.
+
+It refuses data that would give a wrong answer without any sign of it,
+such as those with nearly half of a group on one value. The fit keeps
+all the messages:
+[`best_notes()`](https://jospablo777.github.io/best2/reference/best_notes.md)
+shows them again, with what to do.
+[`vignette("good-practices")`](https://jospablo777.github.io/best2/articles/good-practices.md)
+explains each problem with charts.
+
 ## References
 
 Imbens, G. W., & Rubin, D. B. (2015). *Causal inference for statistics,
@@ -388,10 +441,12 @@ Other fitting:
 fit <- best_fit(smart_drug, iq, group, rope = 2, seed = 1)
 fit
 #> iq: drug minus placebo
+#> Estimates the difference in centers, the location of a Student-t distribution,
+#> which are the means only if the values are symmetric.
 #> 
-#>   1.03  95% HDI [0.13, 1.83]
+#>   1.01  95% HDI [0.15, 1.81]
 #> 
-#>   drug higher with probability >99%
+#>   drug higher with probability 99%
 #>   Inside +/-2 (too small to matter): 99%
 #>   Higher by more than 2: 1%
 #>   Lower by more than 2: <1%
@@ -402,14 +457,16 @@ best_effects(fit)
 #> ℹ 70% of the draws have nu of 2 or less, where the standard deviation is
 #>   infinite.
 #> drug - placebo  median and 95% HDI of iq
-#>   Difference                       1.03  [0.132, 1.83]
-#>   Lift (%)                         1.02  [0.131, 1.82]
-#>   Effect size (by scale)          0.644  [0.0735, 1.23]
+#>   Difference                       1.01  [0.148, 1.81]
+#>   Lift (%)                         1.01  [0.146, 1.8]
+#>   Effect size (by scale)          0.631  [0.0876, 1.21]
 #>   Effect size (by SD)         undefined  
-#>   Ratio of scales                  1.95  [1.11, 2.99]
-#>   Probability of superiority      0.633  [0.526, 0.728]
-#>   Overlap                         0.659  [0.511, 0.801]
+#>   Ratio of scales                  1.93  [1.09, 3.04]
+#>   Probability of superiority      0.626  [0.523, 0.718]
+#>   Overlap                         0.666  [0.526, 0.836]
 #> 
+#> The difference is the difference in centers, the location of a Student-t
+#> distribution, which are the means only if the values are symmetric.
 #> The columns are contrast, metric, median, lower and upper; see ?best_effects for what each metric means.
 # }
 ```

@@ -91,12 +91,14 @@ each arm, so the 10,000 rows cost the same time as two numbers per arm:
 bought_fit <- best_fit(visits, bought, page, family = "binomial", seed = 1)
 bought_fit
 #> bought: new minus old
+#> Estimates the difference in rates.
 #> 
 #>   3.5 points  95% HDI [1.5, 5.2]
 #> 
 #>   new higher with probability >99%
 #> 
-#> old: 1,501 of 5,000 (30.0%), new: 1,675 of 5,000 (33.5%). Logistic model (Gronau et al., 2021), default priors.
+#> old: 1,501 of 5,000 (30.0%), new: 1,675 of 5,000 (33.5%). Logistic model
+#> (Gronau et al., 2021), default priors.
 ```
 
 The new page converts about 3.5 more visits in 100 (the effect is in
@@ -116,13 +118,15 @@ Now, the second question: the spend of the buyers.
 buyers <- visits[visits$bought, ]
 fit <- best_fit(buyers, spend, page, rope = 2, seed = 1)
 #> The values are skewed, so the t model alone is too sure about the centers. The
-#> interval of "new" was widened by 22%, to the spread the data support (Müller,
+#> interval of "new" was widened by 17%, to the spread the data support (Müller,
 #> 2013).
 #> ℹ For means or totals, use `family = "mean"`.
 fit
 #> spend: new minus old
+#> Estimates the difference in centers, the location of a Student-t distribution,
+#> which are the means only if the values are symmetric.
 #> 
-#>   -5.2  95% HDI [-7.8, -2.6]
+#>   -5.2  95% HDI [-7.7, -2.7]
 #> 
 #>   new higher with probability <1%
 #>   Inside +/-2 (too small to matter): <1%
@@ -130,6 +134,8 @@ fit
 #>   Lower by more than 2: >99%
 #> 
 #> old: 1,501 rows, new: 1,675 rows. Student-t model, default priors.
+#> 
+#> 1 note about this fit: best_notes(fit)
 ```
 
 The typical basket is about 5 lower on the new page. Before we call the
@@ -159,7 +165,7 @@ more than the uncertainty of both:
 checks <- best_check(fit, data = buyers)
 checks
 #> ✔ ok      Sampler converged: R-hat at most 1.003, smallest effective sample
-#>           size 2501.
+#>           size 2427.
 #> ✔ ok      Centers and means (new - old): difference in centers -5.2, difference
 #>           in raw means 2.1.
 #> - skipped Sample ratio: not checked; give allocation to best_fit() to check the
@@ -177,9 +183,8 @@ checks
 #> ! warn    Predictive 95% quantile of new: observed 194, <1% of simulated data
 #>           sets are larger. The model does not reproduce it.
 #> ✔ ok      Prior sensitivity: the data dominate the prior for every parameter.
-#> ✔ ok      Frequentist agreement (new - old): Bayesian -5.17 [-7.78, -2.57],
-#>           Yuen trimmed -4.42 [-7.4, -1.45]; gap -0.49 SE, interval width ratio
-#>           0.88.
+#> ✔ ok      Frequentist agreement (new - old): Bayesian -5.2 [-7.65, -2.67], Yuen
+#>           trimmed -4.42 [-7.4, -1.45]; gap -0.51 SE, interval width ratio 0.84.
 #> ✔ ok      Influence: no single row dominates the fit (all Pareto k below 0.7).
 #> ✔ ok      Superiority: observed 0.462 (ties counted half), model 0.456.
 #> - skipped Balance: no covariates to compare.
@@ -234,12 +239,16 @@ included:
 mean_fit <- best_fit(visits, spend, page, family = "mean", seed = 1)
 mean_fit
 #> spend: new minus old
+#> Estimates the difference in means, whatever the shape of the values.
 #> 
-#>   2.7  95% HDI [0.7, 4.6]
+#>   2.7  95% HDI [0.7, 4.5]
 #> 
 #>   new higher with probability >99%
 #> 
 #> old: 5,000 rows, new: 5,000 rows. Normal model, default priors; means compared.
+#> 
+#> A clear difference, and a small one: less than 0.1 SDs. Does it matter? The
+#>   argument `rope` sets the smallest one that does.
 ```
 
 In the simulation the mean revenue per visit is 16.4 on the old page and
@@ -258,18 +267,18 @@ measures this and warns you, and the cure is more rows in the small arm.
 
 | Values | Rows in each arm | Looks better (wanted 5%) | Looks worse (wanted 5%) | Tests with a warning |
 |:---|:---|:---|:---|:---|
-| lognormal, log SD 1 | 500 and 500 | 4.7% | 4.1% | 0% |
-| lognormal, log SD 1 | 500 and 50 | 1.7% | 11.6% | 100% |
-| lognormal, log SD 1 | 5,000 and 500 | 3.4% | 8.2% | 42% |
-| lognormal, log SD 1 | 45,000 and 5,000 | 4.9% | 5.5% | 0% |
-| conversions, 2% | 500 and 500 | 4.7% | 5.1% | 0% |
+| lognormal, log SD 1 | 500 and 500 | 5.1% | 5.1% | 0% |
+| lognormal, log SD 1 | 500 and 50 | 2.1% | 13.0% | 100% |
+| lognormal, log SD 1 | 5,000 and 500 | 3.1% | 7.8% | 42% |
+| lognormal, log SD 1 | 45,000 and 5,000 | 4.5% | 6.1% | 0% |
+| conversions, 2% | 500 and 500 | 4.7% | 4.9% | 0% |
 | conversions, 2% | 500 and 50 | 1.0% | 0.0% | 100% |
-| conversions, 2% | 5,000 and 500 | 2.2% | 9.0% | 100% |
-| conversions, 2% | 45,000 and 5,000 | 4.6% | 5.6% | 0% |
-| revenue, 5% buy, log SD 1 | 500 and 500 | 4.4% | 4.5% | 0% |
-| revenue, 5% buy, log SD 1 | 500 and 50 | 0.2% | 20.2% | 100% |
-| revenue, 5% buy, log SD 1 | 5,000 and 500 | 1.2% | 12.8% | 100% |
-| revenue, 5% buy, log SD 1 | 45,000 and 5,000 | 2.9% | 7.4% | 47% |
+| conversions, 2% | 5,000 and 500 | 2.9% | 8.6% | 100% |
+| conversions, 2% | 45,000 and 5,000 | 4.2% | 5.3% | 0% |
+| revenue, 5% buy, log SD 1 | 500 and 500 | 5.0% | 4.6% | 0% |
+| revenue, 5% buy, log SD 1 | 500 and 50 | 0.6% | 20.5% | 100% |
+| revenue, 5% buy, log SD 1 | 5,000 and 500 | 1.8% | 13.1% | 100% |
+| revenue, 5% buy, log SD 1 | 45,000 and 5,000 | 2.9% | 8.0% | 47% |
 
 The price is precision. A model of the shape, when the shape is right,
 squeezes more out of the same rows. That is what the next two families
@@ -289,10 +298,11 @@ what your stakeholders will ask for:
 spend_fit <- best_fit(buyers, spend, page, family = "lognormal", seed = 1)
 spend_fit
 #> spend: new minus old
+#> Estimates the difference in means, if the values are lognormal.
 #> 
-#>   0.8  95% HDI [-4.1, 5.7]
+#>   0.8  95% HDI [-4.0, 5.6]
 #> 
-#>   new higher with probability 62%
+#>   new higher with probability 63%
 #> 
 #> old: 1,501 rows, new: 1,675 rows. Lognormal model; means compared.
 ```
@@ -309,7 +319,7 @@ have the ratio of medians, $`\exp(\mu_t - \mu_r)`$:
 ratio <- as_draws_df(spend_fit)$ratio_medians
 quantile(ratio, c(0.025, 0.5, 0.975))
 #>      2.5%       50%     97.5% 
-#> 0.8283569 0.8863681 0.9525482
+#> 0.8287199 0.8869123 0.9497627
 ```
 
 The typical basket on the new page is about 89% of the old one, while
@@ -334,23 +344,23 @@ decision you have to make.
 | lognormal, log SD 0.5 | 30 | 1.00 | 0% |
 | lognormal, log SD 0.5 | 100 | 1.00 | 0% |
 | lognormal, log SD 0.5 | 1000 | 1.00 | 0% |
-| lognormal, log SD 1 | 30 | 1.01 | 0% |
-| lognormal, log SD 1 | 100 | 1.01 | 1% |
-| lognormal, log SD 1 | 1000 | 1.00 | 0% |
-| lognormal, log SD 2 | 30 | 1.24 | 0% |
-| lognormal, log SD 2 | 100 | 1.15 | 0% |
+| lognormal, log SD 1 | 30 | 1.02 | 1% |
+| lognormal, log SD 1 | 100 | 1.01 | 0% |
+| lognormal, log SD 1 | 1000 | 1.00 | 1% |
+| lognormal, log SD 2 | 30 | 1.25 | 1% |
+| lognormal, log SD 2 | 100 | 1.17 | 0% |
 | lognormal, log SD 2 | 1000 | 1.04 | 0% |
-| gamma, shape 0.5 | 30 | 2.55 | 1% |
-| gamma, shape 0.5 | 100 | 3.04 | 80% |
-| gamma, shape 0.5 | 1000 | 3.28 | 100% |
-| gamma, shape 2 | 30 | 1.04 | 2% |
-| gamma, shape 2 | 100 | 1.05 | 30% |
+| gamma, shape 0.5 | 30 | 2.65 | 41% |
+| gamma, shape 0.5 | 100 | 3.01 | 98% |
+| gamma, shape 0.5 | 1000 | 3.29 | 100% |
+| gamma, shape 2 | 30 | 1.04 | 9% |
+| gamma, shape 2 | 100 | 1.05 | 44% |
 | gamma, shape 2 | 1000 | 1.05 | 100% |
-| Weibull, shape 0.7 | 30 | 1.67 | 1% |
-| Weibull, shape 0.7 | 100 | 1.79 | 51% |
+| Weibull, shape 0.7 | 30 | 1.66 | 21% |
+| Weibull, shape 0.7 | 100 | 1.76 | 81% |
 | Weibull, shape 0.7 | 1000 | 1.85 | 100% |
-| two kinds of buyers | 30 | 0.94 | 8% |
-| two kinds of buyers | 100 | 0.93 | 48% |
+| two kinds of buyers | 30 | 0.94 | 29% |
+| two kinds of buyers | 100 | 0.93 | 93% |
 | two kinds of buyers | 1000 | 0.92 | 100% |
 
 With 30 rows the warning misses most of these cases, because nobody can
@@ -380,12 +390,16 @@ zeros included:
 revenue_fit <- best_fit(visits, spend, page, family = "hurdle", seed = 1)
 revenue_fit
 #> spend: new minus old
+#> Estimates the difference in means per row, zeros included, if the values above
+#> zero are lognormal.
 #> 
 #>   2.2  95% HDI [0.4, 4.1]
 #> 
-#>   new higher with probability >99%
+#>   new higher with probability 99%
 #> 
-#> old: 5,000 rows, 1,501 above zero; new: 5,000 rows, 1,675 above zero. Hurdle model: share above zero times the lognormal mean of the positive values; means per row compared.
+#> old: 5,000 rows, 1,501 above zero; new: 5,000 rows, 1,675 above zero. Hurdle
+#> model: share above zero times the lognormal mean of the positive values; means
+#> per row compared.
 ```
 
 The answer is close to that of the model of the means above. What we
@@ -403,8 +417,8 @@ quantile(
   draws$positive_mu_treatment - draws$positive_mu_reference,
   c(0.025, 0.5, 0.975)
 )
-#>       2.5%        50%      97.5% 
-#> -4.0422000  0.7877803  5.7558486
+#>      2.5%       50%     97.5% 
+#> -4.033594  0.753363  5.584450
 ```
 
 Most of the gain comes from more visits ending in a purchase; the change
@@ -448,12 +462,14 @@ users <- tibble::tibble(
 orders_fit <- best_fit(users, orders, checkout, family = "count", seed = 1)
 orders_fit
 #> orders: new minus old
+#> Estimates the difference in mean counts per unit.
 #> 
 #>   0.099  95% HDI [0.005, 0.188]
 #> 
 #>   new higher with probability 98%
 #> 
-#> old: 3,664 events in 3,000 rows (1.22 per unit), new: 3,963 events in 3,000 rows (1.32 per unit). Negative binomial model; mean counts per unit compared.
+#> old: 3,664 events in 3,000 rows (1.22 per unit), new: 3,963 events in 3,000
+#> rows (1.32 per unit). Negative binomial model; mean counts per unit compared.
 ```
 
 The difference is in orders per user, and the rate ratio is in the draws

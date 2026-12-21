@@ -147,25 +147,30 @@ pairs <- best_pairs(fit)
 pairs
 #> 6 pairs by y
 #>   median, 95% HDI and chance that the first is higher
-#>   red - grey    -0.688  [-3, 1.69]       29%  undecided
-#>   green - grey    1.52  [-0.95, 3.92]    88%  undecided
-#>   blue - grey     3.73  [1.43, 6.07]    >99%  better
-#>   green - red      2.2  [-0.423, 4.72]   95%  undecided
-#>   blue - red       4.4  [1.95, 7.09]    >99%  better
-#>   blue - green     2.2  [-0.431, 4.75]   95%  undecided
+#> Estimates the difference in centers, the location of a Student-t distribution,
+#> which are the means only if the values are symmetric.
+#>   red - grey    -0.648  [-3, 1.81]       30%  undecided
+#>   green - grey    1.54  [-1.13, 4]       88%  undecided
+#>   blue - grey     3.73  [1.39, 6.15]    >99%  better
+#>   green - red     2.17  [-0.394, 4.65]   95%  undecided
+#>   blue - red      4.37  [1.94, 6.83]    >99%  better
+#>   blue - green    2.18  [-0.214, 4.73]   96%  undecided
 #>   2 of 6 differ from zero when all are judged at once (95% band).
 autoplot(pairs)
 
 best_pairs(fit, pool = TRUE)
 #> 6 pairs by y
 #>   median, 95% HDI and chance that the first is higher
-#>   red - grey    -0.493  [-2.71, 1.85]    33%  undecided
-#>   green - grey    1.26  [-1.01, 3.7]     85%  undecided
-#>   blue - grey     3.13  [0.556, 5.62]   >99%  undecided
-#>   green - red      1.8  [-0.751, 4.17]   93%  undecided
-#>   blue - red      3.68  [0.951, 6.34]   >99%  better
-#>   blue - green    1.87  [-0.583, 4.29]   93%  undecided
+#> Estimates the difference in centers, the location of a Student-t distribution,
+#> which are the means only if the values are symmetric.
+#>   red - grey    -0.49  [-2.69, 1.84]    33%  undecided
+#>   green - grey   1.28  [-0.964, 3.64]   86%  undecided
+#>   blue - grey    3.16  [0.541, 5.53]   >99%  better
+#>   green - red    1.82  [-0.646, 4.13]   93%  undecided
+#>   blue - red     3.69  [0.94, 6.18]    >99%  better
+#>   blue - green   1.88  [-0.48, 4.2]     94%  undecided
 #>   1 of 6 differs from zero when all are judged at once (95% band).
-#>   Pooled: the arms moved 16% of the way to their common mean.
+#>   Pooled: the arms moved 15% of the way to their common mean.
+#>   The one that looks best keeps a part of its luck.
 # }
 ```

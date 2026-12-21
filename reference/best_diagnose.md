@@ -97,6 +97,7 @@ Other checks:
 [`best_exposure()`](https://jospablo777.github.io/best2/reference/best_exposure.md),
 [`best_frequentist()`](https://jospablo777.github.io/best2/reference/best_frequentist.md),
 [`best_metric()`](https://jospablo777.github.io/best2/reference/best_metric.md),
+[`best_notes()`](https://jospablo777.github.io/best2/reference/best_notes.md),
 [`best_quality()`](https://jospablo777.github.io/best2/reference/best_quality.md),
 [`best_report()`](https://jospablo777.github.io/best2/reference/best_report.md),
 [`best_sensitivity()`](https://jospablo777.github.io/best2/reference/best_sensitivity.md)
@@ -109,30 +110,30 @@ fit <- best_fit(smart_drug, iq, group, seed = 1)
 diagnosis <- best_diagnose(fit)
 diagnosis
 #> The sampler did its job: these draws can be used.
-#>   4 chains, 4,000 draws, 0.44 s
+#>   4 chains, 4,000 draws, 0.37 s
 #> 
 #> ✔ ok      chains agree
-#>           Largest R-hat 1.002 (nu), limit 1.01.
+#>           Largest R-hat 1.001 (nu), limit 1.01.
 #> ✔ ok      enough draws
-#>           Smallest effective sample size 2,145 of 4,000 draws (nu), limit
+#>           Smallest effective sample size 1,895 of 4,000 draws (nu), limit
 #>           400.
 #> ✔ ok      no divergences
 #>           The sampler followed every path to its end.
 #> ✔ ok      treedepth
 #>           The steps were long enough.
 #> ✔ ok      energy
-#>           Smallest E-BFMI 0.93, limit 0.3.
+#>           Smallest E-BFMI 0.94, limit 0.3.
 #> ✔ ok      precision
 #>           With another seed the limits of the 95% HDI would move by about
-#>           0.044, 3% of its width.
+#>           0.036, 2% of its width.
 #> 
 #>         variable R-hat bulk ESS tail ESS   MC error
-#>     mu_reference 1.000    4,277    2,976 1.5% of SD
-#>     mu_treatment 1.000    4,158    2,675 1.6% of SD
-#>  sigma_reference 1.000    3,413    3,061 1.7% of SD
-#>  sigma_treatment 1.001    3,556    2,914 1.7% of SD
-#>       difference 1.001    4,270    2,691 1.5% of SD
-#>               nu 1.002    2,881    2,145 1.7% of SD
+#>     mu_reference 1.000    4,808    3,037 1.4% of SD
+#>     mu_treatment 1.000    4,105    2,833 1.6% of SD
+#>  sigma_reference 1.001    3,780    3,087 1.6% of SD
+#>  sigma_treatment 1.000    2,610    2,670 1.9% of SD
+#>       difference 1.000    4,421    3,071 1.5% of SD
+#>               nu 1.001    2,287    1,895 1.9% of SD
 autoplot(diagnosis)
 
 autoplot(diagnosis, type = "trace")

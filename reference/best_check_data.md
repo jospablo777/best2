@@ -23,7 +23,8 @@ best_check_data(
 
 - data:
 
-  A data frame with one row per unit.
+  A data frame with one row per unit, or several when `unit` says who
+  they belong to.
 
 - group:
 
@@ -79,7 +80,9 @@ ratio test of each segment.
   to a cause in that segment, such as an old browser the treatment does
   not support; with `time`, in each period, where a mismatch on the
   first day only points to caching or a late start (Fabijan et al.,
-  2019, sec. 6, rules 2, 3 and 8).
+  2019, sec. 6, rules 2, 3 and 8). With `unit`, it counts units and not
+  rows: a change that brings people back adds rows to its arm, and that
+  is not a mismatch.
 
 - **Units.** With `unit`, units found in more than one arm (the
   assignment changed for them) and units with more than one row in an
@@ -150,6 +153,7 @@ Other checks:
 [`best_exposure()`](https://jospablo777.github.io/best2/reference/best_exposure.md),
 [`best_frequentist()`](https://jospablo777.github.io/best2/reference/best_frequentist.md),
 [`best_metric()`](https://jospablo777.github.io/best2/reference/best_metric.md),
+[`best_notes()`](https://jospablo777.github.io/best2/reference/best_notes.md),
 [`best_quality()`](https://jospablo777.github.io/best2/reference/best_quality.md),
 [`best_report()`](https://jospablo777.github.io/best2/reference/best_report.md),
 [`best_sensitivity()`](https://jospablo777.github.io/best2/reference/best_sensitivity.md)
@@ -172,8 +176,10 @@ visits <- data.frame(
 best_check_data(visits, arm, unit = user, segments = device)
 #> 2 checks failed: find the cause before reading any effect.
 #> 
-#>   ✔ Sample ratio: A 500 (expected 500), B 501 (expected 500); p = 0.97.
-#>   ✖ Sample ratio by segment: mismatch in device = desktop, device = phone (2 of 2). Look for the cause in those segments.
-#>   ✖ 1 user value is in more than one arm (<1%), for example 5. The assignment changed for them; drop them, or find why.
+#>   ✔ Sample ratio by user: A 500 (expected 500), B 501 (expected 500); p = 0.97.
+#>   ✖ Sample ratio by segment: mismatch in 2 of 2 values of device. Widespread,
+#>     so the cause is likely systemic.
+#>   ✖ 1 user value is in more than one arm (<1%), for example 5. The assignment
+#>     changed for them; drop them, or find why.
 #>   ✔ Each user has one row in its arm.
 ```

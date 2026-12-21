@@ -23,7 +23,7 @@ before experiments on skewed metrics (Sherman &amp;amp; Singh, 2021)."><meta pro
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -38,8 +38,13 @@ before experiments on skewed metrics (Sherman &amp;amp; Singh, 2021)."><meta pro
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
     <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="../articles/good-practices.html">Good practices and pitfalls</a></li>
+    <li><a class="dropdown-item" href="../articles/troubled-test.html">An exercise: the test that looked great</a></li>
     <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
-    <li><a class="dropdown-item" href="../articles/inference-tests.html">Is the answer right? The inference tests</a></li>
+    <li><a class="dropdown-item" href="../articles/large-samples.html">Large samples</a></li>
+    <li><a class="dropdown-item" href="../articles/inference-tests.html">The inference tests</a></li>
+    <li><a class="dropdown-item" href="../articles/for-statisticians.html">For statisticians: the evidence, question by question</a></li>
+    <li><a class="dropdown-item" href="../articles/recorded-behaviour.html">Everything we measured</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
@@ -147,7 +152,16 @@ settings. <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" 
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>The data themselves explain most failures, and <code>best_aa()</code> names the
+    <p>All the splits use the same rows. Given those rows the splits are
+independent, so the binomial and the uniformity tests are valid for one
+question: does Welch's test keep its level when <em>these</em> rows are assigned at
+random? They say nothing about other samples of the same metric. With light
+tails that makes no difference: over 120 data sets of each kind, the rates
+differed by what independent tests would give. With a long tail the rate
+depends on the few largest values of the sample, and it differed by three to
+four times as much (<code>validation/zeros.R</code>). There, repeat the check on data of
+another period.</p>
+<p>The data themselves explain most failures, and <code>best_aa()</code> names the
 cause it finds:</p><ul><li><p>One value holds most of the spread. Whichever arm it falls in, the
 difference and its standard error both come from that value, so the t
 statistic is near 1 in size and the p-values gather near
@@ -186,9 +200,9 @@ against <code>alpha</code>. The share of the spread held by the largest values i
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
-    <p>Mitchell, C., Drake, A., Litz, J., &amp; Vaz, G. (2020, October 21).
-p-Values for your p-values: Validating metric trustworthiness by
-simulated A/A tests. <em>Microsoft Research blog, Experimentation Platform</em>.
+    <p>Mitchell, C., Drake, A., Litz, J., &amp; Vaz, G. (2020, October 21). p-Values for
+your p-values: Validating metric trustworthiness by simulated A/A tests.
+<em>Microsoft Research blog, Experimentation Platform</em>.
 <a href="https://www.microsoft.com/en-us/research/articles/p-values-for-your-p-values-validating-metric-trustworthiness-by-simulated-a-a-tests/" class="external-link">https://www.microsoft.com/en-us/research/articles/p-values-for-your-p-values-validating-metric-trustworthiness-by-simulated-a-a-tests/</a></p>
 <p>André, Q. (2022). Outlier exclusion procedures must be blind to
 the researcher's hypothesis. <em>Journal of Experimental Psychology:
@@ -219,6 +233,7 @@ several different population variances are involved. <em>Biometrika,
 <code><a href="best_exposure.html">best_exposure()</a></code>,
 <code><a href="best_frequentist.html">best_frequentist()</a></code>,
 <code><a href="best_metric.html">best_metric()</a></code>,
+<code><a href="best_notes.html">best_notes()</a></code>,
 <code><a href="best_quality.html">best_quality()</a></code>,
 <code><a href="best_report.html">best_report()</a></code>,
 <code><a href="best_sensitivity.html">best_sensitivity()</a></code></p></div>
@@ -233,6 +248,7 @@ several different population variances are involved. <em>Biometrika,
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Significant at 0.05: 4% (95% HDI 1% to 9%), expected 5%; binomial test p = 0.82</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Uniform p-values (Kolmogorov-Smirnov): p = 0.38</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">  All the splits use these rows; another sample can behave differently.</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔ The metric behaves as it should when there is no effect.</span></span>
 <span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">aa</span><span class="op">)</span></span></span>
@@ -244,7 +260,8 @@ several different population variances are involved. <em>Biometrika,
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">Simulated A/A tests of y: 100 random splits of 1,000 rows</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Significant at 0.05: &lt;1% (95% HDI &lt;1% to 3%), expected 5%; binomial test p = 0.01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Uniform p-values (Kolmogorov-Smirnov): p = 4e-34</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Uniform p-values (Kolmogorov-Smirnov): p = 7.9e-33</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">  All the splits use these rows; another sample can behave differently.</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BB0000;">! The metric does not behave as it should when there is no effect, so A/B results on it can't be trusted as they are.</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #D78700;">! One value holds &gt;99% of the spread, so every split's t statistic is near 1 in size and p-values gather near 0.32. Cap extreme values or use a log scale.</span></span>

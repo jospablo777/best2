@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -22,8 +22,13 @@
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
     <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="../articles/good-practices.html">Good practices and pitfalls</a></li>
+    <li><a class="dropdown-item" href="../articles/troubled-test.html">An exercise: the test that looked great</a></li>
     <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
-    <li><a class="dropdown-item" href="../articles/inference-tests.html">Is the answer right? The inference tests</a></li>
+    <li><a class="dropdown-item" href="../articles/large-samples.html">Large samples</a></li>
+    <li><a class="dropdown-item" href="../articles/inference-tests.html">The inference tests</a></li>
+    <li><a class="dropdown-item" href="../articles/for-statisticians.html">For statisticians: the evidence, question by question</a></li>
+    <li><a class="dropdown-item" href="../articles/recorded-behaviour.html">Everything we measured</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
@@ -55,32 +60,93 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="0.0.0.9000" id="best2-0009000">best2 0.0.0.9000<a class="anchor" aria-label="anchor" href="#best2-0009000"></a></h2>
+<h2 class="pkg-version" data-toc-text="0.1.0" id="best2-010">best2 0.1.0<a class="anchor" aria-label="anchor" href="#best2-010"></a></h2>
 <div class="section level3">
-<h3 id="the-console-0-0-0-9000">The console<a class="anchor" aria-label="anchor" href="#the-console-0-0-0-9000"></a></h3>
+<h3 id="the-console-0-1-0">The console<a class="anchor" aria-label="anchor" href="#the-console-0-1-0"></a></h3>
 <ul><li>Fitting no longer fills the console with “package ‘rstan’ was built under R version …”. In consoles that can’t fork, such as Positron, RStudio and those of Windows, <code>rstan</code> started new R processes for each fit, which took seconds and printed their loading warnings. The chains now run in background sessions that start once, stay for the next fits and print nothing. <code>fit$version</code> keeps those versions, with the R version that each package was built under.</li>
 <li>A fit that takes more than half a second shows what it is doing: its stage (starting, warming up, sampling), how many chains are ready, the share done, the time so far and the time left.</li>
 <li>
 <code><a href="../reference/best_power.html">best_power()</a></code>, <code>best_aa(method = "model")</code> and the refits of <code><a href="../reference/best_sensitivity.html">best_sensitivity()</a></code> use all the cores by themselves, without <code><a href="https://future.futureverse.org/reference/plan.html" class="external-link">future::plan()</a></code>.</li>
+<li>A fit with divergent transitions is sampled again with shorter steps before anybody is warned. In 1,200 data sets with two to five rows per group none was left. <code><a href="../reference/best_shrink.html">best_shrink()</a></code> starts with those steps.</li>
+<li>
+<code><a href="../reference/best_monitor.html">best_monitor()</a></code> repeats a doubtful look with more draws by itself and no longer asks you to do it.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="documentation-0-0-0-9000">Documentation<a class="anchor" aria-label="anchor" href="#documentation-0-0-0-9000"></a></h3>
-<ul><li>The README and <code><a href="../articles/best2.html">vignette("best2")</a></code> introduce best2 as a way to compare any groups without p-values, with an example from a study next to the A/B test.</li>
-<li>The site has a dark mode. The charts of its home page follow the theme of the site; they used to follow the theme of the computer, with pale text on a white page.</li>
-<li>best2 has a logo: a drinking cap with one bottle per group, whose tubes meet in the posterior of their difference.</li>
+<h3 id="messages-0-1-0">Messages<a class="anchor" aria-label="anchor" href="#messages-0-1-0"></a></h3>
+<ul><li>A fit keeps its warnings and messages. Its print says how many there are, and the new <code><a href="../reference/best_notes.html">best_notes()</a></code> shows them again with what each one means, what to do and where to read more. Without a fit it gives the whole list.</li>
 <li>
-<code>validation/compare-best.R</code> compares 16 runs of <code>best2</code> with 16 runs of <code>BEST</code> 0.5.4 on four data sets. The largest of the 48 gaps between their posteriors is 2% of a posterior standard deviation, within Monte Carlo error. The reference of the tests used to be one run of <code>BEST</code>.</li>
+<code><a href="../reference/best_fit.html">best_fit()</a></code> finds repeated users by itself: when the rows of a column such as a user id are alike and always in one group, it warns that the rows are not independent and how much wider the intervals should be.</li>
 <li>
-<code>citation("best2")</code> gives the package and Kruschke (2013).</li>
-<li>The vignettes and the README are Quarto documents (<code>.qmd</code>), built with the <code>quarto</code> vignette engine.</li>
-<li>Every method is attributed to the study it comes from. The README names the work behind each function and lists the full references; every help page that cites a work lists it under References; and each source file whose comments cite a work ends with its full reference. New attributions include the highest density interval from sorted draws (Chen &amp; Shao, 1999), the bootstrap (Efron, 1979), the sup-t band (Montiel Olea &amp; Plagborg-Møller, 2019), Pareto-smoothed leave-one-out (Vehtari et al., 2017, 2024), Kendall’s tau (Kendall, 1938) and the trimmed t of Yuen and Dixon (1973).</li>
+<code><a href="../reference/best_fit.html">best_fit()</a></code> says when groups of nearly the same size are too unequal for a split in equal parts, when a covariate differs between the groups by more than chance, and when a value with a quarter of the rows or more pulls the center. With skewed values it gives both differences, of the centers and of the means.</li>
+<li>The print of a fit warns that a clear difference from few rows tends to be too large, and asks whether a clear and tiny one matters when there is no ROPE.</li>
+<li>
+<code><a href="../reference/best_shrink.html">best_shrink()</a></code> warns when its record has only significant tests, and says when the tests are too few to learn from. <code><a href="../reference/best_rank.html">best_rank()</a></code> says when no arm is clearly the best. <code><a href="../reference/best_report.html">best_report()</a></code> includes the warnings of the fit.</li>
+<li>
+<code><a href="../reference/best_check.html">best_check()</a></code> separates two questions about a prior of your own: whether it moves the result, which is for you to confirm, and whether the data contradict it, a new check with a known error rate (Box, 1980). The old one rang in 12% of the fits whose prior was right.</li>
+<li>Long lines of the prints break at the width of the console.</li>
+<li>Every print of an effect says what the number estimates: a difference in centers, in means, in rates or in restricted mean times.</li>
+<li>
+<code><a href="../reference/best_fit.html">best_fit()</a></code> says when an arm has fewer than 5 rows, or one group or a paired comparison fewer than 6 (<code>one-group.csv</code>), where the answer leans on the prior, and when one value holds so much of the spread that a comparison of means sees few differences.</li>
+<li>A comparison of means also says that a large change looks smaller than it is when one value holds a fifth of the spread. With 1% of buyers and a treatment that multiplies what they spend by 1.6, 5% of the intervals lie below the true difference and 1% above it, and each should be 2.5% (<code>mean-tail.csv</code>).</li>
+<li>
+<code><a href="../reference/best_decide.html">best_decide()</a></code> says when a treatment that looks better or worse would not for a reader with a skeptical prior, and gives that answer in the column <code>skeptical</code> (Kruschke, 2021, p. 1288). <code>cost_ratio</code> takes two numbers, the cost of a wrong difference and the one of a wrong equivalence (Schwaferts &amp; Augustin, 2020, sec. 3.2).</li>
+<li>
+<code><a href="../reference/best_monitor.html">best_monitor()</a></code> gives, with Bayes factor looks, an interval that holds the difference at every look at once (Johari et al., 2017, eqs. 10 and 11).</li>
+<li>
+<code><a href="../reference/best_bayes_factor.html">best_bayes_factor()</a></code> gives <code>prior_needed</code>, how likely the favoured hypothesis had to be before the data for a posterior probability of 95% (Kruschke, 2021, fig. 2).</li>
+<li>
+<code>autoplot(best_diagnose(fit), type = "ecdf")</code> compares the chains without bins, with the simultaneous band of Säilynoja et al. (2022).</li>
 </ul></div>
 <div class="section level3">
-<h3 id="changes-that-came-out-of-testing-best2-against-the-truth-0-0-0-9000">Changes that came out of testing best2 against the truth<a class="anchor" aria-label="anchor" href="#changes-that-came-out-of-testing-best2-against-the-truth-0-0-0-9000"></a></h3>
+<h3 id="defaults-that-changed-0-1-0">Defaults that changed<a class="anchor" aria-label="anchor" href="#defaults-that-changed-0-1-0"></a></h3>
+<ul><li>The prior on a difference: SD of 2.5 SDs of the outcome, before 1. The narrow one missed large differences in small samples (<code>default-prior.csv</code>).</li>
+<li>The bins that stand for the rows of a large test: 100, before 200. The center moves by less than 0.0004 standard errors (<code>compression.csv</code>).</li>
+<li>
+<code>adapt_delta</code> of <code><a href="../reference/best_shrink.html">best_shrink()</a></code>: 0.99, before 0.95. The old value left divergences in programs with few tests.</li>
+<li>New limits for messages: 5 rows in an arm (<code>small-samples.csv</code>), a fifth of the spread in one value (<code>mean-tail.csv</code>) and a quarter of the rows with one value. A value that repeats pulls the center toward it by about its share of the rows: 23% to 27% of the way at the limit, in three shapes.</li>
+<li>Intervals of adjusted fits are for the effect on the population, and were for the units of the test (<code>adjustment.csv</code>).</li>
+</ul></div>
+<div class="section level3">
+<h3 id="results-run-again-0-1-0">Results run again<a class="anchor" aria-label="anchor" href="#results-run-again-0-1-0"></a></h3>
+<ul><li>Every file of <code>inst/validation/</code> was computed again, since the changes of the default prior, of the Stan code and of the adjusted intervals touch all of them. <code>validation/manifest.csv</code> has the commit, the date, the minutes and the versions of each one, and a test fails when the code is newer than a result.</li>
+<li>Each study states its aims, data, estimand, methods and performance measures, and each number has its Monte Carlo error (Morris et al., 2019).</li>
+<li>
+<code>sbc.csv</code> and <code>small-samples.csv</code> described the prior of 1 SD. Both studies are new: 12 designs and two wrong models in the first, and 3 to 20 rows per group in the second.</li>
+<li>A design that falls below the limit of the calibration study is simulated again with ten times as many data sets, and that result decides. The rule was added after two of the 12 designs fell below it by chance (<code>sbc-repeat.csv</code>).</li>
+<li>
+<code>adjustment.csv</code> takes the place of the four files about covariates of conversions, counts, revenue and lognormal values.</li>
+<li>The small classes of Project STAR in <code>published.csv</code> were held to a posterior SD within 15% of the published standard error. With a slope per school in each arm, about two classes per covariate, their SD is now 1.27 times that error, and the test asks for a value between 1 and the widening that <code>adjustment.R</code> measured with two rows per covariate (1.34). <code><a href="../reference/best_fit.html">best_fit()</a></code> warns in that case. The other three studies keep the limit of 15%.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="documentation-0-1-0">Documentation<a class="anchor" aria-label="anchor" href="#documentation-0-1-0"></a></h3>
+<ul><li><p>New articles: <code><a href="../articles/good-practices.html">vignette("good-practices")</a></code>, with diagrams of what to do and what not to do, the pitfalls, patterns and anti-patterns, and a checklist; <code><a href="../articles/troubled-test.html">vignette("troubled-test")</a></code>, an exercise with a test that looked great and wasn’t; and <code><a href="../articles/recorded-behaviour.html">vignette("recorded-behaviour")</a></code>, with every result of every study.</p></li>
+<li><p>The README and <code><a href="../articles/best2.html">vignette("best2")</a></code> introduce best2 as a way to compare any groups without p-values, with an example from a study next to the A/B test.</p></li>
+<li><p>Every result in the articles can be repeated. <code>validation/</code> has the list of the studies, a runner that records the commit, the versions and the MD5 sum of each result, and a container with the original <code>BEST</code>.</p></li>
+<li><p>The site has a dark mode. The charts of its home page follow the theme of the site; they used to follow the theme of the computer, with pale text on a white page.</p></li>
+<li><p>best2 has a logo: a drinking cap with one bottle per group, whose tubes meet in the posterior of their difference.</p></li>
+<li><p><code>validation/compare-best.R</code> compares 16 runs of <code>best2</code> with 16 runs of <code>BEST</code> 0.5.4 on four data sets. The largest of the 48 gaps between their posteriors is 2% of a posterior standard deviation, within Monte Carlo error. The reference of the tests used to be one run of <code>BEST</code>.</p></li>
+<li><p><code>citation("best2")</code> gives the package and Kruschke (2013).</p></li>
+<li><p>The vignettes and the README are Quarto documents (<code>.qmd</code>), built with the <code>quarto</code> vignette engine.</p></li>
+<li><p>Every method is attributed to the study it comes from. The README names the work behind each function and lists the full references; every help page that cites a work lists it under References; and each source file whose comments cite a work ends with its full reference. New attributions include the highest density interval from sorted draws (Chen &amp; Shao, 1999), the bootstrap (Efron, 1979), the sup-t band (Montiel Olea &amp; Plagborg-Møller, 2019), Pareto-smoothed leave-one-out (Vehtari et al., 2017, 2024), Kendall’s tau (Kendall, 1938) and the trimmed t of Yuen and Dixon (1973).</p></li>
+</ul></div>
+<div class="section level3">
+<h3 id="changes-that-came-out-of-testing-best2-against-the-truth-0-1-0">Changes that came out of testing best2 against the truth<a class="anchor" aria-label="anchor" href="#changes-that-came-out-of-testing-best2-against-the-truth-0-1-0"></a></h3>
 <p><code><a href="../articles/inference-tests.html">vignette("inference-tests")</a></code> describes how. Each of these gave wrong answers in data that people have, so results can differ from those of earlier versions.</p>
 <ul><li>The default prior on a difference is now 2.5 SDs of the outcome wide; it was 1 SD. With 5 to 20 rows per arm and a large true difference, the narrow one pulled the estimate toward zero, and the 95% interval missed the truth in up to 13% of the studies. <code><a href="../articles/priors.html">vignette("priors")</a></code> shows both.</li>
+<li>Fixed: with covariates whose slopes differ between the arms, the interval was that of the effect on the units of the test. It left out the uncertainty about the mean of the covariates in their population (Lin, 2013, p. 307). With slopes of 0 and 2 and 200 rows per arm, the 95% interval held the population effect in 82% of the tests. With equal slopes nothing changes.</li>
+<li>The warning about positive values that are not lognormal sees much more with few rows. It adds the test of Shapiro and Wilk (1965) on the logs to the test of the mean. With 100 rows from a Weibull distribution with shape 0.3, whose lognormal mean is wrong by orders of magnitude, it warned in 4% of the samples and now does in 81%.</li>
+<li>When <code><a href="../reference/best_fit.html">best_fit()</a></code> refuses values with many zeros it recommends the family for them: <code>"hurdle"</code> when the tail is so long that a comparison of means sees almost nothing and the values above zero are lognormal, and <code>"mean"</code> otherwise. The error has the name of that family in <code>cnd$family</code>.</li>
+<li>
+<code><a href="../reference/best_aa.html">?best_aa</a></code> says what its p-values are about: the rows of the data, and no other sample of the metric.</li>
+<li>Fits with very few rows are sampled better: the center is now sampled relative to the current scale and not to a fixed one. With three rows per group the smallest effective sample size of 48 data sets went from 208 to 990, and with the priors of <code>BEST</code> the share of fits with divergences from 100% to 17%. The posterior is the same.</li>
+<li>Fits with covariates are four to five times faster, and others up to twice: the likelihood is computed arm by arm, and the chains start at the least squares slopes. The example of <code><a href="../reference/checkout.html">?checkout</a></code> with 1,600 rows went from 19 to 4 seconds on one core. The bins that stand for the rows of large tests are 100 and no longer 200; their error stays below 0.0004 standard errors.</li>
+<li>Comparisons of means and fits of lognormal and hurdle outcomes are about three times faster with thousands of rows: the normal likelihood needs only the mean, the count and the sum of squares of each group, so the fit takes one point per group and gives the same posterior.</li>
+<li>Fixed: with the classic priors, two nearly equal values in a group of three stopped <code><a href="../reference/best_fit.html">best_fit()</a></code> with “The sampler failed to start”.</li>
+<li>Fixed: <code><a href="../reference/best_fit.html">best_fit()</a></code> refused groups of two rows, saying that half of the rows had the same value.</li>
 <li>Fixed: a fit of one group with a distant reference was pulled to it. Ten values around 102 compared with 0 gave a center of 50.</li>
 <li>The centers of the t model now have the spread that the data support (Müller, 2013). With skewed values the model alone was too sure: the 95% interval held the difference in 82% to 93% of the tests. <code><a href="../reference/best_fit.html">best_fit()</a></code> says when it widened an interval. Nothing changes for symmetric data.</li>
+<li>Large samples, from 10,000 to 10 million rows per group: the intervals hold the truth and shrink with the square root of the rows. <code><a href="../articles/large-samples.html">vignette("large-samples")</a></code> shows it next to the original <code>BEST</code>, whose interval collapses to nearly no width when one value holds more than half of a group, as zeros do in revenue. <code><a href="../reference/best_fit.html">best_fit()</a></code> refuses those data and names the family to use (Fernández &amp; Steel, 1999).</li>
+<li>Fixed: the sample ratio test of <code>best_check_data(unit = )</code> counted rows. A change that made people come back looked like a broken assignment. It counts units now, in each segment and among the triggered ones too, and the check by segment names the segment that explains the mismatch.</li>
 <li>New <code>best_fit(family = "mean")</code>: the difference in means for values of any shape, zeros included.</li>
 <li>
 <code><a href="../reference/best_fit.html">best_fit()</a></code> warns when the mean of a lognormal or hurdle fit is not the mean of the data. With amounts of another shape, such as many tiny ones, the model gave means more than three times too high.</li>
@@ -88,13 +154,13 @@
 <code>family = "survival"</code> estimates the curves without assuming a shape (Hjort, 1990). Its constant hazard over 20 pieces was biased when the hazard rises, and with 5,000 units per arm the interval could miss the truth in 73% of the tests. <code><a href="../reference/best_fit.html">best_fit()</a></code> also warns when no unit of an arm was followed up to the <code>horizon</code>.</li>
 <li>Conversions: the prior on the mean of the log odds is centred at the pooled rate. Centred at 50%, it inflated the rates of rare events.</li>
 <li>
-<code><a href="../reference/best_shrink.html">best_shrink()</a></code> gives more careful probabilities of beating the cost, so its list of launches has fewer false ones. With 200 tests where most changes did nothing, lists asked for 10% held 20% to 33%. And <code><a href="../reference/best_impact.html">best_impact()</a></code> no longer overstates the total of such a program.</li>
+<code><a href="../reference/best_shrink.html">best_shrink()</a></code> gives more careful probabilities of beating the cost, so its list of launches has fewer false ones. With 200 tests where most changes did nothing, lists asked for 10% held 20% to 32%. And <code><a href="../reference/best_impact.html">best_impact()</a></code> no longer overstates the total of such a program.</li>
 <li>
 <code>best_assumptions(fit, data = , cluster = )</code> tests whether the rows of one user, store or day resemble each other, and says how much wider the interval should be. With <code>data</code> it also compares the covariates of the arms.</li>
 <li>
 <code><a href="../reference/best_check.html">best_check()</a></code> judged the balance of the covariates by a fixed limit, which rang by chance in small samples; it now uses a test.</li>
 <li>
-<code><a href="../reference/best_exposure.html">best_exposure()</a></code> estimates the effect that stays with a model of how the first impression fades (Hohnhold et al., 2015). The average of the days that looked settled held the true lasting effect in 14% of the tests when the novelty halved every five days.</li>
+<code><a href="../reference/best_exposure.html">best_exposure()</a></code> estimates the effect that stays with a model of how the first impression fades (Hohnhold et al., 2015). The average of the days that looked settled held the true lasting effect in 13% of the tests when the novelty halved every five days.</li>
 <li>Fixed: the guardrails of <code><a href="../reference/best_plan.html">best_plan()</a></code> took the priors of the main metric, in its units, and could not be 0/1. They now use default priors and the binomial model for 0/1 metrics; <code>best_guardrail(family = )</code> sets another.</li>
 <li>
 <code><a href="../reference/best_plan.html">best_plan()</a></code>, <code><a href="../reference/best_monitor.html">best_monitor()</a></code> and <code><a href="../reference/best_power.html">best_power()</a></code> take <code>family = "mean"</code>.</li>
@@ -115,7 +181,7 @@
 <li>Fixed: <code><a href="../reference/best_assumptions.html">best_assumptions()</a></code> missed a value that repeats, such as zeros, in arms with fewer than 1,000 rows.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="fitting-0-0-0-9000">Fitting<a class="anchor" aria-label="anchor" href="#fitting-0-0-0-9000"></a></h3>
+<h3 id="fitting-0-1-0">Fitting<a class="anchor" aria-label="anchor" href="#fitting-0-1-0"></a></h3>
 <ul><li><p>New <code>best_fit(pair = )</code> for the same units measured twice, twins or matched stores: it compares the differences within the pairs (Imbens &amp; Rubin, 2015, ch. 10). On the television experiment of their table 10.1 it gives the published effect, and the interval is about half as wide as without pairs.</p></li>
 <li><p>New <code><a href="../reference/best_uptake.html">best_uptake()</a></code>: the effect on the people who took the treatment, when only part of those who were offered it did (Angrist et al., 1996). Comparing the people who used a feature with the rest is not an answer; in the published trial of the example it doubles the effect.</p></li>
 <li><p>New <code><a href="../reference/best_ratings.html">best_ratings()</a></code> compares stars, satisfaction and other ratings with their order alone (Cliff, 1993; Chechile, 2020), and its chart shows the share of each answer. <code><a href="../reference/best_fit.html">best_fit()</a></code> used to say “use an ordinal model” and leave it there.</p></li>
@@ -180,7 +246,7 @@
 <li><p>Input errors are raised before sampling, with a class for each problem. Checks report ordinal outcomes, point masses at the edge of the range, ties and sample ratio mismatch.</p></li>
 </ul></div>
 <div class="section level3">
-<h3 id="families-0-0-0-9000">Families<a class="anchor" aria-label="anchor" href="#families-0-0-0-9000"></a></h3>
+<h3 id="families-0-1-0">Families<a class="anchor" aria-label="anchor" href="#families-0-1-0"></a></h3>
 <ul><li>Lognormal fits take covariates: the slopes are on the log scale, and each arm’s mean is averaged over the covariates of all units, so the difference stays a difference in means over the test’s population.</li>
 <li>Conversions take covariates: <code>best_fit(family = "binomial", covariates = )</code> fits a normal model of the 0/1 outcome with a slope per arm, the linear adjustment CUPED applies to conversion metrics, which estimates the difference in proportions in large tests (Lin, 2013).</li>
 <li>
@@ -196,7 +262,7 @@
 <li>Checks, assumptions, reports and charts know the families. Charts that need the t model (such as <code>"groups"</code>, <code>"predictive"</code>, <code>"shift"</code> and <code>"pit"</code>) give an error that lists the charts available for the family.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="reading-a-fit-0-0-0-9000">Reading a fit<a class="anchor" aria-label="anchor" href="#reading-a-fit-0-0-0-9000"></a></h3>
+<h3 id="reading-a-fit-0-1-0">Reading a fit<a class="anchor" aria-label="anchor" href="#reading-a-fit-0-1-0"></a></h3>
 <ul><li>
 <code><a href="../reference/best_rank.html">best_rank()</a></code> ranks the arms of a test with several arms: the probability that each is the best, its expected rank (Laird &amp; Louis, 1989), the probability that it is within the ROPE of the best, and a heatmap of the pairwise probabilities. With <code>fdr</code> or <code>capacity</code>, it selects the arms that beat the reference by more than the ROPE under a false discovery rate and a limit on how many (Koenker &amp; Gu, 2026, prop. 7.4).</li>
 <li>
@@ -221,7 +287,7 @@
 <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> draws the effect, a quantile dotplot, exceedance probabilities and the fitted groups.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="checks-and-reporting-0-0-0-9000">Checks and reporting<a class="anchor" aria-label="anchor" href="#checks-and-reporting-0-0-0-9000"></a></h3>
+<h3 id="checks-and-reporting-0-1-0">Checks and reporting<a class="anchor" aria-label="anchor" href="#checks-and-reporting-0-1-0"></a></h3>
 <ul><li>
 <code><a href="../reference/best_check_overlap.html">best_check_overlap()</a></code> checks whether two tests running on the same users interact: the change in one test’s effect between the arms of the other, with HC2 standard errors (MacKinnon &amp; White, 1985).</li>
 <li>
@@ -269,7 +335,7 @@
 <li>New vignettes: <code><a href="../articles/model.html">vignette("model")</a></code>, <code><a href="../articles/skewed-outcomes.html">vignette("skewed-outcomes")</a></code> and <code><a href="../articles/migrating-from-best.html">vignette("migrating-from-best")</a></code>. Validation summaries ship in <code>inst/validation/</code>.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="ab-tests-0-0-0-9000">A/B tests<a class="anchor" aria-label="anchor" href="#ab-tests-0-0-0-9000"></a></h3>
+<h3 id="ab-tests-0-1-0">A/B tests<a class="anchor" aria-label="anchor" href="#ab-tests-0-1-0"></a></h3>
 <ul><li>
 <code><a href="../reference/best_decide.html">best_decide()</a></code> returns <code>"invalid"</code> when the arm sizes failed the sample ratio check, since a broken assignment biases every estimate (Fabijan et al., 2019); <code>ignore_srm = TRUE</code> overrides it once the cause is known.</li>
 <li>
@@ -313,7 +379,7 @@
 <code><a href="../articles/ab-testing.html">vignette("ab-testing")</a></code> follows a test from the ROPE to the decision.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="priors-made-plain-0-0-0-9000">Priors made plain<a class="anchor" aria-label="anchor" href="#priors-made-plain-0-0-0-9000"></a></h3>
+<h3 id="priors-made-plain-0-1-0">Priors made plain<a class="anchor" aria-label="anchor" href="#priors-made-plain-0-1-0"></a></h3>
 <ul><li>Printing priors says what they believe in words, and in outcome units with <code>print(priors, scale = )</code>: the range that holds 95% of the prior on the difference, the spread of each arm, and the share of the prior on heavy tails and on nearly normal data.</li>
 <li>
 <code><a href="../reference/best_prior_guide.html">best_prior_guide()</a></code> lists the sensible priors for an analysis or a plan (default, plausible range, past experiments, skeptical, classic), with what each believes, when to use it and what it costs, and marks the recommended one. <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> draws them together; <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> of <code><a href="../reference/best_priors.html">best_priors()</a></code> draws one with the ROPE.</li>
@@ -330,7 +396,7 @@
 <code><a href="../articles/priors.html">vignette("priors")</a></code> explains priors for readers new to Bayesian methods.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="output-0-0-0-9000">Output<a class="anchor" aria-label="anchor" href="#output-0-0-0-9000"></a></h3>
+<h3 id="output-0-1-0">Output<a class="anchor" aria-label="anchor" href="#output-0-1-0"></a></h3>
 <ul><li>
 <code>best_style(width = 3.5)</code> fits a chart to one column of a paper or a phone: titles and subtitles wrap to the width, measured in the chart’s font, and the text shrinks with it. At 3.5 inches the default layout cuts titles off.</li>
 <li>Fixed: the label of your ROPE in <code>autoplot(type = "rope")</code> was cut off when the ROPE lay near the right edge of the chart.</li>

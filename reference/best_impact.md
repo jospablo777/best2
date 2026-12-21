@@ -205,7 +205,7 @@ Conference*.
 
 Ye, J. (2025, June 20). Measuring commercial impact at scale at Canva.
 *Canva Engineering Blog*.
-<https://canva.dev/blog/engineering/measuring-commerical-impact-at-scale>
+<https://www.canva.dev/blog/engineering/measuring-commerical-impact-at-scale/>
 
 ## See also
 
@@ -236,9 +236,9 @@ impact <- best_impact(fit,
 )
 impact
 #> Impact of new against old
-#>   minutes over 200,000 units: -62,000, 95% HDI [-111,000, -25,800]
+#>   minutes over 200,000 units: -61,700, 95% HDI [-109,000, -23,100]
 #>   from the centers of the arms; the raw means, which outliers can move, give -32,000. For a total of means refit with family = "mean".
-#>   net value after a cost of 5,000: 1,200, 95% HDI [-2,420, 6,110]; it pays off with probability 72%
+#>   net value after a cost of 5,000: 1,170, 95% HDI [-2,690, 5,880]; it pays off with probability 72%
 #>   Assumes that between 50% and 100% of the effect lasts.
 autoplot(impact)
 
@@ -251,13 +251,13 @@ past <- data.frame(
 )
 shrunk <- best_shrink(past, lift, se, label = id)
 #> Warning: The fit of the distribution of effects did not converge.
-#> ℹ Refit with `sampler = best_sampler("precise", adapt_delta = 0.99)`?
+#> ℹ Refit with `sampler = best_sampler("precise", adapt_delta = 0.999)`?
 year <- best_impact(shrunk, date = past$day)
 year
 #> Impact of 23 launches out of 40 tests
-#>   total: 3.69, 95% HDI [0.797, 6.42]
-#>   the raw estimates add up to 7.15, 1.9 times as much: the winner's curse
-#>   avoided, if every other test had shipped: 2.52, 95% HDI [0.0341, 4.81]
+#>   total: 3.62, 95% HDI [0.915, 6.5]
+#>   the raw estimates add up to 7.15, 2 times as much: the winner's curse
+#>   avoided, if every other test had shipped: 2.44, 95% HDI [0.0421, 5.1]
 #>   Assumes that the whole effect lasts (see `persistence`). The effects of the launches are taken to add up; only a holdback can check that.
 autoplot(year)
 

@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -45,8 +45,13 @@
 <li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
     <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="../articles/good-practices.html">Good practices and pitfalls</a></li>
+    <li><a class="dropdown-item" href="../articles/troubled-test.html">An exercise: the test that looked great</a></li>
     <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
-    <li><a class="dropdown-item" href="../articles/inference-tests.html">Is the answer right? The inference tests</a></li>
+    <li><a class="dropdown-item" href="../articles/large-samples.html">Large samples</a></li>
+    <li><a class="dropdown-item" href="../articles/inference-tests.html">The inference tests</a></li>
+    <li><a class="dropdown-item" href="../articles/for-statisticians.html">For statisticians: the evidence, question by question</a></li>
+    <li><a class="dropdown-item" href="../articles/recorded-behaviour.html">Everything we measured</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
@@ -132,13 +137,16 @@
 <code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/best_fit.html">best_fit</a></span><span class="op">(</span><span class="va">scores</span>, <span class="va">y</span>, <span class="va">arm</span>, rope <span class="op">=</span> <span class="fl">2</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">fit</span></span>
 <span><span class="co">#&gt; y: 4 arms against current (reference)</span></span>
+<span><span class="co">#&gt; Estimates the difference in centers, the location of a Student-t distribution,</span></span>
+<span><span class="co">#&gt; which are the means only if the values are symmetric.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;  arm      difference 95% HDI     P(higher than current)</span></span>
-<span><span class="co">#&gt;  stories  -0.8       [-4.8, 2.6] 32%                   </span></span>
-<span><span class="co">#&gt;  phonics  3.7        [0.5, 7.6]  98%                   </span></span>
-<span><span class="co">#&gt;  tutoring 7.3        [3.9, 11.0] &gt;99%                  </span></span>
+<span><span class="co">#&gt;  stories  -0.8       [-4.3, 2.9] 33%                   </span></span>
+<span><span class="co">#&gt;  phonics  3.7        [0.3, 7.0]  98%                   </span></span>
+<span><span class="co">#&gt;  tutoring 7.4        [4.0, 10.6] &gt;99%                  </span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; current: 120 rows, stories: 120 rows, phonics: 120 rows, tutoring: 120 rows. Student-t model, default priors.</span></span></code></pre></div>
+<span><span class="co">#&gt; current: 120 rows, stories: 120 rows, phonics: 120 rows, tutoring: 120 rows.</span></span>
+<span><span class="co">#&gt; Student-t model, default priors.</span></span></code></pre></div>
 </div>
 <p>One fit, and not six separate comparisons. Every group gets its own center and its own spread, and all of them help to learn how heavy the tails are.</p>
 </section><section class="level2"><h2 id="see-them-all-at-once">2. See them all at once<a class="anchor" aria-label="anchor" href="#see-them-all-at-once"></a>
@@ -172,10 +180,13 @@
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/best_rank.html">best_rank</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Arms ranked by y (higher is better)</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   tutoring  ███████████████████▋ best  98%, expected rank 1.0, within the ROPE of the best &gt;99%</span></span>
-<span><span class="co">#&gt;   phonics   ▍··················· best   2%, expected rank 2.0, within the ROPE of the best 19%</span></span>
+<span><span class="co">#&gt;   tutoring  ███████████████████▌ best  98%, expected rank 1.0, within the ROPE of the best &gt;99%</span></span>
+<span><span class="co">#&gt;   phonics   ▌··················· best   2%, expected rank 2.0, within the ROPE of the best 19%</span></span>
 <span><span class="co">#&gt;   current   ···················· best  &lt;1%, expected rank 3.3, within the ROPE of the best &lt;1%</span></span>
-<span><span class="co">#&gt;   stories   ···················· best  &lt;1%, expected rank 3.7, within the ROPE of the best &lt;1%</span></span></code></pre></div>
+<span><span class="co">#&gt;   stories   ···················· best  &lt;1%, expected rank 3.7, within the ROPE of the best &lt;1%</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Part of a lead is luck, more so with many arms: best_pairs(fit, pool = TRUE)</span></span>
+<span><span class="co">#&gt;   takes some of it away.</span></span></code></pre></div>
 </div>
 <p><code>p_best</code> is the chance that each program is the best of the four. Look at <code>p_near_best</code> too: it is the chance of being within the ROPE of the best, and that is often the question that matters. When two programs are both near the best, we can choose the cheaper one and sleep well.</p>
 </section><section class="level2"><h2 id="which-ones-differ-from-each-other">4. Which ones differ from each other?<a class="anchor" aria-label="anchor" href="#which-ones-differ-from-each-other"></a>
@@ -187,12 +198,14 @@
 <span><span class="va">pairs</span></span>
 <span><span class="co">#&gt; 6 pairs by y</span></span>
 <span><span class="co">#&gt;   median, 95% HDI and chance that the first is higher</span></span>
-<span><span class="co">#&gt;   stories - current   -0.844  [-4.84, 2.63]     32%  undecided</span></span>
-<span><span class="co">#&gt;   phonics - current     3.68  [0.454, 7.6]      98%  undecided</span></span>
-<span><span class="co">#&gt;   tutoring - current    7.33  [3.89, 11]       &gt;99%  better</span></span>
-<span><span class="co">#&gt;   phonics - stories     4.57  [1.03, 8.43]     &gt;99%  undecided</span></span>
-<span><span class="co">#&gt;   tutoring - stories    8.18  [4.78, 12]       &gt;99%  better</span></span>
-<span><span class="co">#&gt;   tutoring - phonics    3.63  [-0.0199, 7.05]   98%  undecided</span></span>
+<span><span class="co">#&gt; Estimates the difference in centers, the location of a Student-t distribution,</span></span>
+<span><span class="co">#&gt; which are the means only if the values are symmetric.</span></span>
+<span><span class="co">#&gt;   stories - current   -0.835  [-4.33, 2.91]   33%  undecided</span></span>
+<span><span class="co">#&gt;   phonics - current      3.7  [0.296, 7]      98%  undecided</span></span>
+<span><span class="co">#&gt;   tutoring - current    7.41  [3.97, 10.6]   &gt;99%  better</span></span>
+<span><span class="co">#&gt;   phonics - stories     4.51  [0.779, 8.1]   &gt;99%  undecided</span></span>
+<span><span class="co">#&gt;   tutoring - stories    8.22  [4.66, 12.1]   &gt;99%  better</span></span>
+<span><span class="co">#&gt;   tutoring - phonics    3.72  [-0.08, 7.21]   98%  undecided</span></span>
 <span><span class="co">#&gt;   2 of 6 differ from zero when all are judged at once (95% band).</span></span></code></pre></div>
 </div>
 <div class="cell">
@@ -215,14 +228,17 @@
 <span><span class="va">pooled</span></span>
 <span><span class="co">#&gt; 6 pairs by y</span></span>
 <span><span class="co">#&gt;   median, 95% HDI and chance that the first is higher</span></span>
-<span><span class="co">#&gt;   stories - current   -0.679  [-4.01, 2.89]    35%  undecided</span></span>
-<span><span class="co">#&gt;   phonics - current     3.41  [0.149, 6.88]    98%  undecided</span></span>
-<span><span class="co">#&gt;   tutoring - current    6.79  [3.21, 10.4]    &gt;99%  better</span></span>
-<span><span class="co">#&gt;   phonics - stories     4.11  [0.548, 7.8]     99%  undecided</span></span>
-<span><span class="co">#&gt;   tutoring - stories     7.5  [3.56, 11.2]    &gt;99%  better</span></span>
-<span><span class="co">#&gt;   tutoring - phonics    3.39  [-0.166, 6.71]   97%  undecided</span></span>
+<span><span class="co">#&gt; Estimates the difference in centers, the location of a Student-t distribution,</span></span>
+<span><span class="co">#&gt; which are the means only if the values are symmetric.</span></span>
+<span><span class="co">#&gt;   stories - current   -0.651  [-3.9, 2.92]     35%  undecided</span></span>
+<span><span class="co">#&gt;   phonics - current     3.42  [0.226, 6.85]    98%  undecided</span></span>
+<span><span class="co">#&gt;   tutoring - current     6.8  [3.23, 10.4]    &gt;99%  better</span></span>
+<span><span class="co">#&gt;   phonics - stories     4.08  [0.47, 7.72]     99%  undecided</span></span>
+<span><span class="co">#&gt;   tutoring - stories     7.5  [3.74, 11.4]    &gt;99%  better</span></span>
+<span><span class="co">#&gt;   tutoring - phonics    3.41  [-0.159, 6.73]   97%  undecided</span></span>
 <span><span class="co">#&gt;   2 of 6 differ from zero when all are judged at once (95% band).</span></span>
-<span><span class="co">#&gt;   Pooled: the arms moved 8% of the way to their common mean.</span></span></code></pre></div>
+<span><span class="co">#&gt;   Pooled: the arms moved 8% of the way to their common mean.</span></span>
+<span><span class="co">#&gt;   The one that looks best keeps a part of its luck.</span></span></code></pre></div>
 </div>
 <p>When should we pool? When the groups are versions of one idea and we would not be surprised if they were all about the same, such as programs for the same course or colors of one button. When one group is a true control that receives nothing, or the treatments have little in common, we read the plain differences.</p>
 <p>In our simulations, with four alike groups of 200, pooling lowered the error of the differences and took away the bias of the winner (<code><a href="../articles/inference-tests.html">vignette("inference-tests")</a></code> has the numbers).</p>
@@ -252,11 +268,11 @@
 <span><span class="co">#&gt; Chance of each decision with 3 treatments, from 40 simulated experiments</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   treatment 1, true difference 0: better &lt;1% (95% HDI &lt;1% to 7%)</span></span>
-<span><span class="co">#&gt;   treatment 2, true difference 4: better 22% (95% HDI 12% to 37%)</span></span>
-<span><span class="co">#&gt;   treatment 3, true difference 7: better 80% (95% HDI 66% to 90%)</span></span>
+<span><span class="co">#&gt;   treatment 2, true difference 4: better 28% (95% HDI 16% to 42%)</span></span>
+<span><span class="co">#&gt;   treatment 3, true difference 7: better 78% (95% HDI 63% to 88%)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   picks the best arm: 92% (95% HDI 82% to 98%)</span></span>
-<span><span class="co">#&gt;   declares some treatment better: 82% (95% HDI 69% to 92%)</span></span>
+<span><span class="co">#&gt;   declares some treatment better: 80% (95% HDI 66% to 90%)</span></span>
 <span><span class="co">#&gt;   declares better one that does not beat the ROPE: &lt;1% (95% HDI &lt;1% to 7%)</span></span></code></pre></div>
 </div>
 <p>We ran 40 simulations to keep this page quick; use 500 or more for a real plan.</p>
@@ -275,7 +291,7 @@
 <span><span class="co">#&gt;   3 treatments, which share the error rate of 0.05</span></span>
 <span><span class="co">#&gt;   3 looks (O'Brien-Fleming spending, two-sided, alpha 0.0167 for each treatment): rules 0.9999+, 0.9988, 0.9921</span></span>
 <span><span class="co">#&gt;   Prior on the difference: 95% of the prior lies between -73 and 73, centred on no difference. It counts as less than 1 row per arm of data.</span></span>
-<span><span class="co">#&gt;   Seed 1, plan ed9adb4b</span></span>
+<span><span class="co">#&gt;   Seed 1, plan bb106643</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; What the plan does, from 20,000 simulated experiments where one treatment has</span></span>
 <span><span class="co">#&gt; the difference and the others have none:</span></span>
@@ -297,16 +313,18 @@
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Look 1 at 50% of the planned rows (60 in the smallest arm). A decision at this</span></span>
 <span><span class="co">#&gt; look needs a probability above 99.98%. Continue: the probability that tutoring</span></span>
-<span><span class="co">#&gt; is better by more than the ROPE is 99.89%. Next planned look at 67% (80 rows</span></span>
+<span><span class="co">#&gt; is better by more than the ROPE is 99.88%. Next planned look at 67% (80 rows</span></span>
 <span><span class="co">#&gt; per arm). If it runs to the planned size, the test is likely to end better with</span></span>
-<span><span class="co">#&gt; probability 97.28%, worse &lt;0.01%, equivalent &lt;0.01% and undecided 2.72% (Zaidi</span></span>
+<span><span class="co">#&gt; probability 97.34%, worse &lt;0.01%, equivalent &lt;0.01% and undecided 2.66% (Zaidi</span></span>
 <span><span class="co">#&gt; et al., 2025).</span></span>
+<span><span class="co">#&gt; Estimates the difference in centers, the location of a Student-t distribution,</span></span>
+<span><span class="co">#&gt; which are the means only if the values are symmetric.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Treatments:</span></span>
 <span><span class="co">#&gt;       arm            estimate P(better)    alone</span></span>
-<span><span class="co">#&gt;   stories 0.904 [-4.25, 6.07]    33.87% continue</span></span>
-<span><span class="co">#&gt;   phonics    6.56 [1.5, 11.6]    96.05% continue</span></span>
-<span><span class="co">#&gt;  tutoring    9.85 [4.9, 14.9]    99.89% continue</span></span></code></pre></div>
+<span><span class="co">#&gt;   stories 0.906 [-4.28, 6.07]    33.61% continue</span></span>
+<span><span class="co">#&gt;   phonics   6.53 [1.55, 11.6]    96.10% continue</span></span>
+<span><span class="co">#&gt;  tutoring   9.82 [4.89, 14.8]    99.88% continue</span></span></code></pre></div>
 </div>
 </section><section class="level2"><h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>

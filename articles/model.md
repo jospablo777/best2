@@ -28,6 +28,18 @@ covariates the second term is absent. Arm 1 is the reference, and the
 quantities of interest are the differences $`\delta_k = \mu_k - \mu_1`$.
 The scales and $`\nu`$ are ancillary.
 
+With the covariates centred at their sample means $`\bar x`$,
+$`\delta_k`$ is the effect on the units of the test. The estimand of
+best2 is the effect on the population that the units come from, with and
+without covariates. When the slopes differ between arms the two are not
+the same, and the variance of the adjusted estimate leaves out the
+sampling of $`\bar x`$ (Lin, 2013, p. 307, remark vi). Each draw
+therefore takes the population means of the covariates from
+$`N(\bar x, S_x / N)`$, where $`S_x`$ is their covariance over the $`N`$
+units of all arms, and adds $`\beta_k`$ times their distance from
+$`\bar x`$ to $`\mu_k`$. With equal slopes this term cancels in
+$`\delta_k`$.
+
 The t distribution with small $`\nu`$ gives outliers little weight, so
 the centers follow the bulk of the data (Kruschke, 2013). As $`\nu`$
 grows the model becomes the normal model, and
@@ -120,14 +132,14 @@ best_sensitivity(fit)
 #> ✔ The data dominate the prior.
 #> 
 #> # A tibble: 6 × 4
-#>   variable          prior likelihood diagnosis    
-#>   <chr>             <dbl>      <dbl> <chr>        
-#> 1 mu_reference    0.00117     0.0955 data dominate
-#> 2 mu_treatment    0.00110     0.0921 data dominate
-#> 3 sigma_reference 0.00435     0.162  data dominate
-#> 4 sigma_treatment 0.00937     0.160  data dominate
-#> 5 difference      0.00124     0.0890 data dominate
-#> 6 nu              0.00971     0.222  data dominate
+#>   variable           prior likelihood diagnosis    
+#>   <chr>              <dbl>      <dbl> <chr>        
+#> 1 mu_reference    0.000998      0.105 data dominate
+#> 2 mu_treatment    0.00144       0.101 data dominate
+#> 3 sigma_reference 0.00499       0.193 data dominate
+#> 4 sigma_treatment 0.0105        0.185 data dominate
+#> 5 difference      0.00145       0.111 data dominate
+#> 6 nu              0.0104        0.244 data dominate
 ```
 
 ## Parameterization
@@ -137,16 +149,19 @@ of each arm. With $`\hat m_k`$ the median, $`\hat s_k`$ the median
 absolute deviation and $`n_k`$ the size of arm *k*,
 
 ``` math
-\mu_k = \hat m_k + \frac{\hat s_k}{\sqrt{n_k}}\, \tilde\mu_k, \qquad
-\sigma_k = \hat s_k \exp\!\left(\frac{\tilde\sigma_k}{\sqrt{2 n_k}}\right).
+\sigma_k = \hat s_k \exp\!\left(\frac{\tilde\sigma_k}{\sqrt{2 n_k}}\right), \qquad
+\mu_k = \hat m_k + \frac{\sigma_k}{\sqrt{n_k}}\, \tilde\mu_k.
 ```
 
-The steps $`\hat s_k/\sqrt{n_k}`$ and $`1/\sqrt{2n_k}`$ are the
-approximate posterior standard deviations of the center and the log
-scale, so $`\tilde\mu_k`$ and $`\tilde\sigma_k`$ have posterior standard
-deviations near 1 whatever the size of the data. The target includes the
-Jacobian $`\sum_k \log \sigma_k`$ of the map to $`\log \sigma_k`$. With
-`prior_only = TRUE` both steps are 1.
+The steps $`\sigma_k/\sqrt{n_k}`$ and $`1/\sqrt{2n_k}`$ are the
+approximate posterior standard deviations of the center, given the
+scale, and of the log scale, so $`\tilde\mu_k`$ and $`\tilde\sigma_k`$
+have posterior standard deviations near 1 whatever the size of the data.
+The step of the center follows $`\sigma_k`$ because with few rows the
+posterior of $`\mu_k`$ is a funnel, narrow where $`\sigma_k`$ is small
+and wide where it is large, and a sampler with a fixed step crosses it
+slowly. The target includes the Jacobian $`2\sum_k \log \sigma_k`$ of
+both maps. With `prior_only = TRUE` the steps are 1.
 
 ## Weighted points
 
@@ -158,7 +173,7 @@ summarized in three ways:
 1.  Up to 1,000 rows, every row is a point.
 2.  Above that, an arm with at most 500 distinct values keeps each value
     with its count, and the likelihood is exact.
-3.  Otherwise the rows go into 200 bins of equal width on
+3.  Otherwise the rows go into 100 bins of equal width on
     $`\operatorname{asinh}((y - \hat m)/\hat s)`$, narrow near the
     median and wide in the tails, where the log density changes slowly.
 
@@ -356,25 +371,131 @@ the pooled censoring rate.
 
 ## Validation
 
-The studies live in `validation/` in the source repository. Summaries
-ship with the package.
+The studies are in `validation/` in the source repository, and their
+results travel with the package. The header of each script states its
+aims, data, estimand, methods, performance measures and number of
+experiments in the order of Morris et al. (2019). A number in
+parentheses is the Monte Carlo standard error of the value before it.
+[`vignette("recorded-behaviour")`](https://jospablo777.github.io/best2/articles/recorded-behaviour.md)
+has the tables of every study; this section covers the checks of the
+model and its computation.
 
-``` r
+### Calibration of the computation
 
-validation <- function(name) {
-  utils::read.csv(system.file("validation", paste0(name, ".csv"),
-    package = "best2"
-  ))
-}
-```
+Simulation-based calibration checks whether the draws come from the
+posterior of the model as it is written (Talts et al., 2018). The
+parameters are drawn from the prior, the data from the model given those
+parameters, and the rank of each true value among independent draws of
+the posterior is recorded. With exact draws every rank is uniform (Talts
+et al., 2018, theorem 1).
 
-**Compression.** Every scenario is fitted twice, with all rows and with
-weighted points, on the same data. The table gives the largest
-difference in the mean and the 2.5% and 97.5% quantiles of the
-difference, the two scales and $`\nu`$, in posterior standard deviations
-of the full fit. A comparison passes below 5% of a posterior SD, or
-within 3.66 combined Monte Carlo standard errors, the Bonferroni limit
-for the 384 comparisons of the study.
+There are 12 designs: the Student-t model with 5, 20 and 200 rows per
+arm, with and without a covariate, and the other families with 20 rows.
+Each one has 1,000 simulated data sets and 127 draws per fit, kept far
+enough apart to be independent: at most half of the smallest effective
+sample size over 19 quantiles, the bulk and the tail of every quantity
+(Talts et al., 2018, algorithm 2). The quantities are the parameters and
+what a user reads from them, with the log likelihood and the log prior,
+which reveal errors that no parameter shows (Modrák et al., 2025,
+sec. 6.1).
+
+The lines show the empirical distribution of the ranks minus the uniform
+one. Inside the shaded band, 95% of the time, go all the points of a
+line whose ranks are uniform (Säilynoja et al., 2022).
+
+![Fourteen small charts with lines of rank differences. In twelve of
+them the lines stay inside a grey band around zero or touch its edge. In
+the two controls some lines leave it by far.
+](model_files/figure-html/fig-sbc-1.png)
+
+Figure 1: Ranks of the true values among the posterior draws: the
+distance of their distribution from the uniform one, one line per
+quantity, with the 95% simultaneous band of Säilynoja et al. (2022). The
+last two panels are negative controls, models that are wrong on purpose.
+
+The table gives, for each design, the quantity with the smallest p-value
+of the gamma statistic (Modrák et al., 2025, eq. 7) and that p-value
+after the correction of Holm (1979) for all the quantities of the
+design. A design passes when it is above 0.05. One that falls below is
+simulated again with ten times as many data sets and other seeds, and
+the repetition decides, since 12 correct designs tested at 5% give at
+least one false alarm in up to 46% of the runs.
+
+| Design | Quantities | Least uniform | p-value | After Holm | Smallest effective sample | After Holm, repeated | Passes |
+|:---|---:|:---|---:|---:|---:|:---|:---|
+| Student-t, 5 rows | 10 | nu | 0.0058 | 0.058 | 458 |  | yes |
+| Student-t, 20 rows | 10 | sigma treatment | 0.0036 | 0.036 | 925 | 0.49 | yes |
+| Student-t, 200 rows | 10 | log likelihood treatment | 0.1200 | 1.000 | 1293 |  | yes |
+| Student-t, 5 rows, covariate | 12 | log prior | 0.0100 | 0.130 | 282 |  | yes |
+| Student-t, 20 rows, covariate | 12 | log likelihood | 0.0260 | 0.310 | 487 |  | yes |
+| Student-t, 200 rows, covariate | 12 | b treatment | 0.0720 | 0.870 | 1131 |  | yes |
+| lognormal, 20 rows | 10 | sigma reference | 0.0034 | 0.034 | 1585 | 0.44 | yes |
+| lognormal, 20 rows, covariate | 12 | log likelihood treatment | 0.0170 | 0.200 | 1642 |  | yes |
+| hurdle, 20 rows | 11 | mean log odds | 0.0390 | 0.430 | 1048 |  | yes |
+| binomial, 20 rows | 8 | log odds ratio | 0.3700 | 1.000 | 1460 |  | yes |
+| count, 20 rows | 8 | log likelihood | 0.2000 | 1.000 | 593 |  | yes |
+| survival, 20 rows | 14 | log likelihood | 0.0450 | 0.630 | 2569 |  | yes |
+| control: wrong prior | 10 | mu reference | 0.0000 | 0.000 | 949 |  | no |
+| control: ignored rows | 10 | log likelihood | 0.0000 | 0.000 | 957 |  | no |
+
+The controls must fail. In the first, the true values come from priors
+twice as wide as those of the model. In the second, the model does not
+see a quarter of the rows of one arm; every parameter has uniform ranks
+there, and the log likelihood of the rows finds it.
+
+Calibration has limits. It covers the computation for data that the
+model describes, with the constants that scale the prior fixed. It
+cannot cover the prior that a user gets, whose scale comes from the
+data, since no joint distribution of parameters and data exists then.
+Coverage studies do that.
+
+### Coverage with the default prior
+
+In this study the true parameters of each experiment come from one fixed
+population, and
+[`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
+runs with its defaults, so the prior takes its center and its scale from
+the same data that it then analyses. The effects of the population have
+an SD of 0.2 to 2.5 SDs of the outcome.
+
+| Rows per arm | Prior | Effects of 0.2 SD | Effects of 0.5 SD | Effects of 1 SD | Effects of 2.5 SD |
+|---:|---:|---:|---:|---:|---:|
+| 3 | classic | 100.0 (0.0) | 100.0 (0.0) | 100.0 (0.0) | 100.0 (0.0) |
+| 5 | classic | 99.0 (0.2) | 99.4 (0.2) | 99.5 (0.2) | 99.4 (0.2) |
+| 10 | classic | 98.0 (0.3) | 97.2 (0.4) | 98.1 (0.3) | 98.0 (0.3) |
+| 20 | classic | 96.5 (0.4) | 96.1 (0.4) | 96.8 (0.4) | 96.7 (0.4) |
+| 200 | classic | 94.9 (0.5) | 94.8 (0.5) | 95.3 (0.5) | 95.0 (0.5) |
+| 3 | default | 96.8 (0.4) | 96.0 (0.4) | 94.8 (0.5) | 95.0 (0.5) |
+| 5 | default | 96.7 (0.4) | 96.5 (0.4) | 96.0 (0.4) | 96.4 (0.4) |
+| 10 | default | 97.2 (0.4) | 96.7 (0.4) | 96.9 (0.4) | 97.2 (0.4) |
+| 20 | default | 96.2 (0.4) | 96.0 (0.4) | 96.5 (0.4) | 96.1 (0.4) |
+| 200 | default | 95.0 (0.5) | 94.5 (0.5) | 95.3 (0.5) | 95.0 (0.5) |
+| 3 | population | 94.0 (0.5) | 92.7 (0.6) | 92.5 (0.6) | 93.7 (0.5) |
+| 5 | population | 94.5 (0.5) | 94.3 (0.5) | 93.8 (0.5) | 95.7 (0.5) |
+| 10 | population | 95.2 (0.5) | 94.6 (0.5) | 94.8 (0.5) | 96.7 (0.4) |
+| 20 | population | 94.7 (0.5) | 94.6 (0.5) | 95.3 (0.5) | 95.7 (0.5) |
+| 200 | population | 94.9 (0.5) | 94.1 (0.5) | 95.2 (0.5) | 95.2 (0.5) |
+
+Share of 95% intervals that hold the true difference, in percent {.table
+.caption-top}
+
+With the default prior the coverage goes from 94.5% to 97.2%. The prior
+`population` is the true distribution of the effects; with it the
+posterior keeps its promise on average over that population and its
+intervals are the narrowest that do. For one fixed true effect no such
+promise exists, and
+[`vignette("for-statisticians")`](https://jospablo777.github.io/best2/articles/for-statisticians.md)
+gives the coverage effect by effect.
+
+### Weighted points
+
+Every scenario is fitted twice, with all the rows and with weighted
+points, on the same data. `worst_relative` is the largest difference in
+the mean and the 2.5% and 97.5% quantiles of the difference, the two
+scales and $`\nu`$, in posterior standard deviations of the full fit. A
+comparison passes below 5% of a posterior SD, or within 3.66 combined
+Monte Carlo standard errors, the Bonferroni limit for the 384
+comparisons of the study.
 
 ``` r
 
@@ -384,472 +505,107 @@ compression[, c(
   "failed", "comparisons", "time_compressed", "time_full"
 )]
 #>    shape   nu ratio     n points worst_relative failed comparisons
-#> 1      t  1.2     1  2000    275     0.07314646      0          12
-#> 2      t  2.0     1  2000    291     0.05627355      0          12
-#> 3      t  4.0     1  2000    338     0.07915535      0          12
-#> 4      t 30.0     1  2000    365     0.10754865      0          12
-#> 5      t  1.2     3  2000    276     0.12531557      0          12
-#> 6      t  2.0     3  2000    272     0.08604432      0          12
-#> 7      t  4.0     3  2000    316     0.07159920      0          12
-#> 8      t 30.0     3  2000    367     0.04151037      0          12
-#> 9      t  1.2    10  2000    236     0.08363073      0          12
-#> 10     t  2.0    10  2000    275     0.06079863      0          12
-#> 11     t  4.0    10  2000    303     0.08583319      0          12
-#> 12     t 30.0    10  2000    362     0.14442044      0          12
-#> 13     t  1.2     1 10000    293     0.04290124      0          12
-#> 14     t  2.0     1 10000    332     0.09625251      0          12
-#> 15     t  4.0     1 10000    335     0.08818844      0          12
-#> 16     t 30.0     1 10000    380     0.07478518      0          12
-#> 17     t  1.2     3 10000    311     0.08040845      0          12
-#> 18     t  2.0     3 10000    311     0.04861101      0          12
-#> 19     t  4.0     3 10000    319     0.05314910      0          12
-#> 20     t 30.0     3 10000    381     0.08380949      0          12
-#> 21     t  1.2    10 10000    300     0.10450234      0          12
-#> 22     t  2.0    10 10000    312     0.07862087      0          12
-#> 23     t  4.0    10 10000    358     0.05344871      0          12
-#> 24     t 30.0    10 10000    391     0.14177795      0          12
+#> 1      t  1.2     1  2000    154     0.05447052      0          12
+#> 2      t  2.0     1  2000    165     0.08762185      0          12
+#> 3      t  4.0     1  2000    182     0.10807694      0          12
+#> 4      t 30.0     1  2000    192     0.13657559      0          12
+#> 5      t  1.2     3  2000    154     0.05062234      0          12
+#> 6      t  2.0     3  2000    152     0.03701842      0          12
+#> 7      t  4.0     3  2000    171     0.08021451      0          12
+#> 8      t 30.0     3  2000    191     0.10795377      0          12
+#> 9      t  1.2    10  2000    135     0.04495257      0          12
+#> 10     t  2.0    10  2000    154     0.08593998      0          12
+#> 11     t  4.0    10  2000    165     0.11446515      0          12
+#> 12     t 30.0    10  2000    189     0.10908988      0          12
+#> 13     t  1.2     1 10000    162     0.08382551      0          12
+#> 14     t  2.0     1 10000    180     0.11183972      0          12
+#> 15     t  4.0     1 10000    179     0.04717757      0          12
+#> 16     t 30.0     1 10000    196     0.04577444      0          12
+#> 17     t  1.2     3 10000    172     0.11922953      0          12
+#> 18     t  2.0     3 10000    172     0.05050722      0          12
+#> 19     t  4.0     3 10000    168     0.11337919      0          12
+#> 20     t 30.0     3 10000    196     0.11438039      0          12
+#> 21     t  1.2    10 10000    164     0.10395647      0          12
+#> 22     t  2.0    10 10000    169     0.04205238      0          12
+#> 23     t  4.0    10 10000    188     0.06476628      0          12
+#> 24     t 30.0    10 10000    199     0.19930007      0          12
 #>    time_compressed time_full
-#> 1        0.9819329  2.479937
-#> 2        1.0208211  2.546186
-#> 3        1.1725140  2.544698
-#> 4        1.0588369  2.006886
-#> 5        0.8920941  2.428706
-#> 6        0.9526889  2.572148
-#> 7        1.0788651  2.656765
-#> 8        1.1094429  2.324132
-#> 9        0.9395921  2.301121
-#> 10       0.9384360  2.519825
-#> 11       1.1161580  2.640793
-#> 12       1.1471682  2.298072
-#> 13       0.9978759 11.130000
-#> 14       1.3460000 14.760211
-#> 15       1.3150520 14.818915
-#> 16       1.2691112 11.636630
-#> 17       0.9761088 11.464370
-#> 18       1.2732120 14.548101
-#> 19       1.3020921 13.930133
-#> 20       1.2164700 12.315612
-#> 21       1.0928190 10.898360
-#> 22       1.2306039 14.116970
-#> 23       1.4215379 14.365579
-#> 24       1.2567611 10.326049
+#> 1        0.7811210  1.624152
+#> 2        0.7182240  1.430529
+#> 3        0.8229229  1.447608
+#> 4        0.6078060  1.173706
+#> 5        0.6801872  1.355140
+#> 6        0.6208019  1.444677
+#> 7        0.6434121  1.630345
+#> 8        0.5894010  1.292388
+#> 9        0.6303959  1.355435
+#> 10       0.6184289  1.447405
+#> 11       0.7421050  1.407108
+#> 12       0.6013970  1.359025
+#> 13       0.5601940  6.204131
+#> 14       0.7100601  8.223837
+#> 15       0.7070479  7.611448
+#> 16       0.7435400  5.430680
+#> 17       0.6584370  5.720308
+#> 18       0.8509228  7.841413
+#> 19       0.7141840  7.425137
+#> 20       0.6967812  5.640118
+#> 21       0.5865071  6.096743
+#> 22       0.7308300  7.811714
+#> 23       0.7765429  7.728636
+#> 24       0.7322481  5.365423
 ```
 
-**Simulation-based calibration** (Talts et al., 2018). In each of 500
-simulations, parameters are drawn from the prior, two arms of 50 rows
-are simulated from them, and the rank of each true value among 99
-thinned draws is recorded. Ranks are uniform when the model code and the
-sampler recover the posterior. With 50 rows every row is a point, so
-this study checks the model and the compression study checks the
-approximation. The table gives the chi-square test of uniformity over 10
-bins for each quantity.
+### Covariates
 
-``` r
+With covariates the difference is the effect on the population that the
+units come from. The first table repeats the design of Lin (2013,
+p. 304): the standard deviation of the estimates over random
+assignments, times 1,000. One slope per arm keeps its precision when
+three quarters of the units are treated, and one common slope loses it.
 
-validation("sbc")
-#>          variable chisq    p_value min_bin max_bin
-#> 1      difference 15.64 0.07479067      35      60
-#> 2    mu_reference 18.28 0.03206055      33      65
-#> 3              nu  7.80 0.55442044      40      62
-#> 4 sigma_reference 12.92 0.16625972      37      62
-#> 5 sigma_treatment  4.56 0.87085594      44      60
-```
+| Share treated | No covariate |      best2 | Common slope | A slope per arm |
+|--------------:|-------------:|-----------:|-------------:|----------------:|
+|          0.50 |   55.9 (1.3) | 49.5 (1.1) |   49.7 (1.1) |      49.3 (1.1) |
+|          0.75 |   94.6 (2.1) | 79.4 (1.8) |  181.9 (4.1) |      79.8 (1.8) |
 
-**Covariates under unequal allocation.** The population of Lin (2013,
-p. 304) is randomized many times. The table gives the standard
-deviation, times 1,000, of the estimates across randomizations, for the
-unadjusted model, the model with a slope per arm, and least squares with
-one common slope or with interactions, and the coverage of the 95%
-intervals for the finite-population effect. Per-arm slopes match least
-squares with interactions, and a common slope loses precision when three
-quarters of the units are treated.
-
-``` r
-
-validation("covariates")
-#>   p_treated sd_unadjusted sd_adjusted sd_ols_common sd_ols_interact
-#> 1      0.50      52.80905    47.55864      47.82146        47.56406
-#> 2      0.75      93.88138    83.26134     181.87107        83.51695
-#>   coverage_unadjusted coverage_adjusted
-#> 1                   1                 1
-#> 2                   1                 1
-```
-
-**Decision guards.** `validation/decision-guards.R` checks the
-safeguards added from the industry literature. With no effect and a look
-after every pair of rows up to 1,000 per arm, a flat-prior rule P(B \>
-A) \> 0.95 declares a winner in about 40% of tests, while stopping on a
-Bayes factor above 10 stays under its 5% bound (Schultzberg & Frånberg,
-2026, report 45% and 3.9% up to 5,000 pairs).
-[`best_false_positive_risk()`](https://jospablo777.github.io/best2/reference/best_false_positive_risk.md)
-reproduces table 2 of Kohavi et al. (2022). With three arms, centring
-the classical covariate adjustment on the two compared arms gives about
-26% false positives where the mean over all arms gives 2.5% (Zhang et
-al., 2026, sec. 6). Bayes factors from fitted draws stay within 0.15 on
-the log scale of the closed form applied to Welch’s estimate.
-
-``` r
-
-validation("decision-guards")
-#>                      check                                          setting
-#> 1        optional stopping flat prior, P(B > A) > 0.95, every pair to 1,000
-#> 2        optional stopping           Bayes factor > 10, normal prior SD 0.2
-#> 3      false positive risk                                success rate 0.33
-#> 4      false positive risk                                 success rate 0.2
-#> 5      false positive risk                                success rate 0.15
-#> 6      false positive risk                                 success rate 0.1
-#> 7      false positive risk                                success rate 0.08
-#> 8          three-arm CUPED          false positives, centre of the two arms
-#> 9          three-arm CUPED              false positives, centre of all arms
-#> 10         three-arm CUPED           SD of estimate, centre of the two arms
-#> 11         three-arm CUPED               SD of estimate, centre of all arms
-#> 12 Bayes factor from a fit                                       data set 1
-#> 13 Bayes factor from a fit                                       data set 2
-#> 14 Bayes factor from a fit                                       data set 3
-#> 15 Bayes factor from a fit                                       data set 4
-#> 16 Bayes factor from a fit                                       data set 5
-#> 17 Bayes factor from a fit                                       data set 6
-#> 18 Bayes factor from a fit                                       data set 7
-#> 19 Bayes factor from a fit                                       data set 8
-#> 20 Bayes factor from a fit                                       data set 9
-#> 21 Bayes factor from a fit                                      data set 10
-#> 22 Bayes factor from a fit                                      data set 11
-#> 23 Bayes factor from a fit                                      data set 12
-#> 24 Bayes factor from a fit                                      data set 13
-#> 25 Bayes factor from a fit                                      data set 14
-#> 26 Bayes factor from a fit                                      data set 15
-#> 27 Bayes factor from a fit                                      data set 16
-#> 28 Bayes factor from a fit                                      data set 17
-#> 29 Bayes factor from a fit                                      data set 18
-#> 30 Bayes factor from a fit                                      data set 19
-#> 31 Bayes factor from a fit                                      data set 20
-#>           value        mcse                           reference
-#> 1   0.407000000 0.010985240      0.453 to 5,000 pairs (table 2)
-#> 2   0.036000000 0.004165573         0.039 (table 2); bound 0.05
-#> 3   0.059661621          NA                               0.059
-#> 4   0.111111111          NA                               0.111
-#> 5   0.150442478          NA                                0.15
-#> 6   0.219512195          NA                                0.22
-#> 7   0.264367816          NA                               0.264
-#> 8   0.255500000 0.009752429              inflated (theorem 6.2)
-#> 9   0.025000000 0.003491060                        at most 0.05
-#> 10  0.053382826          NA                                <NA>
-#> 11  0.026740959          NA                                <NA>
-#> 12 -0.024215831          NA log BF10 minus closed form on Welch
-#> 13 -0.036870952          NA log BF10 minus closed form on Welch
-#> 14  0.035344869          NA log BF10 minus closed form on Welch
-#> 15  0.014565678          NA log BF10 minus closed form on Welch
-#> 16 -0.038830243          NA log BF10 minus closed form on Welch
-#> 17 -0.037409834          NA log BF10 minus closed form on Welch
-#> 18  0.082190930          NA log BF10 minus closed form on Welch
-#> 19  0.015082591          NA log BF10 minus closed form on Welch
-#> 20 -0.016812976          NA log BF10 minus closed form on Welch
-#> 21 -0.018482194          NA log BF10 minus closed form on Welch
-#> 22 -0.060214932          NA log BF10 minus closed form on Welch
-#> 23 -0.004733623          NA log BF10 minus closed form on Welch
-#> 24  0.053238819          NA log BF10 minus closed form on Welch
-#> 25  0.004354274          NA log BF10 minus closed form on Welch
-#> 26  0.012566291          NA log BF10 minus closed form on Welch
-#> 27 -0.003174994          NA log BF10 minus closed form on Welch
-#> 28 -0.058232417          NA log BF10 minus closed form on Welch
-#> 29 -0.145145707          NA log BF10 minus closed form on Welch
-#> 30  0.003980418          NA log BF10 minus closed form on Welch
-#> 31  0.007777515          NA log BF10 minus closed form on Welch
-```
-
-**Simulated A/A tests.**
-[`best_aa()`](https://jospablo777.github.io/best2/reference/best_aa.md)
-on the package data and on revenue with a heavy tail, before and after
-capping at the 99.9th percentile; 1,000 random splits each.
-
-``` r
-
-validation("aa-examples")
-#>                                       data  rows false_positive_rate
-#> 1                  checkout$minutes_before  1600               0.048
-#> 2                            smart_drug$iq    89               0.059
-#> 3       revenue, 90% zeros, lognormal tail 10000               0.017
-#> 4 same revenue capped at 99.9th percentile 10000               0.048
-#>     binomial_p uniformity_p     causes
-#> 1 8.278299e-01 5.534297e-02           
-#> 2 1.911981e-01 1.516168e-02 two_values
-#> 3 6.081246e-08 1.528623e-10  one_value
-#> 4 8.278299e-01 4.664387e-01
-```
-
-**Covariates for conversions.** With no difference and a strong
-pre-period covariate, the 95% interval of the linear adjustment for
-conversions covers zero at its level, and it is narrower than the
-unadjusted one.
-
-``` r
-
-validation("conversion-cuped")
-#>   tests coverage      mc_se median_width_ratio
-#> 1   200    0.955 0.01541104          0.8775546
-```
-
-**Covariates for lognormal outcomes.** The same check for spend with a
-covariate on the log scale: 100 tests of 600 buyers per arm with no
-difference.
-
-``` r
-
-validation("lognormal-covariates")
-#>   tests coverage      mc_se median_width_ratio
-#> 1   100     0.93 0.02179449          0.6817597
-```
+In `adjustment.R` each family is fitted with and without a covariate.
+Coverage with the covariate goes from 93.4% to 98.6% over its 38 cells.
+The highest ones come from 2 and 3 rows per covariate in an arm, where
+the intervals are wider than needed and
+[`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
+warns.
 
 When the spread of the log outcome grows with the covariate, the
-lognormal model with one log scale per arm puts each mean 3% to 4% low,
-at 50,000 buyers per arm;
+lognormal model with one log scale per arm puts each mean 3.7% low at
+50,000 buyers per arm;
 [`best_assumptions()`](https://jospablo777.github.io/best2/reference/best_assumptions.md)
-asks you to confirm that the spread does not change with the covariates.
+asks to confirm that the spread does not change with the covariates.
 
-``` r
+### Counts with covariates
 
-validation("lognormal-spread")
-#>   arm true_mean sample_mean fitted_mean relative_error
-#> 1 old  2.602686    2.628166    2.516748    -0.03301910
-#> 2 new  2.862955    2.845037    2.756869    -0.03705463
-```
-
-**Counts.** 200 tests per scenario of the count family: negative
-binomial data with 30 and 2,000 units per arm, Poisson data, counts with
-40% extra zeros, a mixture where one unit in ten has fifteen times the
-mean, and counts over an exposure. The table gives the coverage of the
-95% interval of the difference in means, the coverage of the Welch
-interval (the delta method with exposure), the width of the Bayesian
-interval over the classical one, how often the shape checks of
-[`best_check()`](https://jospablo777.github.io/best2/reference/best_check.md)
-warned, and how often an arm’s interval was widened by more than 10% of
-its variance. Before the widening the mixture covered 83%; it now covers
-at its level. Extra zeros make the model overstate the variance, so that
-interval is conservative.
-
-``` r
-
-validation("count-family")
-#>        scenario tests coverage classical_coverage      mc_se median_width_ratio
-#> 1      nb_small   200    0.955              0.945 0.01541104          1.0755301
-#> 2      nb_large   200    0.945              0.940 0.01541104          1.0067695
-#> 3       poisson   200    0.955              0.955 0.01541104          1.0124851
-#> 4   extra_zeros   200    0.990              0.930 0.01541104          1.2087160
-#> 5 heavy_mixture   200    0.960              0.965 0.01541104          1.0063434
-#> 6      exposure   200    0.970              0.970 0.01541104          0.9976414
-#>   flagged widened converged median_seconds
-#> 1   0.000   0.135         1      0.2286630
-#> 2   0.000   0.000         1      0.3397475
-#> 3   0.005   0.000         1      0.2625203
-#> 4   0.050   0.000         1      0.3034436
-#> 5   1.000   1.000         1      0.6477336
-#> 6   0.000   0.010         1      0.5009630
-```
-
-**Covariates for counts and for revenue with zeros.** With a mean that
-grows linearly with past orders, a negative binomial regression averaged
-over the covariate overstates the arm means by 13%, while the averaged
-Poisson regression and the arm means agree; the linear adjustment that
+With a mean that grows linearly with the covariate, a negative binomial
+regression averaged over it misses the difference of the arm means by
+13% (200,000 units per arm). The averaged Poisson regression and the arm
+means agree.
 [`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
-uses covers at its level with intervals about 0.86 times as wide. For
-revenue per visitor with zeros, where past revenue correlates about 0.49
-with revenue, the linear adjustment covers at its level with intervals
-0.87 times as wide as the unadjusted linear model, close to
-$`\sqrt{1 - 0.49^2}`$, and 0.90 times as wide as the hurdle model.
+therefore adjusts counts with the linear model.
 
-``` r
+### Other families and functions
 
-validation("count-covariates")
-#>                                   check         value
-#> 1 averaged negative binomial regression  1.302635e-01
-#> 2           averaged Poisson regression -3.804515e-07
-#> 3                             arm means  0.000000e+00
-#> 4           coverage, linear adjustment  9.400000e-01
-#> 5          coverage, without covariates  9.300000e-01
-#> 6                    median width ratio  8.582194e-01
-#>                            detail
-#> 1 difference 0.1400, truth 0.1201
-#> 2 difference 0.1186, truth 0.1201
-#> 3 difference 0.1188, truth 0.1201
-#> 4          200 tests, MC SE 0.015
-#> 5          200 tests, MC SE 0.015
-#> 6          200 tests, MC SE 0.015
-validation("hurdle-covariates")
-#>   tests coverage      mc_se median_correlation width_vs_linear width_vs_hurdle
-#> 1   200    0.955 0.01541104          0.4887114       0.8675662       0.8962657
-```
-
-**Times to an event.** 200 tests per scenario, with units that join at
-different times and a horizon of 30: exponential times with and without
-a difference, a rising hazard, gamma frailty under a constant effect on
-every unit, 100 units per arm, and heavy censoring. The table gives the
-coverage of the 95% intervals of the difference in restricted means and
-in survival at the horizon, the coverage of the Kaplan-Meier interval on
-the same data, the width of the Bayesian interval over it, and how often
-the censoring check warned although both arms were censored alike.
-Coverage lies between 92.5% and 96%, within two Monte Carlo standard
-errors of 95%, and moves with that of the Kaplan-Meier interval, since
-both use the same simulated data.
-
-``` r
-
-validation("survival-family")
-#>          scenario tests coverage survival_coverage km_coverage       mc_se
-#> 1     exponential  1000    0.948             0.959       0.951 0.006892024
-#> 2   no_difference  1000    0.948             0.951       0.948 0.006892024
-#> 3   rising_hazard  1000    0.947             0.960       0.949 0.006892024
-#> 4    steep_hazard  1000    0.953             0.956       0.952 0.006892024
-#> 5         frailty  1000    0.952             0.954       0.953 0.006892024
-#> 6           small  1000    0.960             0.956       0.961 0.006892024
-#> 7 heavy_censoring  1000    0.955             0.953       0.957 0.006892024
-#>   median_width_ratio censoring_flags converged median_seconds
-#> 1          0.9972297           0.000         1      0.1156799
-#> 2          1.0003385           0.001         1      0.1177371
-#> 3          0.9964397           0.001         1      0.1220535
-#> 4          0.9990943           0.000         1      0.1237135
-#> 5          0.9981626           0.001         1      0.1956015
-#> 6          0.9845614           0.002         1      0.2748270
-#> 7          0.9956481           0.001         1      0.2574685
-```
-
-**Shrinkage across experiments.** The table gives the share of true
-effects inside the 95% intervals of
-[`best_shrink()`](https://jospablo777.github.io/best2/reference/best_shrink.md)
-for six shapes of the distribution of effects, and the width of the
-intervals over that of the raw ones. The nonparametric fit estimates the
-effects from a discrete distribution and takes its intervals from a
-smooth one (Efron, 2016). Coverage is within one point of 95% or above
-it for every shape, and the intervals are conservative when many effects
-are exactly equal.
-
-``` r
-
-validation("shrink-intervals")
-#>         shape experiments       effects sets  coverage        mc_se
-#> 1      normal          60 nonparametric  200 0.9571667 1.903265e-03
-#> 2          t3          60 nonparametric  200 0.9525833 1.834504e-03
-#> 3       gamma          60 nonparametric  200 0.9637500 1.634691e-03
-#> 4  two_points          60 nonparametric  200 0.9755000 1.507982e-03
-#> 5       spike          60 nonparametric  200 0.9703333 1.408675e-03
-#> 6        zero          60 nonparametric  200 0.9972500 4.981470e-04
-#> 7      normal         400 nonparametric  200 0.9469375 9.650679e-04
-#> 8          t3         400 nonparametric  200 0.9529250 8.369059e-04
-#> 9       gamma         400 nonparametric  200 0.9589000 7.636200e-04
-#> 10 two_points         400 nonparametric  200 0.9837000 5.769766e-04
-#> 11      spike         400 nonparametric  200 0.9705125 6.036680e-04
-#> 12       zero         400 nonparametric  200 0.9996500 6.399592e-05
-#> 13     normal          60             t   50 0.9413333 5.699186e-03
-#> 14         t3          60             t   50 0.9476667 3.984380e-03
-#> 15      gamma          60             t   50 0.9516667 4.885306e-03
-#> 16 two_points          60             t   50 0.9486667 4.805515e-03
-#> 17      spike          60             t   50 0.9746667 2.866651e-03
-#> 18       zero          60             t   50 1.0000000 0.000000e+00
-#>    width_vs_raw
-#> 1     0.7092665
-#> 2     0.7297623
-#> 3     0.6887734
-#> 4     0.7615980
-#> 5     0.6621453
-#> 6     0.5569138
-#> 7     0.6366999
-#> 8     0.6953009
-#> 9     0.6159618
-#> 10    0.6834663
-#> 11    0.6259422
-#> 12    0.4017640
-#> 13    0.6308254
-#> 14    0.6930502
-#> 15    0.6208862
-#> 16    0.7715346
-#> 17    0.5637880
-#> 18    0.3052610
-```
-
-**Small tests.** Each data set has 400 tests of 3 to 30 rows per arm,
-and the fits differ in how they treat the standard errors: as known,
-with the t likelihood of their degrees of freedom (`df`), or pooled over
-the tests (`pool_se`; Smyth, 2004). `relative_error` is the mean squared
-error over that of a fit given the true standard errors, and
-`beats_known` the share of data sets where the error is below that of
-the first fit. With 3 rows per arm, taking the standard errors as known
-costs 34% more error; with 30 the choice no longer matters.
-
-``` r
-
-validation("small-tests")
-#>    rows_per_arm standard_errors relative_error coverage beats_known
-#> 1             3           known      1.3420971 0.912375        0.00
-#> 2             3               t      1.0975397 0.954275        1.00
-#> 3             3          pooled      1.0000157 0.948025        1.00
-#> 4             3           truth      1.0000000 0.947550        1.00
-#> 5             5           known      1.0884158 0.929050        0.00
-#> 6             5               t      1.0346023 0.942125        0.96
-#> 7             5          pooled      0.9995418 0.941725        0.95
-#> 8             5           truth      1.0000000 0.941750        0.95
-#> 9            10           known      1.0269142 0.936125        0.00
-#> 10           10               t      1.0193369 0.944050        0.72
-#> 11           10          pooled      1.0008208 0.945775        0.87
-#> 12           10           truth      1.0000000 0.945750        0.87
-#> 13           30           known      1.0015904 0.945375        0.00
-#> 14           30               t      1.0009389 0.948625        0.62
-#> 15           30          pooled      0.9999459 0.949200        0.59
-#> 16           30           truth      1.0000000 0.949300        0.55
-```
-
-**Price tests.** 2,000 simulated tests per size, with five prices and a
-known demand curve. Making the share who buy fall with the price (Dunson
-& Neelon, 2003) keeps the coverage of the 95% intervals. With 300
-visitors per price it lowers the squared error of the shares by 27% and
-the profit given up by the chosen price from 6.3% to 5.2% of the best
-profit.
-
-``` r
-
-validation("price-tests")
-#>   visitors estimate coverage relative_error profit_given_up
-#> 1      300  falling   0.9480      0.7263779      0.05200938
-#> 2      300 separate   0.9425      1.0000000      0.06298309
-#> 3     1000  falling   0.9519      0.8947770      0.03203148
-#> 4     1000 separate   0.9512      1.0000000      0.03783866
-#> 5     5000  falling   0.9441      0.9968689      0.01205487
-#> 6     5000 separate   0.9426      1.0000000      0.01219833
-```
-
-**The value of more data.** 4,000 simulated tests per row. A test of 60
-rows per arm is fitted,
-[`best_more_data()`](https://jospablo777.github.io/best2/reference/best_more_data.md)
-promises what 120 more rows per arm are worth, the rows arrive, and the
-test is fitted again. `promised` and `realised` are the average gain per
-unit in SDs of the outcome, and `p_change` and `changed` the promised
-and real share of decisions that change. The true differences have an SD
-of 0.2 (0.1 in the last row). With a prior that matches the real effects
-the promise holds, also for heavy-tailed data; with a prior that is too
-wide it is too high, since such a prior expects large effects that don’t
-exist.
-
-``` r
-
-validation("more-data")
-#>          setting     regret   promised   realised  realised_se  p_change
-#> 1 matching_prior 0.02143216 0.01191839 0.01118020 0.0005043824 0.1896759
-#> 2  default_prior 0.02333488 0.01600606 0.01124001 0.0005058980 0.1650808
-#> 3    heavy_tails 0.02651054 0.01369434 0.01239793 0.0009139449 0.2076858
-#> 4 prior_too_wide 0.02586931 0.01491948 0.00850703 0.0003105245 0.2328910
-#>   changed          z
-#> 1  0.1875  -1.463544
-#> 2  0.1870  -9.420964
-#> 3  0.2000  -1.418470
-#> 4  0.2695 -20.650392
-```
+[`vignette("recorded-behaviour")`](https://jospablo777.github.io/best2/articles/recorded-behaviour.md)
+has the coverage of counts and of times to an event for shapes that the
+models do not contain, of the shrunken intervals of
+[`best_shrink()`](https://jospablo777.github.io/best2/reference/best_shrink.md),
+and the studies of
+[`best_price()`](https://jospablo777.github.io/best2/reference/best_price.md),
+[`best_more_data()`](https://jospablo777.github.io/best2/reference/best_more_data.md),
+[`best_aa()`](https://jospablo777.github.io/best2/reference/best_aa.md)
+and the decision guards.
+[`vignette("inference-tests")`](https://jospablo777.github.io/best2/articles/inference-tests.md)
+covers the claims of every function with their limits.
 
 ## References
-
-Dunson, D. B., & Neelon, B. (2003). Bayesian inference on
-order-constrained parameters in generalized linear models. *Biometrics,
-59*(2), 286-295. https://doi.org/10.1111/1541-0420.00035
-
-Efron, B. (2016). Empirical Bayes deconvolution estimates. *Biometrika,
-103*(1), 1-20. https://doi.org/10.1093/biomet/asv068
 
 Gabry, J., Simpson, D., Vehtari, A., Betancourt, M., & Gelman, A.
 (2019). Visualization in Bayesian workflow. *Journal of the Royal
@@ -868,14 +624,11 @@ Hjort, N. L. (1990). Nonparametric Bayes estimators based on beta
 processes in models for life history data. *The Annals of Statistics,
 18*(3), 1259-1294. https://doi.org/10.1214/aos/1176347749
 
+Holm, S. (1979). A simple sequentially rejective multiple test
+procedure. *Scandinavian Journal of Statistics, 6*(2), 65-70.
+
 Koenker, R., & Gu, J. (2026). *Empirical Bayes: Some tools, rules and
 duals*. Cambridge University Press.
-
-Kohavi, R., Deng, A., & Vermeer, L. (2022). A/B testing intuition
-busters: Common misunderstandings in online controlled experiments. In
-*Proceedings of the 28th ACM SIGKDD Conference on Knowledge Discovery
-and Data Mining* (pp. 3168-3177).
-https://doi.org/10.1145/3534678.3539160
 
 Kruschke, J. K. (2013). Bayesian estimation supersedes the *t* test.
 *Journal of Experimental Psychology: General, 142*(2), 573-603.
@@ -893,6 +646,16 @@ Statistics, 7*(1), 295-318. https://doi.org/10.1214/12-AOAS583
 Lo, A. Y. (1993). A Bayesian bootstrap for censored data. *The Annals of
 Statistics, 21*(1), 100-123. https://doi.org/10.1214/aos/1176349017
 
+Modrák, M., Moon, A. H., Kim, S., Bürkner, P., Huurre, N., Faltejsková,
+K., Gelman, A., & Vehtari, A. (2025). Simulation-based calibration
+checking for Bayesian computation: The choice of test quantities shapes
+sensitivity. *Bayesian Analysis, 20*(2), 461-488.
+https://doi.org/10.1214/23-BA1404
+
+Morris, T. P., White, I. R., & Crowther, M. J. (2019). Using simulation
+studies to evaluate statistical methods. *Statistics in Medicine,
+38*(11), 2074-2102. https://doi.org/10.1002/sim.8086
+
 Müller, U. K. (2013). Risk of Bayesian inference in misspecified models,
 and the sandwich covariance matrix. *Econometrica, 81*(5), 1805-1849.
 https://doi.org/10.3982/ECTA9097
@@ -907,23 +670,19 @@ An alternative to the hazard ratio for the design and analysis of
 randomized trials with a time-to-event outcome. *BMC Medical Research
 Methodology, 13*, 152. https://doi.org/10.1186/1471-2288-13-152
 
-Schultzberg, M., & Frånberg, M. (2026). Bayesian inference procedures
-for A/B testing: An overview. *arXiv*.
-https://doi.org/10.48550/arXiv.2608.12949
-
 Simpson, D., Rue, H., Riebler, A., Martins, T. G., & Sørbye, S. H.
 (2017). Penalising model component complexity: A principled, practical
 approach to constructing priors. *Statistical Science, 32*(1), 1-28.
 https://doi.org/10.1214/16-STS576
 
-Smyth, G. K. (2004). Linear models and empirical Bayes methods for
-assessing differential expression in microarray experiments.
-*Statistical Applications in Genetics and Molecular Biology, 3*(1),
-1-25. https://doi.org/10.2202/1544-6115.1027
-
 Stan Development Team. Prior choice recommendations, section “Prior for
 the shape parameter in negative-binomial distribution”.
 https://github.com/stan-dev/stan/wiki/Prior-Choice-Recommendations
+
+Säilynoja, T., Bürkner, P.-C., & Vehtari, A. (2022). Graphical test for
+discrete uniformity and its applications in goodness-of-fit evaluation
+and multiple sample comparison. *Statistics and Computing, 32*, 32.
+https://doi.org/10.1007/s11222-022-10090-6
 
 Säilynoja, T., Johnson, A. R., Martin, O. A., & Vehtari, A. (2025).
 Recommendations for visual predictive checks in Bayesian workflow.

@@ -136,7 +136,7 @@ best_decide_metrics(fits, role)
 #> ✔ Ship: a success metric won and no guardrail failed.
 #> 
 #>   ✔ minutes (success): better by more than 0.2 with probability >99%, needs 95%
-#>   ✔ errors (guardrail): no worse than 0.1 with probability 97%, needs 95%
+#>   ✔ errors (guardrail): no worse than 0.1 with probability 96%, needs 95%
 #> 
 #> Plan each metric for 90% power so the decision keeps its power (Schultzberg et al., 2024).
 # }

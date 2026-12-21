@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -45,8 +45,13 @@
 <li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
     <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="../articles/good-practices.html">Good practices and pitfalls</a></li>
+    <li><a class="dropdown-item" href="../articles/troubled-test.html">An exercise: the test that looked great</a></li>
     <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
-    <li><a class="dropdown-item" href="../articles/inference-tests.html">Is the answer right? The inference tests</a></li>
+    <li><a class="dropdown-item" href="../articles/large-samples.html">Large samples</a></li>
+    <li><a class="dropdown-item" href="../articles/inference-tests.html">The inference tests</a></li>
+    <li><a class="dropdown-item" href="../articles/for-statisticians.html">For statisticians: the evidence, question by question</a></li>
+    <li><a class="dropdown-item" href="../articles/recorded-behaviour.html">Everything we measured</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
@@ -132,6 +137,7 @@
 <span><span class="op">)</span></span>
 <span><span class="va">retention_fit</span></span>
 <span><span class="co">#&gt; days: new minus old</span></span>
+<span><span class="co">#&gt; Estimates the difference in mean time without the event up to 30.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   1.67  95% HDI [1.01, 2.30]</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -140,7 +146,8 @@
 <span><span class="co">#&gt;   Higher by more than 0.5: &gt;99%</span></span>
 <span><span class="co">#&gt;   Lower by more than 0.5: &lt;1%</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; old: 1,064 events in 2,000 units by 30, new: 938 events in 2,000 units by 30. Survival curves of any shape; mean time without the event up to 30 compared.</span></span></code></pre></div>
+<span><span class="co">#&gt; old: 1,064 events in 2,000 units by 30, new: 938 events in 2,000 units by 30.</span></span>
+<span><span class="co">#&gt; Survival curves of any shape; mean time without the event up to 30 compared.</span></span></code></pre></div>
 </div>
 <p>Over their first 30 days, users of the new onboarding stay active about a day and a half longer on average. The simulation’s true gain over those 30 days is 1.64 days, smaller than the 8-day gap in mean time to churn, because the horizon cuts off the long lives where most of that gap sits. We chose the ROPE of half a day before looking at the data. The chart shows where the gain comes from:</p>
 <div class="cell">
@@ -207,6 +214,8 @@
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/best_frequentist.html">best_frequentist</a></span><span class="op">(</span><span class="va">retention_fit</span>, <span class="va">users</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Frequentist results next to the Bayesian ones</span></span>
 <span><span class="co">#&gt; A second view of the same data, not independent confirmation.</span></span>
+<span><span class="co">#&gt; The Bayesian row estimates the difference in mean time without the event up to</span></span>
+<span><span class="co">#&gt; 30.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; new - old</span></span>
 <span><span class="co">#&gt;   Bayesian, 95% HDI                  1.668  [1.005, 2.297]  decision: better</span></span>

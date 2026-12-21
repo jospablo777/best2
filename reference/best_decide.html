@@ -9,7 +9,7 @@ equivalence (ROPE), the differences too small to matter."><meta property="og:ima
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -24,8 +24,13 @@ equivalence (ROPE), the differences too small to matter."><meta property="og:ima
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
     <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="../articles/good-practices.html">Good practices and pitfalls</a></li>
+    <li><a class="dropdown-item" href="../articles/troubled-test.html">An exercise: the test that looked great</a></li>
     <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
-    <li><a class="dropdown-item" href="../articles/inference-tests.html">Is the answer right? The inference tests</a></li>
+    <li><a class="dropdown-item" href="../articles/large-samples.html">Large samples</a></li>
+    <li><a class="dropdown-item" href="../articles/inference-tests.html">The inference tests</a></li>
+    <li><a class="dropdown-item" href="../articles/for-statisticians.html">For statisticians: the evidence, question by question</a></li>
+    <li><a class="dropdown-item" href="../articles/recorded-behaviour.html">Everything we measured</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
@@ -108,7 +113,8 @@ before looking at the results.</p></dd>
 <dt id="arg-cost-ratio">cost_ratio<a class="anchor" aria-label="anchor" href="#arg-cost-ratio"></a></dt>
 <dd><p>Optional. How many times worse a wrong decision is than
 no decision, a number of at least 1. It sets <code>threshold</code> to
-<code>cost_ratio / (1 + cost_ratio)</code>; give one or the other.</p></dd>
+<code>cost_ratio / (1 + cost_ratio)</code>; give one or the other. Two numbers set
+apart the cost of a wrong difference and that of a wrong equivalence.</p></dd>
 
 
 <dt id="arg-ignore-srm">ignore_srm<a class="anchor" aria-label="anchor" href="#arg-ignore-srm"></a></dt>
@@ -142,9 +148,10 @@ error rate (Schultzberg &amp; Frånberg, 2026).</p></dd>
 ROPE, the probability below, inside and above it, the decision
 (<code>"better"</code>, <code>"worse"</code>, <code>"equivalent"</code>, <code>"undecided"</code> or <code>"invalid"</code>,
 from the side of the treatment, using <code>better</code> from <code><a href="best_fit.html">best_fit()</a></code>), a
-sentence stating it, and the expected loss of choosing each arm in
-outcome units. The attribute <code>looks</code> counts earlier decisions on the
-same experiment with fewer rows in this session.</p>
+sentence stating it, the expected loss of choosing each arm in outcome
+units, and <code>skeptical</code>, the decision under a skeptical prior. The attribute
+<code>looks</code> counts earlier decisions on the same experiment with fewer rows in
+this session.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -163,7 +170,17 @@ answer can change with the scale on which the interval is computed.</p></li>
 decision is than no decision. A decision then needs a posterior
 probability of <code>cost_ratio / (1 + cost_ratio)</code>, the Bayes rule for two
 actions with those costs (Koenker &amp; Gu, 2026, sec. 7.1, p. 119). The
-default threshold of 0.95 is <code>cost_ratio = 19</code>.</p>
+default threshold of 0.95 is <code>cost_ratio = 19</code>. Schwaferts and Augustin
+(2020, p. 16) criticize that number as arbitrary and ask for the range of
+cost ratios of the real decision. Two ratios give it: <code>cost_ratio = c(19, 4)</code> asks 95% to say that the treatment differs and 80% to say that it is
+equivalent (their eqs. 11 and 12).</p>
+<p>The column <code>skeptical</code> gives the decision of a reader whose prior on the
+difference is normal around 0 with the limit of the ROPE as its SD, the
+skeptical prior of <code><a href="best_prior_guide.html">best_prior_guide()</a></code>. When a treatment is better or worse
+under the prior of the fit and this reader would not decide so, the print
+says it: the conclusion then rests on the prior, and Kruschke (2021, p. 1288)
+asks to report it. The skeptical posterior is computed from the normal
+approximation of the likelihood of the difference, with <code>rule = "rope"</code>.</p>
 <p>Neither rule controls the false positive rate when the data are checked
 repeatedly; use a plan from <code><a href="best_looks.html">best_looks()</a></code> for that. Deciding again each
 time new data arrive, and stopping at the first decision, is peeking: a
@@ -212,6 +229,8 @@ swap when lower is better.</p>
     <p>Kruschke, J. K. (2018). Rejecting or accepting parameter values in Bayesian
 estimation. <em>Advances in Methods and Practices in Psychological Science,
 1</em>(2), 270-280. <a href="https://doi.org/10.1177/2515245918771304" class="external-link">doi:10.1177/2515245918771304</a></p>
+<p>Kruschke, J. K. (2021). Bayesian analysis reporting guidelines. <em>Nature
+Human Behaviour, 5</em>, 1282-1291. <a href="https://doi.org/10.1038/s41562-021-01177-7" class="external-link">doi:10.1038/s41562-021-01177-7</a></p>
 <p>Spotify Engineering (2026). Why Spotify is not using Bayesian A/B
 testing. <a href="https://engineering.atspotify.com/2026/9/why-spotify-is-not-using-bayesian-a-b-testing/" class="external-link">https://engineering.atspotify.com/2026/9/why-spotify-is-not-using-bayesian-a-b-testing/</a></p>
 <p>Kohavi, R., Deng, A., &amp; Vermeer, L. (2022). A/B testing intuition
@@ -229,7 +248,8 @@ Knowledge Discovery &amp; Data Mining</em> (pp. 2156-2164).
 <a href="https://doi.org/10.1145/3292500.3330722" class="external-link">doi:10.1145/3292500.3330722</a></p>
 <p>Schwaferts, P., &amp; Augustin, T. (2020). <em>Bayesian decisions using regions of
 practical equivalence (ROPE): Foundations</em> (Technical Report No. 235).
-Department of Statistics, LMU Munich.</p>
+Department of Statistics, LMU Munich.
+<a href="https://epub.ub.uni-muenchen.de/74222/" class="external-link">https://epub.ub.uni-muenchen.de/74222/</a></p>
 <p>de Heide, R., &amp; Grunwald, P. D. (2021). Why optional stopping can be a
 problem for Bayesians. <em>Psychonomic Bulletin &amp; Review, 28</em>(3), 795-812.
 <a href="https://doi.org/10.3758/s13423-020-01803-x" class="external-link">doi:10.3758/s13423-020-01803-x</a></p>
@@ -272,36 +292,50 @@ incoherent but we can fix it. <em>Psychological Methods</em>.
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># \donttest{</span></span></span>
 <span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="best_fit.html">best_fit</a></span><span class="op">(</span><span class="va">smart_drug</span>, <span class="va">iq</span>, <span class="va">group</span>, rope <span class="op">=</span> <span class="fl">2</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">best_decide</span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">= drug and placebo are practically equivalent: the difference is within -2 and 2 (probability 99%).</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">A single analysis at the planned size. Deciding again as data arrive needs a plan: best_plan() and best_monitor().</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">= drug and placebo are practically equivalent: the difference is within -2 and</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="font-weight: bold;">2 (probability 99%).</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">Estimates the difference in centers, the location of a Student-t distribution,</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">which are the means only if the values are symmetric.</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">A single analysis at the planned size. Deciding again as data arrive needs a</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">plan: best_plan() and best_monitor().</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 1 × 10</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 1 × 11</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   contrast       rule  rope_lower rope_upper p_lower p_inside p_higher decision </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> drug - placebo rope          -<span style="color: #BB0000;">2</span>          2       0    0.988   0.012<span style="text-decoration: underline;">2</span> equivale…</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 2 more variables: loss_treatment &lt;dbl&gt;, loss_reference &lt;dbl&gt;</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> drug - placebo rope          -<span style="color: #BB0000;">2</span>          2       0     0.99     0.01 equivale…</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 3 more variables: loss_treatment &lt;dbl&gt;, loss_reference &lt;dbl&gt;,</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   skeptical &lt;chr&gt;</span></span>
 <span class="r-in"><span><span class="fu">best_decide</span><span class="op">(</span><span class="va">fit</span>, rope <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> For drug - placebo, practical equivalence can't be shown with this much data.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> The 95% HDI is wider than the ROPE. It would need about 135 rows per arm at</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> The 95% HDI is wider than the ROPE. It would need about 129 rows per arm at</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span>   this spread; there are 47.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #D78700;">! Undecided: no zone reaches 95% (below &lt;1%, inside 12%, above 88%).</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">A single analysis at the planned size. Deciding again as data arrive needs a plan: best_plan() and best_monitor().</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">Estimates the difference in centers, the location of a Student-t distribution,</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">which are the means only if the values are symmetric.</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">A single analysis at the planned size. Deciding again as data arrive needs a</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">plan: best_plan() and best_monitor().</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 1 × 10</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 1 × 11</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   contrast       rule  rope_lower rope_upper p_lower p_inside p_higher decision </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> drug - placebo rope        -<span style="color: #BB0000;">0.5</span>        0.5 0.000<span style="text-decoration: underline;">25</span>    0.120    0.880 undecided</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 2 more variables: loss_treatment &lt;dbl&gt;, loss_reference &lt;dbl&gt;</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> drug - placebo rope        -<span style="color: #BB0000;">0.5</span>        0.5 0.000<span style="text-decoration: underline;">25</span>    0.119    0.880 undecided</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 3 more variables: loss_treatment &lt;dbl&gt;, loss_reference &lt;dbl&gt;,</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   skeptical &lt;chr&gt;</span></span>
 <span class="r-in"><span><span class="co"># A wrong launch costs 4 times as much as waiting: threshold 0.8.</span></span></span>
 <span class="r-in"><span><span class="fu">best_decide</span><span class="op">(</span><span class="va">fit</span>, cost_ratio <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">= drug and placebo are practically equivalent: the difference is within -2 and 2 (probability 99%).</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">A single analysis at the planned size. Deciding again as data arrive needs a plan: best_plan() and best_monitor().</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">= drug and placebo are practically equivalent: the difference is within -2 and</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="font-weight: bold;">2 (probability 99%).</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">Estimates the difference in centers, the location of a Student-t distribution,</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">which are the means only if the values are symmetric.</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">A single analysis at the planned size. Deciding again as data arrive needs a</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">plan: best_plan() and best_monitor().</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 1 × 10</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 1 × 11</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   contrast       rule  rope_lower rope_upper p_lower p_inside p_higher decision </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> drug - placebo rope          -<span style="color: #BB0000;">2</span>          2       0    0.988   0.012<span style="text-decoration: underline;">2</span> equivale…</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 2 more variables: loss_treatment &lt;dbl&gt;, loss_reference &lt;dbl&gt;</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> drug - placebo rope          -<span style="color: #BB0000;">2</span>          2       0     0.99     0.01 equivale…</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 3 more variables: loss_treatment &lt;dbl&gt;, loss_reference &lt;dbl&gt;,</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   skeptical &lt;chr&gt;</span></span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

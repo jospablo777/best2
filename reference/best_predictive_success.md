@@ -116,6 +116,6 @@ best_predictive_success(fit, n = 800)
 #> # A tibble: 1 × 8
 #>   contrast  n_now     n fraction better    worse equivalent undecided
 #>   <chr>     <int> <dbl>    <dbl>  <dbl>    <dbl>      <dbl>     <dbl>
-#> 1 new - old   400   800      0.5  0.748 1.71e-16  0.0000372     0.252
+#> 1 new - old   400   800      0.5  0.749 7.20e-17  0.0000371     0.251
 # }
 ```

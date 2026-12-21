@@ -62,6 +62,7 @@ retention_fit <- best_fit(users, days, onboarding,
 )
 retention_fit
 #> days: new minus old
+#> Estimates the difference in mean time without the event up to 30.
 #> 
 #>   1.67  95% HDI [1.01, 2.30]
 #> 
@@ -70,7 +71,8 @@ retention_fit
 #>   Higher by more than 0.5: >99%
 #>   Lower by more than 0.5: <1%
 #> 
-#> old: 1,064 events in 2,000 units by 30, new: 938 events in 2,000 units by 30. Survival curves of any shape; mean time without the event up to 30 compared.
+#> old: 1,064 events in 2,000 units by 30, new: 938 events in 2,000 units by 30.
+#> Survival curves of any shape; mean time without the event up to 30 compared.
 ```
 
 Over their first 30 days, users of the new onboarding stay active about
@@ -180,6 +182,8 @@ which agrees closely with the Bayesian estimate here:
 best_frequentist(retention_fit, users)
 #> Frequentist results next to the Bayesian ones
 #> A second view of the same data, not independent confirmation.
+#> The Bayesian row estimates the difference in mean time without the event up to
+#> 30.
 #> 
 #> new - old
 #>   Bayesian, 95% HDI                  1.668  [1.005, 2.297]  decision: better

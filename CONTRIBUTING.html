@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -22,8 +22,13 @@
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
     <li><a class="dropdown-item" href="articles/reading-results.html">Reading the result of a test</a></li>
     <li><a class="dropdown-item" href="articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="articles/good-practices.html">Good practices and pitfalls</a></li>
+    <li><a class="dropdown-item" href="articles/troubled-test.html">An exercise: the test that looked great</a></li>
     <li><a class="dropdown-item" href="articles/when-to-trust.html">When to trust the numbers</a></li>
-    <li><a class="dropdown-item" href="articles/inference-tests.html">Is the answer right? The inference tests</a></li>
+    <li><a class="dropdown-item" href="articles/large-samples.html">Large samples</a></li>
+    <li><a class="dropdown-item" href="articles/inference-tests.html">The inference tests</a></li>
+    <li><a class="dropdown-item" href="articles/for-statisticians.html">For statisticians: the evidence, question by question</a></li>
+    <li><a class="dropdown-item" href="articles/recorded-behaviour.html">Everything we measured</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
@@ -77,10 +82,19 @@
 </div>
 <div class="section level2">
 <h2 id="validation-studies">Validation studies<a class="anchor" aria-label="anchor" href="#validation-studies"></a></h2>
-<p><code>validation/</code> holds the studies behind the documented accuracy and error rates. They run against an installed build, for example:</p>
-<div class="sourceCode" id="cb4"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="ex">R</span> CMD INSTALL .</span>
-<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a><span class="ex">Rscript</span> validation/compression.R</span></code></pre></div>
-<p>Summaries are written to <code>validation/results/</code> and committed; caches in <code>validation/cache/</code> are not.</p>
+<p><code>validation/</code> holds the studies behind the documented accuracy and error rates. <code>validation/studies.csv</code> lists them, and one command runs a study and records what produced it:</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="ex">Rscript</span> validation/run.R <span class="at">--stale</span>        <span class="co"># the studies whose code changed</span></span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a><span class="ex">Rscript</span> validation/run.R sbc.R 1000     <span class="co"># one study, with its arguments</span></span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a><span class="ex">Rscript</span> validation/run.R <span class="at">--try</span> sbc.R    <span class="co"># 24 experiments, stores nothing</span></span></code></pre></div>
+<p>Results go to <code>inst/validation/</code>, and <code>validation/manifest.csv</code> keeps the commit, the versions and the MD5 sum of each one. The runner asks for a clean commit. A test fails when a file that a study depends on is newer than its result.</p>
+<p>Limits are in <code>validation/inference-tolerances.R</code>. Commit a new limit before the run that it judges, and give the reason of a change in the column <code>changed</code>.</p>
+</div>
+<div class="section level2">
+<h2 id="versions">Versions<a class="anchor" aria-label="anchor" href="#versions"></a></h2>
+<p>Every pull request that changes the package changes <code>Version</code> in <code>DESCRIPTION</code> and the heading of <code>NEWS.md</code>. Versions are 0.x.y: x grows with major new features, and y with patches and bug fixes.</p>
+<p>A release is a tag on <code>main</code>, once its checks are green. The workflow <code>release.yaml</code> takes the notes from the section of that version in <code>NEWS.md</code>:</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="fu">git</span> tag <span class="at">-a</span> v0.1.0 <span class="at">-m</span> <span class="st">"best2 0.1.0"</span></span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a><span class="fu">git</span> push origin v0.1.0</span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="code-conventions">Code conventions<a class="anchor" aria-label="anchor" href="#code-conventions"></a></h2>

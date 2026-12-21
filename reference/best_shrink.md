@@ -24,7 +24,7 @@ best_shrink(
   robust_intervals = FALSE,
   df = NULL,
   pool_se = FALSE,
-  sampler = best_sampler(adapt_delta = 0.95),
+  sampler = best_sampler(adapt_delta = 0.99),
   seed = 1
 )
 ```
@@ -95,7 +95,7 @@ best_shrink(
 
   As in
   [`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md).
-  The default takes `adapt_delta = 0.95`, since hierarchical models need
+  The default takes `adapt_delta = 0.99`, since hierarchical models need
   small steps where the scale is small.
 
 - seed:
@@ -295,25 +295,25 @@ past <- data.frame(id = 1:40, lift = true + rnorm(40, 0, 0.3), se = 0.3)
 shrunk <- best_shrink(past, lift, se, label = id, cost = 0.1)
 shrunk
 #> 40 experiments, t distribution of true effects
-#>   typical effect 0.0439, scale 0.153, nu 1.51
+#>   typical effect 0.0477, scale 0.151, nu 1.48
 #>   estimates moved a median 66% of the way to the typical effect
 #>   launch rule (shrunken estimate above 0.1): 9 of 40 (1, 12, 14, 16, 19, 25, 27, 28, 39)
-#>   expected total gain of these launches: 2.1 (the raw estimates say 4.66)
+#>   expected total gain of these launches: 2.09 (the raw estimates say 4.66)
 #>   about 27% of these launches would not beat 0.1
 #> 
 #> # A tibble: 40 × 8
 #>    label estimate std.error     mean  lower upper p_above_cost launch
 #>    <chr>    <dbl>     <dbl>    <dbl>  <dbl> <dbl>        <dbl> <lgl> 
-#>  1 1      0.319         0.3  0.142   -0.191 0.598        0.546 TRUE  
-#>  2 2      0.0565        0.3  0.0485  -0.315 0.415        0.366 FALSE 
-#>  3 3     -0.161         0.3 -0.0235  -0.473 0.309        0.248 FALSE 
-#>  4 4     -0.256         0.3 -0.0550  -0.523 0.279        0.206 FALSE 
-#>  5 5     -0.409         0.3 -0.120   -0.625 0.235        0.126 FALSE 
-#>  6 6      0.0546        0.3  0.0487  -0.315 0.413        0.374 FALSE 
-#>  7 7     -0.305         0.3 -0.0739  -0.558 0.276        0.172 FALSE 
-#>  8 8      0.00989       0.3  0.0391  -0.334 0.397        0.344 FALSE 
-#>  9 9     -0.110         0.3 -0.00448 -0.399 0.339        0.266 FALSE 
-#> 10 10     0.215         0.3  0.0973  -0.233 0.482        0.463 FALSE 
+#>  1 1      0.319         0.3  0.138   -0.187 0.585        0.538 TRUE  
+#>  2 2      0.0565        0.3  0.0502  -0.284 0.388        0.372 FALSE 
+#>  3 3     -0.161         0.3 -0.0172  -0.440 0.318        0.248 FALSE 
+#>  4 4     -0.256         0.3 -0.0493  -0.488 0.273        0.189 FALSE 
+#>  5 5     -0.409         0.3 -0.118   -0.673 0.229        0.134 FALSE 
+#>  6 6      0.0546        0.3  0.0501  -0.324 0.407        0.368 FALSE 
+#>  7 7     -0.305         0.3 -0.0790  -0.577 0.252        0.175 FALSE 
+#>  8 8      0.00989       0.3  0.0307  -0.342 0.380        0.334 FALSE 
+#>  9 9     -0.110         0.3 -0.00498 -0.383 0.318        0.254 FALSE 
+#> 10 10     0.215         0.3  0.0998  -0.228 0.490        0.463 FALSE 
 #> # ℹ 30 more rows
 autoplot(shrunk)
 

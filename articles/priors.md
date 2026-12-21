@@ -105,9 +105,9 @@ guide
 #>     difference, up to thousands of SDs, is about equally likely.
 #>     Use for: Reproducing results of the BEST package, or small studies
 #>     where large differences are possible: it doesn't pull them toward zero.
-#>     Mind: Intervals are wider: 1.3 to 2.1 times the default's at 5-10 rows
-#>     per arm in the package's study. It expects data far outside anything
-#>     observed.
+#>     Mind: Intervals are wider: 1.3 to 1.8 times the default's with 5 rows
+#>     per arm in the package's study, and up to 1.2 times with 10. It expects
+#>     data far outside anything observed.
 #> 
 #> Why: Nothing here calls for more than the default, which counts as less than one row per arm and lets the data decide.
 #> 
@@ -197,15 +197,15 @@ rates <- utils::read.csv(system.file(
   package = "best2"
 ))
 rates[rates$prior != "skeptical", c("plan", "prior", "target", "ship")]
-#>                        plan      prior target       ship
-#> 1                  one look    default  0.050 0.03833333
-#> 3                  one look optimistic  0.050 0.29666667
-#> 4  O'Brien-Fleming, 4 looks    default  0.025 0.02833333
-#> 6  O'Brien-Fleming, 4 looks optimistic  0.025 0.17166667
-#> 7  Pocock spending, 4 looks    default  0.025 0.02166667
-#> 9  Pocock spending, 4 looks optimistic  0.025 0.18000000
-#> 10 Pocock constant, 4 looks    default  0.025 0.02166667
-#> 12 Pocock constant, 4 looks optimistic  0.025 0.18000000
+#>                        plan      prior target   ship
+#> 1                  one look    default  0.050 0.0410
+#> 3                  one look optimistic  0.050 0.2985
+#> 4  O'Brien-Fleming, 4 looks    default  0.025 0.0220
+#> 6  O'Brien-Fleming, 4 looks optimistic  0.025 0.1765
+#> 7  Pocock spending, 4 looks    default  0.025 0.0200
+#> 9  Pocock spending, 4 looks optimistic  0.025 0.1770
+#> 10 Pocock constant, 4 looks    default  0.025 0.0200
+#> 12 Pocock constant, 4 looks optimistic  0.025 0.1770
 ```
 
 - **Don’t choose the prior after seeing the result.** Fix it with the
@@ -239,12 +239,12 @@ best_sensitivity(fit)
 #> # A tibble: 6 × 4
 #>   variable           prior likelihood diagnosis    
 #>   <chr>              <dbl>      <dbl> <chr>        
-#> 1 mu_reference    0.000325     0.0957 data dominate
-#> 2 mu_treatment    0.000531     0.103  data dominate
-#> 3 sigma_reference 0.00251      0.101  data dominate
-#> 4 sigma_treatment 0.00254      0.0879 data dominate
-#> 5 difference      0.000168     0.0948 data dominate
-#> 6 nu              0.00301      0.0964 data dominate
+#> 1 mu_reference    0.000432     0.123  data dominate
+#> 2 mu_treatment    0.000441     0.0919 data dominate
+#> 3 sigma_reference 0.00237      0.0902 data dominate
+#> 4 sigma_treatment 0.00264      0.0929 data dominate
+#> 5 difference      0.000110     0.106  data dominate
+#> 6 nu              0.00334      0.108  data dominate
 ```
 
 [`best_sensitivity()`](https://jospablo777.github.io/best2/reference/best_sensitivity.md)
@@ -325,11 +325,11 @@ ggplot(two, aes(factor(difference), coverage, color = prior, group = prior)) +
 priors](priors_files/figure-html/unnamed-chunk-13-1.png)
 
 When the true difference was large, the narrow prior pulled the estimate
-toward zero, and the interval missed the truth in up to 13% of the
+toward zero, and the interval missed the truth in up to 15% of the
 studies instead of 5%. With 2.5 SDs, the width that rstanarm uses for
 its coefficients ([Gabry & Goodrich,
 2026](https://mc-stan.org/rstanarm/articles/priors.html)), the worst
-case over all the sizes and differences is 5.1%. Heavier tails were not
+case over all the sizes and differences is 6.8%. Heavier tails were not
 the answer: a Student-t of the same width as the narrow prior failed
 almost as much.
 

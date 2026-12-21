@@ -49,13 +49,14 @@ best_sampler(
   Number of chains run in parallel. `"auto"` runs them in parallel when
   the data are large enough to gain from it: on macOS and Linux workers
   start in milliseconds, so chains run in parallel above about 100
-  points; on Windows starting workers takes seconds, so only fits with
-  many points use them. A number sets the cores directly.
+  points; in other consoles background sessions open at the first long
+  fit and stay for the next ones. A number sets the cores directly.
 
 - adapt_delta:
 
-  Target acceptance rate of the sampler. Raise it, for example to 0.99,
-  when the fit reports divergent transitions.
+  Target acceptance rate of the sampler. A fit with divergent
+  transitions is sampled again with 0.99 by itself; raise it, for
+  example to 0.999, when they are still there.
 
 - max_points:
 
@@ -108,9 +109,9 @@ best_sampler("precise")
 #>   4 chains of 10000 draws after 1000 warmup (40,000 draws), cores: auto
 #>   adapt_delta: 0.8
 #>   exact points per arm: up to 500
-best_sampler(adapt_delta = 0.99)
+best_sampler(adapt_delta = 0.999)
 #> <best2_sampler> default
 #>   4 chains of 1000 draws after 1000 warmup (4,000 draws), cores: auto
-#>   adapt_delta: 0.99
+#>   adapt_delta: 0.999
 #>   exact points per arm: up to 500
 ```

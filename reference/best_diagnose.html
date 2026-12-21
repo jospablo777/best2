@@ -17,7 +17,7 @@ with another seed."><meta property="og:image" content="https://jospablo777.githu
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -32,8 +32,13 @@ with another seed."><meta property="og:image" content="https://jospablo777.githu
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
     <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="../articles/good-practices.html">Good practices and pitfalls</a></li>
+    <li><a class="dropdown-item" href="../articles/troubled-test.html">An exercise: the test that looked great</a></li>
     <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
-    <li><a class="dropdown-item" href="../articles/inference-tests.html">Is the answer right? The inference tests</a></li>
+    <li><a class="dropdown-item" href="../articles/large-samples.html">Large samples</a></li>
+    <li><a class="dropdown-item" href="../articles/inference-tests.html">The inference tests</a></li>
+    <li><a class="dropdown-item" href="../articles/for-statisticians.html">For statisticians: the evidence, question by question</a></li>
+    <li><a class="dropdown-item" href="../articles/recorded-behaviour.html">Everything we measured</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
@@ -144,6 +149,7 @@ discussion). <em>Bayesian Analysis, 16</em>(2), 667-718. <a href="https://doi.or
 <code><a href="best_exposure.html">best_exposure()</a></code>,
 <code><a href="best_frequentist.html">best_frequentist()</a></code>,
 <code><a href="best_metric.html">best_metric()</a></code>,
+<code><a href="best_notes.html">best_notes()</a></code>,
 <code><a href="best_quality.html">best_quality()</a></code>,
 <code><a href="best_report.html">best_report()</a></code>,
 <code><a href="best_sensitivity.html">best_sensitivity()</a></code></p></div>
@@ -156,30 +162,30 @@ discussion). <em>Bayesian Analysis, 16</em>(2), 667-718. <a href="https://doi.or
 <span class="r-in"><span><span class="va">diagnosis</span> <span class="op">&lt;-</span> <span class="fu">best_diagnose</span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">diagnosis</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00; font-weight: bold;">The sampler did its job: these draws can be used.</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">  4 chains, 4,000 draws, 0.44 s</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">  4 chains, 4,000 draws, 0.37 s</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔ ok     </span> <span style="font-weight: bold;">chains agree</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          Largest R-hat 1.002 (nu), limit 1.01.</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          Largest R-hat 1.001 (nu), limit 1.01.</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔ ok     </span> <span style="font-weight: bold;">enough draws</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          Smallest effective sample size 2,145 of 4,000 draws (nu), limit</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          Smallest effective sample size 1,895 of 4,000 draws (nu), limit</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          400.</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔ ok     </span> <span style="font-weight: bold;">no divergences</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          The sampler followed every path to its end.</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔ ok     </span> <span style="font-weight: bold;">treedepth</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          The steps were long enough.</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔ ok     </span> <span style="font-weight: bold;">energy</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          Smallest E-BFMI 0.93, limit 0.3.</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          Smallest E-BFMI 0.94, limit 0.3.</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔ ok     </span> <span style="font-weight: bold;">precision</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          With another seed the limits of the 95% HDI would move by about</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          0.044, 3% of its width.</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          0.036, 2% of its width.</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>         variable R-hat bulk ESS tail ESS   MC error</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     mu_reference 1.000    4,277    2,976 1.5% of SD</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     mu_treatment 1.000    4,158    2,675 1.6% of SD</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  sigma_reference 1.000    3,413    3,061 1.7% of SD</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  sigma_treatment 1.001    3,556    2,914 1.7% of SD</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       difference 1.001    4,270    2,691 1.5% of SD</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>               nu 1.002    2,881    2,145 1.7% of SD</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     mu_reference 1.000    4,808    3,037 1.4% of SD</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     mu_treatment 1.000    4,105    2,833 1.6% of SD</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  sigma_reference 1.001    3,780    3,087 1.6% of SD</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  sigma_treatment 1.000    2,610    2,670 1.9% of SD</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       difference 1.000    4,421    3,071 1.5% of SD</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>               nu 1.001    2,287    1,895 1.9% of SD</span>
 <span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">diagnosis</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="best_diagnose-1.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">diagnosis</span>, type <span class="op">=</span> <span class="st">"trace"</span><span class="op">)</span></span></span>

@@ -55,13 +55,16 @@ nothing for a student. That is our ROPE.
 fit <- best_fit(scores, y, arm, rope = 2, seed = 1)
 fit
 #> y: 4 arms against current (reference)
+#> Estimates the difference in centers, the location of a Student-t distribution,
+#> which are the means only if the values are symmetric.
 #> 
 #>  arm      difference 95% HDI     P(higher than current)
-#>  stories  -0.8       [-4.8, 2.6] 32%                   
-#>  phonics  3.7        [0.5, 7.6]  98%                   
-#>  tutoring 7.3        [3.9, 11.0] >99%                  
+#>  stories  -0.8       [-4.3, 2.9] 33%                   
+#>  phonics  3.7        [0.3, 7.0]  98%                   
+#>  tutoring 7.4        [4.0, 10.6] >99%                  
 #> 
-#> current: 120 rows, stories: 120 rows, phonics: 120 rows, tutoring: 120 rows. Student-t model, default priors.
+#> current: 120 rows, stories: 120 rows, phonics: 120 rows, tutoring: 120 rows.
+#> Student-t model, default priors.
 ```
 
 One fit, and not six separate comparisons. Every group gets its own
@@ -102,10 +105,13 @@ below](many-groups_files/figure-html/unnamed-chunk-6-1.png)
 best_rank(fit)
 #> Arms ranked by y (higher is better)
 #> 
-#>   tutoring  ███████████████████▋ best  98%, expected rank 1.0, within the ROPE of the best >99%
-#>   phonics   ▍··················· best   2%, expected rank 2.0, within the ROPE of the best 19%
+#>   tutoring  ███████████████████▌ best  98%, expected rank 1.0, within the ROPE of the best >99%
+#>   phonics   ▌··················· best   2%, expected rank 2.0, within the ROPE of the best 19%
 #>   current   ···················· best  <1%, expected rank 3.3, within the ROPE of the best <1%
 #>   stories   ···················· best  <1%, expected rank 3.7, within the ROPE of the best <1%
+#> 
+#> Part of a lead is luck, more so with many arms: best_pairs(fit, pool = TRUE)
+#>   takes some of it away.
 ```
 
 `p_best` is the chance that each program is the best of the four. Look
@@ -126,12 +132,14 @@ pairs <- best_pairs(fit)
 pairs
 #> 6 pairs by y
 #>   median, 95% HDI and chance that the first is higher
-#>   stories - current   -0.844  [-4.84, 2.63]     32%  undecided
-#>   phonics - current     3.68  [0.454, 7.6]      98%  undecided
-#>   tutoring - current    7.33  [3.89, 11]       >99%  better
-#>   phonics - stories     4.57  [1.03, 8.43]     >99%  undecided
-#>   tutoring - stories    8.18  [4.78, 12]       >99%  better
-#>   tutoring - phonics    3.63  [-0.0199, 7.05]   98%  undecided
+#> Estimates the difference in centers, the location of a Student-t distribution,
+#> which are the means only if the values are symmetric.
+#>   stories - current   -0.835  [-4.33, 2.91]   33%  undecided
+#>   phonics - current      3.7  [0.296, 7]      98%  undecided
+#>   tutoring - current    7.41  [3.97, 10.6]   >99%  better
+#>   phonics - stories     4.51  [0.779, 8.1]   >99%  undecided
+#>   tutoring - stories    8.22  [4.66, 12.1]   >99%  better
+#>   tutoring - phonics    3.72  [-0.08, 7.21]   98%  undecided
 #>   2 of 6 differ from zero when all are judged at once (95% band).
 ```
 
@@ -164,14 +172,17 @@ pooled <- best_pairs(fit, pool = TRUE)
 pooled
 #> 6 pairs by y
 #>   median, 95% HDI and chance that the first is higher
-#>   stories - current   -0.679  [-4.01, 2.89]    35%  undecided
-#>   phonics - current     3.41  [0.149, 6.88]    98%  undecided
-#>   tutoring - current    6.79  [3.21, 10.4]    >99%  better
-#>   phonics - stories     4.11  [0.548, 7.8]     99%  undecided
-#>   tutoring - stories     7.5  [3.56, 11.2]    >99%  better
-#>   tutoring - phonics    3.39  [-0.166, 6.71]   97%  undecided
+#> Estimates the difference in centers, the location of a Student-t distribution,
+#> which are the means only if the values are symmetric.
+#>   stories - current   -0.651  [-3.9, 2.92]     35%  undecided
+#>   phonics - current     3.42  [0.226, 6.85]    98%  undecided
+#>   tutoring - current     6.8  [3.23, 10.4]    >99%  better
+#>   phonics - stories     4.08  [0.47, 7.72]     99%  undecided
+#>   tutoring - stories     7.5  [3.74, 11.4]    >99%  better
+#>   tutoring - phonics    3.41  [-0.159, 6.73]   97%  undecided
 #>   2 of 6 differ from zero when all are judged at once (95% band).
 #>   Pooled: the arms moved 8% of the way to their common mean.
+#>   The one that looks best keeps a part of its luck.
 ```
 
 When should we pool? When the groups are versions of one idea and we
@@ -222,11 +233,11 @@ best_power(
 #> Chance of each decision with 3 treatments, from 40 simulated experiments
 #> 
 #>   treatment 1, true difference 0: better <1% (95% HDI <1% to 7%)
-#>   treatment 2, true difference 4: better 22% (95% HDI 12% to 37%)
-#>   treatment 3, true difference 7: better 80% (95% HDI 66% to 90%)
+#>   treatment 2, true difference 4: better 28% (95% HDI 16% to 42%)
+#>   treatment 3, true difference 7: better 78% (95% HDI 63% to 88%)
 #> 
 #>   picks the best arm: 92% (95% HDI 82% to 98%)
-#>   declares some treatment better: 82% (95% HDI 69% to 92%)
+#>   declares some treatment better: 80% (95% HDI 66% to 90%)
 #>   declares better one that does not beat the ROPE: <1% (95% HDI <1% to 7%)
 ```
 
@@ -251,7 +262,7 @@ plan
 #>   3 treatments, which share the error rate of 0.05
 #>   3 looks (O'Brien-Fleming spending, two-sided, alpha 0.0167 for each treatment): rules 0.9999+, 0.9988, 0.9921
 #>   Prior on the difference: 95% of the prior lies between -73 and 73, centred on no difference. It counts as less than 1 row per arm of data.
-#>   Seed 1, plan ed9adb4b
+#>   Seed 1, plan bb106643
 #> 
 #> What the plan does, from 20,000 simulated experiments where one treatment has
 #> the difference and the others have none:
@@ -281,16 +292,18 @@ best_monitor(plan, half)
 #> 
 #> Look 1 at 50% of the planned rows (60 in the smallest arm). A decision at this
 #> look needs a probability above 99.98%. Continue: the probability that tutoring
-#> is better by more than the ROPE is 99.89%. Next planned look at 67% (80 rows
+#> is better by more than the ROPE is 99.88%. Next planned look at 67% (80 rows
 #> per arm). If it runs to the planned size, the test is likely to end better with
-#> probability 97.28%, worse <0.01%, equivalent <0.01% and undecided 2.72% (Zaidi
+#> probability 97.34%, worse <0.01%, equivalent <0.01% and undecided 2.66% (Zaidi
 #> et al., 2025).
+#> Estimates the difference in centers, the location of a Student-t distribution,
+#> which are the means only if the values are symmetric.
 #> 
 #> Treatments:
 #>       arm            estimate P(better)    alone
-#>   stories 0.904 [-4.25, 6.07]    33.87% continue
-#>   phonics    6.56 [1.5, 11.6]    96.05% continue
-#>  tutoring    9.85 [4.9, 14.9]    99.89% continue
+#>   stories 0.906 [-4.28, 6.07]    33.61% continue
+#>   phonics   6.53 [1.55, 11.6]    96.10% continue
+#>  tutoring   9.82 [4.89, 14.8]    99.88% continue
 ```
 
 ## References

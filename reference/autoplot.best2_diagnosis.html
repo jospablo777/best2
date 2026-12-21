@@ -5,6 +5,12 @@
 each panel counts where the ranks of one chain fall. Chains that sample the
 same posterior give flat bars inside the band. Vehtari et al. (2021)
 recommend it over trace plots, where problems hide in the ink.
+&quot;ecdf&quot;: the same ranks without bins: for each chain, the share of its
+draws up to each rank minus the share expected from chains that agree. The
+band holds the lines of all the chains, at every rank, in 95% of the cases
+where they agree (Säilynoja et al., 2022, sec. 3). The draws are
+first thinned to the number that the chains are worth, since the band is
+for independent draws (sec. 4.2).
 &quot;trace&quot;: the values of each chain in the order they were drawn. They
 should look like one fuzzy caterpillar.
 &quot;autocorrelation&quot;: how much a draw remembers of the one before. It should
@@ -18,6 +24,12 @@ straight line; one that bends down says that more draws won't help.
 each panel counts where the ranks of one chain fall. Chains that sample the
 same posterior give flat bars inside the band. Vehtari et al. (2021)
 recommend it over trace plots, where problems hide in the ink.
+&quot;ecdf&quot;: the same ranks without bins: for each chain, the share of its
+draws up to each rank minus the share expected from chains that agree. The
+band holds the lines of all the chains, at every rank, in 95% of the cases
+where they agree (Säilynoja et al., 2022, sec. 3). The draws are
+first thinned to the number that the chains are worth, since the band is
+for independent draws (sec. 4.2).
 &quot;trace&quot;: the values of each chain in the order they were drawn. They
 should look like one fuzzy caterpillar.
 &quot;autocorrelation&quot;: how much a draw remembers of the one before. It should
@@ -33,7 +45,7 @@ straight line; one that bends down says that more draws won't help.
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -48,8 +60,13 @@ straight line; one that bends down says that more draws won't help.
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
     <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="../articles/good-practices.html">Good practices and pitfalls</a></li>
+    <li><a class="dropdown-item" href="../articles/troubled-test.html">An exercise: the test that looked great</a></li>
     <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
-    <li><a class="dropdown-item" href="../articles/inference-tests.html">Is the answer right? The inference tests</a></li>
+    <li><a class="dropdown-item" href="../articles/large-samples.html">Large samples</a></li>
+    <li><a class="dropdown-item" href="../articles/inference-tests.html">The inference tests</a></li>
+    <li><a class="dropdown-item" href="../articles/for-statisticians.html">For statisticians: the evidence, question by question</a></li>
+    <li><a class="dropdown-item" href="../articles/recorded-behaviour.html">Everything we measured</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
@@ -87,6 +104,12 @@ straight line; one that bends down says that more draws won't help.
 each panel counts where the ranks of one chain fall. Chains that sample the
 same posterior give flat bars inside the band. Vehtari et al. (2021)
 recommend it over trace plots, where problems hide in the ink.</p></li>
+<li><p><code>"ecdf"</code>: the same ranks without bins: for each chain, the share of its
+draws up to each rank minus the share expected from chains that agree. The
+band holds the lines of all the chains, at every rank, in 95% of the cases
+where they agree (Säilynoja et al., 2022, sec. 3). The draws are
+first thinned to the number that the chains are worth, since the band is
+for independent draws (sec. 4.2).</p></li>
 <li><p><code>"trace"</code>: the values of each chain in the order they were drawn. They
 should look like one fuzzy caterpillar.</p></li>
 <li><p><code>"autocorrelation"</code>: how much a draw remembers of the one before. It should
@@ -100,7 +123,7 @@ straight line; one that bends down says that more draws won't help.</p></li>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="co"># S3 method for class 'best2_diagnosis'</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span></span>
 <span>  <span class="va">object</span>,</span>
-<span>  type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"rank"</span>, <span class="st">"trace"</span>, <span class="st">"autocorrelation"</span>, <span class="st">"ess"</span><span class="op">)</span>,</span>
+<span>  type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"rank"</span>, <span class="st">"ecdf"</span>, <span class="st">"trace"</span>, <span class="st">"autocorrelation"</span>, <span class="st">"ess"</span><span class="op">)</span>,</span>
 <span>  variable <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  style <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"best2.style"</span>, <span class="st">"modern"</span><span class="op">)</span>,</span>
 <span>  <span class="va">...</span></span>
@@ -116,7 +139,7 @@ straight line; one that bends down says that more draws won't help.</p></li>
 
 
 <dt id="arg-type">type<a class="anchor" aria-label="anchor" href="#arg-type"></a></dt>
-<dd><p><code>"rank"</code>, <code>"trace"</code>, <code>"autocorrelation"</code> or <code>"ess"</code>.</p></dd>
+<dd><p><code>"rank"</code>, <code>"ecdf"</code>, <code>"trace"</code>, <code>"autocorrelation"</code> or <code>"ess"</code>.</p></dd>
 
 
 <dt id="arg-variable">variable<a class="anchor" aria-label="anchor" href="#arg-variable"></a></dt>
@@ -137,7 +160,11 @@ straight line; one that bends down says that more draws won't help.</p></li>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
-    <p>Vehtari, A., Gelman, A., Simpson, D., Carpenter, B., &amp;
+    <p>Säilynoja, T., Bürkner, P.-C., &amp; Vehtari, A. (2022).
+Graphical test for discrete uniformity and its applications in
+goodness-of-fit evaluation and multiple sample comparison. <em>Statistics and
+Computing, 32</em>, 32. <a href="https://doi.org/10.1007/s11222-022-10090-6" class="external-link">doi:10.1007/s11222-022-10090-6</a></p>
+<p>Vehtari, A., Gelman, A., Simpson, D., Carpenter, B., &amp;
 Bürkner, P.-C. (2021). Rank-normalization, folding, and
 localization: An improved R-hat for assessing convergence of MCMC (with
 discussion). <em>Bayesian Analysis, 16</em>(2), 667-718. <a href="https://doi.org/10.1214/20-BA1221" class="external-link">doi:10.1214/20-BA1221</a></p>

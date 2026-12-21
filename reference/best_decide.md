@@ -49,7 +49,9 @@ best_decide(
 
   Optional. How many times worse a wrong decision is than no decision, a
   number of at least 1. It sets `threshold` to
-  `cost_ratio / (1 + cost_ratio)`; give one or the other.
+  `cost_ratio / (1 + cost_ratio)`; give one or the other. Two numbers
+  set apart the cost of a wrong difference and that of a wrong
+  equivalence.
 
 - ignore_srm:
 
@@ -85,9 +87,10 @@ the probability below, inside and above it, the decision (`"better"`,
 `"worse"`, `"equivalent"`, `"undecided"` or `"invalid"`, from the side
 of the treatment, using `better` from
 [`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)),
-a sentence stating it, and the expected loss of choosing each arm in
-outcome units. The attribute `looks` counts earlier decisions on the
-same experiment with fewer rows in this session.
+a sentence stating it, the expected loss of choosing each arm in outcome
+units, and `skeptical`, the decision under a skeptical prior. The
+attribute `looks` counts earlier decisions on the same experiment with
+fewer rows in this session.
 
 ## Details
 
@@ -112,7 +115,21 @@ Two rules are available:
 decision is than no decision. A decision then needs a posterior
 probability of `cost_ratio / (1 + cost_ratio)`, the Bayes rule for two
 actions with those costs (Koenker & Gu, 2026, sec. 7.1, p. 119). The
-default threshold of 0.95 is `cost_ratio = 19`.
+default threshold of 0.95 is `cost_ratio = 19`. Schwaferts and Augustin
+(2020, p. 16) criticize that number as arbitrary and ask for the range
+of cost ratios of the real decision. Two ratios give it:
+`cost_ratio = c(19, 4)` asks 95% to say that the treatment differs and
+80% to say that it is equivalent (their eqs. 11 and 12).
+
+The column `skeptical` gives the decision of a reader whose prior on the
+difference is normal around 0 with the limit of the ROPE as its SD, the
+skeptical prior of
+[`best_prior_guide()`](https://jospablo777.github.io/best2/reference/best_prior_guide.md).
+When a treatment is better or worse under the prior of the fit and this
+reader would not decide so, the print says it: the conclusion then rests
+on the prior, and Kruschke (2021, p. 1288) asks to report it. The
+skeptical posterior is computed from the normal approximation of the
+likelihood of the difference, with `rule = "rope"`.
 
 Neither rule controls the false positive rate when the data are checked
 repeatedly; use a plan from
@@ -165,6 +182,10 @@ Bayesian estimation. *Advances in Methods and Practices in Psychological
 Science, 1*(2), 270-280.
 [doi:10.1177/2515245918771304](https://doi.org/10.1177/2515245918771304)
 
+Kruschke, J. K. (2021). Bayesian analysis reporting guidelines. *Nature
+Human Behaviour, 5*, 1282-1291.
+[doi:10.1038/s41562-021-01177-7](https://doi.org/10.1038/s41562-021-01177-7)
+
 Spotify Engineering (2026). Why Spotify is not using Bayesian A/B
 testing.
 <https://engineering.atspotify.com/2026/9/why-spotify-is-not-using-bayesian-a-b-testing/>
@@ -189,6 +210,7 @@ Knowledge Discovery & Data Mining* (pp. 2156-2164).
 Schwaferts, P., & Augustin, T. (2020). *Bayesian decisions using regions
 of practical equivalence (ROPE): Foundations* (Technical Report No.
 235). Department of Statistics, LMU Munich.
+<https://epub.ub.uni-muenchen.de/74222/>
 
 de Heide, R., & Grunwald, P. D. (2021). Why optional stopping can be a
 problem for Bayesians. *Psychonomic Bulletin & Review, 28*(3), 795-812.
@@ -236,35 +258,49 @@ Other effects and decisions:
 # \donttest{
 fit <- best_fit(smart_drug, iq, group, rope = 2, seed = 1)
 best_decide(fit)
-#> = drug and placebo are practically equivalent: the difference is within -2 and 2 (probability 99%).
-#> A single analysis at the planned size. Deciding again as data arrive needs a plan: best_plan() and best_monitor().
+#> = drug and placebo are practically equivalent: the difference is within -2 and
+#>   2 (probability 99%).
+#> Estimates the difference in centers, the location of a Student-t distribution,
+#> which are the means only if the values are symmetric.
+#> A single analysis at the planned size. Deciding again as data arrive needs a
+#> plan: best_plan() and best_monitor().
 #> 
-#> # A tibble: 1 × 10
+#> # A tibble: 1 × 11
 #>   contrast       rule  rope_lower rope_upper p_lower p_inside p_higher decision 
 #>   <chr>          <chr>      <dbl>      <dbl>   <dbl>    <dbl>    <dbl> <chr>    
-#> 1 drug - placebo rope          -2          2       0    0.988   0.0122 equivale…
-#> # ℹ 2 more variables: loss_treatment <dbl>, loss_reference <dbl>
+#> 1 drug - placebo rope          -2          2       0     0.99     0.01 equivale…
+#> # ℹ 3 more variables: loss_treatment <dbl>, loss_reference <dbl>,
+#> #   skeptical <chr>
 best_decide(fit, rope = 0.5)
 #> For drug - placebo, practical equivalence can't be shown with this much data.
-#> ℹ The 95% HDI is wider than the ROPE. It would need about 135 rows per arm at
+#> ℹ The 95% HDI is wider than the ROPE. It would need about 129 rows per arm at
 #>   this spread; there are 47.
 #> ! Undecided: no zone reaches 95% (below <1%, inside 12%, above 88%).
-#> A single analysis at the planned size. Deciding again as data arrive needs a plan: best_plan() and best_monitor().
+#> Estimates the difference in centers, the location of a Student-t distribution,
+#> which are the means only if the values are symmetric.
+#> A single analysis at the planned size. Deciding again as data arrive needs a
+#> plan: best_plan() and best_monitor().
 #> 
-#> # A tibble: 1 × 10
+#> # A tibble: 1 × 11
 #>   contrast       rule  rope_lower rope_upper p_lower p_inside p_higher decision 
 #>   <chr>          <chr>      <dbl>      <dbl>   <dbl>    <dbl>    <dbl> <chr>    
-#> 1 drug - placebo rope        -0.5        0.5 0.00025    0.120    0.880 undecided
-#> # ℹ 2 more variables: loss_treatment <dbl>, loss_reference <dbl>
+#> 1 drug - placebo rope        -0.5        0.5 0.00025    0.119    0.880 undecided
+#> # ℹ 3 more variables: loss_treatment <dbl>, loss_reference <dbl>,
+#> #   skeptical <chr>
 # A wrong launch costs 4 times as much as waiting: threshold 0.8.
 best_decide(fit, cost_ratio = 4)
-#> = drug and placebo are practically equivalent: the difference is within -2 and 2 (probability 99%).
-#> A single analysis at the planned size. Deciding again as data arrive needs a plan: best_plan() and best_monitor().
+#> = drug and placebo are practically equivalent: the difference is within -2 and
+#>   2 (probability 99%).
+#> Estimates the difference in centers, the location of a Student-t distribution,
+#> which are the means only if the values are symmetric.
+#> A single analysis at the planned size. Deciding again as data arrive needs a
+#> plan: best_plan() and best_monitor().
 #> 
-#> # A tibble: 1 × 10
+#> # A tibble: 1 × 11
 #>   contrast       rule  rope_lower rope_upper p_lower p_inside p_higher decision 
 #>   <chr>          <chr>      <dbl>      <dbl>   <dbl>    <dbl>    <dbl> <chr>    
-#> 1 drug - placebo rope          -2          2       0    0.988   0.0122 equivale…
-#> # ℹ 2 more variables: loss_treatment <dbl>, loss_reference <dbl>
+#> 1 drug - placebo rope          -2          2       0     0.99     0.01 equivale…
+#> # ℹ 3 more variables: loss_treatment <dbl>, loss_reference <dbl>,
+#> #   skeptical <chr>
 # }
 ```

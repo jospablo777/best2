@@ -197,9 +197,9 @@ guide
 #>     difference, up to thousands of SDs, is about equally likely.
 #>     Use for: Reproducing results of the BEST package, or small studies
 #>     where large differences are possible: it doesn't pull them toward zero.
-#>     Mind: Intervals are wider: 1.3 to 2.1 times the default's at 5-10 rows
-#>     per arm in the package's study. It expects data far outside anything
-#>     observed.
+#>     Mind: Intervals are wider: 1.3 to 1.8 times the default's with 5 rows
+#>     per arm in the package's study, and up to 1.2 times with 10. It expects
+#>     data far outside anything observed.
 #> 
 #> Why: Nothing here calls for more than the default, which counts as less than one row per arm and lets the data decide.
 #> 

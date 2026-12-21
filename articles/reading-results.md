@@ -23,14 +23,18 @@ answers with one of five words, always from the side of the treatment:
 ``` r
 
 best_decide(fit)
-#> ! Undecided: no zone reaches 95% (below 94%, inside 6%, above <1%).
-#> A single analysis at the planned size. Deciding again as data arrive needs a plan: best_plan() and best_monitor().
+#> ! Undecided: no zone reaches 95% (below 93%, inside 7%, above <1%).
+#> Estimates the difference in centers, the location of a Student-t distribution,
+#> which are the means only if the values are symmetric.
+#> A single analysis at the planned size. Deciding again as data arrive needs a
+#> plan: best_plan() and best_monitor().
 #> 
-#> # A tibble: 1 × 10
+#> # A tibble: 1 × 11
 #>   contrast  rule  rope_lower rope_upper p_lower p_inside p_higher decision 
 #>   <chr>     <chr>      <dbl>      <dbl>   <dbl>    <dbl>    <dbl> <chr>    
-#> 1 new - old rope       -0.25       0.25   0.936   0.0635        0 undecided
-#> # ℹ 2 more variables: loss_treatment <dbl>, loss_reference <dbl>
+#> 1 new - old rope       -0.25       0.25   0.932    0.068        0 undecided
+#> # ℹ 3 more variables: loss_treatment <dbl>, loss_reference <dbl>,
+#> #   skeptical <chr>
 ```
 
 Here the new page is faster by more than a quarter of a minute with
@@ -77,15 +81,15 @@ q[, c("prob", "difference", "band_lower", "band_upper", "model", "disagree")]
 #> # A tibble: 9 × 6
 #>    prob difference band_lower band_upper  model disagree
 #>   <dbl>      <dbl>      <dbl>      <dbl>  <dbl> <lgl>   
-#> 1   0.1     -0.224     -0.587   0.139    -0.434 FALSE   
-#> 2   0.2     -0.295     -0.636   0.0473   -0.436 FALSE   
-#> 3   0.3     -0.370     -0.740   0.000388 -0.435 FALSE   
-#> 4   0.4     -0.404     -0.768  -0.0392   -0.437 FALSE   
-#> 5   0.5     -0.494     -0.816  -0.173    -0.437 FALSE   
+#> 1   0.1     -0.224     -0.587   0.139    -0.427 FALSE   
+#> 2   0.2     -0.295     -0.636   0.0473   -0.429 FALSE   
+#> 3   0.3     -0.370     -0.740   0.000388 -0.430 FALSE   
+#> 4   0.4     -0.404     -0.768  -0.0392   -0.428 FALSE   
+#> 5   0.5     -0.494     -0.816  -0.173    -0.430 FALSE   
 #> 6   0.6     -0.517     -0.905  -0.129    -0.432 FALSE   
-#> 7   0.7     -0.420     -0.927   0.0861   -0.428 FALSE   
-#> 8   0.8     -0.274     -0.836   0.287    -0.433 FALSE   
-#> 9   0.9     -0.288     -1.11    0.537    -0.432 FALSE
+#> 7   0.7     -0.420     -0.927   0.0861   -0.431 FALSE   
+#> 8   0.8     -0.274     -0.836   0.287    -0.429 FALSE   
+#> 9   0.9     -0.288     -1.11    0.537    -0.434 FALSE
 ```
 
 The band covers all deciles at once, so we read it when asking which
@@ -152,10 +156,14 @@ layout_fit <- best_fit(layouts, minutes, layout,
 best_rank(layout_fit)
 #> Arms ranked by minutes (lower is better)
 #> 
-#>   C  █████████████████▌·· best  88%, expected rank 1.1, within the ROPE of the best 99%
-#>   B  ██▌················· best  12%, expected rank 1.9, within the ROPE of the best 49%
+#>   C  █████████████████▋·· best  88%, expected rank 1.1, within the ROPE of the best 99%
+#>   B  ██▍················· best  12%, expected rank 1.9, within the ROPE of the best 50%
 #>   A  ···················· best  <1%, expected rank 3.4, within the ROPE of the best <1%
 #>   D  ···················· best  <1%, expected rank 3.6, within the ROPE of the best <1%
+#> 
+#> No arm is clearly the best: C leads with 88%.
+#> Part of a lead is luck, more so with many arms: best_pairs(fit, pool = TRUE)
+#>   takes some of it away.
 ```
 
 Here C is probably the fastest, but B is within the ROPE of the best

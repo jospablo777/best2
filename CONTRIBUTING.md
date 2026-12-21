@@ -45,15 +45,38 @@ and check with
 ## Validation studies
 
 `validation/` holds the studies behind the documented accuracy and error
-rates. They run against an installed build, for example:
+rates. `validation/studies.csv` lists them, and one command runs a study
+and records what produced it:
 
 ``` sh
-R CMD INSTALL .
-Rscript validation/compression.R
+Rscript validation/run.R --stale        # the studies whose code changed
+Rscript validation/run.R sbc.R 1000     # one study, with its arguments
+Rscript validation/run.R --try sbc.R    # 24 experiments, stores nothing
 ```
 
-Summaries are written to `validation/results/` and committed; caches in
-`validation/cache/` are not.
+Results go to `inst/validation/`, and `validation/manifest.csv` keeps
+the commit, the versions and the MD5 sum of each one. The runner asks
+for a clean commit. A test fails when a file that a study depends on is
+newer than its result.
+
+Limits are in `validation/inference-tolerances.R`. Commit a new limit
+before the run that it judges, and give the reason of a change in the
+column `changed`.
+
+## Versions
+
+Every pull request that changes the package changes `Version` in
+`DESCRIPTION` and the heading of `NEWS.md`. Versions are 0.x.y: x grows
+with major new features, and y with patches and bug fixes.
+
+A release is a tag on `main`, once its checks are green. The workflow
+`release.yaml` takes the notes from the section of that version in
+`NEWS.md`:
+
+``` sh
+git tag -a v0.1.0 -m "best2 0.1.0"
+git push origin v0.1.0
+```
 
 ## Code conventions
 

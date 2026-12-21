@@ -1,11 +1,11 @@
 # When to trust the numbers
 
-Every method has a place where it works and a place where it doesn’t,
-and most packages keep quiet about the second one. We looked for it on
-purpose. We simulated experiments with a known truth, made them smaller,
-rarer, more skewed and more unequal until something broke, and wrote
-down where. This article is the map that came out: what you can trust,
-what you can’t, and what to do instead.
+Every method has a place where it works and a place where it doesn’t. We
+looked for the second one on purpose. We simulated experiments with a
+known truth, made them smaller, rarer, more skewed and more unequal
+until something broke, and wrote down where. This article is the map
+that came out: what you can trust, what you can’t, and what to do
+instead.
 
 The short version: **with a few dozen rows per group and the model that
 fits your data, the intervals are right. The wrong model, a tiny arm
@@ -25,9 +25,9 @@ percent <- function(x, digits = 0) sprintf("%.*f%%", digits, 100 * x)
 signed <- function(x) sub("^[+-]0%$", "0%", sprintf("%+.0f%%", 100 * x))
 ```
 
-## Which family for which data?
+## The family for each kind of data
 
-The first decision is also the one that matters the most. Start from the
+The first decision is the one that matters the most. Start from the
 question and not from the shape of the data:
 
 | You want to compare | Use | Holds from about | Watch out for |
@@ -51,23 +51,23 @@ difference. The grey band is the error we accept, 92.5% to 97.5%
 family](when-to-trust_files/figure-html/unnamed-chunk-2-1.png)
 
 Of the 175 kinds of data where the family answers the question, the
-interval was right in 92% to 100% of the tests. The orange points are
-the ones to fear: there the interval can be right in as few as 77% of
-them. Let’s go through the problems one by one.
+interval was right in 92% to 100% of the tests. In the orange points the
+interval can be right in as few as 80% of them. The next sections go
+through the problems one by one.
 
 ## 1. A lognormal or hurdle model for data that aren’t lognormal
 
-Revenue is skewed, the lognormal is skewed, so people put them together.
-But the mean of a lognormal comes from a formula,
+Revenue is skewed and the lognormal is skewed, so the two are often put
+together. The mean of a lognormal comes from a formula,
 $`\exp(\mu + \sigma^2/2)`$, and not from the data. With another shape
 the formula gives another number:
 
 | Revenue, 20,000 visits per group, 10% buy | `hurdle`: error of the mean | Right intervals | Wrong launches | `mean`: error of the mean | Right intervals | Wrong launches |
 |:---|---:|---:|---:|---:|---:|---:|
-| Gamma, shape 0.5 (many tiny values) | +234% | 83% | 25% | 0% | 95% | 5% |
-| Weibull, shape 0.7 | +85% | 87% | 22% | 0% | 95% | 6% |
-| Gamma, shape 2 | +5% | 98% | 5% | 0% | 96% | 4% |
-| Two kinds of buyers | -8% | 89% | 3% | 0% | 95% | 5% |
+| Gamma, shape 0.5 (many tiny values) | +232% | 82% | 30% | 0% | 93% | 5% |
+| Weibull, shape 0.7 | +86% | 89% | 19% | 0% | 93% | 7% |
+| Gamma, shape 2 | +5% | 96% | 6% | 0% | 95% | 5% |
+| Two kinds of buyers | -8% | 89% | 3% | 0% | 94% | 5% |
 
 A wrong launch is a probability above 95% that the effect is larger than
 it really is; it should happen in 5% of the tests.
@@ -91,11 +91,11 @@ cancels. With a small one it doesn’t:
 
 | Rows in the reference | Rows in the treatment | Treatment looks worse | Treatment looks better | Tests with a warning |
 |---:|---:|---:|---:|---:|
-| 500 | 500 | 4.5% | 4.4% | 0% |
-| 500 | 50 | 20.2% | 0.2% | 100% |
-| 1,000 | 500 | 8.2% | 2.9% | 42% |
-| 5,000 | 500 | 12.8% | 1.2% | 100% |
-| 45,000 | 5,000 | 7.4% | 2.9% | 47% |
+| 500 | 500 | 4.6% | 5.0% | 0% |
+| 500 | 50 | 20.5% | 0.6% | 100% |
+| 1,000 | 500 | 8.1% | 2.7% | 40% |
+| 5,000 | 500 | 13.1% | 1.8% | 100% |
+| 45,000 | 5,000 | 8.0% | 2.9% | 47% |
 
 These are tests where nothing changed, so both columns should say 5%.
 
@@ -104,6 +104,22 @@ These are tests where nothing changed, so both columns should say 5%.
 measure this and warn you. **What to do.** Don’t stop a rollout because
 revenue “looks worse” in the first 10%. Wait for more rows in the small
 group, or look at conversions, which need far fewer.
+
+### A tail that one value decides
+
+With groups of the same size and a very long tail the problem is another
+one. When one buyer spends more than the rest together, that buyer
+decides both the difference and its uncertainty, and the test sees
+almost nothing. With 99% of zeros and a log SD of 2.5, `family = "mean"`
+calls 1.5% of the tests without a change, where 5% is expected, and 2.4%
+when revenue grows by 10%.
+
+**What best2 does.**
+[`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
+tells you when one value holds a large part of the spread. **What to
+do.** Cap the values at a limit fixed before the test, and try the
+capped metric with
+[`best_aa()`](https://jospablo777.github.io/best2/reference/best_aa.md).
 
 ## 3. Rows that are not independent
 
@@ -120,6 +136,11 @@ users$taste <- rnorm(300)
 visits <- users[rep(1:300, each = 5), ]
 visits$minutes <- 10 + visits$taste + rnorm(1500)
 fit <- best_fit(visits, minutes, page, reference = "old", seed = 1)
+#> Warning: The rows are not independent: `user` repeats, and its rows are alike.
+#> ✖ Each value of `user` has 5 rows on average, all in one group. The intervals
+#>   should be about 1.6 times as wide.
+#> ℹ Fit one row per `user`: `best_aggregate()` adds them up, and `best_ratio()`
+#>   compares a ratio such as revenue per session.
 assumptions <- best_assumptions(fit, data = visits, cluster = user)
 warning <- assumptions[grepl("independent", assumptions$assumption), ]
 cat(strwrap(warning$detail, 72), sep = "\n")
@@ -142,27 +163,28 @@ the effect hides behind the differences between people. Give
 
 ## 4. Very few rows
 
-With 5 to 20 rows per group the default prior still gives honest
-intervals, and that took us some work:
-[`vignette("priors")`](https://jospablo777.github.io/best2/articles/priors.md)
-tells the story. But honest doesn’t mean useful. The interval will be
-wide, and a wide interval that excludes zero tends to come with an
-estimate that is too large. Look at the whole interval and not at its
-middle, and before the test ask
+From 5 rows per group on, the intervals hold the truth as often as they
+say. With 3 rows they hold some differences in only 92% of the tests,
+and
+[`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
+tells you. One group against a fixed value, or the differences of some
+pairs, needs 6 rows or pairs. A right interval can still be useless:
+with 10 rows per group and a true difference of half an SD, 16% of the
+intervals leave out zero, and the estimates of those tests are 2.2 times
+too large on average (the type M error of Gelman & Carlin, 2014). Look
+at the whole interval, and before the test ask
 [`best_power()`](https://jospablo777.github.io/best2/reference/best_power.md)
 how many rows you need.
 
-Rare conversions are the same problem with another face. Three
-conversions against seven say very little, whatever the number of
-visitors.
+Rare conversions are the same problem. Three conversions against seven
+say very little, whatever the number of visitors.
 
 ## 5. A prior that counts more than you think
 
 `best_priors("independent")` gives each conversion rate a Beta(1, 1)
-prior. It looks innocent: any rate is as likely as any other. In truth
-it says that a rate of 60% is as likely as one of 1%, and with rare
-events that counts. With 2 conversions expected in 1,000 visitors it
-made the rates about 27% too high, and with 10, 6%.
+prior. It says that a rate of 60% is as likely as one of 1%, and with
+rare events that counts. With 2 conversions expected in 1,000 visitors
+it made the rates about 38% too high, and with 10, 6%.
 
 **What to do.** Keep the default, which looks at the pooled rate first.
 And when you bring your own prior, run
@@ -174,16 +196,15 @@ and see if the answer moves.
 If the test has run for 25 days, retention at day 30 is a guess.
 `best_fit(family = "survival")` warns you and guesses with a constant
 rate. When the real rate was rising, the interval held the truth in as
-few as 88% of the tests. **What to do.** Choose a horizon that some
+few as 91% of the tests. **What to do.** Choose a horizon that some
 users of every group have reached.
 
 ## 7. The winners of many tests
 
-One honest test is honest. The best of forty is not: we picked it
-because it was the best, and part of that was luck. Its estimate is too
-large on average, and its interval is wrong more often than 5% of the
-time. This is true for forty tests and also for the best of eight
-treatments in one test.
+The best of forty tests was picked because it was the best, and a part
+of that was luck. Its estimate is too large on average, and its interval
+is wrong more often than 5% of the time. This is true for forty tests
+and also for the best of eight treatments in one test.
 
 **What best2 does.**
 [`best_shrink()`](https://jospablo777.github.io/best2/reference/best_shrink.md)
@@ -199,20 +220,21 @@ for a list of launches with at most 10% of useless ones:
 
 | 200 tests where the true effects are | Useless, `"t"` (default) | Launches | Useless, `"nonparametric"` | Launches |
 |:---|---:|---:|---:|---:|
-| Effects from a bell curve | 8.1% | 8.4 | 8.6% | 8.0 |
-| A few large effects | 10.7% | 23.4 | 9.4% | 21.0 |
-| Many small effects, some large | 16.9% | 34.8 | 10.6% | 21.5 |
-| 80% of the changes do nothing | 20.4% | 10.8 | 14.9% | 7.3 |
-| 80% do nothing, the rest all the same | 33.0% | 37.9 | 14.4% | 18.8 |
+| Effects from a bell curve | 6.6% | 6.8 | 7.7% | 8.0 |
+| A few large effects | 8.6% | 19.4 | 9.6% | 21.3 |
+| Many small effects, some large | 10.1% | 20.6 | 10.5% | 21.3 |
+| 80% of the changes do nothing | 11.6% | 6.1 | 14.5% | 7.0 |
+| 80% do nothing, the rest all the same | 15.1% | 19.4 | 15.4% | 19.8 |
 
 If you suspect that you live in the world of the last two rows, ask for
 a stricter list, such as `fdr = 0.05`.
 
 ## 8. Looking before the end
 
-Looking at the results every day for two weeks, and stopping the first
-time that they look clear, turns an error of 5% into one of 22%, and 28%
-after four weeks. Bayesian probabilities don’t save you from it. With
+Looking at the results every day for 20 days, and stopping the first
+time that they look clear, turns an error of 5% into one of 21%, and of
+24% after 30 days. Bayesian probabilities don’t prevent it. A plan that
+is read every day stays at 2.2%. With
 [`best_plan()`](https://jospablo777.github.io/best2/reference/best_plan.md)
 and
 [`best_monitor()`](https://jospablo777.github.io/best2/reference/best_monitor.md)
@@ -233,29 +255,42 @@ for the effect on those who tried it.
 [`vignette("reading-results")`](https://jospablo777.github.io/best2/articles/reading-results.md)
 has a trial where the wrong comparison doubles the effect.
 
-## Do the warnings ring?
+## 10. A very large sample
 
-A check that never rings is a decoration. So we broke each assumption on
-purpose, hundreds of times, and counted the warnings. We also counted
-them in data where everything was fine:
+The intervals stay right up to the 10 million rows per group that we
+tried. What changes is the rest: with so many rows every wrong
+assumption shows, and a difference too small to matter is “certainly”
+above zero. And large tables repeat values, zeros above all, which makes
+the t model collapse;
+[`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
+refuses those. **What to do.** Set a ROPE, count users and not rows, and
+read
+[`vignette("large-samples")`](https://jospablo777.github.io/best2/articles/large-samples.md),
+where the original `BEST` falls into this trap.
+
+## How often the warnings come
+
+We broke each assumption on purpose, hundreds of times, and counted the
+warnings. We also counted them in data where everything was fine:
 
 | Assumption | How we broke it | Rows per group | Warns when it holds | Warns when it’s broken |
 |:---|:---|---:|---:|---:|
 | Symmetric arms | lognormal values, log SD 1 | 500 | 0.0% | 100% |
-| Tails of similar weight | one arm normal, the other t with 1.5 df | 500 | 0.0% | 90% |
+| Tails of similar weight | one arm normal, the other t with 1.5 df | 500 | 0.0% | 91% |
+| No value that repeats | 20% of zeros | 500 | 0.0% | 100% |
 | A measurement, not a rating | ratings from 1 to 5 | 500 | 0.0% | 100% |
 | Independent rows | 5 rows per user, correlation 0.2 | 500 | 0.0% | 100% |
 | Assignment in the planned shares | 10% of one arm lost | 5,000 | 0.0% | 100% |
-| Covariates from before the test | the treatment moves the covariate by 0.3 SD | 500 | 0.0% | 85% |
-| Predictions like the data | two separate groups of values | 500 | 0.0% | 100% |
+| Covariates from before the test | the treatment moves the covariate by 0.3 SD | 500 | 0.0% | 86% |
+| Predictions like the data | two separate groups of values | 500 | 1.7% | 100% |
 | No row decides the mean | one value 100 SDs away | 500 | 0.0% | 100% |
+| A prior that the data don’t contradict | prior at 2 SDs give or take 0.3, true difference 0 | 100 | 0.0% | 100% |
 | Counts like a negative binomial | half of the units always at zero | 2,000 | 0.0% | 100% |
-| Censoring unrelated to the arm | one arm loses units twice as fast | 1,000 | 0.0% | 100% |
+| Censoring unrelated to the arm | one arm loses units twice as fast | 1,000 | 0.1% | 100% |
 
-They are good at finding large problems in samples of this size. In a
-small sample they will miss most of them, because the data can’t show
-their shape yet. No warning means “we didn’t find a problem”. It doesn’t
-mean “there is no problem”.
+The checks find large problems in samples of this size. In a small
+sample they will miss most of them, because the data can’t show their
+shape yet. No warning means only that we did not find a problem.
 
 ## A checklist
 
@@ -272,7 +307,8 @@ Before the test:
 After the test, and before you read the result:
 
 4.  [`best_check_data()`](https://jospablo777.github.io/best2/reference/best_check_data.md)
-    on the raw data: is the split right, is anybody in two groups?
+    on the raw data: the split between the groups, and users in two of
+    them.
 5.  One row per user.
 6.  Read the warnings of
     [`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md).
@@ -283,10 +319,15 @@ After the test, and before you read the result:
 And when the decision is large, simulate data like yours with
 [`best_simulate()`](https://jospablo777.github.io/best2/reference/best_simulate.md),
 run your own analysis on them, and see if it finds the truth that you
-planted. It’s the best hour you can spend.
+planted.
 
 ## References
 
 Bradley, J. V. (1978). Robustness? *British Journal of Mathematical and
 Statistical Psychology, 31*(2), 144-152.
 https://doi.org/10.1111/j.2044-8317.1978.tb00581.x
+
+Gelman, A., & Carlin, J. (2014). Beyond power calculations: Assessing
+type S (sign) and type M (magnitude) errors. *Perspectives on
+Psychological Science, 9*(6), 641-651.
+https://doi.org/10.1177/1745691614551642

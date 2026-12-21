@@ -49,7 +49,7 @@ status <- best_monitor(plan, first)
 status$action
 #> [1] "continue"
 status$explanation
-#> [1] "Look 1 at 25% of the planned rows (200 in the smallest arm). A decision at this look needs a probability above 99.99%. Continue: the probability that new is better by more than the ROPE is 99.10%. Next planned look at 50% (400 rows per arm). If it runs to the planned size, the test is likely to end better with probability 93.46%, worse <0.01%, equivalent <0.01% and undecided 6.54% (Zaidi et al., 2025)."
+#> [1] "Look 1 at 25% of the planned rows (200 in the smallest arm). A decision at this look needs a probability above 99.99%. Continue: the probability that new is better by more than the ROPE is 98.88%. Next planned look at 50% (400 rows per arm). If it runs to the planned size, the test is likely to end better with probability 94.48%, worse <0.01%, equivalent <0.01% and undecided 5.52% (Zaidi et al., 2025)."
 ```
 
 In the job itself the previous status comes from a file, so each run
@@ -69,9 +69,10 @@ if (!status$action %in% c("continue", "retry")) {
 }
 ```
 
-`"retry"` means the fit can’t be trusted yet, because it didn’t converge
-or a probability sits right at the rule; the next run tries again on the
-same plan.
+When a fit doesn’t converge or a probability sits right at the rule,
+[`best_monitor()`](https://jospablo777.github.io/best2/reference/best_monitor.md)
+repeats the look with ten times the draws. `"retry"` means that this was
+not enough; the next run looks again with more rows.
 
 ## 3. Each run: a row for the dashboard
 
@@ -85,7 +86,7 @@ best_summarise(status$fit)
 #> # A tibble: 1 × 21
 #>   outcome contrast  family  n_reference n_treatment median lower  upper interval
 #>   <chr>   <chr>     <chr>         <int>       <int>  <dbl> <dbl>  <dbl> <chr>   
-#> 1 minutes new - old student         200         200 -0.796 -1.27 -0.342 hdi     
+#> 1 minutes new - old student         200         200 -0.801 -1.27 -0.370 hdi     
 #> # ℹ 12 more variables: mass <dbl>, lift_pct <dbl>, rope_lower <dbl>,
 #> #   rope_upper <dbl>, p_lower <dbl>, p_inside <dbl>, p_higher <dbl>,
 #> #   decision <chr>, srm_p <dbl>, converged <lgl>, seed <int>, best2 <chr>

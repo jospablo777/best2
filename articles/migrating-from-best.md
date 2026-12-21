@@ -47,10 +47,12 @@ the first level is the reference.
 fit <- best_fit(data, iq, group, reference = "placebo", rope = 2, seed = 1)
 fit
 #> iq: drug minus placebo
+#> Estimates the difference in centers, the location of a Student-t distribution,
+#> which are the means only if the values are symmetric.
 #> 
-#>   1.03  95% HDI [0.13, 1.83]
+#>   1.01  95% HDI [0.15, 1.81]
 #> 
-#>   drug higher with probability >99%
+#>   drug higher with probability 99%
 #>   Inside +/-2 (too small to matter): 99%
 #>   Higher by more than 2: 1%
 #>   Lower by more than 2: <1%
@@ -70,7 +72,7 @@ drug minus placebo.
 | `BESTmcmc(y1)`, one group against 0 | `best_fit(data, y, reference = 0)` |
 | `BESTmcmc(..., doPriorsOnly = TRUE)` | `best_fit(..., prior_only = TRUE)` |
 | `BESTmcmc(..., numSavedSteps = 1e5)` | `best_fit(..., sampler = best_sampler("precise"))` |
-| `summary(fit)` | `best_effects(fit, interval = "hdi")` and `best_decide(fit)` |
+| `summary(fit)` | `best_effects(fit)` and `best_decide(fit)` |
 | `plot(fit, ROPE = c(-1, 1))` | `best_fit(..., rope = 1)` then `autoplot(fit, style = "kruschke")` |
 | `plotAll(fit)` | `autoplot(fit, type = "overview", style = "kruschke")` |
 | `plotPostPred(fit)` | `autoplot(fit, type = "predictive", style = "kruschke")` |
@@ -118,22 +120,22 @@ columns <- c("gap_mean", "gap_q025", "gap_q975", "max_abs_z")
 agreement[columns] <- round(agreement[columns], 3)
 agreement[, c("data", "variable", columns)]
 #>             data        variable gap_mean gap_q025 gap_q975 max_abs_z
-#> 1     smart_drug      difference    0.001    0.002    0.008     1.624
-#> 2     smart_drug sigma_reference    0.001    0.001    0.005     0.501
-#> 3     smart_drug sigma_treatment    0.000    0.002    0.000     0.573
-#> 4     smart_drug              nu    0.001    0.004    0.000     1.308
-#> 5   outliers_100      difference   -0.002    0.001   -0.008     1.396
-#> 6   outliers_100 sigma_reference   -0.002   -0.001    0.002     0.879
-#> 7   outliers_100 sigma_treatment   -0.002    0.001   -0.003     0.829
-#> 8   outliers_100              nu   -0.002    0.000   -0.016     1.996
-#> 9       normal_8      difference    0.004    0.006    0.002     1.425
-#> 10      normal_8 sigma_reference    0.003    0.000    0.017     1.120
-#> 11      normal_8 sigma_treatment    0.001   -0.002    0.015     0.993
-#> 12      normal_8              nu   -0.003    0.000   -0.022     1.839
-#> 13 unequal_20_60      difference    0.001    0.001    0.001     0.517
-#> 14 unequal_20_60 sigma_reference    0.000    0.006    0.007     1.840
-#> 15 unequal_20_60 sigma_treatment   -0.001    0.002   -0.007     0.954
-#> 16 unequal_20_60              nu   -0.002    0.000   -0.010     0.881
+#> 1     smart_drug      difference    0.001    0.007    0.008     1.555
+#> 2     smart_drug sigma_reference    0.001    0.001    0.006     0.596
+#> 3     smart_drug sigma_treatment   -0.002    0.000   -0.001     0.852
+#> 4     smart_drug              nu    0.000    0.006   -0.002     2.563
+#> 5   outliers_100      difference    0.000    0.002   -0.001     0.476
+#> 6   outliers_100 sigma_reference   -0.002    0.003    0.001     1.107
+#> 7   outliers_100 sigma_treatment   -0.001   -0.005    0.003     0.921
+#> 8   outliers_100              nu   -0.002   -0.001   -0.005     0.700
+#> 9       normal_8      difference    0.002   -0.003    0.001     1.143
+#> 10      normal_8 sigma_reference    0.000    0.003    0.006     1.414
+#> 11      normal_8 sigma_treatment    0.002   -0.001    0.016     0.945
+#> 12      normal_8              nu    0.000    0.000   -0.003     0.273
+#> 13 unequal_20_60      difference    0.001    0.000    0.003     0.570
+#> 14 unequal_20_60 sigma_reference   -0.002    0.003   -0.004     0.970
+#> 15 unequal_20_60 sigma_treatment   -0.002    0.000   -0.004     1.506
+#> 16 unequal_20_60              nu   -0.005    0.000    0.002     2.105
 ```
 
 The largest of the 48 gaps is about 2% of a posterior standard
@@ -159,9 +161,10 @@ writes out both sets.
   implied by the t distributions, which exists only for nu above 2.
   [`best_effects()`](https://jospablo777.github.io/best2/reference/best_effects.md)
   reports both.
-- **Intervals.** `BEST` reports highest density intervals. `best2`
-  prints equal-tailed intervals, which need fewer draws to be stable,
-  and gives HDI with `best_effects(fit, interval = "hdi")`.
+- **Intervals.** `BEST` reports highest density intervals. So does
+  `best2`, and it says so next to each interval.
+  `best_effects(fit, interval = "eti")` gives equal-tailed intervals,
+  which need fewer draws to be stable.
 - **Draws.** `BEST` saves 100,000 draws from 3 chains. `best2` keeps
   4,000 from 4 chains and checks that they suffice: R-hat below 1.01 and
   bulk and tail effective sample sizes of at least 400 (Vehtari et al.,
@@ -192,12 +195,12 @@ speed <- utils::read.csv(system.file(
 ))
 speed
 #>                     data    rows best2_seconds best2_mem_mb fit_size_mb points
-#> 1 smart drug (42 and 47)      89     0.2532861     79.14473   0.3218307     89
-#> 2            100 per arm     200     0.4130859     79.16934   0.3269119    200
-#> 3          1,000 per arm    2000     0.9623709     80.01343   0.3940506   2000
-#> 4          5,000 per arm   10000     0.9293621     81.39469   0.3433304    338
-#> 5        100,000 per arm  200000     1.7056510    120.97044   0.3437881    353
-#> 6      1,000,000 per arm 2000000     1.4425440    492.00562   0.3443985    373
+#> 1 smart drug (42 and 47)      89     0.2310009    112.57227   0.3244553     89
+#> 2            100 per arm     200     0.2805359     82.41840   0.3292007    200
+#> 3          1,000 per arm    2000     0.5707500     83.68229   0.3963394   2000
+#> 4          5,000 per arm   10000     0.4824002     85.14795   0.3407974    180
+#> 5        100,000 per arm  200000     0.8462300    132.94021   0.3410416    188
+#> 6      1,000,000 per arm 2000000     0.8560641    579.79785   0.3411636    192
 #>   best_seconds
 #> 1         24.7
 #> 2         62.3

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Is the answer right? The inference tests • best2</title>
+<title>The inference tests • best2</title>
 <!-- favicons --><link rel="icon" type="image/png" sizes="96x96" href="../favicon-96x96.png">
 <link rel="icon" type="”image/svg+xml”" href="../favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
@@ -17,7 +17,7 @@
 <script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><script src="inference-tests_files/libs/quarto-html/popper.min.js"></script><script src="inference-tests_files/libs/quarto-html/tippy.umd.min.js"></script><link href="inference-tests_files/libs/quarto-html/tippy.css" rel="stylesheet">
 <link href="inference-tests_files/libs/quarto-html/light-border.css" rel="stylesheet">
 <!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet">
-<script src="../extra.js"></script><meta property="og:title" content="Is the answer right? The inference tests">
+<script src="../extra.js"></script><meta property="og:title" content="The inference tests">
 <meta property="og:image" content="https://jospablo777.github.io/best2/logo.png">
 </head>
 <body>
@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -45,8 +45,13 @@
 <li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
     <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="../articles/good-practices.html">Good practices and pitfalls</a></li>
+    <li><a class="dropdown-item" href="../articles/troubled-test.html">An exercise: the test that looked great</a></li>
     <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
-    <li><a class="dropdown-item" href="../articles/inference-tests.html">Is the answer right? The inference tests</a></li>
+    <li><a class="dropdown-item" href="../articles/large-samples.html">Large samples</a></li>
+    <li><a class="dropdown-item" href="../articles/inference-tests.html">The inference tests</a></li>
+    <li><a class="dropdown-item" href="../articles/for-statisticians.html">For statisticians: the evidence, question by question</a></li>
+    <li><a class="dropdown-item" href="../articles/recorded-behaviour.html">Everything we measured</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
@@ -80,7 +85,7 @@
 </nav><div class="container template-quarto">
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
-      <img src="../logo.png" class="logo" alt=""><h1>Is the answer right? The inference tests</h1>
+      <img src="../logo.png" class="logo" alt=""><h1>The inference tests</h1>
 
 
 
@@ -220,7 +225,7 @@
 </div>
 </section><section class="level2"><h2 id="how-much-error-we-accept">2. How much error we accept<a class="anchor" aria-label="anchor" href="#how-much-error-we-accept"></a>
 </h2>
-<p>We wrote the limits before we ran any study, and the history of the repository shows it: the file with the limits was committed first. Without that order it is easy to fall in love with our results and accept whatever they say.</p>
+<p>We wrote the limits before we ran any study, and the history of the repository shows it: the file with the limits was committed first. A test of the package compares both dates. When a limit changes after a result was seen, the file keeps the old one and the reason.</p>
 <div class="cell">
 <div class="cell-output-display">
 <table class="table caption-top">
@@ -265,7 +270,7 @@
 <td style="text-align: left;">bias_ratio</td>
 <td style="text-align: left;">-0.1000</td>
 <td style="text-align: left;">0.1000</td>
-<td style="text-align: left;">Bias over the spread of the estimates. At 0.1 a 95% normal interval still covers 94.9%, so the bias cannot be noticed.</td>
+<td style="text-align: left;">Bias over the spread of the estimates. At 0.1 a 95% normal interval still covers 94.9%.</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">spread_ratio</td>
@@ -287,7 +292,7 @@
 </section><section class="level2"><h2 id="exact-answers">3. Exact answers<a class="anchor" aria-label="anchor" href="#exact-answers"></a>
 </h2>
 <p>Some posteriors can be computed without any sampler. With two groups, the center of one meets the other only in the prior, so we can add up the whole posterior on a grid of numbers, in plain R. It takes longer and it works only in small problems, but it shares no code with Stan. The tests of the package compute it for the Student-t model with all its priors, for conversion rates and for the shrinkage of many experiments, and the fits must agree within their Monte Carlo error. They do.</p>
-<p>We also compare with the software that came before. In 16 runs on each of four data sets, the posteriors of best2 and of <code>BEST</code> (Kruschke, 2013) differ by 2% of a posterior standard deviation at most, which is what two runs of <code>BEST</code> differ from each other. And simulation-based calibration (Talts et al., 2018) draws the parameters from the prior, simulates the data, and checks that the truth falls anywhere in the posterior with the same frequency. Both studies are in <code><a href="../articles/model.html">vignette("model")</a></code>.</p>
+<p>We also compare with the software that came before. In 16 runs on each of four data sets, the posteriors of best2 and of <code>BEST</code> (Kruschke, 2013) differ by 2% of a posterior standard deviation at most, which is what two runs of <code>BEST</code> differ from each other. Simulation-based calibration (Talts et al., 2018) draws the parameters from the prior, simulates the data, and checks that the truth falls anywhere in the posterior with the same frequency. We did it for every family, and <code><a href="../articles/model.html">vignette("model")</a></code> has the charts. A program that shares no code with ours, brms, gives the same posterior for the same model (<code><a href="../articles/for-statisticians.html">vignette("for-statisticians")</a></code>).</p>
 <p>And then real studies, whose answers were published long before best2 existed. Imbens and Rubin (2015) print the data, or tell where to find them, of four experiments on people: job training for men out of work (LaLonde, 1986; <a href="https://users.nber.org/~rdehejia/nswdata2.html" class="external-link">data of Dehejia and Wahba</a>, 1999), a television program that teaches to read, small classes in schools of Tennessee, and vitamin A for children (Sommer &amp; Zeger, 1991). We repeated each analysis with the function made for it:</p>
 <div class="cell">
 <div class="cell-output-display">
@@ -310,7 +315,7 @@
 <td style="text-align: left;">job training on yearly earnings, thousands of dollars</td>
 <td style="text-align: left;">family = “mean”</td>
 <td style="text-align: right;">1.79 (0.63)</td>
-<td style="text-align: right;">1.78 (0.67)</td>
+<td style="text-align: right;">1.8 (0.66)</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">the same, with the wrong shape</td>
@@ -322,13 +327,13 @@
 <td style="text-align: left;">a television program on reading scores</td>
 <td style="text-align: left;">pair = school</td>
 <td style="text-align: right;">13.4 (4.6)</td>
-<td style="text-align: right;">13.2 (4.8)</td>
+<td style="text-align: right;">13.4 (5)</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">small classes on mathematics scores</td>
 <td style="text-align: left;">covariates = school</td>
 <td style="text-align: right;">0.241 (0.092)</td>
-<td style="text-align: right;">0.221 (0.096)</td>
+<td style="text-align: right;">0.222 (0.12)</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">vitamin A on survival, for the children who took it</td>
@@ -340,14 +345,14 @@
 </table>
 </div>
 </div>
-<p>They agree, with the exception that we put there on purpose. The earnings of these men include 31% of zeros and the rest are not lognormal, so the hurdle model gives a much wider answer, and <code><a href="../reference/best_fit.html">best_fit()</a></code> warns about it.</p>
+<p>The estimates agree. The earnings of these men include 31% of zeros and the rest are not lognormal, so the hurdle model, which we put there on purpose, gives a much wider answer, and <code><a href="../reference/best_fit.html">best_fit()</a></code> warns about it. The small classes have a wider answer too, for another reason. Each school is a covariate, with about two classes per school in each group, and best2 gives each group its own slopes (Lin, 2013). With so few rows per covariate the posterior SD is 1.27 times the published standard error. Our study of adjustment measured intervals 1.34 times as wide as needed with two rows per covariate, holding the truth in 98.6% of the tests, and <code><a href="../reference/best_fit.html">best_fit()</a></code> warns below 10 rows per covariate in a group.</p>
 </section><section class="level2"><h2 id="thousands-of-experiments">4. Thousands of experiments<a class="anchor" aria-label="anchor" href="#thousands-of-experiments"></a>
 </h2>
-<p>Now the question that matters to a user: with the defaults, how often is the 95% interval right? For each scenario we drew 2,000 experiments, fitted each one, and compared it with its truth.</p>
+<p>For each scenario we drew 2,000 experiments, fitted each one with the defaults, and compared the interval with the truth.</p>
 <div class="cell">
 <div class="cell-output-display">
 <div>
-<figure><p><img src="inference-tests_files/figure-html/unnamed-chunk-6-1.png" alt="Share of intervals that hold the truth in each scenario" width="672"></p>
+<figure><p><img src="inference-tests_files/figure-html/unnamed-chunk-7-1.png" alt="Share of intervals that hold the truth in each scenario" width="672"></p>
 </figure>
 </div>
 </div>
@@ -356,13 +361,13 @@
 <div class="cell-output-display">
 <table class="table caption-top">
 <colgroup>
-<col style="width: 13%">
-<col style="width: 9%">
-<col style="width: 13%">
-<col style="width: 13%">
+<col style="width: 18%">
+<col style="width: 11%">
 <col style="width: 12%">
-<col style="width: 10%">
-<col style="width: 27%">
+<col style="width: 12%">
+<col style="width: 11%">
+<col style="width: 9%">
+<col style="width: 25%">
 </colgroup>
 <thead><tr class="header">
 <th style="text-align: left;">Scenario</th>
@@ -376,118 +381,136 @@
 <tbody>
 <tr class="odd">
 <td style="text-align: left;">normal</td>
-<td style="text-align: right;">94.5%</td>
-<td style="text-align: right;">2.5%</td>
-<td style="text-align: right;">2.5%</td>
-<td style="text-align: right;">5.1%</td>
+<td style="text-align: right;">94.2% (0.5)</td>
+<td style="text-align: right;">2.8% (0.4)</td>
+<td style="text-align: right;">2.6% (0.4)</td>
+<td style="text-align: right;">5.0% (0.5)</td>
 <td style="text-align: right;">0.00</td>
 <td style="text-align: right;">1.01</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">unequal</td>
-<td style="text-align: right;">94.5%</td>
-<td style="text-align: right;">3.0%</td>
-<td style="text-align: right;">2.6%</td>
-<td style="text-align: right;">5.3%</td>
+<td style="text-align: right;">93.9% (0.5)</td>
+<td style="text-align: right;">3.0% (0.4)</td>
+<td style="text-align: right;">2.6% (0.4)</td>
+<td style="text-align: right;">5.0% (0.5)</td>
 <td style="text-align: right;">0.00</td>
 <td style="text-align: right;">0.99</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">small</td>
-<td style="text-align: right;">95.8%</td>
-<td style="text-align: right;">2.5%</td>
-<td style="text-align: right;">1.6%</td>
-<td style="text-align: right;">3.2%</td>
+<td style="text-align: right;">96.0% (0.4)</td>
+<td style="text-align: right;">2.5% (0.3)</td>
+<td style="text-align: right;">1.6% (0.3)</td>
+<td style="text-align: right;">3.2% (0.4)</td>
 <td style="text-align: right;">-0.07</td>
-<td style="text-align: right;">1.06</td>
+<td style="text-align: right;">1.07</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">heavy_tails</td>
-<td style="text-align: right;">95.0%</td>
-<td style="text-align: right;">2.5%</td>
-<td style="text-align: right;">2.5%</td>
-<td style="text-align: right;">5.1%</td>
+<td style="text-align: right;">94.8% (0.5)</td>
+<td style="text-align: right;">2.4% (0.3)</td>
+<td style="text-align: right;">2.5% (0.3)</td>
+<td style="text-align: right;">4.7% (0.5)</td>
 <td style="text-align: right;">0.00</td>
 <td style="text-align: right;">0.99</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">outliers</td>
-<td style="text-align: right;">94.2%</td>
-<td style="text-align: right;">2.5%</td>
-<td style="text-align: right;">2.8%</td>
-<td style="text-align: right;">5.6%</td>
+<td style="text-align: right;">94.5% (0.5)</td>
+<td style="text-align: right;">2.7% (0.4)</td>
+<td style="text-align: right;">2.6% (0.4)</td>
+<td style="text-align: right;">5.5% (0.5)</td>
 <td style="text-align: right;">-0.03</td>
 <td style="text-align: right;">0.99</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">skewed</td>
-<td style="text-align: right;">95.4%</td>
-<td style="text-align: right;">2.5%</td>
-<td style="text-align: right;">1.9%</td>
-<td style="text-align: right;">5.1%</td>
+<td style="text-align: right;">95.5% (0.5)</td>
+<td style="text-align: right;">2.5% (0.3)</td>
+<td style="text-align: right;">2.1% (0.3)</td>
+<td style="text-align: right;">4.9% (0.5)</td>
 <td style="text-align: right;">0.00</td>
 <td style="text-align: right;">1.02</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">revenue</td>
-<td style="text-align: right;">94.5%</td>
-<td style="text-align: right;">2.7%</td>
-<td style="text-align: right;">2.5%</td>
-<td style="text-align: right;">4.8%</td>
+<td style="text-align: right;">94.8% (0.5)</td>
+<td style="text-align: right;">2.6% (0.4)</td>
+<td style="text-align: right;">2.5% (0.3)</td>
+<td style="text-align: right;">4.7% (0.5)</td>
 <td style="text-align: right;">-0.03</td>
 <td style="text-align: right;">0.99</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">revenue_mean</td>
-<td style="text-align: right;">94.0%</td>
-<td style="text-align: right;">3.2%</td>
-<td style="text-align: right;">2.4%</td>
-<td style="text-align: right;">4.5%</td>
+<td style="text-align: right;">94.2% (0.5)</td>
+<td style="text-align: right;">3.3% (0.4)</td>
+<td style="text-align: right;">2.4% (0.3)</td>
+<td style="text-align: right;">4.7% (0.5)</td>
 <td style="text-align: right;">-0.03</td>
-<td style="text-align: right;">0.97</td>
+<td style="text-align: right;">0.98</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">revenue_sparse</td>
+<td style="text-align: right;">95.2% (0.5)</td>
+<td style="text-align: right;">3.2% (0.4)</td>
+<td style="text-align: right;">2.4% (0.3)</td>
+<td style="text-align: right;">5.0% (0.5)</td>
+<td style="text-align: right;">0.01</td>
+<td style="text-align: right;">1.09</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">revenue_sparse_mean</td>
+<td style="text-align: right;">93.8% (0.5)</td>
+<td style="text-align: right;">5.2% (0.5)</td>
+<td style="text-align: right;">0.8% (0.2)</td>
+<td style="text-align: right;">2.9% (0.4)</td>
+<td style="text-align: right;">0.01</td>
+<td style="text-align: right;">0.99</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">conversion</td>
-<td style="text-align: right;">94.1%</td>
-<td style="text-align: right;">3.0%</td>
-<td style="text-align: right;">2.5%</td>
-<td style="text-align: right;">5.6%</td>
+<td style="text-align: right;">94.1% (0.5)</td>
+<td style="text-align: right;">3.0% (0.4)</td>
+<td style="text-align: right;">2.5% (0.3)</td>
+<td style="text-align: right;">5.6% (0.5)</td>
 <td style="text-align: right;">0.01</td>
 <td style="text-align: right;">0.99</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">orders</td>
-<td style="text-align: right;">94.8%</td>
-<td style="text-align: right;">2.6%</td>
-<td style="text-align: right;">2.4%</td>
-<td style="text-align: right;">4.6%</td>
+<td style="text-align: right;">94.8% (0.5)</td>
+<td style="text-align: right;">2.6% (0.4)</td>
+<td style="text-align: right;">2.4% (0.3)</td>
+<td style="text-align: right;">4.6% (0.5)</td>
 <td style="text-align: right;">0.00</td>
 <td style="text-align: right;">1.01</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">retention</td>
-<td style="text-align: right;">94.8%</td>
-<td style="text-align: right;">2.1%</td>
-<td style="text-align: right;">2.8%</td>
-<td style="text-align: right;">5.0%</td>
+<td style="text-align: right;">94.8% (0.5)</td>
+<td style="text-align: right;">2.2% (0.3)</td>
+<td style="text-align: right;">2.8% (0.4)</td>
+<td style="text-align: right;">5.0% (0.5)</td>
 <td style="text-align: right;">-0.01</td>
 <td style="text-align: right;">1.00</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">before_after</td>
-<td style="text-align: right;">94.0%</td>
-<td style="text-align: right;">3.2%</td>
-<td style="text-align: right;">2.6%</td>
-<td style="text-align: right;">4.7%</td>
+<td style="text-align: right;">94.0% (0.5)</td>
+<td style="text-align: right;">3.1% (0.4)</td>
+<td style="text-align: right;">2.5% (0.3)</td>
+<td style="text-align: right;">4.8% (0.5)</td>
 <td style="text-align: right;">-0.02</td>
 <td style="text-align: right;">0.98</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">four_arms</td>
-<td style="text-align: right;">94.3%</td>
-<td style="text-align: right;">2.8%</td>
-<td style="text-align: right;">2.6%</td>
-<td style="text-align: right;">5.2%</td>
+<td style="text-align: right;">94.3% (0.3)</td>
+<td style="text-align: right;">2.8% (0.2)</td>
+<td style="text-align: right;">2.6% (0.2)</td>
+<td style="text-align: right;">5.2% (0.3)</td>
 <td style="text-align: right;">0.00</td>
 <td style="text-align: right;">0.98</td>
 </tr>
@@ -495,15 +518,16 @@
 </table>
 </div>
 </div>
-<p>A <em>wrong ship</em> is the worst case for a decision: the true effect lies exactly on the limit of the ROPE, where shipping is an error, and the rule asks for 95%. It should happen in 5% of the experiments or fewer.</p>
-<p><code>revenue</code> and <code>revenue_mean</code> are the same data with two families, <code>"hurdle"</code> and <code>"mean"</code>. <code>small</code> has 15 rows per group, and there the prior counts. It pulls a difference of half a standard deviation toward zero, as it should do with so little data, and the intervals are a bit wider than needed. We set other limits for that row before running it, and they are in the file.</p>
+<p>In parentheses, the Monte Carlo standard error in points (Morris et al., 2019). A <em>wrong ship</em> is the worst case for a decision: the true effect lies exactly on the limit of the ROPE, where shipping is an error, and the rule asks for 95%. It should happen in 5% of the experiments or fewer.</p>
+<p><code>revenue</code> and <code>revenue_mean</code> are the same data with two families, <code>"hurdle"</code> and <code>"mean"</code>, and <code>revenue_sparse</code> has 99% of zeros and a longer tail. <code>small</code> has 15 rows per group. Its first limits were wider, since the first default prior pulled its estimates; the prior is now wide enough to leave them alone, and the row has the same limits as the others.</p>
+<p><code>revenue_sparse_mean</code> is the row that fails. It compares the means of the data of <code>revenue_sparse</code>, and its misses are not shared between the two sides: 5.2% of the intervals lie below the truth and 0.8% above it. The treatment multiplies a few very large amounts, so the group with the largest mean has also the largest spread, and a large effect looks smaller than it is. <code><a href="../reference/best_fit.html">best_fit()</a></code> tells you when one value decides that much.</p>
 <section class="level3"><h3 id="the-other-numbers">The other numbers<a class="anchor" aria-label="anchor" href="#the-other-numbers"></a>
 </h3>
 <p>The difference is not the only number that people copy into a slide. <code><a href="../reference/best_effects.html">best_effects()</a></code> also gives the lift in percent, effect sizes, the probability of superiority, the overlap, and odds and rate ratios.</p>
-<p>We computed the truth of each one from two million raw values, without the formulas of the package, and compared: 31 combinations of a number and a kind of data, with 1,000 experiments each. The 95% HDI held the truth in 94% to 99% of them.</p>
-</section><section class="level3"><h3 id="ugly-data">Ugly data<a class="anchor" aria-label="anchor" href="#ugly-data"></a>
+<p>We computed the truth of each one from two million raw values, without the formulas of the package, and compared: 31 combinations of a number and a kind of data, with 1,000 experiments each. The 95% HDI held the truth in 93% to 99% of them.</p>
+</section><section class="level3"><h3 id="data-of-other-shapes">Data of other shapes<a class="anchor" aria-label="anchor" href="#data-of-other-shapes"></a>
 </h3>
-<p>Real data are seldom as tidy as these nine. So we also gave the default model data from shapes that it doesn’t have: one value in a hundred fifty times too large, two separate peaks, skewed values, a Cauchy distribution, which has no mean at all. Each row is 500 experiments with 300 rows per group:</p>
+<p>We also gave the default model data from shapes that it doesn’t have: one value in a hundred fifty times too large, two separate peaks, skewed values, and a Cauchy distribution, which has no mean. Each row is 500 experiments with 300 rows per group:</p>
 <div class="cell">
 <div class="cell-output-display">
 <table class="table caption-top">
@@ -520,69 +544,69 @@
 <tbody>
 <tr class="odd">
 <td style="text-align: left;">Normal, 1% of outliers</td>
-<td style="text-align: right;">95.0%</td>
-<td style="text-align: right;">24%</td>
+<td style="text-align: right;">94.0%</td>
+<td style="text-align: right;">23%</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Normal, 5% of outliers on one side</td>
-<td style="text-align: right;">96.8%</td>
+<td style="text-align: right;">95.4%</td>
 <td style="text-align: right;">27%</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Student-t, 2.2 degrees of freedom</td>
-<td style="text-align: right;">95.4%</td>
+<td style="text-align: right;">94.4%</td>
 <td style="text-align: right;">57%</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Cauchy</td>
-<td style="text-align: right;">95.6%</td>
+<td style="text-align: right;">94.2%</td>
 <td style="text-align: right;">5%</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Uniform</td>
-<td style="text-align: right;">94.8%</td>
+<td style="text-align: right;">95.0%</td>
 <td style="text-align: right;">100%</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Two separate peaks</td>
-<td style="text-align: right;">95.2%</td>
+<td style="text-align: right;">95.0%</td>
 <td style="text-align: right;">100%</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Lognormal, log SD 0.8</td>
-<td style="text-align: right;">95.6%</td>
+<td style="text-align: right;">96.4%</td>
 <td style="text-align: right;">71%</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Lognormal, log SD 1.5</td>
-<td style="text-align: right;">96.8%</td>
+<td style="text-align: right;">95.4%</td>
 <td style="text-align: right;">20%</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Gamma, shape 0.5</td>
-<td style="text-align: right;">94.0%</td>
-<td style="text-align: right;">63%</td>
+<td style="text-align: right;">95.2%</td>
+<td style="text-align: right;">64%</td>
 </tr>
 </tbody>
 </table>
 </div>
 </div>
-<p>The last column is the reason to use this model. Here the change moves every value by the same amount, so both intervals look for the same number. Welch’s is also right for most of these data, but an outlier makes it huge. With one outlier in a hundred, the interval of best2 is about four times narrower, and it holds the truth just as often. It’s like having sixteen times the data for free.</p>
+<p>The last column is the reason to use this model. Here the change moves every value by the same amount, so both intervals look for the same number. Welch’s is also right for most of these data, but an outlier makes it huge. With one outlier in a hundred, the interval of best2 is about four times narrower, and it holds the truth just as often. A four times narrower interval is what sixteen times the rows would give to Welch’s test.</p>
 </section><section class="level3"><h3 id="a-test-that-has-to-fail">A test that has to fail<a class="anchor" aria-label="anchor" href="#a-test-that-has-to-fail"></a>
 </h3>
-<p>If every test passes, we should ask if the tests can fail at all. So we planted an error: we gave the Student-t model data on revenue and compared its answer with the difference in means. That model estimates the center of the group, and the center of revenue is far from its mean. The interval held the truth in 4% of the experiments. Good: the test sees the problem. <code><a href="../reference/best_check.html">best_check()</a></code> sees it too, and points to the model that fits.</p>
+<p>A test that cannot fail says nothing, so we planted an error. We gave the Student-t model data on revenue and compared its answer with the difference in means. That model estimates the center of the group, and the center of revenue is far from its mean. The interval held the truth in 4% of the experiments, so the test sees the problem. <code><a href="../reference/best_check.html">best_check()</a></code> sees it too, and points to the model that fits.</p>
 </section></section><section class="level2"><h2 id="one-claim-for-each-function">5. One claim for each function<a class="anchor" aria-label="anchor" href="#one-claim-for-each-function"></a>
 </h2>
-<p>A fit is only the beginning. The functions around it also promise things: that a probability is a probability, that an alarm rings when it should and stays quiet when it shouldn’t. Each promise has its own simulated experiments and its own limits:</p>
+<p>The functions around a fit also promise things: that a probability is a probability, that an alarm rings when it should and stays quiet when it shouldn’t. Each promise has its own simulated experiments and its own limits:</p>
 <div class="cell">
 <div class="cell-output-display">
 <table class="table caption-top">
 <colgroup>
-<col style="width: 14%">
+<col style="width: 15%">
 <col style="width: 3%">
-<col style="width: 7%">
+<col style="width: 6%">
 <col style="width: 5%">
-<col style="width: 69%">
+<col style="width: 68%">
 </colgroup>
 <thead><tr class="header">
 <th style="text-align: left;">Claim</th>
@@ -594,42 +618,42 @@
 <tbody>
 <tr class="odd">
 <td style="text-align: left;">ratio coverage</td>
-<td style="text-align: right;">0.949</td>
+<td style="text-align: right;">0.950</td>
 <td style="text-align: left;">0.925 to 0.975</td>
 <td style="text-align: right;">4,000</td>
 <td style="text-align: left;">Bradley’s (1978) liberal criterion for a 95% interval.</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">aggregate coverage</td>
-<td style="text-align: right;">0.967</td>
+<td style="text-align: right;">0.947</td>
 <td style="text-align: left;">0.925 to 0.975</td>
 <td style="text-align: right;">1,000</td>
 <td style="text-align: left;">Bradley’s (1978) liberal criterion for a 95% interval.</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">raw rows coverage</td>
-<td style="text-align: right;">0.632</td>
+<td style="text-align: right;">0.612</td>
 <td style="text-align: left;">0 to 0.9</td>
 <td style="text-align: right;">1,000</td>
 <td style="text-align: left;">Negative control: several rows per user without best_aggregate() must fail.</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">uptake coverage</td>
-<td style="text-align: right;">0.952</td>
+<td style="text-align: right;">0.951</td>
 <td style="text-align: left;">0.925 to 0.975</td>
 <td style="text-align: right;">4,000</td>
 <td style="text-align: left;">Bradley’s (1978) liberal criterion for a 95% interval.</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">pair coverage</td>
-<td style="text-align: right;">0.947</td>
+<td style="text-align: right;">0.953</td>
 <td style="text-align: left;">0.925 to 0.975</td>
 <td style="text-align: right;">1,000</td>
 <td style="text-align: left;">Bradley’s (1978) liberal criterion for a 95% interval.</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">ratings coverage</td>
-<td style="text-align: right;">0.944</td>
+<td style="text-align: right;">0.936</td>
 <td style="text-align: left;">0.925 to 0.975</td>
 <td style="text-align: right;">4,000</td>
 <td style="text-align: left;">Bradley’s (1978) liberal criterion for a 95% interval.</td>
@@ -642,120 +666,162 @@
 <td style="text-align: left;">The test of independent rows works at the 0.1% level; revenue has longer tails than its normal approximation.</td>
 </tr>
 <tr class="even">
+<td style="text-align: left;">notes false alarm</td>
+<td style="text-align: right;">0.003</td>
+<td style="text-align: left;">0 to 0.01</td>
+<td style="text-align: right;">2,000</td>
+<td style="text-align: left;">Any warning or note of best_fit() about healthy data. Three tests at the 0.1% level.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">notes units false alarm</td>
+<td style="text-align: right;">0.003</td>
+<td style="text-align: left;">0 to 0.01</td>
+<td style="text-align: right;">2,000</td>
+<td style="text-align: left;">The test of independent rows works at the 0.1% level.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">notes units detected</td>
+<td style="text-align: right;">1.000</td>
+<td style="text-align: left;">0.9 to 1</td>
+<td style="text-align: right;">2,000</td>
+<td style="text-align: left;">400 users with five rows each, with a correlation of 0.2.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">notes sizes detected</td>
+<td style="text-align: right;">1.000</td>
+<td style="text-align: left;">0.9 to 1</td>
+<td style="text-align: right;">2,000</td>
+<td style="text-align: left;">One group of 5,000 lost 10% of its users.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">notes covariate detected</td>
+<td style="text-align: right;">0.998</td>
+<td style="text-align: left;">0.9 to 1</td>
+<td style="text-align: right;">2,000</td>
+<td style="text-align: left;">The treatment moves the covariate by about 0.3 SD, 1,000 rows per group.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">sample ratio by unit false alarm</td>
+<td style="text-align: right;">0.002</td>
+<td style="text-align: left;">0 to 0.005</td>
+<td style="text-align: right;">2,000</td>
+<td style="text-align: left;">The change adds visits and no users are missing; the test works at the 0.1% level.</td>
+</tr>
+<tr class="even">
 <td style="text-align: left;">drift false alarm</td>
-<td style="text-align: right;">0.011</td>
+<td style="text-align: right;">0.010</td>
 <td style="text-align: left;">0 to 0.02</td>
 <td style="text-align: right;">4,000</td>
 <td style="text-align: left;">The test of a changing effect between looks works at the 1% level.</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">surrogate coverage</td>
-<td style="text-align: right;">0.948</td>
+<td style="text-align: right;">0.944</td>
 <td style="text-align: left;">0.925 to 0.975</td>
 <td style="text-align: right;">1,000</td>
 <td style="text-align: left;">Bradley’s (1978) liberal criterion for a 95% interval.</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">quantile model coverage</td>
-<td style="text-align: right;">0.953</td>
+<td style="text-align: right;">0.952</td>
 <td style="text-align: left;">0.925 to 0.975</td>
 <td style="text-align: right;">1,000</td>
 <td style="text-align: left;">Bradley’s (1978) liberal criterion for a 95% interval.</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">quantile data coverage</td>
-<td style="text-align: right;">0.946</td>
+<td style="text-align: right;">0.940</td>
 <td style="text-align: left;">0.925 to 0.975</td>
 <td style="text-align: right;">1,000</td>
 <td style="text-align: left;">Bradley’s (1978) liberal criterion for a 95% interval.</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">quantile band coverage</td>
-<td style="text-align: right;">0.926</td>
+<td style="text-align: right;">0.925</td>
 <td style="text-align: left;">0.925 to 1</td>
 <td style="text-align: right;">1,000</td>
 <td style="text-align: left;">The band must hold all nine deciles together; wider is safe.</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">welch coverage</td>
-<td style="text-align: right;">0.967</td>
+<td style="text-align: right;">0.954</td>
 <td style="text-align: left;">0.925 to 0.975</td>
 <td style="text-align: right;">1,000</td>
 <td style="text-align: left;">Bradley’s (1978) liberal criterion for a 95% interval.</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">yuen coverage</td>
-<td style="text-align: right;">0.949</td>
+<td style="text-align: right;">0.956</td>
 <td style="text-align: left;">0.925 to 0.975</td>
 <td style="text-align: right;">1,000</td>
 <td style="text-align: left;">Bradley’s (1978) liberal criterion for a 95% interval.</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">tost error</td>
-<td style="text-align: right;">0.045</td>
+<td style="text-align: right;">0.041</td>
 <td style="text-align: left;">0 to 0.075</td>
 <td style="text-align: right;">1,000</td>
 <td style="text-align: left;">An error rate of 5%, with Bradley’s (1978) upper limit.</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">predictive interval coverage</td>
-<td style="text-align: right;">0.944</td>
+<td style="text-align: right;">0.951</td>
 <td style="text-align: left;">0.925 to 0.975</td>
 <td style="text-align: right;">1,500</td>
 <td style="text-align: left;">Bradley’s (1978) liberal criterion for a 95% interval.</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">rank calibration</td>
-<td style="text-align: right;">0.009</td>
+<td style="text-align: right;">0.005</td>
 <td style="text-align: left;">0 to 0.07</td>
 <td style="text-align: right;">1,500</td>
 <td style="text-align: left;">Largest gap between a stated probability and how often the event happened, over five bins of 800 or more cases. The noise alone reaches about 0.04.</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">rank false share</td>
-<td style="text-align: right;">0.052</td>
+<td style="text-align: right;">0.047</td>
 <td style="text-align: left;">0 to 0.3</td>
 <td style="text-align: right;">1,500</td>
 <td style="text-align: left;">Asked for at most 20% false arms; one and a half times the target.</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">pairs band coverage</td>
-<td style="text-align: right;">0.956</td>
+<td style="text-align: right;">0.958</td>
 <td style="text-align: left;">0.925 to 1</td>
 <td style="text-align: right;">2,000</td>
 <td style="text-align: left;">The band must hold all six differences of four arms together.</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">pairs pooled coverage</td>
-<td style="text-align: right;">0.961</td>
+<td style="text-align: right;">0.960</td>
 <td style="text-align: left;">0.925 to 0.975</td>
 <td style="text-align: right;">2,000</td>
 <td style="text-align: left;">Intervals of best_pairs(pool = TRUE) over arms drawn from a normal distribution; Bradley’s (1978) liberal criterion.</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">pairs pooled error</td>
-<td style="text-align: right;">0.686</td>
+<td style="text-align: right;">0.679</td>
 <td style="text-align: left;">0 to 1</td>
 <td style="text-align: right;">2,000</td>
 <td style="text-align: left;">Mean squared error with pooling over that without it. Above 1 pooling would do harm where it is meant to help.</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">pairs pooled winner bias</td>
-<td style="text-align: right;">0.189</td>
+<td style="text-align: right;">0.195</td>
 <td style="text-align: left;">-0.1 to 0.1</td>
 <td style="text-align: right;">2,000</td>
 <td style="text-align: left;">Mean error of the best arm’s estimate against the others, over the posterior SD, with pooling: the winner’s curse must be gone.</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">predictive success calibration</td>
-<td style="text-align: right;">0.034</td>
+<td style="text-align: right;">0.027</td>
 <td style="text-align: left;">0 to 0.07</td>
 <td style="text-align: right;">4,000</td>
 <td style="text-align: left;">Largest gap between a stated probability and how often the event happened, over five bins of 800 or more cases. The noise alone reaches about 0.04.</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">power gap student</td>
-<td style="text-align: right;">0.015</td>
+<td style="text-align: right;">0.013</td>
 <td style="text-align: left;">0 to 0.06</td>
 <td style="text-align: right;">1,000</td>
 <td style="text-align: left;">Gap between best_power() and 1,000 experiments made by other code; its Monte Carlo standard error is 0.022.</td>
@@ -776,7 +842,7 @@
 </tr>
 <tr class="odd">
 <td style="text-align: left;">power gap arms</td>
-<td style="text-align: right;">0.025</td>
+<td style="text-align: right;">0.026</td>
 <td style="text-align: left;">0 to 0.06</td>
 <td style="text-align: right;">1,000</td>
 <td style="text-align: left;">The same for three treatments, the largest gap of the three.</td>
@@ -804,7 +870,7 @@
 </tr>
 <tr class="odd">
 <td style="text-align: left;">metrics false win</td>
-<td style="text-align: right;">0.035</td>
+<td style="text-align: right;">0.030</td>
 <td style="text-align: left;">0 to 0.075</td>
 <td style="text-align: right;">1,500</td>
 <td style="text-align: left;">An error rate of 5%, with Bradley’s (1978) upper limit.</td>
@@ -825,14 +891,14 @@
 </tr>
 <tr class="even">
 <td style="text-align: left;">false launch gap</td>
-<td style="text-align: right;">0.023</td>
+<td style="text-align: right;">0.026</td>
 <td style="text-align: left;">0 to 0.05</td>
 <td style="text-align: right;">1,000</td>
 <td style="text-align: left;">Gap between the stated and the real share of false launches.</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">launch fdr</td>
-<td style="text-align: right;">0.098</td>
+<td style="text-align: right;">0.094</td>
 <td style="text-align: left;">0 to 0.15</td>
 <td style="text-align: right;">1,000</td>
 <td style="text-align: left;">Asked for at most 10% false launches; one and a half times the target.</td>
@@ -846,14 +912,14 @@
 </tr>
 <tr class="odd">
 <td style="text-align: left;">interaction false alarm</td>
-<td style="text-align: right;">0.057</td>
+<td style="text-align: right;">0.052</td>
 <td style="text-align: left;">0 to 0.075</td>
 <td style="text-align: right;">4,000</td>
 <td style="text-align: left;">An error rate of 5%, with Bradley’s (1978) upper limit.</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">exposure false alarm</td>
-<td style="text-align: right;">0.053</td>
+<td style="text-align: right;">0.051</td>
 <td style="text-align: left;">0 to 0.075</td>
 <td style="text-align: right;">2,000</td>
 <td style="text-align: left;">best_exposure() on an effect that never moves says that it moved.</td>
@@ -888,77 +954,77 @@
 </tr>
 <tr class="odd">
 <td style="text-align: left;">rare coverage</td>
-<td style="text-align: right;">0.947</td>
+<td style="text-align: right;">0.957</td>
 <td style="text-align: left;">0.925 to 0.975</td>
 <td style="text-align: right;">2,000</td>
 <td style="text-align: left;">The difference of those rates; Bradley’s (1978) liberal criterion.</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">switchback coverage</td>
-<td style="text-align: right;">0.962</td>
+<td style="text-align: right;">0.944</td>
 <td style="text-align: left;">0.925 to 0.975</td>
 <td style="text-align: right;">1,000</td>
 <td style="text-align: left;">Pairs of mirrored blocks with a daily pattern, correlated blocks and an effect that takes minutes to fade; Bradley’s (1978) criterion.</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">switchback events coverage</td>
-<td style="text-align: right;">0.369</td>
+<td style="text-align: right;">0.365</td>
 <td style="text-align: left;">0 to 0.9</td>
 <td style="text-align: right;">1,000</td>
 <td style="text-align: left;">Negative control: events read as if they were independent must fail.</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">switchback no washout coverage</td>
-<td style="text-align: right;">0.683</td>
+<td style="text-align: right;">0.664</td>
 <td style="text-align: left;">0 to 0.9</td>
 <td style="text-align: right;">1,000</td>
 <td style="text-align: left;">Negative control: without a washout, what carries over must bias it.</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">interference false alarm</td>
-<td style="text-align: right;">0.050</td>
+<td style="text-align: right;">0.048</td>
 <td style="text-align: left;">0 to 0.075</td>
 <td style="text-align: right;">1,000</td>
 <td style="text-align: left;">An error rate of 5%, with Bradley’s (1978) upper limit.</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">overlap false alarm</td>
-<td style="text-align: right;">0.009</td>
+<td style="text-align: right;">0.011</td>
 <td style="text-align: left;">0 to 0.015</td>
 <td style="text-align: right;">4,000</td>
 <td style="text-align: left;">A level of 1%, one and a half times.</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">stability false alarm</td>
-<td style="text-align: right;">0.027</td>
+<td style="text-align: right;">0.024</td>
 <td style="text-align: left;">0 to 0.05</td>
 <td style="text-align: right;">4,000</td>
 <td style="text-align: left;">All its checks together.</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">data false alarm</td>
-<td style="text-align: right;">0.013</td>
+<td style="text-align: right;">0.015</td>
 <td style="text-align: left;">0 to 0.05</td>
 <td style="text-align: right;">4,000</td>
 <td style="text-align: left;">All its checks together.</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">interaction detected</td>
-<td style="text-align: right;">0.976</td>
+<td style="text-align: right;">0.978</td>
 <td style="text-align: left;">0.9 to 1</td>
 <td style="text-align: right;">4,000</td>
 <td style="text-align: left;">A problem of four standard errors.</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">overlap detected</td>
-<td style="text-align: right;">0.919</td>
+<td style="text-align: right;">0.923</td>
 <td style="text-align: left;">0.9 to 1</td>
 <td style="text-align: right;">4,000</td>
 <td style="text-align: left;">A problem of four standard errors.</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">stability detected</td>
-<td style="text-align: right;">0.954</td>
+<td style="text-align: right;">0.952</td>
 <td style="text-align: left;">0.9 to 1</td>
 <td style="text-align: right;">4,000</td>
 <td style="text-align: left;">An effect that fades to nothing.</td>
@@ -972,21 +1038,21 @@
 </tr>
 <tr class="odd">
 <td style="text-align: left;">check false alarm</td>
-<td style="text-align: right;">0.015</td>
+<td style="text-align: right;">0.012</td>
 <td style="text-align: left;">0 to 0.1</td>
 <td style="text-align: right;">600</td>
 <td style="text-align: left;">Share of healthy fits where any of the checks of best_check() warns, in the worst scenario.</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">assumptions false alarm</td>
-<td style="text-align: right;">0.042</td>
+<td style="text-align: right;">0.047</td>
 <td style="text-align: left;">0 to 0.1</td>
 <td style="text-align: right;">600</td>
 <td style="text-align: left;">The same for best_assumptions().</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">aa false positive</td>
-<td style="text-align: right;">0.051</td>
+<td style="text-align: right;">0.049</td>
 <td style="text-align: left;">0.025 to 0.075</td>
 <td style="text-align: right;">200</td>
 <td style="text-align: left;">Healthy metrics must pass their A/A tests.</td>
@@ -995,10 +1061,10 @@
 </table>
 </div>
 </div>
-<p>One result is outside its limits, and we leave it in the table. <code>best_pairs(pool = TRUE)</code> corrects the luck of the best of several groups, and the best still comes out too high by 0.19 posterior SDs, when we had asked for 0.10 at most. Without pooling it is 0.84. We have a prior that takes away all the luck, and we don’t use it, because it also takes away real differences when the groups are really different. Of the two errors, we prefer the small one.</p>
+<p>One result is outside its limits, and we leave it in the table. <code>best_pairs(pool = TRUE)</code> corrects the luck of the best of several groups, and the best still comes out too high by 0.20 posterior SDs, when we had asked for 0.10 at most. Without pooling it is 0.85. We have a prior that takes away all the luck, and we don’t use it, because it also takes away real differences when the groups are really different. Of the two errors, we prefer the small one.</p>
 </section><section class="level2"><h2 id="what-the-tests-taught-us">6. What the tests taught us<a class="anchor" aria-label="anchor" href="#what-the-tests-taught-us"></a>
 </h2>
-<p>A study where everything comes out right teaches little. Ours didn’t. Each row below gave wrong answers in data that people have, and none of them made the code stop or complain:</p>
+<p>Each row below gave wrong answers in data that people have, and none of them made the code stop or complain:</p>
 <table class="table caption-top">
 <colgroup>
 <col style="width: 33%">
@@ -1044,7 +1110,7 @@
 </tr>
 <tr class="odd">
 <td>Lists of launches asked to hold 10% of useless ones</td>
-<td>18% to 33%, when most changes did nothing</td>
+<td>With 200 tests, 20% to 32% when most changes did nothing</td>
 <td>The smaller of two probabilities</td>
 </tr>
 <tr class="even">
@@ -1055,11 +1121,37 @@
 </tr>
 <tr class="odd">
 <td>The effect that stays after a novelty</td>
-<td>With a slow fade, the days that looked settled held the truth in 14% of the tests</td>
+<td>With a slow fade, the days that looked settled held the truth in 13% of the tests</td>
 <td>
-<code><a href="../reference/best_exposure.html">best_exposure()</a></code> models the fading: 94% to 97%</td>
+<code><a href="../reference/best_exposure.html">best_exposure()</a></code> models the fading: 94% to 96%</td>
 </tr>
 <tr class="even">
+<td>The check of the group sizes counted visits and not users</td>
+<td>A change that brings people back looked like a broken split</td>
+<td>It counts users</td>
+</tr>
+<tr class="odd">
+<td>“The prior matters” read as “the prior is wrong”</td>
+<td>It rang in 12% of the fits whose prior was right</td>
+<td>A check of the contradiction itself (Box, 1980)</td>
+</tr>
+<tr class="even">
+<td>Covariates whose slopes differ between the groups</td>
+<td>The interval held the effect on the population in 82% of the tests</td>
+<td>It includes the sampling of the covariates (Lin, 2013, p. 307)</td>
+</tr>
+<tr class="odd">
+<td>One group, or pairs, with 3 to 5 rows</td>
+<td>The interval held the truth in 85% to 93% of the tests, since the prior on the spread keeps it narrow</td>
+<td>
+<code><a href="../reference/best_fit.html">best_fit()</a></code> prints a message below six; <code><a href="../articles/for-statisticians.html">vignette("for-statisticians")</a></code> has the numbers</td>
+</tr>
+<tr class="even">
+<td>Groups of three to five rows</td>
+<td>The sampler moved slowly, and with the priors of <code>BEST</code> nearly every fit had divergences</td>
+<td>The center is sampled relative to the current scale, and a fit with divergences is repeated with smaller steps</td>
+</tr>
+<tr class="odd">
 <td>“The estimate drifts” after three looks</td>
 <td>It rang in half of the healthy tests</td>
 <td>It tests the new rows of each look, and rings in 1%</td>
@@ -1067,7 +1159,7 @@
 </tbody>
 </table>
 <p>We fixed them, we ran the studies again, and the numbers in this article are the ones after the fix.</p>
-<p>Some limits remain, and they are not bugs. They are the edge of what data can say: groups of very different size with long tails, horizons that nobody has reached, the winners of a search where most changes do nothing. <code><a href="../articles/when-to-trust.html">vignette("when-to-trust")</a></code> is the map of those edges, with what best2 does at each one and what you can do.</p>
+<p>Some limits remain, because the data cannot say more: groups of very different size with long tails, horizons that nobody has reached, the winners of a search where most changes do nothing. <code><a href="../articles/when-to-trust.html">vignette("when-to-trust")</a></code> is the map of those edges, with what best2 does at each one and what you can do, and <code><a href="../articles/recorded-behaviour.html">vignette("recorded-behaviour")</a></code> has every result.</p>
 </section><section class="level2"><h2 id="run-them-yourself">7. Run them yourself<a class="anchor" aria-label="anchor" href="#run-them-yourself"></a>
 </h2>
 <p>The studies are scripts in the <code>validation</code> folder of the repository. They use all the cores but two:</p>
@@ -1077,12 +1169,16 @@
 <span><span class="co"># Rscript validation/inference.R</span></span>
 <span><span class="co"># Rscript validation/inference-functions.R</span></span>
 <span><span class="co"># One function only, with a tenth of the experiments:</span></span>
-<span><span class="co"># Rscript validation/inference-functions.R 0.1 ratio</span></span></code></pre></div>
+<span><span class="co"># Rscript validation/inference-functions.R 0.1 ratio</span></span>
+<span><span class="co"># Again, compared with the stored numbers:</span></span>
+<span><span class="co"># Rscript validation/run.R --check inference.R 2000</span></span></code></pre></div>
 </div>
+<p>The <a href="https://github.com/jospablo777/best2/tree/main/validation" class="external-link">README of that folder</a> has the list of the studies and the question of each one. Its file <code>manifest.csv</code> says which command, which version of the code and which machine produced each number, and the tests of the repository fail when the code is newer than a result.</p>
 <p>Every time the tests of the package run, they check the stored results against the limits, fit the first experiment of each scenario again to see that the model still gives the stored answer, and draw 240 new experiments. If we change a model and forget to run the studies again, the tests fail.</p>
 <p>You can do the same with your own pipeline, and we recommend it before a test that matters. Draw data that look like yours with <code><a href="../reference/best_simulate.html">best_simulate()</a></code>, with an effect that you choose, run your code from start to end, and see if it finds what you put there.</p>
 </section><section class="level2"><h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>
+<p>Box, G. E. P. (1980). Sampling and Bayes’ inference in scientific modelling and robustness. <em>Journal of the Royal Statistical Society: Series A, 143</em>(4), 383-430. https://doi.org/10.2307/2982063</p>
 <p>Bradley, J. V. (1978). Robustness? <em>British Journal of Mathematical and Statistical Psychology, 31</em>(2), 144-152. https://doi.org/10.1111/j.2044-8317.1978.tb00581.x</p>
 <p>Dehejia, R. H., &amp; Wahba, S. (1999). Causal effects in nonexperimental studies: Reevaluating the evaluation of training programs. <em>Journal of the American Statistical Association, 94</em>(448), 1053-1062. https://doi.org/10.1080/01621459.1999.10473858</p>
 <p>Ehrenberg, A. S. C. (1959). The pattern of consumer purchases. <em>Applied Statistics, 8</em>(1), 26-41. https://doi.org/10.2307/2985810</p>
@@ -1091,6 +1187,7 @@
 <p>Imbens, G. W., &amp; Rubin, D. B. (2015). <em>Causal inference for statistics, social, and biomedical sciences</em>. Cambridge University Press. https://doi.org/10.1017/CBO9781139025751</p>
 <p>Kruschke, J. K. (2013). Bayesian estimation supersedes the t test. <em>Journal of Experimental Psychology: General, 142</em>(2), 573-603. https://doi.org/10.1037/a0029146</p>
 <p>LaLonde, R. J. (1986). Evaluating the econometric evaluations of training programs with experimental data. <em>The American Economic Review, 76</em>(4), 604-620.</p>
+<p>Lin, W. (2013). Agnostic notes on regression adjustments to experimental data: Reexamining Freedman’s critique. <em>The Annals of Applied Statistics, 7</em>(1), 295-318. https://doi.org/10.1214/12-AOAS583</p>
 <p>Limpert, E., Stahel, W. A., &amp; Abbt, M. (2001). Log-normal distributions across the sciences: Keys and clues. <em>BioScience, 51</em>(5), 341-352. https://doi.org/10.1641/0006-3568(2001)051[0341:LNDATS]2.0.CO;2</p>
 <p>Micceri, T. (1989). The unicorn, the normal curve, and other improbable creatures. <em>Psychological Bulletin, 105</em>(1), 156-166. https://doi.org/10.1037/0033-2909.105.1.156</p>
 <p>Morris, T. P., White, I. R., &amp; Crowther, M. J. (2019). Using simulation studies to evaluate statistical methods. <em>Statistics in Medicine, 38</em>(11), 2074-2102. https://doi.org/10.1002/sim.8086</p>

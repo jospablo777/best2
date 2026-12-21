@@ -36,10 +36,11 @@ best_monitor(plan, data, previous = NULL, at = Sys.time(), sampler = NULL)
 
 - sampler:
 
-  Sampler settings for this look, to rerun a look that returned
-  `"retry"` with more draws, such as `best_sampler("precise")`. `NULL`
-  uses the plan's. The sampler changes only the precision of the fit,
-  not the plan.
+  Sampler settings for this look. `NULL` uses the plan's, and repeats
+  the look by itself with `best_sampler("precise")` when the first fit
+  did not converge or a probability falls on the edge of the rule. The
+  sampler changes only the precision of the fit and leaves the plan as
+  it is.
 
 ## Value
 
@@ -71,7 +72,25 @@ worse or equivalent, or at the last look. `status$arms` holds the
 numbers of every treatment; the estimate, the probabilities and the
 timeline are those of the leading one.
 
+A plan with Bayes factor looks (`best_looks(type = "bayes_factor")`)
+also gives `status$always_valid`, an interval that holds the true
+difference at every look at once with probability `1 - alpha`, whatever
+the schedule and the reason to stop. It collects the differences that
+the mixture sequential probability ratio test of Johari et al. (2017,
+eqs. 10 and 11) does not reject. The posterior interval has no such
+guarantee: it is narrower, and it answers for one analysis. With \\d\\
+and \\v\\ the estimate and its variance, \\\tau\\ the SD of the prior of
+the plan and \\\alpha\\ its error rate, the limits are \$\$d \pm
+\sqrt{\frac{v (v + \tau^2)}{\tau^2} \left(2 \log\frac{1}{\alpha} +
+\log\frac{v + \tau^2}{v}\right)}.\$\$
+
 ## References
+
+Johari, R., Koomen, P., Pekelis, L., & Walsh, D. (2017). Peeking at A/B
+tests: Why it matters, and what to do about it. In *Proceedings of the
+23rd ACM SIGKDD International Conference on Knowledge Discovery and Data
+Mining* (pp. 1517-1525).
+[doi:10.1145/3097983.3097992](https://doi.org/10.1145/3097983.3097992)
 
 Lan, K. K. G., & DeMets, D. L. (1983). Discrete sequential boundaries
 for clinical trials. *Biometrika, 70*(3), 659-663.
@@ -118,10 +137,12 @@ status
 #> 
 #> Look 1 at 25% of the planned rows (200 in the smallest arm). A decision at this
 #> look needs a probability above 99.99%. Continue: the probability that new is
-#> better by more than the ROPE is 99.10%. Next planned look at 50% (400 rows per
+#> better by more than the ROPE is 98.88%. Next planned look at 50% (400 rows per
 #> arm). If it runs to the planned size, the test is likely to end better with
-#> probability 93.46%, worse <0.01%, equivalent <0.01% and undecided 6.54% (Zaidi
+#> probability 94.48%, worse <0.01%, equivalent <0.01% and undecided 5.52% (Zaidi
 #> et al., 2025).
+#> Estimates the difference in centers, the location of a Student-t distribution,
+#> which are the means only if the values are symmetric.
 status <- best_monitor(plan, checkout[c(1:400, 801:1200), ], status)
 autoplot(status)
 

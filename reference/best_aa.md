@@ -77,6 +77,16 @@ draws the p-values against the uniform.
 
 ## Details
 
+All the splits use the same rows. Given those rows the splits are
+independent, so the binomial and the uniformity tests are valid for one
+question: does Welch's test keep its level when *these* rows are
+assigned at random? They say nothing about other samples of the same
+metric. With light tails that makes no difference: over 120 data sets of
+each kind, the rates differed by what independent tests would give. With
+a long tail the rate depends on the few largest values of the sample,
+and it differed by three to four times as much (`validation/zeros.R`).
+There, repeat the check on data of another period.
+
 The data themselves explain most failures, and `best_aa()` names the
 cause it finds:
 
@@ -160,6 +170,7 @@ Other checks:
 [`best_exposure()`](https://jospablo777.github.io/best2/reference/best_exposure.md),
 [`best_frequentist()`](https://jospablo777.github.io/best2/reference/best_frequentist.md),
 [`best_metric()`](https://jospablo777.github.io/best2/reference/best_metric.md),
+[`best_notes()`](https://jospablo777.github.io/best2/reference/best_notes.md),
 [`best_quality()`](https://jospablo777.github.io/best2/reference/best_quality.md),
 [`best_report()`](https://jospablo777.github.io/best2/reference/best_report.md),
 [`best_sensitivity()`](https://jospablo777.github.io/best2/reference/best_sensitivity.md)
@@ -174,6 +185,7 @@ aa
 #> 
 #>   Significant at 0.05: 4% (95% HDI 1% to 9%), expected 5%; binomial test p = 0.82
 #>   Uniform p-values (Kolmogorov-Smirnov): p = 0.38
+#>   All the splits use these rows; another sample can behave differently.
 #> 
 #> ✔ The metric behaves as it should when there is no effect.
 autoplot(aa)
@@ -185,7 +197,8 @@ best_aa(spiky, y, n_sims = 100, seed = 1)
 #> Simulated A/A tests of y: 100 random splits of 1,000 rows
 #> 
 #>   Significant at 0.05: <1% (95% HDI <1% to 3%), expected 5%; binomial test p = 0.01
-#>   Uniform p-values (Kolmogorov-Smirnov): p = 4e-34
+#>   Uniform p-values (Kolmogorov-Smirnov): p = 7.9e-33
+#>   All the splits use these rows; another sample can behave differently.
 #> 
 #> ! The metric does not behave as it should when there is no effect, so A/B results on it can't be trusted as they are.
 #> ! One value holds >99% of the spread, so every split's t statistic is near 1 in size and p-values gather near 0.32. Cap extreme values or use a log scale.

@@ -1,6 +1,6 @@
 # Changelog
 
-## best2 0.0.0.9000
+## best2 0.1.0
 
 ### The console
 
@@ -19,25 +19,161 @@
   [`best_sensitivity()`](https://jospablo777.github.io/best2/reference/best_sensitivity.md)
   use all the cores by themselves, without
   [`future::plan()`](https://future.futureverse.org/reference/plan.html).
+- A fit with divergent transitions is sampled again with shorter steps
+  before anybody is warned. In 1,200 data sets with two to five rows per
+  group none was left.
+  [`best_shrink()`](https://jospablo777.github.io/best2/reference/best_shrink.md)
+  starts with those steps.
+- [`best_monitor()`](https://jospablo777.github.io/best2/reference/best_monitor.md)
+  repeats a doubtful look with more draws by itself and no longer asks
+  you to do it.
+
+### Messages
+
+- A fit keeps its warnings and messages. Its print says how many there
+  are, and the new
+  [`best_notes()`](https://jospablo777.github.io/best2/reference/best_notes.md)
+  shows them again with what each one means, what to do and where to
+  read more. Without a fit it gives the whole list.
+- [`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
+  finds repeated users by itself: when the rows of a column such as a
+  user id are alike and always in one group, it warns that the rows are
+  not independent and how much wider the intervals should be.
+- [`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
+  says when groups of nearly the same size are too unequal for a split
+  in equal parts, when a covariate differs between the groups by more
+  than chance, and when a value with a quarter of the rows or more pulls
+  the center. With skewed values it gives both differences, of the
+  centers and of the means.
+- The print of a fit warns that a clear difference from few rows tends
+  to be too large, and asks whether a clear and tiny one matters when
+  there is no ROPE.
+- [`best_shrink()`](https://jospablo777.github.io/best2/reference/best_shrink.md)
+  warns when its record has only significant tests, and says when the
+  tests are too few to learn from.
+  [`best_rank()`](https://jospablo777.github.io/best2/reference/best_rank.md)
+  says when no arm is clearly the best.
+  [`best_report()`](https://jospablo777.github.io/best2/reference/best_report.md)
+  includes the warnings of the fit.
+- [`best_check()`](https://jospablo777.github.io/best2/reference/best_check.md)
+  separates two questions about a prior of your own: whether it moves
+  the result, which is for you to confirm, and whether the data
+  contradict it, a new check with a known error rate (Box, 1980). The
+  old one rang in 12% of the fits whose prior was right.
+- Long lines of the prints break at the width of the console.
+- Every print of an effect says what the number estimates: a difference
+  in centers, in means, in rates or in restricted mean times.
+- [`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
+  says when an arm has fewer than 5 rows, or one group or a paired
+  comparison fewer than 6 (`one-group.csv`), where the answer leans on
+  the prior, and when one value holds so much of the spread that a
+  comparison of means sees few differences.
+- A comparison of means also says that a large change looks smaller than
+  it is when one value holds a fifth of the spread. With 1% of buyers
+  and a treatment that multiplies what they spend by 1.6, 5% of the
+  intervals lie below the true difference and 1% above it, and each
+  should be 2.5% (`mean-tail.csv`).
+- [`best_decide()`](https://jospablo777.github.io/best2/reference/best_decide.md)
+  says when a treatment that looks better or worse would not for a
+  reader with a skeptical prior, and gives that answer in the column
+  `skeptical` (Kruschke, 2021, p. 1288). `cost_ratio` takes two numbers,
+  the cost of a wrong difference and the one of a wrong equivalence
+  (Schwaferts & Augustin, 2020, sec. 3.2).
+- [`best_monitor()`](https://jospablo777.github.io/best2/reference/best_monitor.md)
+  gives, with Bayes factor looks, an interval that holds the difference
+  at every look at once (Johari et al., 2017, eqs. 10 and 11).
+- [`best_bayes_factor()`](https://jospablo777.github.io/best2/reference/best_bayes_factor.md)
+  gives `prior_needed`, how likely the favoured hypothesis had to be
+  before the data for a posterior probability of 95% (Kruschke, 2021,
+  fig. 2).
+- `autoplot(best_diagnose(fit), type = "ecdf")` compares the chains
+  without bins, with the simultaneous band of Säilynoja et al. (2022).
+
+### Defaults that changed
+
+- The prior on a difference: SD of 2.5 SDs of the outcome, before 1. The
+  narrow one missed large differences in small samples
+  (`default-prior.csv`).
+- The bins that stand for the rows of a large test: 100, before 200. The
+  center moves by less than 0.0004 standard errors (`compression.csv`).
+- `adapt_delta` of
+  [`best_shrink()`](https://jospablo777.github.io/best2/reference/best_shrink.md):
+  0.99, before 0.95. The old value left divergences in programs with few
+  tests.
+- New limits for messages: 5 rows in an arm (`small-samples.csv`), a
+  fifth of the spread in one value (`mean-tail.csv`) and a quarter of
+  the rows with one value. A value that repeats pulls the center toward
+  it by about its share of the rows: 23% to 27% of the way at the limit,
+  in three shapes.
+- Intervals of adjusted fits are for the effect on the population, and
+  were for the units of the test (`adjustment.csv`).
+
+### Results run again
+
+- Every file of `inst/validation/` was computed again, since the changes
+  of the default prior, of the Stan code and of the adjusted intervals
+  touch all of them. `validation/manifest.csv` has the commit, the date,
+  the minutes and the versions of each one, and a test fails when the
+  code is newer than a result.
+- Each study states its aims, data, estimand, methods and performance
+  measures, and each number has its Monte Carlo error (Morris et al.,
+  2019).
+- `sbc.csv` and `small-samples.csv` described the prior of 1 SD. Both
+  studies are new: 12 designs and two wrong models in the first, and 3
+  to 20 rows per group in the second.
+- A design that falls below the limit of the calibration study is
+  simulated again with ten times as many data sets, and that result
+  decides. The rule was added after two of the 12 designs fell below it
+  by chance (`sbc-repeat.csv`).
+- `adjustment.csv` takes the place of the four files about covariates of
+  conversions, counts, revenue and lognormal values.
+- The small classes of Project STAR in `published.csv` were held to a
+  posterior SD within 15% of the published standard error. With a slope
+  per school in each arm, about two classes per covariate, their SD is
+  now 1.27 times that error, and the test asks for a value between 1 and
+  the widening that `adjustment.R` measured with two rows per covariate
+  (1.34).
+  [`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
+  warns in that case. The other three studies keep the limit of 15%.
 
 ### Documentation
+
+- New articles:
+  [`vignette("good-practices")`](https://jospablo777.github.io/best2/articles/good-practices.md),
+  with diagrams of what to do and what not to do, the pitfalls, patterns
+  and anti-patterns, and a checklist;
+  [`vignette("troubled-test")`](https://jospablo777.github.io/best2/articles/troubled-test.md),
+  an exercise with a test that looked great and wasn’t; and
+  [`vignette("recorded-behaviour")`](https://jospablo777.github.io/best2/articles/recorded-behaviour.md),
+  with every result of every study.
 
 - The README and
   [`vignette("best2")`](https://jospablo777.github.io/best2/articles/best2.md)
   introduce best2 as a way to compare any groups without p-values, with
   an example from a study next to the A/B test.
+
+- Every result in the articles can be repeated. `validation/` has the
+  list of the studies, a runner that records the commit, the versions
+  and the MD5 sum of each result, and a container with the original
+  `BEST`.
+
 - The site has a dark mode. The charts of its home page follow the theme
   of the site; they used to follow the theme of the computer, with pale
   text on a white page.
+
 - best2 has a logo: a drinking cap with one bottle per group, whose
   tubes meet in the posterior of their difference.
+
 - `validation/compare-best.R` compares 16 runs of `best2` with 16 runs
   of `BEST` 0.5.4 on four data sets. The largest of the 48 gaps between
   their posteriors is 2% of a posterior standard deviation, within Monte
   Carlo error. The reference of the tests used to be one run of `BEST`.
+
 - `citation("best2")` gives the package and Kruschke (2013).
+
 - The vignettes and the README are Quarto documents (`.qmd`), built with
   the `quarto` vignette engine.
+
 - Every method is attributed to the study it comes from. The README
   names the work behind each function and lists the full references;
   every help page that cites a work lists it under References; and each
@@ -60,6 +196,50 @@ have, so results can differ from those of earlier versions.
   missed the truth in up to 13% of the studies.
   [`vignette("priors")`](https://jospablo777.github.io/best2/articles/priors.md)
   shows both.
+- Fixed: with covariates whose slopes differ between the arms, the
+  interval was that of the effect on the units of the test. It left out
+  the uncertainty about the mean of the covariates in their population
+  (Lin, 2013, p. 307). With slopes of 0 and 2 and 200 rows per arm, the
+  95% interval held the population effect in 82% of the tests. With
+  equal slopes nothing changes.
+- The warning about positive values that are not lognormal sees much
+  more with few rows. It adds the test of Shapiro and Wilk (1965) on the
+  logs to the test of the mean. With 100 rows from a Weibull
+  distribution with shape 0.3, whose lognormal mean is wrong by orders
+  of magnitude, it warned in 4% of the samples and now does in 81%.
+- When
+  [`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
+  refuses values with many zeros it recommends the family for them:
+  `"hurdle"` when the tail is so long that a comparison of means sees
+  almost nothing and the values above zero are lognormal, and `"mean"`
+  otherwise. The error has the name of that family in `cnd$family`.
+- [`?best_aa`](https://jospablo777.github.io/best2/reference/best_aa.md)
+  says what its p-values are about: the rows of the data, and no other
+  sample of the metric.
+- Fits with very few rows are sampled better: the center is now sampled
+  relative to the current scale and not to a fixed one. With three rows
+  per group the smallest effective sample size of 48 data sets went from
+  208 to 990, and with the priors of `BEST` the share of fits with
+  divergences from 100% to 17%. The posterior is the same.
+- Fits with covariates are four to five times faster, and others up to
+  twice: the likelihood is computed arm by arm, and the chains start at
+  the least squares slopes. The example of
+  [`?checkout`](https://jospablo777.github.io/best2/reference/checkout.md)
+  with 1,600 rows went from 19 to 4 seconds on one core. The bins that
+  stand for the rows of large tests are 100 and no longer 200; their
+  error stays below 0.0004 standard errors.
+- Comparisons of means and fits of lognormal and hurdle outcomes are
+  about three times faster with thousands of rows: the normal likelihood
+  needs only the mean, the count and the sum of squares of each group,
+  so the fit takes one point per group and gives the same posterior.
+- Fixed: with the classic priors, two nearly equal values in a group of
+  three stopped
+  [`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
+  with “The sampler failed to start”.
+- Fixed:
+  [`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
+  refused groups of two rows, saying that half of the rows had the same
+  value.
 - Fixed: a fit of one group with a distant reference was pulled to it.
   Ten values around 102 compared with 0 gave a center of 50.
 - The centers of the t model now have the spread that the data support
@@ -67,6 +247,20 @@ have, so results can differ from those of earlier versions.
   95% interval held the difference in 82% to 93% of the tests.
   [`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
   says when it widened an interval. Nothing changes for symmetric data.
+- Large samples, from 10,000 to 10 million rows per group: the intervals
+  hold the truth and shrink with the square root of the rows.
+  [`vignette("large-samples")`](https://jospablo777.github.io/best2/articles/large-samples.md)
+  shows it next to the original `BEST`, whose interval collapses to
+  nearly no width when one value holds more than half of a group, as
+  zeros do in revenue.
+  [`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
+  refuses those data and names the family to use (Fernández & Steel,
+  1999).
+- Fixed: the sample ratio test of `best_check_data(unit = )` counted
+  rows. A change that made people come back looked like a broken
+  assignment. It counts units now, in each segment and among the
+  triggered ones too, and the check by segment names the segment that
+  explains the mismatch.
 - New `best_fit(family = "mean")`: the difference in means for values of
   any shape, zeros included.
 - [`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
@@ -84,7 +278,7 @@ have, so results can differ from those of earlier versions.
 - [`best_shrink()`](https://jospablo777.github.io/best2/reference/best_shrink.md)
   gives more careful probabilities of beating the cost, so its list of
   launches has fewer false ones. With 200 tests where most changes did
-  nothing, lists asked for 10% held 20% to 33%. And
+  nothing, lists asked for 10% held 20% to 32%. And
   [`best_impact()`](https://jospablo777.github.io/best2/reference/best_impact.md)
   no longer overstates the total of such a program.
 - `best_assumptions(fit, data = , cluster = )` tests whether the rows of
@@ -97,7 +291,7 @@ have, so results can differ from those of earlier versions.
 - [`best_exposure()`](https://jospablo777.github.io/best2/reference/best_exposure.md)
   estimates the effect that stays with a model of how the first
   impression fades (Hohnhold et al., 2015). The average of the days that
-  looked settled held the true lasting effect in 14% of the tests when
+  looked settled held the true lasting effect in 13% of the tests when
   the novelty halved every five days.
 - Fixed: the guardrails of
   [`best_plan()`](https://jospablo777.github.io/best2/reference/best_plan.md)

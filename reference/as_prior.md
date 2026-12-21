@@ -66,11 +66,11 @@ past <- data.frame(
 )
 shrunk <- best_shrink(past, estimate, std.error)
 #> Warning: The fit of the distribution of effects did not converge.
-#> ℹ Refit with `sampler = best_sampler("precise", adapt_delta = 0.99)`?
+#> ℹ Refit with `sampler = best_sampler("precise", adapt_delta = 0.999)`?
 best_priors(effect = as_prior(shrunk))
 #> Priors: default
-#>   difference: 95% of the prior lies between -3 and 3.1, centred on a
-#>               difference of 0.089. Give the outcome's SD to see how many rows
+#>   difference: 95% of the prior lies between -3.1 and 3.1, centred on a
+#>               difference of 0.085. Give the outcome's SD to see how many rows
 #>               of data it counts as. 80% of it is informative; if the data
 #>               disagree, the rest, the default, lets them decide.
 #>   scales:     each arm's spread is half-normal; 95% of it lies below 2 SD.

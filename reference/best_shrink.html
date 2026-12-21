@@ -23,7 +23,7 @@ large ones (Azevedo et al., 2019, p. 44)."><meta property="og:image" content="ht
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -38,8 +38,13 @@ large ones (Azevedo et al., 2019, p. 44)."><meta property="og:image" content="ht
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
     <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="../articles/good-practices.html">Good practices and pitfalls</a></li>
+    <li><a class="dropdown-item" href="../articles/troubled-test.html">An exercise: the test that looked great</a></li>
     <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
-    <li><a class="dropdown-item" href="../articles/inference-tests.html">Is the answer right? The inference tests</a></li>
+    <li><a class="dropdown-item" href="../articles/large-samples.html">Large samples</a></li>
+    <li><a class="dropdown-item" href="../articles/inference-tests.html">The inference tests</a></li>
+    <li><a class="dropdown-item" href="../articles/for-statisticians.html">For statisticians: the evidence, question by question</a></li>
+    <li><a class="dropdown-item" href="../articles/recorded-behaviour.html">Everything we measured</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>More</h6></li>
     <li><a class="dropdown-item" href="../articles/skewed-outcomes.html">Skewed outcomes, point masses and bounds</a></li>
@@ -96,7 +101,7 @@ large ones (Azevedo et al., 2019, p. 44).</p>
 <span>  robust_intervals <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  df <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  pool_se <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  sampler <span class="op">=</span> <span class="fu"><a href="best_sampler.html">best_sampler</a></span><span class="op">(</span>adapt_delta <span class="op">=</span> <span class="fl">0.95</span><span class="op">)</span>,</span>
+<span>  sampler <span class="op">=</span> <span class="fu"><a href="best_sampler.html">best_sampler</a></span><span class="op">(</span>adapt_delta <span class="op">=</span> <span class="fl">0.99</span><span class="op">)</span>,</span>
 <span>  seed <span class="op">=</span> <span class="fl">1</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -166,7 +171,7 @@ experiment. Needs <code>df</code>.</p></dd>
 
 
 <dt id="arg-sampler">sampler<a class="anchor" aria-label="anchor" href="#arg-sampler"></a></dt>
-<dd><p>As in <code><a href="best_fit.html">best_fit()</a></code>. The default takes <code>adapt_delta = 0.95</code>,
+<dd><p>As in <code><a href="best_fit.html">best_fit()</a></code>. The default takes <code>adapt_delta = 0.99</code>,
 since hierarchical models need small steps where the scale is small.</p></dd>
 
 
@@ -360,25 +365,25 @@ assessing differential expression in microarray experiments.
 <span class="r-in"><span><span class="va">shrunk</span> <span class="op">&lt;-</span> <span class="fu">best_shrink</span><span class="op">(</span><span class="va">past</span>, <span class="va">lift</span>, <span class="va">se</span>, label <span class="op">=</span> <span class="va">id</span>, cost <span class="op">=</span> <span class="fl">0.1</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">shrunk</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">40 experiments, t distribution of true effects</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   typical effect 0.0439, scale 0.153, nu 1.51</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   typical effect 0.0477, scale 0.151, nu 1.48</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   estimates moved a median 66% of the way to the typical effect</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">  launch rule (shrunken estimate above 0.1): 9 of 40 (1, 12, 14, 16, 19, 25, 27, 28, 39)</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   expected total gain of these launches: 2.1 (the raw estimates say 4.66)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   expected total gain of these launches: 2.09 (the raw estimates say 4.66)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   about 27% of these launches would not beat 0.1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 40 × 8</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    label estimate std.error     mean  lower upper p_above_cost launch</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>        <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;lgl&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 1</span> 1      0.319         0.3  0.142   -<span style="color: #BB0000;">0.191</span> 0.598        0.546 TRUE  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 2</span> 2      0.056<span style="text-decoration: underline;">5</span>        0.3  0.048<span style="text-decoration: underline;">5</span>  -<span style="color: #BB0000;">0.315</span> 0.415        0.366 FALSE </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 3</span> 3     -<span style="color: #BB0000;">0.161</span>         0.3 -<span style="color: #BB0000;">0.023</span><span style="color: #BB0000; text-decoration: underline;">5</span>  -<span style="color: #BB0000;">0.473</span> 0.309        0.248 FALSE </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 4</span> 4     -<span style="color: #BB0000;">0.256</span>         0.3 -<span style="color: #BB0000;">0.055</span><span style="color: #BB0000; text-decoration: underline;">0</span>  -<span style="color: #BB0000;">0.523</span> 0.279        0.206 FALSE </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 5</span> 5     -<span style="color: #BB0000;">0.409</span>         0.3 -<span style="color: #BB0000;">0.120</span>   -<span style="color: #BB0000;">0.625</span> 0.235        0.126 FALSE </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 6</span> 6      0.054<span style="text-decoration: underline;">6</span>        0.3  0.048<span style="text-decoration: underline;">7</span>  -<span style="color: #BB0000;">0.315</span> 0.413        0.374 FALSE </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 7</span> 7     -<span style="color: #BB0000;">0.305</span>         0.3 -<span style="color: #BB0000;">0.073</span><span style="color: #BB0000; text-decoration: underline;">9</span>  -<span style="color: #BB0000;">0.558</span> 0.276        0.172 FALSE </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 8</span> 8      0.009<span style="text-decoration: underline;">89</span>       0.3  0.039<span style="text-decoration: underline;">1</span>  -<span style="color: #BB0000;">0.334</span> 0.397        0.344 FALSE </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 9</span> 9     -<span style="color: #BB0000;">0.110</span>         0.3 -<span style="color: #BB0000;">0.004</span><span style="color: #BB0000; text-decoration: underline;">48</span> -<span style="color: #BB0000;">0.399</span> 0.339        0.266 FALSE </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">10</span> 10     0.215         0.3  0.097<span style="text-decoration: underline;">3</span>  -<span style="color: #BB0000;">0.233</span> 0.482        0.463 FALSE </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 1</span> 1      0.319         0.3  0.138   -<span style="color: #BB0000;">0.187</span> 0.585        0.538 TRUE  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 2</span> 2      0.056<span style="text-decoration: underline;">5</span>        0.3  0.050<span style="text-decoration: underline;">2</span>  -<span style="color: #BB0000;">0.284</span> 0.388        0.372 FALSE </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 3</span> 3     -<span style="color: #BB0000;">0.161</span>         0.3 -<span style="color: #BB0000;">0.017</span><span style="color: #BB0000; text-decoration: underline;">2</span>  -<span style="color: #BB0000;">0.440</span> 0.318        0.248 FALSE </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 4</span> 4     -<span style="color: #BB0000;">0.256</span>         0.3 -<span style="color: #BB0000;">0.049</span><span style="color: #BB0000; text-decoration: underline;">3</span>  -<span style="color: #BB0000;">0.488</span> 0.273        0.189 FALSE </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 5</span> 5     -<span style="color: #BB0000;">0.409</span>         0.3 -<span style="color: #BB0000;">0.118</span>   -<span style="color: #BB0000;">0.673</span> 0.229        0.134 FALSE </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 6</span> 6      0.054<span style="text-decoration: underline;">6</span>        0.3  0.050<span style="text-decoration: underline;">1</span>  -<span style="color: #BB0000;">0.324</span> 0.407        0.368 FALSE </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 7</span> 7     -<span style="color: #BB0000;">0.305</span>         0.3 -<span style="color: #BB0000;">0.079</span><span style="color: #BB0000; text-decoration: underline;">0</span>  -<span style="color: #BB0000;">0.577</span> 0.252        0.175 FALSE </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 8</span> 8      0.009<span style="text-decoration: underline;">89</span>       0.3  0.030<span style="text-decoration: underline;">7</span>  -<span style="color: #BB0000;">0.342</span> 0.380        0.334 FALSE </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 9</span> 9     -<span style="color: #BB0000;">0.110</span>         0.3 -<span style="color: #BB0000;">0.004</span><span style="color: #BB0000; text-decoration: underline;">98</span> -<span style="color: #BB0000;">0.383</span> 0.318        0.254 FALSE </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">10</span> 10     0.215         0.3  0.099<span style="text-decoration: underline;">8</span>  -<span style="color: #BB0000;">0.228</span> 0.490        0.463 FALSE </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 30 more rows</span></span>
 <span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">shrunk</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="best_shrink-1.png" alt="" width="700" height="433"></span>
