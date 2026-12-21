@@ -116,7 +116,14 @@ knitr::kable(
 )
 ```
 
-They agree, with the exception that we put there on purpose. The earnings of these men include 31% of zeros and the rest are not lognormal, so the hurdle model gives a much wider answer, and `best_fit()` warns about it.
+```{r}
+#| include: false
+star <- published[published$call == "covariates = school", ]
+many <- stored("adjustment.csv")
+two <- many[many$part == "many" & many$covariate == "2 rows per covariate", ]
+```
+
+The estimates agree. The earnings of these men include 31% of zeros and the rest are not lognormal, so the hurdle model, which we put there on purpose, gives a much wider answer, and `best_fit()` warns about it. The small classes have a wider answer too, for another reason. Each school is a covariate, with about two classes per school in each group, and best2 gives each group its own slopes (Lin, 2013). With so few rows per covariate the posterior SD is `r sprintf("%.2f", star$best2_sd / star$published_se)` times the published standard error. Our study of adjustment measured intervals `r sprintf("%.2f", two$width_ratio)` times as wide as needed with two rows per covariate, holding the truth in `r sprintf("%.1f%%", 100 * two$coverage)` of the tests, and `best_fit()` warns below `r best2:::defaults$rows_per_covariate` rows per covariate in a group.
 
 ## 4. Thousands of experiments
 
@@ -255,6 +262,12 @@ luck <- claims$value[claims$quantity == "pairs_pooled_winner_bias"]
 arms <- stored("multiplicity.csv")
 single <- stored("one-group.csv")
 single <- single$coverage[single$method == "default" & single$rows < 6]
+launch <- stored("launches.csv")
+mostly_zero <- launch$effects %in% c("sparse", "two_values")
+one_rule <- launch$rule %in% c("points", "smooth")
+useless <- launch$false[launch$tests == 200 & mostly_zero & one_rule]
+fading <- stored("exposure.csv")
+slow <- fading[!is.na(fading$half_life) & fading$half_life == 5, ]
 alone <- arms[arms$part == "arms" & arms$method == "each alone", ]
 alone <- alone$winner_bias[alone$size == 3]
 ```
@@ -273,9 +286,9 @@ Each row below gave wrong answers in data that people have, and none of them mad
 | The t model with skewed values | It was too sure: 82% of its intervals held the truth in the worst case | The interval takes the spread that the data support (Müller, 2013) |
 | Lognormal means of values that aren't lognormal | Revenue three times too high | A warning, and `family = "mean"` |
 | Constant hazards in pieces for the time to an event | With a hazard that rises, 27% of the intervals held the truth | Curves without a shape (Hjort, 1990) |
-| Lists of launches asked to hold 10% of useless ones | With 200 tests, 20% to 33% when most changes did nothing | The smaller of two probabilities |
+| Lists of launches asked to hold 10% of useless ones | With 200 tests, `r sprintf("%.0f%%", 100 * min(useless))` to `r sprintf("%.0f%%", 100 * max(useless))` when most changes did nothing | The smaller of two probabilities |
 | The total of a program of launches | 13% to 29% too high | `best_impact()` repeats the selection and subtracts its luck |
-| The effect that stays after a novelty | With a slow fade, the days that looked settled held the truth in 14% of the tests | `best_exposure()` models the fading: 94% to 97% |
+| The effect that stays after a novelty | With a slow fade, the days that looked settled held the truth in `r sprintf("%.0f%%", 100 * min(slow$settled))` of the tests | `best_exposure()` models the fading: `r sprintf("%.0f%%", 100 * min(fading$lasting))` to `r sprintf("%.0f%%", 100 * max(fading$lasting))` |
 | The check of the group sizes counted visits and not users | A change that brings people back looked like a broken split | It counts users |
 | "The prior matters" read as "the prior is wrong" | It rang in 12% of the fits whose prior was right | A check of the contradiction itself (Box, 1980) |
 | Covariates whose slopes differ between the groups | The interval held the effect on the population in 82% of the tests | It includes the sampling of the covariates (Lin, 2013, p. 307) |

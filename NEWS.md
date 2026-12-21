@@ -99,6 +99,12 @@
   after two of the 12 designs fell below it by chance (`sbc-repeat.csv`).
 * `adjustment.csv` takes the place of the four files about covariates of
   conversions, counts, revenue and lognormal values.
+* The small classes of Project STAR in `published.csv` were held to a posterior
+  SD within 15% of the published standard error. With a slope per school in
+  each arm, about two classes per covariate, their SD is now 1.27 times that
+  error, and the test asks for a value between 1 and the widening that
+  `adjustment.R` measured with two rows per covariate (1.34). `best_fit()` warns
+  in that case. The other three studies keep the limit of 15%.
 
 ## Documentation
 
@@ -210,7 +216,7 @@ versions.
   rate. Centred at 50%, it inflated the rates of rare events.
 * `best_shrink()` gives more careful probabilities of beating the cost, so its
   list of launches has fewer false ones. With 200 tests where most changes did
-  nothing, lists asked for 10% held 20% to 33%. And
+  nothing, lists asked for 10% held 20% to 32%. And
   `best_impact()` no longer overstates the total of such a program.
 * `best_assumptions(fit, data = , cluster = )` tests whether the rows of one
   user, store or day resemble each other, and says how much wider the
@@ -219,7 +225,7 @@ versions.
   rang by chance in small samples; it now uses a test.
 * `best_exposure()` estimates the effect that stays with a model of how the first
   impression fades (Hohnhold et al., 2015). The average of the days that
-  looked settled held the true lasting effect in 14% of the tests when the
+  looked settled held the true lasting effect in 13% of the tests when the
   novelty halved every five days.
 * Fixed: the guardrails of `best_plan()` took the priors of the main metric, in
   its units, and could not be 0/1. They now use default priors and the

@@ -982,7 +982,7 @@ show(
 )
 ```
 
-The second row uses the wrong model on purpose: the mean is close, and it's much less sure.
+The second row uses the wrong model on purpose: the mean is close, and it's much less sure. In the fourth row each school is a covariate, with about two classes per school in each group, and each group has its own slopes (Lin, 2013). The SD is then wider than the published standard error, as `adjustment.R` measured for two rows per covariate (`vignette("for-statisticians")`), and `best_fit()` warns below `r best2:::defaults$rows_per_covariate` rows per covariate.
 
 ## 16. What best2 refuses, warns and tells
 

@@ -318,7 +318,19 @@ test_that("published studies of real data give the published answers", {
   # Within a fifth of a standard error, and a spread within 12%: the book
   # rounds to two digits, and the smallest study has eight pairs.
   expect_lt(max(abs(ours$best2 - ours$published) / ours$published_se), 0.25)
-  expect_lt(max(abs(ours$best2_sd / ours$published_se - 1)), 0.15)
+  # The small classes have 16 schools for 32 and 36 classes, about 2 rows per
+  # covariate in an arm, and each arm has its own slopes (Lin, 2013). There
+  # best_fit() warns and adjustment.R measured intervals wider than needed, so
+  # that row is wider than its published standard error, by at most the ratio
+  # of adjustment.R with 2 rows per covariate. Until 0.1.0 the slopes were
+  # common to the arms and the row was held to 15% like the others.
+  enough <- ours$call != "covariates = school"
+  ratio <- ours$best2_sd / ours$published_se
+  expect_lt(max(abs(ratio[enough] - 1)), 0.15)
+  many <- stored("adjustment.csv")
+  two <- many[many$part == "many" & many$covariate == "2 rows per covariate", ]
+  expect_gt(ratio[!enough], 1)
+  expect_lt(ratio[!enough], two$width_ratio + 2 * two$width_ratio_mcse)
 })
 
 test_that("intervals shrink as they must in large samples", {

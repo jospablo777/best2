@@ -1,11 +1,13 @@
-"assumption","broken","rows_per_arm","data_sets","alarms","detected"
-"Symmetric arms","lognormal values, log SD 1",500,40,0,1
-"Tails of similar weight","one arm normal, the other t with 1.5 df",500,40,0,0.9
-"A measurement, not a rating","ratings from 1 to 5",500,40,0,1
-"Independent rows","5 rows per user, correlation 0.2",500,40,0,1
-"Assignment in the planned shares","10% of one arm lost",5000,40,0,1
-"Covariates from before the test","the treatment moves the covariate by 0.3 SD",500,40,0,0.85
-"Predictions like the data","two separate groups of values",500,40,0,1
-"No row decides the mean","one value 100 SDs away",500,40,0,1
-"Counts like a negative binomial","half of the units always at zero",2000,40,0,1
-"Censoring unrelated to the arm","one arm loses units twice as fast",1000,40,0,1
+"assumption","broken","rows_per_arm","data_sets","alarms","alarms_mcse","alarms_upper","detected","detected_mcse"
+"Symmetric arms","lognormal values, log SD 1",500,1000,0,0,0.00368208389686567,1,0
+"Tails of similar weight","one arm normal, the other t with 1.5 df",500,1000,0,0,0.00368208389686567,0.909,0.00909499862561837
+"No value that repeats","20% of zeros",500,1000,0,0,0.00368208389686567,1,0
+"A measurement, not a rating","ratings from 1 to 5",500,1000,0,0,0.00368208389686567,1,0
+"Independent rows","5 rows per user, correlation 0.2",500,1000,0,0,0.00368208389686567,1,0
+"Assignment in the planned shares","10% of one arm lost",5000,1000,0,0,0.00368208389686567,1,0
+"Covariates from before the test","the treatment moves the covariate by 0.3 SD",500,1000,0,0,0.00368208389686567,0.861,0.0109397897603199
+"Predictions like the data","two separate groups of values",500,1000,0.017,0.00408790900094413,0.0270794968648513,1,0
+"No row decides the mean","one value 100 SDs away",500,1000,0,0,0.00368208389686567,1,0
+"A prior that the data don't contradict","prior at 2 SDs give or take 0.3, true difference 0",100,1000,0,0,0.00368208389686567,1,0
+"Counts like a negative binomial","half of the units always at zero",2000,1000,0,0,0.00368208389686567,1,0
+"Censoring unrelated to the arm","one arm loses units twice as fast",1000,1000,0.001,0.000999499874937461,0.00555892427982663,1,0
