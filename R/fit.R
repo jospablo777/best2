@@ -1583,7 +1583,10 @@ check_fit <- function(fit, call = rlang::caller_env()) {
 check_two_arms <- function(fit, call = rlang::caller_env()) {
   k_arms <- nrow(fit$arms)
   if (k_arms != 2) {
-    fun <- rlang::call_name(call) %||% "This function"
+    # A frame holds its call; rlang::call_name() takes the call only.
+    called <- if (is.environment(call)) rlang::frame_call(call) else call
+    fun <- tryCatch(rlang::call_name(called), error = function(e) NULL) %||%
+      "This function"
     best2_abort(
       c(
         "{.fn {fun}} compares two arms, and this fit has {k_arms}.",
