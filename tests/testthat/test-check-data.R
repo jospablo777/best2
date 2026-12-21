@@ -246,3 +246,14 @@ test_that("data checks take factors, dates and small segments", {
   expect_s3_class(checks, "best2_data_check")
   expect_true("sample_ratio_segments" %in% checks$check)
 })
+
+test_that("data checks print their verdict", {
+  data <- data.frame(
+    user = c(1:100, 3, 7, NA),
+    arm = c(rep(c("a", "b"), 50), "b", "a", "a")
+  )
+  bad <- best_check_data(data, arm, unit = user)
+  expect_output(print(bad), "check")
+  good <- best_check_data(data[1:100, ], arm)
+  expect_output(print(good), "pass the checks")
+})

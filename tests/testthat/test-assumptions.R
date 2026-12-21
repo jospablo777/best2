@@ -543,3 +543,11 @@ test_that("shrinkage checks say when there is too little to check", {
   normal$converged <- FALSE
   expect_equal(shrink_convergence_row(normal)$status, "warning")
 })
+
+test_that("a table of assumptions without its columns prints as a tibble", {
+  other <- structure(
+    tibble::tibble(a = 1),
+    class = c("best2_assumptions", "tbl_df", "tbl", "data.frame")
+  )
+  expect_output(print(other), "a")
+})
