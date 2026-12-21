@@ -115,6 +115,7 @@ calibrated <- function(control) {
 ours <- quote(!grepl("^BEST", family))
 small_arm <- best2:::defaults$small_arm
 few_rows <- best2:::defaults$rows_per_covariate
+one_rows <- best2:::defaults$one_group_rows
 planned <- c(
   "plan, 4 looks", "plan, every day", "plan, futility", "Bayes factor", "mSPRT"
 )
@@ -184,9 +185,9 @@ rows <- rbind(
     )), "coverage", "coverage", "small_samples"
   ),
   verdict(
-    "one-group", paste("coverage from", best2:::defaults$one_group_rows, "rows on"),
+    "one-group", paste("coverage from", one_rows, "rows on"),
     pick("one-group", bquote(
-      method == "default" & rows >= .(best2:::defaults$one_group_rows)
+      method == "default" & rows >= .(one_rows)
     )), "coverage", "coverage", "one_group"
   ),
   verdict(
@@ -858,10 +859,10 @@ table <- rbind(
     ), "best2_message_small_arm"
   ),
   known(
-    paste("One group or pairs, fewer than", best2:::defaults$one_group_rows, "of them"),
+    paste("One group or pairs, fewer than", one_rows, "of them"),
     paste(
       "Coverage down to", percent(min(single$coverage[
-        single$method == "default" & single$rows < best2:::defaults$one_group_rows
+        single$method == "default" & single$rows < one_rows
       ]))
     ), "best2_message_small_arm"
   ),
