@@ -58,6 +58,9 @@
   disagreement in 4% of correct fits with 8 rows per arm and 2% with 15,
   against 1% intended, and in 1% and 0% now.
   `validation/frequentist-agreement-families.R` has cells with 8 and 15 rows.
+* `best_prior_guide()` given a fit as `baseline` says that it chooses priors
+  before fitting, and names `best_sensitivity()` and the prior predictive
+  chart for the priors of a fit.
 * A paired 0/1 outcome given without `family` stops at once and names
   `family = "binomial"` with `pair`. It warned that the outcome looked ordinal
   and then failed on the point mass of the differences.

@@ -171,3 +171,11 @@ test_that("priors are described in words for every preset and nu", {
     expect_match(paste(text, collapse = " "), "nu is")
   }
 })
+
+test_that("a fit given as the baseline points to the fit's prior checks", {
+  expect_error(
+    best_prior_guide(baseline = local_example_fit()),
+    "best_sensitivity",
+    class = "best2_error_bad_argument"
+  )
+})

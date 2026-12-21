@@ -112,6 +112,18 @@ best_prior_guide <- function(baseline = NULL,
                              n = NULL,
                              goal = c("estimate", "plan")) {
   goal <- rlang::arg_match(goal)
+  if (inherits(baseline, "best2_fit")) {
+    best2_abort(
+      c(
+        "{.arg baseline} must be the outcome measured before the test, not a
+         fit.",
+        "i" = "{.fn best_prior_guide} helps to choose priors before fitting.
+               For the priors of a fit see {.fn best_sensitivity} and
+               {.code autoplot(fit, type = \"prior_predictive\")}."
+      ),
+      class = "best2_error_bad_argument"
+    )
+  }
   if (!is.null(baseline)) {
     check_outcome(baseline, "baseline")
     sd <- stats::sd(as.numeric(baseline))
