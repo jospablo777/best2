@@ -51,3 +51,10 @@ test_that("quantile effects refuse fits they can't describe", {
     class = "best2_error_unsupported"
   )
 })
+
+test_that("the contrast exists", {
+  expect_error(
+    best_quantile_effects(local_example_fit(), smart_drug, contrast = 2),
+    class = "best2_error_bad_argument"
+  )
+})

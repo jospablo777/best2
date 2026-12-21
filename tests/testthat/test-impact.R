@@ -183,3 +183,37 @@ test_that("the charts draw the numbers of the object", {
   expect_equal(band$x, c(1, 2, 2, 3, 3))
   expect_equal(band$lower, c(1, 1, 2, 2, 3))
 })
+
+test_that("best_impact() needs two arms", {
+  expect_error(
+    best_impact(local_kind_fit("one_group")),
+    class = "best2_error_unsupported"
+  )
+})
+
+test_that("impact prints and draws its other cases", {
+  fit <- local_example_fit()
+  for (cost in c(0, 1e6)) {
+    out <- best_impact(fit, reach = 1000, value = 2, cost = cost)
+    expect_output(print(out), "net value")
+  }
+  total <- best_impact(fit, reach = 1000, persistence = 0.5)
+  expect_output(print(total), "of the effect lasts")
+  lower <- fit
+  lower$better <- "lower"
+  out <- best_impact(lower, reach = 1000)
+  expect_no_error(ggplot2::ggplot_build(autoplot(out)))
+  lift <- best_impact(fit, coverage = 0.2)
+  expect_no_error(
+    ggplot2::ggplot_build(autoplot(lift, quantity = "global_lift_pct"))
+  )
+})
+
+test_that("a program's impact draws by date and with coverage", {
+  shrunk <- suppressWarnings(shrunk_tests("t"))
+  dates <- as.Date("2026-01-01") + seq_len(nrow(shrunk$experiments))
+  dated <- best_impact(shrunk, date = dates, coverage = 0.1)
+  expect_no_error(ggplot2::ggplot_build(autoplot(dated)))
+  fdr <- suppressWarnings(shrunk_tests())
+  expect_s3_class(best_impact(fdr, reach = 10), "best2_impact")
+})

@@ -388,7 +388,7 @@ resolve_noise <- function(data, se, df_quo, pool, call = rlang::caller_env()) {
 #'
 #' A t distribution of effects can't say that most changes do nothing and the
 #' rest work. When that is the truth its probabilities are too high: lists
-#' asked for 10% of false launches held 20% to 33% with 200 experiments
+#' asked for 10% of false launches held 20% to 32% with 200 experiments
 #' (validation/launches.R). From 50 experiments on, the nonparametric fit can
 #' tell, and the smaller of the two probabilities is used.
 #' @noRd

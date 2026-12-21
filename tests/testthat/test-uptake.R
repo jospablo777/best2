@@ -64,3 +64,13 @@ test_that("unusable offers are refused", {
     class = "best2_error_bad_argument"
   )
 })
+
+test_that("each arm needs 10 rows", {
+  d <- data.frame(
+    y = stats::rnorm(12), g = rep(c("a", "b"), 6), took = c(TRUE, FALSE)
+  )
+  expect_error(
+    best_uptake(d, y, g, took, reference = "a"),
+    class = "best2_error_too_few_rows"
+  )
+})

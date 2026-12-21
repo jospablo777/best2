@@ -144,3 +144,32 @@ test_that("the prior that a conclusion needs is the one of Kruschke (2021)", {
   # His figure 2: a Bayes factor of 10 needs 0.655.
   expect_equal(19 / (19 + 10), 0.655, tolerance = 1e-3)
 })
+
+test_that("the prior of a Bayes factor must be normal, t or a mixture", {
+  expect_error(
+    best_bayes_factor(local_example_fit(), prior = prior_gamma(2, 1)),
+    class = "best2_error_bad_argument"
+  )
+})
+
+test_that("Bayes factors take the fit's prior, a given prior or a default", {
+  skip_on_cran()
+  chosen <- best_bayes_factor(local_extra_fit("chosen"))
+  expect_s3_class(chosen, "best2_bayes_factor")
+  rates <- best_bayes_factor(local_kind_fit("binomial"))
+  expect_s3_class(rates, "best2_bayes_factor")
+  given <- best_bayes_factor(local_example_fit(), prior = prior_normal(0, 2))
+  lower <- local_example_fit()
+  lower$better <- "lower"
+  for (direction in c("better", "worse")) {
+    one_sided <- best_bayes_factor(lower, direction = direction)
+    expect_output(print(one_sided), "direction")
+  }
+  expect_output(print(given), "BF10")
+})
+
+test_that("ratios are written in full or in scientific notation", {
+  expect_equal(format_ratio(Inf), "Inf")
+  expect_match(format_ratio(2.5e7), "e\\+07")
+  expect_match(format_ratio(1e-5), "e-05")
+})

@@ -167,3 +167,49 @@ test_that("a conversion plan asks for a baseline of zeros and ones", {
     class = "best2_error_bad_argument"
   )
 })
+
+test_that("plans check their pieces", {
+  expect_error(best_rope(margin = 0.1), class = "best2_error_bad_argument")
+  candidates <- best_rope(baseline = 0.1, cost = 0.01)
+  if (nrow(candidates) > 1) {
+    expect_error(
+      best_plan(y, g, reference = "a", rope = candidates, n = 100),
+      class = "best2_error_bad_argument"
+    )
+  }
+  expect_error(
+    best_plan(y, g, reference = "a", rope = 1, n = 100, looks = 4),
+    class = "best2_error_bad_argument"
+  )
+  expect_error(
+    best_plan(y, g,
+      reference = "a", rope = 1, n = 100, guardrails = list(1)
+    ),
+    class = "best2_error_bad_argument"
+  )
+})
+
+test_that("past experiments give a ROPE candidate", {
+  withr::local_seed(1)
+  past <- data.frame(
+    estimate = stats::rnorm(30, 0, 0.1), std.error = 0.05
+  )
+  candidates <- suppressWarnings(best_rope(past = past))
+  expect_true("past" %in% candidates$source)
+})
+
+test_that("plans print their origin, covariates and cap", {
+  candidates <- best_rope(baseline = smart_drug$iq, cost = 1)
+  plan <- best_plan(y, g,
+    reference = "a", rope = candidates[1, ], n = 100, sd = 5,
+    covariates = "x", cap = c(NA, 120)
+  )
+  out <- capture.output(print(plan))
+  expect_match(out, "no correlation given", all = FALSE)
+  expect_match(out, "capped", all = FALSE)
+  lower <- best_plan(y, g,
+    reference = "a", rope = 0.1, n = 200, sd = 1, better = "lower",
+    looks = best_looks(3)
+  )
+  expect_s3_class(lower, "best2_plan")
+})

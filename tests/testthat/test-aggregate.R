@@ -59,3 +59,11 @@ test_that("rows without a unit or an arm are refused", {
     class = "best2_error_missing_values"
   )
 })
+
+test_that("best_aggregate() wants a new name for the count of rows", {
+  d <- data.frame(user = 1:4, g = c("a", "b"), y = 1:4)
+  expect_error(
+    best_aggregate(d, user, g, y, rows = "user"),
+    class = "best2_error_bad_argument"
+  )
+})

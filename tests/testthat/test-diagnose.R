@@ -129,3 +129,21 @@ test_that("the ECDF chart draws one line per chain", {
   expect_s3_class(plot, "ggplot")
   expect_length(unique(plot$data$chain), 4)
 })
+
+test_that("diagnosis charts draw good, stuck and slow chains", {
+  good <- withr::with_seed(2, matrix(stats::rnorm(4000), ncol = 4))
+  apart <- good + rep(c(0, 0, 0, 3), each = 1000)
+  slow <- withr::with_seed(3, apply(
+    matrix(stats::rnorm(4000), ncol = 4), 2,
+    function(x) stats::filter(x, 0.99, method = "recursive")
+  ))
+  for (chains in list(good, apart, slow)) {
+    out <- best_diagnose(fit_with_chains(chains))
+    for (type in c("rank", "ecdf", "trace", "autocorrelation", "ess")) {
+      plot <- autoplot(out, type = type, variable = "difference")
+      expect_no_error(ggplot2::ggplot_build(plot))
+    }
+  }
+  many <- best_diagnose(local_extra_fit("three"))
+  expect_output(print(many), "more without problems")
+})

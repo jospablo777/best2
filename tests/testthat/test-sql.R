@@ -33,3 +33,10 @@ test_that("tables can live in a schema", {
     class = "best2_error_bad_argument"
   )
 })
+
+test_that("outcome and group are one name each", {
+  expect_error(
+    best_sql("t", c("a", "b"), "g"),
+    class = "best2_error_bad_argument"
+  )
+})

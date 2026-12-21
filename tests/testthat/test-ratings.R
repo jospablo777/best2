@@ -80,3 +80,13 @@ test_that("ratings print, plot and refuse what they can't compare", {
   expect_equal(length(unique(many$contrast)), 2)
   expect_no_error(ggplot2::ggplot_build(autoplot(many)))
 })
+
+test_that("ratings need values and more than one of them", {
+  d <- data.frame(r = c(1, 2, 3, 4), g = c("a", "a", "b", "b"))
+  gap <- d
+  gap$r[1] <- NA
+  expect_error(best_ratings(gap, r, g), class = "best2_error_missing_values")
+  same <- d
+  same$r <- 3
+  expect_error(best_ratings(same, r, g), class = "best2_error_outcome_type")
+})

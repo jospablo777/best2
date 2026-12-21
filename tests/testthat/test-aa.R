@@ -104,3 +104,8 @@ test_that("the most common value is found whatever its digits", {
   causes <- aa_causes(y)
   expect_match(causes$detail[causes$cause == "rare"], "Only 5 rows")
 })
+
+test_that("best_aa() wants one outcome column", {
+  d <- data.frame(a = stats::rnorm(20), b = stats::rnorm(20))
+  expect_error(best_aa(d, c(a, b)), class = "best2_error_bad_argument")
+})

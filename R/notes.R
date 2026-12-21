@@ -79,10 +79,75 @@ check_design <- function(fit, data) {
   if (!repeated) {
     inform_group_sizes(fit$arms, fit$allocation)
   }
-  if (raw) {
+  # Arms that don't overlap differ in that covariate too: one warning is
+  # enough.
+  if (raw && !warn_no_overlap(fit, data)) {
     inform_moved_covariates(fit, data)
   }
   invisible()
+}
+
+# Covariates that can't vary freely within an arm though they do in the data:
+# a level of a category that one arm lacks, or islands that hold different
+# species. Some slopes of that arm then come from the prior alone, and the
+# adjusted difference is a guess outside the data. Linear adjustment is at its
+# least reliable where the arms don't overlap (Imbens & Rubin, 2015, sec.
+# 14.7); the remedy is to compare the part they share (ch. 16). Indicators of
+# missing values are left out: they hold few rows and move the estimate little.
+warn_no_overlap <- function(fit, data) {
+  covariates <- fit$names$covariates
+  if (length(covariates) == 0) {
+    return(invisible(FALSE))
+  }
+  group <- as.character(data[[fit$names$group]])
+  x <- suppressMessages(covariates_for(fit, data))
+  if (is.null(x) || nrow(x) != length(group)) {
+    return(invisible(FALSE))
+  }
+  numbers <- covariates[vapply(data[covariates], is.numeric, logical(1))]
+  x <- x[, !colnames(x) %in% paste0(numbers, "_missing"), drop = FALSE]
+  full_rank <- function(m) qr(cbind(1, m))$rank == ncol(m) + 1
+  if (ncol(x) == 0 || !full_rank(x)) {
+    return(invisible(FALSE))
+  }
+  owner <- function(column) {
+    mine <- column == covariates | startsWith(column, paste0(covariates, "_"))
+    covariates[mine][1]
+  }
+  found <- NULL
+  for (arm in fit$arms$name) {
+    inside <- x[group == arm, , drop = FALSE]
+    # Too few rows is a warning of its own (check_rows_per_covariate()).
+    if (nrow(inside) <= ncol(x) + 1) {
+      next
+    }
+    q <- qr(cbind(1, inside))
+    if (q$rank < ncol(x) + 1) {
+      fixed <- q$pivot[seq(q$rank + 1, ncol(x) + 1)] - 1
+      names <- unique(vapply(colnames(x)[fixed[fixed > 0]], owner, ""))
+      found <- rbind(found, data.frame(arm = arm, covariate = names))
+    }
+  }
+  if (is.null(found)) {
+    return(invisible(FALSE))
+  }
+  arm <- found$arm[1]
+  names <- unique(found$covariate[found$arm == arm])
+  others <- setdiff(unique(found$arm), arm)
+  best2_warn(
+    c(
+      "The arms don't overlap in {.var {names}}: within {arm} the values
+       can't vary as they do in the data, so some slopes of {arm} come from
+       the prior alone.",
+      "i" = "The adjusted difference is then a guess outside the data (Imbens &
+             Rubin, 2015, sec. 14.7).",
+      "i" = if (length(others) > 0) "The same holds in {others}.",
+      "i" = "Compare the rows the arms share, such as the levels present in
+             every arm, or leave the covariate out."
+    ),
+    class = "best2_warning_covariate_no_overlap"
+  )
+  invisible(TRUE)
 }
 
 # One group, or the differences of some pairs, has half the rows of a comparison

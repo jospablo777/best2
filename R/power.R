@@ -228,7 +228,9 @@ best_power <- function(n = NULL,
   if (!is.null(fit)) {
     check_fit(fit)
     if (nrow(fit$arms) != 2) {
-      check_two_arms(fit)
+      # The call, not the frame: check_two_arms() takes the function's name
+      # from it.
+      check_two_arms(fit, call = rlang::current_call())
     }
     if (identical(fit$family, "count")) {
       family <- "count"

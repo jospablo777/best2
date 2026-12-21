@@ -398,3 +398,59 @@ test_that("a Bayes factor plan shows the interval valid at every look", {
   expect_gt(status$always_valid[["upper"]], status$estimate[["upper"]])
   expect_output(print(status), "Valid at every look")
 })
+
+one_plan <- function(rope = 1, ...) {
+  suppressMessages(best_plan(y, arm,
+    reference = "a", rope = rope, n = 200, sd = 15,
+    looks = best_looks(2), baseline = c(85, 100, 115), ...
+  ))
+}
+
+one_data <- function(lift, n = 200, seed = 4) {
+  best_simulate("normal", n = n, lift = lift, arms = c("a", "b"), seed = seed)
+}
+
+test_that("one treatment stops for harm or for equivalence", {
+  skip_on_cran()
+  harm <- suppressMessages(best_monitor(one_plan(), one_data(-0.3)))
+  expect_equal(harm$action, "stop_harm")
+  expect_match(harm$explanation, "worse than")
+  same <- suppressMessages(
+    best_monitor(one_plan(rope = 20), one_data(0, n = 200))
+  )
+  expect_equal(same$action, "stop_equivalent")
+  expect_match(same$explanation, "too small to matter")
+})
+
+test_that("several treatments stop as equivalent together", {
+  skip_on_cran()
+  status <- suppressMessages(
+    best_monitor(
+      suppressMessages(best_plan(y, arm,
+        reference = "a", rope = 20, n = 200, sd = 15, treatments = 3,
+        looks = best_looks(2), baseline = c(85, 100, 115)
+      )),
+      arms_data(c(0, 0, 0))
+    )
+  )
+  expect_equal(status$action, "stop_equivalent")
+  expect_match(status$explanation, "each one is either equivalent or worse")
+})
+
+test_that("guardrails print, and a capped plan caps the data", {
+  skip_on_cran()
+  data <- one_data(0.2)
+  data$speed <- 10 + withr::with_seed(2, stats::rnorm(nrow(data)))
+  plan <- one_plan(
+    guardrails = list(best_guardrail("speed", harm = 1, better = "higher")),
+    cap = c(NA, 150)
+  )
+  status <- suppressMessages(best_monitor(plan, data))
+  expect_output(print(status), "Guardrails:")
+  lower <- suppressMessages(best_plan(y, arm,
+    reference = "a", rope = 1, n = 200, sd = 15, treatments = 3,
+    looks = best_looks(2), baseline = c(85, 100, 115), better = "lower"
+  ))
+  arms <- suppressMessages(best_monitor(lower, arms_data(c(-0.2, 0, 0))))
+  expect_output(print(arms), "Treatments:")
+})

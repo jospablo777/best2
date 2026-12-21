@@ -110,6 +110,28 @@ test_that("a covariate that the test moved is told", {
   )
 })
 
+test_that("arms that don't overlap in a covariate are warned about", {
+  # Like islands with different species: c lives only in arm b.
+  data <- withr::with_seed(5, data.frame(
+    g = rep(c("a", "b"), each = 200),
+    kind = c(rep(c("x", "y"), 100), rep(c("x", "c"), 100))
+  ))
+  data$y <- stats::rnorm(400) + 3 * (data$kind == "c")
+  suppressMessages(expect_warning(
+    fit <- quick_fit(data, y, g, reference = "a", covariates = kind),
+    class = "best2_warning_covariate_no_overlap"
+  ))
+  # No gain from slopes that come from the prior.
+  expect_no_match(capture.output(print(fit)), "times the rows")
+  expect_true(is.na(glance(fit)$variance_ratio))
+  # The rows both arms share overlap.
+  shared <- data[data$kind == "x", ]
+  shared$z <- stats::rnorm(nrow(shared))
+  expect_no_warning(suppressMessages(
+    quick_fit(shared, y, g, reference = "a", covariates = z)
+  ))
+})
+
 test_that("a value with a quarter of the rows is a warning", {
   data <- withr::with_seed(6, data.frame(
     g = rep(c("a", "b"), each = 500), y = stats::rnorm(1000, 5, 3)

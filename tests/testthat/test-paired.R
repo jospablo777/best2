@@ -104,3 +104,50 @@ test_that("a few rows of decimals are not a rating", {
   rows <- best_assumptions(fit)
   expect_equal(rows$status[grepl("ordinal", rows$assumption)], "ok")
 })
+
+test_that("pairs need an id, two arms and two complete pairs", {
+  d <- data.frame(
+    id = rep(1:3, 2), g = rep(c("a", "b"), each = 3), y = stats::rnorm(6)
+  )
+  gap <- d
+  gap$id[1] <- NA
+  expect_error(
+    best_fit(gap, y, g, reference = "a", pair = id),
+    class = "best2_error_missing_values"
+  )
+  three <- data.frame(
+    id = rep(1:2, 3), g = rep(c("a", "b", "c"), each = 2), y = 1:6
+  )
+  expect_error(
+    best_fit(three, y, g, reference = "a", pair = id),
+    class = "best2_error_unsupported"
+  )
+  few <- d[c(1, 4, 2, 6), ]
+  few$id <- c(1, 1, 2, 3)
+  expect_error(
+    best_fit(few, y, g, reference = "a", pair = id),
+    class = "best2_error_too_few_rows"
+  )
+})
+
+test_that("pairs take 0/1 outcomes and say when pairing gains nothing", {
+  skip_on_cran()
+  withr::local_seed(5)
+  base <- stats::rnorm(40)
+  d <- data.frame(
+    id = rep(1:40, 2), g = rep(c("a", "b"), each = 40),
+    y = c(base, -base + stats::rnorm(40, 0.3, 0.2))
+  )
+  quick <- best_sampler(chains = 1, iter = 400, warmup = 200)
+  fit <- suppressMessages(suppressWarnings(
+    best_fit(d, y, g, reference = "a", pair = id, seed = 1, sampler = quick)
+  ))
+  expect_output(print(fit), "pairing gained nothing")
+  # Differences of 0/1 outcomes take three values, which the t model of the
+  # differences can't describe.
+  d$won <- d$y > 0
+  expect_error(
+    best_fit(d, won, g, reference = "a", pair = id),
+    class = "best2_error_input"
+  )
+})

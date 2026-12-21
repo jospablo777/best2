@@ -116,3 +116,19 @@ test_that("the print says that a default prior overstates the value", {
     printed(best_priors(effect = prior_normal(0, 1))), "upper estimate"
   )
 })
+
+test_that("best_more_data() needs two arms", {
+  expect_error(
+    best_more_data(local_kind_fit("one_group")),
+    class = "best2_error_unsupported"
+  )
+})
+
+test_that("the value of more data prints and draws either way", {
+  fit <- local_example_fit()
+  for (reach in c(100, 1e6)) {
+    value <- best_more_data(fit, reach = reach, cost_per_row = 0.01)
+    expect_output(print(value), "Today")
+    expect_no_error(ggplot2::ggplot_build(autoplot(value)))
+  }
+})

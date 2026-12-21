@@ -219,3 +219,41 @@ test_that("a unit is triggered when any of its rows is", {
   check <- best_check_data(visits, arm, unit = user, trigger = seen)
   expect_match(check$detail[check$check == "trigger_rate"], "A >99%, B >99%")
 })
+
+test_that("a column argument selects one column", {
+  d <- data.frame(g = c("a", "b"), u = 1:2, v = 1:2)
+  expect_error(
+    best_check_data(d, g, unit = c(u, v)),
+    class = "best2_error_bad_argument"
+  )
+})
+
+test_that("data checks take factors, dates and small segments", {
+  withr::local_seed(12)
+  n <- 2000
+  data <- data.frame(
+    arm = factor(sample(c("a", "b"), n, replace = TRUE)),
+    day = as.Date("2026-01-01") + sample(0:13, n, replace = TRUE),
+    segment = sample(c(paste0("s", 1:5), "rare"), n,
+      replace = TRUE, prob = c(rep(0.198, 5), 0.01)
+    ),
+    bought = stats::runif(n) < 0.2,
+    reached = stats::runif(n) < 0.5
+  )
+  checks <- best_check_data(data, arm,
+    time = day, segments = segment, trigger = reached, outcome = bought
+  )
+  expect_s3_class(checks, "best2_data_check")
+  expect_true("sample_ratio_segments" %in% checks$check)
+})
+
+test_that("data checks print their verdict", {
+  data <- data.frame(
+    user = c(1:100, 3, 7, NA),
+    arm = c(rep(c("a", "b"), 50), "b", "a", "a")
+  )
+  bad <- best_check_data(data, arm, unit = user)
+  expect_output(print(bad), "check")
+  good <- best_check_data(data[1:100, ], arm)
+  expect_output(print(good), "pass the checks")
+})

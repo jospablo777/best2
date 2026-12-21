@@ -71,3 +71,10 @@ test_that("best_predictive_success() refuses a finished test", {
     class = "best2_error_no_rope"
   )
 })
+
+test_that("best_predictive_success() needs two arms", {
+  expect_error(
+    best_predictive_success(local_kind_fit("one_group"), n = 100),
+    class = "best2_error_unsupported"
+  )
+})

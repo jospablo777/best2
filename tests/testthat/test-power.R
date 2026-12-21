@@ -219,3 +219,80 @@ test_that("several treatments explain what they can't do", {
     class = bad
   )
 })
+
+test_that("one difference for each treatment of the plan", {
+  plan <- best_plan(y, g, reference = "a", rope = 0.1, n = 100)
+  expect_error(
+    best_power(plan = plan, difference = c(0.1, 0.2)),
+    class = "best2_error_bad_argument"
+  )
+})
+
+test_that("power from a fit needs two arms, and says so", {
+  skip_on_cran()
+  weighed <- palmer_penguins[!is.na(palmer_penguins$body_mass), ]
+  three <- suppressMessages(suppressWarnings(best_fit(
+    weighed, body_mass, species,
+    seed = 1, sampler = best_sampler(chains = 1, iter = 400, warmup = 200)
+  )))
+  expect_error(
+    best_power(n = 50, fit = three, rope = 100),
+    "compares two arms, and this fit has 3",
+    class = "best2_error_two_arms_only"
+  )
+})
+
+test_that("power simulates every kind of outcome", {
+  skip_on_cran()
+  quick <- best_sampler(chains = 1, iter = 400, warmup = 200, cores = 1)
+  power <- function(...) {
+    suppressMessages(suppressWarnings(
+      best_power(n_sims = 4, sampler = quick, seed = 2, ...)
+    ))
+  }
+  expect_s3_class(
+    power(
+      n = 200, difference = 0.05, rate = 0.2, family = "binomial",
+      rope = 0.01
+    ),
+    "best2_power"
+  )
+  expect_s3_class(
+    power(n = 30, difference = 0.5, nu = 4, rope = 0.1),
+    "best2_power"
+  )
+  expect_s3_class(
+    power(n = 30, fit = local_example_fit(), rope = 2),
+    "best2_power"
+  )
+  for (dispersion in c(5, Inf)) {
+    expect_s3_class(
+      power(
+        n = 60, difference = 0.5, rate = 2, dispersion = dispersion,
+        family = "count", rope = 0.1
+      ),
+      "best2_power"
+    )
+  }
+})
+
+test_that("power of a plan with several treatments", {
+  skip_on_cran()
+  quick <- best_sampler(chains = 1, iter = 400, warmup = 200, cores = 1)
+  plan <- best_plan(y, g,
+    reference = "a", rope = 0.1, n = 60, sd = 1, treatments = 2,
+    looks = best_looks(2), sampler = quick
+  )
+  result <- suppressMessages(suppressWarnings(
+    best_power(plan = plan, difference = c(0, 0.8), nu = 5, n_sims = 3)
+  ))
+  expect_s3_class(result, "best2_power_arms")
+  harm <- best_plan(y, g,
+    reference = "a", rope = 0.1, n = 60, sd = 1,
+    looks = best_looks(2), sampler = quick
+  )
+  hurt <- suppressMessages(suppressWarnings(
+    best_power(plan = harm, difference = -1, n_sims = 3)
+  ))
+  expect_true("worse" %in% hurt$decision)
+})

@@ -159,3 +159,16 @@ test_that("a price that nobody saw is left out", {
     class = "best2_error_group_levels"
   )
 })
+
+test_that("best_price() checks monotone and the prices", {
+  expect_error(
+    best_price(price_test(), price, buyers, visitors = visitors, monotone = 1),
+    class = "best2_error_bad_argument"
+  )
+  negative <- price_test()
+  negative$price[1] <- -1
+  expect_error(
+    best_price(negative, price, buyers, visitors = visitors),
+    class = "best2_error_bad_argument"
+  )
+})

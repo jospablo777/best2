@@ -423,3 +423,131 @@ test_that("standard errors that are too large are found", {
   # The SD of the outcome in place of the standard error.
   expect_equal(status(past$se * 20), "warning")
 })
+
+status_in <- function(rows, pattern) {
+  rows$status[grepl(pattern, rows$assumption)]
+}
+
+test_that("each assumption of a fit can fail", {
+  fit <- local_example_fit()
+  # A prior worth more than a tenth of the smallest arm.
+  small <- fit
+  small$arms$n <- c(2L, 2L)
+  expect_equal(assumption_prior_weight(small)$status, "warning")
+  # Arm sizes far from the planned shares.
+  skewed <- fit
+  skewed$allocation <- c(0.5, 0.5)
+  skewed$srm_p <- 1e-8
+  expect_equal(assumption_allocation(skewed)$status, "warning")
+  expect_match(assumption_allocation(skewed)$detail, "suspect")
+  # A handful of whole values is a rating.
+  rated <- fit
+  rated$points$value <- rated$points$value %% 4 + 1
+  rated$arms$n <- c(100L, 100L)
+  expect_equal(assumption_metric(rated)$status, "warning")
+  # Binned arms count as continuous.
+  binned <- fit
+  binned$compression <- list(placebo = "bins", drug = "bins")
+  expect_true(all(is.infinite(distinct_values(binned))))
+  # No exact points: no mass to find.
+  inexact <- fit
+  inexact$points$ss <- 1
+  expect_equal(assumption_point_mass(inexact)$status, "ok")
+  # No quantiles: symmetry is for the analyst to confirm.
+  bare <- fit
+  bare$quantiles <- NULL
+  expect_equal(assumption_symmetry(bare)$status, "confirm")
+  # Tails of very different weight.
+  heavy <- fit
+  heavy$arms$n <- c(200L, 200L)
+  q <- heavy$quantiles
+  first <- q$arm == fit$arms$name[1]
+  q$value <- ifelse(first, stats::qnorm(q$prob), stats::qcauchy(q$prob))
+  heavy$quantiles <- q
+  expect_equal(assumption_tails(heavy)$status, "warning")
+  # A sampler that did not converge.
+  stuck <- fit
+  stuck$diagnostics$converged <- FALSE
+  expect_equal(assumption_convergence(stuck)$status, "warning")
+})
+
+test_that("the skewness of the difference in means is judged when stored", {
+  fit <- local_example_fit()
+  fit$mean_skewness <- c(placebo = 0.1, drug = 5)
+  expect_equal(assumption_normal_means(fit)$status, "warning")
+  fit$mean_skewness <- NULL
+  expect_equal(assumption_normal_means(fit)$status, "confirm")
+})
+
+test_that("prior sensitivity maps to the status of the assumption", {
+  skip_if_not_installed("priorsense")
+  fit <- local_example_fit()
+  for (status in c("warning", "skipped")) {
+    local_mocked_bindings(check_prior_sensitivity = function(fit) {
+      list(status = status, detail = "Prior sensitivity: made up.")
+    })
+    expected <- if (status == "warning") "warning" else "confirm"
+    expect_equal(assumption_prior(fit)$status, expected)
+  }
+})
+
+test_that("plans with a baseline, shares and other families", {
+  with_all <- best_plan(y, g,
+    reference = "a", rope = 0.1, n = 200, baseline = stats::rnorm(500),
+    allocation = c(0.5, 0.5)
+  )
+  rows <- best_assumptions(with_all)
+  expect_equal(status_in(rows, "scale of the priors"), "ok")
+  expect_equal(status_in(rows, "planned shares"), "ok")
+  bare <- best_plan(y, g, reference = "a", rope = 0.1, n = 200)
+  expect_equal(status_in(best_assumptions(bare), "prior is weak"), "confirm")
+  rates <- best_plan(y, g,
+    reference = "a", rope = 0.01, n = 2000, family = "binomial", sd = 0.4
+  )
+  expect_length(status_in(best_assumptions(rates), "prior is weak"), 1)
+  classic <- best_plan(y, g,
+    reference = "a", rope = 0.1, n = 200, sd = 1,
+    priors = best_priors("classic")
+  )
+  expect_equal(status_in(best_assumptions(classic), "prior is weak"), "ok")
+})
+
+test_that("a status with shares far from the plan is a warning", {
+  status <- structure(
+    list(srm_p = 1e-9, history = data.frame()),
+    class = "best2_status"
+  )
+  rows <- best_assumptions(status)
+  expect_equal(status_in(rows, "planned shares at this look"), "warning")
+})
+
+test_that("shrinkage checks say when there is too little to check", {
+  few <- suppressWarnings(
+    best_shrink(corpus(8), estimate, std.error, effects = "normal")
+  )
+  rows <- best_assumptions(few,
+    time = seq_len(8),
+    program = rep(c("a", "b"), c(6, 2))
+  )
+  expect_equal(status_in(rows, "every program"), "confirm")
+  expect_equal(status_in(rows, "drifted"), "confirm")
+  tails <- suppressWarnings(best_shrink(corpus(12), estimate, std.error))
+  expect_equal(status_in(best_assumptions(tails), "fit the tails"), "warning")
+  thin <- shrink_of(corpus(30))
+  thin$converged <- FALSE
+  expect_equal(shrink_convergence_row(thin)$status, "warning")
+  expect_equal(shrink_size_row(thin, 30)$status, "warning")
+  normal <- suppressWarnings(
+    best_shrink(corpus(30), estimate, std.error, effects = "normal")
+  )
+  normal$converged <- FALSE
+  expect_equal(shrink_convergence_row(normal)$status, "warning")
+})
+
+test_that("a table of assumptions without its columns prints as a tibble", {
+  other <- structure(
+    tibble::tibble(a = 1),
+    class = c("best2_assumptions", "tbl_df", "tbl", "data.frame")
+  )
+  expect_output(print(other), "a")
+})

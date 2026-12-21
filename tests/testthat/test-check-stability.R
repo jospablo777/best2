@@ -132,3 +132,10 @@ test_that("healthy rare conversions seldom ring the alarm", {
   # A level of 1%: more than 13 alarms in 400 happens once in 10,000 runs.
   expect_lte(sum(rings), stats::qbinom(1 - 1e-4, 400, 0.01))
 })
+
+test_that("stability takes factors and prints its verdict", {
+  data <- stable_data(function(d) 0.3, 1)
+  data$arm <- factor(data$arm)
+  s <- best_check_stability(data, y, arm, day)
+  expect_output(print(s), "periods")
+})

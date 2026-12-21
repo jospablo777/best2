@@ -190,3 +190,96 @@ write_chart_svg <- function(plot, file, title = "") {
   )
   writeLines(svg, file, useBytes = TRUE)
 }
+
+# Fits of the less common kinds, built once per session, for the branches of
+# reports, prints, charts and checks that the usual fits never reach.
+local_extra_fit <- function(kind) {
+  key <- paste0("extra_", kind)
+  if (is.null(fit_cache[[key]])) {
+    quick <- best_sampler(chains = 2, iter = 1000, warmup = 500)
+    quiet <- function(expr) suppressMessages(suppressWarnings(expr))
+    withr::local_seed(11)
+    two <- data.frame(
+      g = rep(c("a", "b"), each = 60),
+      y = c(stats::rnorm(60), stats::rnorm(60, 0.5))
+    )
+    fit_cache[[paste0("data_", kind)]] <- switch(kind,
+      three = palmer_penguins[!is.na(palmer_penguins$body_mass), ],
+      exposure = data.frame(
+        g = rep(c("a", "b"), each = 150),
+        days = stats::runif(300, 1, 10)
+      ),
+      paired = data.frame(
+        id = c(1:30, 1:29),
+        g = rep(c("a", "b"), c(30, 29)),
+        y = c(stats::rnorm(30), stats::rnorm(29, 0.4))
+      ),
+      # Above 1,000 rows an arm with many values becomes bins.
+      binned = data.frame(
+        g = rep(c("a", "b"), each = 1500),
+        y = stats::rnorm(3000)
+      ),
+      two
+    )
+    data <- fit_cache[[paste0("data_", kind)]]
+    if (kind == "exposure") {
+      data$y <- stats::rpois(300, 0.5 * data$days)
+      fit_cache[[paste0("data_", kind)]] <- data
+    }
+    rates <- data.frame(
+      g = rep(c("a", "b"), each = 300),
+      y = c(stats::runif(300) < 0.2, stats::runif(300) < 0.3)
+    )
+    fit_cache[[key]] <- quiet(switch(kind,
+      three = best_fit(data, body_mass, species,
+        rope = 100, seed = 1, sampler = quick
+      ),
+      exposure = best_fit(data, y, g,
+        reference = "a", exposure = days, family = "count", rope = 0.1,
+        seed = 1, sampler = quick
+      ),
+      mean_one = best_fit(data[data$g == "b", ], y,
+        reference = 0, family = "mean", rope = 0.1, seed = 1, sampler = quick
+      ),
+      mean_two = best_fit(data, y, g,
+        reference = "a", family = "mean", rope = 0.1, seed = 1,
+        sampler = quick
+      ),
+      gaussian_one = best_fit(data[data$g == "b", ], y,
+        reference = 0, rope = 0.1, seed = 1, sampler = quick,
+        priors = best_priors(nu = prior_fixed(Inf))
+      ),
+      gaussian_two = best_fit(data, y, g,
+        reference = "a", rope = 0.1, seed = 1, sampler = quick,
+        priors = best_priors(nu = prior_fixed(Inf))
+      ),
+      prior_only = best_fit(data, y, g,
+        reference = "a", rope = 0.1, seed = 1, sampler = quick,
+        prior_only = TRUE
+      ),
+      chosen = best_fit(data, y, g,
+        reference = "a", rope = 0.1, seed = 1, sampler = quick,
+        priors = best_priors(effect = prior_normal(0, 0.5))
+      ),
+      rates_independent = best_fit(rates, y, g,
+        reference = "a", family = "binomial", rope = 0.01, seed = 1,
+        priors = best_priors("independent")
+      ),
+      rates_chosen = best_fit(rates, y, g,
+        reference = "a", family = "binomial", rope = 0.01, seed = 1,
+        sampler = quick, priors = best_priors(effect = prior_normal(0, 0.5))
+      ),
+      paired = best_fit(data, y, g,
+        reference = "a", pair = id, rope = 0.1, seed = 1, sampler = quick
+      ),
+      binned = best_fit(data, y, g,
+        reference = "a", rope = 0.1, seed = 1,
+        sampler = best_sampler(
+          chains = 2, iter = 1000, warmup = 500,
+          max_points = 50
+        )
+      )
+    ))
+  }
+  fit_cache[[key]]
+}

@@ -240,7 +240,11 @@ print.best2_pairs <- function(x, ...) {
   cat(ui_strong(paste0(
     nrow(data), if (nrow(data) == 1) " pair" else " pairs", " by ", outcome
   )), "\n", sep = "")
-  number <- function(v) format_limit(signif(v, 3))
+  # Decimals of each row as in the print of the fit.
+  digits <- vapply(
+    (data$upper - data$lower) / 2, width_digits, numeric(1)
+  )
+  number <- function(v) mapply(format_number, v, digits)
   pair <- paste(data$arm, "-", data$versus)
   middle <- number(data$median)
   limits <- paste0("[", number(data$lower), ", ", number(data$upper), "]")

@@ -61,6 +61,7 @@ condition_classes <- c(
   best2_message_linear_hurdle = "best2_message_info",
   best2_warning_bf_weights = "best2_warning_data",
   best2_warning_few_rows_per_covariate = "best2_warning_data",
+  best2_warning_covariate_no_overlap = "best2_warning_data",
   best2_warning_skew = "best2_warning_data",
   best2_warning_influential = "best2_warning_data",
   best2_warning_horizon = "best2_warning_data",

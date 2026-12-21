@@ -108,3 +108,20 @@ test_that("fits of means give means and no single values", {
     class = "best2_error_missing_column"
   )
 })
+
+test_that("log_lik() needs the outcome in newdata", {
+  expect_error(
+    log_lik(local_example_fit(), newdata = data.frame(group = "drug")),
+    class = "best2_error_missing_column"
+  )
+})
+
+test_that("predictions of conversions and normal tails", {
+  rates <- local_kind_fit("binomial")
+  draws <- posterior_predict(rates, ndraws = 5)
+  expect_true(all(draws %in% c(0, 1)))
+  new <- data.frame(arm = c("old", "new"), bought = c(1, 0))
+  expect_equal(dim(log_lik(rates, newdata = new, ndraws = 5)), c(5L, 2L))
+  gaussian <- local_extra_fit("gaussian_two")
+  expect_equal(nrow(posterior_predict(gaussian, ndraws = 3)), 3)
+})

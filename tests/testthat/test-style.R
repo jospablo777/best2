@@ -64,3 +64,17 @@ test_that("a narrow style wraps and shrinks the text of a chart", {
   expect_equal(best_style(width = 10)$base_size, best_style()$base_size)
   expect_error(best_style(width = 0.5), class = "best2_error_bad_argument")
 })
+
+test_that("colours must be colours", {
+  expect_error(
+    best_style(color_reference = "not a colour"),
+    class = "best2_error_bad_argument"
+  )
+})
+
+test_that("a style prints, and a width wraps the labels", {
+  expect_output(print(best_style()), "base size")
+  expect_output(print(best_style("kruschke")), "kruschke")
+  narrow <- autoplot(local_snapshot_fit(), style = best_style(width = 3))
+  expect_no_error(ggplot2::ggplot_build(narrow))
+})

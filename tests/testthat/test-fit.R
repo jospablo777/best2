@@ -430,3 +430,100 @@ test_that("the normal model gets the same likelihood from one point per arm", {
     )
   }
 })
+
+test_that("families without a group say what they need", {
+  d <- data.frame(y = stats::rexp(20) + 1, n = 20L, k = 5L)
+  expect_error(
+    best_fit(d, y, family = "survival"),
+    class = "best2_error_unsupported"
+  )
+  expect_error(
+    best_fit(d, y, family = "lognormal"),
+    class = "best2_error_unsupported"
+  )
+  expect_error(
+    best_fit(d, k, family = "binomial"),
+    class = "best2_error_bad_argument"
+  )
+})
+
+test_that("counts with trials can't take covariates", {
+  d <- data.frame(g = c("a", "b"), k = c(5, 7), n = c(50, 50), x = 1:2)
+  expect_error(
+    best_fit(d, k, g,
+      reference = "a", trials = n, covariates = x,
+      family = "binomial"
+    ),
+    class = "best2_error_unsupported"
+  )
+})
+
+test_that("scaling needs a finite center and a positive scale", {
+  expect_error(
+    best_fit(smart_drug, iq, group, scaling = list(center = 100, scale = 0)),
+    class = "best2_error_bad_argument"
+  )
+})
+
+test_that("weights select one column", {
+  d <- data.frame(g = c("a", "b"), y = 1:2, w = 1, v = 2)
+  expect_error(
+    best_fit(d, y, g, reference = "a", weights = c(w, v)),
+    class = "best2_error_bad_argument"
+  )
+})
+
+test_that("a fit is checked before methods read it", {
+  fit <- local_example_fit()
+  expect_error(validate_best2_fit(list()), class = "best2_error_bad_fit")
+  old <- fit
+  old$schema <- "0"
+  expect_error(validate_best2_fit(old), class = "best2_error_old_fit")
+  short <- fit
+  short$draws <- posterior::subset_draws(fit$draws, variable = "nu")
+  expect_error(validate_best2_fit(short), class = "best2_error_bad_fit")
+})
+
+test_that("keep_stanfit keeps the stanfit", {
+  skip_on_cran()
+  fit <- suppressMessages(best_fit(smart_drug, iq, group,
+    seed = 1,
+    sampler = best_sampler(
+      chains = 1, iter = 400, warmup = 200,
+      keep_stanfit = TRUE
+    )
+  ))
+  expect_s4_class(fit$stanfit, "stanfit")
+})
+
+test_that("many arms bring a hint to pool them", {
+  skip_on_cran()
+  d <- data.frame(
+    g = rep(sprintf("arm%02d", 1:21), each = 3), y = stats::rnorm(63)
+  )
+  expect_message(
+    suppressWarnings(best_fit(d, y, g,
+      reference = "arm01", seed = 1,
+      sampler = best_sampler(chains = 1, iter = 300, warmup = 150)
+    )),
+    class = "best2_message_many_arms"
+  )
+})
+
+test_that("divergences are warned about", {
+  fit <- local_example_fit()
+  fit$diagnostics$divergences <- 5
+  expect_warning(warn_diagnostics(fit), class = "best2_warning_divergences")
+})
+
+test_that("a gamma prior on nu and a t prior on the difference reach Stan", {
+  skip_on_cran()
+  fit <- suppressMessages(suppressWarnings(best_fit(smart_drug, iq, group,
+    seed = 1,
+    priors = best_priors(
+      nu = prior_gamma(2, 0.1), effect = prior_student_t(0, 2, 3)
+    ),
+    sampler = best_sampler(chains = 1, iter = 400, warmup = 200)
+  )))
+  expect_s3_class(fit, "best2_fit")
+})

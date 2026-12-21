@@ -139,6 +139,12 @@ note_guide <- function() {
       "?best_fit"
     ),
     c(
+      "warning", "best2_warning_covariate_no_overlap",
+      "One arm has a single value of a covariate that varies in the others, so the adjustment guesses outside the data.",
+      "Compare the rows the arms share, or leave the covariate out.",
+      "?best_fit"
+    ),
+    c(
       "note", "best2_message_missing_covariate",
       "Some rows have no value of a covariate. They take the mean and a column that marks them.",
       "Nothing, if the values were missing before the assignment.",

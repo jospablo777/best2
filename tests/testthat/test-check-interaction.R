@@ -78,3 +78,11 @@ test_that("best_check_interaction() checks its inputs", {
     class = "best2_error_too_few_rows"
   )
 })
+
+test_that("best_check_interaction() needs an outcome", {
+  d <- data.frame(y = 1:4, g = c("a", "b"), o = c("x", "x", "y", "y"))
+  expect_error(
+    best_check_interaction(d, starts_with("none"), g, o),
+    class = "best2_error_bad_argument"
+  )
+})

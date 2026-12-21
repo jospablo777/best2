@@ -105,3 +105,24 @@ test_that("the decision chart draws one row per metric", {
   expect_s3_class(plot, "ggplot")
   expect_match(plot$labels$title, "2 metrics: ship")
 })
+
+test_that("metrics where lower is better and blocked decisions", {
+  withr::local_seed(2)
+  fits <- list(
+    time = metric_fit(stats::rnorm(4000, -0.5, 0.1), better = "lower"),
+    errors = metric_fit(stats::rnorm(4000, 0, 0.02), better = "lower")
+  )
+  role <- c(time = "success", errors = "guardrail")
+  expect_equal(attr(best_decide_metrics(fits, role), "decision"), "ship")
+  flat <- list(
+    time = metric_fit(stats::rnorm(4000, 0, 0.01)),
+    errors = metric_fit(stats::rnorm(4000, 0, 0.02))
+  )
+  out <- best_decide_metrics(flat, c(time = "success", errors = "guardrail"))
+  expect_output(print(out), "Don't ship")
+  broken <- fits
+  broken$time$srm_p <- 1e-9
+  out <- best_decide_metrics(broken, role)
+  expect_equal(attr(out, "decision"), "invalid")
+  expect_output(print(out), "nvalid")
+})

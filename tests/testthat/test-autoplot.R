@@ -286,3 +286,141 @@ test_that("captions name the colour the chart is drawn in", {
     expect_no_match(caption(type, "dark"), "Black|black")
   }
 })
+
+test_that("every metric gets an axis, a title and a subtitle", {
+  skip_on_cran()
+  fit <- local_snapshot_fit()
+  for (metric in c("lift_pct", "d_scale", "scale_ratio", "superiority")) {
+    plot <- autoplot(fit, metric = metric)
+    expect_no_error(ggplot2::ggplot_build(plot))
+  }
+  expect_no_error(ggplot2::ggplot_build(autoplot(fit, rope = c(-1, 1))))
+  expect_error(
+    autoplot(local_example_fit(), metric = "d_sd"),
+    class = "best2_error_unsupported"
+  )
+  one <- local_kind_fit("one_group")
+  for (metric in c("difference", "superiority")) {
+    expect_no_error(ggplot2::ggplot_build(autoplot(one, metric = metric)))
+  }
+  open <- local_example_fit()
+  open$rope <- NULL
+  expect_no_error(ggplot2::ggplot_build(autoplot(open)))
+  rates <- local_kind_fit("binomial")
+  expect_no_error(
+    ggplot2::ggplot_build(autoplot(rates, metric = "odds_ratio"))
+  )
+  counts <- local_extra_fit("exposure")
+  expect_no_error(
+    ggplot2::ggplot_build(autoplot(counts, metric = "rate_ratio"))
+  )
+  # A difference far from zero: the axis points to zero with an arrow.
+  three <- local_extra_fit("three")
+  expect_no_error(ggplot2::ggplot_build(autoplot(three, contrast = 2)))
+  withr::local_pdf(NULL)
+  expect_invisible(plot(fit))
+})
+
+test_that("effect charts draw equal-tailed intervals and far comparisons", {
+  withr::local_options(best2.interval = "eti")
+  plot <- autoplot(local_snapshot_fit())
+  expect_no_error(ggplot2::ggplot_build(plot))
+})
+
+test_that("prior predictive charts take every kind of prior", {
+  skip_on_cran()
+  fit <- local_example_fit()
+  draw <- function(fit, data) {
+    plot <- autoplot(fit, type = "prior_predictive", data = data)
+    expect_no_error(ggplot2::ggplot_build(plot))
+  }
+  draw(fit, smart_drug)
+  for (prior in list(
+    prior_student_t(0, 1, 3),
+    prior_mixture(prior_normal(0, 0.5), weight = 0.5)
+  )) {
+    with_prior <- fit
+    with_prior$priors <- best_priors(effect = prior)
+    draw(with_prior, smart_drug)
+  }
+  for (nu in list(prior_fixed(Inf), prior_gamma(2, 0.1))) {
+    with_nu <- fit
+    with_nu$priors$nu <- nu
+    draw(with_nu, smart_drug)
+  }
+  draw(local_kind_fit("one_group"), fit_cache$data_one_group)
+  draw(local_extra_fit("binned"), fit_cache$data_binned)
+})
+
+test_that("PIT and shift charts draw for other fits", {
+  skip_on_cran()
+  skip_if_not_installed("loo")
+  pit <- function(fit, data) {
+    plot <- suppressWarnings(autoplot(fit, type = "pit", data = data))
+    expect_no_error(ggplot2::ggplot_build(plot))
+  }
+  pit(local_extra_fit("gaussian_two"), fit_cache$data_gaussian_two)
+  pit(local_kind_fit("one_group"), fit_cache$data_one_group)
+  big <- local_extra_fit("binned")
+  big$arms$n <- c(6000L, 6000L)
+  expect_error(
+    autoplot(big, type = "pit", data = fit_cache$data_binned),
+    class = "best2_error_unsupported"
+  )
+  small <- local_extra_fit("gaussian_two")
+  small$arms$n <- c(20L, 20L)
+  shift <- autoplot(small, type = "shift", data = fit_cache$data_gaussian_two)
+  expect_no_error(ggplot2::ggplot_build(shift))
+  binned <- autoplot(local_extra_fit("binned"), type = "shift")
+  expect_no_error(ggplot2::ggplot_build(binned))
+})
+
+test_that("Kruschke's style draws one group, normal tails and other metrics", {
+  skip_on_cran()
+  build <- function(...) {
+    expect_no_error(ggplot2::ggplot_build(autoplot(..., style = "kruschke")))
+  }
+  build(local_kind_fit("one_group"))
+  build(local_snapshot_fit(), metric = "scale_ratio")
+  gaussian <- local_extra_fit("gaussian_two")
+  build(gaussian, type = "overview")
+  bare <- gaussian
+  bare["sample"] <- list(NULL)
+  build(bare, type = "overview")
+})
+
+test_that("plan charts need looks and draw one-sided rules", {
+  one <- best_plan(y, g, reference = "a", rope = 0.1, n = 100)
+  expect_error(autoplot(one), class = "best2_error_unsupported")
+  sided <- best_plan(y, g,
+    reference = "a", rope = 0.1, n = 100,
+    looks = best_looks(3, sided = "one")
+  )
+  expect_no_error(ggplot2::ggplot_build(autoplot(sided)))
+})
+
+test_that("the adjustment chart draws without a ROPE", {
+  fit <- local_kind_fit("covariates")
+  expect_no_error(ggplot2::ggplot_build(autoplot(fit, type = "adjustment")))
+  fit$rope <- NULL
+  expect_no_error(ggplot2::ggplot_build(autoplot(fit, type = "adjustment")))
+  expect_error(
+    autoplot(local_example_fit(), type = "adjustment"),
+    class = "best2_error_unsupported"
+  )
+})
+
+test_that("arm charts draw lower-is-better fits, means and many points", {
+  skip_on_cran()
+  three <- local_extra_fit("three")
+  three$better <- "lower"
+  expect_no_error(ggplot2::ggplot_build(autoplot(three, type = "arms")))
+  means <- local_extra_fit("mean_two")
+  expect_no_error(ggplot2::ggplot_build(autoplot(means, type = "arms")))
+  long <- local_extra_fit("binned")
+  expect_no_error(ggplot2::ggplot_build(autoplot(long, type = "groups")))
+  narrow <- autoplot(local_snapshot_fit(),
+    type = "overview", style = best_style(width = 6)
+  )
+  expect_no_error(ggplot2::ggplot_build(narrow))
+})

@@ -84,6 +84,24 @@ test_that("unreachable equivalence is explained (Linde et al., 2023)", {
   expect_equal(d$decision, "undecided")
 })
 
+test_that("rows needed for equivalence count both arms when they differ", {
+  withr::local_seed(3)
+  fit <- new_test_fit(
+    difference = rnorm(4000, 0, 1), n_draws = 4000,
+    rope = c(-0.1, 0.1)
+  )
+  fit$arms$n <- c(150L, 50L)
+  message <- tryCatch(
+    best_decide(fit),
+    best2_message_equivalence_unreachable = conditionMessage
+  )
+  expect_match(message, "there are 150 and 50", fixed = TRUE)
+  # Equal spreads: two arms of 75 give the variance of 150 and 50.
+  half_width <- diff(posterior_interval(fit$draws$difference)) / 2
+  needed <- ceiling(75 * (half_width / 0.1)^2)
+  expect_match(message, format(needed, big.mark = ","), fixed = TRUE)
+})
+
 test_that("the statement states the decision in words", {
   decision <- best_decide(constructed_fit(0, 0.03, 0.97))
   expect_equal(
@@ -242,4 +260,26 @@ test_that("the decision of a skeptical reader uses the prior of the guide", {
   expect_output(print(decision), "skeptical reader")
   # The HDI rule has no posterior of a skeptical reader to compare with.
   expect_true(is.na(best_decide(fit, rule = "hdi_rope")$skeptical))
+})
+
+test_that("Kruschke's rule names each zone", {
+  fit <- new_test_fit(difference = -5, rope = c(-1, 1))
+  expect_equal(best_decide(fit, rule = "hdi_rope")$decision, "worse")
+  wide <- new_test_fit(
+    difference = withr::with_seed(2, stats::rnorm(4000, 0, 3)),
+    n_draws = 4000, rope = c(-1, 1)
+  )
+  expect_equal(
+    suppressMessages(best_decide(wide, rule = "hdi_rope"))$decision,
+    "undecided"
+  )
+  expect_output(print(best_decide(fit)), "lower")
+})
+
+test_that("a surprise counts the past tests at least as far out", {
+  withr::local_seed(6)
+  past <- data.frame(estimate = stats::rnorm(40, 0, 0.5), std.error = 0.2)
+  history <- suppressWarnings(best_shrink(past, estimate, std.error))
+  fit <- new_test_fit(difference = -2, rope = c(-0.1, 0.1))
+  expect_s3_class(best_decide(fit, history = history), "best2_decision")
 })

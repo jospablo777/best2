@@ -1,0 +1,744 @@
+<style>
+.b2x{--bg:#ffffff;--ink:#1a2550;--soft:#4b557a;--gold:#e8b33f;--hero:#e8b33f;--heroink:#16224a;--panel:#fbf5e6;--line:#d9d2bf;--grid:#ece6d6;--a:#d9621f;--b:#2f7fe0;--rope:#8f8e88;--post:#1a2550;--ci:#9b3b8a}
+[data-bs-theme=dark] .b2x{--bg:#0e1322;--ink:#eef0f7;--soft:#b4bad0;--hero:#16204a;--heroink:#f3c75a;--panel:#171f38;--line:#303a5c;--grid:#252e4b;--a:#ef8243;--b:#5ea2f2;--rope:#8f8e88;--post:#dfe3f2;--ci:#d58ac6}
+
+.b2x *{box-sizing:border-box;min-width:0}
+.b2x{container:b2x/inline-size;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.6;overflow-x:clip;border-radius:18px;clear:both}
+.b2x h1,.b2x h2,.b2x h3{font-family:inherit;line-height:1.08;margin:0 0 .5em}
+.b2x h2{font-size:clamp(24px,3vw,32px);font-weight:800}
+.b2x h3{font-size:19px;font-weight:600}
+.b2x p{margin:0 0 1em;max-width:68ch}
+.b2x a{color:inherit}
+.b2x code{font:14.5px/1.4 ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+.b2x .band{padding:clamp(20px,3vw,40px) clamp(14px,3vw,32px)}
+.b2x .wrap{max-width:1240px;margin:0 auto}
+.b2x .hero{background:var(--hero);color:var(--heroink)}
+.b2x .hero .top{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(16px,3vw,36px);align-items:center;margin-bottom:28px}
+.b2x .hero .top img{width:clamp(78px,10vw,120px);height:auto}
+.b2x .hero p{font-size:18px;margin:0;max-width:62ch}
+.b2x .board{background:var(--panel);color:var(--ink);border-radius:18px;padding:clamp(12px,2vw,24px)}
+.b2x .scroll{overflow-x:auto}
+.b2x .scroll>svg{min-width:780px}
+.b2x svg{display:block;width:100%;height:auto}
+.b2x svg text{font-family:inherit;fill:currentColor}
+.b2x figure{margin:0}
+.b2x figcaption{font-size:14.5px;color:var(--soft);margin-top:12px;max-width:80ch}
+.b2x .two{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:start}
+@container b2x (max-width:860px){.b2x .two{grid-template-columns:minmax(0,1fr)}}
+.b2x table{border-collapse:collapse;width:100%;font-size:15px}
+.b2x th,.b2x td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+.b2x th{font-weight:600}
+.b2x .alt{background:var(--panel)}
+.b2x .lab{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:14px 24px;margin:0 0 20px}
+@container b2x (max-width:760px){.b2x .lab{grid-template-columns:minmax(0,1fr)}}
+.b2x label{display:block;font-size:14.5px;font-weight:600}
+.b2x label output{font-weight:500;color:var(--soft);margin-left:6px}
+.b2x input[type=range]{width:100%;height:44px;accent-color:var(--a)}
+.b2x select,.b2x button{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 14px;width:100%;margin-top:4px}
+.b2x button{background:var(--ink);color:var(--bg);border:0;font-weight:600;cursor:pointer}
+.b2x :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.b2x .sim{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:clamp(16px,3vw,36px)}
+@container b2x (max-width:900px){.b2x .sim{grid-template-columns:minmax(0,1fr)}}
+.b2x .card{background:var(--bg);border-radius:14px;padding:16px 18px}
+.b2x .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:14px 0}
+.b2x .fig{background:var(--bg);border-radius:12px;padding:10px 14px}
+.b2x .fig b{display:block;font-weight:800;font-size:26px;line-height:1.1}
+.b2x .fig span{font-size:13.5px;color:var(--soft)}
+.b2x .zone{display:grid;grid-template-columns:8.5em minmax(0,1fr) 3.6em;gap:10px;align-items:center;font-size:14.5px;margin:6px 0}
+.b2x .track{position:relative;height:22px;background:var(--grid);border-radius:4px}
+.b2x .track i{position:absolute;inset:0 auto 0 0;border-radius:4px}
+.b2x .track em{position:absolute;top:-4px;bottom:-4px;left:95%;border-left:2px dashed var(--ink)}
+.b2x .verdict{font-weight:800;font-size:22px;line-height:1.2;margin:12px 0 4px}
+.b2x .note{font-size:13.5px;color:var(--soft)}
+.b2x .peek .row{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr);gap:14px;align-items:center;margin:10px 0}
+.b2x .peek .bar{height:30px;border-radius:0 4px 4px 0;background:var(--b);position:relative}
+.b2x .peek .bar.hi{background:var(--a)}
+.b2x .peek .bar span{position:absolute;left:calc(100% + 8px);top:4px;font-weight:600;white-space:nowrap}
+.b2x .peek .who{font-size:15px}
+.b2x .peek .who small{display:block;color:var(--soft);font-size:13.5px}
+.b2x .foot{background:var(--hero);color:var(--heroink);font-size:14.5px}
+.b2x .foot ol{padding-left:1.2em;max-width:90ch}
+.b2x .foot li{margin-bottom:6px}
+.b2x .logos{display:flex;flex-wrap:wrap;gap:22px;align-items:center;margin:8px 0 18px}
+.b2x .logos img{height:46px;width:auto}
+@container b2x (max-width:600px){.b2x table{font-size:13.5px}.b2x .stack thead{display:none}.b2x .stack tr{display:grid;padding-block:10px}.b2x .stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.b2x .stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600}.b2x .stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){.b2x *{transition:none!important}}
+.b2x table{color:inherit;margin:0}
+.b2x th,.b2x td{background:transparent}
+.b2x h2,.b2x h3{color:inherit;border:0;padding:0}
+.b2x figure{margin:0}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.b2x .stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<div class="b2x">
+<div class="band hero">
+<div class="wrap">
+<div class="top">
+<div>
+<p>best2 follows BEST, the Bayesian estimation of Kruschke (2013). A model describes each group with a t distribution, Stan draws thousands of plausible values of its parameters, and the decision comes from where the draws of the difference fall. Below, each step in a picture, a small version of the model running on simulated data, and the t-test with its p-value on the same data.</p>
+</div>
+</div>
+
+<figure class="board">
+<div class="scroll">
+<svg viewBox="0 0 1200 296" role="img" aria-label="Pipeline: the rows of two groups enter best_fit in R, a t model with priors gives the log density, Stan's NUTS sampler draws from the posterior, the draws of the difference form a distribution with an HDI and a ROPE, and the share of draws in each zone gives the decision.">
+<defs>
+<marker id="b2x-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+</defs>
+<g font-size="18">
+<!-- Step names -->
+<g font-family="inherit" font-weight="800" font-size="25">
+<text x="20" y="34">Data</text><text x="262" y="34">Model</text><text x="512" y="34">Sampler</text><text x="742" y="34">Posterior</text><text x="1010" y="34">Decision</text>
+</g>
+<g fill="var(--soft)" style="fill:var(--soft)" font-size="16">
+<text x="20" y="56">rows of two groups</text><text x="262" y="56">t likelihood and priors</text><text x="512" y="56">NUTS, 4 chains</text><text x="742" y="56">draws of μB − μA</text><text x="1010" y="56">draws per zone</text>
+</g>
+
+<!-- Data: two dot strips -->
+<rect x="20" y="76" width="200" height="200" rx="14" fill="var(--bg)"/>
+<text x="36" y="104" font-weight="600">A, reference</text>
+<g id="b2x-dotsA" fill="var(--a)"></g>
+<text x="36" y="186" font-weight="600">B, treatment</text>
+<g id="b2x-dotsB" fill="var(--b)"></g>
+<image href="@@RLOGO@@" x="36" y="236" width="38" height="30"/>
+<text x="82" y="257" font-family="ui-monospace,Menlo,monospace" font-size="15">best_fit()</text>
+
+<!-- Model -->
+<line x1="226" y1="176" x2="256" y2="176" stroke="currentColor" stroke-width="2" marker-end="url(#b2x-ar)"/>
+<rect x="262" y="76" width="220" height="200" rx="14" fill="var(--bg)"/>
+<path d="M280 226 C 310 226 318 124 345 124 C 372 124 380 226 410 226" fill="none" stroke="var(--a)" stroke-width="3"/>
+<path d="M330 226 C 360 226 368 134 393 134 C 418 134 428 226 462 226" fill="none" stroke="var(--b)" stroke-width="3"/>
+<line x1="280" y1="226" x2="466" y2="226" stroke="var(--line)" stroke-width="1.5"/>
+<text x="318" y="248" text-anchor="middle" font-weight="600" style="fill:var(--a)">μA, σA</text>
+<text x="428" y="248" text-anchor="middle" font-weight="600" style="fill:var(--b)">μB, σB</text>
+<text x="372" y="270" text-anchor="middle" font-size="16">shared tails ν</text>
+<text x="372" y="104" text-anchor="middle" font-size="16" style="fill:var(--soft)">priors on μA, δ, σ, ν</text>
+
+<!-- Sampler -->
+<line x1="488" y1="176" x2="506" y2="176" stroke="currentColor" stroke-width="2" marker-end="url(#b2x-ar)"/>
+<rect x="512" y="76" width="200" height="200" rx="14" fill="var(--bg)"/>
+<image href="@@STAN@@" x="582" y="88" width="60" height="60"/>
+<polyline points="528,190 540,182 552,196 564,178 576,188 588,174 600,192 612,184 624,198 636,180 648,190 660,176 672,194 684,186 696,190" fill="none" stroke="var(--a)" stroke-width="1.6" opacity=".9"/>
+<polyline points="528,214 540,206 552,220 564,204 576,216 588,200 600,212 612,208 624,222 636,204 648,214 660,206 672,218 684,210 696,214" fill="none" stroke="var(--b)" stroke-width="1.6" opacity=".9"/>
+<polyline points="528,238 540,232 552,244 564,228 576,240 588,230 600,242 612,232 624,246 636,230 648,238 660,232 672,244 684,234 696,238" fill="none" stroke="var(--post)" stroke-width="1.6" opacity=".7"/>
+<text x="612" y="168" text-anchor="middle">trace of each chain</text>
+<text x="612" y="266" text-anchor="middle" font-size="15" style="fill:var(--soft)">R-hat, ESS, divergences</text>
+
+<!-- Posterior -->
+<line x1="718" y1="176" x2="736" y2="176" stroke="currentColor" stroke-width="2" marker-end="url(#b2x-ar)"/>
+<rect x="742" y="76" width="240" height="200" rx="14" fill="var(--bg)"/>
+<rect x="770" y="96" width="44" height="140" fill="var(--rope)" opacity=".22"/>
+<text x="792" y="114" text-anchor="middle" font-size="14">ROPE</text>
+<path d="M776 236 C 820 236 836 126 880 126 C 924 126 940 236 970 236 Z" fill="var(--post)" opacity=".16"/>
+<path d="M776 236 C 820 236 836 126 880 126 C 924 126 940 236 970 236" fill="none" stroke="var(--post)" stroke-width="2.4"/>
+<line x1="760" y1="236" x2="972" y2="236" stroke="var(--line)" stroke-width="1.5"/>
+<line x1="823" y1="250" x2="938" y2="250" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+<text x="880" y="270" text-anchor="middle">95% HDI</text>
+<text x="792" y="254" text-anchor="middle" font-size="14">0</text>
+
+<!-- Decision -->
+<line x1="988" y1="176" x2="1004" y2="176" stroke="currentColor" stroke-width="2" marker-end="url(#b2x-ar)"/>
+<g>
+<rect x="1010" y="76" width="172" height="40" rx="20" fill="var(--b)"/><text x="1096" y="101" text-anchor="middle" fill="#fff" style="fill:#fff" font-weight="600">B is better</text>
+<rect x="1010" y="126" width="172" height="40" rx="20" fill="none" stroke="var(--rope)" stroke-width="2"/><text x="1096" y="151" text-anchor="middle">equivalent</text>
+<rect x="1010" y="176" width="172" height="40" rx="20" fill="none" stroke="var(--rope)" stroke-width="2"/><text x="1096" y="201" text-anchor="middle">B is worse</text>
+<rect x="1010" y="226" width="172" height="40" rx="20" fill="none" stroke="var(--rope)" stroke-width="2" stroke-dasharray="5 4"/><text x="1096" y="251" text-anchor="middle">no decision yet</text>
+</g>
+</g>
+</svg>
+</div>
+<figcaption>The path of one call to <code>best_fit()</code> followed by <code>best_decide()</code>. R prepares the rows and reads the draws; Stan computes the log density and its gradient in C++. The decision needs more than 95% of the draws in one zone: below the ROPE, inside it, or above it. In this sketch most of the distribution lies above the ROPE, so B is better. Dots and curves are sketches, not data. HDI is the highest density interval: the shortest interval that holds 95% of the draws. ROPE is the region of practical equivalence, the differences too small to matter, set by the analyst.</figcaption>
+</figure>
+</div>
+</div>
+
+<div class="band" id="b2x-model">
+<div class="wrap">
+<div class="two">
+<div>
+<h2>Five parameters describe two groups</h2>
+<p>Each group has its own centre μ and its own spread σ. Both share ν, the degrees of freedom of the t distribution. With ν near 1 the tails are heavy, and a far point moves the centre little; when ν passes about 30 the t distribution is almost normal (Kruschke, 2013). The model never assumes the two groups have equal spread.</p>
+<p>best2 places its default prior on the difference δ = μB − μA itself, so that a belief about the size of effects has a parameter to sit on. The priors apply to the standardized outcome: the rows minus the mean of all rows, divided by their SD. A prior of Normal(0, 2.5) on δ then says that differences beyond 5 SD are rare. The <code>"classic"</code> preset keeps the nearly flat priors of the original BEST.</p>
+</div>
+<div>
+<h3 style="margin-top:8px">Default and classic priors</h3>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Parameter</th><th>best2 default</th><th>Classic BEST</th></tr></thead>
+<tbody>
+<tr><td>Centre of A, μA</td><td>Normal(0, 1)</td><td>Normal(0, 1000)</td></tr>
+<tr><td>Difference δ</td><td>Normal(0, 2.5)</td><td>from μB ~ Normal(0, 1000)</td></tr>
+<tr><td>Spreads σA, σB</td><td>Half-normal(0, 1)</td><td>Uniform(0.001, 1000)</td></tr>
+<tr><td>Normality ν</td><td>1 + Exponential(mean 29)</td><td>1 + Exponential(mean 29)</td></tr>
+</tbody></table>
+</div>
+<p class="note" style="margin-top:10px">All on the standardized scale. Source: <code>best_priors()</code> and <code>inst/stan/student.stan</code> in best2 @@VERSION@@.</p>
+</div>
+</div>
+<figure style="max-width:760px;margin:32px auto 0">
+<svg viewBox="0 0 560 470" role="img" aria-label="Model diagram: priors on mu A, delta, sigma A, sigma B and nu feed two t distributions, one per group, which generate the rows of each group.">
+<defs><marker id="b2x-ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g font-size="13">
+<g id="b2x-priorIcons"></g>
+<!-- arrows from priors -->
+<g stroke="currentColor" stroke-width="1.6" fill="none" marker-end="url(#b2x-ar2)">
+<path d="M60 126 L110 276"/><path d="M168 126 L140 276"/>
+<path d="M168 126 L346 188"/><path d="M394 126 L394 166"/>
+<path d="M280 126 L190 276"/><path d="M280 126 L370 276"/>
+<path d="M394 210 L410 276"/><path d="M500 126 L462 276"/>
+</g>
+<rect x="334" y="168" width="120" height="40" rx="20" fill="var(--bg)" stroke="var(--b)" stroke-width="2"/>
+<text x="394" y="193" text-anchor="middle" font-weight="600">μB = μA + δ</text>
+<!-- likelihoods -->
+<rect x="40" y="282" width="210" height="92" rx="12" fill="var(--panel)"/>
+<rect x="320" y="282" width="210" height="92" rx="12" fill="var(--panel)"/>
+<path d="M62 356 C 98 356 108 296 145 296 C 182 296 192 356 228 356" fill="none" stroke="var(--a)" stroke-width="3"/>
+<path d="M342 356 C 378 356 388 300 425 300 C 462 300 472 356 508 356" fill="none" stroke="var(--b)" stroke-width="3"/>
+<text x="145" y="392" text-anchor="middle">rows of A ~ t(ν, μA, σA)</text>
+<text x="425" y="392" text-anchor="middle">rows of B ~ t(ν, μB, σB)</text>
+<g id="b2x-dataDots"></g>
+</g>
+</svg>
+<figcaption>The model as a diagram, after Kruschke (2013). Top row, the priors on the standardized scale: each icon is the shape of its density. Arrows point from a parameter to the distribution that uses it. Bottom, the observed rows of each group, which the two t distributions are fitted to.</figcaption>
+</figure>
+</div>
+</div>
+
+<div class="band alt" id="b2x-try">
+<div class="wrap">
+<h2>Run the model on simulated data</h2>
+<p>Move a control and the page draws a new sample, fits the model again, and runs Welch's t-test on the same rows. The outcome is a score with SD 15, so a difference of 6 points is 0.4 SD.</p>
+<div class="lab">
+<label for="b2x-eff">True difference, B minus A <output id="b2x-effo">6 points</output><input type="range" id="b2x-eff" min="-10" max="15" step="1" value="6"></label>
+<label for="b2x-n">Rows per group <output id="b2x-no">25</output><input type="range" id="b2x-n" min="4" max="200" step="1" value="25"></label>
+<label for="b2x-rope">ROPE, half-width <output id="b2x-ropeo">±2 points</output><input type="range" id="b2x-rope" min="0" max="8" step="0.5" value="2"></label>
+<label for="b2x-shape">Shape of the rows<select id="b2x-shape"><option value="normal">Normal</option><option value="heavy">Heavy tails (t with 3 df)</option><option value="out">Normal, two far rows in B</option></select></label>
+<label for="b2x-again">Sample<button id="b2x-again" type="button">Draw new rows</button></label>
+<div class="note" id="b2x-status" aria-live="polite" style="align-self:end">Fitting…</div>
+</div>
+
+<div class="sim">
+<div class="card">
+<h3>Where the difference lies</h3>
+<svg id="b2x-post" height="330" role="img" aria-label="Posterior of the difference with the 95% HDI, the ROPE, the Welch 95% confidence interval and the true difference."></svg>
+<p class="note" style="margin:6px 0 0">Bars: draws of μB − μA from the posterior. Grey band: the ROPE. Thick line under the axis: the 95% HDI. Purple line: Welch's 95% confidence interval. Dashed line: the true difference used to simulate the rows.</p>
+<h3 style="margin-top:18px">The rows</h3>
+<svg id="b2x-rows" height="120" role="img" aria-label="The simulated rows of each group, with their means."></svg>
+<p class="note" style="margin:6px 0 0">One dot per row, jittered up and down. Ticks: the mean of each group.</p>
+</div>
+<div class="card">
+<h3>Share of draws in each zone</h3>
+<div id="b2x-zones"></div>
+<p class="note">Dashed line: the 95% threshold of best2's default rule (Schwaferts &amp; Augustin, 2020).</p>
+<div class="verdict" id="b2x-verdict">…</div>
+<div class="figs" id="b2x-figs"></div>
+<p class="note">The page runs a Metropolis sampler with best2's default priors, 4 chains of 1,500 draws after 600 of warm-up. best2 itself runs Stan's NUTS sampler (Hoffman &amp; Gelman, 2014), so its numbers differ a little from these. The rows are simulated.</p>
+</div>
+</div>
+</div>
+</div>
+
+<div class="band" id="b2x-contrast">
+<div class="wrap">
+<h2>Two questions about the same rows</h2>
+<p>The t-test fixes the difference at zero and asks how unusual the observed t would be over imagined repeats of the study. best2 fixes the observed rows and asks how probable each difference is. Both charts below use the sample from the simulator above.</p>
+<div class="two" style="margin-bottom:28px">
+<figure class="card alt" style="background:var(--panel)">
+<h3>t-test: the data against a difference of zero</h3>
+<svg id="b2x-null" height="230" role="img" aria-label="The t distribution under the null hypothesis with the observed t and the two tail areas that make the p-value."></svg>
+<figcaption>Curve: the distribution of t if the true difference were zero, with Welch's degrees of freedom. Shaded tails: the share of that distribution at least as far from zero as the observed t, which is the two-sided p-value (Welch, 1947).</figcaption>
+</figure>
+<figure class="card alt" style="background:var(--panel)">
+<h3>best2: plausible differences given the data</h3>
+<svg id="b2x-upd" height="230" role="img" aria-label="The prior on the difference, nearly flat at this scale, and the posterior after the data."></svg>
+<figcaption>Dashed curve: the default prior on the difference, Normal(0, 2.5 SD), nearly flat at this scale. Solid curve: the posterior, the prior updated by the rows. Grey band: the ROPE.</figcaption>
+</figure>
+</div>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th style="width:18%">Topic</th><th>Welch t-test and p-value</th><th>BEST in best2</th></tr></thead>
+<tbody>
+<tr><td>What is random</td><td>The data, over repeats of the study. The difference is a fixed unknown.</td><td>The difference, described by a probability distribution. The data are what was observed.</td></tr>
+<tr><td>Headline number</td><td>p, the probability under a zero difference of a t at least this far from zero. It is no probability that the null is true (Wasserstein &amp; Lazar, 2016).</td><td>The posterior probability that the difference lies below, inside or above the ROPE.</td></tr>
+<tr><td>Interval</td><td>95% confidence interval: the procedure covers the true value in 95% of repeats.</td><td>95% HDI: the shortest interval holding 95% of the posterior.</td></tr>
+<tr><td>No meaningful difference</td><td>A large p does not show it. Equivalence needs its own test, such as two one-sided tests (Schuirmann, 1987).</td><td>More than 95% of the draws inside the ROPE is a decision for practical equivalence.</td></tr>
+<tr><td>Far rows</td><td>The means and SDs move with them, and the interval widens.</td><td>A small ν gives them less weight, and the posterior of ν reports how heavy the tails are.</td></tr>
+<tr><td>Inputs besides the rows</td><td>The level α, usually 0.05.</td><td>Priors and a ROPE. Priors matter most with few rows.</td></tr>
+<tr><td>Computation</td><td>A closed formula.</td><td>Markov chain Monte Carlo, seconds per fit, with checks of convergence (R-hat, ESS).</td></tr>
+<tr><td>Spread and shape</td><td>Tests the means only.</td><td>Also gives the difference in spreads, the effect size and the normality ν.</td></tr>
+</tbody></table>
+</div>
+<p style="margin-top:18px">The two often agree. With many rows and a weak prior, the 95% HDI and the Welch interval nearly coincide: set 200 rows per group in the simulator to see it. They part most with few rows, where the prior counts, and with far rows, which the t likelihood weighs less.</p>
+</div>
+</div>
+
+<div class="band alt peek" id="b2x-peek">
+<div class="wrap">
+<h2>Reading results every day raises the error under either school</h2>
+<p>A change at the edge of the ROPE should not ship. In best2's monitoring study, with the same 95% rule read once at the end, it shipped in @@ONE@@ of tests. Read every day for @@DAYS@@ days, it shipped in @@DAILY@@. A plan with fixed looks keeps the rate down, and so do the two rules built for daily reading: a Bayes factor and the frequentist mixture sequential test (Johari et al., 2017).</p>
+<div id="b2x-peekbars" style="max-width:980px"></div>
+<p class="note">Share of tests that shipped a change exactly at the ROPE limit (@@LIMIT@@ SD). @@ROWSPERARM@@ rows per arm over @@DAYS@@ days, @@TESTS@@ simulated tests per row; Monte Carlo SE at most @@MCSE@@ points. Source: <code>validation/monitoring.R</code>, best2 @@VERSION@@.</p>
+</div>
+</div>
+
+<div class="band foot">
+<div class="wrap">
+<h3>Sources</h3>
+<ol>
+<li>Kruschke, J. K. (2013). Bayesian estimation supersedes the t test. <i>Journal of Experimental Psychology: General, 142</i>(2), 573–603. doi:10.1037/a0029146</li>
+<li>Kruschke, J. K. (2018). Rejecting or accepting parameter values in Bayesian estimation. <i>Advances in Methods and Practices in Psychological Science, 1</i>(2), 270–280. doi:10.1177/2515245918771304</li>
+<li>Schwaferts, P., &amp; Augustin, T. (2020). <i>Bayesian decisions using regions of practical equivalence (ROPE): Foundations</i> (Technical Report No. 235). Department of Statistics, LMU Munich.</li>
+<li>Hoffman, M. D., &amp; Gelman, A. (2014). The No-U-Turn sampler. <i>Journal of Machine Learning Research, 15</i>, 1593–1623.</li>
+<li>Welch, B. L. (1947). The generalization of Student's problem when several different population variances are involved. <i>Biometrika, 34</i>(1–2), 28–35.</li>
+<li>Wasserstein, R. L., &amp; Lazar, N. A. (2016). The ASA statement on p-values: Context, process, and purpose. <i>The American Statistician, 70</i>(2), 129–133. doi:10.1080/00031305.2016.1154108</li>
+<li>Schuirmann, D. J. (1987). A comparison of the two one-sided tests procedure and the power approach for assessing the equivalence of average bioavailability. <i>Journal of Pharmacokinetics and Biopharmaceutics, 15</i>(6), 657–680.</li>
+<li>Johari, R., Koomen, P., Pekelis, L., &amp; Walsh, D. (2017). Peeking at A/B tests: Why it matters, and what to do about it. <i>Proceedings of KDD 2017</i>, 1517–1525.</li>
+</ol>
+<div class="logos">
+<img src="@@BEST2@@" alt="best2 logo">
+<img src="@@RLOGO@@" alt="R logo">
+<img src="@@STAN@@" alt="Stan logo">
+</div>
+<p class="note" style="color:inherit">R logo © 2016 The R Foundation, used unchanged under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC-BY-SA 4.0</a>. The Stan name and logo are registered trademarks of NumFOCUS, used here to refer to Stan as <a href="https://mc-stan.org/about/">mc-stan.org/about</a> permits; this page is not endorsed by the Stan project. best2 by José Pablo Barrantes.</p>
+</div>
+</div>
+
+<script>
+(function () {
+"use strict";
+const $ = id => document.getElementById("b2x-" + id);
+const NS = "http://www.w3.org/2000/svg";
+
+// Random numbers with a seed (mulberry32), normals by Box-Muller.
+function rng(seed) {
+  let a = seed >>> 0;
+  const u = () => {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const z = () => Math.sqrt(-2 * Math.log(u() + 1e-12)) * Math.cos(2 * Math.PI * u());
+  return {u, z};
+}
+
+const mean = x => x.reduce((s, v) => s + v, 0) / x.length;
+const vari = x => { const m = mean(x); return x.reduce((s, v) => s + (v - m) * (v - m), 0) / (x.length - 1); };
+
+// Log gamma, Lanczos approximation with g = 7.
+const LC = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313,
+  -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+function lgamma(x) {
+  if (x < 0.5) return Math.log(Math.PI / Math.abs(Math.sin(Math.PI * x))) - lgamma(1 - x);
+  x -= 1;
+  let a = LC[0];
+  const t = x + 7.5;
+  for (let i = 1; i < 9; i++) a += LC[i] / (x + i);
+  return 0.5 * Math.log(2 * Math.PI) + (x + 0.5) * Math.log(t) - t + Math.log(a);
+}
+
+// Regularized incomplete beta by continued fraction.
+function betacf(a, b, x) {
+  let c = 1, d = 1 - (a + b) * x / (a + 1);
+  if (Math.abs(d) < 1e-300) d = 1e-300;
+  d = 1 / d;
+  let h = d;
+  for (let m = 1; m <= 300; m++) {
+    const m2 = 2 * m;
+    let aa = m * (b - m) * x / ((a + m2 - 1) * (a + m2));
+    d = 1 + aa * d; if (Math.abs(d) < 1e-300) d = 1e-300;
+    c = 1 + aa / c; if (Math.abs(c) < 1e-300) c = 1e-300;
+    d = 1 / d; h *= d * c;
+    aa = -(a + m) * (a + b + m) * x / ((a + m2) * (a + m2 + 1));
+    d = 1 + aa * d; if (Math.abs(d) < 1e-300) d = 1e-300;
+    c = 1 + aa / c; if (Math.abs(c) < 1e-300) c = 1e-300;
+    d = 1 / d;
+    const del = d * c;
+    h *= del;
+    if (Math.abs(del - 1) < 1e-12) break;
+  }
+  return h;
+}
+function ibeta(x, a, b) {
+  if (x <= 0) return 0;
+  if (x >= 1) return 1;
+  const bt = Math.exp(lgamma(a + b) - lgamma(a) - lgamma(b) + a * Math.log(x) + b * Math.log(1 - x));
+  if (x < (a + 1) / (a + b + 2)) return bt * betacf(a, b, x) / a;
+  return 1 - bt * betacf(b, a, 1 - x) / b;
+}
+// Two-sided p of t with df degrees of freedom, and the quantile by bisection.
+const ptwo = (t, df) => ibeta(df / (df + t * t), df / 2, 0.5);
+function qt(p, df) {
+  let lo = 0, hi = 1000;
+  for (let i = 0; i < 100; i++) {
+    const mid = (lo + hi) / 2;
+    if (ptwo(mid, df) / 2 > 1 - p) lo = mid; else hi = mid;
+  }
+  return (lo + hi) / 2;
+}
+const tdens = (t, df) => Math.exp(lgamma((df + 1) / 2) - lgamma(df / 2) - 0.5 * Math.log(df * Math.PI) - (df + 1) / 2 * Math.log1p(t * t / df));
+
+function welch(a, b) {
+  const va = vari(a) / a.length, vb = vari(b) / b.length;
+  const se = Math.sqrt(va + vb);
+  const diff = mean(b) - mean(a);
+  const t = diff / se;
+  const df = (va + vb) ** 2 / (va * va / (a.length - 1) + vb * vb / (b.length - 1));
+  const q = qt(0.975, df);
+  return {diff, se, t, df, p: ptwo(t, df), lo: diff - q * se, hi: diff + q * se};
+}
+
+// The best2 default model on the standardized outcome, sampled by
+// Metropolis within Gibbs with step sizes tuned in the warm-up.
+// Parameters: mu_A, delta, log sigma_A, log sigma_B, log(nu - 1).
+function fitBest(a, b, seed) {
+  const all = a.concat(b);
+  const m = mean(all), s = Math.sqrt(vari(all));
+  const za = a.map(v => (v - m) / s), zb = b.map(v => (v - m) / s);
+  const ll = (z, mu, sig, nu) => {
+    let acc = 0;
+    for (let i = 0; i < z.length; i++) {
+      const r = (z[i] - mu) / sig;
+      acc += Math.log1p(r * r / nu);
+    }
+    return z.length * (lgamma((nu + 1) / 2) - lgamma(nu / 2) - 0.5 * Math.log(nu * Math.PI) - Math.log(sig)) - (nu + 1) / 2 * acc;
+  };
+  const prior = p => {
+    const sa = Math.exp(p[2]), sb = Math.exp(p[3]), n1 = Math.exp(p[4]);
+    return -0.5 * p[0] * p[0] - p[1] * p[1] / 12.5 - 0.5 * sa * sa - 0.5 * sb * sb + p[2] + p[3] - n1 / 29 + p[4];
+  };
+  const llA = p => ll(za, p[0], Math.exp(p[2]), 1 + Math.exp(p[4]));
+  const llB = p => ll(zb, p[0] + p[1], Math.exp(p[3]), 1 + Math.exp(p[4]));
+  // Which likelihood terms each parameter touches: 1 = A, 2 = B, 3 = both.
+  const touch = [3, 2, 1, 2, 3];
+  const chains = 4, warm = 600, keep = 1500;
+  const r = rng(seed * 7919 + 17);
+  const out = {delta: [], nu: [], chains: []};
+  for (let c = 0; c < chains; c++) {
+    let p = [mean(za) + 0.1 * r.z(), mean(zb) - mean(za) + 0.1 * r.z(),
+      Math.log(Math.sqrt(vari(za))) + 0.1 * r.z(), Math.log(Math.sqrt(vari(zb))) + 0.1 * r.z(), Math.log(28) + 0.5 * r.z()];
+    let la = llA(p), lb = llB(p), lp = prior(p);
+    const step = [1.2 / Math.sqrt(za.length), 1.6 / Math.sqrt(Math.min(za.length, zb.length)),
+      0.8 / Math.sqrt(za.length), 0.8 / Math.sqrt(zb.length), 0.9];
+    const acc = [0, 0, 0, 0, 0];
+    const trace = [];
+    for (let it = 0; it < warm + keep; it++) {
+      for (let j = 0; j < 5; j++) {
+        const q = p.slice();
+        q[j] += step[j] * r.z();
+        const na = touch[j] & 1 ? llA(q) : la;
+        const nb = touch[j] & 2 ? llB(q) : lb;
+        const nq = prior(q);
+        if (Math.log(r.u()) < na + nb + nq - la - lb - lp) {
+          p = q; la = na; lb = nb; lp = nq; acc[j]++;
+        }
+      }
+      if (it < warm && (it + 1) % 25 === 0) {
+        for (let j = 0; j < 5; j++) {
+          step[j] *= Math.exp(2 * (acc[j] / 25 - 0.44));
+          acc[j] = 0;
+        }
+      }
+      if (it >= warm) {
+        out.delta.push(p[1] * s);
+        out.nu.push(1 + Math.exp(p[4]));
+        trace.push(p[1] * s);
+      }
+    }
+    out.chains.push(trace);
+  }
+  out.rhat = splitRhat(out.chains);
+  out.scale = s;
+  return out;
+}
+
+function splitRhat(chains) {
+  const seqs = [];
+  for (const c of chains) {
+    const h = Math.floor(c.length / 2);
+    seqs.push(c.slice(0, h), c.slice(h, 2 * h));
+  }
+  const n = seqs[0].length, ms = seqs.map(mean), vs = seqs.map(vari);
+  const W = mean(vs), B = n * vari(ms);
+  return Math.sqrt(((n - 1) / n * W + B / n) / W);
+}
+
+function hdi(x, mass) {
+  const s = x.slice().sort((u, v) => u - v);
+  const k = Math.floor(mass * s.length);
+  let best = 0;
+  for (let i = 1; i + k < s.length; i++) if (s[i + k] - s[i] < s[best + k] - s[best]) best = i;
+  return [s[best], s[best + k]];
+}
+const quant = (x, q) => { const s = x.slice().sort((u, v) => u - v); return s[Math.min(s.length - 1, Math.floor(q * s.length))]; };
+
+function simulate(n, diff, shape, seed) {
+  const r = rng(seed);
+  const draw = mu => {
+    let z = r.z();
+    if (shape === "heavy") {
+      const chi = r.z() ** 2 + r.z() ** 2 + r.z() ** 2;
+      z = z / Math.sqrt(chi / 3) / Math.sqrt(3);
+    }
+    return mu + 15 * z;
+  };
+  const a = Array.from({length: n}, () => draw(100));
+  const b = Array.from({length: n}, () => draw(100 + diff));
+  if (shape === "out") { b[0] = 100 + diff - 70; b[1] = 100 + diff - 62; }
+  return {a, b};
+}
+
+// Formatting.
+const f1 = v => (Math.abs(v) < 0.05 ? 0 : v).toFixed(1).replace("-", "−");
+const pct = v => (100 * v < 0.1 ? "<0.1" : (100 * v).toFixed(1)) + "%";
+const pval = p => p < 0.001 ? "< 0.001" : p.toFixed(3);
+
+function el(tag, attrs, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+// Hero sketch dots and model diagram icons, drawn once.
+{
+  const r = rng(11);
+  const gA = $("dotsA"), gB = $("dotsB");
+  for (let i = 0; i < 22; i++) {
+    gA.appendChild(el("circle", {cx: 40 + 100 + 30 * r.z() - 20, cy: 132 + 18 * r.u(), r: 4.2, opacity: 0.85}));
+    gB.appendChild(el("circle", {cx: 40 + 100 + 30 * r.z() + 22, cy: 212 + 18 * r.u(), r: 4.2, opacity: 0.85}));
+  }
+  const icons = [
+    {x: 60, name: "σA", law: "Half-normal(0, 1)", kind: "half", w: 1},
+    {x: 168, name: "μA", law: "Normal(0, 1)", kind: "bell", w: 1},
+    {x: 280, name: "ν", law: "1 + Exp(mean 29)", kind: "exp", w: 1},
+    {x: 394, name: "δ", law: "Normal(0, 2.5)", kind: "bell", w: 1.6},
+    {x: 500, name: "σB", law: "Half-normal(0, 1)", kind: "half", w: 1}
+  ];
+  const g = $("priorIcons");
+  for (const ic of icons) {
+    g.appendChild(el("rect", {x: ic.x - 50, y: 22, width: 100, height: 62, rx: 10, fill: "var(--panel)"}));
+    let d = "";
+    for (let k = 0; k <= 40; k++) {
+      const u = k / 40;
+      let y;
+      if (ic.kind === "bell") y = Math.exp(-0.5 * ((u - 0.5) * 6 / ic.w) ** 2);
+      else if (ic.kind === "half") y = Math.exp(-0.5 * (u * 3) ** 2);
+      else y = Math.exp(-u * 4);
+      d += (k ? "L" : "M") + (ic.x - 40 + 80 * u).toFixed(1) + " " + (76 - 44 * y).toFixed(1);
+    }
+    g.appendChild(el("path", {d, fill: "none", stroke: "currentColor", "stroke-width": 2}));
+    g.appendChild(el("text", {x: ic.x, y: 102, "text-anchor": "middle", "font-weight": 600}, ic.name));
+    g.appendChild(el("text", {x: ic.x, y: 118, "text-anchor": "middle", "font-size": 12}, ic.law));
+  }
+  const dd = $("dataDots");
+  for (let i = 0; i < 26; i++) {
+    dd.appendChild(el("circle", {cx: 145 + 26 * r.z(), cy: 414 + 34 * r.u(), r: 3.6, fill: "var(--a)", opacity: 0.85}));
+    dd.appendChild(el("circle", {cx: 425 + 26 * r.z(), cy: 414 + 34 * r.u(), r: 3.6, fill: "var(--b)", opacity: 0.85}));
+  }
+}
+
+// Peeking bars from inst/validation/monitoring.csv, filled in by the article.
+{
+  const rows = @@ROWS@@;
+  const top = 0.25;
+  $("peekbars").innerHTML = rows.map(([w, s, v, hi]) =>
+    `<div class="row"><div class="who">${w}<small>${s}</small></div><div><div class="bar${hi ? " hi" : ""}" style="width:${(100 * v / top).toFixed(1)}%"><span>${(100 * v).toFixed(1).replace(/\.0$/, "")}%</span></div></div></div>`).join("");
+}
+
+let state = null;
+
+function drawPost() {
+  if (!state) return;
+  const svg = $("post");
+  const W = svg.clientWidth || 600, H = 330;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.replaceChildren();
+  const {fit, w, rope, truth, hd} = state;
+  const lo = Math.min(quant(fit.delta, 0.002), w.lo, -rope, truth, hd[0]);
+  const hi = Math.max(quant(fit.delta, 0.998), w.hi, rope, truth, hd[1]);
+  const pad = 0.08 * (hi - lo);
+  const x0 = lo - pad, x1 = hi + pad;
+  const L = 16, R = W - 16, top = 26, base = 210;
+  const X = v => L + (v - x0) / (x1 - x0) * (R - L);
+  // ROPE band
+  svg.appendChild(el("rect", {x: X(-rope), y: top - 14, width: Math.max(1, X(rope) - X(-rope)), height: base - top + 14, fill: "var(--rope)", opacity: 0.22}));
+  svg.appendChild(el("text", {x: X(0), y: top - 2, "text-anchor": "middle", "font-size": 12.5}, rope > 0 ? `ROPE ±${rope}` : "no ROPE"));
+  // histogram
+  const nb = 56, bins = new Array(nb).fill(0), bw = (x1 - x0) / nb;
+  for (const v of fit.delta) { const k = Math.floor((v - x0) / bw); if (k >= 0 && k < nb) bins[k]++; }
+  const mx = Math.max(...bins);
+  bins.forEach((c, k) => {
+    if (!c) return;
+    const h = (base - top - 12) * c / mx;
+    svg.appendChild(el("rect", {x: X(x0 + k * bw) + 1, y: base - h, width: Math.max(1, X(x0 + bw) - X(x0) - 2), height: h, rx: 1.5, fill: "var(--post)", opacity: 0.78}));
+  });
+  svg.appendChild(el("line", {x1: L, x2: R, y1: base, y2: base, stroke: "var(--line)", "stroke-width": 1.5}));
+  // axis ticks
+  const span = x1 - x0, stepT = [1, 2, 5, 10, 20, 50].find(s => span / s <= 9) || 100;
+  for (let t = Math.ceil(x0 / stepT) * stepT; t <= x1; t += stepT) {
+    svg.appendChild(el("line", {x1: X(t), x2: X(t), y1: base, y2: base + 5, stroke: "var(--soft)"}));
+    svg.appendChild(el("text", {x: X(t), y: base + 19, "text-anchor": "middle", "font-size": 12, style: "fill:var(--soft)"}, f1(t).replace(".0", "")));
+  }
+  // intervals
+  const iv = (a, b, y, color, label) => {
+    svg.appendChild(el("line", {x1: X(a), x2: X(b), y1: y, y2: y, stroke: color, "stroke-width": 5, "stroke-linecap": "round"}));
+    const mid = (X(a) + X(b)) / 2;
+    const anchor = mid < W * 0.3 ? "start" : mid > W * 0.7 ? "end" : "middle";
+    const tx = anchor === "start" ? X(a) : anchor === "end" ? X(b) : mid;
+    svg.appendChild(el("text", {x: tx, y: y - 9, "text-anchor": anchor, "font-size": 13}, label));
+  };
+  iv(hd[0], hd[1], 262, "var(--ink)", `95% HDI, best2 model: ${f1(hd[0])} to ${f1(hd[1])}`);
+  iv(w.lo, w.hi, 312, "var(--ci)", `95% CI, Welch t-test: ${f1(w.lo)} to ${f1(w.hi)}`);
+  // truth
+  svg.appendChild(el("line", {x1: X(truth), x2: X(truth), y1: top - 14, y2: 318, stroke: "var(--a)", "stroke-width": 2, "stroke-dasharray": "5 4"}));
+  const ta = X(truth) > W * 0.75 ? "end" : "start";
+  svg.appendChild(el("text", {x: X(truth) + (ta === "end" ? -6 : 6), y: top + 14, "text-anchor": ta, "font-size": 12.5, style: "fill:var(--a)"}, `true ${f1(truth).replace(".0", "")}`));
+}
+
+function drawRows() {
+  if (!state) return;
+  const svg = $("rows");
+  const W = svg.clientWidth || 600, H = 120;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.replaceChildren();
+  const {a, b} = state.data;
+  const all = a.concat(b);
+  const lo = Math.min(...all), hi = Math.max(...all), pad = 0.04 * (hi - lo);
+  const L = 92, R = W - 12;
+  const X = v => L + (v - lo + pad) / (hi - lo + 2 * pad) * (R - L);
+  const r = rng(5);
+  [[a, 30, "var(--a)", "A, reference"], [b, 80, "var(--b)", "B, treatment"]].forEach(([x, y, col, name]) => {
+    svg.appendChild(el("text", {x: 0, y: y + 4, "font-size": 13, "font-weight": 600}, name));
+    for (const v of x) svg.appendChild(el("circle", {cx: X(v), cy: y + 12 * (r.u() - 0.5), r: x.length > 100 ? 2.6 : 3.8, fill: col, opacity: 0.75}));
+    const m = mean(x);
+    svg.appendChild(el("line", {x1: X(m), x2: X(m), y1: y - 16, y2: y + 16, stroke: "var(--ink)", "stroke-width": 2.5}));
+  });
+}
+
+function drawNull() {
+  if (!state) return;
+  const svg = $("null");
+  const W = svg.clientWidth || 400, H = 230;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.replaceChildren();
+  const {t, df, p} = state.w;
+  const at = Math.abs(t);
+  const lim = Math.max(4, Math.min(at + 1.2, 12));
+  const L = 12, R = W - 12, base = 180, top = 34;
+  const X = v => L + (v + lim) / (2 * lim) * (R - L);
+  const peak = tdens(0, df);
+  const Y = d => base - (base - top) * d / peak;
+  let d = "", left = "", right = "";
+  for (let k = 0; k <= 200; k++) {
+    const v = -lim + 2 * lim * k / 200, y = Y(tdens(v, df));
+    d += (k ? "L" : "M") + X(v).toFixed(1) + " " + y.toFixed(1);
+    if (v <= -at) left += (left ? "L" : `M${X(-lim).toFixed(1)} ${base}L`) + X(v).toFixed(1) + " " + y.toFixed(1);
+    if (v >= at) right += (right ? "L" : `M${X(v).toFixed(1)} ${base}L`) + X(v).toFixed(1) + " " + y.toFixed(1);
+  }
+  if (left) svg.appendChild(el("path", {d: left + `L${X(-at).toFixed(1)} ${base}Z`, fill: "var(--ci)", opacity: 0.55}));
+  if (right) svg.appendChild(el("path", {d: right + `L${X(lim).toFixed(1)} ${base}Z`, fill: "var(--ci)", opacity: 0.55}));
+  svg.appendChild(el("path", {d, fill: "none", stroke: "var(--ink)", "stroke-width": 2}));
+  svg.appendChild(el("line", {x1: L, x2: R, y1: base, y2: base, stroke: "var(--line)", "stroke-width": 1.5}));
+  for (let v = -Math.floor(lim); v <= lim; v += lim > 6 ? 2 : 1) {
+    svg.appendChild(el("text", {x: X(v), y: base + 18, "text-anchor": "middle", "font-size": 12, style: "fill:var(--soft)"}, String(v).replace("-", "−")));
+  }
+  if (at <= lim) {
+    svg.appendChild(el("line", {x1: X(t), x2: X(t), y1: top - 8, y2: base, stroke: "var(--ci)", "stroke-width": 2}));
+    svg.appendChild(el("text", {x: X(t) + (t > 0 ? -6 : 6), y: top - 12, "text-anchor": t > 0 ? "end" : "start", "font-size": 13}, `observed t = ${t.toFixed(2).replace("-", "−")}`));
+  } else {
+    svg.appendChild(el("text", {x: R, y: top - 12, "text-anchor": "end", "font-size": 13}, `observed t = ${t.toFixed(1)}, off the chart`));
+  }
+  svg.appendChild(el("text", {x: X(0), y: base + 40, "text-anchor": "middle", "font-size": 13.5, "font-weight": 600}, `shaded tails: p = ${pval(p)}, df = ${df.toFixed(1)}`));
+}
+
+function drawUpd() {
+  if (!state) return;
+  const svg = $("upd");
+  const W = svg.clientWidth || 400, H = 230;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.replaceChildren();
+  const {fit, rope} = state;
+  const m = mean(fit.delta), sd = Math.sqrt(vari(fit.delta));
+  const lim = Math.max(Math.abs(m) + 4.5 * sd, 2.2 * rope, 3);
+  const L = 12, R = W - 12, base = 180, top = 30;
+  const X = v => L + (v + lim) / (2 * lim) * (R - L);
+  // posterior density by a kernel estimate
+  const bw = 1.06 * sd * fit.delta.length ** -0.2;
+  const grid = Array.from({length: 121}, (_, k) => -lim + 2 * lim * k / 120);
+  const sub = fit.delta.filter((_, i) => i % 3 === 0);
+  const dens = grid.map(g => sub.reduce((s, v) => s + Math.exp(-0.5 * ((g - v) / bw) ** 2), 0) / (sub.length * bw * Math.sqrt(2 * Math.PI)));
+  const ps = 2.5 * fit.scale;
+  const prior = grid.map(g => Math.exp(-0.5 * (g / ps) ** 2) / (ps * Math.sqrt(2 * Math.PI)));
+  const peak = Math.max(...dens);
+  const Y = d => base - (base - top) * d / peak;
+  svg.appendChild(el("rect", {x: X(-rope), y: top - 6, width: Math.max(1, X(rope) - X(-rope)), height: base - top + 6, fill: "var(--rope)", opacity: 0.22}));
+  const path = ys => ys.map((y, k) => (k ? "L" : "M") + X(grid[k]).toFixed(1) + " " + Y(y).toFixed(1)).join("");
+  svg.appendChild(el("path", {d: path(dens) + `L${X(lim)} ${base}L${X(-lim)} ${base}Z`, fill: "var(--post)", opacity: 0.14}));
+  svg.appendChild(el("path", {d: path(dens), fill: "none", stroke: "var(--post)", "stroke-width": 2.4}));
+  svg.appendChild(el("path", {d: path(prior), fill: "none", stroke: "var(--b)", "stroke-width": 2, "stroke-dasharray": "6 5"}));
+  svg.appendChild(el("line", {x1: L, x2: R, y1: base, y2: base, stroke: "var(--line)", "stroke-width": 1.5}));
+  const stepT = [1, 2, 5, 10, 20, 50].find(s => 2 * lim / s <= 8) || 100;
+  for (let t = Math.ceil(-lim / stepT) * stepT; t <= lim; t += stepT) {
+    svg.appendChild(el("text", {x: X(t), y: base + 18, "text-anchor": "middle", "font-size": 12, style: "fill:var(--soft)"}, String(t).replace("-", "−")));
+  }
+  const pk = grid[dens.indexOf(peak)];
+  const right = X(pk) < W / 2;
+  svg.appendChild(el("text", {x: X(pk) + (right ? 14 : -14), y: top + 8, "text-anchor": right ? "start" : "end", "font-size": 13}, "posterior"));
+  svg.appendChild(el("text", {x: right ? R : L, y: Y(prior[right ? 120 : 0]) - 8, "text-anchor": right ? "end" : "start", "font-size": 13, style: "fill:var(--b)"}, "prior"));
+  svg.appendChild(el("text", {x: X(0), y: base + 40, "text-anchor": "middle", "font-size": 13.5, "font-weight": 600}, "difference B − A, points"));
+}
+
+function drawSide() {
+  const {fit, rope, w} = state;
+  const n = fit.delta.length;
+  const below = fit.delta.filter(v => v < -rope).length / n;
+  const above = fit.delta.filter(v => v > rope).length / n;
+  const inside = 1 - below - above;
+  const rows = [["Below the ROPE", below, "var(--a)"], ["Inside the ROPE", inside, "var(--rope)"], ["Above the ROPE", above, "var(--b)"]];
+  $("zones").innerHTML = rows.map(([l, v, c]) =>
+    `<div class="zone"><span>${l}</span><div class="track"><i style="width:${(100 * v).toFixed(1)}%;background:${c}"></i><em></em></div><b>${pct(v)}</b></div>`).join("");
+  let verdict = "No decision yet";
+  if (above > 0.95) verdict = "B is better";
+  else if (below > 0.95) verdict = "B is worse";
+  else if (inside > 0.95) verdict = "Practically equivalent";
+  $("verdict").textContent = verdict;
+  const nuMed = quant(fit.nu, 0.5);
+  const figs = [
+    [`${f1(mean(fit.delta))}`, "posterior mean of B − A"],
+    [pct(fit.delta.filter(v => v > 0).length / n), "draws with B above A"],
+    [pval(w.p), "Welch p-value"],
+    [nuMed > 100 ? "> 100" : nuMed.toFixed(0), "median ν, normality"]
+  ];
+  $("figs").innerHTML = figs.map(([v, l]) => `<div class="fig"><b>${v}</b><span>${l}</span></div>`).join("");
+}
+
+function drawAll() { drawPost(); drawRows(); drawNull(); drawUpd(); }
+
+let seed = 3, timer = null;
+function run() {
+  const diff = +$("eff").value, n = +$("n").value, rope = +$("rope").value, shape = $("shape").value;
+  $("effo").textContent = `${diff > 0 ? "+" : ""}${String(diff).replace("-", "−")} points`;
+  $("no").textContent = n;
+  $("ropeo").textContent = `±${rope} points`;
+  $("status").textContent = "Fitting…";
+  clearTimeout(timer);
+  timer = setTimeout(() => {
+    const t0 = performance.now();
+    const data = simulate(n, diff, shape, seed);
+    const fit = fitBest(data.a, data.b, seed);
+    const w = welch(data.a, data.b);
+    state = {data, fit, w, rope, truth: diff, hd: hdi(fit.delta, 0.95)};
+    drawAll();
+    drawSide();
+    $("status").textContent = `${fit.delta.length.toLocaleString("en")} draws in ${Math.round(performance.now() - t0)} ms; split R-hat of B − A ${fit.rhat.toFixed(3)}.`;
+  }, 60);
+}
+for (const id of ["eff", "n", "rope", "shape"]) $(id).addEventListener("input", run);
+$("again").addEventListener("click", () => { seed += 1; run(); });
+const ro = new ResizeObserver(() => drawAll());
+for (const id of ["post", "rows", "null", "upd"]) ro.observe($(id));
+run();
+})();
+</script>
+</div>
