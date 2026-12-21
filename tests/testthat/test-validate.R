@@ -356,10 +356,12 @@ test_that("inputs are checked before any work", {
 
 test_that("named shares are matched to the arms", {
   skip_on_cran()
-  fit <- suppressMessages(suppressWarnings(best_fit(smart_drug, iq, group,
-    allocation = c(drug = 0.5, placebo = 0.5), seed = 1,
-    sampler = best_sampler(chains = 1, iter = 400, warmup = 200)
-  )))
+  quick <- best_sampler(chains = 1, iter = 400, warmup = 200)
+  fit <- suppressMessages(suppressWarnings(
+    best_fit(smart_drug, iq, group,
+      allocation = c(drug = 0.5, placebo = 0.5), seed = 1, sampler = quick
+    )
+  ))
   expect_equal(unname(fit$allocation), c(0.5, 0.5))
 })
 
