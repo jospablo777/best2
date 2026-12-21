@@ -1,0 +1,184 @@
+# The stored results of the studies about calibration, small samples, zeros,
+# monitoring, decisions and the sampler, against the limits that
+# validation/inference-tolerances.R wrote before they ran. A value passes when
+# it is inside its limits, or outside by less than two Monte Carlo errors.
+
+result <- function(name) {
+  path <- system.file("validation", paste0(name, ".csv"), package = "best2")
+  skip_if(!nzchar(path), paste(name, "is not stored yet"))
+  utils::read.csv(path)
+}
+expect_inside <- function(value, mcse, quantity, scenario) {
+  limits <- result("inference-tolerances")
+  limits <- limits[limits$quantity == quantity & limits$scenario == scenario, ]
+  expect_equal(nrow(limits), 1)
+  label <- paste(scenario, quantity)
+  expect_gte(min(value + 2 * mcse), limits$lower, label = label)
+  expect_lte(max(value - 2 * mcse), limits$upper, label = label)
+}
+
+test_that("every design is calibrated and the wrong models are found", {
+  sbc <- result("sbc")
+  expect_gte(min(sbc$experiments), 1000)
+  expect_gte(min(sbc$smallest_ess[!grepl("^control", sbc$design)]), 254)
+  control <- grepl("^control", sbc$design)
+  smallest <- function(rows, table = sbc) {
+    tapply(table$p_holm[rows], table$design[rows], min, na.rm = TRUE)
+  }
+  # The repetition decides about the designs that fell below the limit.
+  decided <- smallest(!control)
+  again <- result("sbc-repeat")
+  low <- names(decided)[decided < 0.05]
+  expect_setequal(as.character(unique(again$design)), low)
+  expect_true(all(again$experiments == 10 * sbc$experiments[1]))
+  if (length(low) > 0) decided[low] <- smallest(TRUE, again)[low]
+  expect_inside(decided, 0, "p_holm", "sbc")
+  expect_inside(smallest(control), 0, "p_holm", "sbc_control")
+  expect_length(smallest(control), 2)
+})
+
+test_that("small groups hold the truth from the size of the message on", {
+  small <- result("small-samples")
+  ours <- small[
+    small$method == "default" & small$rows_per_arm >= defaults$small_arm,
+  ]
+  expect_inside(
+    ours$coverage, ours$coverage_mcse, "coverage", "small_samples"
+  )
+  below <- small[
+    small$method == "default" & small$rows_per_arm < defaults$small_arm,
+  ]
+  # The message is there because some of these fail.
+  expect_lt(min(below$coverage), 0.925)
+})
+
+test_that("one group holds the truth from the size of its message on", {
+  study <- result("one-group")
+  expect_gte(min(study$experiments), 3000)
+  ours <- study[study$method == "default", ]
+  enough <- ours$rows >= one_group_rows
+  expect_inside(
+    ours$coverage[enough], ours$coverage_mcse[enough], "coverage", "one_group"
+  )
+  # The message is needed, and the prior of the spread is the reason: a wider
+  # one and the exact interval do not fail there.
+  expect_lt(min(ours$coverage[!enough]), 0.9)
+  few <- study[study$rows == 5, ]
+  expect_gt(min(few$coverage[few$method == "t interval"]), 0.925)
+  expect_gt(min(few$coverage[few$method == "wide spread"]), 0.925)
+})
+
+test_that("a prior scaled by the data keeps its coverage over a population", {
+  population <- result("population")
+  ours <- population[population$prior == "default", ]
+  ours <- ours[ours$rows_per_arm >= defaults$small_arm, ]
+  expect_inside(
+    ours$coverage_95, ours$coverage_95_mcse, "coverage_95", "population"
+  )
+})
+
+test_that("adjusted intervals hold the effect on the population", {
+  study <- result("adjustment")
+  # Five covariates in two arms. best_fit() warns where the rows are few, and
+  # there the intervals are too wide, which is the safe side.
+  few <- study$part == "many" & study$units / 10 < defaults$rows_per_covariate
+  expect_inside(
+    study$coverage[!few], study$coverage_mcse[!few], "coverage", "adjustment"
+  )
+  expect_gt(min(study$coverage[few] + 2 * study$coverage_mcse[few]), 0.95)
+  expect_gt(min(study$width_ratio[few]), 1)
+  expect_inside(
+    study$bias_ratio, study$bias_ratio_mcse, "bias_ratio", "adjustment"
+  )
+  useless <- study[study$part == "families" & study$covariate == "useless", ]
+  expect_gt(nrow(useless), 0)
+  expect_inside(
+    useless$width_ratio, useless$width_ratio_mcse, "width_ratio_useless",
+    "adjustment"
+  )
+})
+
+test_that("plans keep their error with any number of looks, and peeking not", {
+  study <- result("monitoring")
+  at_limit <- study[study$difference == 0.1, ]
+  planned <- at_limit[at_limit$strategy %in% c(
+    "plan, 4 looks", "plan, every day", "plan, futility", "Bayes factor",
+    "mSPRT"
+  ), ]
+  expect_equal(nrow(planned), 10)
+  expect_inside(planned$ship, planned$ship_mcse, "planned_ship", "monitoring")
+  peeking <- at_limit[grepl("^every day|peeks", at_limit$strategy), ]
+  expect_inside(
+    peeking$ship, peeking$ship_mcse, "unplanned_ship", "monitoring"
+  )
+})
+
+test_that("both ROPE rules respect their error, and one depends on the scale", {
+  study <- result("rope")
+  at_limit <- study[study$part == "errors" & study$difference > 0, ]
+  expect_inside(at_limit$better, at_limit$better_mcse, "better", "rope")
+  expect_gt(study$changes_with_scale[study$part == "scale"], 0)
+})
+
+test_that("a decision changes with the seed only after a message", {
+  study <- result("stability")
+  at <- study[study$probability == 0.95, ]
+  expect_inside(
+    at$flagged, at$flagged_mcse, "flagged_at_threshold", "stability"
+  )
+  expect_inside(study$unseen, study$unseen_mcse, "unseen", "stability")
+})
+
+test_that("many metrics and many arms keep the family-wise error", {
+  study <- result("multiplicity")
+  together <- study[study$method == "together", ]
+  expect_inside(together$ship, together$ship_mcse, "together", "multiplicity")
+  # Without them the error grows with the number of chances.
+  alone <- study[study$method == "each alone" & study$size == 10, ]
+  expect_gt(min(alone$ship), 0.1)
+})
+
+test_that("dependence is seen, and one row per user is right", {
+  study <- result("dependence")
+  rows <- study[study$part == "rows", ]
+  expect_inside(
+    rows$coverage_users, rows$coverage_users_mcse, "coverage_users",
+    "dependence"
+  )
+  quiet <- ifelse(study$part == "rows", study$correlation, study$gap) == 0
+  loud <- ifelse(study$part == "rows", study$correlation >= 0.3, study$gap >= 4)
+  expect_inside(
+    study$warned[quiet], study$warned_mcse[quiet], "false_warning", "dependence"
+  )
+  expect_inside(
+    study$warned[loud], study$warned_mcse[loud], "found", "dependence"
+  )
+  expect_lt(min(rows$coverage_rows), 0.7)
+})
+
+test_that("the check of the group sizes has the level that it says", {
+  study <- result("group-sizes")
+  fair <- study[study$lost == 0, ]
+  expect_inside(fair$once, fair$once_mcse, "once", "group_sizes")
+  expect_inside(
+    fair$twenty_looks, fair$twenty_looks_mcse, "twenty_looks", "group_sizes"
+  )
+  expect_lt(max(abs(study$once - study$theory) / pmax(
+    study$once_mcse, 1e-4
+  )), 5)
+})
+
+test_that("the sampler works and a seed repeats its draws", {
+  study <- result("sampler")
+  ours <- study[!grepl("classic", study$data), ]
+  expect_inside(ours$failed, ours$failed_mcse, "failed", "sampler")
+  expect_true(all(study$same_seed))
+  expect_true(all(study$same_with_two_processes))
+})
+
+test_that("an independent program gives the same posterior", {
+  model <- result("tools-model")
+  expect_lt(max(abs(model$gap_in_sd)), 0.02)
+  expect_lt(max(abs(model$z_mean / model$z_mean_mcse)), 4)
+  expect_lt(max(model$z_sd), 1.5)
+})

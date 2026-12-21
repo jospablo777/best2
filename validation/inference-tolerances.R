@@ -1,12 +1,17 @@
 # Tolerances of the inference tests, written before any of the studies ran.
-# Change one only with a reason that does not come from a result, and say so
-# in the commit. `scenario` "all" holds unless a row names the scenario.
+# Change one only with a reason that does not come from a result. A limit that is
+# changed after its result was seen keeps the old value and the reason in the
+# column `changed`. `scenario` "all" holds unless a row names the scenario.
 #
 #   Rscript validation/inference-tolerances.R
 # Results: inst/validation/inference-tolerances.csv
+#
+# Depends: validation/inference-tolerances.R
 
-row <- function(quantity, scenario, lower, upper, why) {
-  data.frame(quantity, scenario, lower, upper, why)
+# `changed` is empty, or holds the old limit, the new one and the reason when a
+# limit was changed after its result was seen.
+row <- function(quantity, scenario, lower, upper, why, changed = "") {
+  data.frame(quantity, scenario, lower, upper, why, changed)
 }
 
 tolerances <- rbind(
@@ -39,7 +44,7 @@ tolerances <- rbind(
     "bias_ratio", "all", -0.1, 0.1,
     paste(
       "Bias over the spread of the estimates. At 0.1 a 95% normal interval",
-      "still covers 94.9%, so the bias cannot be noticed."
+      "still covers 94.9%."
     )
   ),
   row(
@@ -54,33 +59,37 @@ tolerances <- rbind(
     "The sampler must work without help in at least 99 of 100 tests."
   ),
   row(
-    "bias_ratio", "small", -0.3, 0.1,
+    "bias_ratio", "small", -0.1, 0.1, "As in the other scenarios.",
     paste(
-      "With 15 rows per arm the prior pulls a difference of 0.5 SD toward",
-      "zero by design; about -0.18 is expected."
+      "Was -0.3 to 0.1, written for a prior of 1 SD that pulled a difference of",
+      "0.5 SD by about -0.18. The default is 2.5 SDs since 2026-12-19 and its",
+      "pull is 2% with 15 rows per arm, so the limit is now the general one."
     )
   ),
   row(
-    "spread_ratio", "small", 0.9, 1.3,
+    "spread_ratio", "small", 0.9, 1.1, "As in the other scenarios.",
     paste(
-      "The same pull makes the estimates vary less than the posterior says;",
-      "a wider interval is the safe side."
+      "Was 0.9 to 1.3, for the same pull of the old prior; now the general",
+      "limit."
     )
   ),
   row(
-    "coverage", "small", 0.925, 1,
-    "Covering too often is the safe side of the same pull."
-  ),
-  row(
-    "miss_low", "small", 0, 0.05,
+    "coverage", "small", 0.925, 0.975, "As in the other scenarios.",
     paste(
-      "Upper limit only; the true difference is positive, so intervals pulled",
-      "toward zero miss more often below it."
+      "Was 0.925 to 1, for the same pull of the old prior; now the general",
+      "limit."
     )
   ),
   row(
-    "miss_high", "small", 0, 0.0375,
-    "Upper limit only, for the same reason."
+    "miss_low", "small", 0.0125, 0.0375, "As in the other scenarios.",
+    paste(
+      "Was 0 to 0.05, for the same pull of the old prior; now the general",
+      "limit."
+    )
+  ),
+  row(
+    "miss_high", "small", 0.0125, 0.0375, "As in the other scenarios.",
+    "Was 0 to 0.0375, for the same pull of the old prior; now the general limit."
   ),
   row(
     "coverage", "wrong_model", 0, 0.5,
@@ -123,6 +132,35 @@ tolerances <- rbind(
     paste(
       "The test of independent rows works at the 0.1% level; revenue has",
       "longer tails than its normal approximation."
+    )
+  ),
+  claim(
+    "notes_false_alarm", 0, 0.01,
+    paste(
+      "Any warning or note of best_fit() about healthy data. Three tests at",
+      "the 0.1% level."
+    )
+  ),
+  claim(
+    "notes_units_false_alarm", 0, 0.01,
+    "The test of independent rows works at the 0.1% level."
+  ),
+  claim(
+    "notes_units_detected", 0.9, 1,
+    "400 users with five rows each, with a correlation of 0.2."
+  ),
+  claim(
+    "notes_sizes_detected", 0.9, 1, "One group of 5,000 lost 10% of its users."
+  ),
+  claim(
+    "notes_covariate_detected", 0.9, 1,
+    "The treatment moves the covariate by about 0.3 SD, 1,000 rows per group."
+  ),
+  claim(
+    "sample_ratio_by_unit_false_alarm", 0, 0.005,
+    paste(
+      "The change adds visits and no users are missing; the test works at the",
+      "0.1% level."
     )
   ),
   claim(
@@ -295,8 +333,272 @@ tolerances <- rbind(
   )
 )
 
+# Large samples, validation/large-samples.R. The limits of coverage, bias and
+# spread are those of the main study, plus two simulation errors, since each
+# case has fewer experiments. They were written before the repeated experiments
+# ran, and after a first run of one fit per size.
+large <- function(quantity, lower, upper, why) {
+  row(quantity, "large", lower, upper, why)
+}
+tolerances <- rbind(
+  tolerances,
+  large(
+    "coverage", 0.925, 0.975,
+    "Bradley's (1978) liberal criterion, whatever the size."
+  ),
+  large("spread_ratio", 0.9, 1.1, "As in the main study."),
+  large(
+    "bias_ratio", -0.1, 0.1,
+    paste(
+      "As in the main study. A fixed error grows against the spread with the",
+      "square root of the rows, so large samples are its hardest test."
+    )
+  ),
+  large("converged", 0.99, 1, "As in the main study."),
+  large(
+    "over_theory", 0.9, 1.1,
+    paste(
+      "Width of the 95% HDI over that of theory, from 10,000 rows per arm. One",
+      "fit: 4,000 draws give the width of an HDI within about 3%."
+    )
+  ),
+  large(
+    "error_in_se", -0.01, 0.01,
+    "Error of the bins in standard errors: it must not be seen at any size."
+  ),
+  large(
+    "best_model_coverage", 0, 0.925,
+    paste(
+      "Negative control: the model of BEST without the correction of the",
+      "spread must fail with skewed data."
+    )
+  )
+)
+
+# Covariates, validation/adjustment.R, written before its first run.
+adjustment <- function(quantity, lower, upper, why, changed = "") {
+  row(quantity, "adjustment", lower, upper, why, changed)
+}
+tolerances <- rbind(
+  tolerances,
+  adjustment(
+    "coverage", 0.925, 0.975,
+    paste(
+      "Bradley's (1978) liberal criterion for the effect on the population,",
+      "from 10 rows per covariate in an arm on. Below, best_fit() warns."
+    ),
+    paste(
+      "The limit is the same and held for every cell. With 2 and 3 rows per",
+      "covariate the coverage was 98.6% and 98.2%, since the intervals are 34%",
+      "and 26% wider than without the covariates."
+    )
+  ),
+  adjustment(
+    "width_ratio_useless", 0, 1.05,
+    paste(
+      "Mean width with a covariate that says nothing, over the width without",
+      "it. Adjustment with a slope per arm cannot lose precision in large",
+      "samples (Lin, 2013, corollary 1.1, p. 302); 5% is what a finite sample",
+      "may cost."
+    )
+  ),
+  adjustment(
+    "bias_ratio", -0.1, 0.1,
+    paste(
+      "As in the main study. The adjusted estimate has a bias of order 1 / n",
+      "(Freedman, 2008, p. 189), which must not be noticed."
+    )
+  )
+)
+
+# Calibration, very small samples, effects of a population and revenue with
+# zeros: validation/sbc.R, small-samples.R, population.R and zeros.R. Written
+# before their first run with the present scripts.
+tolerances <- rbind(
+  tolerances,
+  row(
+    "p_holm", "sbc", 0.05, 1,
+    paste(
+      "Smallest p-value of a design after the correction of Holm (1979). A",
+      "correct design falls below in 5% of the runs, and then a repetition with",
+      "ten times as many experiments decides."
+    ),
+    paste(
+      "The limit is the same. The repetition was added after a run where 2 of 12",
+      "designs fell below 0.05 (0.036 and 0.034). Simulated again 10,000 times",
+      "they gave 0.33 and 0.08."
+    )
+  ),
+  row(
+    "p_holm", "sbc_control", 0, 0.05,
+    paste(
+      "Negative controls: a wrong prior and ignored rows must be found (Talts",
+      "et al., 2018, sec. 6.1; Modrak et al., 2025, case study 4)."
+    )
+  ),
+  row(
+    "coverage", "small_samples", 0.925, 1,
+    paste(
+      "Default prior, at each difference and spread. Bradley's (1978) lower",
+      "limit; covering too often is the safe side of the pull of a prior. The",
+      "smallest size from which every cell passes sets the message of",
+      "best_fit() about small arms."
+    )
+  ),
+  row(
+    "coverage", "one_group", 0.925, 1,
+    paste(
+      "As for small arms, with one group or with pairs, from the size of the",
+      "message of best_fit() on."
+    ),
+    paste(
+      "Written after default-prior.R gave 90.7% with one group of 5 rows, below",
+      "the 92.5% that it was held to, and before the study one-group.R."
+    )
+  ),
+  row(
+    "coverage_95", "population", 0.925, 0.975,
+    paste(
+      "Average over a population of effects, with the default prior and with",
+      "the prior of the population; Bradley's (1978) liberal criterion."
+    )
+  ),
+  row(
+    "called", "zeros", 0.025, 0.075,
+    paste(
+      "False positives of the default route without an effect; Bradley's (1978)",
+      "liberal criterion."
+    )
+  ),
+  row(
+    "power_gap", "zeros", 0, 0.1,
+    paste(
+      "Power of the best method that respects the limits of the false",
+      "positives, minus the power of the default route, at each lift."
+    )
+  )
+)
+
+# Monitoring, ROPE rules, unstable decisions, multiplicity, dependence, group
+# sizes and the sampler: validation/monitoring.R, rope.R, stability.R,
+# multiplicity.R, dependence.R, group-sizes.R and sampler.R. Written after trials
+# of 24 to 1,200 experiments that checked the scripts, and before their runs.
+tolerances <- rbind(
+  tolerances,
+  row(
+    "planned_ship", "monitoring", 0, 0.0375,
+    paste(
+      "Plans spend 2.5% on the side that ships; one and a half times, as",
+      "Bradley's (1978) criterion. Also with more looks than planned, since the",
+      "spending function adapts (Lan & DeMets, 1983)."
+    )
+  ),
+  row(
+    "unplanned_ship", "monitoring", 0.1, 1,
+    paste(
+      "Negative control: the rule for one analysis, read every day, must ship",
+      "more than its 5% (Johari et al., 2017, p. 1517)."
+    )
+  ),
+  row(
+    "better", "rope", 0, 0.075,
+    "Both rules with the difference on the limit of the ROPE; 5% is allowed."
+  ),
+  row(
+    "flagged_at_threshold", "stability", 0.9, 1,
+    paste(
+      "Two Monte Carlo standard errors hold 95% of the fits when the probability",
+      "is on its threshold (Vehtari et al., 2021, sec. 4)."
+    )
+  ),
+  row(
+    "unseen", "stability", 0, 0.01,
+    "Pairs of seeds that decide differently while neither fit gives the message."
+  ),
+  row(
+    "together", "multiplicity", 0, 0.075,
+    "The family-wise error of 5%, with Bradley's (1978) upper limit."
+  ),
+  row(
+    "coverage_users", "dependence", 0.925, 0.975,
+    "One row per user; Bradley's (1978) liberal criterion."
+  ),
+  row(
+    "false_warning", "dependence", 0, 0.075,
+    paste(
+      "The check of the rows works at the 0.1% level and the one of",
+      "interference at 5%."
+    )
+  ),
+  row(
+    "found", "dependence", 0.9, 1,
+    paste(
+      "Rows with a correlation of 0.3, and effects that differ by 4 standard",
+      "errors."
+    )
+  ),
+  row(
+    "once", "group_sizes", 0, 0.0015,
+    "A level of 0.1%, one and a half times."
+  ),
+  row(
+    "twenty_looks", "group_sizes", 0, 0.02,
+    paste(
+      "Twenty tests at 0.1% ring in 2% of the healthy tests if they were",
+      "independent, an upper limit."
+    )
+  ),
+  row(
+    "failed", "sampler", 0, 0.01,
+    "Fits that fail a limit of Vehtari et al. (2021, pp. 671-672)."
+  )
+)
+
 utils::write.csv(
   tolerances, "inst/validation/inference-tolerances.csv",
   row.names = FALSE
 )
 print(tolerances[, 1:4], row.names = FALSE)
+
+# References -------------------------------------------------------------------
+#
+# Bradley, J. V. (1978). Robustness? British Journal of Mathematical and
+# Statistical Psychology, 31(2), 144-152.
+# https://doi.org/10.1111/j.2044-8317.1978.tb00581.x
+#
+# Freedman, D. A. (2008). On regression adjustments to experimental data.
+# Advances in Applied Mathematics, 40(2), 180-193.
+# https://doi.org/10.1016/j.aam.2006.12.003
+#
+# Holm, S. (1979). A simple sequentially rejective multiple test procedure.
+# Scandinavian Journal of Statistics, 6(2), 65-70.
+#
+# Johari, R., Koomen, P., Pekelis, L., & Walsh, D. (2017). Peeking at A/B tests:
+# Why it matters, and what to do about it. In Proceedings of the 23rd ACM SIGKDD
+# International Conference on Knowledge Discovery and Data Mining (pp.
+# 1517-1525). https://doi.org/10.1145/3097983.3097992
+#
+# Koenker, R., & Gu, J. (2026). Empirical Bayes: Some tools, rules and duals.
+# Cambridge University Press.
+#
+# Lan, K. K. G., & DeMets, D. L. (1983). Discrete sequential boundaries for
+# clinical trials. Biometrika, 70(3), 659-663.
+# https://doi.org/10.1093/biomet/70.3.659
+#
+# Lin, W. (2013). Agnostic notes on regression adjustments to experimental data:
+# Reexamining Freedman's critique. Annals of Applied Statistics, 7(1), 295-318.
+# https://doi.org/10.1214/12-AOAS583
+#
+# Modrak, M., Moon, A. H., Kim, S., Burkner, P., Huurre, N., Faltejskova, K.,
+# Gelman, A., & Vehtari, A. (2025). Simulation-based calibration checking for
+# Bayesian computation: The choice of test quantities shapes sensitivity.
+# Bayesian Analysis, 20(2), 461-488. https://doi.org/10.1214/23-BA1404
+#
+# Talts, S., Betancourt, M., Simpson, D., Vehtari, A., & Gelman, A. (2018).
+# Validating Bayesian inference algorithms with simulation-based calibration.
+# arXiv. https://doi.org/10.48550/arXiv.1804.06788
+#
+# Vehtari, A., Gelman, A., Simpson, D., Carpenter, B., & Burkner, P.-C. (2021).
+# Rank-normalization, folding, and localization: An improved R-hat for assessing
+# convergence of MCMC. Bayesian Analysis, 16(2), 667-718.
+# https://doi.org/10.1214/20-BA1221

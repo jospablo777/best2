@@ -1,15 +1,30 @@
-# Counts: coverage of the 95% interval of the difference in mean counts, for
-# data the negative binomial describes and for data it does not, next to the
-# Welch interval on the same data. Also the width of the Bayesian interval
-# over the Welch one, how often the shape checks of best_check() flag the
-# fit, and how often an arm's interval was widened to the observed variance
-# by more than 10% of its variance. 200 tests per scenario.
+# Intervals of counts for data that the negative binomial describes and for
+# data that it does not.
+#
+# Aims. Check the intervals of family = "count" when the shape is right and
+#   when it is wrong, and that best_check() notices the second case.
+# Data-generating mechanisms. Six scenarios, two arms each: negative
+#   binomial with 30 and with 2,000 units per arm, Poisson (500), 40% of
+#   extra zeros (1,000), one unit in ten with fifteen times the mean
+#   (1,000), and counts over 1 to 14 days of exposure (800).
+# Estimand. The difference in mean counts, or in events per day with
+#   exposure.
+# Methods. best_fit() with defaults; the Welch interval, or the delta method
+#   with exposure, on the same data.
+# Performance measures. Coverage of both 95% intervals, median of the ratio
+#   of their widths, share of fits where the shape checks warn, and share
+#   where the interval was widened by more than 10% of its variance.
+# Number of experiments. 1,000 per scenario: the MCSE of a coverage of 95%
+#   is 0.7 points, a third of the distance to the limit of 92.5% of
+#   inference-tolerances.csv.
 #
 #   Rscript validation/count-family.R
-# Results: validation/results/count-family.csv (one row per test) and
-# inst/validation/count-family.csv (one row per scenario).
+# Results: inst/validation/count-family.csv, one row per scenario.
+#
+# Depends: fit count R/check.R R/frequentist.R
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
+source("validation/ademp.R")
 quiet <- function(expr) suppressMessages(suppressWarnings(expr))
 
 # Each scenario draws the counts of one arm with mean `m` and returns them;
@@ -48,9 +63,10 @@ scenarios <- list(
   )
 )
 
-one <- function(name, rep) {
+sampler <- best_sampler(cores = 1)
+
+one <- function(rep, name) {
   s <- scenarios[[name]]
-  set.seed(9000 + rep)
   arm <- rep(c("control", "new"), each = s$n)
   if (isTRUE(s$exposure)) {
     days <- sample(1:14, 2 * s$n, replace = TRUE)
@@ -59,14 +75,15 @@ one <- function(name, rep) {
     data <- data.frame(arm, y, days)
     started <- Sys.time()
     fit <- quiet(best_fit(data, y, arm,
-      reference = "control", family = "count", exposure = days, seed = rep
+      reference = "control", family = "count", exposure = days, seed = rep,
+      sampler = sampler
     ))
   } else {
     y <- c(s$draw(s$n, s$m[1]), s$draw(s$n, s$m[2]))
     data <- data.frame(arm, y)
     started <- Sys.time()
     fit <- quiet(best_fit(data, y, arm,
-      reference = "control", family = "count", seed = rep
+      reference = "control", family = "count", seed = rep, sampler = sampler
     ))
   }
   seconds <- as.numeric(Sys.time() - started, units = "secs")
@@ -91,28 +108,31 @@ one <- function(name, rep) {
   )
 }
 
-reps <- 200
-results <- do.call(rbind, lapply(names(scenarios), function(name) {
-  do.call(rbind, lapply(seq_len(reps), function(rep) one(name, rep)))
+results <- do.call(rbind, lapply(seq_along(scenarios), function(j) {
+  do.call(rbind, run_experiments(
+    1000, one, 9000 + j,
+    name = names(scenarios)[j]
+  ))
 }))
-dir.create("validation/results", showWarnings = FALSE)
-utils::write.csv(results, "validation/results/count-family.csv",
-  row.names = FALSE
-)
 summary <- do.call(rbind, lapply(split(results, results$scenario), function(r) {
   data.frame(
     scenario = r$scenario[1],
     tests = nrow(r),
-    coverage = mean(r$covered),
-    classical_coverage = mean(r$classical_covered),
-    mc_se = sqrt(0.95 * 0.05 / nrow(r)),
-    median_width_ratio = stats::median(r$width_ratio),
-    flagged = mean(r$flagged),
-    widened = mean(r$widened),
-    converged = mean(r$converged),
+    measure("coverage", share_mcse(r$covered)),
+    measure("classical_coverage", share_mcse(r$classical_covered)),
+    measure("median_width_ratio", quantile_mcse(r$width_ratio)),
+    measure("flagged", share_mcse(r$flagged)),
+    measure("widened", share_mcse(r$widened)),
+    measure("converged", share_mcse(r$converged)),
     median_seconds = stats::median(r$seconds)
   )
 }))
 summary <- summary[match(names(scenarios), summary$scenario), ]
 utils::write.csv(summary, "inst/validation/count-family.csv", row.names = FALSE)
 print(summary, row.names = FALSE)
+
+# References -------------------------------------------------------------------
+#
+# Morris, T. P., White, I. R., & Crowther, M. J. (2019). Using simulation
+# studies to evaluate statistical methods. Statistics in Medicine, 38(11),
+# 2074-2102. https://doi.org/10.1002/sim.8086

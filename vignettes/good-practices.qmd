@@ -1,0 +1,629 @@
+---
+title: "Good practices and pitfalls"
+vignette: >
+  %\VignetteIndexEntry{Good practices and pitfalls}
+  %\VignetteEngine{quarto::html}
+  %\VignetteEncoding{UTF-8}
+knitr:
+  opts_chunk:
+    collapse: true
+    comment: "#>"
+    fig.width: 7
+    fig.height: 4.2
+    dpi: 96
+---
+
+Most wrong conclusions don't come from a wrong formula. They come from a good formula used on the wrong rows, at the wrong moment, or to answer another question. We made these mistakes on purpose, thousands of times, with simulated data where we knew the truth. This guide shows what each one looks like, how much damage it does, and what to do instead.
+
+You can read it in ten minutes, and come back to the [checklist](#checklist) before each test.
+
+```{r}
+#| message: false
+library(best2)
+library(ggplot2)
+```
+
+```{r}
+#| include: false
+stored <- function(name) {
+  read.csv(system.file("validation", name, package = "best2"))
+}
+percent <- function(x, digits = 0) sprintf("%.*f%%", digits, 100 * x)
+claims <- stored("inference-functions.csv")
+claim <- function(name) claims$value[claims$quantity == name]
+guards <- stored("decision-guards.csv")
+
+good <- "#2F7FE6"
+bad <- "#E06C2C"
+grey <- "#8A8984"
+ink <- "#33322E"
+clean <- theme_minimal(base_size = 12) +
+  theme(
+    legend.position = "top", legend.justification = "left",
+    panel.grid.minor = element_blank(), plot.title.position = "plot",
+    plot.title = element_text(face = "bold")
+  )
+
+# Boxes joined by arrows. `boxes` has x, y, w, h, label and fill; `arrows` has
+# x, y, xend, yend and an optional label.
+diagram <- function(boxes, arrows, size = 3.5) {
+  ggplot() +
+    geom_segment(
+      data = arrows, aes(x, y, xend = xend, yend = yend),
+      arrow = arrow(length = unit(0.09, "inches"), type = "closed"),
+      color = grey, linewidth = 0.5
+    ) +
+    geom_label(
+      data = arrows[arrows$label != "", ],
+      aes((x + xend) / 2, (y + yend) / 2, label = label),
+      size = size * 0.92, color = ink, fill = "white", linewidth = 0,
+      fontface = "italic"
+    ) +
+    geom_rect(
+      data = boxes,
+      aes(
+        xmin = x - w / 2, xmax = x + w / 2, ymin = y - h / 2, ymax = y + h / 2,
+        fill = fill
+      ),
+      color = grey, linewidth = 0.3
+    ) +
+    geom_text(
+      data = boxes, aes(x, y, label = label), size = size, color = ink,
+      lineheight = 1
+    ) +
+    scale_fill_identity() +
+    theme_void()
+}
+box <- function(x, y, label, fill = "#F1F0EC", w = 2, h = 0.8) {
+  data.frame(x, y, w, h, label, fill)
+}
+arrow_to <- function(x, y, xend, yend, label = "") {
+  data.frame(x, y, xend, yend, label)
+}
+```
+
+## The whole guide in one table
+
+| Do | Don't | Because |
+|---|---|---|
+| Analyse one row per user, the unit that you assigned | Feed the table of events or sessions | The intervals come out too narrow, and "wins" appear from nothing |
+| Decide once, or at the looks of a plan | Look every day and stop when it looks good | With no effect at all, `r percent(guards$value[1])` of the tests "win" |
+| Say which difference is too small to matter, with `rope` | Celebrate any difference above zero | With enough rows everything is above zero |
+| Choose between the mean and the typical value first | Let the default choose for you | In skewed data they can even have opposite signs |
+| Compare the groups by their difference | See if their two intervals overlap | Intervals can overlap with a clear difference |
+| Say "we don't know yet" when the interval is wide | Say "there is no effect" | No evidence of a difference isn't evidence of no difference |
+| Adjust for what you knew before the test | Adjust for what the test could change | The adjustment removes part of the effect |
+| Shrink the winner of many tests | Quote the best number of forty | Part of that number is luck |
+
+## The route of a test
+
+Most of the good practices happen before the data arrive. By the time you fit the model, the important decisions should already be written down.
+
+```{r}
+#| echo: false
+#| fig-height: 4.6
+#| fig-alt: >-
+#|   Three steps of a test, before, during and after, with the functions of
+#|   each one
+phases <- rbind(
+  box(1.5, 4.55, "BEFORE", "#D5E5FB", 2.6, 0.5),
+  box(4.5, 4.55, "DURING", "#FBE3D3", 2.6, 0.5),
+  box(7.5, 4.55, "AFTER", "#D8EBD9", 2.6, 0.5),
+  box(1.5, 3.5, "Is the metric healthy?\nbest_aa()", w = 2.6, h = 0.9),
+  box(1.5, 2.3, "What is too small to matter?\nbest_rope()", w = 2.6, h = 0.9),
+  box(1.5, 1.1, "How many rows and looks?\nbest_plan()", w = 2.6, h = 0.9),
+  box(4.5, 3.5, "Did the split work?\nbest_check_data()", w = 2.6, h = 0.9),
+  box(4.5, 2.3, "Only the planned looks\nbest_monitor()", w = 2.6, h = 0.9),
+  box(4.5, 1.1, "Novelty, or here to stay?\nbest_exposure()", w = 2.6, h = 0.9),
+  box(7.5, 3.5, "One row per user, then fit\nbest_fit()", w = 2.6, h = 0.9),
+  box(7.5, 2.3, "Any warning?\nbest_notes()  best_check()", w = 2.6, h = 0.9),
+  box(7.5, 1.1, "One decision, written down\nbest_decide()  best_report()",
+    w = 2.6, h = 0.9
+  )
+)
+down <- do.call(rbind, lapply(c(1.5, 4.5, 7.5), function(x) {
+  rbind(arrow_to(x, 3.05, x, 2.78), arrow_to(x, 1.85, x, 1.58))
+}))
+across <- rbind(
+  arrow_to(2.8, 4.55, 3.18, 4.55), arrow_to(5.8, 4.55, 6.18, 4.55)
+)
+diagram(phases, rbind(down, across), 3.2)
+```
+
+`vignette("ab-testing")` walks this route with an example, step by step. If yours is a study and not an online test, the route is the same with other names: the protocol, the collection, the analysis.
+
+## The model for each question
+
+Start from the question and leave the histogram for later:
+
+```{r}
+#| echo: false
+#| fig-height: 5.4
+#| fig-alt: >-
+#|   Decision tree from the question to the argument family of best_fit()
+leaf <- "#D5E5FB"
+tree <- rbind(
+  box(4.5, 6, "What is one value of your outcome?", "#EDE9F8", 4, 0.6),
+  box(0.9, 4.2, "Yes or no", w = 1.5, h = 0.6),
+  box(2.7, 4.2, "A count", w = 1.5, h = 0.6),
+  box(4.5, 4.2, "A rating", w = 1.5, h = 0.6),
+  box(6.3, 4.2, "Time until\nit happens", w = 1.5, h = 0.7),
+  box(8.4, 4.2, "Time, money,\na score", w = 1.8, h = 0.7),
+  box(0.9, 2.9, "\"binomial\"", leaf, 1.5, 0.6),
+  box(2.7, 2.9, "\"count\"", leaf, 1.5, 0.6),
+  box(4.5, 2.9, "best_ratings()", leaf, 1.6, 0.6),
+  box(6.3, 2.9, "\"survival\"", leaf, 1.5, 0.6),
+  box(8.4, 2.6, "Will somebody multiply\nit by the number\nof customers?",
+    "#EDE9F8",
+    w = 2.3, h = 1.1
+  ),
+  box(6.8, 0.8, "\"mean\"", leaf, 1.6, 0.6),
+  box(9.3, 0.8, "\"student\"\nthe default", leaf, 1.6, 0.75)
+)
+branches <- rbind(
+  arrow_to(3.4, 5.7, 0.9, 4.55), arrow_to(4, 5.7, 2.7, 4.55),
+  arrow_to(4.5, 5.7, 4.5, 4.55), arrow_to(5, 5.7, 6.3, 4.6),
+  arrow_to(5.6, 5.7, 8.4, 4.6), arrow_to(0.9, 3.9, 0.9, 3.25),
+  arrow_to(2.7, 3.9, 2.7, 3.25), arrow_to(4.5, 3.9, 4.5, 3.25),
+  arrow_to(6.3, 3.85, 6.3, 3.25), arrow_to(8.4, 3.85, 8.4, 3.2),
+  arrow_to(7.9, 2.05, 6.9, 1.15, "yes"), arrow_to(8.8, 2.05, 9.3, 1.22, "no")
+)
+diagram(tree, branches, 3.4)
+```
+
+The names in quotes are the values of `family` in `best_fit()`. The last question is the one that people skip. Revenue, cost and total time are means, because somebody will multiply them. Page load time, reaction time and test scores are usually about the typical case, and there the default protects you from a few crazy values.
+
+## The pitfalls, one by one
+
+### 1. Rows that aren't units
+
+You assigned users, but the table has one row per session. Ten sessions of the same person look like each other, so they don't bring ten times the information. Here are forty tests **where nothing changed**, with the same data analysed in two ways:
+
+```{r}
+#| echo: false
+#| fig-height: 5
+#| fig-alt: >-
+#|   Intervals of forty tests without effect, by row and by user. Many more
+#|   of the intervals by row miss zero
+set.seed(12)
+one_test <- function(i) {
+  users <- data.frame(id = 1:200, arm = rep(0:1, 100), own = rnorm(200))
+  rows <- users[rep(1:200, 1 + rpois(200, 7)), ]
+  rows$y <- rows$own + rnorm(nrow(rows))
+  interval <- function(d) {
+    m <- tapply(d$y, d$arm, mean)
+    se <- sqrt(sum(tapply(d$y, d$arm, var) / tapply(d$y, d$arm, length)))
+    unname(m[2] - m[1] + c(-1.96, 0, 1.96) * se)
+  }
+  by_user <- aggregate(y ~ id + arm, rows, mean)
+  out <- as.data.frame(rbind(interval(rows), interval(by_user)))
+  names(out) <- c("lower", "middle", "upper")
+  out$test <- i
+  out$unit <- c("One row per session", "One row per user")
+  out
+}
+tests <- do.call(rbind, lapply(1:40, one_test))
+tests$miss <- ifelse(
+  tests$lower > 0 | tests$upper < 0, "Sees an effect that isn't there",
+  "Holds the truth"
+)
+count <- tapply(tests$miss != "Holds the truth", tests$unit, sum)
+ggplot(tests, aes(middle, test, xmin = lower, xmax = upper, color = miss)) +
+  geom_vline(xintercept = 0, color = grey, linetype = "22") +
+  geom_linerange(linewidth = 0.9) +
+  geom_point(size = 1.3) +
+  facet_wrap(~unit) +
+  scale_color_manual(values = c(good, bad), name = NULL) +
+  scale_y_continuous(breaks = NULL) +
+  labs(
+    x = "Difference between the groups, with its 95% interval",
+    y = "Forty tests with no effect",
+    title = paste(
+      "By session,", count[[1]], "of 40 tests find something;",
+      "by user,", count[[2]]
+    )
+  ) +
+  clean
+```
+
+In our stored study of this mistake, the 95% interval held the truth in `r percent(claim("raw_rows_coverage"))` of the tests with raw rows, and in `r percent(claim("aggregate_coverage"))` after adding the rows up by user.
+
+`best_fit()` looks for this. If some other column of your data repeats, with all its rows in the same group and alike, you get a warning:
+
+```{r}
+set.seed(1)
+users <- data.frame(
+  user = 1:600, page = rep(c("old", "new"), 300), own = rnorm(600)
+)
+sessions <- users[rep(1:600, 1 + rpois(600, 3)), ]
+sessions$minutes <- 10 + sessions$own + rnorm(nrow(sessions))
+sessions$own <- NULL
+fit <- best_fit(sessions, minutes, page, reference = "old", seed = 1)
+```
+
+**Do this:** `best_aggregate(sessions, user, page, minutes)` gives one row per user, and `best_ratio()` compares minutes per session with the right interval. Keep the id in the data that you give to `best_fit()`, because it can only warn you about a column that it sees.
+
+### 2. Stopping when it looks good
+
+```{r}
+#| echo: false
+#| fig-alt: >-
+#|   Probability that B is better in twenty tests without effect, as rows
+#|   arrive. Several cross 95 percent at some moment
+set.seed(7)
+days <- 1:60
+path <- do.call(rbind, lapply(1:20, function(i) {
+  z <- cumsum(rnorm(60)) / sqrt(days)
+  data.frame(test = i, day = days, p = pnorm(z))
+}))
+first <- do.call(rbind, lapply(split(path, path$test), function(d) {
+  d[which(d$p > 0.95)[1], ]
+}))
+first <- first[!is.na(first$test), ]
+path$won <- ifelse(
+  path$test %in% first$test, "Would have \"won\" some day", "Never crossed"
+)
+ggplot(path, aes(day, p, group = test, color = won)) +
+  geom_hline(yintercept = 0.95, color = ink, linetype = "22") +
+  geom_line(linewidth = 0.5, alpha = 0.8) +
+  geom_point(data = first, color = bad, size = 2.6) +
+  scale_color_manual(
+    values = c(
+      "Would have \"won\" some day" = bad, "Never crossed" = "#B9B8B2"
+    ),
+    name = NULL
+  ) +
+  scale_y_continuous(labels = function(x) paste0(100 * x, "%")) +
+  labs(
+    x = "Day of the test", y = "Probability that B is better",
+    title = paste(nrow(first), "of 20 tests with no effect cross 95% some day"),
+    caption = paste(
+      "Simulated. The dots mark the day on which somebody would have",
+      "stopped."
+    )
+  ) +
+  clean
+```
+
+The probability of a test without effect wanders up and down all the time. If you stop the first time it's above 95%, you take the noise at its best moment. Looking after every pair of rows up to 1,000 per group, `r percent(guards$value[1])` of the tests with no effect had a winner. Bayesian probabilities don't protect you from this.
+
+**Do this:** choose the size with `best_power()` and decide once, or write a plan with `best_plan()` and look when it says. If you decide the same test twice with more data, `best_decide()` warns you.
+
+### 3. Above zero and too small to matter
+
+A result says how sure we are and how large the change is. The region of practical equivalence (ROPE) states which changes are too small to matter, and with it every result falls in one of these cases:
+
+```{r}
+#| echo: false
+#| fig-height: 4.6
+#| fig-alt: >-
+#|   Six intervals against the region of practical equivalence, with what can
+#|   be said about each one
+cases <- data.frame(
+  row = 6:1,
+  middle = c(3, 0.45, 0.1, 1.15, 0.6, -2.6),
+  half = c(1.1, 0.3, 0.6, 0.9, 3, 1),
+  say = c(
+    "It's better. Go.", "Better, and too small to matter.",
+    "Equivalent: we showed that it doesn't matter.",
+    "Probably better. Not settled.", "We don't know yet. More data?",
+    "It's worse. Stop."
+  ),
+  kind = c("clear", "small", "small", "open", "open", "clear")
+)
+ggplot(cases, aes(middle, row, xmin = middle - half, xmax = middle + half)) +
+  annotate("rect",
+    xmin = -1, xmax = 1, ymin = 0.4, ymax = 6.6, fill = "#E8E7E3"
+  ) +
+  annotate("text",
+    x = 0, y = 6.85, label = "ROPE: too small to matter", size = 3.4,
+    color = ink
+  ) +
+  geom_vline(xintercept = 0, color = grey, linetype = "22") +
+  geom_linerange(aes(color = kind), linewidth = 1.6) +
+  geom_point(aes(color = kind), size = 3) +
+  geom_text(aes(x = 4.6, label = say), hjust = 0, size = 3.7, color = ink) +
+  scale_color_manual(
+    values = c(clear = good, small = "#2E7D32", open = bad), guide = "none"
+  ) +
+  scale_x_continuous(limits = c(-4, 11.8), breaks = seq(-4, 4, 2)) +
+  scale_y_continuous(breaks = NULL, limits = c(0.4, 7)) +
+  labs(
+    x = "Difference, with its 95% HDI", y = NULL,
+    title = "What each interval lets you say"
+  ) +
+  clean
+```
+
+The second row is the trap of large samples: "certainly" above zero, and useless. The fifth one is the trap of small samples. The interval holds zero, so people write "there is no effect". The data say something else: it could be anything between -2 and 4.
+
+**Do this:** `best_fit(..., rope = 0.5)` with the smallest difference that would change what you do, chosen before you look.
+
+### 4. The typical value is not the mean
+
+```{r}
+#| echo: false
+#| fig-height: 3.8
+#| fig-alt: >-
+#|   Two skewed distributions. Their centers are nearly equal and their means
+#|   are not
+x <- seq(0.01, 12, length.out = 600)
+skewed <- rbind(
+  data.frame(x, page = "Old page", y = dlnorm(x, 0.55, 0.65)),
+  data.frame(x, page = "New page", y = dlnorm(x, 0.45, 1.05))
+)
+marks <- data.frame(
+  page = c("Old page", "New page"),
+  median = exp(c(0.55, 0.45)), mean = exp(c(0.55, 0.45) + c(0.65, 1.05)^2 / 2)
+)
+long <- rbind(
+  data.frame(
+    page = marks$page, at = marks$median, what = "Typical value (median)"
+  ),
+  data.frame(page = marks$page, at = marks$mean, what = "Mean")
+)
+skewed$page <- factor(skewed$page, c("Old page", "New page"))
+long$page <- factor(long$page, levels(skewed$page))
+ggplot(skewed, aes(x, y)) +
+  geom_area(fill = "#D9D8D2") +
+  geom_vline(data = long, aes(xintercept = at, linetype = what, color = what)) +
+  facet_wrap(~page) +
+  scale_color_manual(values = c(bad, good), name = NULL) +
+  scale_linetype_manual(values = c("solid", "22"), name = NULL) +
+  scale_y_continuous(breaks = NULL) +
+  labs(
+    x = "Spend per buyer", y = NULL,
+    title = "The typical buyer spends a little less, and the shop earns more"
+  ) +
+  clean
+```
+
+Both statements are true. The default model answers about the typical value, because it doesn't let a few large purchases decide. If your question is money, you want the mean: `family = "mean"`. `vignette("skewed-outcomes")` goes deeper.
+
+### 5. Many rows with the same value
+
+Revenue per visitor is mostly zeros. With more than half of the rows on one value, the t model collapses: its scale goes to zero and the interval with it. The original `BEST` gives you that interval, very narrow and very wrong. best2 refuses those data, and warns you from a quarter of the rows on. `vignette("large-samples")` tells the story with charts.
+
+**Do this:** `family = "mean"` for what each visitor brings, and `family = "binomial"` for how many buy.
+
+### 6. Looking at each group and not at the difference
+
+```{r}
+#| echo: false
+#| fig-height: 3.4
+#| fig-alt: >-
+#|   The intervals of two groups overlap and the interval of their difference
+#|   doesn't hold zero
+pieces <- data.frame(
+  label = factor(
+    c("Group A", "Group B", "B minus A"), c("B minus A", "Group B", "Group A")
+  ),
+  panel = factor(
+    c("Each group", "Each group", "Their difference"),
+    c("Each group", "Their difference")
+  ),
+  middle = c(10, 11.1, 1.1), half = 1.96 * c(0.38, 0.38, 0.38 * sqrt(2))
+)
+ggplot(pieces, aes(middle, label, xmin = middle - half, xmax = middle + half)) +
+  geom_vline(
+    data = data.frame(panel = factor("Their difference"), at = 0),
+    aes(xintercept = at), color = grey, linetype = "22"
+  ) +
+  geom_linerange(linewidth = 1.8, color = good) +
+  geom_point(size = 3, color = good) +
+  facet_wrap(~panel, scales = "free") +
+  labs(
+    x = "95% interval", y = NULL,
+    title = "The groups overlap, and the difference is clear"
+  ) +
+  clean
+```
+
+Two intervals can overlap while the difference is clearly not zero. The error of a difference is smaller than the sum of the two errors. So don't compare bars by eye. Every function of best2 reads the difference itself.
+
+### 7. Adjusting for something that the test changed
+
+Adjusting for the behaviour before the test is the cheapest way to get a narrower interval. But it must be *before*:
+
+```{r}
+#| echo: false
+#| fig-height: 2.9
+#| fig-alt: >-
+#|   A covariate measured before the change helps. One measured after the
+#|   change takes away part of the effect
+timeline <- rbind(
+  box(1.3, 2, "Spend last month", "#D5E5FB", 2.2, 0.7),
+  box(4.5, 2, "The change", "#EDE9F8", 1.8, 0.7),
+  box(7.2, 2, "Pages visited", "#FBE3D3", 1.9, 0.7),
+  box(9.9, 2, "Spend", "#F1F0EC", 1.6, 0.7),
+  box(1.3, 0.9, "Adjust for it:\nnarrower interval", "white", 2.2, 0.7),
+  box(7.2, 0.9, "Don't adjust for it:\npart of the effect goes here", "white",
+    w = 2.9, h = 0.7
+  )
+)
+steps <- rbind(
+  arrow_to(5.4, 2, 6.2, 2), arrow_to(8.15, 2, 9.05, 2),
+  arrow_to(1.3, 1.25, 1.3, 1.6), arrow_to(7.2, 1.25, 7.2, 1.6)
+)
+diagram(timeline, steps, 3.5) +
+  annotate("segment",
+    x = 3, xend = 3, y = 0.4, yend = 2.6, linetype = "22", color = grey
+  ) +
+  annotate("text",
+    x = 3, y = 0.2, label = "The test starts", size = 3.4, color = ink
+  ) +
+  annotate("curve",
+    x = 1.3, xend = 9.9, y = 2.4, yend = 2.4, curvature = -0.13,
+    arrow = arrow(length = unit(0.09, "inches"), type = "closed"), color = grey
+  ) +
+  coord_cartesian(ylim = c(0.1, 3.2))
+```
+
+If the new page makes people visit more pages, and you adjust for the number of pages, you ask "what does the change do, without the part that it does through more pages?". That answer leaves out a part of the effect. When a covariate differs between the groups by more than chance, `best_fit()` tells you.
+
+### 8. The best of many
+
+```{r}
+#| echo: false
+#| fig-height: 4.4
+#| fig-alt: >-
+#|   Estimates of sixty tests against their true effects. The ones that look
+#|   best are mostly above the line
+set.seed(21)
+program <- data.frame(true = rnorm(60, 0, 1))
+program$estimate <- program$true + rnorm(60, 0, 1)
+program$rank <- rank(-program$estimate)
+program$kind <- ifelse(
+  program$rank <= 8, "The eight that look best", "The others"
+)
+top <- program[program$rank <= 8, ]
+ggplot(program, aes(true, estimate, color = kind)) +
+  geom_abline(slope = 1, color = grey, linetype = "22") +
+  geom_segment(
+    data = top, aes(xend = true, yend = true), linewidth = 0.4, alpha = 0.7
+  ) +
+  geom_point(size = 2.4) +
+  scale_color_manual(
+    values = c("The eight that look best" = bad, "The others" = "#B9B8B2"),
+    name = NULL
+  ) +
+  labs(
+    x = "True effect", y = "Estimated effect",
+    title = sprintf(
+      "The winners promise %.1f on average and bring %.1f",
+      mean(top$estimate), mean(top$true)
+    ),
+    caption = paste(
+      "Simulated: 60 tests. On the dashed line the estimate is the truth."
+    )
+  ) +
+  clean
+```
+
+Every estimate here is honest. What's not honest is to pick the highest ones and quote them, because being lucky is part of how they got there. The same happens with the best of eight designs, and with the subgroup that "responded".
+
+**Do this:** `best_shrink()` for a collection of tests, `best_pairs(pool = TRUE)` for many groups, and `best_impact()` before you promise the sum of a year of launches.
+
+### 9. A small group with a long tail
+
+A careful rollout gives the change to 10% of the users. With revenue, the small group usually looks *worse* than it is, because the big buyers are rare and fall in the large group.
+
+```{r}
+#| echo: false
+#| fig-height: 3.4
+#| fig-alt: "False alarms by size of the treatment group, for skewed revenue"
+tail <- stored("mean-shape.csv")
+tail <- tail[tail$study == "skewness", ]
+tail <- tail[tail$shape == "revenue, 5% buy, log SD 1", ]
+ten <- tail[tail$n_reference == 5000 & tail$n_treatment == 500, ]
+equal <- tail[tail$n_reference == tail$n_treatment, ]
+equal <- equal[which.max(equal$n_reference), ]
+bars <- rbind(
+  data.frame(split = "Equal groups", rate = equal$too_low),
+  data.frame(split = "Ten to one", rate = ten$too_low)
+)
+bars$split <- factor(bars$split, bars$split)
+ggplot(bars, aes(rate, split)) +
+  geom_col(width = 0.5, fill = c(good, bad)) +
+  geom_vline(xintercept = 0.05, linetype = "22", color = ink) +
+  geom_text(aes(label = percent(rate, 1)), hjust = -0.2, color = ink) +
+  scale_x_continuous(
+    labels = function(x) paste0(100 * x, "%"), limits = c(0, 0.25)
+  ) +
+  labs(
+    x = "Tests without effect where the new version looks worse", y = NULL,
+    title = "A small group raises false alarms",
+    caption = paste(
+      "500 users in each group, or 5,000 and 500.",
+      "Dashed: the 5% that we accept."
+    )
+  ) +
+  clean
+```
+
+**Do this:** for revenue use groups of equal size, or wait. `best_fit(family = "mean")` warns you when the shape and the sizes are a problem.
+
+### 10. Cause without a coin
+
+If users chose their group, a difference tells you that the groups are different. It doesn't say that the change did it. People who click on the new feature were already more active. No model repairs this completely.
+
+**Do this:** assign at random when you can. When you can't, adjust for what you knew before, say it in the report, and read section 7 of `vignette("reading-results")`. If you assigned an offer and only some used it, `best_uptake()` gives the effect on those who did.
+
+## Patterns and anti-patterns
+
+| Anti-pattern | How to recognise it | Pattern |
+|---|---|---|
+| **The fisher.** One metric after another until something moves | "It didn't change revenue, but look at scrolls" | One metric that decides, chosen before; guardrails with `best_decide_metrics()` |
+| **The surgeon.** One subgroup after another | "It works for women over 40 on Android" | Treat it as an idea for the next test, or pool the groups |
+| **The optimist.** Rounds "83%" up to "it works" | The decision was made before the test | Write the rule first: `best_plan()`, then `best_decide()` |
+| **The silencer.** `suppressWarnings()` around the fit | No warnings in any report, ever | `best_notes(fit)` in the report |
+| **The copycat.** The prior of last year's blog post | Nobody can say what the prior believes | The default, or `best_prior_guide()` and `best_sensitivity()` |
+| **The gardener.** Removes the outliers that hurt | The rule came after seeing the result | Keep them. The default model resists them |
+| **The collector.** Waits for "just one more week" | The size changes with the result | `best_more_data()` says what that week is worth |
+| **The accountant.** Adds the wins of the year | The sum is larger than the growth of the company | `best_impact()` |
+
+## What best2 tells you by itself
+
+You don't have to remember this guide. These are the warnings that best2 can give, and what each one asks from you. `best_notes(fit)` shows the ones of your fit, and `best_notes()` the whole list, with the smaller notes too:
+
+```{r}
+#| echo: false
+guide <- best_notes()
+guide <- guide[guide$type == "warning", ]
+knitr::kable(
+  data.frame(What = guide$means, Do = guide$do),
+  row.names = FALSE, col.names = c("What it means", "What to do")
+)
+```
+
+In a script that runs every night, treat a warning as a stop and not as a decoration:
+
+```{r}
+#| eval: false
+fit <- tryCatch(
+  best_fit(sessions, minutes, page, reference = "old"),
+  best2_warning_repeated_units = function(w) {
+    by_user <- best_aggregate(sessions, user, page, minutes)
+    best_fit(by_user, minutes, page, reference = "old")
+  }
+)
+```
+
+## What best2 can't do
+
+No warning means that we didn't find a problem. It doesn't mean that there is none. These are the limits that we know, with their size measured in `vignette("when-to-trust")`:
+
+* **It can't see how the data were collected.** Bots, double clicks, users with two accounts, a log that lost a day. `best_check_data()` sees some of the traces.
+* **It can't see a column that isn't there.** Give it the id of the user.
+* **With a few dozen rows it won't notice most of the problems** that it checks, because the data can't show their shape yet.
+* **The lognormal and the hurdle families need lognormal values.** With another shape the mean can be several times too high. You get a warning; prefer `family = "mean"`.
+* **In a collection where most changes do nothing, no list of winners is clean.** Ask for a stricter one.
+* **It answers about your users, now.** Another country, another season or a bigger launch are other questions.
+
+## Checklist {#checklist}
+
+Before:
+
+- [ ] The question in one sentence, with one metric, the mean or the typical value.
+- [ ] The smallest difference that would change what we do
+- [ ] The unit that we assign, and its id in the data
+- [ ] The size and the looks, written down
+- [ ] An A/A test of the metric, at least once
+
+After, and before reading the effect:
+
+- [ ] `best_check_data()`: the groups have the planned size and nobody is in both.
+- [ ] One row per unit
+- [ ] `best_notes(fit)` and `best_check(fit, data)`: every message was read.
+- [ ] Covariates from before the test only
+
+In the report:
+
+- [ ] The difference with its interval, in the units of the business
+- [ ] What is too small to matter, and where the interval falls
+- [ ] How many metrics, groups and looks there were, and which of them won
+- [ ] What we still don't know
+
+## Where to go next
+
+`vignette("when-to-trust")` has the map with numbers, `vignette("recorded-behaviour")` every result that we stored, and `vignette("troubled-test")` is an exercise: a test with several of these problems at the same time, and how to find each one.

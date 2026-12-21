@@ -64,7 +64,7 @@ if (!status$action %in% c("continue", "retry")) {
 }
 ```
 
-`"retry"` means the fit can't be trusted yet, because it didn't converge or a probability sits right at the rule; the next run tries again on the same plan.
+When a fit doesn't converge or a probability sits right at the rule, `best_monitor()` repeats the look with ten times the draws. `"retry"` means that this was not enough; the next run looks again with more rows.
 
 ## 3. Each run: a row for the dashboard
 

@@ -160,6 +160,7 @@ best_effects <- function(fit, mass = 0.95, interval = interval_type(),
   attr(out, "mass") <- mass
   attr(out, "interval") <- interval
   attr(out, "outcome") <- fit$names$outcome
+  attr(out, "estimand") <- estimand_of(fit)
   class(out) <- c("best2_effects", class(out))
   out
 }
@@ -207,6 +208,11 @@ print.best2_effects <- function(x, ...) {
       )
     }
     cat("\n")
+  }
+  if (!is.null(attr(x, "estimand", exact = TRUE))) {
+    cat_wrapped(ui_muted(paste0(
+      "The difference is ", attr(x, "estimand", exact = TRUE), "."
+    )))
   }
   cat(ui_muted(paste(
     "The columns are contrast, metric, median, lower and upper; see",

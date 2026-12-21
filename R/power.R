@@ -749,12 +749,6 @@ run_looks <- function(plan, data) {
     n <- ceiling(fraction * per_arm)
     rows <- rep((seq_len(k) - 1) * per_arm, each = n) + rep(seq_len(n), k)
     status <- quiet(best_monitor(plan, data[rows, ], status))
-    if (status$action == "retry") {
-      precise <- best_sampler("precise", cores = plan$sampler$cores)
-      status <- quiet(best_monitor(plan, data[rows, ], status,
-        sampler = precise
-      ))
-    }
     if (!status$action %in% c("continue", "retry")) break
   }
   status

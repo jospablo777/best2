@@ -61,7 +61,9 @@ Eidels
 Eppo
 Etz
 Fabijan
+Faltejsková
 Feit
+Fernández
 Filev
 Friedberg
 Frånberg
@@ -80,6 +82,7 @@ Guo
 Gupchup
 HC
 HDI
+HDIs
 Haaf
 Harrell
 Hartmann
@@ -89,10 +92,12 @@ Hochberg
 Hohnhold
 Hu
 Hullman
+Huurre
 Imbens
 Intaraprasonk
 InvGamma
 Jeng
+Johari
 Juárez
 KDD
 KPI
@@ -103,6 +108,7 @@ Klami
 Knoblich
 Koenker
 Kohavi
+Koomen
 Kruschke
 LMU
 LaLonde
@@ -113,6 +119,7 @@ Leow
 Limpert
 Linde
 MCSE
+MCSEs
 Machmouchi
 Mai
 Medriano
@@ -120,6 +127,7 @@ Meng
 Micceri
 Mikkola
 Mizera
+Modrák
 Moller
 Montiel
 Monzo
@@ -138,6 +146,7 @@ Omhover
 Optimizely
 Paananen
 Parmar
+Pekelis
 Pernet
 Pesonen
 Peña
@@ -213,6 +222,7 @@ WSDM
 Wacholder
 Wagenmakers
 Wahba
+Wilk
 Yajima
 Yao
 Yuen
@@ -220,6 +230,7 @@ Yuen's
 Zaidi
 Zeger
 asinh
+brms
 callout
 cdot
 center
@@ -239,6 +250,8 @@ dt
 ebci
 eq
 eqs
+estimand
+estimands
 frac
 heteroskedasticity
 infty
@@ -251,6 +264,7 @@ nonzero
 onboarding
 operatorname
 pak
+propto
 protanopia
 pzac
 qquad

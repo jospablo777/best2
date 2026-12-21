@@ -13,7 +13,7 @@ knitr:
     dpi: 96
 ---
 
-Every method has a place where it works and a place where it doesn't, and most packages keep quiet about the second one. We looked for it on purpose. We simulated experiments with a known truth, made them smaller, rarer, more skewed and more unequal until something broke, and wrote down where. This article is the map that came out: what you can trust, what you can't, and what to do instead.
+Every method has a place where it works and a place where it doesn't. We looked for the second one on purpose. We simulated experiments with a known truth, made them smaller, rarer, more skewed and more unequal until something broke, and wrote down where. This article is the map that came out: what you can trust, what you can't, and what to do instead.
 
 The short version: **with a few dozen rows per group and the model that fits your data, the intervals are right. The wrong model, a tiny arm with a long tail, repeated users and the winners of many tests are what can fool you.** best2 checks for most of these and warns you. The rest of the article is for the day you see one of those warnings.
 
@@ -29,9 +29,9 @@ percent <- function(x, digits = 0) sprintf("%.*f%%", digits, 100 * x)
 signed <- function(x) sub("^[+-]0%$", "0%", sprintf("%+.0f%%", 100 * x))
 ```
 
-## Which family for which data?
+## The family for each kind of data
 
-The first decision is also the one that matters the most. Start from the question and not from the shape of the data:
+The first decision is the one that matters the most. Start from the question and not from the shape of the data:
 
 | You want to compare | Use | Holds from about | Watch out for |
 |---|---|---|---|
@@ -103,11 +103,11 @@ beta <- map$arm_error[match(
 )]
 ```
 
-Of the `r nrow(good)` kinds of data where the family answers the question, the interval was right in `r percent(min(good$hdi))` to `r percent(max(good$hdi))` of the tests. The orange points are the ones to fear: there the interval can be right in as few as `r percent(min(bad$hdi))` of them. Let's go through the problems one by one.
+Of the `r nrow(good)` kinds of data where the family answers the question, the interval was right in `r percent(min(good$hdi))` to `r percent(max(good$hdi))` of the tests. In the orange points the interval can be right in as few as `r percent(min(bad$hdi))` of them. The next sections go through the problems one by one.
 
 ## 1. A lognormal or hurdle model for data that aren't lognormal
 
-Revenue is skewed, the lognormal is skewed, so people put them together. But the mean of a lognormal comes from a formula, $\exp(\mu + \sigma^2/2)$, and not from the data. With another shape the formula gives another number:
+Revenue is skewed and the lognormal is skewed, so the two are often put together. The mean of a lognormal comes from a formula, $\exp(\mu + \sigma^2/2)$, and not from the data. With another shape the formula gives another number:
 
 ```{r}
 #| echo: false
@@ -168,6 +168,20 @@ These are tests where nothing changed, so both columns should say 5%.
 
 **What best2 does.** Fits with `family = "mean"` and `best_ratio()` measure this and warn you. **What to do.** Don't stop a rollout because revenue "looks worse" in the first 10%. Wait for more rows in the small group, or look at conversions, which need far fewer.
 
+### A tail that one value decides
+
+```{r}
+#| include: false
+zeros <- stored("zeros.csv")
+means <- zeros[zeros$method == "mean", ]
+hard <- means[means$zeros == 0.99 & means$log_sd == 2.5, ]
+easy <- means[means$zeros == 0.9 & means$log_sd == 0.5, ]
+```
+
+With groups of the same size and a very long tail the problem is another one. When one buyer spends more than the rest together, that buyer decides both the difference and its uncertainty, and the test sees almost nothing. With 99% of zeros and a log SD of 2.5, `family = "mean"` calls `r percent(hard$called[hard$lift == 0], 1)` of the tests without a change, where 5% is expected, and `r percent(hard$called[hard$lift == 0.1], 1)` when revenue grows by 10%.
+
+**What best2 does.** `best_fit()` tells you when one value holds a large part of the spread. **What to do.** Cap the values at a limit fixed before the test, and try the capped metric with `best_aa()`.
+
 ## 3. Rows that are not independent
 
 Ten visits of one user are not ten users. If you analyse visits as if they were, the interval is too narrow, and no amount of data fixes it. This is the one that we can't see from the outside, so tell us who is who:
@@ -191,13 +205,21 @@ There is a kinder version of this problem: the same people in *both* groups, suc
 
 ## 4. Very few rows
 
-With 5 to 20 rows per group the default prior still gives honest intervals, and that took us some work: `vignette("priors")` tells the story. But honest doesn't mean useful. The interval will be wide, and a wide interval that excludes zero tends to come with an estimate that is too large. Look at the whole interval and not at its middle, and before the test ask `best_power()` how many rows you need.
+```{r}
+#| include: false
+few <- stored("small-samples.csv")
+few <- few[few$method == "default" & few$spread == 1, ]
+tiny <- few[few$rows_per_arm == 3, ]
+ten <- few[few$rows_per_arm == 10 & few$difference == 0.5, ]
+```
 
-Rare conversions are the same problem with another face. Three conversions against seven say very little, whatever the number of visitors.
+From 5 rows per group on, the intervals hold the truth as often as they say. With 3 rows they hold some differences in only `r percent(min(tiny$coverage))` of the tests, and `best_fit()` tells you. One group against a fixed value, or the differences of some pairs, needs `r best2:::one_group_rows` rows or pairs. A right interval can still be useless: with 10 rows per group and a true difference of half an SD, `r percent(ten$stands_out)` of the intervals leave out zero, and the estimates of those tests are `r sprintf("%.1f", ten$type_m)` times too large on average (the type M error of Gelman & Carlin, 2014). Look at the whole interval, and before the test ask `best_power()` how many rows you need.
+
+Rare conversions are the same problem. Three conversions against seven say very little, whatever the number of visitors.
 
 ## 5. A prior that counts more than you think
 
-`best_priors("independent")` gives each conversion rate a Beta(1, 1) prior. It looks innocent: any rate is as likely as any other. In truth it says that a rate of 60% is as likely as one of 1%, and with rare events that counts. With 2 conversions expected in 1,000 visitors it made the rates about `r percent(beta[1])` too high, and with 10, `r percent(beta[2])`.
+`best_priors("independent")` gives each conversion rate a Beta(1, 1) prior. It says that a rate of 60% is as likely as one of 1%, and with rare events that counts. With 2 conversions expected in 1,000 visitors it made the rates about `r percent(beta[1])` too high, and with 10, `r percent(beta[2])`.
 
 **What to do.** Keep the default, which looks at the pooled rate first. And when you bring your own prior, run `best_sensitivity()` and see if the answer moves.
 
@@ -207,7 +229,7 @@ If the test has run for 25 days, retention at day 30 is a guess. `best_fit(famil
 
 ## 7. The winners of many tests
 
-One honest test is honest. The best of forty is not: we picked it because it was the best, and part of that was luck. Its estimate is too large on average, and its interval is wrong more often than 5% of the time. This is true for forty tests and also for the best of eight treatments in one test.
+The best of forty tests was picked because it was the best, and a part of that was luck. Its estimate is too large on average, and its interval is wrong more often than 5% of the time. This is true for forty tests and also for the best of eight treatments in one test.
 
 **What best2 does.** `best_shrink()` corrects a collection of tests, `best_pairs(pool = TRUE)` the groups of one test, and `best_impact()` the total that a program of launches will bring.
 
@@ -243,15 +265,27 @@ If you suspect that you live in the world of the last two rows, ask for a strict
 
 ## 8. Looking before the end
 
-Looking at the results every day for two weeks, and stopping the first time that they look clear, turns an error of 5% into one of 22%, and 28% after four weeks. Bayesian probabilities don't save you from it. With `best_plan()` and `best_monitor()` you can look as often as the plan says, with the error under control; `vignette("ab-testing")` shows how. Without a plan, choose the size first and look once.
+```{r}
+#| include: false
+looks <- stored("monitoring.csv")
+looks <- looks[looks$difference == 0.1, ]
+daily <- looks[looks$strategy == "every day", ]
+planned <- looks[looks$strategy == "plan, every day", ]
+```
+
+Looking at the results every day for 20 days, and stopping the first time that they look clear, turns an error of 5% into one of `r percent(daily$ship[daily$days == 20])`, and of `r percent(daily$ship[daily$days == 30])` after 30 days. Bayesian probabilities don't prevent it. A plan that is read every day stays at `r percent(planned$ship[planned$days == 20], 1)`. With `best_plan()` and `best_monitor()` you can look as often as the plan says, with the error under control; `vignette("ab-testing")` shows how. Without a plan, choose the size first and look once.
 
 ## 9. The people who used it
 
 We offer a feature to half of the users and some of them try it. Comparing those who tried it with those who didn't says more about the people than about the feature. Compare the groups as they were assigned, with `best_fit()`, and use `best_uptake()` for the effect on those who tried it. `vignette("reading-results")` has a trial where the wrong comparison doubles the effect.
 
-## Do the warnings ring?
+## 10. A very large sample
 
-A check that never rings is a decoration. So we broke each assumption on purpose, hundreds of times, and counted the warnings. We also counted them in data where everything was fine:
+The intervals stay right up to the 10 million rows per group that we tried. What changes is the rest: with so many rows every wrong assumption shows, and a difference too small to matter is "certainly" above zero. And large tables repeat values, zeros above all, which makes the t model collapse; `best_fit()` refuses those. **What to do.** Set a ROPE, count users and not rows, and read `vignette("large-samples")`, where the original `BEST` falls into this trap.
+
+## How often the warnings come
+
+We broke each assumption on purpose, hundreds of times, and counted the warnings. We also counted them in data where everything was fine:
 
 ```{r}
 #| echo: false
@@ -270,7 +304,7 @@ knitr::kable(
 )
 ```
 
-They are good at finding large problems in samples of this size. In a small sample they will miss most of them, because the data can't show their shape yet. No warning means "we didn't find a problem". It doesn't mean "there is no problem".
+The checks find large problems in samples of this size. In a small sample they will miss most of them, because the data can't show their shape yet. No warning means only that we did not find a problem.
 
 ## A checklist
 
@@ -282,13 +316,15 @@ Before the test:
 
 After the test, and before you read the result:
 
-4. `best_check_data()` on the raw data: is the split right, is anybody in two groups?
+4. `best_check_data()` on the raw data: the split between the groups, and users in two of them.
 5. One row per user.
 6. Read the warnings of `best_fit()`. Each one says what to do.
 7. `best_assumptions(fit, data, cluster = )` for what you take for granted.
 
-And when the decision is large, simulate data like yours with `best_simulate()`, run your own analysis on them, and see if it finds the truth that you planted. It's the best hour you can spend.
+And when the decision is large, simulate data like yours with `best_simulate()`, run your own analysis on them, and see if it finds the truth that you planted.
 
 ## References
 
 Bradley, J. V. (1978). Robustness? *British Journal of Mathematical and Statistical Psychology, 31*(2), 144-152. https://doi.org/10.1111/j.2044-8317.1978.tb00581.x
+
+Gelman, A., & Carlin, J. (2014). Beyond power calculations: Assessing type S (sign) and type M (magnitude) errors. *Perspectives on Psychological Science, 9*(6), 641-651. https://doi.org/10.1177/1745691614551642

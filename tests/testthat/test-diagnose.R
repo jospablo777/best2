@@ -112,3 +112,20 @@ test_that("the four charts draw any parameter", {
     class = "best2_error_bad_argument"
   )
 })
+
+test_that("the rank ECDF finds a chain with another spread", {
+  withr::local_seed(3)
+  values <- matrix(stats::rnorm(4000), ncol = 4)
+  expect_false(any(rank_ecdf(values)$outside))
+  values[, 2] <- 1.5 * values[, 2]
+  table <- rank_ecdf(values)
+  expect_true(any(table$outside[table$chain == "2"]))
+})
+
+test_that("the ECDF chart draws one line per chain", {
+  skip_on_cran()
+  fit <- best_fit(smart_drug, iq, group, seed = 1)
+  plot <- ggplot2::autoplot(best_diagnose(fit), type = "ecdf")
+  expect_s3_class(plot, "ggplot")
+  expect_length(unique(plot$data$chain), 4)
+})

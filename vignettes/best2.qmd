@@ -117,6 +117,12 @@ glance(adjusted)
 
 `converged` reports whether every parameter passed the convergence rules (R-hat below 1.01, effective sample sizes of at least 400). When a check fails, `best_fit()` warns, names the parameter and suggests the fix.
 
+`best_fit()` also looks at the data and at the design: users with several rows, groups with a strange size, many equal values. The fit keeps those warnings, so they don't get lost:
+
+```{r}
+best_notes(adjusted)
+```
+
 ```{r}
 #| fig-alt: "Data of each arm and the model's predictions"
 autoplot(adjusted, type = "predictive")
@@ -203,6 +209,8 @@ The typical value and the mean are different things when a few values are very l
 ## Where to go next
 
 For a real A/B test we do more before and after this analysis: we check the metric with simulated A/A tests, plan the size and the looks, and check the data before reading any effect. `vignette("ab-testing")` walks through that, and `vignette("reading-results")` covers what the verdicts mean and what a test assumes about the people in it.
+
+Before the first analysis that matters, read `vignette("good-practices")`. It shows the mistakes that people make with a tool like this one, with charts, and it ends in a checklist. If you prefer to learn by finding the mistakes yourself, try the exercise of `vignette("troubled-test")`.
 
 ## References
 

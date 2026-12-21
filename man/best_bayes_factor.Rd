@@ -32,8 +32,10 @@ direction, as set by \code{better} in \code{\link[=best_fit]{best_fit()}}.}
 \value{
 A tibble of class \code{best2_bayes_factor} with one row per
 contrast: \code{contrast}, \code{direction}, \code{estimate} and \code{std_error} (the
-normal approximation of the likelihood), \code{bf10} and \code{log_bf10}, and
-\code{prior}, a description of the prior under the alternative.
+normal approximation of the likelihood), \code{bf10} and \code{log_bf10},
+\code{prior_needed}, the prior probability that the favoured hypothesis needs
+for a posterior one of 95\%, and \code{prior}, a description of the prior under
+the alternative.
 }
 \description{
 How much more likely the data are if there is an effect, with sizes
@@ -59,6 +61,12 @@ subtracting precisions, and other priors by weighting the draws by one
 over the prior density.
 A warning says when the fit's prior is so narrow next to the data that
 the weights are unstable.
+
+A Bayes factor is not the probability of an effect. That one also needs how
+likely an effect was before the data, so Kruschke (2021, p. 1288) asks for
+the prior probability with which the conclusion reaches a posterior
+probability of 95\%: \code{prior_needed}. With a Bayes factor of 10 it is 0.655,
+so an effect that was as likely as not before the data is still below 95\%.
 }
 \section{Formulas}{
 
@@ -83,7 +91,8 @@ martingale, and Ville's inequality gives
 \deqn{P\left(\sup_n \mathrm{BF}_{10,n} \ge 1/\alpha \mid H_0\right) \le
   \alpha}{P(sup over n of BF10_n >= 1 / alpha | H0) <= alpha}
 (Schultzberg & Frånberg, 2026, sec. 3.2.1, eq. 5; Ville,
-1939).
+1939). \code{prior_needed} is \eqn{19 / (19 + B)}{19 / (19 + B)}, with \eqn{B}
+the Bayes factor in favour of the hypothesis that the data favour.
 }
 
 \examples{
@@ -108,6 +117,9 @@ collectif}. Gauthier-Villars.
 Kruschke, J. K. (2013). Bayesian estimation supersedes the \emph{t} test.
 \emph{Journal of Experimental Psychology: General, 142}(2), 573-603.
 \doi{10.1037/a0029146}
+
+Kruschke, J. K. (2021). Bayesian analysis reporting guidelines. \emph{Nature
+Human Behaviour, 5}, 1282-1291. \doi{10.1038/s41562-021-01177-7}
 }
 \seealso{
 Other effects and decisions:

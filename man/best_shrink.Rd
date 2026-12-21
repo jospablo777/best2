@@ -15,7 +15,7 @@ best_shrink(
   robust_intervals = FALSE,
   df = NULL,
   pool_se = FALSE,
-  sampler = best_sampler(adapt_delta = 0.95),
+  sampler = best_sampler(adapt_delta = 0.99),
   seed = 1
 )
 }
@@ -62,7 +62,7 @@ what the other tests suggest (Smyth, 2004). Use it when every test
 measures the same outcome on similar units, such as the segments of one
 experiment. Needs \code{df}.}
 
-\item{sampler}{As in \code{\link[=best_fit]{best_fit()}}. The default takes \code{adapt_delta = 0.95},
+\item{sampler}{As in \code{\link[=best_fit]{best_fit()}}. The default takes \code{adapt_delta = 0.99},
 since hierarchical models need small steps where the scale is small.}
 
 \item{seed}{Seed of the fit. Not used by \code{"nonparametric"}, which has no

@@ -7,6 +7,9 @@
 #' the ROPE and the decision, and the sensitivity to the prior. The text states
 #' facts and leaves the conclusion to the author.
 #'
+#' The warnings that [best_fit()] gave are part of the report (see
+#' [best_notes()]).
+#'
 #' Pass the results of [best_decide()], [best_sensitivity()] and [best_check()]
 #' to include them. Without a decision, the report gives the probability of
 #' each ROPE zone and says that no decision rule was applied, since a reader
@@ -59,7 +62,8 @@ best_report <- function(fit, decision = NULL, sensitivity = NULL,
     results = report_results(fit, mass),
     decision = report_decision(fit, decision, cite),
     sensitivity = report_sensitivity(sensitivity, cite),
-    check = report_check(check)
+    check = report_check(check),
+    warnings = report_warnings(fit)
   )
   paragraphs <- paragraphs[nzchar(paragraphs)]
   keys <- intersect(names(report_references), ls(cited))
@@ -520,7 +524,7 @@ report_computation <- function(fit, cite) {
     format(s$iter - s$warmup, big.mark = ","), " draws after ",
     format(s$warmup, big.mark = ","), " warm-up iterations (",
     format(draws, big.mark = ","), " draws in all), adapt_delta ",
-    s$adapt_delta, ", seed ", fit$seed, ". "
+    d$adapt_delta %||% s$adapt_delta, ", seed ", fit$seed, ". "
   )
   if (isTRUE(d$converged)) {
     text <- paste0(
@@ -651,7 +655,7 @@ report_decision <- function(fit, decision, cite) {
     ))
   }
   rule <- decision$rule[1]
-  threshold <- attr(decision, "threshold") %||% defaults$decision_threshold
+  threshold <- attr(decision, "threshold")[1] %||% defaults$decision_threshold
   rule_text <- if (rule == "rope") {
     paste0(
       "The decision rule picks the zone that holds more than ",
@@ -729,6 +733,24 @@ report_sensitivity <- function(sensitivity, cite) {
   paste0(
     "The analysis was repeated under other priors; the difference was:\n",
     paste0("- ", rows, collapse = "\n")
+  )
+}
+
+# What best_fit() warned about, so the reader of the report knows it too.
+report_warnings <- function(fit) {
+  notes <- fit$notes
+  notes <- notes[notes$type == "warning", ]
+  if (is.null(notes) || nrow(notes) == 0) {
+    return("")
+  }
+  # Without the advice, which is for whoever runs the analysis.
+  said <- vapply(strsplit(notes$message, "\n", fixed = TRUE), function(lines) {
+    lines <- lines[!grepl("^(\u2139|i) ", lines)]
+    paste(sub("^(\u2716|x) ", "", lines), collapse = " ")
+  }, character(1))
+  paste0(
+    "best_fit() gave ", if (length(said) == 1) "a warning" else "warnings",
+    " about these data:\n", paste0("- ", said, collapse = "\n")
   )
 }
 

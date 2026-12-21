@@ -4,23 +4,53 @@
 as_stan_data <- function(prepared, priors, prior_only) {
   points <- prepared$points
   scale <- prepared$scaling$scale
+  normal <- identical(priors$nu$value, Inf)
+  x <- prepared$covariates$x
+  if (normal && ncol(x) == 0) {
+    points <- one_point_per_arm(points)
+    x <- matrix(0, length(points$value), 0)
+  }
+  # Each arm is a slice of the points, which makes its likelihood cheap.
+  order <- order(points$arm)
+  k <- seq_len(nrow(prepared$arms))
+  arm <- points$arm[order]
   c(
     list(
       K = nrow(prepared$arms),
-      N = nrow(points),
-      y = as.array(points$value),
-      w = as.array(points$weight),
-      ss = as.array(points$ss),
-      arm = as.array(points$arm),
+      N = length(points$value),
+      y = as.array(points$value[order]),
+      w = as.array(points$weight[order]),
+      ss = as.array(points$ss[order]),
+      arm = as.array(arm),
+      start = as.array(match(k, arm)),
+      end = as.array(length(arm) + 1L - match(k, rev(arm))),
       weighted = as.integer(any(points$weight != 1) || any(points$ss != 0)),
-      P = ncol(prepared$covariates$x),
-      X = prepared$covariates$x,
+      P = ncol(x),
+      X = x[order, , drop = FALSE],
       prior_only = as.integer(prior_only),
       m_hat = as.array(prepared$robust$center),
       s_hat = as.array(prepared$robust$scale),
-      n_arm = as.array(prepared$arms$n)
+      n_arm = as.array(prepared$arms$n),
+      beta_hat = if (prior_only || is.null(prepared$robust$slopes)) {
+        matrix(0, nrow(prepared$arms), ncol(x))
+      } else {
+        prepared$robust$slopes
+      }
     ),
     as_stan_priors(priors, scale, prepared)
+  )
+}
+
+# The mean, the count and the sum of squares of an arm hold all that the normal
+# likelihood needs, so one point per arm gives the same posterior as its rows.
+one_point_per_arm <- function(points) {
+  arm <- points$arm
+  weight <- rowsum(points$weight, arm)[, 1]
+  value <- rowsum(points$weight * points$value, arm)[, 1] / weight
+  away <- points$value - value[arm]
+  list(
+    arm = seq_along(weight), value = unname(value), weight = unname(weight),
+    ss = unname(rowsum(points$ss + points$weight * away^2, arm)[, 1])
   )
 }
 
@@ -89,11 +119,19 @@ pad_components <- function(components, field) {
 }
 
 create_inits <- function(stan_data) {
+  # The chains start at the estimate of sigma. The classic priors start sigma
+  # at 0.001 SDs, and two nearly equal values in a group of three give an
+  # estimate below that.
+  lowest <- if (stan_data$classic == 1) {
+    (log(0.001) - log(stan_data$s_hat)) * sqrt(2 * stan_data$n_arm) + 0.1
+  } else {
+    rep(-Inf, stan_data$K)
+  }
   list(
     mu_raw = array(rep(0, stan_data$K)),
-    sigma_raw = array(rep(0, stan_data$K)),
+    sigma_raw = array(pmax(0, as.vector(lowest))),
     nu_free = array(rep(stan_data$nu_lower + 5, stan_data$nu_type > 0)),
-    beta = matrix(0, stan_data$K, stan_data$P)
+    beta_raw = matrix(0, stan_data$K, stan_data$P)
   )
 }
 
@@ -104,7 +142,8 @@ run_sampler <- function(stan_data, sampler, seed, label = "the model") {
   stanfit <- sample_stan(
     "student", stan_data, sampler, seed,
     work = stan_data$N, label = paste("Fitting", label),
-    pars = c("mu_raw", "sigma_raw", "nu_free", "mu_ref"), include = FALSE,
+    pars = c("mu_raw", "sigma_raw", "beta_raw", "nu_free", "mu_ref"),
+    include = FALSE,
     init = rep(list(create_inits(stan_data)), sampler$chains)
   )
   if (stanfit@mode != 0L) {

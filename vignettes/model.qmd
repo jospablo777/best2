@@ -29,6 +29,8 @@ $$
 
 where $x_i$ holds the covariates, centred at their mean over all arms, and $\beta_k$ is a slope vector for each arm (Lin, 2013). Without covariates the second term is absent. Arm 1 is the reference, and the quantities of interest are the differences $\delta_k = \mu_k - \mu_1$. The scales and $\nu$ are ancillary.
 
+With the covariates centred at their sample means $\bar x$, $\delta_k$ is the effect on the units of the test. The estimand of best2 is the effect on the population that the units come from, with and without covariates. When the slopes differ between arms the two are not the same, and the variance of the adjusted estimate leaves out the sampling of $\bar x$ (Lin, 2013, p. 307, remark vi). Each draw therefore takes the population means of the covariates from $N(\bar x, S_x / N)$, where $S_x$ is their covariance over the $N$ units of all arms, and adds $\beta_k$ times their distance from $\bar x$ to $\mu_k$. With equal slopes this term cancels in $\delta_k$.
+
 The t distribution with small $\nu$ gives outliers little weight, so the centers follow the bulk of the data (Kruschke, 2013). As $\nu$ grows the model becomes the normal model, and `best_priors(nu = prior_fixed(Inf))` fixes it there. The center is the location of a symmetric distribution, and in skewed data it differs from the mean. `best_check()` compares the difference in centers with the difference in raw means; `vignette("skewed-outcomes")` covers that case.
 
 Skewed data bring a second problem, and it took us a while to see it. The estimate of the center is fine, but the model is too sure about it, because it measures its own uncertainty as if the data came from a t distribution. With 300 rows per arm from a very skewed distribution (a gamma with shape 1/2), the 95% interval held the truth in 82% of our tests. So after sampling, `best_fit()` compares the covariance of the draws, $H^{-1}$, with the one that the rows support, $H^{-1} J H^{-1}$, where $J = \sum_i s_i s_i^\top$ adds up the scores of the rows at the posterior median. This is the sandwich covariance, and Müller (2013) shows that a posterior with it gives better decisions when the model is wrong. Where it is wider, the draws of the centers are stretched around their mean to match it, and a message tells you by how much. They are never narrowed. With normal and t data the two agree, and nothing changes.
@@ -75,11 +77,11 @@ best_sensitivity(fit)
 Sampling works on unit-scale parameters measured from robust estimates of each arm. With $\hat m_k$ the median, $\hat s_k$ the median absolute deviation and $n_k$ the size of arm *k*,
 
 $$
-\mu_k = \hat m_k + \frac{\hat s_k}{\sqrt{n_k}}\, \tilde\mu_k, \qquad
-\sigma_k = \hat s_k \exp\!\left(\frac{\tilde\sigma_k}{\sqrt{2 n_k}}\right).
+\sigma_k = \hat s_k \exp\!\left(\frac{\tilde\sigma_k}{\sqrt{2 n_k}}\right), \qquad
+\mu_k = \hat m_k + \frac{\sigma_k}{\sqrt{n_k}}\, \tilde\mu_k.
 $$
 
-The steps $\hat s_k/\sqrt{n_k}$ and $1/\sqrt{2n_k}$ are the approximate posterior standard deviations of the center and the log scale, so $\tilde\mu_k$ and $\tilde\sigma_k$ have posterior standard deviations near 1 whatever the size of the data. The target includes the Jacobian $\sum_k \log \sigma_k$ of the map to $\log \sigma_k$. With `prior_only = TRUE` both steps are 1.
+The steps $\sigma_k/\sqrt{n_k}$ and $1/\sqrt{2n_k}$ are the approximate posterior standard deviations of the center, given the scale, and of the log scale, so $\tilde\mu_k$ and $\tilde\sigma_k$ have posterior standard deviations near 1 whatever the size of the data. The step of the center follows $\sigma_k$ because with few rows the posterior of $\mu_k$ is a funnel, narrow where $\sigma_k$ is small and wide where it is large, and a sampler with a fixed step crosses it slowly. The target includes the Jacobian $2\sum_k \log \sigma_k$ of both maps. With `prior_only = TRUE` the steps are 1.
 
 ## Weighted points
 
@@ -87,7 +89,7 @@ The likelihood of a large arm is computed from a few hundred points. Each point 
 
 1. Up to 1,000 rows, every row is a point.
 2. Above that, an arm with at most 500 distinct values keeps each value with its count, and the likelihood is exact.
-3. Otherwise the rows go into 200 bins of equal width on $\operatorname{asinh}((y - \hat m)/\hat s)$, narrow near the median and wide in the tails, where the log density changes slowly.
+3. Otherwise the rows go into 100 bins of equal width on $\operatorname{asinh}((y - \hat m)/\hat s)$, narrow near the median and wide in the tails, where the log density changes slowly.
 
 For a bin, the log density is expanded to second order around the bin mean. With $z_j = (\bar y_j - \mu)/\sigma$ and $q_j = 1 + z_j^2/\nu$,
 
@@ -158,17 +160,148 @@ The classical comparison in `best_check()` and `best_frequentist()` is the Kapla
 
 ## Validation
 
-The studies live in `validation/` in the source repository. Summaries ship with the package.
+The studies are in `validation/` in the source repository, and their results travel with the package. The header of each script states its aims, data, estimand, methods, performance measures and number of experiments in the order of Morris et al. (2019). A number in parentheses is the Monte Carlo standard error of the value before it. `vignette("recorded-behaviour")` has the tables of every study; this section covers the checks of the model and its computation.
 
 ```{r}
+#| include: false
 validation <- function(name) {
   utils::read.csv(system.file("validation", paste0(name, ".csv"),
     package = "best2"
   ))
 }
+# "0.951 (0.005)" from a column and the column with its Monte Carlo error.
+with_error <- function(table, name, digits = 3, times = 1) {
+  error <- table[[paste0(name, "_mcse")]]
+  sprintf("%.*f (%.*f)", digits, times * table[[name]], digits, times * error)
+}
+percent_range <- function(x) {
+  sprintf("%.1f%% to %.1f%%", 100 * min(x), 100 * max(x))
+}
 ```
 
-**Compression.** Every scenario is fitted twice, with all rows and with weighted points, on the same data. The table gives the largest difference in the mean and the 2.5% and 97.5% quantiles of the difference, the two scales and $\nu$, in posterior standard deviations of the full fit. A comparison passes below 5% of a posterior SD, or within 3.66 combined Monte Carlo standard errors, the Bonferroni limit for the 384 comparisons of the study.
+### Calibration of the computation
+
+Simulation-based calibration checks whether the draws come from the posterior of the model as it is written (Talts et al., 2018). The parameters are drawn from the prior, the data from the model given those parameters, and the rank of each true value among independent draws of the posterior is recorded. With exact draws every rank is uniform (Talts et al., 2018, theorem 1).
+
+```{r}
+#| include: false
+sbc <- validation("sbc")
+control <- grepl("^control", sbc$design)
+reported <- sbc$quantity == "reported"
+real <- sbc[!control & !reported, ]
+```
+
+There are `r length(unique(real$design))` designs: the Student-t model with 5, 20 and 200 rows per arm, with and without a covariate, and the other families with 20 rows. Each one has `r format(sbc$experiments[1], big.mark = ",")` simulated data sets and 127 draws per fit, kept far enough apart to be independent: at most half of the smallest effective sample size over 19 quantiles, the bulk and the tail of every quantity (Talts et al., 2018, algorithm 2). The quantities are the parameters and what a user reads from them, with the log likelihood and the log prior, which reveal errors that no parameter shows (Modrák et al., 2025, sec. 6.1).
+
+The lines show the empirical distribution of the ranks minus the uniform one. Inside the shaded band, 95% of the time, go all the points of a line whose ranks are uniform (Säilynoja et al., 2022).
+
+```{r}
+#| label: fig-sbc
+#| fig-cap: >
+#|   Ranks of the true values among the posterior draws: the distance of their
+#|   distribution from the uniform one, one line per quantity, with the 95%
+#|   simultaneous band of Säilynoja et al. (2022). The last two panels are
+#|   negative controls, models that are wrong on purpose.
+#| fig-alt: >
+#|   Fourteen small charts with lines of rank differences. In twelve of them
+#|   the lines stay inside a grey band around zero or touch its edge. In the
+#|   two controls some lines leave it by far.
+#| fig.height: 8
+#| echo: false
+ecdf <- validation("sbc-ecdf")
+points <- grep("^at_", names(ecdf), value = TRUE)
+position <- as.numeric(sub("at_", "", points)) / 128
+n <- sbc$experiments[1]
+long <- do.call(rbind, lapply(which(ecdf$design != "band"), function(i) {
+  data.frame(
+    design = ecdf$design[i], quantity = ecdf$quantity[i], at = position,
+    gap = unlist(ecdf[i, points]) / n - position
+  )
+}))
+long <- long[long$quantity != "reported", ]
+long$design <- factor(long$design, unique(ecdf$design))
+limits <- data.frame(
+  at = position,
+  low = unlist(ecdf[ecdf$quantity == "lower", points]) / n - position,
+  high = unlist(ecdf[ecdf$quantity == "upper", points]) / n - position
+)
+ggplot2::ggplot(long, ggplot2::aes(at, gap)) +
+  ggplot2::geom_ribbon(
+    data = limits, ggplot2::aes(at, ymin = low, ymax = high),
+    inherit.aes = FALSE, fill = "grey80"
+  ) +
+  ggplot2::geom_line(
+    ggplot2::aes(group = quantity),
+    color = "#1F5673", linewidth = 0.4, alpha = 0.8
+  ) +
+  ggplot2::facet_wrap(ggplot2::vars(design), ncol = 3) +
+  ggplot2::coord_cartesian(ylim = c(-0.12, 0.12)) +
+  ggplot2::scale_x_continuous(breaks = c(0, 0.5, 1)) +
+  ggplot2::labs(
+    x = "Rank of the true value, as a share",
+    y = "Difference of the ECDF from uniform"
+  ) +
+  ggplot2::theme_minimal() +
+  ggplot2::theme(panel.spacing.x = ggplot2::unit(1.2, "lines"))
+```
+
+The table gives, for each design, the quantity with the smallest p-value of the gamma statistic (Modrák et al., 2025, eq. 7) and that p-value after the correction of Holm (1979) for all the quantities of the design. A design passes when it is above 0.05. One that falls below is simulated again with ten times as many data sets and other seeds, and the repetition decides, since `r length(unique(real$design))` correct designs tested at 5% give at least one false alarm in up to `r round(100 * (1 - 0.95^length(unique(real$design))))`% of the runs.
+
+```{r}
+#| echo: false
+tested <- sbc[!reported, ]
+worst <- do.call(rbind, lapply(unique(tested$design), function(d) {
+  rows <- tested[tested$design == d, ]
+  rows[which.min(rows$p_value), ]
+}))
+again <- validation("sbc-repeat")
+again <- again[again$quantity != "reported", ]
+second <- tapply(again$p_holm, again$design, min)[worst$design]
+last <- ifelse(is.na(second), worst$p_holm, second)
+knitr::kable(data.frame(
+  Design = worst$design,
+  Quantities = as.numeric(table(tested$design)[worst$design]),
+  `Least uniform` = gsub("_", " ", worst$quantity),
+  `p-value` = signif(worst$p_value, 2), `After Holm` = signif(worst$p_holm, 2),
+  `Smallest effective sample` = round(worst$smallest_ess),
+  `After Holm, repeated` = ifelse(is.na(second), "", signif(second, 2)),
+  Passes = ifelse(last > 0.05, "yes", "no"), check.names = FALSE
+), row.names = FALSE)
+```
+
+The controls must fail. In the first, the true values come from priors twice as wide as those of the model. In the second, the model does not see a quarter of the rows of one arm; every parameter has uniform ranks there, and the log likelihood of the rows finds it.
+
+Calibration has limits. It covers the computation for data that the model describes, with the constants that scale the prior fixed. It cannot cover the prior that a user gets, whose scale comes from the data, since no joint distribution of parameters and data exists then. Coverage studies do that.
+
+### Coverage with the default prior
+
+In this study the true parameters of each experiment come from one fixed population, and `best_fit()` runs with its defaults, so the prior takes its center and its scale from the same data that it then analyses. The effects of the population have an SD of 0.2 to 2.5 SDs of the outcome.
+
+```{r}
+#| echo: false
+population <- validation("population")
+wide <- reshape(
+  data.frame(
+    population[c("rows_per_arm", "prior")],
+    effects = paste("Effects of", population$effects_sd, "SD"),
+    coverage = with_error(population, "coverage_95", 1, 100)
+  ),
+  idvar = c("rows_per_arm", "prior"), timevar = "effects", direction = "wide"
+)
+names(wide) <- gsub("coverage\\.", "", names(wide))
+names(wide)[1:2] <- c("Rows per arm", "Prior")
+knitr::kable(wide[order(wide$Prior, wide$`Rows per arm`), ],
+  row.names = FALSE, align = "r",
+  caption = "Share of 95% intervals that hold the true difference, in percent"
+)
+small <- population[population$prior == "default", ]
+```
+
+With the default prior the coverage goes from `r percent_range(small$coverage_95)`. The prior `population` is the true distribution of the effects; with it the posterior keeps its promise on average over that population and its intervals are the narrowest that do. For one fixed true effect no such promise exists, and `vignette("for-statisticians")` gives the coverage effect by effect.
+
+### Weighted points
+
+Every scenario is fitted twice, with all the rows and with weighted points, on the same data. `worst_relative` is the largest difference in the mean and the 2.5% and 97.5% quantiles of the difference, the two scales and $\nu$, in posterior standard deviations of the full fit. A comparison passes below 5% of a posterior SD, or within 3.66 combined Monte Carlo standard errors, the Bonferroni limit for the 384 comparisons of the study.
 
 ```{r}
 compression <- validation("compression")
@@ -178,96 +311,41 @@ compression[, c(
 )]
 ```
 
-**Simulation-based calibration** (Talts et al., 2018). In each of 500 simulations, parameters are drawn from the prior, two arms of 50 rows are simulated from them, and the rank of each true value among 99 thinned draws is recorded. Ranks are uniform when the model code and the sampler recover the posterior. With 50 rows every row is a point, so this study checks the model and the compression study checks the approximation. The table gives the chi-square test of uniformity over 10 bins for each quantity.
+### Covariates
 
 ```{r}
-validation("sbc")
+#| include: false
+adjustment <- validation("adjustment")
+lin <- validation("covariates")
 ```
 
-**Covariates under unequal allocation.** The population of Lin (2013, p. 304) is randomized many times. The table gives the standard deviation, times 1,000, of the estimates across randomizations, for the unadjusted model, the model with a slope per arm, and least squares with one common slope or with interactions, and the coverage of the 95% intervals for the finite-population effect. Per-arm slopes match least squares with interactions, and a common slope loses precision when three quarters of the units are treated.
+With covariates the difference is the effect on the population that the units come from. The first table repeats the design of Lin (2013, p. 304): the standard deviation of the estimates over random assignments, times 1,000. One slope per arm keeps its precision when three quarters of the units are treated, and one common slope loses it.
 
 ```{r}
-validation("covariates")
+#| echo: false
+knitr::kable(data.frame(
+  `Share treated` = lin$p_treated,
+  `No covariate` = with_error(lin, "sd_unadjusted", 1),
+  best2 = with_error(lin, "sd_adjusted", 1),
+  `Common slope` = with_error(lin, "sd_ols_common", 1),
+  `A slope per arm` = with_error(lin, "sd_ols_interact", 1),
+  check.names = FALSE
+), row.names = FALSE, align = "r")
 ```
 
-**Decision guards.** `validation/decision-guards.R` checks the safeguards added from the industry literature. With no effect and a look after every pair of rows up to 1,000 per arm, a flat-prior rule P(B > A) > 0.95 declares a winner in about 40% of tests, while stopping on a Bayes factor above 10 stays under its 5% bound (Schultzberg & Frånberg, 2026, report 45% and 3.9% up to 5,000 pairs). `best_false_positive_risk()` reproduces table 2 of Kohavi et al. (2022). With three arms, centring the classical covariate adjustment on the two compared arms gives about 26% false positives where the mean over all arms gives 2.5% (Zhang et al., 2026, sec. 6). Bayes factors from fitted draws stay within 0.15 on the log scale of the closed form applied to Welch's estimate.
+In `adjustment.R` each family is fitted with and without a covariate. Coverage with the covariate goes from `r percent_range(adjustment$coverage)` over its `r nrow(adjustment)` cells. The highest ones come from 2 and 3 rows per covariate in an arm, where the intervals are wider than needed and `best_fit()` warns.
 
-```{r}
-validation("decision-guards")
-```
+When the spread of the log outcome grows with the covariate, the lognormal model with one log scale per arm puts each mean `r sprintf("%.1f%%", 100 * max(abs(validation("lognormal-spread")$relative_error)))` low at 50,000 buyers per arm; `best_assumptions()` asks to confirm that the spread does not change with the covariates.
 
-**Simulated A/A tests.** `best_aa()` on the package data and on revenue with a heavy tail, before and after capping at the 99.9th percentile; 1,000 random splits each.
+### Counts with covariates
 
-```{r}
-validation("aa-examples")
-```
+With a mean that grows linearly with the covariate, a negative binomial regression averaged over it misses the difference of the arm means by `r sprintf("%.0f%%", 100 * validation("count-regression")$relative_to_arm_means[1])` (200,000 units per arm). The averaged Poisson regression and the arm means agree. `best_fit()` therefore adjusts counts with the linear model.
 
-**Covariates for conversions.** With no difference and a strong pre-period covariate, the 95% interval of the linear adjustment for conversions covers zero at its level, and it is narrower than the unadjusted one.
+### Other families and functions
 
-```{r}
-validation("conversion-cuped")
-```
-
-**Covariates for lognormal outcomes.** The same check for spend with a covariate on the log scale: 100 tests of 600 buyers per arm with no difference.
-
-```{r}
-validation("lognormal-covariates")
-```
-
-When the spread of the log outcome grows with the covariate, the lognormal model with one log scale per arm puts each mean 3% to 4% low, at 50,000 buyers per arm; `best_assumptions()` asks you to confirm that the spread does not change with the covariates.
-
-```{r}
-validation("lognormal-spread")
-```
-
-**Counts.** 200 tests per scenario of the count family: negative binomial data with 30 and 2,000 units per arm, Poisson data, counts with 40% extra zeros, a mixture where one unit in ten has fifteen times the mean, and counts over an exposure. The table gives the coverage of the 95% interval of the difference in means, the coverage of the Welch interval (the delta method with exposure), the width of the Bayesian interval over the classical one, how often the shape checks of `best_check()` warned, and how often an arm's interval was widened by more than 10% of its variance. Before the widening the mixture covered 83%; it now covers at its level. Extra zeros make the model overstate the variance, so that interval is conservative.
-
-```{r}
-validation("count-family")
-```
-
-**Covariates for counts and for revenue with zeros.** With a mean that grows linearly with past orders, a negative binomial regression averaged over the covariate overstates the arm means by 13%, while the averaged Poisson regression and the arm means agree; the linear adjustment that `best_fit()` uses covers at its level with intervals about 0.86 times as wide. For revenue per visitor with zeros, where past revenue correlates about 0.49 with revenue, the linear adjustment covers at its level with intervals 0.87 times as wide as the unadjusted linear model, close to $\sqrt{1 - 0.49^2}$, and 0.90 times as wide as the hurdle model.
-
-```{r}
-validation("count-covariates")
-validation("hurdle-covariates")
-```
-
-**Times to an event.** 200 tests per scenario, with units that join at different times and a horizon of 30: exponential times with and without a difference, a rising hazard, gamma frailty under a constant effect on every unit, 100 units per arm, and heavy censoring. The table gives the coverage of the 95% intervals of the difference in restricted means and in survival at the horizon, the coverage of the Kaplan-Meier interval on the same data, the width of the Bayesian interval over it, and how often the censoring check warned although both arms were censored alike. Coverage lies between 92.5% and 96%, within two Monte Carlo standard errors of 95%, and moves with that of the Kaplan-Meier interval, since both use the same simulated data.
-
-```{r}
-validation("survival-family")
-```
-
-**Shrinkage across experiments.** The table gives the share of true effects inside the 95% intervals of `best_shrink()` for six shapes of the distribution of effects, and the width of the intervals over that of the raw ones. The nonparametric fit estimates the effects from a discrete distribution and takes its intervals from a smooth one (Efron, 2016). Coverage is within one point of 95% or above it for every shape, and the intervals are conservative when many effects are exactly equal.
-
-```{r}
-validation("shrink-intervals")
-```
-
-**Small tests.** Each data set has 400 tests of 3 to 30 rows per arm, and the fits differ in how they treat the standard errors: as known, with the t likelihood of their degrees of freedom (`df`), or pooled over the tests (`pool_se`; Smyth, 2004). `relative_error` is the mean squared error over that of a fit given the true standard errors, and `beats_known` the share of data sets where the error is below that of the first fit. With 3 rows per arm, taking the standard errors as known costs 34% more error; with 30 the choice no longer matters.
-
-```{r}
-validation("small-tests")
-```
-
-**Price tests.** 2,000 simulated tests per size, with five prices and a known demand curve. Making the share who buy fall with the price (Dunson & Neelon, 2003) keeps the coverage of the 95% intervals. With 300 visitors per price it lowers the squared error of the shares by 27% and the profit given up by the chosen price from 6.3% to 5.2% of the best profit.
-
-```{r}
-validation("price-tests")
-```
-
-**The value of more data.** 4,000 simulated tests per row. A test of 60 rows per arm is fitted, `best_more_data()` promises what 120 more rows per arm are worth, the rows arrive, and the test is fitted again. `promised` and `realised` are the average gain per unit in SDs of the outcome, and `p_change` and `changed` the promised and real share of decisions that change. The true differences have an SD of 0.2 (0.1 in the last row). With a prior that matches the real effects the promise holds, also for heavy-tailed data; with a prior that is too wide it is too high, since such a prior expects large effects that don't exist.
-
-```{r}
-validation("more-data")
-```
+`vignette("recorded-behaviour")` has the coverage of counts and of times to an event for shapes that the models do not contain, of the shrunken intervals of `best_shrink()`, and the studies of `best_price()`, `best_more_data()`, `best_aa()` and the decision guards. `vignette("inference-tests")` covers the claims of every function with their limits.
 
 ## References
-
-Dunson, D. B., & Neelon, B. (2003). Bayesian inference on order-constrained parameters in generalized linear models. *Biometrics, 59*(2), 286-295. https://doi.org/10.1111/1541-0420.00035
-
-Efron, B. (2016). Empirical Bayes deconvolution estimates. *Biometrika, 103*(1), 1-20. https://doi.org/10.1093/biomet/asv068
 
 Gabry, J., Simpson, D., Vehtari, A., Betancourt, M., & Gelman, A. (2019). Visualization in Bayesian workflow. *Journal of the Royal Statistical Society: Series A, 182*(2), 389-402. https://doi.org/10.1111/rssa.12378
 
@@ -277,9 +355,9 @@ Gronau, Q. F., Raj K. N., A., & Wagenmakers, E.-J. (2021). Informed Bayesian inf
 
 Hjort, N. L. (1990). Nonparametric Bayes estimators based on beta processes in models for life history data. *The Annals of Statistics, 18*(3), 1259-1294. https://doi.org/10.1214/aos/1176347749
 
-Koenker, R., & Gu, J. (2026). *Empirical Bayes: Some tools, rules and duals*. Cambridge University Press.
+Holm, S. (1979). A simple sequentially rejective multiple test procedure. *Scandinavian Journal of Statistics, 6*(2), 65-70.
 
-Kohavi, R., Deng, A., & Vermeer, L. (2022). A/B testing intuition busters: Common misunderstandings in online controlled experiments. In *Proceedings of the 28th ACM SIGKDD Conference on Knowledge Discovery and Data Mining* (pp. 3168-3177). https://doi.org/10.1145/3534678.3539160
+Koenker, R., & Gu, J. (2026). *Empirical Bayes: Some tools, rules and duals*. Cambridge University Press.
 
 Kruschke, J. K. (2013). Bayesian estimation supersedes the *t* test. *Journal of Experimental Psychology: General, 142*(2), 573-603. https://doi.org/10.1037/a0029146
 
@@ -289,19 +367,21 @@ Lin, W. (2013). Agnostic notes on regression adjustments to experimental data: R
 
 Lo, A. Y. (1993). A Bayesian bootstrap for censored data. *The Annals of Statistics, 21*(1), 100-123. https://doi.org/10.1214/aos/1176349017
 
+Modrák, M., Moon, A. H., Kim, S., Bürkner, P., Huurre, N., Faltejsková, K., Gelman, A., & Vehtari, A. (2025). Simulation-based calibration checking for Bayesian computation: The choice of test quantities shapes sensitivity. *Bayesian Analysis, 20*(2), 461-488. https://doi.org/10.1214/23-BA1404
+
+Morris, T. P., White, I. R., & Crowther, M. J. (2019). Using simulation studies to evaluate statistical methods. *Statistics in Medicine, 38*(11), 2074-2102. https://doi.org/10.1002/sim.8086
+
 Müller, U. K. (2013). Risk of Bayesian inference in misspecified models, and the sandwich covariance matrix. *Econometrica, 81*(5), 1805-1849. https://doi.org/10.3982/ECTA9097
 
 Robbins, H., & Zhang, C.-H. (1989). Estimating the superiority of a drug to a placebo when all and only those patients at risk are treated with the drug. *Proceedings of the National Academy of Sciences, 86*, 3003-3005.
 
 Royston, P., & Parmar, M. K. B. (2013). Restricted mean survival time: An alternative to the hazard ratio for the design and analysis of randomized trials with a time-to-event outcome. *BMC Medical Research Methodology, 13*, 152. https://doi.org/10.1186/1471-2288-13-152
 
-Schultzberg, M., & Frånberg, M. (2026). Bayesian inference procedures for A/B testing: An overview. *arXiv*. https://doi.org/10.48550/arXiv.2608.12949
-
 Simpson, D., Rue, H., Riebler, A., Martins, T. G., & Sørbye, S. H. (2017). Penalising model component complexity: A principled, practical approach to constructing priors. *Statistical Science, 32*(1), 1-28. https://doi.org/10.1214/16-STS576
 
-Smyth, G. K. (2004). Linear models and empirical Bayes methods for assessing differential expression in microarray experiments. *Statistical Applications in Genetics and Molecular Biology, 3*(1), 1-25. https://doi.org/10.2202/1544-6115.1027
-
 Stan Development Team. Prior choice recommendations, section "Prior for the shape parameter in negative-binomial distribution". https://github.com/stan-dev/stan/wiki/Prior-Choice-Recommendations
+
+Säilynoja, T., Bürkner, P.-C., & Vehtari, A. (2022). Graphical test for discrete uniformity and its applications in goodness-of-fit evaluation and multiple sample comparison. *Statistics and Computing, 32*, 32. https://doi.org/10.1007/s11222-022-10090-6
 
 Säilynoja, T., Johnson, A. R., Martin, O. A., & Vehtari, A. (2025). Recommendations for visual predictive checks in Bayesian workflow. *Journal of Visualization and Interaction*. https://doi.org/10.54337/jovi.v1i1.11478
 

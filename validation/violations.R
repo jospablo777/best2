@@ -1,22 +1,33 @@
-# Do the checks ring when an assumption is broken, and stay quiet when it
-# holds? For each assumption, data that meet it and data that break it are
-# drawn many times, fitted and checked with best_assumptions() and
-# best_check(), and the warnings of the check in charge are counted.
+# Do the checks warn when an assumption breaks, and stay quiet when it
+# holds?
 #
-#   alarms     share of data sets that meet the assumption with a warning
-#   detected   share of data sets that break it with a warning, or that
-#              best_fit() refuses
-#
-# The other checks have their own studies: the shape of lognormal and unequal
-# arms in validation/mean-shape.R, and the assignment, drift, interference and
-# novelty in validation/inference-functions.R.
+# Aims. Measure the false alarms and the power of the checks of
+#   best_assumptions() and best_check(), one assumption at a time.
+# Data-generating mechanisms. For each assumption, data that meet it and
+#   data that break it, described in the column `broken`, with 100 to 5,000
+#   rows per arm.
+# Target. Whether the check in charge of that assumption warns. Other checks
+#   have their own studies: the shape of lognormal and unequal arms in
+#   validation/mean-shape.R, and the assignment, drift, interference and
+#   novelty in validation/inference-functions.R.
+# Methods. best_fit() with defaults, then the check.
+# Performance measures. `alarms`, the share of data sets that meet the
+#   assumption with a warning, with the upper limit of its exact 95%
+#   interval (`alarms_upper`), since an MCSE of 0 says nothing when no alarm
+#   came; `detected`, the share of data sets that break it with a warning,
+#   or that best_fit() refuses.
+# Number of experiments. 1,000 data sets per side: a rate of 1% has an MCSE
+#   of 0.3 points, and no alarm in 1,000 gives an upper limit of 0.4%.
 #
 #   Rscript validation/violations.R [data sets]
 # Results: inst/validation/violations.csv
+#
+# Depends: fit binomial count lognormal survival R/assumptions.R R/check.R
+# Depends: R/independence.R R/ratings.R
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
-reps <- as.integer(c(commandArgs(trailingOnly = TRUE), 300)[1])
-cores <- max(1, parallel::detectCores() - 2)
+source("validation/ademp.R")
+reps <- as.integer(c(commandArgs(trailingOnly = TRUE), 1000)[1])
 quiet <- function(expr) suppressMessages(suppressWarnings(expr))
 quick <- best_sampler(cores = 1)
 
@@ -160,28 +171,34 @@ studies <- list(
   )
 )
 
-rows <- lapply(names(studies), function(name) {
-  study <- studies[[name]]
-  share <- function(bad) {
-    out <- parallel::mclapply(seq_len(reps), function(i) {
-      set.seed(7000 + i)
+rows <- lapply(seq_along(studies), function(j) {
+  study <- studies[[j]]
+  warned <- function(bad) {
+    unlist(run_experiments(reps, seed = 7000 + 2 * j + bad, one = function(i) {
       d <- study$draw(study$n, bad)
       # A fit that is refused rings louder than a warning.
       quiet(tryCatch(
         study$ring(d),
         best2_error_point_mass = function(e) TRUE
       ))
-    }, mc.cores = cores)
-    failed <- vapply(out, inherits, logical(1), "try-error")
-    if (any(failed)) stop(name, ": ", out[[which(failed)[1]]])
-    mean(unlist(out))
+    }))
   }
+  quiet_side <- warned(FALSE)
   row <- data.frame(
-    assumption = name, broken = study$broken, rows_per_arm = study$n,
-    data_sets = reps, alarms = share(FALSE), detected = share(TRUE)
+    assumption = names(studies)[j], broken = study$broken,
+    rows_per_arm = study$n, data_sets = reps,
+    measure("alarms", share_mcse(quiet_side)),
+    alarms_upper = share_interval(quiet_side)[2],
+    measure("detected", share_mcse(warned(TRUE)))
   )
   print(row[, c("assumption", "alarms", "detected")], row.names = FALSE)
   row
 })
 results <- do.call(rbind, rows)
 utils::write.csv(results, "inst/validation/violations.csv", row.names = FALSE)
+
+# References -------------------------------------------------------------------
+#
+# Morris, T. P., White, I. R., & Crowther, M. J. (2019). Using simulation
+# studies to evaluate statistical methods. Statistics in Medicine, 38(11),
+# 2074-2102. https://doi.org/10.1002/sim.8086

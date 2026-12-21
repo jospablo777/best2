@@ -1,14 +1,41 @@
-# Inference tests of the functions around best_fit(): each one makes a
-# statistical claim, and here the claim meets experiments with a known truth.
-# The limits are in inst/validation/inference-tolerances.csv (scenario
-# "functions") and were written before the first run.
+# The functions around best_fit(): each one makes a statistical claim, and
+# here the claim meets experiments with a known truth.
+#
+# Aims. Check the intervals, error rates, stated probabilities and alarms of
+#   about 40 functions.
+# Data-generating mechanisms. One per claim, described in a comment above
+#   it. Claims named `*_detected` and the negative controls use data with a
+#   planted problem.
+# Estimands. The quantity that each function reports.
+# Methods. The function with its defaults, on fits with two chains of 1,000
+#   draws after 1,000 of warmup. Vehtari et al. (2021, pp. 671-672) ask for
+#   four chains to diagnose one analysis; here thousands of fits are
+#   averaged and a bad chain would show as a wrong rate.
+# Performance measures. One number per claim, `value`, with its MCSE: the
+#   share of intervals that hold the truth, the share of alarms, or the gap
+#   between a stated and a real probability. The MCSE of a gap that is the
+#   largest of several is that of the one chosen.
+# Number of experiments. It depends on the claim: 4,000 where one takes
+#   milliseconds (MCSE of 95%: 0.35 points), 1,000 to 2,000 where it needs
+#   fits (0.7 to 0.5 points), against limits 2.5 points away (scenario
+#   "functions" of inference-tolerances.csv, written before the first run).
 #
 #   Rscript validation/inference-functions.R [scale] [claims...]
-# `scale` multiplies the number of experiments (default 1). Naming studies
-# runs only those and updates their rows.
-# Results: inst/validation/inference-functions.csv
+# Results: inst/validation/inference-functions.csv. `scale` multiplies the
+# number of experiments (default 1). Naming studies runs only those and
+# updates their rows.
+#
+# Depends: fit binomial count lognormal survival shrink R/aggregate.R R/aa.R
+# Depends: R/assumptions.R R/calibrate.R R/check.R R/check-data.R
+# Depends: R/check-interaction.R R/check-interference.R R/check-overlap.R
+# Depends: R/check-stability.R R/decide.R R/decide-metrics.R R/design.R
+# Depends: R/exposure.R R/frequentist.R R/independence.R R/looks.R R/monitor.R
+# Depends: R/notes.R R/paired.R R/pairs.R R/plan.R R/power.R R/predict.R
+# Depends: R/quantile-effects.R R/rank.R R/ratings.R R/ratio.R R/simulate.R
+# Depends: R/surrogate.R R/switchback.R R/uptake.R
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
+source("validation/ademp.R")
 
 arguments <- commandArgs(trailingOnly = TRUE)
 scale <- as.numeric(c(arguments, 1)[1])
@@ -18,23 +45,23 @@ quick <- best_sampler(chains = 2, iter = 2000, warmup = 1000, cores = 1)
 
 # Runs `one(seed)` for many seeds and binds the named vectors it returns.
 repeat_experiments <- function(n, one) {
-  runs <- parallel::mclapply(seq_len(ceiling(n * scale)), function(seed) {
-    set.seed(seed)
-    one(seed)
-  }, mc.cores = cores)
-  failed <- vapply(runs, inherits, logical(1), "try-error")
-  if (any(failed)) stop(runs[[which(failed)[1]]])
-  do.call(rbind, runs)
+  do.call(rbind, run_experiments(ceiling(n * scale), one, 2027))
 }
 
-claim <- function(quantity, value, experiments) {
-  data.frame(quantity = quantity, value = value, experiments = experiments)
+# `measured` holds a value and its MCSE.
+claim <- function(quantity, measured, experiments) {
+  data.frame(
+    quantity = quantity, value = measured[[1]], mcse = measured[[2]],
+    experiments = experiments
+  )
 }
+# MCSE of a share p of n experiments.
+share_of <- function(p, n) c(p, sqrt(p * (1 - p) / n))
 
 # One claim per column: the share of experiments where it held.
 shares <- function(runs) {
   do.call(rbind, lapply(colnames(runs), function(name) {
-    claim(name, mean(runs[, name]), nrow(runs))
+    claim(name, mean_mcse(runs[, name]), nrow(runs))
   }))
 }
 
@@ -44,7 +71,8 @@ inside <- function(truth, lower, upper) lower <= truth & truth <= upper
 # with the same number of cases.
 calibration_gap <- function(stated, happened) {
   bin <- ceiling(5 * rank(stated, ties.method = "first") / length(stated))
-  max(abs(tapply(stated, bin, mean) - tapply(happened, bin, mean)))
+  gaps <- vapply(split(stated - happened, bin), mean_mcse, numeric(2))
+  abs(gaps[, which.max(abs(gaps[1, ]))])
 }
 
 normal_fit <- function(y, arm, ...) {
@@ -52,6 +80,10 @@ normal_fit <- function(y, arm, ...) {
     data.frame(y = y, arm = arm), y, arm,
     reference = "a", sampler = quick, seed = 1, ...
   ))
+}
+# The gap between two shares of independent simulations.
+share_gap <- function(p, n_p, q, n_q) {
+  c(abs(p - q), sqrt(p * (1 - p) / n_p + q * (1 - q) / n_q))
 }
 two_arms <- function(n) rep(c("a", "b"), each = n)
 
@@ -109,6 +141,57 @@ studies <- list(
       y <- stats::rlnorm(1600) * stats::rbinom(1600, 1, 0.05)
       test <- design_effect(y, c("a", "b")[user %% 2 + 1], user)
       c(cluster_false_alarm = test$z > stats::qnorm(0.999))
+    }))
+  },
+  # What best_fit() says about the design. Healthy data have one row per user,
+  # groups assigned with a coin and a covariate from before. The others have
+  # users with several rows, independent or alike (correlation 0.2), a group
+  # that lost 10% of its users, or a covariate that the treatment moved.
+  notes = function() {
+    shares(repeat_experiments(2000, function(seed) {
+      coin <- function(n) sample(c("a", "b"), n, replace = TRUE)
+      table <- function(arm, y, ...) {
+        data.frame(
+          arm = arm, y = y, age = sample(18:90, length(y), replace = TRUE),
+          country = sample(1:40, length(y), replace = TRUE), ...
+        )
+      }
+      said <- function(data, ...) {
+        fit <- quiet(best_fit(data, y, arm,
+          reference = "a", sampler = quick, seed = 1, ...
+        ))
+        best_notes(fit)$class
+      }
+      healthy <- table(coin(1000), stats::rnorm(1000), user = 1:1000)
+      healthy$before <- 0.5 * healthy$y + stats::rnorm(1000)
+      user <- rep(1:400, each = 5)
+      arm <- coin(400)[user]
+      independent <- table(arm, stats::rnorm(2000), user = user)
+      alike <- independent
+      alike$y <- sqrt(0.2) * stats::rnorm(400)[user] + sqrt(0.8) * alike$y
+      lost <- rep(c("a", "b"), each = 5000)
+      lost <- lost[lost == "a" | stats::runif(1e4) > 0.1]
+      lost <- table(lost, stats::rnorm(length(lost)))
+      moved <- table(two_arms(1000), stats::rnorm(2000))
+      moved$during <- 0.5 * moved$y + stats::rnorm(2000) +
+        0.3 * (moved$arm == "b")
+      # The change brings people back, and nobody is missing.
+      back <- data.frame(user = 1:2000, arm = coin(2000))
+      back <- back[rep(1:2000, ifelse(back$arm == "a", 2, 3)), ]
+      ratio <- best_check_data(back, arm, unit = user)
+      c(
+        notes_false_alarm = length(said(healthy, covariates = before)) > 0,
+        notes_units_false_alarm =
+          "best2_warning_repeated_units" %in% said(independent),
+        notes_units_detected =
+          "best2_warning_repeated_units" %in% said(alike),
+        notes_sizes_detected = "best2_message_group_sizes" %in% said(lost),
+        notes_covariate_detected =
+          "best2_message_covariate_moved" %in%
+            said(moved, covariates = during),
+        sample_ratio_by_unit_false_alarm =
+          ratio$status[ratio$check == "sample_ratio"] == "warning"
+      )
     }))
   },
   # Four looks at an effect that doesn't change.
@@ -265,7 +348,11 @@ studies <- list(
         "rank_calibration", calibration_gap(runs[, 1], runs[, 2]),
         nrow(runs) / 4
       ),
-      claim("rank_false_share", mean(runs[, 3]), nrow(runs) / 4)
+      # The share is the same in the four rows of an experiment.
+      claim(
+        "rank_false_share", mean_mcse(runs[seq(1, nrow(runs), 4), 3]),
+        nrow(runs) / 4
+      )
     )
   },
   # Four arms that are versions of one idea: their true centers are normal
@@ -306,10 +393,15 @@ studies <- list(
       signif(value[7] / value[6], 2), "\n"
     )
     rbind(
-      claim("pairs_band_coverage", value[1], nrow(runs)),
-      claim("pairs_pooled_coverage", value[2], nrow(runs)),
-      claim("pairs_pooled_error", value[3] / value[4], nrow(runs)),
-      claim("pairs_pooled_winner_bias", value[5] / value[6], nrow(runs))
+      claim("pairs_band_coverage", mean_mcse(runs[, 1]), nrow(runs)),
+      claim("pairs_pooled_coverage", mean_mcse(runs[, 2]), nrow(runs)),
+      claim(
+        "pairs_pooled_error", ratio_mcse(runs[, 3], runs[, 4]), nrow(runs)
+      ),
+      claim(
+        "pairs_pooled_winner_bias", ratio_mcse(runs[, 5], runs[, 6]),
+        nrow(runs)
+      )
     )
   },
   predictive_success = function() {
@@ -374,7 +466,8 @@ studies <- list(
         c(better = mean(fit$draws$difference > case$call$rope) > 0.95)
       })
       claim(
-        paste0("power_gap_", name), abs(stated - mean(runs[, 1])), nrow(runs)
+        paste0("power_gap_", name),
+        share_gap(stated, sims, mean(runs[, 1]), nrow(runs)), nrow(runs)
       )
     }))
   },
@@ -401,12 +494,17 @@ studies <- list(
     })
     real <- colMeans(runs)
     test <- attr(stated, "test")
+    gaps <- mapply(
+      share_gap, stated$probability[stated$decision == "better"], nrow(runs),
+      real[1:3], nrow(runs)
+    )
     rbind(
-      claim("power_gap_arms", max(abs(
-        stated$probability[stated$decision == "better"] - real[1:3]
-      )), nrow(runs)),
-      claim("power_gap_best", abs(
-        test$probability[test$decision == "picks_best"] - real[[4]]
+      claim(
+        "power_gap_arms", gaps[, which.max(gaps[1, ])], nrow(runs)
+      ),
+      claim("power_gap_best", share_gap(
+        test$probability[test$decision == "picks_best"], nrow(runs), real[[4]],
+        nrow(runs)
       ), nrow(runs))
     )
   },
@@ -423,7 +521,7 @@ studies <- list(
     ))
     claim(
       "plan_binomial_false_ship",
-      out$probability[out$decision == "better"], sims
+      share_of(out$probability[out$decision == "better"], sims), sims
     )
   },
   plan_arms = function() {
@@ -442,7 +540,7 @@ studies <- list(
     test <- attr(out, "test")
     claim(
       "plan_arms_false_ship",
-      test$probability[test$decision == "false_better"], sims
+      share_of(test$probability[test$decision == "false_better"], sims), sims
     )
   },
   # Two success metrics and one guardrail. A false win: no success metric
@@ -517,10 +615,14 @@ studies <- list(
         if (any(launched)) mean(true[launched] <= 0.05) else 0
       )
     })
-    gap <- colMeans(runs[, 1:3] - runs[, 4:6], na.rm = TRUE)
+    gap <- vapply(1:3, function(k) {
+      difference <- runs[, k] - runs[, k + 3]
+      mean_mcse(difference[!is.na(difference)])
+    }, numeric(2))
+    worst <- which.max(abs(gap[1, ]))
     rbind(
-      claim("false_launch_gap", max(abs(gap)), nrow(runs)),
-      claim("launch_fdr", mean(runs[, 7]), nrow(runs))
+      claim("false_launch_gap", abs(gap[, worst]), nrow(runs)),
+      claim("launch_fdr", mean_mcse(runs[, 7]), nrow(runs))
     )
   },
   design = function() {
@@ -533,11 +635,16 @@ studies <- list(
         mean(found), mean(estimate[found] < 0), mean(abs(estimate[found])) / z
       )
       stated <- unlist(stated[c("power", "type_s", "exaggeration")])
+      relative_mcse <- c(
+        sqrt((1 - real[1]) / real[1] / 4e6),
+        sqrt((1 - real[2]) / real[2] / sum(found)),
+        stats::sd(abs(estimate[found])) / real[3] / z / sqrt(sum(found))
+      )
       # Type S errors under one in a thousand are too rare to compare.
-      keep <- real > 0.001
-      max(abs(stated[keep] / real[keep] - 1))
-    }, numeric(1))
-    claim("design_gap", max(gaps), 4e6)
+      gap <- ifelse(real > 0.001, abs(stated / real - 1), 0)
+      c(gap[which.max(gap)], relative_mcse[which.max(gap)])
+    }, numeric(2))
+    claim("design_gap", gaps[, which.max(gaps[1, ])], 4e6)
   },
   # Alarms on healthy experiments, and on experiments with a planted problem.
   alarms = function() {
@@ -672,8 +779,8 @@ studies <- list(
       )
     })
     rbind(
-      claim("rare_rate_error", mean(runs[, 1]), nrow(runs)),
-      claim("rare_coverage", mean(runs[, 2]), nrow(runs))
+      claim("rare_rate_error", mean_mcse(runs[, 1]), nrow(runs)),
+      claim("rare_coverage", mean_mcse(runs[, 2]), nrow(runs))
     )
   },
   interference = function() {
@@ -714,8 +821,8 @@ studies <- list(
     }))
     sims <- ceiling(600 * scale)
     rbind(
-      claim("check_false_alarm", max(rates[, 1]), sims),
-      claim("assumptions_false_alarm", max(rates[, 2]), sims)
+      claim("check_false_alarm", share_of(max(rates[, 1]), sims), sims),
+      claim("assumptions_false_alarm", share_of(max(rates[, 2]), sims), sims)
     )
   },
   aa = function() {
@@ -732,6 +839,7 @@ wanted <- if (length(arguments) > 1) arguments[-1] else names(studies)
 limits <- utils::read.csv("inst/validation/inference-tolerances.csv")
 limits <- limits[limits$scenario == "functions", ]
 results <- if (file.exists(path)) utils::read.csv(path)
+if (!"mcse" %in% names(results)) results <- NULL
 for (name in wanted) {
   seconds <- system.time(rows <- studies[[name]]())[["elapsed"]]
   row.names(rows) <- NULL
@@ -744,5 +852,21 @@ for (name in wanted) {
   ), sep = "")
   cat("  (", name, ", ", round(seconds), " s)\n", sep = "")
   results <- rbind(results[!results$quantity %in% rows$quantity, ], rows)
+  results <- results[results$function_group %in% names(studies), ]
+  results <- results[order(match(results$function_group, names(studies))), ]
   if (scale >= 1) utils::write.csv(results, path, row.names = FALSE)
 }
+
+# References -------------------------------------------------------------------
+#
+# Bradley, J. V. (1978). Robustness? British Journal of Mathematical and
+# Statistical Psychology, 31(2), 144-152.
+# https://doi.org/10.1111/j.2044-8317.1978.tb00581.x
+#
+# Koenker, R., & Gu, J. (2026). Empirical Bayes: Some tools, rules and
+# duals. Cambridge University Press.
+#
+# Vehtari, A., Gelman, A., Simpson, D., Carpenter, B., & Burkner, P.-C.
+# (2021). Rank-normalization, folding, and localization: An improved R-hat
+# for assessing convergence of MCMC. Bayesian Analysis, 16(2), 667-718.
+# https://doi.org/10.1214/20-BA1221

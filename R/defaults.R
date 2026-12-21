@@ -14,23 +14,41 @@ defaults <- list(
   # its threshold is reported as unstable.
   decision_mcse_band = 2,
 
-  # Weighted points (R/compress.R). The accuracy study of
-  # validation/compression.R sets these values.
+  # Weighted points (R/compress.R). With 100 bins the center moves by less than
+  # 0.0004 standard errors in nine shapes of up to a million rows; 200 bins cost
+  # twice the time. validation/compression.R and large-samples.R check it.
   max_rows_exact = 1000,
   max_distinct_exact = 500,
-  n_bins = 200,
+  n_bins = 100,
 
   # Data checks
   # A value holding more than this share of a group is a point mass
   # (Saeilynoja et al., 2025, p. 10).
   point_mass_share = 0.02,
+  # From this share on, the center of the t model is pulled to the value, by
+  # about its share of the rows (tests/testthat/test-validate.R).
+  large_mass_share = 0.25,
+  # Rows in an arm below which best_fit() says that the answer leans on the
+  # prior. With 3 rows the 95% interval of the default prior held some
+  # differences in less than 92.5% of the tests, and with 5 rows or more it held
+  # all of them (validation/small-samples.R).
+  small_arm = 5,
+  # Share of an arm's sum of squares in one value from which best_fit()
+  # recommends the hurdle family for values with zeros (validation/zeros.R).
+  tail_share = 0.1,
+  # The same share from which a comparison of means warns of its tail. At 0.1
+  # the message came in most tests of ordinary revenue, where the comparison is
+  # right; at 0.3 it missed the samples with the largest errors
+  # (validation/mean-tail.R).
+  long_tail = 0.2,
   # Outcomes with 2 to this many distinct integers look ordinal
   # (Liddell & Kruschke, 2018).
   ordinal_max_levels = 11,
   # Share of tied pairs across groups that triggers the ties message.
   tie_share = 0.2,
-  # Rows per covariate in an arm below which adjustment is unreliable
-  # (Lin, 2013, p. 301).
+  # Rows per covariate in an arm below which best_fit() warns. Lin (2013, p.
+  # 301) asks for groups "much larger than the number of covariates" and gives
+  # no number; this one is measured in validation/adjustment.R.
   rows_per_covariate = 10,
   # P-value below which group sizes are reported as a sample ratio mismatch.
   srm_p = 0.001,

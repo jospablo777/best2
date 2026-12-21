@@ -1,29 +1,35 @@
-# Are the launches of best_shrink() as good as it says? With fdr = 0.1 the launched tests should include at most 10% whose true
-# effect doesn't beat the cost. Each program draws its true effects from a
-# known distribution and estimates them with normal noise and standard errors
-# between 0.15 and 0.45; the cost is 0.05. Four ways to get the probability
-# that a test beats the cost are compared:
+# Does a list of launches keep its promised share of useless ones?
 #
-#   points    effects = "nonparametric", from the fit, a few points with mass
-#   smooth    from the smooth distribution behind its intervals
-#   smaller   the smaller of the two, which the package uses
-#   t         effects = "t", the default
-#
-# Columns: the share of launched tests that don't beat the cost (`false`), the
-# launches per program, and `gap`, the mean probability minus the real share
-# among the tests with a probability of 0.7 or more (0 when honest).
-#
-# Distributions: normal with SD 0.2; 0.2 times a t with 3 degrees of freedom
-# (Azevedo et al., 2019, found tails that heavy at Bing); an exponential with
-# mean 0.2 minus 0.1; sparse, 80% of zeros and the rest normal around 0.3 with
-# SD 0.2; and two values, 80% of zeros and the rest 0.5.
+# Aims. Check that the tests launched by best_shrink() with fdr = 0.1 hold
+#   at most about 10% whose true effect does not beat the cost, and compare
+#   four ways to get the probability behind the rule.
+# Data-generating mechanisms. Programs of 60 or 200 tests with normal noise,
+#   standard errors between 0.15 and 0.45 and a cost of 0.05. True effects:
+#   normal with SD 0.2; 0.2 times a t with 3 degrees of freedom (tails that
+#   heavy were found at Bing; Azevedo et al., 2019, p. 44); an exponential
+#   with mean 0.2 minus 0.1; sparse, 80% of zeros and the rest normal around
+#   0.3 with SD 0.2; and two values, 80% of zeros and the rest 0.5.
+# Estimand. The share of launched tests whose true effect is at most the
+#   cost, the false discovery rate.
+# Methods. Rule `points`: the probability from the nonparametric fit, a few
+#   points with mass. `smooth`: from the smooth distribution behind its
+#   intervals. `smaller`: the smaller of the two, which the package uses.
+#   `t`: effects = "t", the default.
+# Performance measures. `false`, the mean share over programs, 0 without
+#   launches; launches per program; and `gap`, the mean probability minus
+#   the real share among the tests with a probability of 0.7 or more, 0 when
+#   honest. Limits in inference-tolerances.csv.
+# Number of experiments. 500 programs per cell. The share varies between
+#   programs with an SD of about 0.15, so its MCSE is about 0.7 points.
 #
 #   Rscript validation/launches.R [programs]
 # Results: inst/validation/launches.csv
+#
+# Depends: fit shrink
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
+source("validation/ademp.R")
 programs <- as.integer(c(commandArgs(trailingOnly = TRUE), 500)[1])
-cores <- max(1, parallel::detectCores() - 2)
 
 effects <- list(
   normal = function(n) stats::rnorm(n, 0, 0.2),
@@ -37,7 +43,6 @@ effects <- list(
 cost <- 0.05
 
 one <- function(seed, draw, tests) {
-  set.seed(seed)
   true <- draw(tests)
   se <- stats::runif(tests, 0.15, 0.45)
   x <- stats::rnorm(tests, true, se)
@@ -55,7 +60,7 @@ one <- function(seed, draw, tests) {
   student <- suppressMessages(suppressWarnings(best_shrink(past, lift, se,
     cost = cost, fdr = 0.1, seed = seed,
     sampler = best_sampler(
-      chains = 2, iter = 1500, warmup = 500, cores = 1, adapt_delta = 0.95
+      chains = 2, iter = 1500, warmup = 500, cores = 1, adapt_delta = 0.99
     )
   )))$experiments
   probability$t <- student$p_above_cost
@@ -78,15 +83,17 @@ one <- function(seed, draw, tests) {
 rows <- list()
 for (tests in c(60, 200)) {
   for (name in names(effects)) {
-    runs <- do.call(rbind, parallel::mclapply(seq_len(programs), one,
-      draw = effects[[name]], tests = tests, mc.cores = cores
+    runs <- do.call(rbind, run_experiments(
+      programs, one, 1400 + length(rows),
+      draw = effects[[name]], tests = tests
     ))
     for (rule in unique(runs$rule)) {
       r <- runs[runs$rule == rule, ]
       rows[[length(rows) + 1]] <- data.frame(
         effects = name, tests = tests, rule = rule, programs = programs,
-        false = mean(r$false), launches = mean(r$launches),
-        gap = sum(r$excess) / sum(r$sure)
+        measure("false", mean_mcse(r$false)),
+        measure("launches", mean_mcse(r$launches)),
+        measure("gap", ratio_mcse(r$excess, r$sure))
       )
     }
   }
@@ -94,3 +101,14 @@ for (tests in c(60, 200)) {
 results <- do.call(rbind, rows)
 utils::write.csv(results, "inst/validation/launches.csv", row.names = FALSE)
 print(results, digits = 2, row.names = FALSE)
+
+# References -------------------------------------------------------------------
+#
+# Azevedo, E. M., Deng, A., Montiel Olea, J. L., & Weyl, E. G. (2019).
+# Empirical Bayes estimation of treatment effects with many A/B tests: An
+# overview. AEA Papers and Proceedings, 109, 43-47.
+# https://doi.org/10.1257/pandp.20191003
+#
+# Morris, T. P., White, I. R., & Crowther, M. J. (2019). Using simulation
+# studies to evaluate statistical methods. Statistics in Medicine, 38(11),
+# 2074-2102. https://doi.org/10.1002/sim.8086

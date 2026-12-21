@@ -22,7 +22,7 @@ prints, charts and reports.
 only in a live console.
 \item \code{best2.font}: the font family of the charts.
 \item \code{best2.quiet}: \code{TRUE} silences the messages of the package. Warnings and
-errors stay.
+errors stay, and \code{\link[=best_notes]{best_notes()}} still has the messages of a fit.
 \item \code{best2.peeking}: \code{FALSE} turns off the warning of \code{\link[=best_decide]{best_decide()}} when an
 experiment is decided again with more rows.
 }

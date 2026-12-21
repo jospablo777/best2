@@ -1,19 +1,31 @@
-# Accuracy study of weighted points (vignette("model")).
+# Do the weighted points that stand for the rows of a large test change the
+# answer?
 #
-# For each scenario, fit the same data with every row and with compression,
-# and compare the posterior mean and the 2.5% and 97.5% quantiles of the
-# difference, the two scales and nu. A comparison passes when the gap is
-# below 5% of the posterior SD of the full fit, or within z_limit combined
-# Monte Carlo standard errors. With 384 comparisons a limit of 3 fails about
-# once per run by chance (it did, twice, at z = 3.1; refits of those data with
-# 20,000 draws and three seeds agreed to 0.012 SD), so the limit is the
-# Bonferroni value for all comparisons, about 3.66.
+# Aims. Measure the error of fitting about 350 weighted points in place of
+#   every row (vignette("model")).
+# Data-generating mechanisms. 32 scenarios with 2,000 or 10,000 rows per
+#   arm: t data with 1.2 to 30 degrees of freedom and a ratio of spreads of
+#   1, 3 and 10, and skewed data, two clusters, 30% zeros and 1% outliers.
+# Estimands. The posterior mean and the 2.5% and 97.5% quantiles of the
+#   difference, the two scales and nu, as given by the fit of every row.
+# Methods. best_fit() with and without compression, on the same data.
+# Performance measures. The gap between the two fits in posterior SDs. A
+#   comparison passes when the gap is below 5% of the posterior SD of the
+#   full fit, or within z_limit combined Monte Carlo standard errors. With
+#   384 comparisons a limit of 3 fails about once per run by chance (it did,
+#   twice, at z = 3.1; refits of those data with 20,000 draws and three
+#   seeds agreed to 0.012 SD), so the limit is the Bonferroni value for all
+#   of them, about 3.66.
+# Number of experiments. One data set per scenario, since the gap is an
+#   error of the approximation and the sampling of the data cancels in it.
+#   The Monte Carlo errors are those of the draws.
 #
-# Run from the package root with an installed build:
 #   Rscript validation/compression.R
-# Results: validation/results/compression.csv
+# Results: inst/validation/compression.csv, one row per scenario.
+#
+# Depends: fit
 
-library(best2)
+pkgload::load_all(quiet = TRUE, debug = FALSE)
 
 n_comparisons <- 32 * 4 * 3
 z_limit <- stats::qnorm(1 - 0.025 / n_comparisons)
@@ -129,10 +141,6 @@ run <- function() {
     ))
   }
   results <- do.call(rbind, results)
-  dir.create("validation/results", showWarnings = FALSE, recursive = TRUE)
-  utils::write.csv(results, "validation/results/compression.csv",
-    row.names = FALSE
-  )
   invisible(results)
 }
 
@@ -152,6 +160,10 @@ summary <- do.call(rbind, lapply(
   function(r) {
     cbind(r[1, keys],
       worst_relative = max(abs(r$relative)),
+      worst_relative_mcse = with(
+        r[which.max(abs(r$relative)), ],
+        abs(relative / z)
+      ),
       failed = sum(!r$pass),
       comparisons = nrow(r)
     )
@@ -161,5 +173,4 @@ summary <- summary[order(
   summary$shape, summary$n, summary$ratio,
   summary$nu
 ), ]
-dir.create("inst/validation", showWarnings = FALSE, recursive = TRUE)
 utils::write.csv(summary, "inst/validation/compression.csv", row.names = FALSE)

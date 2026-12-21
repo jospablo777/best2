@@ -1,19 +1,33 @@
-# How far the Bayesian difference and Yuen's trimmed-mean difference fall
-# apart when the model fits, to set the thresholds of the agreement check in
-# best_check(). Normal and t(3) data, 20 to 1,000 rows per arm, true
-# difference 0.3 SD, 50 data sets each, default priors and sampler.
+# How far apart are our difference and Yuen's when the model fits?
+#
+# Aims. Set the thresholds of the agreement check of best_check(), so that
+#   it stays quiet when the model fits.
+# Data-generating mechanisms. Normal and t(3) data, 20 to 1,000 rows per
+#   arm, true difference 0.3 SD.
+# Estimand. The difference in centers, which both methods estimate because
+#   the data are symmetric.
+# Methods. best_fit() with defaults and Yuen's trimmed means on the same
+#   data.
+# Performance measures. The gap between the estimates in standard errors of
+#   Yuen, and the ratio of the widths of the intervals; the 99% quantile of
+#   the size of the gap decides the threshold.
+# Number of experiments. 400 per cell, 3,200 in all: the share of gaps
+#   beyond the 99% quantile has an MCSE of 0.5 points per cell and 0.2 in
+#   all.
 #
 #   Rscript validation/frequentist-agreement.R
-# Results: validation/results/frequentist-agreement.csv
+# Results: inst/validation/frequentist-agreement.csv, one row per data set.
+#
+# Depends: fit R/frequentist.R
 
-devtools::load_all(quiet = TRUE)
+pkgload::load_all(quiet = TRUE, debug = FALSE)
+source("validation/ademp.R")
 settings <- expand.grid(
   n = c(20, 50, 200, 1000), data = c("normal", "t3"),
-  rep = 1:50, stringsAsFactors = FALSE
+  rep = 1:400, stringsAsFactors = FALSE
 )
-rows <- lapply(seq_len(nrow(settings)), function(i) {
+rows <- run_experiments(nrow(settings), seed = 51, one = function(i) {
   s <- settings[i, ]
-  set.seed(i)
   draw <- function(n) {
     if (s$data == "normal") stats::rnorm(n) else stats::rt(n, 3)
   }
@@ -22,7 +36,9 @@ rows <- lapply(seq_len(nrow(settings)), function(i) {
     y = c(draw(s$n), 0.3 + draw(s$n))
   )
   fit <- suppressMessages(suppressWarnings(
-    best_fit(d, y, g, reference = "a", seed = i)
+    best_fit(d, y, g,
+      reference = "a", seed = i, sampler = best_sampler(cores = 1)
+    )
   ))
   f <- best_frequentist(fit, d)
   yuen <- f[f$method == "Yuen trimmed", ]
@@ -34,15 +50,8 @@ rows <- lapply(seq_len(nrow(settings)), function(i) {
   )
 })
 results <- do.call(rbind, rows)
-dir.create("validation/results", showWarnings = FALSE)
-utils::write.csv(results, "validation/results/frequentist-agreement.csv",
+utils::write.csv(results, "inst/validation/frequentist-agreement.csv",
   row.names = FALSE
-)
-summary <- stats::aggregate(
-  cbind(abs_gap_99 = abs(gap), ratio_01 = width_ratio, ratio_99 = width_ratio) ~
-    n + data,
-  results,
-  function(v) v
 )
 for (key in split(results, list(results$n, results$data))) {
   cat(sprintf(
@@ -52,3 +61,9 @@ for (key in split(results, list(results$n, results$data))) {
     stats::quantile(key$width_ratio, 0.99)
   ))
 }
+
+# References -------------------------------------------------------------------
+#
+# Morris, T. P., White, I. R., & Crowther, M. J. (2019). Using simulation
+# studies to evaluate statistical methods. Statistics in Medicine, 38(11),
+# 2074-2102. https://doi.org/10.1002/sim.8086

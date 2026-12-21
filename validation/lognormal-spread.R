@@ -1,10 +1,22 @@
-# Lognormal outcomes with a covariate whose log spread grows with |x|: the
-# lognormal family assumes one log SD per arm, so its means, averaged over
-# the covariates, drift from the arm means. One large test of 50,000 users
-# per arm, where sampling error is small next to the drift.
+# How far do lognormal means drift when the spread depends on the covariate?
+#
+# Aims. Measure the error of the lognormal family, which has one log SD per
+#   arm, when the log spread grows with the covariate.
+# Data-generating mechanisms. One test of 50,000 users per arm. Log spend is
+#   normal with mean 0.5 + 0.3 x and SD 0.5 + 0.4 |x|, and the treatment
+#   raises it by 10%.
+# Estimand. The mean of each arm.
+# Methods. best_fit() with family = "lognormal" and the covariate.
+# Performance measures. Relative error of each mean, with the posterior SD
+#   of that mean as the size of its random part.
+# Number of experiments. One, since the error is a bias that does not vanish
+#   with the size (Morris et al., 2019, p. 2089) and is several times its
+#   random part.
 #
 #   Rscript validation/lognormal-spread.R
 # Results: inst/validation/lognormal-spread.csv
+#
+# Depends: fit lognormal
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
 set.seed(4)
@@ -30,5 +42,14 @@ out <- data.frame(
   fitted_mean = means
 )
 out$relative_error <- out$fitted_mean / out$true_mean - 1
+out$relative_error_mcse <- c(
+  stats::sd(fit$draws$mu_reference), stats::sd(fit$draws$mu_treatment)
+) / out$true_mean
 utils::write.csv(out, "inst/validation/lognormal-spread.csv", row.names = FALSE)
 print(out, row.names = FALSE)
+
+# References -------------------------------------------------------------------
+#
+# Morris, T. P., White, I. R., & Crowther, M. J. (2019). Using simulation
+# studies to evaluate statistical methods. Statistics in Medicine, 38(11),
+# 2074-2102. https://doi.org/10.1002/sim.8086

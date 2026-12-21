@@ -225,7 +225,7 @@ autoplot(impact)
 
 The whole posterior goes through the arithmetic, so we get the probability that the change pays for itself, and not one number that looks certain. Read the line about the raw means as well. A total is a sum, so it lives on means, and here a few very slow checkouts pull the raw means away from the centers that the model estimates. When the two differ a lot, `best_impact()` warns and points to a model for skewed data.
 
-When the test ran on a part of the business, `coverage` gives the effect on all of it. Coverage is the share of the metric that comes from that part, and not the share of the users: [Datadog](https://docs.datadoghq.com/experiments/statistics/global_lift/) and [Canva](https://canva.dev/blog/engineering/measuring-commerical-impact-at-scale) both explain it with a small example, where a lift of 10% in a part that brings 20% of the metric lifts the whole by 2%.
+When the test ran on a part of the business, `coverage` gives the effect on all of it. Coverage is the share of the metric that comes from that part, and not the share of the users: [Datadog](https://docs.datadoghq.com/experiments/statistics/global_lift/) and [Canva](https://www.canva.dev/blog/engineering/measuring-commerical-impact-at-scale/) both explain it with a small example, where a lift of 10% in a part that brings 20% of the metric lifts the whole by 2%.
 
 ## 8. The share of wins that are real
 

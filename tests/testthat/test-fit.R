@@ -373,3 +373,60 @@ test_that("a table of counts fits like the rows it stands for", {
     class = "best2_error_bad_argument"
   )
 })
+
+test_that("a group of two different values can be fitted", {
+  data <- data.frame(g = c("a", "a", "b", "b", "b"), y = c(1, 3, 2, 5, 3))
+  fit <- suppressWarnings(best_fit(data, y, g, reference = "a", seed = 1))
+  expect_lt(abs(mean(fit$draws$difference) - 1.3), 0.7)
+})
+
+test_that("nearly equal values don't stop the chains of the classic priors", {
+  # The start of sigma, from the MAD, was below the lower limit of its prior.
+  data <- data.frame(
+    g = rep(c("a", "b"), each = 3), y = c(0.08, 0.23, 0.43, -2.2, 1.15, 1.1501)
+  )
+  fit <- suppressWarnings(best_fit(
+    data, y, g,
+    reference = "a", priors = best_priors("classic"), seed = 1
+  ))
+  expect_s3_class(fit, "best2_fit")
+})
+
+test_that("chains move well with three rows per group", {
+  skip_on_cran()
+  # With a fixed step for the centers this fit had an effective sample size of
+  # 50 in the tail.
+  ess <- vapply(1:5, function(i) {
+    data <- withr::with_seed(i, data.frame(
+      g = rep(c("a", "b"), each = 3), y = stats::rnorm(6)
+    ))
+    fit <- suppressWarnings(best_fit(
+      data, y, g,
+      reference = "a", priors = best_priors("classic"), seed = 1
+    ))
+    posterior::ess_tail(posterior::extract_variable_matrix(
+      fit$draws, "difference"
+    ))
+  }, numeric(1))
+  expect_gt(min(ess), 200)
+})
+
+test_that("the normal model gets the same likelihood from one point per arm", {
+  points <- tibble::tibble(
+    arm = rep(1:2, c(5, 4)),
+    value = c(0.2, -1, 2, 0.4, 1.1, 3, -0.5, 0.7, 1.9),
+    weight = c(1, 4, 2, 1, 1, 3, 1, 1, 2),
+    ss = c(0, 0.3, 0.1, 0, 0, 0.5, 0, 0, 0)
+  )
+  log_lik <- function(p, center, sigma) {
+    sum(p$weight * stats::dnorm(p$value, center[p$arm], sigma[p$arm], TRUE)) -
+      sum(p$ss / (2 * sigma[p$arm]^2))
+  }
+  one <- one_point_per_arm(points)
+  expect_length(one$value, 2)
+  for (center in list(c(0, 1), c(-2, 0.3))) {
+    expect_equal(
+      log_lik(one, center, c(0.7, 2)), log_lik(points, center, c(0.7, 2))
+    )
+  }
+})

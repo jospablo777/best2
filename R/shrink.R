@@ -161,7 +161,7 @@
 #'   what the other tests suggest (Smyth, 2004). Use it when every test
 #'   measures the same outcome on similar units, such as the segments of one
 #'   experiment. Needs `df`.
-#' @param sampler As in [best_fit()]. The default takes `adapt_delta = 0.95`,
+#' @param sampler As in [best_fit()]. The default takes `adapt_delta = 0.99`,
 #'   since hierarchical models need small steps where the scale is small.
 #' @param seed Seed of the fit. Not used by `"nonparametric"`, which has no
 #'   random step.
@@ -239,7 +239,7 @@ best_shrink <- function(data,
                         robust_intervals = FALSE,
                         df = NULL,
                         pool_se = FALSE,
-                        sampler = best_sampler(adapt_delta = 0.95),
+                        sampler = best_sampler(adapt_delta = 0.99),
                         seed = 1) {
   check_data_frame(data)
   effects <- rlang::arg_match(effects)
@@ -286,6 +286,7 @@ best_shrink <- function(data,
     )
   }
   noise <- resolve_noise(data, se, rlang::enquo(df), pool_se)
+  warn_record(x / se)
   fitted <- if (effects == "nonparametric") {
     shrink_nonparametric(x, noise$se, cost, noise$df)
   } else {
@@ -442,7 +443,7 @@ shrink_parametric <- function(x, se, cost, effects, sampler, seed,
       c(
         "The fit of the distribution of effects did not converge.",
         "i" = "Refit with {.code sampler = best_sampler(\"precise\",
-               adapt_delta = 0.99)}?"
+               adapt_delta = 0.999)}?"
       ),
       class = "best2_warning_not_converged"
     )
@@ -464,6 +465,32 @@ shrink_parametric <- function(x, se, cost, effects, sampler, seed,
     certificate = NULL,
     converged = converged
   )
+}
+
+# A record with only winners teaches that every change works. A program where
+# half of the tests reach 1.96 gives ten of them in a row once in a thousand.
+warn_record <- function(z) {
+  n <- length(z)
+  if (n >= 10 && all(abs(z) > 1.96)) {
+    best2_warn(
+      c(
+        "All the {n} tests of this record are significant.",
+        "x" = "If the others were left out, the fit learns that every change
+               works and hardly corrects the winners.",
+        "i" = "Add every finished test, whatever its result."
+      ),
+      class = "best2_warning_only_winners"
+    )
+  } else if (n < 20) {
+    best2_inform(
+      c(
+        "{n} tests say little about how true effects are spread.",
+        "i" = "The correction leans on the shape chosen in {.arg effects}. From
+               20 tests on, the record speaks for itself."
+      ),
+      class = "best2_message_few_tests"
+    )
+  }
 }
 
 # At most 1,000 draws of each effect, for sums over experiments: 8 KB each.

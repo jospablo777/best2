@@ -1,6 +1,6 @@
 Package: best2
 Title: Bayesian Estimation for Two-Group Comparisons and A/B Tests
-Version: 0.0.0.9000
+Version: 0.1.0
 Authors@R: 
     person("José Pablo", "Barrantes", , "jospablo777@gmail.com", role = c("aut", "cre"))
 Description: Compares groups, from studies and experiments to A/B tests, as

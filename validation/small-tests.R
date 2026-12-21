@@ -1,15 +1,28 @@
-# Shrinkage of small tests, whose standard errors come from few rows. Each of
-# 400 tests compares two arms of 3 to 30 rows with unit noise; true effects
-# are normal with SD 0.5. The nonparametric fit takes the standard errors as
-# known, gives them the t likelihood (df), or pools them (df, pool_se), and
-# is compared with a fit that knows the true standard errors. 100 data sets
-# per size. The error is the mean squared error of the shrunken estimates
-# over that of the fit with the true standard errors.
+# How should tests with few rows be shrunk?
+#
+# Aims. Measure the cost of taking the standard errors of small tests as
+#   known, and what the t likelihood and the pooling of the standard errors
+#   (Smyth, 2004) win back.
+# Data-generating mechanisms. 400 tests with 3, 5, 10 or 30 rows per arm,
+#   unit noise, and normal true effects with SD 0.5.
+# Estimand. The true effect of each test.
+# Methods. The nonparametric fit of best_shrink() with the standard errors
+#   taken as known, with the t likelihood (df), with pooled standard errors
+#   (df, pool_se), and with the true standard errors.
+# Performance measures. Mean squared error of the shrunken estimates over
+#   that of the fit with the true standard errors, coverage of the 95%
+#   intervals, and `beats_known`, the share of data sets with a smaller
+#   error than the first fit.
+# Number of experiments. 200 data sets per size, 80,000 tests. The ratio of
+#   errors compares fits of the same data, which gives an MCSE near 0.01.
 #
 #   Rscript validation/small-tests.R
 # Results: inst/validation/small-tests.csv
+#
+# Depends: shrink
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
+source("validation/ademp.R")
 quiet <- function(expr) suppressMessages(suppressWarnings(expr))
 
 small_tests <- function(rows, experiments = 400) {
@@ -26,8 +39,7 @@ small_tests <- function(rows, experiments = 400) {
   )
 }
 
-one <- function(seed, rows) {
-  set.seed(seed)
+one <- function(i, rows) {
   data <- small_tests(rows)
   fits <- quiet(list(
     known = best_shrink(data, lift, se, effects = "nonparametric"),
@@ -46,23 +58,27 @@ one <- function(seed, rows) {
   }, numeric(2))
 }
 
-cores <- max(1, parallel::detectCores() - 2)
 rows <- lapply(c(3, 5, 10, 30), function(n) {
-  runs <- simplify2array(
-    parallel::mclapply(1:100, one, rows = n, mc.cores = cores)
-  )
-  error <- rowMeans(runs["error", , ])
-  data.frame(
-    rows_per_arm = n, standard_errors = names(error),
-    relative_error = unname(error / error["truth"]),
-    coverage = unname(rowMeans(runs["coverage", , ])),
-    beats_known = unname(
-      rowMeans(runs["error", , ] < rep(1, 4) %o% runs["error", "known", ])
+  runs <- simplify2array(run_experiments(200, one, 1300 + n, rows = n))
+  do.call(rbind, lapply(dimnames(runs)[[2]], function(name) {
+    error <- runs["error", name, ]
+    data.frame(
+      rows_per_arm = n, standard_errors = name,
+      measure("relative_error", ratio_mcse(error, runs["error", "truth", ])),
+      measure("coverage", mean_mcse(runs["coverage", name, ])),
+      measure("beats_known", share_mcse(error < runs["error", "known", ]))
     )
-  )
+  }))
 })
 summary <- do.call(rbind, rows)
 utils::write.csv(summary, "inst/validation/small-tests.csv",
   row.names = FALSE
 )
 print(summary, row.names = FALSE, digits = 3)
+
+# References -------------------------------------------------------------------
+#
+# Smyth, G. K. (2004). Linear models and empirical Bayes methods for
+# assessing differential expression in microarray experiments. Statistical
+# Applications in Genetics and Molecular Biology, 3(1), Article 3.
+# https://doi.org/10.2202/1544-6115.1027

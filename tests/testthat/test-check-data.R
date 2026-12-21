@@ -190,3 +190,32 @@ test_that("rows without a unit are counted", {
   clean <- best_check_data(data[3:98, ], arm, unit = user)
   expect_false("units_known" %in% clean$check)
 })
+
+test_that("the sample ratio counts units, not rows", {
+  # The same number of users, and the change brings them back twice as often.
+  users <- data.frame(user = 1:2000, arm = rep(c("A", "B"), 1000))
+  visits <- users[rep(1:2000, ifelse(users$arm == "A", 2, 4)), ]
+  visits$device <- rep(c("phone", "desktop"), length.out = nrow(visits))
+  by_row <- best_check_data(visits, arm)
+  expect_equal(by_row$status[by_row$check == "sample_ratio"], "warning")
+  by_user <- best_check_data(visits, arm, unit = user, segments = device)
+  ratio <- by_user[grepl("sample_ratio", by_user$check), ]
+  expect_equal(ratio$status, c("ok", "ok"))
+  expect_equal(attr(by_user, "counts")$observed, c(1000, 1000))
+  expect_match(ratio$detail[1], "by user")
+
+  # Users that the log of one arm lost.
+  lost <- visits[!(visits$arm == "B" & visits$user %% 10 == 0), ]
+  check <- best_check_data(lost, arm, unit = user)
+  expect_equal(check$status[check$check == "sample_ratio"], "warning")
+  expect_match(check$detail[check$check == "sample_ratio"], "values of user")
+})
+
+test_that("a unit is triggered when any of its rows is", {
+  visits <- data.frame(
+    user = rep(1:400, each = 2), arm = rep(c("A", "B"), each = 400),
+    seen = rep(c(FALSE, TRUE), 400)
+  )
+  check <- best_check_data(visits, arm, unit = user, trigger = seen)
+  expect_match(check$detail[check$check == "trigger_rate"], "A >99%, B >99%")
+})

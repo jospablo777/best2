@@ -23,6 +23,12 @@
 #' A warning says when the fit's prior is so narrow next to the data that
 #' the weights are unstable.
 #'
+#' A Bayes factor is not the probability of an effect. That one also needs how
+#' likely an effect was before the data, so Kruschke (2021, p. 1288) asks for
+#' the prior probability with which the conclusion reaches a posterior
+#' probability of 95%: `prior_needed`. With a Bayes factor of 10 it is 0.655,
+#' so an effect that was as likely as not before the data is still below 95%.
+#'
 #' @section Formulas:
 #' With \eqn{\hat\delta}{d} and \eqn{v} the estimate and variance of the
 #' effect and \eqn{p_1}{p1} the prior of `prior`,
@@ -45,7 +51,8 @@
 #' \deqn{P\left(\sup_n \mathrm{BF}_{10,n} \ge 1/\alpha \mid H_0\right) \le
 #'   \alpha}{P(sup over n of BF10_n >= 1 / alpha | H0) <= alpha}
 #' (Schultzberg & `r "Fr\u00e5nberg"`, 2026, sec. 3.2.1, eq. 5; Ville,
-#' 1939).
+#' 1939). `prior_needed` is \eqn{19 / (19 + B)}{19 / (19 + B)}, with \eqn{B}
+#' the Bayes factor in favour of the hypothesis that the data favour.
 #'
 #' @param fit An object returned by [best_fit()] with the Student-t,
 #'   binomial or count family. For conversions the effect is the log odds
@@ -64,8 +71,10 @@
 #'   direction, as set by `better` in [best_fit()].
 #' @returns A tibble of class `best2_bayes_factor` with one row per
 #'   contrast: `contrast`, `direction`, `estimate` and `std_error` (the
-#'   normal approximation of the likelihood), `bf10` and `log_bf10`, and
-#'   `prior`, a description of the prior under the alternative.
+#'   normal approximation of the likelihood), `bf10` and `log_bf10`,
+#'   `prior_needed`, the prior probability that the favoured hypothesis needs
+#'   for a posterior one of 95%, and `prior`, a description of the prior under
+#'   the alternative.
 #' @references
 #' Lindley, D. V. (1957). A statistical paradox. *Biometrika, 44*(1-2),
 #' 187-192. \doi{10.1093/biomet/44.1-2.187}
@@ -80,6 +89,9 @@
 #' Kruschke, J. K. (2013). Bayesian estimation supersedes the *t* test.
 #' *Journal of Experimental Psychology: General, 142*(2), 573-603.
 #' \doi{10.1037/a0029146}
+#'
+#' Kruschke, J. K. (2021). Bayesian analysis reporting guidelines. *Nature
+#' Human Behaviour, 5*, 1282-1291. \doi{10.1038/s41562-021-01177-7}
 #' @family effects and decisions
 #' @export
 #' @examples
@@ -163,6 +175,9 @@ best_bayes_factor <- function(fit,
       std_error = sqrt(likelihood$variance),
       bf10 = exp(log_bf),
       log_bf10 = log_bf,
+      # Posterior odds of 19 to 1 for the hypothesis that the data favour
+      # (Kruschke, 2021, p. 1288, fig. 2).
+      prior_needed = 19 / (19 + exp(abs(log_bf))),
       prior = format(alternative)
     )
   })
@@ -205,6 +220,13 @@ print.best2_bayes_factor <- function(x, ...) {
       scale, ", ", favour, ".\n",
       sep = ""
     )
+    if (!is.null(x$prior_needed)) {
+      cat_wrapped(paste0(
+        "  To be 95% sure of ", if (bf >= 1) "an effect" else "no effect",
+        " you had to give it a probability of at least ",
+        format_percent(x$prior_needed[i]), " before the data."
+      ), exdent = 2)
+    }
   }
   cat(ui_muted(paste0(
     "\nStopping the first time BF10 exceeds 1 / alpha keeps false ",

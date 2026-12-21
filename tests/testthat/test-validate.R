@@ -116,6 +116,14 @@ test_that("covariates are checked", {
   )
 })
 
+test_that("few rows for many covariates are warned about", {
+  arms <- data.frame(name = c("a", "b"), n = c(50, 20))
+  expect_no_warning(check_rows_per_covariate(arms, 2))
+  expect_warning(check_rows_per_covariate(arms, 3),
+    class = "best2_warning_few_rows_per_covariate"
+  )
+})
+
 test_that("missing covariates can use an indicator", {
   d <- tibble::tibble(x = c(1, NA, 3, 4))
   expect_message(m <- build_covariates(d, "x"),
@@ -136,10 +144,16 @@ test_that("ordinal outcomes are flagged", {
 
 test_that("point masses are reported", {
   arms <- tibble::tibble(arm = 1, name = "a")
-  y <- c(rep(0, 40), seq(1, 100, length.out = 60))
+  y <- c(rep(0, 10), seq(1, 100, length.out = 90))
   expect_message(
     check_point_mass(profiles_of(y), arms, "y"),
     class = "best2_message_point_mass"
+  )
+  # From a quarter of the rows on it moves the center, so it is a warning.
+  y <- c(rep(0, 40), seq(1, 100, length.out = 60))
+  expect_warning(
+    check_point_mass(profiles_of(y), arms, "y"),
+    class = "best2_warning_large_mass"
   )
   expect_silent(check_point_mass(
     profiles_of(seq(0, 1, length.out = 100)), arms, "y"
@@ -153,8 +167,8 @@ test_that("a mass the t model can't describe stops the fit", {
     class = "best2_error_point_mass"
   )
   # A higher lower limit for nu moves the limit up.
-  expect_message(check_point_mass(profiles_of(y), arms, "y", nu_lower = 2.5),
-    class = "best2_message_point_mass"
+  expect_warning(check_point_mass(profiles_of(y), arms, "y", nu_lower = 2.5),
+    class = "best2_warning_large_mass"
   )
   expect_equal(degenerate_share(1), 0.45)
   expect_equal(degenerate_share(Inf), 0.9)
@@ -251,4 +265,64 @@ test_that("an arm without positive values is named by the hurdle family", {
     "no value above zero",
     class = "best2_error_group_levels"
   )
+})
+
+test_that("the family for many zeros depends on the tail", {
+  withr::local_seed(1)
+  profiles <- function(positive) {
+    y <- c(rep(0, 3000), positive, rep(0, 3000), rev(positive) * 1.1)
+    arms <- data.frame(arm = 1:2, name = c("a", "b"))
+    arm_profiles(y, rep(1:2, each = length(y) / 2), arms)
+  }
+  short <- stats::rlnorm(400, 3, 0.5)
+  long <- stats::rlnorm(400, 3, 2.5)
+  expect_equal(family_with_zeros(profiles(short)), "mean")
+  expect_equal(family_with_zeros(profiles(long)), "hurdle")
+  # A long tail that is not lognormal: most buyers alike and a few giants.
+  giants <- c(stats::rlnorm(395, 3, 0.2), 20000 * 1:5)
+  expect_equal(family_with_zeros(profiles(giants)), "mean")
+  # Too few values to say what they look like.
+  expect_equal(family_with_zeros(profiles(stats::rlnorm(50, 3, 2.5))), "mean")
+})
+
+test_that("the error about many zeros carries the family to use", {
+  withr::local_seed(2)
+  data <- data.frame(
+    g = rep(c("a", "b"), each = 1000),
+    y = stats::rbinom(2000, 1, 0.1) * stats::rlnorm(2000, 3, 0.5)
+  )
+  problem <- tryCatch(
+    best_fit(data, y, g, reference = "a", seed = 1),
+    best2_error_point_mass = identity
+  )
+  expect_equal(problem$family, "mean")
+  expect_match(conditionMessage(problem), "family = \"mean\"", fixed = TRUE)
+})
+
+test_that("a value that repeats pulls the center by about its share", {
+  # The reason of defaults$large_mass_share, on the most likely center of the t
+  # model for the quantiles of three shapes with a mass at zero.
+  center <- function(x, w) {
+    loss <- function(p) {
+      nu <- exp(p[3]) + 1
+      -sum(w * (stats::dt((x - p[1]) / exp(p[2]), nu, log = TRUE) - p[2]))
+    }
+    starts <- list(c(0, 0, log(10)), c(sum(w * x), 0, log(10)))
+    fits <- lapply(starts, stats::optim, loss,
+      control = list(maxit = 5000, reltol = 1e-12)
+    )
+    losses <- vapply(fits, `[[`, 0, "value")
+    fits[[which.min(losses)]]$par[1]
+  }
+  q <- stats::ppoints(1000)
+  shapes <- list(
+    stats::qnorm(q, 3), stats::qlnorm(q, 1, 0.6), stats::qgamma(q, 2)
+  )
+  share <- defaults$large_mass_share
+  moved <- vapply(shapes, function(x) {
+    own <- center(x, rep(1 / 1000, 1000))
+    with_mass <- center(c(0, x), c(share, rep((1 - share) / 1000, 1000)))
+    1 - with_mass / own
+  }, numeric(1))
+  expect_equal(moved, rep(share, 3), tolerance = 0.12)
 })

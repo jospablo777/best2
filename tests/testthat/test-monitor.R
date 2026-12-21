@@ -360,3 +360,41 @@ test_that("guardrails take the family of their metric and default priors", {
   expect_equal(status$action, "stop_harm")
   expect_error(best_guardrail(failed, 0.1, family = "normal"))
 })
+
+test_that("the always valid interval inverts the Bayes factor rule", {
+  for (estimate in c(-0.2, 0.31)) {
+    limits <- always_valid_interval(estimate, 0.01, 0.2, 0.05)
+    at_limits <- log_bf10_normal(estimate - limits, 0.01, 0.2)
+    expect_equal(unname(exp(at_limits)), c(20, 20))
+  }
+})
+
+test_that("the always valid interval holds the truth at all the looks", {
+  withr::local_seed(4)
+  missed <- replicate(1000, {
+    n <- 1:500
+    estimate <- cumsum(stats::rnorm(500, 0.1, sqrt(2))) / n
+    limits <- always_valid_interval(estimate, 2 / n, 0.2, 0.05)
+    any(limits[1:500] > 0.1 | limits[501:1000] < 0.1)
+  })
+  # At most 5%; three Monte Carlo errors on top.
+  expect_lt(mean(missed), 0.05 + 3 * sqrt(0.05 * 0.95 / 1000))
+})
+
+test_that("a Bayes factor plan shows the interval valid at every look", {
+  skip_on_cran()
+  plan <- best_plan(
+    minutes, arm,
+    reference = "old", rope = 0.25, n = 800, better = "lower",
+    looks = best_looks(
+      4,
+      type = "bayes_factor", prior = prior_normal(0, 0.5)
+    ),
+    baseline = checkout$minutes_before
+  )
+  status <- best_monitor(plan, checkout[c(1:200, 801:1000), ])
+  expect_length(status$always_valid, 2)
+  expect_lt(status$always_valid[["lower"]], status$estimate[["lower"]])
+  expect_gt(status$always_valid[["upper"]], status$estimate[["upper"]])
+  expect_output(print(status), "Valid at every look")
+})

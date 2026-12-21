@@ -47,7 +47,9 @@ print.best2_fit <- function(x, ...) {
     print_many_arms(x)
     return(invisible(x))
   }
-  cat(ui_strong(format_header(x)), "\n\n", sep = "")
+  cat(ui_strong(format_header(x)), "\n", sep = "")
+  cat_estimand(x)
+  cat("\n")
   if (!x$diagnostics$converged) {
     cli::cat_line(ui_warn(paste0(
       "  ! The sampler did not converge. Refit with ",
@@ -81,7 +83,9 @@ print.best2_fit <- function(x, ...) {
     cat(ui_muted(format_pairs(x)), "\n\n", sep = "")
   }
   cat(format_probabilities(x, x$draws$difference, digits), sep = "\n")
-  cat("\n", ui_muted(format_footer(x)), "\n", sep = "")
+  cat("\n")
+  cat_wrapped(ui_muted(format_footer(x)))
+  cat_hints(x)
   invisible(x)
 }
 
@@ -206,12 +210,14 @@ format_probabilities <- function(x, difference, digits) {
   lines
 }
 
+commas <- function(n) format(n, big.mark = ",", trim = TRUE)
+
 format_footer <- function(x) {
   arms <- x$arms
   if (identical(x$family, "binomial")) {
     sizes <- paste0(
-      arms$name, ": ", format(arms$successes, big.mark = ","), " of ",
-      format(arms$n, big.mark = ","), " (",
+      arms$name, ": ", commas(arms$successes), " of ",
+      commas(arms$n), " (",
       sprintf("%.1f%%", 100 * arms$successes / arms$n), ")",
       collapse = ", "
     )
@@ -224,8 +230,8 @@ format_footer <- function(x) {
   }
   if (identical(x$family, "hurdle")) {
     sizes <- paste0(
-      arms$name, ": ", format(arms$n, big.mark = ","), " rows, ",
-      format(arms$positives, big.mark = ","), " above zero",
+      arms$name, ": ", commas(arms$n), " rows, ",
+      commas(arms$positives), " above zero",
       collapse = "; "
     )
     return(paste0(
@@ -236,8 +242,8 @@ format_footer <- function(x) {
   if (identical(x$family, "survival")) {
     horizon <- format(signif(x$horizon, 4))
     sizes <- paste0(
-      arms$name, ": ", format(arms$events, big.mark = ",", trim = TRUE),
-      " events in ", format(arms$n, big.mark = ",", trim = TRUE),
+      arms$name, ": ", commas(arms$events),
+      " events in ", commas(arms$n),
       " units by ", horizon,
       collapse = ", "
     )
@@ -249,8 +255,8 @@ format_footer <- function(x) {
   if (identical(x$family, "count")) {
     per <- if (is.null(x$names$exposure)) "per unit" else "per unit of exposure"
     sizes <- paste0(
-      arms$name, ": ", format(arms$events, big.mark = ","), " events in ",
-      format(arms$n, big.mark = ","), " rows (",
+      arms$name, ": ", commas(arms$events), " events in ",
+      commas(arms$n), " rows (",
       signif(arms$events / arms$exposure, 3), " ", per, ")",
       collapse = ", "
     )
@@ -259,17 +265,17 @@ format_footer <- function(x) {
     ))
   }
   if (identical(x$family, "lognormal")) {
-    sizes <- paste0(arms$name, ": ", format(arms$n, big.mark = ","), " rows",
+    sizes <- paste0(arms$name, ": ", commas(arms$n), " rows",
       collapse = ", "
     )
     return(paste0(sizes, ". Lognormal model; means compared."))
   }
   sizes <- if (is_paired(x)) {
-    paste0(format(arms$n, big.mark = ","), " pairs")
+    paste0(commas(arms$n), " pairs")
   } else if (nrow(arms) == 1) {
-    paste0(format(arms$n, big.mark = ","), " rows")
+    paste0(commas(arms$n), " rows")
   } else {
-    paste0(arms$name, ": ", format(arms$n, big.mark = ","), " rows",
+    paste0(arms$name, ": ", commas(arms$n), " rows",
       collapse = ", "
     )
   }
@@ -298,9 +304,11 @@ display_scale <- function(x) {
 print_many_arms <- function(x) {
   arms <- x$arms
   cat(x$names$outcome, ": ", nrow(arms), " arms against ", arms$name[1],
-    " (reference)\n\n",
+    " (reference)\n",
     sep = ""
   )
+  cat_estimand(x)
+  cat("\n")
   if (!x$diagnostics$converged) {
     cli::cat_line(ui_warn(paste0(
       "! The sampler did not converge. Refit with ",
@@ -329,7 +337,9 @@ print_many_arms <- function(x) {
     paste0("P(higher than ", arms$name[1], ")")
   )
   print(table, row.names = FALSE, right = FALSE)
-  cat("\n", format_footer(x), "\n", sep = "")
+  cat("\n")
+  cat_wrapped(format_footer(x))
+  cat_hints(x)
 }
 
 # Digits: two significant digits of the half-width of the interval, and no

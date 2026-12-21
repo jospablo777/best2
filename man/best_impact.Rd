@@ -193,7 +193,7 @@ Conference}.
 
 Ye, J. (2025, June 20). Measuring commercial impact at scale at Canva.
 \emph{Canva Engineering Blog}.
-\url{https://canva.dev/blog/engineering/measuring-commerical-impact-at-scale}
+\url{https://www.canva.dev/blog/engineering/measuring-commerical-impact-at-scale/}
 }
 \seealso{
 Other effects and decisions:

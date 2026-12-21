@@ -32,6 +32,15 @@ ui_status <- function(status) {
   }, character(1), USE.NAMES = FALSE)
 }
 
+# Long sentences broken at the width of the console, with the next lines under
+# the text of the first.
+cat_wrapped <- function(text, indent = 0, exdent = indent) {
+  lines <- cli::ansi_strwrap(text,
+    width = cli::console_width(), indent = indent, exdent = exdent
+  )
+  cat(lines, sep = "\n")
+}
+
 # Text coloured by whether it favours the treatment, goes against it, or is
 # neither (inside the ROPE, undecided).
 ui_direction <- function(x, direction) {

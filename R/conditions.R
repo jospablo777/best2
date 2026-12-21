@@ -36,6 +36,12 @@ condition_classes <- c(
   # Warnings about the data
   best2_warning_ordinal = "best2_warning_data",
   best2_warning_srm = "best2_warning_data",
+  best2_warning_large_mass = "best2_warning_data",
+  best2_warning_only_winners = "best2_warning_data",
+  best2_message_few_tests = "best2_message_info",
+  best2_warning_repeated_units = "best2_warning_data",
+  best2_message_group_sizes = "best2_message_info",
+  best2_message_covariate_moved = "best2_message_info",
   best2_warning_peeking = "best2_warning_data",
   best2_warning_early_look = "best2_warning_data",
   best2_warning_weak_surrogate = "best2_warning_data",
@@ -47,6 +53,8 @@ condition_classes <- c(
   best2_message_linear_probability = "best2_message_info",
   best2_message_linear_count = "best2_message_info",
   best2_message_centers_widened = "best2_message_info",
+  best2_message_small_arm = "best2_message_info",
+  best2_message_long_tail = "best2_message_info",
   best2_message_pairs_dropped = "best2_message_info",
   best2_message_count_too_wide = "best2_message_info",
   best2_message_count_widened = "best2_message_info",
@@ -112,9 +120,17 @@ best2_warn <- function(message, class, ..., .envir = rlang::caller_env()) {
 }
 
 # Messages can be silenced with options(best2.quiet = TRUE). Warnings and
-# errors cannot.
+# errors cannot. A fit keeps the silenced ones too (R/notes.R), so they are
+# signalled for it without a word on the console.
 best2_inform <- function(message, class, ..., .envir = rlang::caller_env()) {
   if (isTRUE(getOption("best2.quiet", FALSE))) {
+    if (keeping_notes()) {
+      # Not a message for the rest of the world: only its own classes.
+      signalCondition(structure(
+        list(message = cli::format_message(message, .envir = .envir)),
+        class = c(condition_class(class), "condition")
+      ))
+    }
     return(invisible())
   }
   cli::cli_inform(message, class = condition_class(class), ..., .envir = .envir)

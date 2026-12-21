@@ -30,6 +30,66 @@ bibentry(
   header = "The Student-t model and the region of practical equivalence:"
 )
 
+bibentry(
+  bibtype = "Article",
+  key = "Gelman2014",
+  title = paste(
+    "Beyond power calculations: Assessing type S (sign) and type M (magnitude)",
+    "errors"
+  ),
+  author = c(
+    person(given = "Andrew", family = "Gelman"),
+    person(given = "John", family = "Carlin")
+  ),
+  journal = "Perspectives on Psychological Science",
+  year = "2014",
+  volume = "9",
+  number = "6",
+  pages = "641--651",
+  doi = "10.1177/1745691614551642",
+  header = "Type S and type M errors, in best_design() and best_power():"
+)
+
+bibentry(
+  bibtype = "InProceedings",
+  key = "Johari2017",
+  title = "Peeking at A/B tests: Why it matters, and what to do about it",
+  author = c(
+    person(given = "Ramesh", family = "Johari"),
+    person(given = "Pete", family = "Koomen"),
+    person(given = "Leonid", family = "Pekelis"),
+    person(given = "David", family = "Walsh")
+  ),
+  booktitle = paste(
+    "Proceedings of the 23rd ACM SIGKDD International Conference on Knowledge",
+    "Discovery and Data Mining"
+  ),
+  year = "2017",
+  pages = "1517--1525",
+  doi = "10.1145/3097983.3097992",
+  header = "The interval valid at every look, in best_monitor():"
+)
+
+bibentry(
+  bibtype = "Article",
+  key = "Sailynoja2022",
+  title = paste(
+    "Graphical test for discrete uniformity and its applications in",
+    "goodness-of-fit evaluation and multiple sample comparison"
+  ),
+  author = c(
+    person(given = "Teemu", family = "S\u00e4ilynoja"),
+    person(given = "Paul-Christian", family = "B\u00fcrkner"),
+    person(given = "Aki", family = "Vehtari")
+  ),
+  journal = "Statistics and Computing",
+  year = "2022",
+  volume = "32",
+  pages = "32",
+  doi = "10.1007/s11222-022-10090-6",
+  header = "The simultaneous bands of the charts of ranks and of predictions:"
+)
+
 citFooter(paste(
   "Each help page lists the studies behind the methods it documents;",
   "please cite those you use."

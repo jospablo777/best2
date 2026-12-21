@@ -22,6 +22,13 @@
 # distribution is simulated with the fitted sigma. `fitted` holds the fitted
 # log values, which differ between rows only with covariates. Arms with more
 # than `cap` rows are tested on a random part of them.
+#
+# With few rows and a long tail that ratio varies so much that it hides other
+# shapes: it found 4% of samples of 100 rows from a Weibull with shape 0.3,
+# whose lognormal mean is wrong by orders of magnitude. The test of Shapiro and
+# Wilk (1965) on the logs finds 86% of them. The p-value is the smaller of the
+# two, doubled for taking two chances (Bonferroni): 81% found, and under 1% of
+# alarms for lognormal data at the 1% level.
 lognormal_gap <- function(y, fitted = rep(0, length(y)), cap = 10000,
                           reps = 399) {
   if (length(y) > cap) {
@@ -47,7 +54,19 @@ lognormal_gap <- function(y, fitted = rep(0, length(y)), cap = 10000,
     gap(stats::rnorm(n, 0, sigma))
   }, numeric(1))
   tail <- min(sum(null <= observed), sum(null >= observed))
-  list(ratio = exp(-observed), p = min(1, 2 * (1 + tail) / (reps + 1)))
+  of_mean <- min(1, 2 * (1 + tail) / (reps + 1))
+  list(
+    ratio = exp(-observed), p = min(1, 2 * min(of_mean, normal_p(residual)))
+  )
+}
+
+# The test of Shapiro and Wilk takes 3 to 5,000 values that are not all equal.
+normal_p <- function(x) {
+  if (length(x) < 3 || diff(range(x)) == 0) {
+    return(1)
+  }
+  if (length(x) > 5000) x <- x[sample.int(length(x), 5000)]
+  stats::shapiro.test(x)$p.value
 }
 
 # One row per arm: the mean of the data, the mean the lognormal model gives,
@@ -145,7 +164,49 @@ warn_mean_skewness <- function(skewness, one_group = FALSE) {
   )
 }
 
+# Share of the sum of squares of each arm that its largest value holds. When one
+# value holds most of it, that value sets both the difference and its standard
+# error, the t statistic stays near 1, and almost no difference is seen
+# (validation/zeros.R). A treatment that multiplies the values also spreads
+# them, so the skewness of the two means no longer cancels and the interval
+# falls short of a large effect too often (validation/mean-tail.R).
+# mean_skewness() does not see that case: with such tails the skewness of a
+# sample is too noisy, and a version with the spread of each arm rang in 30% of
+# the tests without an effect and found 45% of those with one.
+tail_share <- function(values, arm, names) {
+  pieces <- split(values, factor(match(arm, names), levels = seq_along(names)))
+  out <- vapply(pieces, function(v) {
+    away <- (v - mean(v))^2
+    if (sum(away) > 0) max(away) / sum(away) else 0
+  }, numeric(1))
+  stats::setNames(out, names)
+}
+
+inform_long_tail <- function(share) {
+  worst <- share[which.max(share)]
+  if (length(worst) == 0 || worst < defaults$long_tail) {
+    return(invisible())
+  }
+  best2_inform(
+    c(
+      "One value holds {format_percent(worst)} of the spread of
+       {.val {names(worst)}}, so it decides much of this comparison of means.",
+      "i" = "With a tail this long a real change is easily missed, and a large
+             one looks smaller than it is. Cap the values at a limit fixed
+             before the test, and try the capped metric with {.fn best_aa}.",
+      "i" = "{.code family = \"lognormal\"} or {.code family = \"hurdle\"} see
+             more, if the positive values are lognormal. They warn when they
+             are not."
+    ),
+    class = "best2_message_long_tail"
+  )
+}
+
 # References -------------------------------------------------------------------
 #
 # Hausman, J. A. (1978). Specification tests in econometrics. Econometrica,
 # 46(6), 1251-1271. https://doi.org/10.2307/1913827
+#
+# Shapiro, S. S., & Wilk, M. B. (1965). An analysis of variance test for
+# normality (complete samples). Biometrika, 52(3-4), 591-611.
+# https://doi.org/10.1093/biomet/52.3-4.591

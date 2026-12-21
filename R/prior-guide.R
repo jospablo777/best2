@@ -130,7 +130,7 @@ best_prior_guide <- function(baseline = NULL,
   unit <- function(x) if (is.null(sd)) paste(signif(x, 2), "SD") else x
 
   options <- list()
-  small <- !is.null(n) && n < 20
+  small <- !is.null(n) && n < defaults$small_arm
   options$default <- list(
     priors = best_priors(),
     use_when = paste(
@@ -138,10 +138,9 @@ best_prior_guide <- function(baseline = NULL,
     ),
     caution = if (small) {
       paste(
-        "With fewer than 20 rows per arm it pulls differences larger than",
-        "about 1 SD toward zero (2 SD estimated 12-25% too small at 5-10",
-        "rows). If such differences are possible, give plausible = or use",
-        "classic."
+        "With fewer than", defaults$small_arm, "rows per arm its 95% interval",
+        "holds some differences less often than 95%. Give plausible = if you",
+        "can say how large the difference could be."
       )
     } else {
       ""
@@ -222,9 +221,9 @@ best_prior_guide <- function(baseline = NULL,
       "large differences are possible: it doesn't pull them toward zero."
     ),
     caution = paste(
-      "Intervals are wider: 1.3 to 2.1 times the default's at 5-10 rows per",
-      "arm in the package's study. It expects data far outside anything",
-      "observed."
+      "Intervals are wider: 1.3 to 1.8 times the default's with 5 rows per",
+      "arm in the package's study, and up to 1.2 times with 10. It expects",
+      "data far outside anything observed."
     )
   )
 

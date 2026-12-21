@@ -16,10 +16,10 @@ guardrail columns.}
 
 \item{at}{Time of the look, recorded in the status.}
 
-\item{sampler}{Sampler settings for this look, to rerun a look that
-returned \code{"retry"} with more draws, such as
-\code{best_sampler("precise")}. \code{NULL} uses the plan's. The sampler changes
-only the precision of the fit, not the plan.}
+\item{sampler}{Sampler settings for this look. \code{NULL} uses the plan's, and
+repeats the look by itself with \code{best_sampler("precise")} when the first
+fit did not converge or a probability falls on the edge of the rule. The
+sampler changes only the precision of the fit and leaves the plan as it is.}
 }
 \value{
 An object of class \code{best2_status}, a list with \code{action}, \code{look},
@@ -52,6 +52,20 @@ that pass, and stops without one only when every treatment is worse or
 equivalent, or at the last look. \code{status$arms} holds the numbers of every
 treatment; the estimate, the probabilities and the timeline are those of
 the leading one.
+
+A plan with Bayes factor looks (\code{best_looks(type = "bayes_factor")}) also
+gives \code{status$always_valid}, an interval that holds the true difference at
+every look at once with probability \code{1 - alpha}, whatever the schedule and
+the reason to stop. It collects the differences that the mixture sequential
+probability ratio test of Johari et al. (2017, eqs. 10 and 11) does not
+reject. The posterior interval has no such guarantee: it is narrower, and it
+answers for one analysis. With \eqn{d} and \eqn{v} the estimate and its
+variance, \eqn{\tau}{tau} the SD of the prior of the plan and
+\eqn{\alpha}{alpha} its error rate, the limits are
+\deqn{d \pm \sqrt{\frac{v (v + \tau^2)}{\tau^2}
+  \left(2 \log\frac{1}{\alpha} + \log\frac{v + \tau^2}{v}\right)}.}{
+  d +/- sqrt(v (v + tau^2) / tau^2 (2 log(1 / alpha) +
+  log((v + tau^2) / v))).}
 }
 \examples{
 \donttest{
@@ -68,6 +82,11 @@ autoplot(status)
 }
 }
 \references{
+Johari, R., Koomen, P., Pekelis, L., & Walsh, D. (2017). Peeking at A/B
+tests: Why it matters, and what to do about it. In \emph{Proceedings of the 23rd
+ACM SIGKDD International Conference on Knowledge Discovery and Data Mining}
+(pp. 1517-1525). \doi{10.1145/3097983.3097992}
+
 Lan, K. K. G., & DeMets, D. L. (1983). Discrete sequential boundaries for
 clinical trials. \emph{Biometrika, 70}(3), 659-663.
 \doi{10.1093/biomet/70.3.659}

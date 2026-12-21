@@ -6,7 +6,7 @@
 \usage{
 \method{autoplot}{best2_diagnosis}(
   object,
-  type = c("rank", "trace", "autocorrelation", "ess"),
+  type = c("rank", "ecdf", "trace", "autocorrelation", "ess"),
   variable = NULL,
   style = getOption("best2.style", "modern"),
   ...
@@ -15,7 +15,7 @@
 \arguments{
 \item{object}{A result of \code{\link[=best_diagnose]{best_diagnose()}}.}
 
-\item{type}{\code{"rank"}, \code{"trace"}, \code{"autocorrelation"} or \code{"ess"}.}
+\item{type}{\code{"rank"}, \code{"ecdf"}, \code{"trace"}, \code{"autocorrelation"} or \code{"ess"}.}
 
 \item{variable}{Which parameter to draw. Default, the difference.}
 
@@ -32,6 +32,12 @@ A \code{ggplot} object.
 each panel counts where the ranks of one chain fall. Chains that sample the
 same posterior give flat bars inside the band. Vehtari et al. (2021)
 recommend it over trace plots, where problems hide in the ink.
+\item \code{"ecdf"}: the same ranks without bins: for each chain, the share of its
+draws up to each rank minus the share expected from chains that agree. The
+band holds the lines of all the chains, at every rank, in 95\% of the cases
+where they agree (Säilynoja et al., 2022, sec. 3). The draws are
+first thinned to the number that the chains are worth, since the band is
+for independent draws (sec. 4.2).
 \item \code{"trace"}: the values of each chain in the order they were drawn. They
 should look like one fuzzy caterpillar.
 \item \code{"autocorrelation"}: how much a draw remembers of the one before. It should
@@ -41,6 +47,11 @@ straight line; one that bends down says that more draws won't help.
 }
 }
 \references{
+Säilynoja, T., Bürkner, P.-C., & Vehtari, A. (2022).
+Graphical test for discrete uniformity and its applications in
+goodness-of-fit evaluation and multiple sample comparison. \emph{Statistics and
+Computing, 32}, 32. \doi{10.1007/s11222-022-10090-6}
+
 Vehtari, A., Gelman, A., Simpson, D., Carpenter, B., &
 Bürkner, P.-C. (2021). Rank-normalization, folding, and
 localization: An improved R-hat for assessing convergence of MCMC (with

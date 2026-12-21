@@ -8,7 +8,7 @@
 #' @section Large data:
 #' Sampling time grows with the number of rows. An arm with more than 1,000
 #' rows is reduced to its distinct values when it has at most `max_points` of
-#' them (see [best_sampler()]), which is exact, or otherwise to 200 bins that
+#' them (see [best_sampler()]), which is exact, or otherwise to 100 bins that
 #' keep each bin's mean, count and sum of squares. The bins enter the
 #' likelihood through a second-order expansion, exact for the normal
 #' likelihood and for tied values. `best_sampler(max_points = Inf)` uses every
@@ -21,6 +21,25 @@
 #' lose precision against no adjustment (Lin, 2013). When an arm has more than
 #' 1,000 rows, the slopes are estimated first by least squares and the
 #' adjusted outcome is fitted, as in CUPED (Deng et al., 2013).
+#'
+#' @section What the difference estimates:
+#' Every print says it in one line. The difference is in
+#'
+#' * `"student"`: centers, the location of a Student-t distribution. They are
+#'   the means only if the values are symmetric.
+#' * `"mean"`: means, whatever the shape of the values.
+#' * `"binomial"`: rates, a risk difference. The log odds ratio is in the draws.
+#' * `"count"`: mean counts per unit, or per unit of `exposure`. The rate ratio
+#'   is in the draws.
+#' * `"lognormal"`: means, if the values are lognormal. The ratio of medians is
+#'   in the draws.
+#' * `"hurdle"`: means per row, zeros included, if the values above zero are
+#'   lognormal.
+#' * `"survival"`: mean time without the event up to `horizon`. The difference
+#'   in survival at the horizon is in the draws.
+#'
+#' With `covariates` the difference compares groups with the same covariates,
+#' and it is the one of the population that the rows come from.
 #'
 #' @section Formulas:
 #' `family = "student"`. For row \eqn{i} in arm \eqn{k}, with covariates
@@ -128,7 +147,10 @@
 #' @param covariates Columns used for adjustment, as a tidy selection, all of
 #'   them measured before the test. Numbers get one slope per arm. Categories
 #'   (text or factors, up to 20 levels) get one for each level except the most
-#'   common.
+#'   common. The difference is the effect on the population that the units come
+#'   from, as it is without covariates: the interval includes the uncertainty
+#'   about the mean of the covariates in that population, which matters when
+#'   the slopes of the arms differ (Lin, 2013, p. 307).
 #' @param rope Region of practical equivalence, in outcome units: one positive
 #'   number `w` for the region from `-w` to `w`, or two limits. Differences
 #'   inside it are too small to matter. Set it before looking at the results.
@@ -232,6 +254,23 @@
 #' @returns An object of class `best2_fit`. Use [best_effects()],
 #'   [best_decide()], [tidy()][best2_fit-methods], [as_draws_df()] and
 #'   [autoplot()][autoplot.best2_fit] to read it.
+#' @section Warnings and notes:
+#' `best_fit()` looks for what makes an answer wrong, and tells you:
+#'
+#' * **The design.** Users with several rows that are alike, groups whose sizes
+#'   don't match the plan or an equal split, covariates that differ between the
+#'   groups.
+#' * **The data.** A value that holds a quarter of a group or more, ratings and
+#'   yes/no values in a model for measurements, skewed values whose center and
+#'   mean differ, a small group with a long tail, means that don't match the
+#'   lognormal shape, a horizon that nobody reached.
+#' * **The sampler.** Chains that don't agree.
+#'
+#' It refuses data that would give a wrong answer without any sign of it, such
+#' as those with nearly half of a group on one value. The fit keeps all the
+#' messages: [best_notes()] shows them again, with what to do.
+#' `vignette("good-practices")` explains each problem with charts.
+#'
 #' @references
 #' Imbens, G. W., & Rubin, D. B. (2015). *Causal inference for statistics,
 #' social, and biomedical sciences*. Cambridge University Press.
@@ -307,6 +346,23 @@ best_fit <- function(data,
                      scaling = NULL,
                      weights = NULL) {
   rlang::check_dots_empty()
+  # The first call runs the fit inside the one that keeps its messages.
+  if (!keeping_notes()) {
+    call <- match.call()
+    return(keep_notes(
+      best_fit(
+        data, {{ outcome }}, {{ group }},
+        reference = reference, covariates = {{ covariates }}, rope = rope,
+        better = better, family = family, trials = {{ trials }},
+        exposure = {{ exposure }}, event = {{ event }}, horizon = horizon,
+        pair = {{ pair }}, allocation = allocation,
+        missing_covariate = missing_covariate, priors = priors,
+        sampler = sampler, prior_only = prior_only, seed = seed,
+        scaling = scaling, weights = {{ weights }}
+      ),
+      data, call
+    ))
+  }
   check_data_frame(data)
   data <- expand_weights(data, rlang::enquo(weights))
   better <- rlang::arg_match(better)
@@ -626,13 +682,16 @@ best_fit <- function(data,
   stan_data <- as_stan_data(prepared, priors, prior_only)
   adjusted <- length(covariate_names) > 0
   stanfit <- run_sampler(
-    stan_data, sampler, seed, paste0(outcome_name, if (adjusted) " (1 of 2)")
+    stan_data, sampler, seed,
+    paste0(outcome_name, if (adjusted) " (1 of 2)")
   )
   draws <- rescale_draws(stanfit, prepared, priors, stan_data)
   stretch <- attr(draws, "stretch")
+  shift <- attr(draws, "shift")
   attr(draws, "stretch") <- NULL
+  attr(draws, "shift") <- NULL
   diagnostics <- diagnose_fit(draws, stanfit, nrow(prepared$arms))
-  unadjusted <- if (length(covariate_names) > 0) {
+  unadjusted <- if (adjusted) {
     fit_unadjusted(
       data, outcome_name, group_name, reference,
       sampler, priors, prior_only, seed,
@@ -659,6 +718,8 @@ best_fit <- function(data,
     call = match.call()
   )
   fit$unadjusted <- unadjusted
+  # The predictions for a row use its own covariates, so they take this out.
+  fit$covariates$shift <- shift
   if (length(covariate_names) > 0) {
     fit <- store_adjusted_outcome(fit, data)
   }
@@ -668,7 +729,7 @@ best_fit <- function(data,
     fit$stretch <- stats::setNames(
       stretch, if (nrow(fit$arms) == 1) fit$arms$name else fit$arms$name[-1]
     )
-    inform_stretch(fit$stretch, names(fit$stretch))
+    inform_stretch(fit)
   }
   warn_diagnostics(fit)
   fit
@@ -721,6 +782,8 @@ fit_linear <- function(data, outcome, group, reference, covariates, rope,
     }
     fit$mean_skewness <- mean_skewness(values, arm, fit$arms$name)
     warn_mean_skewness(fit$mean_skewness, one_group = is.null(group))
+    fit$tail_share <- tail_share(values, arm, fit$arms$name)
+    inform_long_tail(fit$tail_share)
   }
   fit
 }
@@ -877,6 +940,7 @@ prepare_data <- function(data, outcome, group, reference, covariates,
     }
     covariate_info$x_scaled <- x_scaled
     covariate_info$arm_means <- rowsum(x, index) / as.vector(table(index))
+    covariate_info$covariance <- stats::cov(x)
     covariate_info$gain <- adjustment_gain(
       (y - scaling$center) / scaling$scale, x_scaled, index, arms
     )
@@ -900,13 +964,14 @@ prepare_data <- function(data, outcome, group, reference, covariates,
     # the raw one; scaling by the raw spread left the sampler stuck at its
     # first step size. The residuals of per-arm least squares give the
     # scales the posterior has.
-    residual <- if (covariate_info$method == "model") {
-      adjust_two_stage(z, covariate_info$x_scaled, index, arms)$z
-    } else {
-      z
+    # The chains also start at their slopes, and sample around them.
+    squares <- if (covariate_info$method == "model") {
+      adjust_two_stage(z, covariate_info$x_scaled, index, arms)
     }
+    residual <- squares$z %||% z
     check_exact_covariates(residual, z, index, arms, covariate_info$names)
     robust <- robust_estimates(residual, index, arms)
+    robust$slopes <- unname(squares$slopes)
     points <- build_points(z, index, arms, covariate_info, max_points)
   }
   covariate_info$x <- if (covariate_info$method == "model") {
@@ -1220,13 +1285,71 @@ rescale_draws <- function(stanfit, prepared, priors, stan_data) {
       }
     }
   }
+  shift <- if (covariates$method != "none" && stan_data$prior_only == 0) {
+    population_shift(
+      covariates$covariance, sum(prepared$arms$n), length(nu)
+    )
+  }
+  if (!is.null(shift)) {
+    variables <- move_to_population(variables, covariates, names, shift)
+  }
   variables$lprior <- raw[["lprior"]]
   variables$log_lik <- raw[["log_lik"]]
   out <- rlang::inject(
     posterior::draws_df(!!!variables, .nchains = posterior::nchains(raw))
   )
   attr(out, "stretch") <- stretch
+  attr(out, "shift") <- shift
   out
+}
+
+# The model centers the covariates at their mean over the units of the test, so
+# its difference is the effect on those units. When the slopes differ between
+# the arms, the effect on the population the units come from also depends on the
+# mean of the covariates there, which the test only estimates. Lin (2013, p.
+# 307, remark vi) notes that the variance of the adjusted estimate leaves this
+# part out. With slopes of 0 and 2 the 95% interval held the population effect
+# in 82% of 300 tests.
+#
+# Draws of the population means around the sample ones: normal with covariance
+# S_x / N. Their sample mean and covariance are made exact, so they add no Monte
+# Carlo error of their own.
+population_shift <- function(covariance, n, draws) {
+  p <- ncol(covariance)
+  z <- with_package_seed(7, matrix(stats::rnorm(draws * p), draws, p))
+  z <- sweep(z, 2, colMeans(z))
+  z <- z %*% solve(chol(stats::cov(z)))
+  # An eigenvalue of 0 is a covariate that repeats the others.
+  parts <- eigen(covariance / n, symmetric = TRUE)
+  root <- parts$vectors %*% (sqrt(pmax(parts$values, 0)) * t(parts$vectors))
+  out <- z %*% root
+  colnames(out) <- colnames(covariance)
+  out
+}
+
+# Moves the center of each arm from the sample to the population means of the
+# covariates, along the slopes of the arm.
+move_to_population <- function(variables, covariates, names, shift) {
+  moved <- lapply(seq_along(names$mu), function(k) {
+    slopes <- if (covariates$method == "two_stage") {
+      arms <- unique(covariates$slopes$arm)
+      own <- covariates$slopes$slope[covariates$slopes$arm == arms[k]]
+      matrix(own, nrow(shift), ncol(shift), byrow = TRUE)
+    } else {
+      vapply(covariates$names, function(name) {
+        variables[[paste0("b_", name, names$suffix[k])]]
+      }, numeric(nrow(shift)))
+    }
+    rowSums(slopes * shift)
+  })
+  for (k in seq_along(names$mu)) {
+    variables[[names$mu[k]]] <- variables[[names$mu[k]]] + moved[[k]]
+  }
+  for (k in seq_along(names$difference)) {
+    variables[[names$difference[k]]] <- variables[[names$difference[k]]] +
+      moved[[k + 1]] - moved[[1]]
+  }
+  variables
 }
 
 # Diagnostics ------------------------------------------------------------------
@@ -1271,6 +1394,10 @@ diagnose_fit <- function(draws, stanfit, k_arms) {
       0
     } else {
       rstan::get_num_divergent(stanfit)
+    },
+    # 0.99 when the first try had divergences; see sample_stan().
+    adapt_delta = if (!is.null(stanfit)) {
+      stanfit@stan_args[[1]]$control$adapt_delta
     },
     max_treedepth = if (is.null(stanfit)) {
       0
@@ -1336,7 +1463,7 @@ warn_diagnostics <- function(fit) {
       c(
         "{diagnostics$divergences} of {total} transitions diverged.",
         "i" = "Estimates may be biased where the sampler failed.",
-        "i" = "Refit with {.code sampler = best_sampler(adapt_delta = 0.99)}?"
+        "i" = "Refit with {.code sampler = best_sampler(adapt_delta = 0.999)}?"
       ),
       class = "best2_warning_divergences"
     )

@@ -1,25 +1,33 @@
-# best2 against BEST 0.5.4: agreement of the posteriors, speed and memory.
+# Does best2 agree with BEST 0.5.4, and how fast is it?
 #
-# Agreement. The four data sets of tests/testthat/fixtures/best_reference.rds
-# (posterior summaries from BEST with its default priors, made by
-# data-raw/best_reference.R) are fitted with best_priors("classic") and the
-# precise sampler, 16 seeds each. The table gives, for the mean and the 2.5%
-# and 97.5% quantiles of the difference, the two scales and nu, the gap in
-# posterior SDs, and the largest and the root mean square gap in Monte Carlo
-# standard errors, which come from the spread between seeds.
+# Aims. Check that best2 with the priors of BEST gives the posterior of
+#   BEST, and compare time and memory.
+# Data. Agreement: the four data sets of
+#   tests/testthat/fixtures/best_reference.rds, whose summaries from BEST
+#   with its default priors were made by data-raw/best_reference.R. Speed:
+#   the smart drug data and two arms of t-distributed data from 100 to 10^6
+#   rows per arm.
+# Estimands. The posterior mean and the 2.5% and 97.5% quantiles of the
+#   difference, the two scales and nu.
+# Methods. best_priors("classic") with the precise sampler, 16 seeds per
+#   data set; for the speed, the defaults of each package.
+# Performance measures. The gaps in posterior SDs (`gap_*`), and the largest
+#   and the root mean square gap in Monte Carlo standard errors, which come
+#   from the spread between seeds. Elapsed seconds, memory allocated by R
+#   (the memory of Stan itself is not counted) and size of the fit. BEST is
+#   timed only when it and JAGS are installed; otherwise the table keeps the
+#   times measured when the package was planned (BEST 0.5.4, 100,000 saved
+#   draws, one core).
+# Number of experiments. 16 seeds: the Monte Carlo error of each mean is a
+#   quarter of that of one precise fit, and that of the stored summaries of
+#   BEST then dominates.
 #
-# Speed and memory. best2 with its defaults on the smart drug data and on two
-# arms of t-distributed data from 100 to 10^6 rows per arm: elapsed time,
-# memory allocated by R (Stan's own C++ memory is not counted), and the size
-# of the fit object. BEST is timed only when it and JAGS are installed;
-# otherwise the table keeps the BEST times measured when the package was
-# planned (BEST 0.5.4, 100,000 saved draws, one core).
-#
-# Run from the package root with an installed build:
 #   Rscript validation/compare-best.R
-# Results: validation/results/compare-best-*.csv and inst/validation/.
+# Results: inst/validation/compare-best-{agreement,speed}.csv
+#
+# Depends: fit
 
-library(best2)
+pkgload::load_all(quiet = TRUE, debug = FALSE)
 
 quiet <- function(expr) suppressMessages(suppressWarnings(expr))
 
@@ -131,14 +139,6 @@ speed <- do.call(rbind, lapply(cases, function(case) {
   row
 }))
 
-dir.create("validation/results", showWarnings = FALSE, recursive = TRUE)
-utils::write.csv(agreement, "validation/results/compare-best-agreement.csv",
-  row.names = FALSE
-)
-utils::write.csv(speed, "validation/results/compare-best-speed.csv",
-  row.names = FALSE
-)
-dir.create("inst/validation", showWarnings = FALSE, recursive = TRUE)
 utils::write.csv(agreement, "inst/validation/compare-best-agreement.csv",
   row.names = FALSE
 )

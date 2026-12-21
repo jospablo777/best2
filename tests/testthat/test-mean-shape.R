@@ -151,3 +151,37 @@ test_that("the stored study shows what the two warnings are worth", {
   bad <- pmax(skewness$too_low, skewness$too_high) > 0.1
   expect_true(all(skewness$warned[bad] > 0.9))
 })
+
+test_that("a comparison of means says when one value decides it", {
+  values <- c(rep(0:9, 10), 1000)
+  arm <- rep("a", length(values))
+  share <- tail_share(values, arm, "a")
+  expect_equal(
+    unname(share), (1000 - mean(values))^2 / sum((values - mean(values))^2)
+  )
+  expect_message(inform_long_tail(share), class = "best2_message_long_tail")
+  expect_no_message(inform_long_tail(defaults$long_tail - 0.01))
+  skip_on_cran()
+  sparse <- best_simulate("revenue",
+    n = 20000, lift = 0.6, buyers = 0.01, log_sd = 1.5, seed = 1
+  )
+  expect_message(
+    best_fit(sparse, y, arm, family = "mean", seed = 1),
+    class = "best2_message_long_tail"
+  )
+})
+
+test_that("the stored study supports the limit of the long tail", {
+  study <- utils::read.csv(
+    system.file("validation", "mean-tail.csv", package = "best2")
+  )
+  # Without an effect each side misses as it should, or less.
+  expect_lt(max(study$miss_low[study$factor == 1]), 0.0375)
+  expect_lt(max(study$miss_high[study$factor == 1]), 0.0375)
+  # Where one side passes the limit of 3.75%, the message comes in most tests.
+  bad <- pmax(study$miss_low, study$miss_high) > 0.0375
+  expect_gt(sum(bad), 0)
+  expect_gt(min(study$told_20[bad]), 0.85)
+  # Ordinary revenue with many buyers stays quiet.
+  expect_lt(max(study$told_20[study$log_sd == 0.8 & study$rows == 50000]), 0.05)
+})

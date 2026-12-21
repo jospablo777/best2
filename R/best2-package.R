@@ -9,7 +9,7 @@
 #'   only in a live console.
 #' * `best2.font`: the font family of the charts.
 #' * `best2.quiet`: `TRUE` silences the messages of the package. Warnings and
-#'   errors stay.
+#'   errors stay, and [best_notes()] still has the messages of a fit.
 #' * `best2.peeking`: `FALSE` turns off the warning of [best_decide()] when an
 #'   experiment is decided again with more rows.
 #'

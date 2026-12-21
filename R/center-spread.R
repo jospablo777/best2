@@ -184,17 +184,26 @@ takes_stretch <- function(stan_data) {
     stan_data$classic == 0
 }
 
-inform_stretch <- function(stretch, names) {
+inform_stretch <- function(fit) {
+  stretch <- fit$stretch
+  names <- names(stretch)
   wide <- stretch > 1.1
   if (!any(wide)) {
     return(invisible())
   }
+  # The numbers say it better than a definition of center.
+  two <- nrow(fit$arms) == 2 && length(fit$names$covariates) == 0
+  gap <- if (two) mean_gap(fit, 1)
   best2_inform(
     c(
       "The values are skewed, so the t model alone is too sure about the
        centers. The interval of {.val {names[wide]}} was widened by
        {round(100 * (max(stretch) - 1))}%, to the spread the data support
        (M\u00fcller, 2013).",
+      if (isTRUE(gap$outside)) {
+        c("i" = "The centers differ by {signif(gap$center, 2)} and the means by
+                 {signif(gap$raw, 2)}.")
+      },
       "i" = "For means or totals, use {.code family = \"mean\"}."
     ),
     class = "best2_message_centers_widened"

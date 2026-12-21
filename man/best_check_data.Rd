@@ -17,7 +17,8 @@ best_check_data(
 )
 }
 \arguments{
-\item{data}{A data frame with one row per unit.}
+\item{data}{A data frame with one row per unit, or several when \code{unit} says
+who they belong to.}
 
 \item{group}{Column with the arm of each row.}
 
@@ -61,6 +62,8 @@ to a cause in that segment, such as an old browser the treatment does
 not support; with \code{time}, in each period, where a mismatch on the
 first day only points to caching or a late start (Fabijan et al.,
 2019, sec. 6, rules 2, 3 and 8).
+With \code{unit}, it counts units and not rows: a change that brings people
+back adds rows to its arm, and that is not a mismatch.
 \item \strong{Units.} With \code{unit}, units found in more than one arm (the
 assignment changed for them) and units with more than one row in an
 arm (the model expects one row per unit; aggregate first).
@@ -141,6 +144,7 @@ Other checks:
 \code{\link[=best_exposure]{best_exposure()}},
 \code{\link[=best_frequentist]{best_frequentist()}},
 \code{\link[=best_metric]{best_metric()}},
+\code{\link[=best_notes]{best_notes()}},
 \code{\link[=best_quality]{best_quality()}},
 \code{\link[=best_report]{best_report()}},
 \code{\link[=best_sensitivity]{best_sensitivity()}}

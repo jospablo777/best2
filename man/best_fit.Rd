@@ -46,7 +46,10 @@ Without \code{group}, the number the center is compared with (default 0).}
 \item{covariates}{Columns used for adjustment, as a tidy selection, all of
 them measured before the test. Numbers get one slope per arm. Categories
 (text or factors, up to 20 levels) get one for each level except the most
-common.}
+common. The difference is the effect on the population that the units come
+from, as it is without covariates: the interval includes the uncertainty
+about the mean of the covariates in that population, which matters when
+the slopes of the arms differ (Lin, 2013, p. 307).}
 
 \item{rope}{Region of practical equivalence, in outcome units: one positive
 number \code{w} for the region from \code{-w} to \code{w}, or two limits. Differences
@@ -178,7 +181,7 @@ minus reference, in the units of the outcome.
 
 Sampling time grows with the number of rows. An arm with more than 1,000
 rows is reduced to its distinct values when it has at most \code{max_points} of
-them (see \code{\link[=best_sampler]{best_sampler()}}), which is exact, or otherwise to 200 bins that
+them (see \code{\link[=best_sampler]{best_sampler()}}), which is exact, or otherwise to 100 bins that
 keep each bin's mean, count and sum of squares. The bins enter the
 likelihood through a second-order expansion, exact for the normal
 likelihood and for tied values. \code{best_sampler(max_points = Inf)} uses every
@@ -193,6 +196,28 @@ centers compare arms at the same covariate values and adjustment cannot
 lose precision against no adjustment (Lin, 2013). When an arm has more than
 1,000 rows, the slopes are estimated first by least squares and the
 adjusted outcome is fitted, as in CUPED (Deng et al., 2013).
+}
+
+\section{What the difference estimates}{
+
+Every print says it in one line. The difference is in
+\itemize{
+\item \code{"student"}: centers, the location of a Student-t distribution. They are
+the means only if the values are symmetric.
+\item \code{"mean"}: means, whatever the shape of the values.
+\item \code{"binomial"}: rates, a risk difference. The log odds ratio is in the draws.
+\item \code{"count"}: mean counts per unit, or per unit of \code{exposure}. The rate ratio
+is in the draws.
+\item \code{"lognormal"}: means, if the values are lognormal. The ratio of medians is
+in the draws.
+\item \code{"hurdle"}: means per row, zeros included, if the values above zero are
+lognormal.
+\item \code{"survival"}: mean time without the event up to \code{horizon}. The difference
+in survival at the horizon is in the draws.
+}
+
+With \code{covariates} the difference compares groups with the same covariates,
+and it is the one of the population that the rows come from.
 }
 
 \section{Formulas}{
@@ -290,6 +315,26 @@ the area under the survival curve up to the horizon \eqn{h} (Royston &
 Parmar, 2013), and the difference is \eqn{\mu_k - \mu_1}{mu_k - mu_1}.
 \code{vignette("model")} gives the sampling parameterization and the
 approximations for large data.
+}
+
+\section{Warnings and notes}{
+
+\code{best_fit()} looks for what makes an answer wrong, and tells you:
+\itemize{
+\item \strong{The design.} Users with several rows that are alike, groups whose sizes
+don't match the plan or an equal split, covariates that differ between the
+groups.
+\item \strong{The data.} A value that holds a quarter of a group or more, ratings and
+yes/no values in a model for measurements, skewed values whose center and
+mean differ, a small group with a long tail, means that don't match the
+lognormal shape, a horizon that nobody reached.
+\item \strong{The sampler.} Chains that don't agree.
+}
+
+It refuses data that would give a wrong answer without any sign of it, such
+as those with nearly half of a group on one value. The fit keeps all the
+messages: \code{\link[=best_notes]{best_notes()}} shows them again, with what to do.
+\code{vignette("good-practices")} explains each problem with charts.
 }
 
 \examples{

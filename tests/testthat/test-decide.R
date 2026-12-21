@@ -207,3 +207,39 @@ test_that("a decision before the planned size warns of an early look", {
   )
   expect_no_warning(best_decide(fit, planned_n = 50))
 })
+
+test_that("two cost ratios ask different certainty of each answer", {
+  fit <- constructed_fit(0.02, 0.85, 0.13)
+  expect_equal(best_decide(fit)$decision, "undecided")
+  # 80% is enough for equivalence when a wrong one costs 4 times as much as
+  # waiting (Schwaferts & Augustin, 2020, eqs. 11 and 12).
+  expect_equal(best_decide(fit, cost_ratio = c(19, 4))$decision, "equivalent")
+  fit <- constructed_fit(0, 0.15, 0.85)
+  expect_equal(best_decide(fit, cost_ratio = c(19, 4))$decision, "undecided")
+  expect_equal(best_decide(fit, cost_ratio = c(4, 19))$decision, "better")
+  expect_error(
+    best_decide(fit, cost_ratio = c(19, 0.5)),
+    class = "best2_error_bad_argument"
+  )
+})
+
+test_that("the decision of a skeptical reader uses the prior of the guide", {
+  withr::local_options(best2.peeking = FALSE)
+  # Estimate 0.9 with SE 0.2 and a ROPE of 0.5: the skeptical posterior is
+  # normal with variance 1 / (25 + 4) and mean 0.9 * 25 / 29.
+  draws <- stats::qnorm(stats::ppoints(4000), 0.9, 0.2)
+  fit <- new_test_fit(
+    difference = withr::with_seed(1, sample(draws)), n_draws = 4000,
+    rope = c(-0.5, 0.5)
+  )
+  fit$priors <- best_priors("classic")
+  p <- skeptical_probabilities(fit, fit$draws$difference, c(-0.5, 0.5))
+  exact <- stats::pnorm(0.5, 0.9 * 25 / 29, 1 / sqrt(29), lower.tail = FALSE)
+  expect_equal(p[["higher"]], exact, tolerance = 0.01)
+  decision <- best_decide(fit)
+  expect_equal(decision$decision, "better")
+  expect_equal(decision$skeptical, "undecided")
+  expect_output(print(decision), "skeptical reader")
+  # The HDI rule has no posterior of a skeptical reader to compare with.
+  expect_true(is.na(best_decide(fit, rule = "hdi_rope")$skeptical))
+})

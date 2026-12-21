@@ -154,6 +154,7 @@ best_pairs <- function(fit,
   attr(out, "mass") <- mass
   attr(out, "interval") <- interval
   attr(out, "pulled") <- pulled
+  attr(out, "estimand") <- estimand_of(fit)
   class(out) <- c("best2_pairs", class(out))
   out
 }
@@ -247,6 +248,7 @@ print.best2_pairs <- function(x, ...) {
     "  median, ", interval_label(mass, attr(x, "interval")),
     " and chance that the first is higher"
   )), "\n", sep = "")
+  cat_estimand(x)
   for (i in seq_len(nrow(data))) {
     row <- data[i, ]
     decision <- if ("decision" %in% names(row)) row$decision
@@ -276,7 +278,8 @@ print.best2_pairs <- function(x, ...) {
   if (!is.null(attr(x, "pulled"))) {
     cat(ui_muted(paste0(
       "  Pooled: the arms moved ", format_percent(attr(x, "pulled")),
-      " of the way to their common mean."
+      " of the way to their common mean.\n",
+      "  The one that looks best keeps a part of its luck."
     )), "\n", sep = "")
   }
   invisible(x)
