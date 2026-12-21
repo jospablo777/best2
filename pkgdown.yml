@@ -12,6 +12,7 @@ articles:
   many-groups: many-groups.html
   migrating-from-best: migrating-from-best.html
   model: model.html
+  penguins: penguins.html
   priors: priors.html
   reading-results: reading-results.html
   recorded-behaviour: recorded-behaviour.html
@@ -19,7 +20,7 @@ articles:
   skewed-outcomes: skewed-outcomes.html
   troubled-test: troubled-test.html
   when-to-trust: when-to-trust.html
-last_built: 2026-12-21T03:02Z
+last_built: 2026-12-21T16:32Z
 urls:
   reference: https://jospablo777.github.io/best2/reference
   article: https://jospablo777.github.io/best2/articles

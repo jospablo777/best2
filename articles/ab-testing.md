@@ -152,7 +152,7 @@ plan
 #>   Rows per arm at the last look: 800
 #>   4 looks (O'Brien-Fleming spending, two-sided, alpha 0.05): rules 0.9999+, 0.9985, 0.9908, 0.9780
 #>   Prior on the difference: 95% of the prior lies between -12 and 12, centred on no difference. It counts as less than 1 row per arm of data.
-#>   Seed 1, plan ecc6e6ca
+#>   Seed 1, plan 7862e40d
 #> 
 #> What the plan does, from 20,000 simulated experiments:
 #>  difference  ship  harm equivalent undecided rows per arm
@@ -211,7 +211,7 @@ anytime
 #>   Rows per arm at the last look: 800
 #>   Bayes factor looks, two-sided, alpha 0.05: ship when the Bayes factor of an effect beyond the ROPE limit against one at it passes 40 (excess beyond the limit: half of Normal(0, 0.5)); 10 looks planned, more allowed
 #>   Prior on the difference: 95% of the prior lies between -12 and 12, centred on no difference. It counts as less than 1 row per arm of data.
-#>   Seed 1, plan b94d2939
+#>   Seed 1, plan 667fea11
 #> 
 #> What the plan does, from 20,000 simulated experiments:
 #>  difference  ship  harm equivalent undecided rows per arm
@@ -239,7 +239,7 @@ best_assumptions(plan)
 #> 5 hold, 0 need attention, 2 for you to confirm
 #> 
 #> ? confirm The plan, the ROPE and the rules were fixed before the data.
-#>           Plan created 2026-12-21 03:04:06 UTC. Changing them after seeing
+#>           Plan created 2026-12-21 16:34:08 UTC. Changing them after seeing
 #>           results voids the error rates.
 #> ? confirm Every row adds the same information: the outcome's spread and the effect stay the same over the experiment.
 #>           Novelty or learning effects change the effect with time. From the
@@ -815,7 +815,7 @@ quality
 #> 
 #> Design
 #> ✔ ok      A plan was fixed before the data
-#>           Plan ecc6e6ca, created 2026-12-21 03:04:06 UTC, with ROPE [-0.25,
+#>           Plan 7862e40d, created 2026-12-21 16:34:08 UTC, with ROPE [-0.25,
 #>           0.25] and 4 looks.
 #> ! warn    Power for effects that matter
 #>           Ships an effect of -0.5 (twice the ROPE limit) with probability

@@ -273,8 +273,8 @@ best_decide(fit)
 #> #   skeptical <chr>
 best_decide(fit, rope = 0.5)
 #> For drug - placebo, practical equivalence can't be shown with this much data.
-#> ℹ The 95% HDI is wider than the ROPE. It would need about 129 rows per arm at
-#>   this spread; there are 47.
+#> ℹ The 95% HDI is wider than the ROPE. It would need about 126 rows per arm at
+#>   this spread; there are 42 and 47.
 #> ! Undecided: no zone reaches 95% (below <1%, inside 12%, above 88%).
 #> Estimates the difference in centers, the location of a Student-t distribution,
 #> which are the means only if the values are symmetric.

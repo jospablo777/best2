@@ -149,12 +149,12 @@ pairs
 #>   median, 95% HDI and chance that the first is higher
 #> Estimates the difference in centers, the location of a Student-t distribution,
 #> which are the means only if the values are symmetric.
-#>   red - grey    -0.648  [-3, 1.81]       30%  undecided
-#>   green - grey    1.54  [-1.13, 4]       88%  undecided
-#>   blue - grey     3.73  [1.39, 6.15]    >99%  better
-#>   green - red     2.17  [-0.394, 4.65]   95%  undecided
-#>   blue - red      4.37  [1.94, 6.83]    >99%  better
-#>   blue - green    2.18  [-0.214, 4.73]   96%  undecided
+#>   red - grey    -0.6  [-3.0, 1.8]   30%  undecided
+#>   green - grey   1.5  [-1.1, 4.0]   88%  undecided
+#>   blue - grey    3.7  [1.4, 6.1]   >99%  better
+#>   green - red    2.2  [-0.4, 4.6]   95%  undecided
+#>   blue - red     4.4  [1.9, 6.8]   >99%  better
+#>   blue - green   2.2  [-0.2, 4.7]   96%  undecided
 #>   2 of 6 differ from zero when all are judged at once (95% band).
 autoplot(pairs)
 
@@ -163,12 +163,12 @@ best_pairs(fit, pool = TRUE)
 #>   median, 95% HDI and chance that the first is higher
 #> Estimates the difference in centers, the location of a Student-t distribution,
 #> which are the means only if the values are symmetric.
-#>   red - grey    -0.49  [-2.69, 1.84]    33%  undecided
-#>   green - grey   1.28  [-0.964, 3.64]   86%  undecided
-#>   blue - grey    3.16  [0.541, 5.53]   >99%  better
-#>   green - red    1.82  [-0.646, 4.13]   93%  undecided
-#>   blue - red     3.69  [0.94, 6.18]    >99%  better
-#>   blue - green   1.88  [-0.48, 4.2]     94%  undecided
+#>   red - grey    -0.5  [-2.7, 1.8]   33%  undecided
+#>   green - grey   1.3  [-1.0, 3.6]   86%  undecided
+#>   blue - grey    3.2  [0.5, 5.5]   >99%  better
+#>   green - red    1.8  [-0.6, 4.1]   93%  undecided
+#>   blue - red     3.7  [0.9, 6.2]   >99%  better
+#>   blue - green   1.9  [-0.5, 4.2]   94%  undecided
 #>   1 of 6 differs from zero when all are judged at once (95% band).
 #>   Pooled: the arms moved 15% of the way to their common mean.
 #>   The one that looks best keeps a part of its luck.

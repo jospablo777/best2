@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -20,6 +20,7 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
+    <li><a class="dropdown-item" href="../articles/penguins.html">Penguins of the Palmer Archipelago</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
     <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
     <li><a class="dropdown-item" href="../articles/good-practices.html">Good practices and pitfalls</a></li>
@@ -59,6 +60,35 @@
       <small>Source: <a href="https://github.com/jospablo777/best2/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.1.1" id="best2-011">best2 0.1.1<a class="anchor" aria-label="anchor" href="#best2-011"></a></h2>
+<div class="section level3">
+<h3 id="fixes-0-1-1">Fixes<a class="anchor" aria-label="anchor" href="#fixes-0-1-1"></a></h3>
+<ul><li>
+<code><a href="../reference/best_fit.html">best_fit()</a></code> warns when the arms don’t overlap in a covariate: when a covariate can’t vary within one arm as it does in the data, such as a level of a category that the arm lacks. Some slopes of that arm then come from the prior alone, and the adjusted difference is a guess outside the data (Imbens &amp; Rubin, 2015, sec. 14.7). The print no longer claims a gain in precision for such a fit, and <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> gives <code>NA</code> for it. Comparing the islands of the Palmer penguins adjusted for species gave an interval nine times as wide as without, with no word of why.</li>
+<li>When equivalence can’t be shown, <code><a href="../reference/best_decide.html">best_decide()</a></code> counts both arms in the rows it says are needed. With arms of 151 and 68 rows it asked for 214 rows per arm and said there were 151; it now asks for about 143 per arm, the equal arms that would give the same precision, and names both sizes.</li>
+<li>
+<code>best_power(fit = )</code> with a fit of more than two arms stopped with an error of rlang (“<code>call</code> must be a defused call, not an environment”). It now says that it compares two arms and how many the fit has.</li>
+<li>
+<code><a href="../reference/best_check_overlap.html">best_check_overlap()</a></code> stops when the outcome is constant. Rounding left a standard error near 1e-15, and the check reported an interaction of that size with a p-value.</li>
+<li>
+<code><a href="../reference/best_pairs.html">best_pairs()</a></code> and <code><a href="../reference/best_frequentist.html">best_frequentist()</a></code> print as many decimals as the print of the fit, from the width of each interval. Before, a row of <code><a href="../reference/best_pairs.html">best_pairs()</a></code> could read <code>33 [-83.1, 150]</code>, and <code><a href="../reference/best_frequentist.html">best_frequentist()</a></code> gave grams with three decimals.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="documentation-0-1-1">Documentation<a class="anchor" aria-label="anchor" href="#documentation-0-1-1"></a></h3>
+<ul><li>
+<code><a href="../articles/penguins.html">vignette("penguins")</a></code> is a tutorial with the Palmer penguins: the sexes of Adelie penguins, two species that weigh about the same, the three species at once, a comparison of islands that only works within the species they share, and the two birds of a nest as pairs. The t test sits beside each answer. The data ship as <code>palmer_penguins</code>, which is <code><a href="https://rdrr.io/r/datasets/penguins.html" class="external-link">datasets::penguins</a></code> (in base R from 4.5 on) with the nest of each bird (Gorman, Williams &amp; Fraser, 2014).</li>
+<li>The home page of the site explains how best2 compares two groups: each step of a fit in a picture, the model as a diagram, a small version of the model that runs in the page beside Welch’s t test, and the error rates of daily reading from the stored monitoring study. The README follows it.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="tests-0-1-1">Tests<a class="anchor" aria-label="anchor" href="#tests-0-1-1"></a></h3>
+<ul><li>Tests now reach most of the branches that none reached before: the errors for wrong input, the warning branch of every assumption and check, and the wording of reports and prints for the less common fits (three arms, counts with exposure, the normal model of the means, fixed normal tails, prior only, chosen priors, pairs and binned arms). Writing them found the errors of <code><a href="../reference/best_power.html">best_power()</a></code> and <code><a href="../reference/best_check_overlap.html">best_check_overlap()</a></code> above.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="results-run-again-0-1-1">Results run again<a class="anchor" aria-label="anchor" href="#results-run-again-0-1-1"></a></h3>
+<ul><li>The studies that depend on the changed files ran again from one commit. Their numbers are the same: the changes touch messages and prints.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.0" id="best2-010">best2 0.1.0<a class="anchor" aria-label="anchor" href="#best2-010"></a></h2>
 <div class="section level3">

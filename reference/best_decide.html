@@ -9,7 +9,7 @@ equivalence (ROPE), the differences too small to matter."><meta property="og:ima
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -22,6 +22,7 @@ equivalence (ROPE), the differences too small to matter."><meta property="og:ima
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
+    <li><a class="dropdown-item" href="../articles/penguins.html">Penguins of the Palmer Archipelago</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
     <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
     <li><a class="dropdown-item" href="../articles/good-practices.html">Good practices and pitfalls</a></li>
@@ -307,8 +308,8 @@ incoherent but we can fix it. <em>Psychological Methods</em>.
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   skeptical &lt;chr&gt;</span></span>
 <span class="r-in"><span><span class="fu">best_decide</span><span class="op">(</span><span class="va">fit</span>, rope <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> For drug - placebo, practical equivalence can't be shown with this much data.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> The 95% HDI is wider than the ROPE. It would need about 129 rows per arm at</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   this spread; there are 47.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> The 95% HDI is wider than the ROPE. It would need about 126 rows per arm at</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   this spread; there are 42 and 47.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #D78700;">! Undecided: no zone reaches 95% (below &lt;1%, inside 12%, above 88%).</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">Estimates the difference in centers, the location of a Student-t distribution,</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">which are the means only if the values are symmetric.</span></span>

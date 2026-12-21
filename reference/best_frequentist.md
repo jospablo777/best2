@@ -212,9 +212,9 @@ best_frequentist(fit, smart_drug)
 #> Student-t distribution, which are the means only if the values are symmetric.
 #> 
 #> drug - placebo
-#>   Bayesian, 95% HDI                  1.010  [0.148, 1.805]  decision: equivalent
-#>   Welch t, 95% CI                    1.558  [-0.361, 3.477]  p = 0.11, TOST p = 0.32  decision: undecided
-#>   Yuen trimmed, 95% CI               1.048  [0.210, 1.885]  p = 0.015, TOST p = 0.013  decision: equivalent
+#>   Bayesian, 95% HDI                   1.01  [0.15, 1.81]  decision: equivalent
+#>   Welch t, 95% CI                     1.56  [-0.36, 3.48]  p = 0.11, TOST p = 0.32  decision: undecided
+#>   Yuen trimmed, 95% CI                1.05  [0.21, 1.89]  p = 0.015, TOST p = 0.013  decision: equivalent
 #> 
 #> TOST p below 0.05 means the 90% CI lies inside the ROPE (Schuirmann, 1987).
 #> 

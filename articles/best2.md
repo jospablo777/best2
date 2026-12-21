@@ -240,7 +240,7 @@ glance(adjusted)
 #> # A tibble: 1 × 10
 #>    nobs n_arms n_points n_draws rhat_max ess_min divergences seconds converged
 #>   <int>  <int>    <int>   <int>    <dbl>   <dbl>       <int>   <dbl> <lgl>    
-#> 1  1600      2     1600    4000     1.00   2793.           0    7.95 TRUE     
+#> 1  1600      2     1600    4000     1.00   2793.           0    5.77 TRUE     
 #> # ℹ 1 more variable: variance_ratio <dbl>
 ```
 
@@ -291,11 +291,11 @@ best_frequentist(adjusted, checkout)
 #> at equal covariates, for the population that the rows come from.
 #> 
 #> new - old
-#>   Bayesian, 95% HDI                 -0.380  [-0.492, -0.256]  decision: better
-#>   Welch t, 95% CI                   -0.213  [-0.582, 0.155]  p = 0.26, TOST p = 0.42  decision: undecided
-#>   Yuen trimmed, 95% CI              -0.415  [-0.654, -0.177]  p < 0.001, TOST p = 0.91  decision: undecided
-#>   Lin regression (HC2), 95% CI      -0.176  [-0.483, 0.132]  p = 0.26, TOST p = 0.32  decision: undecided
-#>   Yuen trimmed, CUPED, 95% CI       -0.364  [-0.483, -0.245]  p < 0.001, TOST p = 0.97  decision: better
+#>   Bayesian, 95% HDI                  -0.38  [-0.49, -0.26]  decision: better
+#>   Welch t, 95% CI                    -0.21  [-0.58, 0.16]  p = 0.26, TOST p = 0.42  decision: undecided
+#>   Yuen trimmed, 95% CI               -0.42  [-0.65, -0.18]  p < 0.001, TOST p = 0.91  decision: undecided
+#>   Lin regression (HC2), 95% CI       -0.18  [-0.48, 0.13]  p = 0.26, TOST p = 0.32  decision: undecided
+#>   Yuen trimmed, CUPED, 95% CI        -0.36  [-0.48, -0.24]  p < 0.001, TOST p = 0.97  decision: better
 #> 
 #> TOST p below 0.05 means the 90% CI lies inside the ROPE (Schuirmann, 1987).
 ```

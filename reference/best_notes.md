@@ -142,6 +142,12 @@ best_notes()
 #>       one.
 #>     Read: ?best_fit
 #> 
+#> ! best2_warning_covariate_no_overlap
+#>     Means: One arm has a single value of a covariate that varies in the
+#>       others, so the adjustment guesses outside the data.
+#>     Do: Compare the rows the arms share, or leave the covariate out.
+#>     Read: ?best_fit
+#> 
 #> ! best2_warning_peeking
 #>     Means: The same test was decided before with fewer rows. Deciding
 #>       again and again finds winners where there are none.

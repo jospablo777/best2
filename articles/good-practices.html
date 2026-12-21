@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -43,6 +43,7 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
+    <li><a class="dropdown-item" href="../articles/penguins.html">Penguins of the Palmer Archipelago</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
     <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
     <li><a class="dropdown-item" href="../articles/good-practices.html">Good practices and pitfalls</a></li>
@@ -433,38 +434,42 @@
 <td style="text-align: left;">Keep one or two: the same metric before the test is the best one.</td>
 </tr>
 <tr class="odd">
+<td style="text-align: left;">One arm has a single value of a covariate that varies in the others, so the adjustment guesses outside the data.</td>
+<td style="text-align: left;">Compare the rows the arms share, or leave the covariate out.</td>
+</tr>
+<tr class="even">
 <td style="text-align: left;">The same test was decided before with fewer rows. Deciding again and again finds winners where there are none.</td>
 <td style="text-align: left;">Plan the looks with best_plan() and follow them with best_monitor().</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">The test has not reached its planned size.</td>
 <td style="text-align: left;">Wait, or plan early looks with best_looks().</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">The effect is not the same at each look.</td>
 <td style="text-align: left;">Look at the timeline. best_exposure() separates a first impression from what stays.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">The answer depends on the prior as much as on the data.</td>
 <td style="text-align: left;">Report the result with both priors, or collect more data.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">The prior of the fit is too narrow to compute a stable Bayes factor.</td>
 <td style="text-align: left;">Refit with a wider effect prior.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">The record has only significant results. The lost ones are what teaches how often a change does nothing.</td>
 <td style="text-align: left;">Add every finished test to the record.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">The early metrics say little about the long-term one.</td>
 <td style="text-align: left;">Find better ones, or wait for the long-term metric.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">The chains don’t agree yet, so the numbers can change with another run.</td>
 <td style="text-align: left;">Refit with sampler = best_sampler(“precise”). Don’t use this fit.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">The sampler failed in some corner of the model, and the interval can be wrong there.</td>
 <td style="text-align: left;">Refit with sampler = best_sampler(adapt_delta = 0.999).</td>
 </tr>

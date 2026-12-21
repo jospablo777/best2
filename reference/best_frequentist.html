@@ -17,7 +17,7 @@ Bayesian fit can't be trusted."><meta property="og:image" content="https://jospa
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -30,6 +30,7 @@ Bayesian fit can't be trusted."><meta property="og:image" content="https://jospa
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
+    <li><a class="dropdown-item" href="../articles/penguins.html">Penguins of the Palmer Archipelago</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
     <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
     <li><a class="dropdown-item" href="../articles/good-practices.html">Good practices and pitfalls</a></li>
@@ -264,9 +265,9 @@ performance of the two-sample trimmed t. <em>Biometrika, 60</em>(2), 369-374.
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">Student-t distribution, which are the means only if the values are symmetric.</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> drug - placebo</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Bayesian, 95% HDI                  1.010  [0.148, 1.805]  decision: equivalent</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Welch t, 95% CI                    1.558  [-0.361, 3.477]  p = 0.11, TOST p = 0.32  decision: undecided</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Yuen trimmed, 95% CI               1.048  [0.210, 1.885]  p = 0.015, TOST p = 0.013  decision: equivalent</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Bayesian, 95% HDI                   1.01  [0.15, 1.81]  decision: equivalent</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Welch t, 95% CI                     1.56  [-0.36, 3.48]  p = 0.11, TOST p = 0.32  decision: undecided</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Yuen trimmed, 95% CI                1.05  [0.21, 1.89]  p = 0.015, TOST p = 0.013  decision: equivalent</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">TOST p below 0.05 means the 90% CI lies inside the ROPE (Schuirmann, 1987).</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>

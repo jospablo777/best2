@@ -269,6 +269,7 @@ the whole list, with the smaller notes too:
 | A few rows move the result. | Look at those rows. Correct the errors, keep the true values, and say what you did. |
 | Nobody in one group was followed up to the horizon, so the end of its curve is a guess. | Use a shorter horizon, or wait. |
 | There are few rows for so many covariates, and the adjustment can do more harm than good. | Keep one or two: the same metric before the test is the best one. |
+| One arm has a single value of a covariate that varies in the others, so the adjustment guesses outside the data. | Compare the rows the arms share, or leave the covariate out. |
 | The same test was decided before with fewer rows. Deciding again and again finds winners where there are none. | Plan the looks with best_plan() and follow them with best_monitor(). |
 | The test has not reached its planned size. | Wait, or plan early looks with best_looks(). |
 | The effect is not the same at each look. | Look at the timeline. best_exposure() separates a first impression from what stays. |

@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -43,6 +43,7 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
+    <li><a class="dropdown-item" href="../articles/penguins.html">Penguins of the Palmer Archipelago</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
     <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
     <li><a class="dropdown-item" href="../articles/good-practices.html">Good practices and pitfalls</a></li>
@@ -268,7 +269,7 @@
 <span><span class="co">#&gt; # A tibble: 1 × 10</span></span>
 <span><span class="co">#&gt;    nobs n_arms n_points n_draws rhat_max ess_min divergences seconds converged</span></span>
 <span><span class="co">#&gt;   &lt;int&gt;  &lt;int&gt;    &lt;int&gt;   &lt;int&gt;    &lt;dbl&gt;   &lt;dbl&gt;       &lt;int&gt;   &lt;dbl&gt; &lt;lgl&gt;    </span></span>
-<span><span class="co">#&gt; 1  1600      2     1600    4000     1.00   2793.           0    7.95 TRUE     </span></span>
+<span><span class="co">#&gt; 1  1600      2     1600    4000     1.00   2793.           0    5.77 TRUE     </span></span>
 <span><span class="co">#&gt; # ℹ 1 more variable: variance_ratio &lt;dbl&gt;</span></span></code></pre></div>
 </div>
 <p><code>converged</code> reports whether every parameter passed the convergence rules (R-hat below 1.01, effective sample sizes of at least 400). When a check fails, <code><a href="../reference/best_fit.html">best_fit()</a></code> warns, names the parameter and suggests the fix.</p>
@@ -302,11 +303,11 @@
 <span><span class="co">#&gt; at equal covariates, for the population that the rows come from.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; new - old</span></span>
-<span><span class="co">#&gt;   Bayesian, 95% HDI                 -0.380  [-0.492, -0.256]  decision: better</span></span>
-<span><span class="co">#&gt;   Welch t, 95% CI                   -0.213  [-0.582, 0.155]  p = 0.26, TOST p = 0.42  decision: undecided</span></span>
-<span><span class="co">#&gt;   Yuen trimmed, 95% CI              -0.415  [-0.654, -0.177]  p &lt; 0.001, TOST p = 0.91  decision: undecided</span></span>
-<span><span class="co">#&gt;   Lin regression (HC2), 95% CI      -0.176  [-0.483, 0.132]  p = 0.26, TOST p = 0.32  decision: undecided</span></span>
-<span><span class="co">#&gt;   Yuen trimmed, CUPED, 95% CI       -0.364  [-0.483, -0.245]  p &lt; 0.001, TOST p = 0.97  decision: better</span></span>
+<span><span class="co">#&gt;   Bayesian, 95% HDI                  -0.38  [-0.49, -0.26]  decision: better</span></span>
+<span><span class="co">#&gt;   Welch t, 95% CI                    -0.21  [-0.58, 0.16]  p = 0.26, TOST p = 0.42  decision: undecided</span></span>
+<span><span class="co">#&gt;   Yuen trimmed, 95% CI               -0.42  [-0.65, -0.18]  p &lt; 0.001, TOST p = 0.91  decision: undecided</span></span>
+<span><span class="co">#&gt;   Lin regression (HC2), 95% CI       -0.18  [-0.48, 0.13]  p = 0.26, TOST p = 0.32  decision: undecided</span></span>
+<span><span class="co">#&gt;   Yuen trimmed, CUPED, 95% CI        -0.36  [-0.48, -0.24]  p &lt; 0.001, TOST p = 0.97  decision: better</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; TOST p below 0.05 means the 90% CI lies inside the ROPE (Schuirmann, 1987).</span></span></code></pre></div>
 </div>

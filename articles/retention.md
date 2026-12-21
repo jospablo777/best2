@@ -186,8 +186,8 @@ best_frequentist(retention_fit, users)
 #> 30.
 #> 
 #> new - old
-#>   Bayesian, 95% HDI                  1.668  [1.005, 2.297]  decision: better
-#>   Kaplan-Meier RMST, 95% CI          1.668  [0.960, 2.375]  p < 0.001, TOST p = 1  decision: better
+#>   Bayesian, 95% HDI                   1.67  [1.01, 2.30]  decision: better
+#>   Kaplan-Meier RMST, 95% CI           1.67  [0.96, 2.38]  p < 0.001, TOST p = 1  decision: better
 #> 
 #> TOST p below 0.05 means the 90% CI lies inside the ROPE (Schuirmann, 1987).
 ```

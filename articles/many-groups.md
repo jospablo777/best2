@@ -134,12 +134,12 @@ pairs
 #>   median, 95% HDI and chance that the first is higher
 #> Estimates the difference in centers, the location of a Student-t distribution,
 #> which are the means only if the values are symmetric.
-#>   stories - current   -0.835  [-4.33, 2.91]   33%  undecided
-#>   phonics - current      3.7  [0.296, 7]      98%  undecided
-#>   tutoring - current    7.41  [3.97, 10.6]   >99%  better
-#>   phonics - stories     4.51  [0.779, 8.1]   >99%  undecided
-#>   tutoring - stories    8.22  [4.66, 12.1]   >99%  better
-#>   tutoring - phonics    3.72  [-0.08, 7.21]   98%  undecided
+#>   stories - current   -0.8  [-4.3, 2.9]   33%  undecided
+#>   phonics - current    3.7  [0.3, 7.0]    98%  undecided
+#>   tutoring - current   7.4  [4.0, 10.6]  >99%  better
+#>   phonics - stories    4.5  [0.8, 8.1]   >99%  undecided
+#>   tutoring - stories   8.2  [4.7, 12.1]  >99%  better
+#>   tutoring - phonics   3.7  [-0.1, 7.2]   98%  undecided
 #>   2 of 6 differ from zero when all are judged at once (95% band).
 ```
 
@@ -174,12 +174,12 @@ pooled
 #>   median, 95% HDI and chance that the first is higher
 #> Estimates the difference in centers, the location of a Student-t distribution,
 #> which are the means only if the values are symmetric.
-#>   stories - current   -0.651  [-3.9, 2.92]     35%  undecided
-#>   phonics - current     3.42  [0.226, 6.85]    98%  undecided
-#>   tutoring - current     6.8  [3.23, 10.4]    >99%  better
-#>   phonics - stories     4.08  [0.47, 7.72]     99%  undecided
-#>   tutoring - stories     7.5  [3.74, 11.4]    >99%  better
-#>   tutoring - phonics    3.41  [-0.159, 6.73]   97%  undecided
+#>   stories - current   -0.7  [-3.9, 2.9]   35%  undecided
+#>   phonics - current    3.4  [0.2, 6.9]    98%  undecided
+#>   tutoring - current   6.8  [3.2, 10.4]  >99%  better
+#>   phonics - stories    4.1  [0.5, 7.7]    99%  undecided
+#>   tutoring - stories   7.5  [3.7, 11.4]  >99%  better
+#>   tutoring - phonics   3.4  [-0.2, 6.7]   97%  undecided
 #>   2 of 6 differ from zero when all are judged at once (95% band).
 #>   Pooled: the arms moved 8% of the way to their common mean.
 #>   The one that looks best keeps a part of its luck.
@@ -262,7 +262,7 @@ plan
 #>   3 treatments, which share the error rate of 0.05
 #>   3 looks (O'Brien-Fleming spending, two-sided, alpha 0.0167 for each treatment): rules 0.9999+, 0.9988, 0.9921
 #>   Prior on the difference: 95% of the prior lies between -73 and 73, centred on no difference. It counts as less than 1 row per arm of data.
-#>   Seed 1, plan bb106643
+#>   Seed 1, plan 39ca3c96
 #> 
 #> What the plan does, from 20,000 simulated experiments where one treatment has
 #> the difference and the others have none:

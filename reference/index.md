@@ -207,3 +207,5 @@ Learn what effects to expect from past experiments.
   : Checkout times in an A/B test
 - [`smart_drug`](https://jospablo777.github.io/best2/reference/smart_drug.md)
   : Smart drug example
+- [`palmer_penguins`](https://jospablo777.github.io/best2/reference/palmer_penguins.md)
+  : Palmer penguins with their nests

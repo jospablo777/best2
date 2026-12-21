@@ -137,7 +137,7 @@ best_report(fit, decision = best_decide(fit))
 #> 29). They are nearly flat over plausible effects and give little weight to
 #> effects beyond five times the spread of the data.
 #> 
-#> Draws came from Stan 2.39.0 through rstan 2.39.1 in R 4.6.2, with best2 0.1.0:
+#> Draws came from Stan 2.39.0 through rstan 2.39.1 in R 4.6.2, with best2 0.1.1:
 #> 4 chains of 1,000 draws after 1,000 warm-up iterations (4,000 draws in all),
 #> adapt_delta 0.8, seed 1. Every parameter had R-hat at most 1.001 and bulk and
 #> tail effective sample sizes of at least 1,895, within the limits of R-hat below

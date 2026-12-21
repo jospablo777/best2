@@ -6,6 +6,8 @@
   chart](https://jospablo777.github.io/best2/articles/best2.md):
 - [Planning and monitoring A/B
   tests](https://jospablo777.github.io/best2/articles/ab-testing.md):
+- [Penguins of the Palmer
+  Archipelago](https://jospablo777.github.io/best2/articles/penguins.md):
 - [Reading the result of a
   test](https://jospablo777.github.io/best2/articles/reading-results.md):
 - [More than two

@@ -15,7 +15,7 @@ decision."><meta property="og:image" content="https://jospablo777.github.io/best
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -28,6 +28,7 @@ decision."><meta property="og:image" content="https://jospablo777.github.io/best
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/ab-testing.html">Planning and monitoring A/B tests</a></li>
+    <li><a class="dropdown-item" href="../articles/penguins.html">Penguins of the Palmer Archipelago</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
     <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
     <li><a class="dropdown-item" href="../articles/good-practices.html">Good practices and pitfalls</a></li>
@@ -207,12 +208,12 @@ confidence bands: Theory, implementation, and an application to SVARs.
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">  median, 95% HDI and chance that the first is higher</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">Estimates the difference in centers, the location of a Student-t distribution,</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">which are the means only if the values are symmetric.</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">  red - grey    -0.648  [-3, 1.81]       30%  undecided</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">  green - grey    1.54  [-1.13, 4]       88%  undecided</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">  blue - grey     3.73  [1.39, 6.15]    &gt;99%  better</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">  green - red     2.17  [-0.394, 4.65]   95%  undecided</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">  blue - red      4.37  [1.94, 6.83]    &gt;99%  better</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">  blue - green    2.18  [-0.214, 4.73]   96%  undecided</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">  red - grey    -0.6  [-3.0, 1.8]   30%  undecided</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">  green - grey   1.5  [-1.1, 4.0]   88%  undecided</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">  blue - grey    3.7  [1.4, 6.1]   &gt;99%  better</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">  green - red    2.2  [-0.4, 4.6]   95%  undecided</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">  blue - red     4.4  [1.9, 6.8]   &gt;99%  better</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">  blue - green   2.2  [-0.2, 4.7]   96%  undecided</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">  2 of 6 differ from zero when all are judged at once (95% band).</span></span>
 <span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">pairs</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="best_pairs-1.png" alt="" width="700" height="433"></span>
@@ -221,12 +222,12 @@ confidence bands: Theory, implementation, and an application to SVARs.
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">  median, 95% HDI and chance that the first is higher</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">Estimates the difference in centers, the location of a Student-t distribution,</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">which are the means only if the values are symmetric.</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">  red - grey    -0.49  [-2.69, 1.84]    33%  undecided</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">  green - grey   1.28  [-0.964, 3.64]   86%  undecided</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">  blue - grey    3.16  [0.541, 5.53]   &gt;99%  better</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">  green - red    1.82  [-0.646, 4.13]   93%  undecided</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">  blue - red     3.69  [0.94, 6.18]    &gt;99%  better</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">  blue - green   1.88  [-0.48, 4.2]     94%  undecided</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">  red - grey    -0.5  [-2.7, 1.8]   33%  undecided</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">  green - grey   1.3  [-1.0, 3.6]   86%  undecided</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">  blue - grey    3.2  [0.5, 5.5]   &gt;99%  better</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">  green - red    1.8  [-0.6, 4.1]   93%  undecided</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">  blue - red     3.7  [0.9, 6.2]   &gt;99%  better</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">  blue - green   1.9  [-0.5, 4.2]   94%  undecided</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">  1 of 6 differs from zero when all are judged at once (95% band).</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">  Pooled: the arms moved 15% of the way to their common mean.</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">  The one that looks best keeps a part of its luck.</span></span>
