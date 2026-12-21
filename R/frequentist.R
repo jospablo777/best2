@@ -239,20 +239,22 @@ print.best2_frequentist <- function(x, ...) {
   for (label in unique(x$contrast)) {
     cat(label, "\n", sep = "")
     b <- bayes[bayes$contrast == label, ]
+    rows <- x[x$contrast == label, ]
+    # One number of decimals for all rows, from the narrowest interval.
+    digits <- width_digits(c(b$upper - b$lower, rows$upper - rows$lower) / 2)
     cat(sprintf(
       "  %-30s %9s  [%s, %s]%s\n", paste("Bayesian,", interval_label(mass)),
-      format_number(b$median, 3), format_number(b$lower, 3),
-      format_number(b$upper, 3),
+      format_number(b$median, digits), format_number(b$lower, digits),
+      format_number(b$upper, digits),
       if (is.na(b$decision)) "" else paste0("  decision: ", b$decision)
     ))
-    rows <- x[x$contrast == label, ]
     for (i in seq_len(nrow(rows))) {
       r <- rows[i, ]
       cat(sprintf(
         "  %-30s %9s  [%s, %s]  %s%s\n",
         paste0(r$method, ", ", format_percent(mass), " CI"),
-        format_number(r$estimate, 3), format_number(r$lower, 3),
-        format_number(r$upper, 3), format_p(r$p_value, "p"),
+        format_number(r$estimate, digits), format_number(r$lower, digits),
+        format_number(r$upper, digits), format_p(r$p_value, "p"),
         if (is.na(r$p_equivalence)) {
           ""
         } else {

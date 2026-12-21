@@ -136,3 +136,13 @@ test_that("best_pairs() explains wrong input, prints and draws", {
   expect_match(plot$labels$title, "of 6 pairs differ")
   expect_no_error(ggplot2::ggplot_build(plot))
 })
+
+test_that("each row of pairs has the decimals of the print of the fit", {
+  # Half-widths near 120: no decimals, as in "33 [-83, 150]".
+  fit <- known_arms(center = c(3700, 3733, 5076), sd = 60)
+  text <- cli::ansi_strip(capture.output(print(best_pairs(fit))))
+  rows <- grep(" - ", text, value = TRUE)
+  expect_length(rows, 3)
+  expect_no_match(rows, "[0-9]\\.[0-9]")
+  expect_match(rows, "1,3[0-9]{2}  \\[", all = FALSE)
+})

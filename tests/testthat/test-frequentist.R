@@ -87,6 +87,13 @@ test_that("best_frequentist() lays the results next to the posterior", {
   expect_equal(nrow(bayes), 1)
   expect_output(print(f), "not independent confirmation")
   expect_output(print(f), "95% HDI")
+  # All rows share the decimals of the narrowest interval.
+  half <- c(bayes$upper - bayes$lower, f$upper - f$lower) / 2
+  digits <- max(0, 1 - floor(log10(min(half))))
+  text <- grep("(CI|HDI) +-?[0-9]", capture.output(print(f)), value = TRUE)
+  estimate <- sub("^.*  +(-?[0-9,.]+)  \\[.*$", "\\1", text)
+  decimals <- nchar(sub("^[^.]*\\.?", "", estimate))
+  expect_equal(decimals, rep(digits, 3))
   expect_error(best_frequentist(fit), class = "best2_error_bad_argument")
   expect_error(best_frequentist(fit, smart_drug, trim = 0.5),
     class = "best2_error_bad_argument"

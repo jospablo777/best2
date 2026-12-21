@@ -89,12 +89,23 @@ print.best2_fit <- function(x, ...) {
   invisible(x)
 }
 
+# The precision bought by the covariates, computed from each arm's own slopes.
+# Where the arms don't overlap a slope comes from the prior, and the number
+# would claim a gain the fit doesn't have.
+no_overlap_gain <- function(x) {
+  classes <- x$notes$class
+  if ("best2_warning_covariate_no_overlap" %in% classes) {
+    return(NULL)
+  }
+  x$covariates$gain
+}
+
 # What the covariates did: the precision they bought, and, when the
 # adjusted estimate moved by more than its posterior SD, why it moved.
 # Nubank found that teams need this explanation to trust CUPED (Nubank
 # Experimentation Platform team, 2025, lesson 3).
 format_adjustment <- function(x, difference, unadjusted) {
-  gain <- x$covariates$gain
+  gain <- no_overlap_gain(x)
   lines <- character()
   if (!is.null(gain)) {
     lines <- c(lines, ui_muted(paste0(
@@ -347,15 +358,24 @@ print_many_arms <- function(x) {
 # 2021).
 choose_digits <- function(draws, limits) {
   half_width <- diff(limits) / 2
+  digits <- width_digits(half_width)
   if (!is.finite(half_width) || half_width <= 0) {
-    return(2)
+    return(digits)
   }
-  digits <- max(0, 1 - floor(log10(half_width)))
   mcse <- tryCatch(posterior::mcse_median(draws), error = function(e) NA)
   if (is.finite(mcse) && mcse > 0) {
     digits <- min(digits, max(0, -floor(log10(mcse))))
   }
   digits
+}
+
+# Two significant digits of the half-width of an interval, as decimals.
+width_digits <- function(half_width) {
+  half_width <- half_width[is.finite(half_width) & half_width > 0]
+  if (length(half_width) == 0) {
+    return(2)
+  }
+  max(0, 1 - floor(log10(min(half_width))))
 }
 
 format_number <- function(x, digits) {
@@ -429,7 +449,7 @@ glance.best2_fit <- function(x, ...) {
     divergences = diagnostics$divergences,
     seconds = diagnostics$seconds,
     converged = diagnostics$converged,
-    variance_ratio = x$covariates$gain$variance_ratio[1] %||% NA_real_
+    variance_ratio = no_overlap_gain(x)$variance_ratio[1] %||% NA_real_
   )
 }
 
