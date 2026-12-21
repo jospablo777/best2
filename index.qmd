@@ -1,27 +1,37 @@
 ---
-title: "How best2 compares two groups"
+format: gfm
+# The text of the README stays as written, straight quotes included.
+from: markdown-smart
+# The tables of the page keep their HTML, and their classes.
+html-table-processing: none
+knitr:
+  opts_chunk:
+    echo: false
 ---
 
-```{r}
-#| echo: false
-# The page is in how-it-works/page.html. Here it gets the logos and the
-# results of the monitoring study stored in inst/validation/monitoring.csv.
-folder <- file.path(dirname(knitr::current_input(dir = TRUE)), "how-it-works")
-page <- readLines(file.path(folder, "page.html"), encoding = "UTF-8")
-page <- paste(page, collapse = "\n")
+<!-- index.md is the home page of the site and is generated from index.qmd, which takes the page of pkgdown/explainer-page.html and the README from its installation on. Please edit those files. -->
 
+```{r}
+#| results: asis
+# The title of the README, with the logo.
+readme <- readLines("README.md", encoding = "UTF-8")
+cat(readme[grepl("^# best2", readme)][1], "\n")
+```
+
+```{r}
+#| results: asis
+# The page about how best2 works. Here it gets the logos and the results of
+# the monitoring study stored in inst/validation/monitoring.csv.
+page <- paste(
+  readLines("pkgdown/explainer-page.html", encoding = "UTF-8"),
+  collapse = "\n"
+)
 as_data_uri <- function(path, type) {
   bytes <- readBin(path, "raw", file.size(path))
   paste0("data:", type, ";base64,", jsonlite::base64_enc(bytes))
 }
-logo <- system.file("help", "figures", "logo.png", package = "best2")
-if (!nzchar(logo)) {
-  logo <- file.path(folder, "..", "..", "..", "man", "figures", "logo.png")
-}
 
-monitoring <- utils::read.csv(
-  system.file("validation", "monitoring.csv", package = "best2")
-)
+monitoring <- utils::read.csv("inst/validation/monitoring.csv")
 days <- 20
 limit <- 0.1
 at_limit <- abs(monitoring$difference - limit) < 1e-9
@@ -64,12 +74,16 @@ shown <- study$strategy %in% c(
   "one look", "every day", "plan, 4 looks", "Bayes factor", "mSPRT"
 )
 mcse <- max(study$ship_mcse[shown])
+version <- unname(read.dcf("DESCRIPTION", fields = "Version")[1, 1])
+# The scales of the default priors, from the file the package reads.
+package <- new.env()
+sys.source("R/defaults.R", envir = package)
 
 fill <- c(
-  "@@BEST2@@" = as_data_uri(logo, "image/png"),
-  "@@RLOGO@@" = as_data_uri(file.path(folder, "r-logo.svg"), "image/svg+xml"),
+  "@@BEST2@@" = as_data_uri("man/figures/logo.png", "image/png"),
+  "@@RLOGO@@" = as_data_uri("pkgdown/explainer-r-logo.svg", "image/svg+xml"),
   "@@STAN@@" = as_data_uri(
-    file.path(folder, "stan-logo.svg"), "image/svg+xml"
+    "pkgdown/explainer-stan-logo.svg", "image/svg+xml"
   ),
   "@@ROWS@@" = rows,
   "@@ONE@@" = percent(share("one look")),
@@ -83,13 +97,24 @@ fill <- c(
   "@@TESTS@@" = format(min(study$experiments[shown]), big.mark = ","),
   # "At most": rounded up.
   "@@MCSE@@" = formatC(ceiling(1000 * mcse) / 10, format = "f", digits = 1),
-  "@@VERSION@@" = as.character(utils::packageVersion("best2")),
-  "@@SIGMA@@" = format(best2:::defaults$sigma_scale),
-  "@@EFFECT@@" = format(best2:::defaults$effect_scale)
+  "@@VERSION@@" = version,
+  "@@SIGMA@@" = format(package$defaults$sigma_scale),
+  "@@EFFECT@@" = format(package$defaults$effect_scale)
 )
 for (key in names(fill)) {
   page <- gsub(key, fill[[key]], page, fixed = TRUE)
 }
 stopifnot(!grepl("@@", page, fixed = TRUE))
-knitr::raw_html(page)
+# pkgdown writes a blank line inside a script as "&#10;", which breaks the
+# script; the page needs none.
+page <- gsub("\n[ \t]*(?=\n)", "", page, perl = TRUE)
+# A raw block, so that the HTML reaches the site as it is.
+cat("```{=html}", page, "```", sep = "\n")
+```
+
+```{r}
+#| results: asis
+# The README from its installation on.
+start <- which(readme == "## Installation")
+cat(readme[start:length(readme)], sep = "\n")
 ```

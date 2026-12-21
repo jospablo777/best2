@@ -23,4 +23,5 @@
 ^vignettes/\.quarto$
 ^vignettes/.*_files$
 ^src/\.gitkeep$
-^vignettes/articles$
+^index\.qmd$
+^index\.md$
