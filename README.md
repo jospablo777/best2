@@ -161,6 +161,7 @@ best2 succeeds the `BEST` package by John Kruschke and Mike Meredith, archived o
 
 - [`vignette("best2")`](https://jospablo777.github.io/best2/articles/best2.html) walks through one analysis from question to chart.
 - [`vignette("ab-testing")`](https://jospablo777.github.io/best2/articles/ab-testing.html) checks the metric, plans, monitors and decides an A/B test.
+- [`vignette("penguins")`](https://jospablo777.github.io/best2/articles/penguins.html) compares the Palmer penguins: sexes, species, a trap with islands and birds caught in pairs.
 - [`vignette("reading-results")`](https://jospablo777.github.io/best2/articles/reading-results.html) reads a result: what each verdict means, surprising wins, many metrics, interference.
 - [`vignette("many-groups")`](https://jospablo777.github.io/best2/articles/many-groups.html) compares more than two groups: which is the best, which differ, and how much of the lead is luck.
 - [`vignette("when-to-trust")`](https://jospablo777.github.io/best2/articles/when-to-trust.html) is a map of what you can trust, what can fool you and what to do about it.

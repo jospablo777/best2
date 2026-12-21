@@ -1,0 +1,268 @@
+---
+title: "Penguins of the Palmer Archipelago"
+vignette: >
+  %\VignetteIndexEntry{Penguins of the Palmer Archipelago}
+  %\VignetteEngine{quarto::html}
+  %\VignetteEncoding{UTF-8}
+knitr:
+  opts_chunk:
+    collapse: true
+    comment: "#>"
+    fig.width: 7
+    fig.height: 4
+    dpi: 96
+---
+
+```{r}
+#| include: false
+# Numbers quoted in the text come from the fits below.
+difference <- function(fit) {
+  effects <- suppressMessages(best_effects(fit))
+  effects[effects$metric == "difference", ]
+}
+grams <- function(x) format(round(x), big.mark = ",")
+interval <- function(fit) {
+  row <- difference(fit)
+  limits <- paste0(grams(row$lower), ", ", grams(row$upper))
+  paste0(grams(row$median), " g [", limits, "]")
+}
+percent <- function(p) paste0(round(100 * p), "%")
+width <- function(fit) diff(unlist(difference(fit)[c("lower", "upper")]))
+```
+
+From 2007 to 2009, Kristen Gorman and the Palmer Station Long Term Ecological Research program measured adult penguins of three species on three islands of the Palmer Archipelago, in Antarctica (Gorman, Williams & Fraser, 2014). At each study nest they caught both adults when the first egg appeared, weighed them on spring scales that read to 25 g or 50 g, measured bills and flippers, and found the sex of each bird from a blood sample.
+
+In this tutorial we use these data to compare groups with best2. We don't need any background in A/B tests; we need a question about two groups and a column of numbers. We will ask whether male penguins are heavier than females, whether two species weigh the same, and what goes wrong when we compare islands.
+
+```{r}
+library(best2)
+head(palmer_penguins)
+```
+
+The first eight columns are `datasets::penguins`, part of base R from version 4.5 on (Horst, Hill & Gorman, 2020). best2 keeps a copy with one more column, `nest`, because the two birds of a nest will matter in section 5.
+
+```{r}
+table(palmer_penguins$species, palmer_penguins$island)
+```
+
+Adelie penguins live on all three islands; Chinstraps only on Dream and Gentoos only on Biscoe. Keep this table in mind for section 4.
+
+## 1. Are male Adelie penguins heavier than females?
+
+### Decide what matters before looking
+
+Before we fit anything, we write down how large a difference has to be before we care about it. That range is the *region of practical equivalence*, or ROPE. Here we take it from the way the birds were weighed: the scales read to 25 g or 50 g, so differences of a few dozen grams are within the error of weighing one bird. We call differences within 100 g too small to matter. That is twice the error of the coarser scale, and under 3% of the mass of an Adelie. A biologist with a question about energy or breeding success might choose another range, and should choose it for that question, before seeing the results.
+
+### Fit
+
+`r sum(is.na(palmer_penguins$sex))` birds have no sex and `r sum(is.na(palmer_penguins$body_mass))` have no body mass. We can't put a bird without a sex in either group, so we leave those rows out and say so.
+
+```{r}
+adelie <- subset(
+  palmer_penguins,
+  species == "Adelie" & !is.na(sex) & !is.na(body_mass)
+)
+table(adelie$sex)
+
+by_sex <- best_fit(adelie, body_mass, sex, rope = 100, seed = 1)
+by_sex
+```
+
+`sex` is a factor whose first level is `female`, so the difference is the mass of males minus the mass of females. The model gives each group its own center and spread and uses t distributions, so one unusually light or heavy bird cannot pull the estimate far (Kruschke, 2013).
+
+### Read the result
+
+The first line is the estimate: males are heavier by about `r interval(by_sex)`. The interval is a 95% highest density interval (HDI): the narrowest range that holds the difference with 95% probability, given the data and the model. Every value inside it is more credible than every value outside.
+
+The lines below the estimate split the same probability into three zones: below the ROPE, inside it, and above it. Here nearly all of it lies above 100 g.
+
+```{r}
+#| fig-alt: >
+#|   Posterior of the difference in body mass between male and female
+#|   Adelie penguins, with its 95% HDI and the ROPE of 100 g
+autoplot(by_sex)
+```
+
+The curve is the posterior distribution of the difference: where the curve is high, the difference is credible. Under it, the circle is the median and the bars are the 50%, 80% and 95% HDIs, from thick to thin. The black line marks no difference and the grey band is the ROPE. The whole curve sits far to the right of the band.
+
+### Decide
+
+```{r}
+best_decide(by_sex)
+```
+
+The rule decides when more than 95% of the posterior falls in one zone (Schwaferts & Augustin, 2020). Male Adelie penguins are heavier than females, by much more than we said would matter.
+
+`best_effects()` gives other measures of the same difference. `superiority` is the probability that a random male is heavier than a random female.
+
+```{r}
+best_effects(by_sex)
+```
+
+## 2. Do Adelie and Chinstrap penguins weigh the same?
+
+Now a harder question: do Adelie and Chinstrap penguins weigh the same, within the same 100 g?
+
+```{r}
+two_species <- subset(
+  palmer_penguins,
+  species %in% c("Adelie", "Chinstrap") & !is.na(body_mass)
+)
+two_species$species <- droplevels(two_species$species)
+
+species_fit <- best_fit(two_species, body_mass, species, rope = 100, seed = 1)
+species_fit
+best_decide(species_fit)
+```
+
+The estimate is `r interval(species_fit)`. Most of the posterior, `r percent(best_decide(species_fit)$p_inside)`, lies inside the ROPE, and still the rule doesn't decide: the interval reaches past 100 g on the right, and `r percent(1 - best_decide(species_fit)$p_inside)` of the probability lies outside the ROPE. The message says why: with this many birds the interval is wider than the ROPE, so the data can't show that the species weigh the same. They can't show that they differ either.
+
+The summary that fits these data is "we don't know yet, but a large difference is unlikely". It is tempting to say "no difference", and it would be wrong: a difference of 120 g is still credible.
+
+### Use what we know about each bird
+
+Males are heavier than females in both species, so part of the spread within each species is the difference between the sexes. If we tell the model the sex of each bird, the comparison is made at equal sex, and the interval narrows.
+
+```{r}
+sexed <- subset(two_species, !is.na(sex))
+species_sex <- best_fit(
+  sexed, body_mass, species,
+  covariates = sex, rope = 100, seed = 1
+)
+species_sex
+```
+
+The print shows the estimate with and without the covariate. Now `r percent(best_decide(species_sex)$p_inside)` of the posterior lies inside the ROPE: closer to a decision of "practically the same", but still short of 95%.
+
+Sex is a fair covariate here because the species doesn't change it: a covariate must be something that the groups can't have caused. Section 4 shows what happens when the groups differ in a covariate for reasons of their own.
+
+## 3. Three species at once
+
+```{r}
+weighed <- subset(palmer_penguins, !is.na(body_mass))
+three <- best_fit(weighed, body_mass, species, rope = 100, seed = 1)
+three
+```
+
+With more than two groups, the fit compares each species with the first one, Adelie. To compare every species with every other, we use `best_pairs()`:
+
+```{r}
+pairs <- best_pairs(three)
+pairs
+```
+
+```{r}
+#| fig-alt: >
+#|   Differences in body mass between each pair of species, with the 95%
+#|   HDI of each pair and the 95% band for the three pairs at once
+#| fig-height: 3
+autoplot(pairs)
+```
+
+Each row is one pair. The circle is the median of the difference and the thick line its 95% HDI, the interval to read when we asked about that one pair. The thin line is a band that holds all three differences at once with 95% probability; it is the one to read when we go through the list looking for the pairs that differ, and the last line of the print counts the pairs whose band leaves out zero. The chart and the print agree: Gentoo penguins are more than a kilogram heavier than either of the others, and the pair Adelie and Chinstrap stays undecided, as in section 2. `vignette("many-groups")` explains how these joint intervals work.
+
+## 4. A trap: comparing islands
+
+Suppose we ask whether penguins on Dream weigh less than penguins on Biscoe.
+
+```{r}
+dream_biscoe <- subset(
+  weighed, island %in% c("Biscoe", "Dream")
+)
+dream_biscoe$island <- droplevels(dream_biscoe$island)
+islands <- best_fit(dream_biscoe, body_mass, island, rope = 100, seed = 1)
+islands
+```
+
+Penguins on Dream are lighter by about a kilogram, and the interval is narrow. The number is correct and the conclusion is wrong. The table at the top of this tutorial says why: most penguins on Biscoe are Gentoos, the heaviest species, and Dream has none. The difference between the islands is mostly a difference between species.
+
+A first idea is to add the species as a covariate, as we did with sex:
+
+```{r}
+islands_species <- best_fit(
+  dream_biscoe, body_mass, island,
+  covariates = species, rope = 100, seed = 1
+)
+islands_species
+```
+
+best2 warns that the islands don't overlap in species. The adjustment has to say what a Gentoo would weigh on Dream, where no Gentoo lives, and the data have nothing to say about that: the answer comes from the prior. The interval is now `r interval(islands_species)`, `r round(width(islands_species) / width(islands))` times as wide as before. Linear adjustment is at its least reliable when the groups share little (Imbens & Rubin, 2015, sec. 14.7).
+
+The fair comparison uses the part that the islands share. Adelie penguins live on both:
+
+```{r}
+adelie_islands <- subset(dream_biscoe, species == "Adelie")
+adelie_islands$island <- droplevels(adelie_islands$island)
+same_species <- best_fit(
+  adelie_islands, body_mass, island,
+  rope = 100, seed = 1
+)
+same_species
+best_decide(same_species)
+```
+
+Among Adelie penguins, the difference between the islands is `r interval(same_species)`: small, and not yet known well enough to decide. The kilogram of the first fit has gone.
+
+These data come from observation: nobody assigned the birds to an island. Even the comparison within Adelie penguins can't tell us why the birds weigh what they weigh; the colonies may differ in age, in food or in the dates of the visits. In an experiment the groups are made alike by assigning units at random. In observational data we can only compare groups that look alike in what we measured, and say so.
+
+## 5. Rows that are not independent
+
+The birds were caught in pairs, both adults of the same nest. Two birds of one nest were caught at the same place and time and share the same eggs, so they may resemble each other more than two birds taken at random. `best_assumptions()` checks this when we tell it which rows belong together:
+
+```{r}
+best_assumptions(by_sex, data = adelie, cluster = nest)
+```
+
+The first warning is the one we were after. Each nest has one female and one male, so the comparison of the sexes is a paired design: every male has a female partner. The same check offers the fix, `pair = nest`, which compares the two birds within each nest:
+
+```{r}
+within_nests <- best_fit(
+  adelie, body_mass, sex,
+  pair = nest, rope = 100, seed = 1
+)
+within_nests
+```
+
+The fit uses the nests with both birds sexed and says how many it left out. The masses of the two partners barely correlate, so pairing gains little here: the estimate within nests is `r interval(within_nests)`, against `r interval(by_sex)` before. When partners resemble each other, as twins or the same person before and after do, pairing can narrow the interval a lot.
+
+For comparisons between species the nests are not a problem: the two birds of a nest are a male and a female, and the same check finds no dependence that chance doesn't explain.
+
+## 6. The same questions with a t test
+
+Many readers know the t test, and best2 puts it next to the posterior:
+
+```{r}
+best_frequentist(by_sex, adelie)
+```
+
+For the sexes of Adelie penguins all the methods agree: the difference is large and clear. Welch's t test gives a 95% confidence interval close to the HDI, and a p-value far below 0.05.
+
+The two approaches answer different questions. The p-value is the probability of data at least this far from zero if the true difference were zero. The posterior gives the probability of each zone of the difference given the data. With much data and a weak prior the intervals are close, as here.
+
+They part ways in section 2:
+
+```{r}
+best_frequentist(species_fit, two_species)
+```
+
+Welch's test gives a p-value well above 0.05 for Adelie and Chinstrap. A large p-value means only that the data don't rule out zero; it isn't evidence that the species weigh the same. The test that asks about equivalence is TOST, the two one-sided tests against the ROPE (Schuirmann, 1987). Its p-value is above 0.05 too, so it can't show equivalence either: the same "we don't know yet" as the posterior. Where the posterior adds something is in the zones: it says how much of the probability lies inside the ROPE, here `r percent(best_decide(species_fit)$p_inside)`, and that number moves toward a decision as birds are added.
+
+## What we learned
+
+We decided what difference matters before fitting, and said where the number came from. We read the interval and the zones: "heavier by `r grams(difference(by_sex)$lower)` g to `r grams(difference(by_sex)$upper)` g" says more than "significant". An undecided result is an answer too, the data can't tell yet, and a large p-value doesn't turn it into "the same". Covariates helped when the groups couldn't have caused them and misled when the groups shared none of their values; best2 warns in that case. Rows that belong together, such as the two birds of a nest, need `cluster` in `best_assumptions()` or `pair` in `best_fit()`.
+
+`vignette("best2")` follows the same steps with an A/B test, and `vignette("reading-results")` explains each line of the print.
+
+## References
+
+Gorman, K. B., Williams, T. D., & Fraser, W. R. (2014). Ecological sexual dimorphism and environmental variability within a community of Antarctic penguins (genus *Pygoscelis*). *PLoS ONE, 9*(3), e90081. https://doi.org/10.1371/journal.pone.0090081
+
+Horst, A. M., Hill, A. P., & Gorman, K. B. (2020). *palmerpenguins: Palmer Archipelago (Antarctica) penguin data* (R package version 0.1.0). https://doi.org/10.5281/zenodo.3960218
+
+Imbens, G. W., & Rubin, D. B. (2015). *Causal inference for statistics, social, and biomedical sciences: An introduction*. Cambridge University Press. https://doi.org/10.1017/CBO9781139025751
+
+Kruschke, J. K. (2013). Bayesian estimation supersedes the *t* test. *Journal of Experimental Psychology: General, 142*(2), 573-603. https://doi.org/10.1037/a0029146
+
+Schuirmann, D. J. (1987). A comparison of the two one-sided tests procedure and the power approach for assessing the equivalence of average bioavailability. *Journal of Pharmacokinetics and Biopharmaceutics, 15*(6), 657-680. https://doi.org/10.1007/BF01068419
+
+Schwaferts, P., & Augustin, T. (2020). *Bayesian decisions using regions of practical equivalence (ROPE): Foundations* (Technical Report No. 235). Department of Statistics, LMU Munich. https://epub.ub.uni-muenchen.de/74222/
