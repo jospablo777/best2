@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -46,6 +46,7 @@
     <li><a class="dropdown-item" href="articles/penguins.html">Penguins of the Palmer Archipelago</a></li>
     <li><a class="dropdown-item" href="articles/reading-results.html">Reading the result of a test</a></li>
     <li><a class="dropdown-item" href="articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="articles/comparing-models.html">Comparing machine learning models</a></li>
     <li><a class="dropdown-item" href="articles/good-practices.html">Good practices and pitfalls</a></li>
     <li><a class="dropdown-item" href="articles/troubled-test.html">An exercise: the test that looked great</a></li>
     <li><a class="dropdown-item" href="articles/when-to-trust.html">When to trust the numbers</a></li>
@@ -237,7 +238,7 @@ from μB ~ Normal(0, 1000)
 Spreads σA, σB
 </td>
 <td>
-Half-normal(0, 1)
+Half-normal(0, 2.5)
 </td>
 <td>
 Uniform(0.001, 1000)
@@ -258,7 +259,7 @@ Normality ν
 </table>
 </div>
 <p class="note" style="margin-top:10px">
-All on the standardized scale. Source: <code><a href="reference/best_priors.html">best_priors()</a></code> and <code>inst/stan/student.stan</code> in best2 0.1.1.
+All on the standardized scale. Source: <code><a href="reference/best_priors.html">best_priors()</a></code> and <code>inst/stan/student.stan</code> in best2 0.2.0.
 </p>
 </div>
 </div>
@@ -473,7 +474,7 @@ A change at the edge of the ROPE should not ship. In best2’s monitoring study,
 
 </div>
 <p class="note">
-Share of tests that shipped a change exactly at the ROPE limit (0.1 SD). 1,000 rows per arm over 20 days, 20,000 simulated tests per row; Monte Carlo SE at most 0.3 points. Source: <code>validation/monitoring.R</code>, best2 0.1.1.
+Share of tests that shipped a change exactly at the ROPE limit (0.1 SD). 1,000 rows per arm over 20 days, 20,000 simulated tests per row; Monte Carlo SE at most 0.3 points. Source: <code>validation/monitoring.R</code>, best2 0.2.0.
 </p>
 </div>
 </div>
@@ -613,7 +614,8 @@ function fitBest(a, b, seed) {
   };
   const prior = p => {
     const sa = Math.exp(p[2]), sb = Math.exp(p[3]), n1 = Math.exp(p[4]);
-    return -0.5 * p[0] * p[0] - p[1] * p[1] / 12.5 - 0.5 * sa * sa - 0.5 * sb * sb + p[2] + p[3] - n1 / 29 + p[4];
+    const ve = 2 * 2.5 * 2.5, vs = 2 * 2.5 * 2.5;
+    return -0.5 * p[0] * p[0] - p[1] * p[1] / ve - (sa * sa + sb * sb) / vs + p[2] + p[3] - n1 / 29 + p[4];
   };
   const llA = p => ll(za, p[0], Math.exp(p[2]), 1 + Math.exp(p[4]));
   const llB = p => ll(zb, p[0] + p[1], Math.exp(p[3]), 1 + Math.exp(p[4]));
@@ -711,11 +713,11 @@ function el(tag, attrs, text) {
     gB.appendChild(el("circle", {cx: 40 + 100 + 30 * r.z() + 22, cy: 212 + 18 * r.u(), r: 4.2, opacity: 0.85}));
   }
   const icons = [
-    {x: 60, name: "σA", law: "Half-normal(0, 1)", kind: "half", w: 1},
+    {x: 60, name: "σA", law: "Half-normal(0, 2.5)", kind: "half", w: 1.6},
     {x: 168, name: "μA", law: "Normal(0, 1)", kind: "bell", w: 1},
     {x: 280, name: "ν", law: "1 + Exp(mean 29)", kind: "exp", w: 1},
     {x: 394, name: "δ", law: "Normal(0, 2.5)", kind: "bell", w: 1.6},
-    {x: 500, name: "σB", law: "Half-normal(0, 1)", kind: "half", w: 1}
+    {x: 500, name: "σB", law: "Half-normal(0, 2.5)", kind: "half", w: 1.6}
   ];
   const g = $("priorIcons");
   for (const ic of icons) {
@@ -1142,6 +1144,8 @@ run();
 <a href="https://jospablo777.github.io/best2/articles/reading-results.html"><code>vignette("reading-results")</code></a> reads a result: what each verdict means, surprising wins, many metrics, interference.</li>
 <li>
 <a href="https://jospablo777.github.io/best2/articles/many-groups.html"><code>vignette("many-groups")</code></a> compares more than two groups: which is the best, which differ, and how much of the lead is luck.</li>
+<li>
+<a href="https://jospablo777.github.io/best2/articles/comparing-models.html"><code>vignette("comparing-models")</code></a> compares machine learning models on the same test items, and says where best2 is not the tool.</li>
 <li>
 <a href="https://jospablo777.github.io/best2/articles/when-to-trust.html"><code>vignette("when-to-trust")</code></a> is a map of what you can trust, what can fool you and what to do about it.</li>
 <li>

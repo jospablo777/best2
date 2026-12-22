@@ -273,6 +273,13 @@ best_notes()
 #>     Do: Use family = "mean" for a narrower one.
 #>     Read: vignette("skewed-outcomes")
 #> 
+#> i best2_message_few_discordant
+#>     Means: Few units have different values in the two arms, and only
+#>       they inform the difference.
+#>     Do: Read the interval as wide on purpose; more units, or units on
+#>       which the arms disagree more often, narrow it.
+#>     Read: ?best_fit
+#> 
 #> i best2_message_missing_covariate
 #>     Means: Some rows have no value of a covariate. They take the mean
 #>       and a column that marks them.

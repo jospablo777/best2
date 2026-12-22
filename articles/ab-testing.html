@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -46,6 +46,7 @@
     <li><a class="dropdown-item" href="../articles/penguins.html">Penguins of the Palmer Archipelago</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
     <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="../articles/comparing-models.html">Comparing machine learning models</a></li>
     <li><a class="dropdown-item" href="../articles/good-practices.html">Good practices and pitfalls</a></li>
     <li><a class="dropdown-item" href="../articles/troubled-test.html">An exercise: the test that looked great</a></li>
     <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
@@ -198,7 +199,7 @@
 <span><span class="co">#&gt;   Rows per arm at the last look: 800</span></span>
 <span><span class="co">#&gt;   4 looks (O'Brien-Fleming spending, two-sided, alpha 0.05): rules 0.9999+, 0.9985, 0.9908, 0.9780</span></span>
 <span><span class="co">#&gt;   Prior on the difference: 95% of the prior lies between -12 and 12, centred on no difference. It counts as less than 1 row per arm of data.</span></span>
-<span><span class="co">#&gt;   Seed 1, plan 7862e40d</span></span>
+<span><span class="co">#&gt;   Seed 1, plan e2a074e1</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; What the plan does, from 20,000 simulated experiments:</span></span>
 <span><span class="co">#&gt;  difference  ship  harm equivalent undecided rows per arm</span></span>
@@ -238,7 +239,7 @@
 <span><span class="co">#&gt;   Rows per arm at the last look: 800</span></span>
 <span><span class="co">#&gt;   Bayes factor looks, two-sided, alpha 0.05: ship when the Bayes factor of an effect beyond the ROPE limit against one at it passes 40 (excess beyond the limit: half of Normal(0, 0.5)); 10 looks planned, more allowed</span></span>
 <span><span class="co">#&gt;   Prior on the difference: 95% of the prior lies between -12 and 12, centred on no difference. It counts as less than 1 row per arm of data.</span></span>
-<span><span class="co">#&gt;   Seed 1, plan 667fea11</span></span>
+<span><span class="co">#&gt;   Seed 1, plan aa94f2c1</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; What the plan does, from 20,000 simulated experiments:</span></span>
 <span><span class="co">#&gt;  difference  ship  harm equivalent undecided rows per arm</span></span>
@@ -259,7 +260,7 @@
 <span><span class="co">#&gt; 5 hold, 0 need attention, 2 for you to confirm</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; ? confirm The plan, the ROPE and the rules were fixed before the data.</span></span>
-<span><span class="co">#&gt;           Plan created 2026-12-21 16:34:08 UTC. Changing them after seeing</span></span>
+<span><span class="co">#&gt;           Plan created 2026-12-22 18:55:18 UTC. Changing them after seeing</span></span>
 <span><span class="co">#&gt;           results voids the error rates.</span></span>
 <span><span class="co">#&gt; ? confirm Every row adds the same information: the outcome's spread and the effect stay the same over the experiment.</span></span>
 <span><span class="co">#&gt;           Novelty or learning effects change the effect with time. From the</span></span>
@@ -301,9 +302,9 @@
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Look 1 at 25% of the planned rows (200 in the smallest arm). A decision at this</span></span>
 <span><span class="co">#&gt; look needs a probability above 99.99%. Continue: the probability that new is</span></span>
-<span><span class="co">#&gt; better by more than the ROPE is 98.88%. Next planned look at 50% (400 rows per</span></span>
+<span><span class="co">#&gt; better by more than the ROPE is 99.35%. Next planned look at 50% (400 rows per</span></span>
 <span><span class="co">#&gt; arm). If it runs to the planned size, the test is likely to end better with</span></span>
-<span><span class="co">#&gt; probability 94.48%, worse &lt;0.01%, equivalent &lt;0.01% and undecided 5.52% (Zaidi</span></span>
+<span><span class="co">#&gt; probability 94.17%, worse &lt;0.01%, equivalent &lt;0.01% and undecided 5.83% (Zaidi</span></span>
 <span><span class="co">#&gt; et al., 2025).</span></span>
 <span><span class="co">#&gt; Estimates the difference in centers, the location of a Student-t distribution,</span></span>
 <span><span class="co">#&gt; which are the means only if the values are symmetric.</span></span></code></pre></div>
@@ -320,18 +321,18 @@
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Look 3 at 75% of the planned rows (600 in the smallest arm). A decision at this</span></span>
 <span><span class="co">#&gt; look needs a probability above 99.08%. Continue: the probability that new is</span></span>
-<span><span class="co">#&gt; better by more than the ROPE is 98.85%. Next planned look at 100% (800 rows per</span></span>
+<span><span class="co">#&gt; better by more than the ROPE is 98.89%. Next planned look at 100% (800 rows per</span></span>
 <span><span class="co">#&gt; arm). If it runs to the planned size, the test is likely to end better with</span></span>
-<span><span class="co">#&gt; probability 85.33%, worse &lt;0.01%, equivalent &lt;0.01% and undecided 14.67% (Zaidi</span></span>
+<span><span class="co">#&gt; probability 86.69%, worse &lt;0.01%, equivalent &lt;0.01% and undecided 13.31% (Zaidi</span></span>
 <span><span class="co">#&gt; et al., 2025).</span></span>
 <span><span class="co">#&gt; Estimates the difference in centers, the location of a Student-t distribution,</span></span>
 <span><span class="co">#&gt; which are the means only if the values are symmetric.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Looks so far:</span></span>
 <span><span class="co">#&gt;  look rows    rule                estimate   action</span></span>
-<span><span class="co">#&gt;     1  25% 0.9999+   -0.801 [-1.27, -0.37] continue</span></span>
-<span><span class="co">#&gt;     2  50%  0.9985  -0.527 [-0.821, -0.21] continue</span></span>
-<span><span class="co">#&gt;     3  75%  0.9908 -0.572 [-0.844, -0.288] continue</span></span>
+<span><span class="co">#&gt;     1  25% 0.9999+  -0.799 [-1.26, -0.337] continue</span></span>
+<span><span class="co">#&gt;     2  50%  0.9985  -0.523 [-0.869, -0.19] continue</span></span>
+<span><span class="co">#&gt;     3  75%  0.9908 -0.573 [-0.854, -0.304] continue</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">status</span><span class="op">)</span></span></code></pre></div>
 <div class="cell-output-display">
 <div>
@@ -399,7 +400,7 @@
 <span><span class="co">#&gt; # A tibble: 1 × 11</span></span>
 <span><span class="co">#&gt;   contrast  rule  rope_lower rope_upper p_lower p_inside p_higher decision</span></span>
 <span><span class="co">#&gt;   &lt;chr&gt;     &lt;chr&gt;      &lt;dbl&gt;      &lt;dbl&gt;   &lt;dbl&gt;    &lt;dbl&gt;    &lt;dbl&gt; &lt;chr&gt;   </span></span>
-<span><span class="co">#&gt; 1 new - old rope       -0.25       0.25   0.989    0.011        0 better  </span></span>
+<span><span class="co">#&gt; 1 new - old rope       -0.25       0.25   0.987   0.0132        0 better  </span></span>
 <span><span class="co">#&gt; # ℹ 3 more variables: loss_treatment &lt;dbl&gt;, loss_reference &lt;dbl&gt;,</span></span>
 <span><span class="co">#&gt; #   skeptical &lt;chr&gt;</span></span>
 <span><span class="va">decision_600</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/best_decide.html">best_decide</a></span><span class="op">(</span><span class="va">fit_600</span><span class="op">)</span></span>
@@ -414,13 +415,16 @@
 <span><span class="co">#&gt; ✔ new is lower than old by more than 0.25 (probability &gt;99%).</span></span>
 <span><span class="co">#&gt; Estimates the difference in centers, the location of a Student-t distribution,</span></span>
 <span><span class="co">#&gt; which are the means only if the values are symmetric.</span></span>
+<span><span class="co">#&gt; ! A skeptical reader would not say so yet (new - old). With the prior of</span></span>
+<span><span class="co">#&gt;   best_prior_guide() for skeptics, around 0 and as wide as the ROPE, the answer</span></span>
+<span><span class="co">#&gt;   is undecided. More data would settle it.</span></span>
 <span><span class="co">#&gt; Decided 2 times on growing data: the error rates of a single analysis no longer</span></span>
 <span><span class="co">#&gt; hold. Plan looks with best_plan().</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; # A tibble: 1 × 11</span></span>
 <span><span class="co">#&gt;   contrast  rule  rope_lower rope_upper p_lower p_inside p_higher decision</span></span>
 <span><span class="co">#&gt;   &lt;chr&gt;     &lt;chr&gt;      &lt;dbl&gt;      &lt;dbl&gt;   &lt;dbl&gt;    &lt;dbl&gt;    &lt;dbl&gt; &lt;chr&gt;   </span></span>
-<span><span class="co">#&gt; 1 new - old rope       -0.25       0.25   0.993    0.007        0 better  </span></span>
+<span><span class="co">#&gt; 1 new - old rope       -0.25       0.25   0.990   0.0095        0 better  </span></span>
 <span><span class="co">#&gt; # ℹ 3 more variables: loss_treatment &lt;dbl&gt;, loss_reference &lt;dbl&gt;,</span></span>
 <span><span class="co">#&gt; #   skeptical &lt;chr&gt;</span></span></code></pre></div>
 </div>
@@ -428,17 +432,18 @@
 <div class="cell">
 <div class="sourceCode cell-code" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/best_bayes_factor.html">best_bayes_factor</a></span><span class="op">(</span><span class="va">fit_600</span>, prior <span class="op">=</span> <span class="fu"><a href="../reference/prior_distributions.html">prior_normal</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">0.5</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; new - old: BF10 = 1,670</span></span>
-<span><span class="co">#&gt;   With effects spread as Normal(0, 0.5) on the difference, the data are 1,670 times more likely under an effect than under none.</span></span>
-<span><span class="co">#&gt; To be 95% sure of an effect you had to give it a probability of at least 1%</span></span>
+<span><span class="co">#&gt; new - old: BF10 = 474 (log BF10 6.16, Monte Carlo SE 0.25)</span></span>
+<span><span class="co">#&gt;   With effects spread as Normal(0, 0.5) on the difference, the data are 474 times more likely under an effect than under none.</span></span>
+<span><span class="co">#&gt; To be 95% sure of an effect you had to give it a probability of at least 4%</span></span>
 <span><span class="co">#&gt;   before the data.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Stopping the first time BF10 exceeds 1 / alpha keeps false positives below alpha under any schedule of looks, if the prior was fixed before the data.</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; # A tibble: 1 × 8</span></span>
-<span><span class="co">#&gt;   contrast  direction estimate std_error  bf10 log_bf10 prior_needed prior      </span></span>
-<span><span class="co">#&gt;   &lt;chr&gt;     &lt;chr&gt;        &lt;dbl&gt;     &lt;dbl&gt; &lt;dbl&gt;    &lt;dbl&gt;        &lt;dbl&gt; &lt;chr&gt;      </span></span>
-<span><span class="co">#&gt; 1 new - old two_sided   -0.570     0.131 1670.     7.42       0.0112 Normal(0, …</span></span></code></pre></div>
+<span><span class="co">#&gt; # A tibble: 1 × 9</span></span>
+<span><span class="co">#&gt;   contrast  direction estimate std_error  bf10 log_bf10 log_bf10_mcse</span></span>
+<span><span class="co">#&gt;   &lt;chr&gt;     &lt;chr&gt;        &lt;dbl&gt;     &lt;dbl&gt; &lt;dbl&gt;    &lt;dbl&gt;         &lt;dbl&gt;</span></span>
+<span><span class="co">#&gt; 1 new - old two_sided   -0.574     0.143  474.     6.16         0.246</span></span>
+<span><span class="co">#&gt; # ℹ 2 more variables: prior_needed &lt;dbl&gt;, prior &lt;chr&gt;</span></span></code></pre></div>
 </div>
 <section class="level3"><h3 id="when-it-ends-undecided">When it ends undecided<a class="anchor" aria-label="anchor" href="#when-it-ends-undecided"></a>
 </h3>
@@ -448,31 +453,31 @@
 <code class="sourceCode R"><span><span class="va">first_days</span> <span class="op">&lt;-</span> <span class="va">checkout</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">40</span>, <span class="fl">801</span><span class="op">:</span><span class="fl">840</span><span class="op">)</span>, <span class="op">]</span></span>
 <span><span class="va">early_fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/best_fit.html">best_fit</a></span><span class="op">(</span><span class="va">first_days</span>, <span class="va">minutes</span>, <span class="va">arm</span>, better <span class="op">=</span> <span class="st">"lower"</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="co">#&gt; The values are skewed, so the t model alone is too sure about the centers. The</span></span>
-<span><span class="co">#&gt; interval of "new" was widened by 16%, to the spread the data support (Müller,</span></span>
+<span><span class="co">#&gt; interval of "new" was widened by 13%, to the spread the data support (Müller,</span></span>
 <span><span class="co">#&gt; 2013).</span></span>
 <span><span class="co">#&gt; ℹ For means or totals, use `family = "mean"`.</span></span>
 <span><span class="va">more</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/best_more_data.html">best_more_data</a></span><span class="op">(</span><span class="va">early_fit</span>, reach <span class="op">=</span> <span class="fl">20000</span><span class="op">)</span></span>
 <span><span class="va">more</span></span>
 <span><span class="co">#&gt; Today: ship new</span></span>
-<span><span class="co">#&gt;   expected regret 0.126 minutes per unit, the most that more data can save</span></span>
-<span><span class="co">#&gt;   84 more rows would save 0.0618 of it and change the decision with probability 22%</span></span>
-<span><span class="co">#&gt;   for 20,000 units, 707 more rows earn the most: 2,050 minutes in total over deciding now</span></span>
+<span><span class="co">#&gt;   expected regret 0.13 minutes per unit, the most that more data can save</span></span>
+<span><span class="co">#&gt;   85 more rows would save 0.0655 of it and change the decision with probability 23%</span></span>
+<span><span class="co">#&gt;   for 20,000 units, 719 more rows earn the most: 2,130 minutes in total over deciding now</span></span>
 <span><span class="co">#&gt;   With the default prior this is an upper estimate; a prior from past tests is sharper.</span></span>
 <span><span class="co">#&gt;   A guide for one decision. To look again and again, use best_plan().</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; # A tibble: 41 × 5</span></span>
 <span><span class="co">#&gt;     rows   value regret_left p_change net_gain</span></span>
 <span><span class="co">#&gt;    &lt;dbl&gt;   &lt;dbl&gt;       &lt;dbl&gt;    &lt;dbl&gt;    &lt;dbl&gt;</span></span>
-<span><span class="co">#&gt;  1     8 0.00250      0.124    0.0305     48.4</span></span>
-<span><span class="co">#&gt;  2     9 0.00338      0.123    0.0378     65.7</span></span>
-<span><span class="co">#&gt;  3    11 0.00535      0.121    0.0521    105. </span></span>
-<span><span class="co">#&gt;  4    13 0.00750      0.119    0.0654    147. </span></span>
-<span><span class="co">#&gt;  5    15 0.00975      0.116    0.0776    192. </span></span>
-<span><span class="co">#&gt;  6    18 0.0132       0.113    0.0938    260. </span></span>
-<span><span class="co">#&gt;  7    21 0.0166       0.110    0.108     327. </span></span>
-<span><span class="co">#&gt;  8    24 0.0199       0.106    0.120     393. </span></span>
-<span><span class="co">#&gt;  9    28 0.0241       0.102    0.134     476. </span></span>
-<span><span class="co">#&gt; 10    33 0.0290       0.0972   0.148     573. </span></span>
+<span><span class="co">#&gt;  1     8 0.00313      0.127    0.0376     61.1</span></span>
+<span><span class="co">#&gt;  2     9 0.00414      0.126    0.0458     81.2</span></span>
+<span><span class="co">#&gt;  3    11 0.00638      0.123    0.0615    125. </span></span>
+<span><span class="co">#&gt;  4    13 0.00877      0.121    0.0757    173. </span></span>
+<span><span class="co">#&gt;  5    15 0.0112       0.119    0.0886    222. </span></span>
+<span><span class="co">#&gt;  6    18 0.0149       0.115    0.105     295. </span></span>
+<span><span class="co">#&gt;  7    21 0.0186       0.111    0.120     367. </span></span>
+<span><span class="co">#&gt;  8    24 0.0221       0.108    0.132     436. </span></span>
+<span><span class="co">#&gt;  9    28 0.0265       0.103    0.146     523. </span></span>
+<span><span class="co">#&gt; 10    33 0.0316       0.0983   0.161     625. </span></span>
 <span><span class="co">#&gt; # ℹ 31 more rows</span></span></code></pre></div>
 </div>
 <div class="cell">
@@ -498,9 +503,9 @@
 <span><span class="op">)</span></span>
 <span><span class="va">impact</span></span>
 <span><span class="co">#&gt; Impact of new against old</span></span>
-<span><span class="co">#&gt;   minutes over 200,000 units: -82,300, 95% HDI [-136,000, -38,800]</span></span>
+<span><span class="co">#&gt;   minutes over 200,000 units: -83,400, 95% HDI [-143,000, -38,400]</span></span>
 <span><span class="co">#&gt;   from the centers of the arms; the raw means, which outliers can move, give -45,500. For a total of means refit with family = "mean".</span></span>
-<span><span class="co">#&gt;   net value after a cost of 5,000: 3,230, 95% HDI [-1,120, 8,630]; it pays off with probability 93%</span></span>
+<span><span class="co">#&gt;   net value after a cost of 5,000: 3,340, 95% HDI [-1,160, 9,320]; it pays off with probability 92%</span></span>
 <span><span class="co">#&gt;   Assumes that between 50% and 100% of the effect lasts.</span></span></code></pre></div>
 </div>
 <div class="cell">
@@ -540,18 +545,18 @@
 <span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">rates</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"plan"</span>, <span class="st">"prior"</span>, <span class="st">"target"</span>, <span class="st">"ship"</span>, <span class="st">"lower"</span>, <span class="st">"upper"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt;                        plan      prior target   ship      lower       upper</span></span>
-<span><span class="co">#&gt; 1                  one look    default  0.050 0.0410 0.03288717 0.050288314</span></span>
+<span><span class="co">#&gt; 1                  one look    default  0.050 0.0420 0.03378549 0.051387400</span></span>
 <span><span class="co">#&gt; 2                  one look  skeptical  0.050 0.0000 0.00000000 0.001495997</span></span>
-<span><span class="co">#&gt; 3                  one look optimistic  0.050 0.2985 0.27871851 0.318796867</span></span>
-<span><span class="co">#&gt; 4  O'Brien-Fleming, 4 looks    default  0.025 0.0220 0.01616381 0.029061926</span></span>
+<span><span class="co">#&gt; 3                  one look optimistic  0.050 0.2975 0.27773911 0.317778824</span></span>
+<span><span class="co">#&gt; 4  O'Brien-Fleming, 4 looks    default  0.025 0.0225 0.01659255 0.029631826</span></span>
 <span><span class="co">#&gt; 5  O'Brien-Fleming, 4 looks  skeptical  0.025 0.0000 0.00000000 0.001495997</span></span>
-<span><span class="co">#&gt; 6  O'Brien-Fleming, 4 looks optimistic  0.025 0.1765 0.16021498 0.193612549</span></span>
-<span><span class="co">#&gt; 7  Pocock spending, 4 looks    default  0.025 0.0200 0.01445772 0.026773485</span></span>
+<span><span class="co">#&gt; 6  O'Brien-Fleming, 4 looks optimistic  0.025 0.1745 0.15829217 0.191540476</span></span>
+<span><span class="co">#&gt; 7  Pocock spending, 4 looks    default  0.025 0.0215 0.01573593 0.028491171</span></span>
 <span><span class="co">#&gt; 8  Pocock spending, 4 looks  skeptical  0.025 0.0000 0.00000000 0.001495997</span></span>
-<span><span class="co">#&gt; 9  Pocock spending, 4 looks optimistic  0.025 0.1770 0.16069580 0.194130443</span></span>
-<span><span class="co">#&gt; 10 Pocock constant, 4 looks    default  0.025 0.0200 0.01445772 0.026773485</span></span>
+<span><span class="co">#&gt; 9  Pocock spending, 4 looks optimistic  0.025 0.1740 0.15781159 0.191022334</span></span>
+<span><span class="co">#&gt; 10 Pocock constant, 4 looks    default  0.025 0.0215 0.01573593 0.028491171</span></span>
 <span><span class="co">#&gt; 11 Pocock constant, 4 looks  skeptical  0.025 0.0000 0.00000000 0.001495997</span></span>
-<span><span class="co">#&gt; 12 Pocock constant, 4 looks optimistic  0.025 0.1770 0.16069580 0.194130443</span></span></code></pre></div>
+<span><span class="co">#&gt; 12 Pocock constant, 4 looks optimistic  0.025 0.1780 0.16165760 0.195166084</span></span></code></pre></div>
 </div>
 <p><code>target</code> is the rate the rules aim for, and <code>lower</code> and <code>upper</code> bound the measured rate from 600 simulated tests. With the default prior every plan stays at or near its target; the skeptical prior never ships at the ROPE limit, at a cost in power. A prior centred at twice the ROPE ships six to seven times as often as planned, because the rules assume that the data outweigh the prior. <code><a href="../articles/priors.html">vignette("priors")</a></code> explains how to choose a prior.</p>
 </section><section class="level2"><h2 id="testing-a-price">10. Testing a price<a class="anchor" aria-label="anchor" href="#testing-a-price"></a>
@@ -654,7 +659,7 @@
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Design</span></span>
 <span><span class="co">#&gt; ✔ ok      A plan was fixed before the data</span></span>
-<span><span class="co">#&gt;           Plan 7862e40d, created 2026-12-21 16:34:08 UTC, with ROPE [-0.25,</span></span>
+<span><span class="co">#&gt;           Plan e2a074e1, created 2026-12-22 18:55:18 UTC, with ROPE [-0.25,</span></span>
 <span><span class="co">#&gt;           0.25] and 4 looks.</span></span>
 <span><span class="co">#&gt; ! warn    Power for effects that matter</span></span>
 <span><span class="co">#&gt;           Ships an effect of -0.5 (twice the ROPE limit) with probability</span></span>

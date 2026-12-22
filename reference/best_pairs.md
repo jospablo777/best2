@@ -149,12 +149,12 @@ pairs
 #>   median, 95% HDI and chance that the first is higher
 #> Estimates the difference in centers, the location of a Student-t distribution,
 #> which are the means only if the values are symmetric.
-#>   red - grey    -0.6  [-3.0, 1.8]   30%  undecided
-#>   green - grey   1.5  [-1.1, 4.0]   88%  undecided
-#>   blue - grey    3.7  [1.4, 6.1]   >99%  better
-#>   green - red    2.2  [-0.4, 4.6]   95%  undecided
-#>   blue - red     4.4  [1.9, 6.8]   >99%  better
-#>   blue - green   2.2  [-0.2, 4.7]   96%  undecided
+#>   red - grey    -0.7  [-3.1, 1.6]   30%  undecided
+#>   green - grey   1.6  [-0.9, 4.1]   89%  undecided
+#>   blue - grey    3.7  [1.5, 6.2]   >99%  better
+#>   green - red    2.2  [-0.6, 4.7]   95%  undecided
+#>   blue - red     4.4  [1.7, 6.9]   >99%  better
+#>   blue - green   2.2  [-0.3, 4.9]   95%  undecided
 #>   2 of 6 differ from zero when all are judged at once (95% band).
 autoplot(pairs)
 
@@ -163,14 +163,14 @@ best_pairs(fit, pool = TRUE)
 #>   median, 95% HDI and chance that the first is higher
 #> Estimates the difference in centers, the location of a Student-t distribution,
 #> which are the means only if the values are symmetric.
-#>   red - grey    -0.5  [-2.7, 1.8]   33%  undecided
-#>   green - grey   1.3  [-1.0, 3.6]   86%  undecided
-#>   blue - grey    3.2  [0.5, 5.5]   >99%  better
-#>   green - red    1.8  [-0.6, 4.1]   93%  undecided
-#>   blue - red     3.7  [0.9, 6.2]   >99%  better
-#>   blue - green   1.9  [-0.5, 4.2]   94%  undecided
+#>   red - grey    -0.5  [-2.6, 1.9]   34%  undecided
+#>   green - grey   1.3  [-0.9, 3.6]   87%  undecided
+#>   blue - grey    3.1  [0.5, 5.5]   >99%  better
+#>   green - red    1.8  [-0.6, 4.2]   93%  undecided
+#>   blue - red     3.6  [0.8, 6.2]   >99%  better
+#>   blue - green   1.8  [-0.5, 4.3]   93%  undecided
 #>   1 of 6 differs from zero when all are judged at once (95% band).
-#>   Pooled: the arms moved 15% of the way to their common mean.
+#>   Pooled: the arms moved 16% of the way to their common mean.
 #>   The one that looks best keeps a part of its luck.
 # }
 ```

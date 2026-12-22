@@ -95,7 +95,10 @@ best_power(
   A
   [`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
   of a pilot study to simulate from, in place of `difference`, `sd` and
-  `nu`.
+  `nu`. Fits of the Student-t, mean, binomial and count families; the
+  simulated tests are analysed with the family of the pilot. Rates
+  measured on the same units are refused, since the simulations draw
+  separate arms.
 
 - plan:
 

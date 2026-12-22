@@ -109,8 +109,8 @@ ranks <- best_rank(fit)
 ranks
 #> Arms ranked by minutes (lower is better)
 #> 
-#>   C  █████████████████▋·· best  88%, expected rank 1.1, within the ROPE of the best 99%
-#>   B  ██▍················· best  12%, expected rank 1.9, within the ROPE of the best 50%
+#>   C  █████████████████▋·· best  88%, expected rank 1.1, within the ROPE of the best >99%
+#>   B  ██▍················· best  12%, expected rank 1.9, within the ROPE of the best 49%
 #>   A  ···················· best  <1%, expected rank 3.4, within the ROPE of the best <1%
 #>   D  ···················· best  <1%, expected rank 3.6, within the ROPE of the best <1%
 #> 

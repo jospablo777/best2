@@ -50,11 +50,11 @@ fit
 #> Estimates the difference in centers, the location of a Student-t distribution,
 #> which are the means only if the values are symmetric.
 #> 
-#>   1.01  95% HDI [0.15, 1.81]
+#>   1.03  95% HDI [0.12, 1.90]
 #> 
 #>   drug higher with probability 99%
-#>   Inside +/-2 (too small to matter): 99%
-#>   Higher by more than 2: 1%
+#>   Inside +/-2 (too small to matter): 98%
+#>   Higher by more than 2: 2%
 #>   Lower by more than 2: <1%
 #> 
 #> placebo: 42 rows, drug: 47 rows. Student-t model, default priors.
@@ -195,12 +195,12 @@ speed <- utils::read.csv(system.file(
 ))
 speed
 #>                     data    rows best2_seconds best2_mem_mb fit_size_mb points
-#> 1 smart drug (42 and 47)      89     0.2310009    112.57227   0.3244553     89
-#> 2            100 per arm     200     0.2805359     82.41840   0.3292007    200
-#> 3          1,000 per arm    2000     0.5707500     83.68229   0.3963394   2000
-#> 4          5,000 per arm   10000     0.4824002     85.14795   0.3407974    180
-#> 5        100,000 per arm  200000     0.8462300    132.94021   0.3410416    188
-#> 6      1,000,000 per arm 2000000     0.8560641    579.79785   0.3411636    192
+#> 1 smart drug (42 and 47)      89     0.2280920     82.40452   0.3241196     89
+#> 2            100 per arm     200     0.2728350     82.42388   0.3292007    200
+#> 3          1,000 per arm    2000     0.5787580     83.68694   0.3963394   2000
+#> 4          5,000 per arm   10000     0.4914300     85.15306   0.3407974    180
+#> 5        100,000 per arm  200000     0.8158989    132.94532   0.3410416    188
+#> 6      1,000,000 per arm 2000000     1.0644510    579.80296   0.3411636    192
 #>   best_seconds
 #> 1         24.7
 #> 2         62.3

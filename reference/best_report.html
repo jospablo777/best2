@@ -17,7 +17,7 @@ facts and leaves the conclusion to the author."><meta property="og:image" conten
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -33,6 +33,7 @@ facts and leaves the conclusion to the author."><meta property="og:image" conten
     <li><a class="dropdown-item" href="../articles/penguins.html">Penguins of the Palmer Archipelago</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
     <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="../articles/comparing-models.html">Comparing machine learning models</a></li>
     <li><a class="dropdown-item" href="../articles/good-practices.html">Good practices and pitfalls</a></li>
     <li><a class="dropdown-item" href="../articles/troubled-test.html">An exercise: the test that looked great</a></li>
     <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
@@ -180,30 +181,33 @@ Editors on statistical inference through estimation. <em>Physical Therapy,
 <span class="r-out co"><span class="r-pr">#&gt;</span> Each arm was described by a t distribution with its own center and scale; the</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> arms share the normality parameter nu, so heavy tails and outliers do not</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> distort the centers (Kruschke, 2013). The difference in centers is the quantity</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> of interest; the scales and nu are ancillary. The model is written out in</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> of interest; the scales and nu are ancillary. The values are skewed, which</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> makes this model too sure about the centers, so their posterior was given the</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> sandwich covariance of the estimates (Müller, 2013); the spread of the</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> difference is 1.02 times that of the t model alone. The model is written out in</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> vignette("model", package = "best2").</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> The priors were weakly informative and scaled to the data (mean 101, SD 4.74):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> the reference center Normal(101, 4.74), the difference in centers Normal(0,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 11.9), each scale half-normal with SD 4.74, nu followed 1 + Exponential(mean</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11.9), each scale half-normal with SD 11.9, nu followed 1 + Exponential(mean</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 29). They are nearly flat over plausible effects and give little weight to</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> effects beyond five times the spread of the data.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Draws came from Stan 2.39.0 through rstan 2.39.1 in R 4.6.2, with best2 0.1.1:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Draws came from Stan 2.39.0 through rstan 2.39.1 in R 4.6.2, with best2 0.2.0:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 4 chains of 1,000 draws after 1,000 warm-up iterations (4,000 draws in all),</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> adapt_delta 0.8, seed 1. Every parameter had R-hat at most 1.001 and bulk and</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> tail effective sample sizes of at least 1,895, within the limits of R-hat below</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> adapt_delta 0.8, seed 1. Every parameter had R-hat at most 1.002 and bulk and</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> tail effective sample sizes of at least 1,929, within the limits of R-hat below</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1.01 and 400 (Vehtari et al., 2021). There were no divergent transitions.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Posterior median and 95% highest density interval (HDI) of the difference (in</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> units of iq), drug - placebo: median 1.01 [0.15, 1.81].</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> units of iq), drug - placebo: median 1.03 [0.12, 1.90].</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> The region of practical equivalence (ROPE) was [-2, 2] in units of iq, given to</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> the analysis as the smallest difference that matters. The decision rule picks</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> the zone that holds more than 95% of the posterior. drug and placebo are</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> practically equivalent: the difference is within -2 and 2 (probability 99%).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> practically equivalent: the difference is within -2 and 2 (probability 98%).</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> The expected loss, the average amount by which a choice falls short of the</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> better arm, was 0.00 for adopting drug and 1.01 for keeping placebo.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> better arm, was 0.00 for adopting drug and 1.02 for keeping placebo.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Sensitivity to the prior was not assessed (see best_sensitivity()).</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
@@ -211,6 +215,9 @@ Editors on statistical inference through estimation. <em>Physical Therapy,
 <span class="r-out co"><span class="r-pr">#&gt;</span> Kruschke, J. K. (2013). Bayesian estimation supersedes the t test. Journal of</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Experimental Psychology: General, 142(2), 573-603.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> https://doi.org/10.1037/a0029146</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Müller, U. K. (2013). Risk of Bayesian inference in misspecified models, and</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> the sandwich covariance matrix. Econometrica, 81(5), 1805-1849.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> https://doi.org/10.3982/ECTA9097</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Vehtari, A., Gelman, A., Simpson, D., Carpenter, B., &amp; Buerkner, P.-C. (2021).</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Rank-normalization, folding, and localization: An improved R-hat for assessing</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> convergence of MCMC. Bayesian Analysis, 16(2), 667-718.</span>

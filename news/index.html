@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -23,6 +23,7 @@
     <li><a class="dropdown-item" href="../articles/penguins.html">Penguins of the Palmer Archipelago</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
     <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="../articles/comparing-models.html">Comparing machine learning models</a></li>
     <li><a class="dropdown-item" href="../articles/good-practices.html">Good practices and pitfalls</a></li>
     <li><a class="dropdown-item" href="../articles/troubled-test.html">An exercise: the test that looked great</a></li>
     <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
@@ -60,6 +61,53 @@
       <small>Source: <a href="https://github.com/jospablo777/best2/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.2.0" id="best2-020">best2 0.2.0<a class="anchor" aria-label="anchor" href="#best2-020"></a></h2>
+<div class="section level3">
+<h3 id="new-0-2-0">New<a class="anchor" aria-label="anchor" href="#new-0-2-0"></a></h3>
+<ul><li>
+<code>best_fit(family = "binomial", pair = )</code> compares rates measured on the same units, from 2 to 10 arms: models answering the same test items, raters judging the same cases, tests run on the same patients. The 0/1 values of a unit form a pattern; a Dirichlet prior on the patterns gives exact draws, and each arm’s rate keeps the pairing of the units (Gelman et al., 2013, sec. 3.4). <code>validation/matched-rates.R</code> checks it from 50 to 100,000 units. When fewer than 10 units separate two arms, <code><a href="../reference/best_fit.html">best_fit()</a></code> says that the interval leans on the prior. <code><a href="../reference/best_frequentist.html">best_frequentist()</a></code> gives the paired t test, <code><a href="../reference/best_assumptions.html">best_assumptions()</a></code> the assumptions of the design, and <code>best_sensitivity(method = "refit")</code> changes the weight of the prior.</li>
+<li>
+<code><a href="../articles/comparing-models.html">vignette("comparing-models")</a></code>: comparing machine learning models on the same test items, the luck of the best of many versions, cross-validation folds, AUC and PR-AUC, recall within an alert budget, and fair comparisons in production.</li>
+<li>
+<code><a href="../reference/best_bayes_factor.html">best_bayes_factor()</a></code> reports the Monte Carlo SE of the log Bayes factor.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="defaults-that-changed-0-2-0">Defaults that changed<a class="anchor" aria-label="anchor" href="#defaults-that-changed-0-2-0"></a></h3>
+<ul><li>The prior on the spread of each arm is half-normal with 2.5 SDs of the outcome, not 1. With one group of 3 rows the 95% interval held the truth in 85% to 87% of the tests, and with the wider prior in 93% to 95% (<code>validation/one-group.R</code>). Small arms pay with width: at 3 rows per arm the intervals are about a quarter wider, at 10 rows 5% to 6%, and over a population of effects arms below 20 rows hold the truth more often than 97.5% (<code>validation/population.R</code>).</li>
+<li>
+<code><a href="../reference/best_fit.html">best_fit()</a></code> says that the answer leans on the prior below 3 rows per arm, not 5, and below 3 rows or pairs for one group, not 6. From 3 on every cell of <code>validation/small-samples.R</code> and <code>validation/one-group.R</code> holds the truth; fewer rows were not tested.</li>
+<li>When an arm has fewer than 10 rows per covariate, the arms share one set of slopes. Their own slopes made the interval up to 1.34 times too wide, and Project STAR’s standard error 1.27 times the published one. The first line of the print says when the slopes are shared, and the precision gain it reports charges each arm its share of the shared slopes. <code><a href="../reference/best_frequentist.html">best_frequentist()</a></code> and <code><a href="../reference/best_check.html">best_check()</a></code> then compare the fit with the regression that shares the slopes too, with HC2 errors, which stay valid without interactions (Lin, 2013, theorem 2), and with CUPED on one slope fitted within the arms. <code><a href="../reference/best_assumptions.html">best_assumptions()</a></code> adds that the covariates act alike in every arm.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="fixes-0-2-0">Fixes<a class="anchor" aria-label="anchor" href="#fixes-0-2-0"></a></h3>
+<ul><li>
+<code>best_power(fit = )</code> simulated every pilot as continuous data and analysed it with the t model, conversions included. A conversion pilot now draws 0/1 data and is analysed as conversions, a fit of means as means; lognormal, hurdle, survival and paired fits are refused.</li>
+<li>
+<code>best_pairs(pool = TRUE)</code> refuses arms measured on the same units: pooling takes each arm’s noise as its own.</li>
+<li>
+<code><a href="../reference/best_fit.html">best_fit()</a></code> refuses an empty data frame and covariates that are a linear combination of others.</li>
+<li>posterior’s warning that it capped an effective sample size no longer reaches the user; best2 judges the capped values in its own checks.</li>
+<li>Numbers that round to zero print as 0.0, not -0.0.</li>
+<li>The two-arm check names the function that called it, from a frame or a call.</li>
+<li>The share of the unadjusted variance that the print reports for covariates can pass 100%, when the slopes cost more degrees of freedom than they explain; it printed as “&gt;99%” next to a gain below 1 times the rows.</li>
+<li>The CUPED row of <code><a href="../reference/best_frequentist.html">best_frequentist()</a></code> adds the error of the estimated slopes to Yuen’s standard error. CUPED takes them as known, which made the interval too narrow in small arms: with one covariate <code><a href="../reference/best_check.html">best_check()</a></code> warned of disagreement in 4% of correct fits with 8 rows per arm and 2% with 15, against 1% intended, and in 1% and 0% now. <code>validation/frequentist-agreement-families.R</code> has cells with 8 and 15 rows.</li>
+<li>
+<code><a href="../reference/best_prior_guide.html">best_prior_guide()</a></code> given a fit as <code>baseline</code> says that it chooses priors before fitting, and names <code><a href="../reference/best_sensitivity.html">best_sensitivity()</a></code> and the prior predictive chart for the priors of a fit.</li>
+<li>A paired 0/1 outcome given without <code>family</code> stops at once and names <code>family = "binomial"</code> with <code>pair</code>. It warned that the outcome looked ordinal and then failed on the point mass of the differences.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="the-checks-follow-the-new-defaults-0-2-0">The checks follow the new defaults<a class="anchor" aria-label="anchor" href="#the-checks-follow-the-new-defaults-0-2-0"></a></h3>
+<ul><li>Every study ran again for this version. Two limits are broken on the side of caution by the wider prior on the spreads, and <code><a href="../articles/for-statisticians.html">vignette("for-statisticians")</a></code> says so: the posterior SD with 15 rows per arm is 1.105 times the spread of the estimates, and over a population of effects small arms cover more than 97.5%.</li>
+<li>
+<code>validation/sbc.R</code> counts the fits whose draws stay short of the thinning target after 16,000 steps: 1 of 14,000, an arm of 5 rows with a scale 640 times smaller than the other’s, where the posterior has two modes and <code><a href="../reference/best_fit.html">best_fit()</a></code> says that the chains disagree.</li>
+<li>A stored result is out of date when code that it can reach changed since its run, and not when only comments, or entries of the defaults that its files don’t read, changed.</li>
+<li>
+<code>validation/sbc.R</code> draws the true spreads from the wider prior, and below 10 rows per covariate one slope shared by the arms, as <code><a href="../reference/best_fit.html">best_fit()</a></code> now fits. It stops if the two disagree on sharing.</li>
+<li>
+<code>validation/tools.R</code> gives brms the same prior on the spreads as best2, and the test of the exact posterior integrates over that prior.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.1" id="best2-011">best2 0.1.1<a class="anchor" aria-label="anchor" href="#best2-011"></a></h2>
 <div class="section level3">

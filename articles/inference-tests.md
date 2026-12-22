@@ -135,10 +135,10 @@ repeated each analysis with the function made for it:
 
 | Effect of | With | Published | best2 |
 |:---|:---|---:|---:|
-| job training on yearly earnings, thousands of dollars | family = “mean” | 1.79 (0.63) | 1.8 (0.66) |
-| the same, with the wrong shape | family = “hurdle” | 1.79 (0.63) | 1.72 (1) |
-| a television program on reading scores | pair = school | 13.4 (4.6) | 13.4 (5) |
-| small classes on mathematics scores | covariates = school | 0.241 (0.092) | 0.222 (0.12) |
+| job training on yearly earnings, thousands of dollars | family = “mean” | 1.79 (0.63) | 1.79 (0.68) |
+| the same, with the wrong shape | family = “hurdle” | 1.79 (0.63) | 1.74 (1.1) |
+| a television program on reading scores | pair = school | 13.4 (4.6) | 13.2 (5.7) |
+| small classes on mathematics scores | covariates = school | 0.241 (0.092) | 0.224 (0.1) |
 | vitamin A on survival, for the children who took it | best_uptake() | 0.0032 (0.0012) | 0.00323 (0.0012) |
 
 Estimate and, in brackets, its standard error or posterior SD {.table
@@ -150,13 +150,12 @@ purpose, gives a much wider answer, and
 [`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
 warns about it. The small classes have a wider answer too, for another
 reason. Each school is a covariate, with about two classes per school in
-each group, and best2 gives each group its own slopes (Lin, 2013). With
-so few rows per covariate the posterior SD is 1.27 times the published
-standard error. Our study of adjustment measured intervals 1.34 times as
-wide as needed with two rows per covariate, holding the truth in 98.6%
-of the tests, and
+each group. Below 10 rows per covariate in a group the groups share one
+set of slopes (Lin, 2013, p. 296), and
 [`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
-warns below 10 rows per covariate in a group.
+says so. The posterior SD is 1.14 times the published standard error.
+Our study of adjustment measured intervals 1.14 times as wide as needed
+with two rows per covariate, holding the truth in 97.2% of the tests.
 
 ## 4. Thousands of experiments
 
@@ -168,20 +167,20 @@ scenario](inference-tests_files/figure-html/unnamed-chunk-7-1.png)
 
 | Scenario | Coverage | Misses below | Misses above | Wrong ships | Bias / SE | Posterior SD / real spread |
 |:---|---:|---:|---:|---:|---:|---:|
-| normal | 94.2% (0.5) | 2.8% (0.4) | 2.6% (0.4) | 5.0% (0.5) | 0.00 | 1.01 |
-| unequal | 93.9% (0.5) | 3.0% (0.4) | 2.6% (0.4) | 5.0% (0.5) | 0.00 | 0.99 |
-| small | 96.0% (0.4) | 2.5% (0.3) | 1.6% (0.3) | 3.2% (0.4) | -0.07 | 1.07 |
-| heavy_tails | 94.8% (0.5) | 2.4% (0.3) | 2.5% (0.3) | 4.7% (0.5) | 0.00 | 0.99 |
-| outliers | 94.5% (0.5) | 2.7% (0.4) | 2.6% (0.4) | 5.5% (0.5) | -0.03 | 0.99 |
-| skewed | 95.5% (0.5) | 2.5% (0.3) | 2.1% (0.3) | 4.9% (0.5) | 0.00 | 1.02 |
-| revenue | 94.8% (0.5) | 2.6% (0.4) | 2.5% (0.3) | 4.7% (0.5) | -0.03 | 0.99 |
-| revenue_mean | 94.2% (0.5) | 3.3% (0.4) | 2.4% (0.3) | 4.7% (0.5) | -0.03 | 0.98 |
-| revenue_sparse | 95.2% (0.5) | 3.2% (0.4) | 2.4% (0.3) | 5.0% (0.5) | 0.01 | 1.09 |
-| revenue_sparse_mean | 93.8% (0.5) | 5.2% (0.5) | 0.8% (0.2) | 2.9% (0.4) | 0.01 | 0.99 |
+| normal | 94.5% (0.5) | 2.6% (0.4) | 2.6% (0.4) | 5.1% (0.5) | 0.00 | 1.01 |
+| unequal | 94.2% (0.5) | 2.9% (0.4) | 2.7% (0.4) | 5.1% (0.5) | 0.00 | 0.99 |
+| small | 96.6% (0.4) | 2.1% (0.3) | 1.4% (0.3) | 2.8% (0.4) | -0.08 | 1.10 |
+| heavy_tails | 94.5% (0.5) | 2.4% (0.3) | 2.4% (0.3) | 4.8% (0.5) | 0.00 | 0.99 |
+| outliers | 94.3% (0.5) | 2.8% (0.4) | 2.6% (0.4) | 5.3% (0.5) | -0.03 | 0.99 |
+| skewed | 95.9% (0.4) | 2.4% (0.3) | 1.8% (0.3) | 5.0% (0.5) | 0.00 | 1.02 |
+| revenue | 95.2% (0.5) | 2.6% (0.4) | 2.4% (0.3) | 4.9% (0.5) | -0.03 | 0.99 |
+| revenue_mean | 94.3% (0.5) | 3.1% (0.4) | 2.4% (0.3) | 4.9% (0.5) | -0.03 | 0.98 |
+| revenue_sparse | 95.4% (0.5) | 3.0% (0.4) | 2.5% (0.3) | 5.1% (0.5) | 0.02 | 1.09 |
+| revenue_sparse_mean | 93.8% (0.5) | 5.4% (0.5) | 0.9% (0.2) | 3.0% (0.4) | 0.01 | 1.00 |
 | conversion | 94.1% (0.5) | 3.0% (0.4) | 2.5% (0.3) | 5.6% (0.5) | 0.01 | 0.99 |
 | orders | 94.8% (0.5) | 2.6% (0.4) | 2.4% (0.3) | 4.6% (0.5) | 0.00 | 1.01 |
 | retention | 94.8% (0.5) | 2.2% (0.3) | 2.8% (0.4) | 5.0% (0.5) | -0.01 | 1.00 |
-| before_after | 94.0% (0.5) | 3.1% (0.4) | 2.5% (0.3) | 4.8% (0.5) | -0.02 | 0.98 |
+| before_after | 94.0% (0.5) | 3.4% (0.4) | 2.4% (0.3) | 4.9% (0.5) | -0.02 | 0.98 |
 | four_arms | 94.3% (0.3) | 2.8% (0.2) | 2.6% (0.2) | 5.2% (0.3) | 0.00 | 0.98 |
 
 In parentheses, the Monte Carlo standard error in points (Morris et al.,
@@ -199,7 +198,7 @@ others.
 
 `revenue_sparse_mean` is the row that fails. It compares the means of
 the data of `revenue_sparse`, and its misses are not shared between the
-two sides: 5.2% of the intervals lie below the truth and 0.8% above it.
+two sides: 5.4% of the intervals lie below the truth and 0.9% above it.
 The treatment multiplies a few very large amounts, so the group with the
 largest mean has also the largest spread, and a large effect looks
 smaller than it is.
@@ -227,15 +226,15 @@ experiments with 300 rows per group:
 
 | Data | 95% HDIs that hold the truth | Width against Welch’s interval |
 |:---|---:|---:|
-| Normal, 1% of outliers | 94.0% | 23% |
-| Normal, 5% of outliers on one side | 95.4% | 27% |
-| Student-t, 2.2 degrees of freedom | 94.4% | 57% |
-| Cauchy | 94.2% | 5% |
-| Uniform | 95.0% | 100% |
-| Two separate peaks | 95.0% | 100% |
-| Lognormal, log SD 0.8 | 96.4% | 71% |
-| Lognormal, log SD 1.5 | 95.4% | 20% |
-| Gamma, shape 0.5 | 95.2% | 64% |
+| Normal, 1% of outliers | 93.8% | 23% |
+| Normal, 5% of outliers on one side | 94.4% | 27% |
+| Student-t, 2.2 degrees of freedom | 94.2% | 57% |
+| Cauchy | 94.4% | 5% |
+| Uniform | 94.8% | 100% |
+| Two separate peaks | 95.6% | 100% |
+| Lognormal, log SD 0.8 | 96.0% | 71% |
+| Lognormal, log SD 1.5 | 95.8% | 20% |
+| Gamma, shape 0.5 | 95.4% | 64% |
 
 The last column is the reason to use this model. Here the change moves
 every value by the same amount, so both intervals look for the same
@@ -251,7 +250,7 @@ A test that cannot fail says nothing, so we planted an error. We gave
 the Student-t model data on revenue and compared its answer with the
 difference in means. That model estimates the center of the group, and
 the center of revenue is far from its mean. The interval held the truth
-in 4% of the experiments, so the test sees the problem.
+in 3% of the experiments, so the test sees the problem.
 [`best_check()`](https://jospablo777.github.io/best2/reference/best_check.md)
 sees it too, and points to the model that fits.
 
@@ -265,43 +264,43 @@ limits:
 | Claim | Result | Limits | Experiments | Reason |
 |:---|---:|:---|---:|:---|
 | ratio coverage | 0.950 | 0.925 to 0.975 | 4,000 | Bradley’s (1978) liberal criterion for a 95% interval. |
-| aggregate coverage | 0.947 | 0.925 to 0.975 | 1,000 | Bradley’s (1978) liberal criterion for a 95% interval. |
-| raw rows coverage | 0.612 | 0 to 0.9 | 1,000 | Negative control: several rows per user without best_aggregate() must fail. |
+| aggregate coverage | 0.956 | 0.925 to 0.975 | 1,000 | Bradley’s (1978) liberal criterion for a 95% interval. |
+| raw rows coverage | 0.613 | 0 to 0.9 | 1,000 | Negative control: several rows per user without best_aggregate() must fail. |
 | uptake coverage | 0.951 | 0.925 to 0.975 | 4,000 | Bradley’s (1978) liberal criterion for a 95% interval. |
-| pair coverage | 0.953 | 0.925 to 0.975 | 1,000 | Bradley’s (1978) liberal criterion for a 95% interval. |
+| pair coverage | 0.958 | 0.925 to 0.975 | 1,000 | Bradley’s (1978) liberal criterion for a 95% interval. |
 | ratings coverage | 0.936 | 0.925 to 0.975 | 4,000 | Bradley’s (1978) liberal criterion for a 95% interval. |
 | cluster false alarm | 0.013 | 0 to 0.02 | 4,000 | The test of independent rows works at the 0.1% level; revenue has longer tails than its normal approximation. |
-| notes false alarm | 0.003 | 0 to 0.01 | 2,000 | Any warning or note of best_fit() about healthy data. Three tests at the 0.1% level. |
+| notes false alarm | 0.004 | 0 to 0.01 | 2,000 | Any warning or note of best_fit() about healthy data. Three tests at the 0.1% level. |
 | notes units false alarm | 0.003 | 0 to 0.01 | 2,000 | The test of independent rows works at the 0.1% level. |
 | notes units detected | 1.000 | 0.9 to 1 | 2,000 | 400 users with five rows each, with a correlation of 0.2. |
 | notes sizes detected | 1.000 | 0.9 to 1 | 2,000 | One group of 5,000 lost 10% of its users. |
 | notes covariate detected | 0.998 | 0.9 to 1 | 2,000 | The treatment moves the covariate by about 0.3 SD, 1,000 rows per group. |
 | sample ratio by unit false alarm | 0.002 | 0 to 0.005 | 2,000 | The change adds visits and no users are missing; the test works at the 0.1% level. |
 | drift false alarm | 0.010 | 0 to 0.02 | 4,000 | The test of a changing effect between looks works at the 1% level. |
-| surrogate coverage | 0.944 | 0.925 to 0.975 | 1,000 | Bradley’s (1978) liberal criterion for a 95% interval. |
+| surrogate coverage | 0.950 | 0.925 to 0.975 | 1,000 | Bradley’s (1978) liberal criterion for a 95% interval. |
 | quantile model coverage | 0.952 | 0.925 to 0.975 | 1,000 | Bradley’s (1978) liberal criterion for a 95% interval. |
 | quantile data coverage | 0.940 | 0.925 to 0.975 | 1,000 | Bradley’s (1978) liberal criterion for a 95% interval. |
 | quantile band coverage | 0.925 | 0.925 to 1 | 1,000 | The band must hold all nine deciles together; wider is safe. |
 | welch coverage | 0.954 | 0.925 to 0.975 | 1,000 | Bradley’s (1978) liberal criterion for a 95% interval. |
 | yuen coverage | 0.956 | 0.925 to 0.975 | 1,000 | Bradley’s (1978) liberal criterion for a 95% interval. |
 | tost error | 0.041 | 0 to 0.075 | 1,000 | An error rate of 5%, with Bradley’s (1978) upper limit. |
-| predictive interval coverage | 0.951 | 0.925 to 0.975 | 1,500 | Bradley’s (1978) liberal criterion for a 95% interval. |
-| rank calibration | 0.005 | 0 to 0.07 | 1,500 | Largest gap between a stated probability and how often the event happened, over five bins of 800 or more cases. The noise alone reaches about 0.04. |
-| rank false share | 0.047 | 0 to 0.3 | 1,500 | Asked for at most 20% false arms; one and a half times the target. |
-| pairs band coverage | 0.958 | 0.925 to 1 | 2,000 | The band must hold all six differences of four arms together. |
-| pairs pooled coverage | 0.960 | 0.925 to 0.975 | 2,000 | Intervals of best_pairs(pool = TRUE) over arms drawn from a normal distribution; Bradley’s (1978) liberal criterion. |
+| predictive interval coverage | 0.943 | 0.925 to 0.975 | 1,500 | Bradley’s (1978) liberal criterion for a 95% interval. |
+| rank calibration | 0.006 | 0 to 0.07 | 1,500 | Largest gap between a stated probability and how often the event happened, over five bins of 800 or more cases. The noise alone reaches about 0.04. |
+| rank false share | 0.046 | 0 to 0.3 | 1,500 | Asked for at most 20% false arms; one and a half times the target. |
+| pairs band coverage | 0.954 | 0.925 to 1 | 2,000 | The band must hold all six differences of four arms together. |
+| pairs pooled coverage | 0.959 | 0.925 to 0.975 | 2,000 | Intervals of best_pairs(pool = TRUE) over arms drawn from a normal distribution; Bradley’s (1978) liberal criterion. |
 | pairs pooled error | 0.679 | 0 to 1 | 2,000 | Mean squared error with pooling over that without it. Above 1 pooling would do harm where it is meant to help. |
-| pairs pooled winner bias | 0.195 | -0.1 to 0.1 | 2,000 | Mean error of the best arm’s estimate against the others, over the posterior SD, with pooling: the winner’s curse must be gone. |
-| predictive success calibration | 0.027 | 0 to 0.07 | 4,000 | Largest gap between a stated probability and how often the event happened, over five bins of 800 or more cases. The noise alone reaches about 0.04. |
-| power gap student | 0.013 | 0 to 0.06 | 1,000 | Gap between best_power() and 1,000 experiments made by other code; its Monte Carlo standard error is 0.022. |
+| pairs pooled winner bias | 0.196 | -0.1 to 0.1 | 2,000 | Mean error of the best arm’s estimate against the others, over the posterior SD, with pooling: the winner’s curse must be gone. |
+| predictive success calibration | 0.031 | 0 to 0.07 | 4,000 | Largest gap between a stated probability and how often the event happened, over five bins of 800 or more cases. The noise alone reaches about 0.04. |
+| power gap student | 0.007 | 0 to 0.06 | 1,000 | Gap between best_power() and 1,000 experiments made by other code; its Monte Carlo standard error is 0.022. |
 | power gap binomial | 0.015 | 0 to 0.06 | 1,000 | As for the Student-t model. |
 | power gap count | 0.021 | 0 to 0.06 | 1,000 | As for the Student-t model. |
-| power gap arms | 0.026 | 0 to 0.06 | 1,000 | The same for three treatments, the largest gap of the three. |
-| power gap best | 0.008 | 0 to 0.06 | 1,000 | The same for the chance to pick the best of four arms. |
+| power gap arms | 0.024 | 0 to 0.06 | 1,000 | The same for three treatments, the largest gap of the three. |
+| power gap best | 0.006 | 0 to 0.06 | 1,000 | The same for the chance to pick the best of four arms. |
 | plan binomial false ship | 0.021 | 0 to 0.0375 | 2,000 | Four looks that spend 2.5% on this side; one and a half times that. |
-| plan arms false ship | 0.023 | 0 to 0.0375 | 1,000 | Three treatments exactly on the ROPE limit and three looks: the chance that any of them ships, under the 2.5% of one side, one and a half times. |
+| plan arms false ship | 0.022 | 0 to 0.0375 | 1,000 | Three treatments exactly on the ROPE limit and three looks: the chance that any of them ships, under the 2.5% of one side, one and a half times. |
 | metrics false win | 0.030 | 0 to 0.075 | 1,500 | An error rate of 5%, with Bradley’s (1978) upper limit. |
-| metrics false guardrail | 0.039 | 0 to 0.075 | 1,500 | An error rate of 5%, with Bradley’s (1978) upper limit. |
+| metrics false guardrail | 0.037 | 0 to 0.075 | 1,500 | An error rate of 5%, with Bradley’s (1978) upper limit. |
 | calibrate coverage | 0.959 | 0.925 to 1 | 1,000 | The guarantee is at least 95% (Koenker & Gu, 2026, sec. 11.6). |
 | false launch gap | 0.026 | 0 to 0.05 | 1,000 | Gap between the stated and the real share of false launches. |
 | launch fdr | 0.094 | 0 to 0.15 | 1,000 | Asked for at most 10% false launches; one and a half times the target. |
@@ -313,9 +312,9 @@ limits:
 | exposure settled coverage | 0.932 | 0.925 to 0.975 | 2,000 | The interval after the settling day against the effect that stays; Bradley’s (1978) liberal criterion. |
 | rare rate error | 0.015 | -0.05 to 0.05 | 2,000 | Mean relative error of the conversion rate with 20 events per arm and a rate of 0.1%. Written after a trial showed 18% with the old prior. |
 | rare coverage | 0.957 | 0.925 to 0.975 | 2,000 | The difference of those rates; Bradley’s (1978) liberal criterion. |
-| switchback coverage | 0.944 | 0.925 to 0.975 | 1,000 | Pairs of mirrored blocks with a daily pattern, correlated blocks and an effect that takes minutes to fade; Bradley’s (1978) criterion. |
+| switchback coverage | 0.950 | 0.925 to 0.975 | 1,000 | Pairs of mirrored blocks with a daily pattern, correlated blocks and an effect that takes minutes to fade; Bradley’s (1978) criterion. |
 | switchback events coverage | 0.365 | 0 to 0.9 | 1,000 | Negative control: events read as if they were independent must fail. |
-| switchback no washout coverage | 0.664 | 0 to 0.9 | 1,000 | Negative control: without a washout, what carries over must bias it. |
+| switchback no washout coverage | 0.669 | 0 to 0.9 | 1,000 | Negative control: without a washout, what carries over must bias it. |
 | interference false alarm | 0.048 | 0 to 0.075 | 1,000 | An error rate of 5%, with Bradley’s (1978) upper limit. |
 | overlap false alarm | 0.011 | 0 to 0.015 | 4,000 | A level of 1%, one and a half times. |
 | stability false alarm | 0.024 | 0 to 0.05 | 4,000 | All its checks together. |
@@ -331,7 +330,7 @@ limits:
 One result is outside its limits, and we leave it in the table.
 `best_pairs(pool = TRUE)` corrects the luck of the best of several
 groups, and the best still comes out too high by 0.20 posterior SDs,
-when we had asked for 0.10 at most. Without pooling it is 0.85. We have
+when we had asked for 0.10 at most. Without pooling it is 0.84. We have
 a prior that takes away all the luck, and we don’t use it, because it
 also takes away real differences when the groups are really different.
 Of the two errors, we prefer the small one.
@@ -343,7 +342,7 @@ them made the code stop or complain:
 
 | What was wrong | What it did | What we did |
 |----|----|----|
-| The default prior on a difference was 1 SD wide | With 5 to 20 rows per group and a large effect, the interval missed the truth in up to 13% of the tests | It is now 2.5 SDs wide ([`vignette("priors")`](https://jospablo777.github.io/best2/articles/priors.md)) |
+| The default prior on a difference was 1 SD wide | With 5 to 20 rows per group and a large effect, the interval missed the truth in up to 13.5% of the tests | It is now 2.5 SDs wide ([`vignette("priors")`](https://jospablo777.github.io/best2/articles/priors.md)) |
 | One group far from its reference | Ten values around 102 compared with 0 gave a center of 50 | The distance counts in the width of the prior |
 | The prior on conversion rates was centred at 50% | It inflated the rates of rare events | It is centred at the rate of all the groups together |
 | The t model with skewed values | It was too sure: 82% of its intervals held the truth in the worst case | The interval takes the spread that the data support (Müller, 2013) |
@@ -355,7 +354,8 @@ them made the code stop or complain:
 | The check of the group sizes counted visits and not users | A change that brings people back looked like a broken split | It counts users |
 | “The prior matters” read as “the prior is wrong” | It rang in 12% of the fits whose prior was right | A check of the contradiction itself (Box, 1980) |
 | Covariates whose slopes differ between the groups | The interval held the effect on the population in 82% of the tests | It includes the sampling of the covariates (Lin, 2013, p. 307) |
-| One group, or pairs, with 3 to 5 rows | The interval held the truth in 85% to 93% of the tests, since the prior on the spread keeps it narrow | [`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md) prints a message below six; [`vignette("for-statisticians")`](https://jospablo777.github.io/best2/articles/for-statisticians.md) has the numbers |
+| One group, or pairs, with 3 to 5 rows | The interval held the truth in 85% to 92% of the tests, since the prior on the spread kept it narrow | The prior on the spread is 2.5 SDs wide, and from 3 rows on the interval holds the truth; [`vignette("for-statisticians")`](https://jospablo777.github.io/best2/articles/for-statisticians.md) has the numbers |
+| A slope per group with two rows per covariate | Intervals 1.34 times as wide as needed, and for the small classes a posterior SD 1.27 times the published standard error | Below 10 rows per covariate the groups share their slopes (Lin, 2013) |
 | Groups of three to five rows | The sampler moved slowly, and with the priors of `BEST` nearly every fit had divergences | The center is sampled relative to the current scale, and a fit with divergences is repeated with smaller steps |
 | “The estimate drifts” after three looks | It rang in half of the healthy tests | It tests the new rows of each look, and rings in 1% |
 

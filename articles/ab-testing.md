@@ -152,7 +152,7 @@ plan
 #>   Rows per arm at the last look: 800
 #>   4 looks (O'Brien-Fleming spending, two-sided, alpha 0.05): rules 0.9999+, 0.9985, 0.9908, 0.9780
 #>   Prior on the difference: 95% of the prior lies between -12 and 12, centred on no difference. It counts as less than 1 row per arm of data.
-#>   Seed 1, plan 7862e40d
+#>   Seed 1, plan e2a074e1
 #> 
 #> What the plan does, from 20,000 simulated experiments:
 #>  difference  ship  harm equivalent undecided rows per arm
@@ -211,7 +211,7 @@ anytime
 #>   Rows per arm at the last look: 800
 #>   Bayes factor looks, two-sided, alpha 0.05: ship when the Bayes factor of an effect beyond the ROPE limit against one at it passes 40 (excess beyond the limit: half of Normal(0, 0.5)); 10 looks planned, more allowed
 #>   Prior on the difference: 95% of the prior lies between -12 and 12, centred on no difference. It counts as less than 1 row per arm of data.
-#>   Seed 1, plan 667fea11
+#>   Seed 1, plan aa94f2c1
 #> 
 #> What the plan does, from 20,000 simulated experiments:
 #>  difference  ship  harm equivalent undecided rows per arm
@@ -239,7 +239,7 @@ best_assumptions(plan)
 #> 5 hold, 0 need attention, 2 for you to confirm
 #> 
 #> ? confirm The plan, the ROPE and the rules were fixed before the data.
-#>           Plan created 2026-12-21 16:34:08 UTC. Changing them after seeing
+#>           Plan created 2026-12-22 18:55:18 UTC. Changing them after seeing
 #>           results voids the error rates.
 #> ? confirm Every row adds the same information: the outcome's spread and the effect stay the same over the experiment.
 #>           Novelty or learning effects change the effect with time. From the
@@ -295,9 +295,9 @@ status
 #> 
 #> Look 1 at 25% of the planned rows (200 in the smallest arm). A decision at this
 #> look needs a probability above 99.99%. Continue: the probability that new is
-#> better by more than the ROPE is 98.88%. Next planned look at 50% (400 rows per
+#> better by more than the ROPE is 99.35%. Next planned look at 50% (400 rows per
 #> arm). If it runs to the planned size, the test is likely to end better with
-#> probability 94.48%, worse <0.01%, equivalent <0.01% and undecided 5.52% (Zaidi
+#> probability 94.17%, worse <0.01%, equivalent <0.01% and undecided 5.83% (Zaidi
 #> et al., 2025).
 #> Estimates the difference in centers, the location of a Student-t distribution,
 #> which are the means only if the values are symmetric.
@@ -318,18 +318,18 @@ status
 #> 
 #> Look 3 at 75% of the planned rows (600 in the smallest arm). A decision at this
 #> look needs a probability above 99.08%. Continue: the probability that new is
-#> better by more than the ROPE is 98.85%. Next planned look at 100% (800 rows per
+#> better by more than the ROPE is 98.89%. Next planned look at 100% (800 rows per
 #> arm). If it runs to the planned size, the test is likely to end better with
-#> probability 85.33%, worse <0.01%, equivalent <0.01% and undecided 14.67% (Zaidi
+#> probability 86.69%, worse <0.01%, equivalent <0.01% and undecided 13.31% (Zaidi
 #> et al., 2025).
 #> Estimates the difference in centers, the location of a Student-t distribution,
 #> which are the means only if the values are symmetric.
 #> 
 #> Looks so far:
 #>  look rows    rule                estimate   action
-#>     1  25% 0.9999+   -0.801 [-1.27, -0.37] continue
-#>     2  50%  0.9985  -0.527 [-0.821, -0.21] continue
-#>     3  75%  0.9908 -0.572 [-0.844, -0.288] continue
+#>     1  25% 0.9999+  -0.799 [-1.26, -0.337] continue
+#>     2  50%  0.9985  -0.523 [-0.869, -0.19] continue
+#>     3  75%  0.9908 -0.573 [-0.854, -0.304] continue
 autoplot(status)
 ```
 
@@ -432,7 +432,7 @@ best_decide(fit_200)
 #> # A tibble: 1 × 11
 #>   contrast  rule  rope_lower rope_upper p_lower p_inside p_higher decision
 #>   <chr>     <chr>      <dbl>      <dbl>   <dbl>    <dbl>    <dbl> <chr>   
-#> 1 new - old rope       -0.25       0.25   0.989    0.011        0 better  
+#> 1 new - old rope       -0.25       0.25   0.987   0.0132        0 better  
 #> # ℹ 3 more variables: loss_treatment <dbl>, loss_reference <dbl>,
 #> #   skeptical <chr>
 decision_600 <- best_decide(fit_600)
@@ -447,13 +447,16 @@ decision_600
 #> ✔ new is lower than old by more than 0.25 (probability >99%).
 #> Estimates the difference in centers, the location of a Student-t distribution,
 #> which are the means only if the values are symmetric.
+#> ! A skeptical reader would not say so yet (new - old). With the prior of
+#>   best_prior_guide() for skeptics, around 0 and as wide as the ROPE, the answer
+#>   is undecided. More data would settle it.
 #> Decided 2 times on growing data: the error rates of a single analysis no longer
 #> hold. Plan looks with best_plan().
 #> 
 #> # A tibble: 1 × 11
 #>   contrast  rule  rope_lower rope_upper p_lower p_inside p_higher decision
 #>   <chr>     <chr>      <dbl>      <dbl>   <dbl>    <dbl>    <dbl> <chr>   
-#> 1 new - old rope       -0.25       0.25   0.993    0.007        0 better  
+#> 1 new - old rope       -0.25       0.25   0.990   0.0095        0 better  
 #> # ℹ 3 more variables: loss_treatment <dbl>, loss_reference <dbl>,
 #> #   skeptical <chr>
 ```
@@ -467,17 +470,18 @@ gives it, for effects spread as the prior we state before the data:
 ``` r
 
 best_bayes_factor(fit_600, prior = prior_normal(0, 0.5))
-#> new - old: BF10 = 1,670
-#>   With effects spread as Normal(0, 0.5) on the difference, the data are 1,670 times more likely under an effect than under none.
-#> To be 95% sure of an effect you had to give it a probability of at least 1%
+#> new - old: BF10 = 474 (log BF10 6.16, Monte Carlo SE 0.25)
+#>   With effects spread as Normal(0, 0.5) on the difference, the data are 474 times more likely under an effect than under none.
+#> To be 95% sure of an effect you had to give it a probability of at least 4%
 #>   before the data.
 #> 
 #> Stopping the first time BF10 exceeds 1 / alpha keeps false positives below alpha under any schedule of looks, if the prior was fixed before the data.
 #> 
-#> # A tibble: 1 × 8
-#>   contrast  direction estimate std_error  bf10 log_bf10 prior_needed prior      
-#>   <chr>     <chr>        <dbl>     <dbl> <dbl>    <dbl>        <dbl> <chr>      
-#> 1 new - old two_sided   -0.570     0.131 1670.     7.42       0.0112 Normal(0, …
+#> # A tibble: 1 × 9
+#>   contrast  direction estimate std_error  bf10 log_bf10 log_bf10_mcse
+#>   <chr>     <chr>        <dbl>     <dbl> <dbl>    <dbl>         <dbl>
+#> 1 new - old two_sided   -0.574     0.143  474.     6.16         0.246
+#> # ℹ 2 more variables: prior_needed <dbl>, prior <chr>
 ```
 
 ### When it ends undecided
@@ -493,31 +497,31 @@ each page, and that 20,000 checkouts will go through the winner:
 first_days <- checkout[c(1:40, 801:840), ]
 early_fit <- best_fit(first_days, minutes, arm, better = "lower", seed = 1)
 #> The values are skewed, so the t model alone is too sure about the centers. The
-#> interval of "new" was widened by 16%, to the spread the data support (Müller,
+#> interval of "new" was widened by 13%, to the spread the data support (Müller,
 #> 2013).
 #> ℹ For means or totals, use `family = "mean"`.
 more <- best_more_data(early_fit, reach = 20000)
 more
 #> Today: ship new
-#>   expected regret 0.126 minutes per unit, the most that more data can save
-#>   84 more rows would save 0.0618 of it and change the decision with probability 22%
-#>   for 20,000 units, 707 more rows earn the most: 2,050 minutes in total over deciding now
+#>   expected regret 0.13 minutes per unit, the most that more data can save
+#>   85 more rows would save 0.0655 of it and change the decision with probability 23%
+#>   for 20,000 units, 719 more rows earn the most: 2,130 minutes in total over deciding now
 #>   With the default prior this is an upper estimate; a prior from past tests is sharper.
 #>   A guide for one decision. To look again and again, use best_plan().
 #> 
 #> # A tibble: 41 × 5
 #>     rows   value regret_left p_change net_gain
 #>    <dbl>   <dbl>       <dbl>    <dbl>    <dbl>
-#>  1     8 0.00250      0.124    0.0305     48.4
-#>  2     9 0.00338      0.123    0.0378     65.7
-#>  3    11 0.00535      0.121    0.0521    105. 
-#>  4    13 0.00750      0.119    0.0654    147. 
-#>  5    15 0.00975      0.116    0.0776    192. 
-#>  6    18 0.0132       0.113    0.0938    260. 
-#>  7    21 0.0166       0.110    0.108     327. 
-#>  8    24 0.0199       0.106    0.120     393. 
-#>  9    28 0.0241       0.102    0.134     476. 
-#> 10    33 0.0290       0.0972   0.148     573. 
+#>  1     8 0.00313      0.127    0.0376     61.1
+#>  2     9 0.00414      0.126    0.0458     81.2
+#>  3    11 0.00638      0.123    0.0615    125. 
+#>  4    13 0.00877      0.121    0.0757    173. 
+#>  5    15 0.0112       0.119    0.0886    222. 
+#>  6    18 0.0149       0.115    0.105     295. 
+#>  7    21 0.0186       0.111    0.120     367. 
+#>  8    24 0.0221       0.108    0.132     436. 
+#>  9    28 0.0265       0.103    0.146     523. 
+#> 10    33 0.0316       0.0983   0.161     625. 
 #> # ℹ 31 more rows
 ```
 
@@ -570,9 +574,9 @@ impact <- best_impact(fit_600,
 )
 impact
 #> Impact of new against old
-#>   minutes over 200,000 units: -82,300, 95% HDI [-136,000, -38,800]
+#>   minutes over 200,000 units: -83,400, 95% HDI [-143,000, -38,400]
 #>   from the centers of the arms; the raw means, which outliers can move, give -45,500. For a total of means refit with family = "mean".
-#>   net value after a cost of 5,000: 3,230, 95% HDI [-1,120, 8,630]; it pays off with probability 93%
+#>   net value after a cost of 5,000: 3,340, 95% HDI [-1,160, 9,320]; it pays off with probability 92%
 #>   Assumes that between 50% and 100% of the effect lasts.
 ```
 
@@ -639,18 +643,18 @@ rates <- utils::read.csv(system.file(
 ))
 rates[, c("plan", "prior", "target", "ship", "lower", "upper")]
 #>                        plan      prior target   ship      lower       upper
-#> 1                  one look    default  0.050 0.0410 0.03288717 0.050288314
+#> 1                  one look    default  0.050 0.0420 0.03378549 0.051387400
 #> 2                  one look  skeptical  0.050 0.0000 0.00000000 0.001495997
-#> 3                  one look optimistic  0.050 0.2985 0.27871851 0.318796867
-#> 4  O'Brien-Fleming, 4 looks    default  0.025 0.0220 0.01616381 0.029061926
+#> 3                  one look optimistic  0.050 0.2975 0.27773911 0.317778824
+#> 4  O'Brien-Fleming, 4 looks    default  0.025 0.0225 0.01659255 0.029631826
 #> 5  O'Brien-Fleming, 4 looks  skeptical  0.025 0.0000 0.00000000 0.001495997
-#> 6  O'Brien-Fleming, 4 looks optimistic  0.025 0.1765 0.16021498 0.193612549
-#> 7  Pocock spending, 4 looks    default  0.025 0.0200 0.01445772 0.026773485
+#> 6  O'Brien-Fleming, 4 looks optimistic  0.025 0.1745 0.15829217 0.191540476
+#> 7  Pocock spending, 4 looks    default  0.025 0.0215 0.01573593 0.028491171
 #> 8  Pocock spending, 4 looks  skeptical  0.025 0.0000 0.00000000 0.001495997
-#> 9  Pocock spending, 4 looks optimistic  0.025 0.1770 0.16069580 0.194130443
-#> 10 Pocock constant, 4 looks    default  0.025 0.0200 0.01445772 0.026773485
+#> 9  Pocock spending, 4 looks optimistic  0.025 0.1740 0.15781159 0.191022334
+#> 10 Pocock constant, 4 looks    default  0.025 0.0215 0.01573593 0.028491171
 #> 11 Pocock constant, 4 looks  skeptical  0.025 0.0000 0.00000000 0.001495997
-#> 12 Pocock constant, 4 looks optimistic  0.025 0.1770 0.16069580 0.194130443
+#> 12 Pocock constant, 4 looks optimistic  0.025 0.1780 0.16165760 0.195166084
 ```
 
 `target` is the rate the rules aim for, and `lower` and `upper` bound
@@ -815,7 +819,7 @@ quality
 #> 
 #> Design
 #> ✔ ok      A plan was fixed before the data
-#>           Plan 7862e40d, created 2026-12-21 16:34:08 UTC, with ROPE [-0.25,
+#>           Plan e2a074e1, created 2026-12-22 18:55:18 UTC, with ROPE [-0.25,
 #>           0.25] and 4 looks.
 #> ! warn    Power for effects that matter
 #>           Ships an effect of -0.5 (twice the ROPE limit) with probability

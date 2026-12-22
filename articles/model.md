@@ -84,10 +84,14 @@ units, are
 
 ``` math
 \mu_1 \sim N(m, s), \quad \delta_k \sim N(0, 2.5 s), \quad
-\sigma_k \sim N^+(0, s), \quad \nu - 1 \sim \text{Exponential}(1/29),
+\sigma_k \sim N^+(0, 2.5 s), \quad \nu - 1 \sim \text{Exponential}(1/29),
 ```
 
-with $`\beta_k \sim N(0, 1)`$ in standard deviations of the outcome per
+The prior on each scale was $`N^+(0, s)`$ up to version 0.1; with one
+group of 5 rows its 95% interval held the truth in as few as 91.7% of
+the tests, and with $`N^+(0, 2.5 s)`$ in at least 95.5%
+(`validation/one-group.R`). Each slope has the prior
+$`\beta_k \sim N(0, 1)`$ in standard deviations of the outcome per
 standard deviation of the covariate. The prior on $`\nu`$ is the one of
 Kruschke (2013). The prior on the difference is placed on $`\delta_k`$
 directly, so it can be set from what is known about effects with
@@ -108,7 +112,7 @@ fit <- best_fit(smart_drug, iq, group, rope = 2, seed = 1)
 autoplot(fit, type = "prior_predictive")
 ```
 
-![](model_files/figure-html/unnamed-chunk-2-1.png)
+![](model_files/figure-html/unnamed-chunk-3-1.png)
 
 ``` r
 
@@ -119,7 +123,7 @@ classic <- best_fit(
 autoplot(classic, type = "prior_predictive")
 ```
 
-![](model_files/figure-html/unnamed-chunk-3-1.png)
+![](model_files/figure-html/unnamed-chunk-4-1.png)
 
 The classic priors put most simulated values hundreds of points from any
 IQ score. With these data the two sets give the same estimate, and
@@ -134,12 +138,12 @@ best_sensitivity(fit)
 #> # A tibble: 6 × 4
 #>   variable           prior likelihood diagnosis    
 #>   <chr>              <dbl>      <dbl> <chr>        
-#> 1 mu_reference    0.000998      0.105 data dominate
-#> 2 mu_treatment    0.00144       0.101 data dominate
-#> 3 sigma_reference 0.00499       0.193 data dominate
-#> 4 sigma_treatment 0.0105        0.185 data dominate
-#> 5 difference      0.00145       0.111 data dominate
-#> 6 nu              0.0104        0.244 data dominate
+#> 1 mu_reference    0.00117       0.106 data dominate
+#> 2 mu_treatment    0.000642      0.102 data dominate
+#> 3 sigma_reference 0.00148       0.177 data dominate
+#> 4 sigma_treatment 0.00285       0.184 data dominate
+#> 5 difference      0.000970      0.108 data dominate
+#> 6 nu              0.00492       0.218 data dominate
 ```
 
 ## Parameterization
@@ -423,20 +427,20 @@ least one false alarm in up to 46% of the runs.
 
 | Design | Quantities | Least uniform | p-value | After Holm | Smallest effective sample | After Holm, repeated | Passes |
 |:---|---:|:---|---:|---:|---:|:---|:---|
-| Student-t, 5 rows | 10 | nu | 0.0058 | 0.058 | 458 |  | yes |
-| Student-t, 20 rows | 10 | sigma treatment | 0.0036 | 0.036 | 925 | 0.49 | yes |
-| Student-t, 200 rows | 10 | log likelihood treatment | 0.1200 | 1.000 | 1293 |  | yes |
-| Student-t, 5 rows, covariate | 12 | log prior | 0.0100 | 0.130 | 282 |  | yes |
-| Student-t, 20 rows, covariate | 12 | log likelihood | 0.0260 | 0.310 | 487 |  | yes |
-| Student-t, 200 rows, covariate | 12 | b treatment | 0.0720 | 0.870 | 1131 |  | yes |
-| lognormal, 20 rows | 10 | sigma reference | 0.0034 | 0.034 | 1585 | 0.44 | yes |
-| lognormal, 20 rows, covariate | 12 | log likelihood treatment | 0.0170 | 0.200 | 1642 |  | yes |
-| hurdle, 20 rows | 11 | mean log odds | 0.0390 | 0.430 | 1048 |  | yes |
+| Student-t, 5 rows | 10 | nu | 0.0360 | 0.360 | 634 |  | yes |
+| Student-t, 20 rows | 10 | sigma treatment | 0.0027 | 0.027 | 905 | 0.24 | yes |
+| Student-t, 200 rows | 10 | nu | 0.0650 | 0.650 | 1340 |  | yes |
+| Student-t, 5 rows, covariate | 12 | nu | 0.0590 | 0.710 | 9 |  | yes |
+| Student-t, 20 rows, covariate | 12 | sigma treatment | 0.0370 | 0.440 | 645 |  | yes |
+| Student-t, 200 rows, covariate | 12 | b treatment | 0.0310 | 0.370 | 1093 |  | yes |
+| lognormal, 20 rows | 10 | sigma reference | 0.0120 | 0.120 | 1618 |  | yes |
+| lognormal, 20 rows, covariate | 12 | sigma treatment | 0.0310 | 0.370 | 1562 |  | yes |
+| hurdle, 20 rows | 11 | mean log odds | 0.0390 | 0.430 | 348 |  | yes |
 | binomial, 20 rows | 8 | log odds ratio | 0.3700 | 1.000 | 1460 |  | yes |
 | count, 20 rows | 8 | log likelihood | 0.2000 | 1.000 | 593 |  | yes |
 | survival, 20 rows | 14 | log likelihood | 0.0450 | 0.630 | 2569 |  | yes |
-| control: wrong prior | 10 | mu reference | 0.0000 | 0.000 | 949 |  | no |
-| control: ignored rows | 10 | log likelihood | 0.0000 | 0.000 | 957 |  | no |
+| control: wrong prior | 10 | mu reference | 0.0000 | 0.000 | 990 |  | no |
+| control: ignored rows | 10 | log likelihood | 0.0000 | 0.000 | 1104 |  | no |
 
 The controls must fail. In the first, the true values come from priors
 twice as wide as those of the model. In the second, the model does not
@@ -465,21 +469,21 @@ an SD of 0.2 to 2.5 SDs of the outcome.
 | 10 | classic | 98.0 (0.3) | 97.2 (0.4) | 98.1 (0.3) | 98.0 (0.3) |
 | 20 | classic | 96.5 (0.4) | 96.1 (0.4) | 96.8 (0.4) | 96.7 (0.4) |
 | 200 | classic | 94.9 (0.5) | 94.8 (0.5) | 95.3 (0.5) | 95.0 (0.5) |
-| 3 | default | 96.8 (0.4) | 96.0 (0.4) | 94.8 (0.5) | 95.0 (0.5) |
-| 5 | default | 96.7 (0.4) | 96.5 (0.4) | 96.0 (0.4) | 96.4 (0.4) |
-| 10 | default | 97.2 (0.4) | 96.7 (0.4) | 96.9 (0.4) | 97.2 (0.4) |
-| 20 | default | 96.2 (0.4) | 96.0 (0.4) | 96.5 (0.4) | 96.1 (0.4) |
-| 200 | default | 95.0 (0.5) | 94.5 (0.5) | 95.3 (0.5) | 95.0 (0.5) |
-| 3 | population | 94.0 (0.5) | 92.7 (0.6) | 92.5 (0.6) | 93.7 (0.5) |
-| 5 | population | 94.5 (0.5) | 94.3 (0.5) | 93.8 (0.5) | 95.7 (0.5) |
-| 10 | population | 95.2 (0.5) | 94.6 (0.5) | 94.8 (0.5) | 96.7 (0.4) |
-| 20 | population | 94.7 (0.5) | 94.6 (0.5) | 95.3 (0.5) | 95.7 (0.5) |
-| 200 | population | 94.9 (0.5) | 94.1 (0.5) | 95.2 (0.5) | 95.2 (0.5) |
+| 3 | default | 99.6 (0.1) | 99.1 (0.2) | 98.2 (0.3) | 97.7 (0.3) |
+| 5 | default | 98.8 (0.2) | 98.8 (0.2) | 98.2 (0.3) | 97.8 (0.3) |
+| 10 | default | 98.2 (0.3) | 97.4 (0.4) | 97.9 (0.3) | 97.6 (0.3) |
+| 20 | default | 96.8 (0.4) | 96.4 (0.4) | 96.9 (0.4) | 96.3 (0.4) |
+| 200 | default | 95.1 (0.5) | 94.9 (0.5) | 95.0 (0.5) | 95.3 (0.5) |
+| 3 | population | 94.5 (0.5) | 94.3 (0.5) | 94.5 (0.5) | 96.6 (0.4) |
+| 5 | population | 95.0 (0.5) | 95.0 (0.5) | 95.3 (0.5) | 97.3 (0.4) |
+| 10 | population | 95.5 (0.5) | 95.2 (0.5) | 95.7 (0.5) | 97.1 (0.4) |
+| 20 | population | 94.8 (0.5) | 95.0 (0.5) | 95.4 (0.5) | 96.2 (0.4) |
+| 200 | population | 94.5 (0.5) | 93.8 (0.5) | 95.1 (0.5) | 95.2 (0.5) |
 
 Share of 95% intervals that hold the true difference, in percent {.table
 .caption-top}
 
-With the default prior the coverage goes from 94.5% to 97.2%. The prior
+With the default prior the coverage goes from 94.9% to 99.6%. The prior
 `population` is the true distribution of the effects; with it the
 posterior keeps its promise on average over that population and its
 intervals are the narrowest that do. For one fixed true effect no such
@@ -505,55 +509,55 @@ compression[, c(
   "failed", "comparisons", "time_compressed", "time_full"
 )]
 #>    shape   nu ratio     n points worst_relative failed comparisons
-#> 1      t  1.2     1  2000    154     0.05447052      0          12
-#> 2      t  2.0     1  2000    165     0.08762185      0          12
-#> 3      t  4.0     1  2000    182     0.10807694      0          12
-#> 4      t 30.0     1  2000    192     0.13657559      0          12
-#> 5      t  1.2     3  2000    154     0.05062234      0          12
-#> 6      t  2.0     3  2000    152     0.03701842      0          12
-#> 7      t  4.0     3  2000    171     0.08021451      0          12
-#> 8      t 30.0     3  2000    191     0.10795377      0          12
-#> 9      t  1.2    10  2000    135     0.04495257      0          12
-#> 10     t  2.0    10  2000    154     0.08593998      0          12
-#> 11     t  4.0    10  2000    165     0.11446515      0          12
-#> 12     t 30.0    10  2000    189     0.10908988      0          12
-#> 13     t  1.2     1 10000    162     0.08382551      0          12
-#> 14     t  2.0     1 10000    180     0.11183972      0          12
-#> 15     t  4.0     1 10000    179     0.04717757      0          12
-#> 16     t 30.0     1 10000    196     0.04577444      0          12
-#> 17     t  1.2     3 10000    172     0.11922953      0          12
-#> 18     t  2.0     3 10000    172     0.05050722      0          12
-#> 19     t  4.0     3 10000    168     0.11337919      0          12
-#> 20     t 30.0     3 10000    196     0.11438039      0          12
-#> 21     t  1.2    10 10000    164     0.10395647      0          12
-#> 22     t  2.0    10 10000    169     0.04205238      0          12
-#> 23     t  4.0    10 10000    188     0.06476628      0          12
-#> 24     t 30.0    10 10000    199     0.19930007      0          12
+#> 1      t  1.2     1  2000    154     0.06766958      0          12
+#> 2      t  2.0     1  2000    165     0.06418065      0          12
+#> 3      t  4.0     1  2000    182     0.07794639      0          12
+#> 4      t 30.0     1  2000    192     0.04737251      0          12
+#> 5      t  1.2     3  2000    154     0.06763716      0          12
+#> 6      t  2.0     3  2000    152     0.09657418      0          12
+#> 7      t  4.0     3  2000    171     0.08614878      0          12
+#> 8      t 30.0     3  2000    191     0.08892812      0          12
+#> 9      t  1.2    10  2000    135     0.06686549      0          12
+#> 10     t  2.0    10  2000    154     0.09765859      0          12
+#> 11     t  4.0    10  2000    165     0.11841312      0          12
+#> 12     t 30.0    10  2000    189     0.04009230      0          12
+#> 13     t  1.2     1 10000    162     0.09785201      0          12
+#> 14     t  2.0     1 10000    180     0.06420492      0          12
+#> 15     t  4.0     1 10000    179     0.07529502      0          12
+#> 16     t 30.0     1 10000    196     0.10989441      0          12
+#> 17     t  1.2     3 10000    172     0.11870682      0          12
+#> 18     t  2.0     3 10000    172     0.08597723      0          12
+#> 19     t  4.0     3 10000    168     0.08652538      0          12
+#> 20     t 30.0     3 10000    196     0.07834510      0          12
+#> 21     t  1.2    10 10000    164     0.05707677      0          12
+#> 22     t  2.0    10 10000    169     0.10018509      0          12
+#> 23     t  4.0    10 10000    188     0.08174439      0          12
+#> 24     t 30.0    10 10000    199     0.03495229      0          12
 #>    time_compressed time_full
-#> 1        0.7811210  1.624152
-#> 2        0.7182240  1.430529
-#> 3        0.8229229  1.447608
-#> 4        0.6078060  1.173706
-#> 5        0.6801872  1.355140
-#> 6        0.6208019  1.444677
-#> 7        0.6434121  1.630345
-#> 8        0.5894010  1.292388
-#> 9        0.6303959  1.355435
-#> 10       0.6184289  1.447405
-#> 11       0.7421050  1.407108
-#> 12       0.6013970  1.359025
-#> 13       0.5601940  6.204131
-#> 14       0.7100601  8.223837
-#> 15       0.7070479  7.611448
-#> 16       0.7435400  5.430680
-#> 17       0.6584370  5.720308
-#> 18       0.8509228  7.841413
-#> 19       0.7141840  7.425137
-#> 20       0.6967812  5.640118
-#> 21       0.5865071  6.096743
-#> 22       0.7308300  7.811714
-#> 23       0.7765429  7.728636
-#> 24       0.7322481  5.365423
+#> 1        0.6984811  1.720789
+#> 2        0.8096530  1.413742
+#> 3        0.6320090  1.577169
+#> 4        0.5576229  1.190637
+#> 5        0.5794790  1.447088
+#> 6        0.7761400  1.429474
+#> 7        0.7119422  1.494114
+#> 8        0.6474020  1.448963
+#> 9        0.5404789  1.378037
+#> 10       0.5827451  1.561137
+#> 11       0.7564991  1.442438
+#> 12       0.5874400  1.608075
+#> 13       0.7242050  6.110964
+#> 14       0.7688320  7.824942
+#> 15       0.6790681  7.822657
+#> 16       0.7374928  5.583636
+#> 17       0.6371260  6.013386
+#> 18       0.8552802  8.086715
+#> 19       0.8965170  7.724062
+#> 20       0.7295222  5.811577
+#> 21       0.5922771  5.911596
+#> 22       0.8513620  7.958984
+#> 23       0.8826480  7.594400
+#> 24       0.6380160  5.425185
 ```
 
 ### Covariates
@@ -567,10 +571,10 @@ three quarters of the units are treated, and one common slope loses it.
 | Share treated | No covariate |      best2 | Common slope | A slope per arm |
 |--------------:|-------------:|-----------:|-------------:|----------------:|
 |          0.50 |   55.9 (1.3) | 49.5 (1.1) |   49.7 (1.1) |      49.3 (1.1) |
-|          0.75 |   94.6 (2.1) | 79.4 (1.8) |  181.9 (4.1) |      79.8 (1.8) |
+|          0.75 |   94.7 (2.1) | 79.6 (1.8) |  181.9 (4.1) |      79.8 (1.8) |
 
 In `adjustment.R` each family is fitted with and without a covariate.
-Coverage with the covariate goes from 93.4% to 98.6% over its 38 cells.
+Coverage with the covariate goes from 93.4% to 97.2% over its 38 cells.
 The highest ones come from 2 and 3 rows per covariate in an arm, where
 the intervals are wider than needed and
 [`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)

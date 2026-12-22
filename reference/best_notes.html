@@ -15,7 +15,7 @@ of warnings and notes of the package."><meta property="og:image" content="https:
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -31,6 +31,7 @@ of warnings and notes of the package."><meta property="og:image" content="https:
     <li><a class="dropdown-item" href="../articles/penguins.html">Penguins of the Palmer Archipelago</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
     <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="../articles/comparing-models.html">Comparing machine learning models</a></li>
     <li><a class="dropdown-item" href="../articles/good-practices.html">Good practices and pitfalls</a></li>
     <li><a class="dropdown-item" href="../articles/troubled-test.html">An exercise: the test that looked great</a></li>
     <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
@@ -337,6 +338,13 @@ still keeps them.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       is wider than it needs to be.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     Do: Use family = "mean" for a narrower one.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     Read: vignette("skewed-outcomes")</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">i</span> <span style="font-weight: bold;">best2_message_few_discordant</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Means: Few units have different values in the two arms, and only</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       they inform the difference.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Do: Read the interval as wide on purpose; more units, or units on</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       which the arms disagree more often, narrow it.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Read: ?best_fit</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">i</span> <span style="font-weight: bold;">best2_message_missing_covariate</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     Means: Some rows have no value of a covariate. They take the mean</span>

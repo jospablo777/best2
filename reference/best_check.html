@@ -11,7 +11,7 @@ or &quot;skipped&quot;) and one sentence."><meta property="og:image" content="ht
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -27,6 +27,7 @@ or &quot;skipped&quot;) and one sentence."><meta property="og:image" content="ht
     <li><a class="dropdown-item" href="../articles/penguins.html">Penguins of the Palmer Archipelago</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
     <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="../articles/comparing-models.html">Comparing machine learning models</a></li>
     <li><a class="dropdown-item" href="../articles/good-practices.html">Good practices and pitfalls</a></li>
     <li><a class="dropdown-item" href="../articles/troubled-test.html">An exercise: the test that looked great</a></li>
     <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
@@ -126,10 +127,10 @@ and hurdle families and two proportions for conversions. With weak
 priors and a model that fits, the two stay within 1 standard error of
 the classical estimate and the interval widths within a factor of 1.5;
 in the package's simulations (validation/frequentist-agreement.R) 99% of
-fits stayed within 0.9 standard errors and widths 0.72 to 1.41 times the
-classical ones. A larger gap points to a prior that dominates, a model
-that misses the data, or a sampler problem. Needs <code>data</code>, except for
-conversions.</p></li>
+fits stayed within 0.71 standard errors, and 99% had widths 0.76 to 1.45
+times the classical ones. A larger gap points to a prior that dominates,
+a model that misses the data, or a sampler problem. Needs <code>data</code>, except
+for conversions.</p></li>
 <li><p>With <code>data</code>: <strong>influence</strong> of single rows by Pareto-smoothed
 leave-one-out (<code>loo</code>, up to 5,000 rows per arm; Vehtari et al., 2017,
 2024), the <strong>empirical
@@ -233,13 +234,13 @@ smoothed importance sampling. <em>Journal of Machine Learning Research,
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># \donttest{</span></span></span>
 <span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="best_fit.html">best_fit</a></span><span class="op">(</span><span class="va">checkout</span>, <span class="va">minutes</span>, <span class="va">arm</span>, rope <span class="op">=</span> <span class="fl">0.25</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">best_check</span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔ ok     </span> Sampler converged: R-hat at most 1.001, smallest effective sample</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>           size 2685.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔ ok     </span> Sampler converged: R-hat at most 1.002, smallest effective sample</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           size 2959.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔ ok     </span> Centers and means (new - old): difference in centers -0.43,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>           difference in raw means -0.21.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">- skipped</span> Sample ratio: not checked; give allocation to best_fit() to check the</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>           assignment.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔ ok     </span> Predictive skewness of old: observed 1.72, 10% of simulated data sets</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔ ok     </span> Predictive skewness of old: observed 1.72, 6% of simulated data sets</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>           are larger.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #D78700;">! warn   </span> Predictive 5% quantile of old: observed 3.04, &lt;1% of simulated data</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>           sets are larger. The model does not reproduce it.</span>
@@ -249,41 +250,41 @@ smoothed importance sampling. <em>Journal of Machine Learning Research,
 <span class="r-out co"><span class="r-pr">#&gt;</span>           are larger. The model does not reproduce it.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #D78700;">! warn   </span> Predictive 5% quantile of new: observed 2.67, &lt;1% of simulated data</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>           sets are larger. The model does not reproduce it.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔ ok     </span> Predictive 95% quantile of new: observed 11.1, 1% of simulated data</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>           sets are larger.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #D78700;">! warn   </span> Predictive 95% quantile of new: observed 11.1, &lt;1% of simulated data</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           sets are larger. The model does not reproduce it.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔ ok     </span> Prior sensitivity: the data dominate the prior for every parameter.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">- skipped</span> Frequentist agreement: not checked; give data to best_check() to</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>           compare with classical estimates.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #D78700;">! 3 checks need attention.</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #D78700;">! 4 checks need attention.</span></span>
 <span class="r-in"><span><span class="fu">best_check</span><span class="op">(</span><span class="va">fit</span>, data <span class="op">=</span> <span class="va">checkout</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔ ok     </span> Sampler converged: R-hat at most 1.001, smallest effective sample</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>           size 2685.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔ ok     </span> Sampler converged: R-hat at most 1.002, smallest effective sample</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           size 2959.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔ ok     </span> Centers and means (new - old): difference in centers -0.43,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>           difference in raw means -0.21.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">- skipped</span> Sample ratio: not checked; give allocation to best_fit() to check the</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>           assignment.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔ ok     </span> Predictive skewness of old: observed 3.13, 3% of simulated data sets</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔ ok     </span> Predictive skewness of old: observed 3.13, 4% of simulated data sets</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>           are larger.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #D78700;">! warn   </span> Predictive 5% quantile of old: observed 3.04, &lt;1% of simulated data</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>           sets are larger. The model does not reproduce it.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #D78700;">! warn   </span> Predictive 95% quantile of old: observed 11.4, &lt;1% of simulated data</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>           sets are larger. The model does not reproduce it.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #D78700;">! warn   </span> Predictive skewness of new: observed 8.89, &lt;1% of simulated data sets</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>           are larger. The model does not reproduce it.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔ ok     </span> Predictive 95% quantile of old: observed 11.4, 2% of simulated data</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           sets are larger.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔ ok     </span> Predictive skewness of new: observed 8.89, 2% of simulated data sets</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           are larger.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #D78700;">! warn   </span> Predictive 5% quantile of new: observed 2.6, &lt;1% of simulated data</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>           sets are larger. The model does not reproduce it.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #D78700;">! warn   </span> Predictive 95% quantile of new: observed 11.1, &lt;1% of simulated data</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>           sets are larger. The model does not reproduce it.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔ ok     </span> Prior sensitivity: the data dominate the prior for every parameter.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔ ok     </span> Frequentist agreement (new - old): Bayesian -0.429 [-0.666, -0.191],</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>           Yuen trimmed -0.415 [-0.654, -0.177]; gap -0.11 SE, interval width</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>           ratio 1.00.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔ ok     </span> Frequentist agreement (new - old): Bayesian -0.429 [-0.661, -0.21],</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           Yuen trimmed -0.415 [-0.654, -0.177]; gap -0.12 SE, interval width</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           ratio 0.94.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔ ok     </span> Influence: no single row dominates the fit (all Pareto k below 0.7).</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔ ok     </span> Superiority: observed 0.451 (ties counted half), model 0.447.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔ ok     </span> Superiority: observed 0.451 (ties counted half), model 0.448.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">- skipped</span> Balance: no covariates to compare.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #D78700;">! 5 checks need attention.</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #D78700;">! 3 checks need attention.</span></span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

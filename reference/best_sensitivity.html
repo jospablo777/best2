@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -23,6 +23,7 @@
     <li><a class="dropdown-item" href="../articles/penguins.html">Penguins of the Palmer Archipelago</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
     <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="../articles/comparing-models.html">Comparing machine learning models</a></li>
     <li><a class="dropdown-item" href="../articles/good-practices.html">Good practices and pitfalls</a></li>
     <li><a class="dropdown-item" href="../articles/troubled-test.html">An exercise: the test that looked great</a></li>
     <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
@@ -93,15 +94,18 @@
 
 
 <dt id="arg-priors">priors<a class="anchor" aria-label="anchor" href="#arg-priors"></a></dt>
-<dd><p>For <code>"refit"</code>, a named list of <code><a href="best_priors.html">best_priors()</a></code> objects.</p></dd>
+<dd><p>For <code>"refit"</code>, a named list of <code><a href="best_priors.html">best_priors()</a></code> objects.
+<code>NULL</code> uses the default priors, the classic priors, a normal likelihood,
+a prior on <code>nu</code> that keeps the standard deviation finite, and effect
+priors half and twice as wide as the default. Rates measured on the same
+units (<code>best_fit(family = "binomial", pair = )</code>) take no other priors:
+their refit puts half a unit, 2 units (the default) and 8 units of prior
+on the patterns, and needs no <code>data</code>.</p></dd>
 
 
 <dt id="arg-contrast">contrast<a class="anchor" aria-label="anchor" href="#arg-contrast"></a></dt>
 <dd><p>For <code>"refit"</code> with more than two arms, which treatment to
-compare with the reference.
-<code>NULL</code> uses the default priors, the classic priors, a normal likelihood,
-a prior on <code>nu</code> that keeps the standard deviation finite, and effect
-priors half and twice as wide as the default.</p></dd>
+compare with the reference.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -189,26 +193,26 @@ Human Behaviour, 5</em>, 1282-1291. <a href="https://doi.org/10.1038/s41562-021-
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 6 × 4</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   variable           prior likelihood diagnosis    </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>              <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> mu_reference    0.000<span style="text-decoration: underline;">998</span>      0.105 data dominate</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> mu_treatment    0.001<span style="text-decoration: underline;">44</span>       0.101 data dominate</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">3</span> sigma_reference 0.004<span style="text-decoration: underline;">99</span>       0.193 data dominate</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">4</span> sigma_treatment 0.010<span style="text-decoration: underline;">5</span>        0.185 data dominate</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">5</span> difference      0.001<span style="text-decoration: underline;">45</span>       0.111 data dominate</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">6</span> nu              0.010<span style="text-decoration: underline;">4</span>        0.244 data dominate</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> mu_reference    0.001<span style="text-decoration: underline;">17</span>       0.106 data dominate</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> mu_treatment    0.000<span style="text-decoration: underline;">642</span>      0.102 data dominate</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">3</span> sigma_reference 0.001<span style="text-decoration: underline;">48</span>       0.177 data dominate</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">4</span> sigma_treatment 0.002<span style="text-decoration: underline;">85</span>       0.184 data dominate</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">5</span> difference      0.000<span style="text-decoration: underline;">970</span>      0.108 data dominate</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">6</span> nu              0.004<span style="text-decoration: underline;">92</span>       0.218 data dominate</span>
 <span class="r-in"><span><span class="va">refits</span> <span class="op">&lt;-</span> <span class="fu">best_sensitivity</span><span class="op">(</span><span class="va">fit</span>, method <span class="op">=</span> <span class="st">"refit"</span>, data <span class="op">=</span> <span class="va">smart_drug</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">refits</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">The difference under other priors.</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #D78700;">! The estimate moves by 0.56 across priors, more than a quarter of its interval. Report the prior you chose and why.</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #D78700;">! The estimate moves by 0.59 across priors, more than a quarter of its interval. Report the prior you chose and why.</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 6 × 8</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   prior                 median   lower upper p_lower p_inside p_higher converged</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                  <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;lgl&gt;</span>    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> default                1.01   0.148   1.81       0    0.99    0.01   TRUE     </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> classic (Kruschke, 2…  1.02   0.168   1.87       0    0.989   0.010<span style="text-decoration: underline;">7</span> TRUE     </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">3</span> normal likelihood      1.54  -<span style="color: #BB0000;">0.350</span>   3.36       0    0.684   0.316  TRUE     </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">4</span> nu above 2.5 (finite…  0.982  0.083<span style="text-decoration: underline;">4</span>  1.89       0    0.987   0.012<span style="text-decoration: underline;">7</span> TRUE     </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">5</span> effect prior half as…  1.03   0.252   1.88       0    0.990   0.010<span style="text-decoration: underline;">2</span> TRUE     </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">6</span> effect prior twice a…  1.03   0.219   1.89       0    0.988   0.012<span style="text-decoration: underline;">2</span> TRUE     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> default                1.03   0.123   1.90 0          0.983   0.016<span style="text-decoration: underline;">8</span> TRUE     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> classic (Kruschke, 2…  1.02   0.168   1.87 0          0.989   0.010<span style="text-decoration: underline;">7</span> TRUE     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">3</span> normal likelihood      1.56  -<span style="color: #BB0000;">0.357</span>   3.40 0.000<span style="text-decoration: underline;">75</span>    0.666   0.333  TRUE     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">4</span> nu above 2.5 (finite…  0.978  0.044<span style="text-decoration: underline;">8</span>  1.92 0          0.98    0.02   TRUE     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">5</span> effect prior half as…  1.02   0.089<span style="text-decoration: underline;">7</span>  1.78 0          0.989   0.011  TRUE     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">6</span> effect prior twice a…  1.02   0.124   1.80 0          0.986   0.013<span style="text-decoration: underline;">8</span> TRUE     </span>
 <span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">refits</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="best_sensitivity-1.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span><span class="co"># }</span></span></span>

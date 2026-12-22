@@ -43,12 +43,12 @@ nearly flat priors of the original BEST.
 |-----------------|--------------------------|---------------------------|
 | Centre of A, μA | Normal(0, 1)             | Normal(0, 1000)           |
 | Difference δ    | Normal(0, 2.5)           | from μB ~ Normal(0, 1000) |
-| Spreads σA, σB  | Half-normal(0, 1)        | Uniform(0.001, 1000)      |
+| Spreads σA, σB  | Half-normal(0, 2.5)      | Uniform(0.001, 1000)      |
 | Normality ν     | 1 + Exponential(mean 29) | 1 + Exponential(mean 29)  |
 
 All on the standardized scale. Source:
 [`best_priors()`](https://jospablo777.github.io/best2/reference/best_priors.md)
-and `inst/stan/student.stan` in best2 0.1.1.
+and `inst/stan/student.stan` in best2 0.2.0.
 
 ![](data:image/svg+xml;base64,PHN2ZyB2aWV3Ym94PSIwIDAgNTYwIDQ3MCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSJNb2RlbCBkaWFncmFtOiBwcmlvcnMgb24gbXUgQSwgZGVsdGEsIHNpZ21hIEEsIHNpZ21hIEIgYW5kIG51IGZlZWQgdHdvIHQgZGlzdHJpYnV0aW9ucywgb25lIHBlciBncm91cCwgd2hpY2ggZ2VuZXJhdGUgdGhlIHJvd3Mgb2YgZWFjaCBncm91cC4iPjxkZWZzPjxtYXJrZXIgaWQ9ImIyeC1hcjIiIHZpZXdib3g9IjAgMCAxMCAxMCIgcmVmeD0iOSIgcmVmeT0iNSIgbWFya2Vyd2lkdGg9IjciIG1hcmtlcmhlaWdodD0iNyIgb3JpZW50PSJhdXRvIj48cGF0aCBkPSJNMCAwTDEwIDVMMCAxMHoiIGZpbGw9ImN1cnJlbnRDb2xvciIgLz48L21hcmtlcj48L2RlZnM+PGcgZm9udC1zaXplPSIxMyI+PGcgaWQ9ImIyeC1wcmlvckljb25zIj48L2c+PCEtLSBhcnJvd3MgZnJvbSBwcmlvcnMgLS0+PGcgc3Ryb2tlPSJjdXJyZW50Q29sb3IiIHN0cm9rZS13aWR0aD0iMS42IiBmaWxsPSJub25lIiBtYXJrZXItZW5kPSJ1cmwoI2IyeC1hcjIpIj48cGF0aCBkPSJNNjAgMTI2IEwxMTAgMjc2IiAvPjxwYXRoIGQ9Ik0xNjggMTI2IEwxNDAgMjc2IiAvPjxwYXRoIGQ9Ik0xNjggMTI2IEwzNDYgMTg4IiAvPjxwYXRoIGQ9Ik0zOTQgMTI2IEwzOTQgMTY2IiAvPjxwYXRoIGQ9Ik0yODAgMTI2IEwxOTAgMjc2IiAvPjxwYXRoIGQ9Ik0yODAgMTI2IEwzNzAgMjc2IiAvPjxwYXRoIGQ9Ik0zOTQgMjEwIEw0MTAgMjc2IiAvPjxwYXRoIGQ9Ik01MDAgMTI2IEw0NjIgMjc2IiAvPjwvZz48cmVjdCB4PSIzMzQiIHk9IjE2OCIgd2lkdGg9IjEyMCIgaGVpZ2h0PSI0MCIgcng9IjIwIiBmaWxsPSJ2YXIoLS1iZykiIHN0cm9rZT0idmFyKC0tYikiIHN0cm9rZS13aWR0aD0iMiIgLz48dGV4dCB4PSIzOTQiIHk9IjE5MyIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC13ZWlnaHQ9IjYwMCI+zrxCID0gzrxBICsgzrQ8L3RleHQ+PCEtLSBsaWtlbGlob29kcyAtLT48cmVjdCB4PSI0MCIgeT0iMjgyIiB3aWR0aD0iMjEwIiBoZWlnaHQ9IjkyIiByeD0iMTIiIGZpbGw9InZhcigtLXBhbmVsKSIgLz48cmVjdCB4PSIzMjAiIHk9IjI4MiIgd2lkdGg9IjIxMCIgaGVpZ2h0PSI5MiIgcng9IjEyIiBmaWxsPSJ2YXIoLS1wYW5lbCkiIC8+PHBhdGggZD0iTTYyIDM1NiBDIDk4IDM1NiAxMDggMjk2IDE0NSAyOTYgQyAxODIgMjk2IDE5MiAzNTYgMjI4IDM1NiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJ2YXIoLS1hKSIgc3Ryb2tlLXdpZHRoPSIzIiAvPjxwYXRoIGQ9Ik0zNDIgMzU2IEMgMzc4IDM1NiAzODggMzAwIDQyNSAzMDAgQyA0NjIgMzAwIDQ3MiAzNTYgNTA4IDM1NiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJ2YXIoLS1iKSIgc3Ryb2tlLXdpZHRoPSIzIiAvPjx0ZXh0IHg9IjE0NSIgeT0iMzkyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5yb3dzIG9mIEEgfiB0KM69LCDOvEEsIM+DQSk8L3RleHQ+PHRleHQgeD0iNDI1IiB5PSIzOTIiIHRleHQtYW5jaG9yPSJtaWRkbGUiPnJvd3Mgb2YgQiB+IHQozr0sIM68Qiwgz4NCKTwvdGV4dD48ZyBpZD0iYjJ4LWRhdGFEb3RzIj48L2c+PC9nPjwvc3ZnPg==)
 
@@ -161,7 +161,7 @@ reading: a Bayes factor and the frequentist mixture sequential test
 Share of tests that shipped a change exactly at the ROPE limit (0.1 SD).
 1,000 rows per arm over 20 days, 20,000 simulated tests per row; Monte
 Carlo SE at most 0.3 points. Source: `validation/monitoring.R`, best2
-0.1.1.
+0.2.0.
 
 ### Sources
 
@@ -497,6 +497,9 @@ best2 reproduces its posterior when its priors are requested
 - [`vignette("many-groups")`](https://jospablo777.github.io/best2/articles/many-groups.html)
   compares more than two groups: which is the best, which differ, and
   how much of the lead is luck.
+- [`vignette("comparing-models")`](https://jospablo777.github.io/best2/articles/comparing-models.html)
+  compares machine learning models on the same test items, and says
+  where best2 is not the tool.
 - [`vignette("when-to-trust")`](https://jospablo777.github.io/best2/articles/when-to-trust.html)
   is a map of what you can trust, what can fool you and what to do about
   it.
@@ -1003,6 +1006,8 @@ Learn what effects to expect from past experiments.
   test](https://jospablo777.github.io/best2/articles/reading-results.md):
 - [More than two
   groups](https://jospablo777.github.io/best2/articles/many-groups.md):
+- [Comparing machine learning
+  models](https://jospablo777.github.io/best2/articles/comparing-models.md):
 - [Good practices and
   pitfalls](https://jospablo777.github.io/best2/articles/good-practices.md):
 - [An exercise: the test that looked

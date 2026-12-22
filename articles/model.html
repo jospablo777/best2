@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -46,6 +46,7 @@
     <li><a class="dropdown-item" href="../articles/penguins.html">Penguins of the Palmer Archipelago</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
     <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="../articles/comparing-models.html">Comparing machine learning models</a></li>
     <li><a class="dropdown-item" href="../articles/good-practices.html">Good practices and pitfalls</a></li>
     <li><a class="dropdown-item" href="../articles/troubled-test.html">An exercise: the test that looked great</a></li>
     <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
@@ -120,11 +121,11 @@ y_i \sim t_\nu\!\left(\mu_k + x_i^\top \beta_k,\ \sigma_k\right),
 </section><section class="level2"><h2 id="priors">Priors<a class="anchor" aria-label="anchor" href="#priors"></a>
 </h2>
 <p>The outcome is standardized before sampling with its mean <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>m</mi><annotation encoding="application/x-tex">m</annotation></semantics></math> and standard deviation <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>s</mi><annotation encoding="application/x-tex">s</annotation></semantics></math> over all arms. The default priors, in outcome units, are</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>μ</mi><mn>1</mn></msub><mo>∼</mo><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mi>m</mi><mo>,</mo><mi>s</mi><mo stretchy="false" form="postfix">)</mo><mo>,</mo><mspace width="1.0em"></mspace><msub><mi>δ</mi><mi>k</mi></msub><mo>∼</mo><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><mn>2.5</mn><mi>s</mi><mo stretchy="false" form="postfix">)</mo><mo>,</mo><mspace width="1.0em"></mspace><msub><mi>σ</mi><mi>k</mi></msub><mo>∼</mo><msup><mi>N</mi><mo>+</mo></msup><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><mi>s</mi><mo stretchy="false" form="postfix">)</mo><mo>,</mo><mspace width="1.0em"></mspace><mi>ν</mi><mo>−</mo><mn>1</mn><mo>∼</mo><mtext mathvariant="normal">Exponential</mtext><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mi>/</mi><mn>29</mn><mo stretchy="false" form="postfix">)</mo><mo>,</mo></mrow><annotation encoding="application/x-tex">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>μ</mi><mn>1</mn></msub><mo>∼</mo><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mi>m</mi><mo>,</mo><mi>s</mi><mo stretchy="false" form="postfix">)</mo><mo>,</mo><mspace width="1.0em"></mspace><msub><mi>δ</mi><mi>k</mi></msub><mo>∼</mo><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><mn>2.5</mn><mi>s</mi><mo stretchy="false" form="postfix">)</mo><mo>,</mo><mspace width="1.0em"></mspace><msub><mi>σ</mi><mi>k</mi></msub><mo>∼</mo><msup><mi>N</mi><mo>+</mo></msup><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><mn>2.5</mn><mi>s</mi><mo stretchy="false" form="postfix">)</mo><mo>,</mo><mspace width="1.0em"></mspace><mi>ν</mi><mo>−</mo><mn>1</mn><mo>∼</mo><mtext mathvariant="normal">Exponential</mtext><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mi>/</mi><mn>29</mn><mo stretchy="false" form="postfix">)</mo><mo>,</mo></mrow><annotation encoding="application/x-tex">
 \mu_1 \sim N(m, s), \quad \delta_k \sim N(0, 2.5 s), \quad
-\sigma_k \sim N^+(0, s), \quad \nu - 1 \sim \text{Exponential}(1/29),
+\sigma_k \sim N^+(0, 2.5 s), \quad \nu - 1 \sim \text{Exponential}(1/29),
 </annotation></semantics></math></p>
-<p>with <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>β</mi><mi>k</mi></msub><mo>∼</mo><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\beta_k \sim N(0, 1)</annotation></semantics></math> in standard deviations of the outcome per standard deviation of the covariate. The prior on <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ν</mi><annotation encoding="application/x-tex">\nu</annotation></semantics></math> is the one of Kruschke (2013). The prior on the difference is placed on <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>δ</mi><mi>k</mi></msub><annotation encoding="application/x-tex">\delta_k</annotation></semantics></math> directly, so it can be set from what is known about effects with <code>best_priors(effect = prior_normal(0, 2))</code>. With one group, the center’s prior is centred on the comparison value <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>c</mi><annotation encoding="application/x-tex">c</annotation></semantics></math> and its width is <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2.5</mn><msqrt><mrow><msup><mi>s</mi><mn>2</mn></msup><mo>+</mo><mo stretchy="false" form="prefix">(</mo><mi>m</mi><mo>−</mo><mi>c</mi><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup></mrow></msqrt></mrow><annotation encoding="application/x-tex">2.5 \sqrt{s^2 + (m - c)^2}</annotation></semantics></math>, so that a distant comparison value does not pull the estimate.</p>
+<p>The prior on each scale was <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>N</mi><mo>+</mo></msup><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><mi>s</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">N^+(0, s)</annotation></semantics></math> up to version 0.1; with one group of 5 rows its 95% interval held the truth in as few as 91.7% of the tests, and with <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>N</mi><mo>+</mo></msup><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><mn>2.5</mn><mi>s</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">N^+(0, 2.5 s)</annotation></semantics></math> in at least 95.5% (<code>validation/one-group.R</code>). Each slope has the prior <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>β</mi><mi>k</mi></msub><mo>∼</mo><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\beta_k \sim N(0, 1)</annotation></semantics></math> in standard deviations of the outcome per standard deviation of the covariate. The prior on <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ν</mi><annotation encoding="application/x-tex">\nu</annotation></semantics></math> is the one of Kruschke (2013). The prior on the difference is placed on <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>δ</mi><mi>k</mi></msub><annotation encoding="application/x-tex">\delta_k</annotation></semantics></math> directly, so it can be set from what is known about effects with <code>best_priors(effect = prior_normal(0, 2))</code>. With one group, the center’s prior is centred on the comparison value <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>c</mi><annotation encoding="application/x-tex">c</annotation></semantics></math> and its width is <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2.5</mn><msqrt><mrow><msup><mi>s</mi><mn>2</mn></msup><mo>+</mo><mo stretchy="false" form="prefix">(</mo><mi>m</mi><mo>−</mo><mi>c</mi><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup></mrow></msqrt></mrow><annotation encoding="application/x-tex">2.5 \sqrt{s^2 + (m - c)^2}</annotation></semantics></math>, so that a distant comparison value does not pull the estimate.</p>
 <p><code>best_priors("classic")</code> reproduces the priors of Kruschke (2013): each center <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mi>m</mi><mo>,</mo><mn>1000</mn><mi>s</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">N(m, 1000 s)</annotation></semantics></math> and each scale uniform between <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mi>/</mi><mn>1000</mn></mrow><annotation encoding="application/x-tex">s/1000</annotation></semantics></math> and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1000</mn><mi>s</mi></mrow><annotation encoding="application/x-tex">1000 s</annotation></semantics></math>. They are flat over any plausible value. The prior predictive chart shows what each set of priors expects before seeing data (Gabry et al., 2019):</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb2"><pre class="downlit sourceCode r">
@@ -132,7 +133,7 @@ y_i \sim t_\nu\!\left(\mu_k + x_i^\top \beta_k,\ \sigma_k\right),
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">fit</span>, type <span class="op">=</span> <span class="st">"prior_predictive"</span><span class="op">)</span></span></code></pre></div>
 <div class="cell-output-display">
 <div>
-<figure><p><img src="model_files/figure-html/unnamed-chunk-2-1.png" width="672"></p>
+<figure><p><img src="model_files/figure-html/unnamed-chunk-3-1.png" width="672"></p>
 </figure>
 </div>
 </div>
@@ -146,7 +147,7 @@ y_i \sim t_\nu\!\left(\mu_k + x_i^\top \beta_k,\ \sigma_k\right),
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">classic</span>, type <span class="op">=</span> <span class="st">"prior_predictive"</span><span class="op">)</span></span></code></pre></div>
 <div class="cell-output-display">
 <div>
-<figure><p><img src="model_files/figure-html/unnamed-chunk-3-1.png" width="672"></p>
+<figure><p><img src="model_files/figure-html/unnamed-chunk-4-1.png" width="672"></p>
 </figure>
 </div>
 </div>
@@ -161,12 +162,12 @@ y_i \sim t_\nu\!\left(\mu_k + x_i^\top \beta_k,\ \sigma_k\right),
 <span><span class="co">#&gt; # A tibble: 6 × 4</span></span>
 <span><span class="co">#&gt;   variable           prior likelihood diagnosis    </span></span>
 <span><span class="co">#&gt;   &lt;chr&gt;              &lt;dbl&gt;      &lt;dbl&gt; &lt;chr&gt;        </span></span>
-<span><span class="co">#&gt; 1 mu_reference    0.000998      0.105 data dominate</span></span>
-<span><span class="co">#&gt; 2 mu_treatment    0.00144       0.101 data dominate</span></span>
-<span><span class="co">#&gt; 3 sigma_reference 0.00499       0.193 data dominate</span></span>
-<span><span class="co">#&gt; 4 sigma_treatment 0.0105        0.185 data dominate</span></span>
-<span><span class="co">#&gt; 5 difference      0.00145       0.111 data dominate</span></span>
-<span><span class="co">#&gt; 6 nu              0.0104        0.244 data dominate</span></span></code></pre></div>
+<span><span class="co">#&gt; 1 mu_reference    0.00117       0.106 data dominate</span></span>
+<span><span class="co">#&gt; 2 mu_treatment    0.000642      0.102 data dominate</span></span>
+<span><span class="co">#&gt; 3 sigma_reference 0.00148       0.177 data dominate</span></span>
+<span><span class="co">#&gt; 4 sigma_treatment 0.00285       0.184 data dominate</span></span>
+<span><span class="co">#&gt; 5 difference      0.000970      0.108 data dominate</span></span>
+<span><span class="co">#&gt; 6 nu              0.00492       0.218 data dominate</span></span></code></pre></div>
 </div>
 </section><section class="level2"><h2 id="parameterization">Parameterization<a class="anchor" aria-label="anchor" href="#parameterization"></a>
 </h2>
@@ -254,13 +255,13 @@ Figure 1: Ranks of the true values among the posterior draws: the distance of t
 <div class="cell-output-display">
 <table class="table caption-top">
 <colgroup>
-<col style="width: 22%">
-<col style="width: 7%">
-<col style="width: 17%">
-<col style="width: 5%">
-<col style="width: 7%">
-<col style="width: 18%">
-<col style="width: 15%">
+<col style="width: 23%">
+<col style="width: 8%">
+<col style="width: 12%">
+<col style="width: 6%">
+<col style="width: 8%">
+<col style="width: 19%">
+<col style="width: 16%">
 <col style="width: 5%">
 </colgroup>
 <thead><tr class="header">
@@ -278,9 +279,9 @@ Figure 1: Ranks of the true values among the posterior draws: the distance of t
 <td style="text-align: left;">Student-t, 5 rows</td>
 <td style="text-align: right;">10</td>
 <td style="text-align: left;">nu</td>
-<td style="text-align: right;">0.0058</td>
-<td style="text-align: right;">0.058</td>
-<td style="text-align: right;">458</td>
+<td style="text-align: right;">0.0360</td>
+<td style="text-align: right;">0.360</td>
+<td style="text-align: right;">634</td>
 <td style="text-align: left;"></td>
 <td style="text-align: left;">yes</td>
 </tr>
@@ -288,39 +289,39 @@ Figure 1: Ranks of the true values among the posterior draws: the distance of t
 <td style="text-align: left;">Student-t, 20 rows</td>
 <td style="text-align: right;">10</td>
 <td style="text-align: left;">sigma treatment</td>
-<td style="text-align: right;">0.0036</td>
-<td style="text-align: right;">0.036</td>
-<td style="text-align: right;">925</td>
-<td style="text-align: left;">0.49</td>
+<td style="text-align: right;">0.0027</td>
+<td style="text-align: right;">0.027</td>
+<td style="text-align: right;">905</td>
+<td style="text-align: left;">0.24</td>
 <td style="text-align: left;">yes</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Student-t, 200 rows</td>
 <td style="text-align: right;">10</td>
-<td style="text-align: left;">log likelihood treatment</td>
-<td style="text-align: right;">0.1200</td>
-<td style="text-align: right;">1.000</td>
-<td style="text-align: right;">1293</td>
+<td style="text-align: left;">nu</td>
+<td style="text-align: right;">0.0650</td>
+<td style="text-align: right;">0.650</td>
+<td style="text-align: right;">1340</td>
 <td style="text-align: left;"></td>
 <td style="text-align: left;">yes</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Student-t, 5 rows, covariate</td>
 <td style="text-align: right;">12</td>
-<td style="text-align: left;">log prior</td>
-<td style="text-align: right;">0.0100</td>
-<td style="text-align: right;">0.130</td>
-<td style="text-align: right;">282</td>
+<td style="text-align: left;">nu</td>
+<td style="text-align: right;">0.0590</td>
+<td style="text-align: right;">0.710</td>
+<td style="text-align: right;">9</td>
 <td style="text-align: left;"></td>
 <td style="text-align: left;">yes</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Student-t, 20 rows, covariate</td>
 <td style="text-align: right;">12</td>
-<td style="text-align: left;">log likelihood</td>
-<td style="text-align: right;">0.0260</td>
-<td style="text-align: right;">0.310</td>
-<td style="text-align: right;">487</td>
+<td style="text-align: left;">sigma treatment</td>
+<td style="text-align: right;">0.0370</td>
+<td style="text-align: right;">0.440</td>
+<td style="text-align: right;">645</td>
 <td style="text-align: left;"></td>
 <td style="text-align: left;">yes</td>
 </tr>
@@ -328,9 +329,9 @@ Figure 1: Ranks of the true values among the posterior draws: the distance of t
 <td style="text-align: left;">Student-t, 200 rows, covariate</td>
 <td style="text-align: right;">12</td>
 <td style="text-align: left;">b treatment</td>
-<td style="text-align: right;">0.0720</td>
-<td style="text-align: right;">0.870</td>
-<td style="text-align: right;">1131</td>
+<td style="text-align: right;">0.0310</td>
+<td style="text-align: right;">0.370</td>
+<td style="text-align: right;">1093</td>
 <td style="text-align: left;"></td>
 <td style="text-align: left;">yes</td>
 </tr>
@@ -338,19 +339,19 @@ Figure 1: Ranks of the true values among the posterior draws: the distance of t
 <td style="text-align: left;">lognormal, 20 rows</td>
 <td style="text-align: right;">10</td>
 <td style="text-align: left;">sigma reference</td>
-<td style="text-align: right;">0.0034</td>
-<td style="text-align: right;">0.034</td>
-<td style="text-align: right;">1585</td>
-<td style="text-align: left;">0.44</td>
+<td style="text-align: right;">0.0120</td>
+<td style="text-align: right;">0.120</td>
+<td style="text-align: right;">1618</td>
+<td style="text-align: left;"></td>
 <td style="text-align: left;">yes</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">lognormal, 20 rows, covariate</td>
 <td style="text-align: right;">12</td>
-<td style="text-align: left;">log likelihood treatment</td>
-<td style="text-align: right;">0.0170</td>
-<td style="text-align: right;">0.200</td>
-<td style="text-align: right;">1642</td>
+<td style="text-align: left;">sigma treatment</td>
+<td style="text-align: right;">0.0310</td>
+<td style="text-align: right;">0.370</td>
+<td style="text-align: right;">1562</td>
 <td style="text-align: left;"></td>
 <td style="text-align: left;">yes</td>
 </tr>
@@ -360,7 +361,7 @@ Figure 1: Ranks of the true values among the posterior draws: the distance of t
 <td style="text-align: left;">mean log odds</td>
 <td style="text-align: right;">0.0390</td>
 <td style="text-align: right;">0.430</td>
-<td style="text-align: right;">1048</td>
+<td style="text-align: right;">348</td>
 <td style="text-align: left;"></td>
 <td style="text-align: left;">yes</td>
 </tr>
@@ -400,7 +401,7 @@ Figure 1: Ranks of the true values among the posterior draws: the distance of t
 <td style="text-align: left;">mu reference</td>
 <td style="text-align: right;">0.0000</td>
 <td style="text-align: right;">0.000</td>
-<td style="text-align: right;">949</td>
+<td style="text-align: right;">990</td>
 <td style="text-align: left;"></td>
 <td style="text-align: left;">no</td>
 </tr>
@@ -410,7 +411,7 @@ Figure 1: Ranks of the true values among the posterior draws: the distance of t
 <td style="text-align: left;">log likelihood</td>
 <td style="text-align: right;">0.0000</td>
 <td style="text-align: right;">0.000</td>
-<td style="text-align: right;">957</td>
+<td style="text-align: right;">1104</td>
 <td style="text-align: left;"></td>
 <td style="text-align: left;">no</td>
 </tr>
@@ -487,88 +488,88 @@ Figure 1: Ranks of the true values among the posterior draws: the distance of t
 <tr class="even">
 <td style="text-align: right;">3</td>
 <td style="text-align: right;">default</td>
-<td style="text-align: right;">96.8 (0.4)</td>
-<td style="text-align: right;">96.0 (0.4)</td>
-<td style="text-align: right;">94.8 (0.5)</td>
-<td style="text-align: right;">95.0 (0.5)</td>
+<td style="text-align: right;">99.6 (0.1)</td>
+<td style="text-align: right;">99.1 (0.2)</td>
+<td style="text-align: right;">98.2 (0.3)</td>
+<td style="text-align: right;">97.7 (0.3)</td>
 </tr>
 <tr class="odd">
 <td style="text-align: right;">5</td>
 <td style="text-align: right;">default</td>
-<td style="text-align: right;">96.7 (0.4)</td>
-<td style="text-align: right;">96.5 (0.4)</td>
-<td style="text-align: right;">96.0 (0.4)</td>
-<td style="text-align: right;">96.4 (0.4)</td>
+<td style="text-align: right;">98.8 (0.2)</td>
+<td style="text-align: right;">98.8 (0.2)</td>
+<td style="text-align: right;">98.2 (0.3)</td>
+<td style="text-align: right;">97.8 (0.3)</td>
 </tr>
 <tr class="even">
 <td style="text-align: right;">10</td>
 <td style="text-align: right;">default</td>
-<td style="text-align: right;">97.2 (0.4)</td>
-<td style="text-align: right;">96.7 (0.4)</td>
-<td style="text-align: right;">96.9 (0.4)</td>
-<td style="text-align: right;">97.2 (0.4)</td>
+<td style="text-align: right;">98.2 (0.3)</td>
+<td style="text-align: right;">97.4 (0.4)</td>
+<td style="text-align: right;">97.9 (0.3)</td>
+<td style="text-align: right;">97.6 (0.3)</td>
 </tr>
 <tr class="odd">
 <td style="text-align: right;">20</td>
 <td style="text-align: right;">default</td>
-<td style="text-align: right;">96.2 (0.4)</td>
-<td style="text-align: right;">96.0 (0.4)</td>
-<td style="text-align: right;">96.5 (0.4)</td>
-<td style="text-align: right;">96.1 (0.4)</td>
+<td style="text-align: right;">96.8 (0.4)</td>
+<td style="text-align: right;">96.4 (0.4)</td>
+<td style="text-align: right;">96.9 (0.4)</td>
+<td style="text-align: right;">96.3 (0.4)</td>
 </tr>
 <tr class="even">
 <td style="text-align: right;">200</td>
 <td style="text-align: right;">default</td>
+<td style="text-align: right;">95.1 (0.5)</td>
+<td style="text-align: right;">94.9 (0.5)</td>
 <td style="text-align: right;">95.0 (0.5)</td>
-<td style="text-align: right;">94.5 (0.5)</td>
 <td style="text-align: right;">95.3 (0.5)</td>
-<td style="text-align: right;">95.0 (0.5)</td>
 </tr>
 <tr class="odd">
 <td style="text-align: right;">3</td>
 <td style="text-align: right;">population</td>
-<td style="text-align: right;">94.0 (0.5)</td>
-<td style="text-align: right;">92.7 (0.6)</td>
-<td style="text-align: right;">92.5 (0.6)</td>
-<td style="text-align: right;">93.7 (0.5)</td>
+<td style="text-align: right;">94.5 (0.5)</td>
+<td style="text-align: right;">94.3 (0.5)</td>
+<td style="text-align: right;">94.5 (0.5)</td>
+<td style="text-align: right;">96.6 (0.4)</td>
 </tr>
 <tr class="even">
 <td style="text-align: right;">5</td>
 <td style="text-align: right;">population</td>
-<td style="text-align: right;">94.5 (0.5)</td>
-<td style="text-align: right;">94.3 (0.5)</td>
-<td style="text-align: right;">93.8 (0.5)</td>
-<td style="text-align: right;">95.7 (0.5)</td>
+<td style="text-align: right;">95.0 (0.5)</td>
+<td style="text-align: right;">95.0 (0.5)</td>
+<td style="text-align: right;">95.3 (0.5)</td>
+<td style="text-align: right;">97.3 (0.4)</td>
 </tr>
 <tr class="odd">
 <td style="text-align: right;">10</td>
 <td style="text-align: right;">population</td>
+<td style="text-align: right;">95.5 (0.5)</td>
 <td style="text-align: right;">95.2 (0.5)</td>
-<td style="text-align: right;">94.6 (0.5)</td>
-<td style="text-align: right;">94.8 (0.5)</td>
-<td style="text-align: right;">96.7 (0.4)</td>
+<td style="text-align: right;">95.7 (0.5)</td>
+<td style="text-align: right;">97.1 (0.4)</td>
 </tr>
 <tr class="even">
 <td style="text-align: right;">20</td>
 <td style="text-align: right;">population</td>
-<td style="text-align: right;">94.7 (0.5)</td>
-<td style="text-align: right;">94.6 (0.5)</td>
-<td style="text-align: right;">95.3 (0.5)</td>
-<td style="text-align: right;">95.7 (0.5)</td>
+<td style="text-align: right;">94.8 (0.5)</td>
+<td style="text-align: right;">95.0 (0.5)</td>
+<td style="text-align: right;">95.4 (0.5)</td>
+<td style="text-align: right;">96.2 (0.4)</td>
 </tr>
 <tr class="odd">
 <td style="text-align: right;">200</td>
 <td style="text-align: right;">population</td>
-<td style="text-align: right;">94.9 (0.5)</td>
-<td style="text-align: right;">94.1 (0.5)</td>
-<td style="text-align: right;">95.2 (0.5)</td>
+<td style="text-align: right;">94.5 (0.5)</td>
+<td style="text-align: right;">93.8 (0.5)</td>
+<td style="text-align: right;">95.1 (0.5)</td>
 <td style="text-align: right;">95.2 (0.5)</td>
 </tr>
 </tbody>
 </table>
 </div>
 </div>
-<p>With the default prior the coverage goes from 94.5% to 97.2%. The prior <code>population</code> is the true distribution of the effects; with it the posterior keeps its promise on average over that population and its intervals are the narrowest that do. For one fixed true effect no such promise exists, and <code><a href="../articles/for-statisticians.html">vignette("for-statisticians")</a></code> gives the coverage effect by effect.</p>
+<p>With the default prior the coverage goes from 94.9% to 99.6%. The prior <code>population</code> is the true distribution of the effects; with it the posterior keeps its promise on average over that population and its intervals are the narrowest that do. For one fixed true effect no such promise exists, and <code><a href="../articles/for-statisticians.html">vignette("for-statisticians")</a></code> gives the coverage effect by effect.</p>
 </section><section class="level3"><h3 id="weighted-points-1">Weighted points<a class="anchor" aria-label="anchor" href="#weighted-points-1"></a>
 </h3>
 <p>Every scenario is fitted twice, with all the rows and with weighted points, on the same data. <code>worst_relative</code> is the largest difference in the mean and the 2.5% and 97.5% quantiles of the difference, the two scales and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ν</mi><annotation encoding="application/x-tex">\nu</annotation></semantics></math>, in posterior standard deviations of the full fit. A comparison passes below 5% of a posterior SD, or within 3.66 combined Monte Carlo standard errors, the Bonferroni limit for the 384 comparisons of the study.</p>
@@ -580,55 +581,55 @@ Figure 1: Ranks of the true values among the posterior draws: the distance of t
 <span>  <span class="st">"failed"</span>, <span class="st">"comparisons"</span>, <span class="st">"time_compressed"</span>, <span class="st">"time_full"</span></span>
 <span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt;    shape   nu ratio     n points worst_relative failed comparisons</span></span>
-<span><span class="co">#&gt; 1      t  1.2     1  2000    154     0.05447052      0          12</span></span>
-<span><span class="co">#&gt; 2      t  2.0     1  2000    165     0.08762185      0          12</span></span>
-<span><span class="co">#&gt; 3      t  4.0     1  2000    182     0.10807694      0          12</span></span>
-<span><span class="co">#&gt; 4      t 30.0     1  2000    192     0.13657559      0          12</span></span>
-<span><span class="co">#&gt; 5      t  1.2     3  2000    154     0.05062234      0          12</span></span>
-<span><span class="co">#&gt; 6      t  2.0     3  2000    152     0.03701842      0          12</span></span>
-<span><span class="co">#&gt; 7      t  4.0     3  2000    171     0.08021451      0          12</span></span>
-<span><span class="co">#&gt; 8      t 30.0     3  2000    191     0.10795377      0          12</span></span>
-<span><span class="co">#&gt; 9      t  1.2    10  2000    135     0.04495257      0          12</span></span>
-<span><span class="co">#&gt; 10     t  2.0    10  2000    154     0.08593998      0          12</span></span>
-<span><span class="co">#&gt; 11     t  4.0    10  2000    165     0.11446515      0          12</span></span>
-<span><span class="co">#&gt; 12     t 30.0    10  2000    189     0.10908988      0          12</span></span>
-<span><span class="co">#&gt; 13     t  1.2     1 10000    162     0.08382551      0          12</span></span>
-<span><span class="co">#&gt; 14     t  2.0     1 10000    180     0.11183972      0          12</span></span>
-<span><span class="co">#&gt; 15     t  4.0     1 10000    179     0.04717757      0          12</span></span>
-<span><span class="co">#&gt; 16     t 30.0     1 10000    196     0.04577444      0          12</span></span>
-<span><span class="co">#&gt; 17     t  1.2     3 10000    172     0.11922953      0          12</span></span>
-<span><span class="co">#&gt; 18     t  2.0     3 10000    172     0.05050722      0          12</span></span>
-<span><span class="co">#&gt; 19     t  4.0     3 10000    168     0.11337919      0          12</span></span>
-<span><span class="co">#&gt; 20     t 30.0     3 10000    196     0.11438039      0          12</span></span>
-<span><span class="co">#&gt; 21     t  1.2    10 10000    164     0.10395647      0          12</span></span>
-<span><span class="co">#&gt; 22     t  2.0    10 10000    169     0.04205238      0          12</span></span>
-<span><span class="co">#&gt; 23     t  4.0    10 10000    188     0.06476628      0          12</span></span>
-<span><span class="co">#&gt; 24     t 30.0    10 10000    199     0.19930007      0          12</span></span>
+<span><span class="co">#&gt; 1      t  1.2     1  2000    154     0.06766958      0          12</span></span>
+<span><span class="co">#&gt; 2      t  2.0     1  2000    165     0.06418065      0          12</span></span>
+<span><span class="co">#&gt; 3      t  4.0     1  2000    182     0.07794639      0          12</span></span>
+<span><span class="co">#&gt; 4      t 30.0     1  2000    192     0.04737251      0          12</span></span>
+<span><span class="co">#&gt; 5      t  1.2     3  2000    154     0.06763716      0          12</span></span>
+<span><span class="co">#&gt; 6      t  2.0     3  2000    152     0.09657418      0          12</span></span>
+<span><span class="co">#&gt; 7      t  4.0     3  2000    171     0.08614878      0          12</span></span>
+<span><span class="co">#&gt; 8      t 30.0     3  2000    191     0.08892812      0          12</span></span>
+<span><span class="co">#&gt; 9      t  1.2    10  2000    135     0.06686549      0          12</span></span>
+<span><span class="co">#&gt; 10     t  2.0    10  2000    154     0.09765859      0          12</span></span>
+<span><span class="co">#&gt; 11     t  4.0    10  2000    165     0.11841312      0          12</span></span>
+<span><span class="co">#&gt; 12     t 30.0    10  2000    189     0.04009230      0          12</span></span>
+<span><span class="co">#&gt; 13     t  1.2     1 10000    162     0.09785201      0          12</span></span>
+<span><span class="co">#&gt; 14     t  2.0     1 10000    180     0.06420492      0          12</span></span>
+<span><span class="co">#&gt; 15     t  4.0     1 10000    179     0.07529502      0          12</span></span>
+<span><span class="co">#&gt; 16     t 30.0     1 10000    196     0.10989441      0          12</span></span>
+<span><span class="co">#&gt; 17     t  1.2     3 10000    172     0.11870682      0          12</span></span>
+<span><span class="co">#&gt; 18     t  2.0     3 10000    172     0.08597723      0          12</span></span>
+<span><span class="co">#&gt; 19     t  4.0     3 10000    168     0.08652538      0          12</span></span>
+<span><span class="co">#&gt; 20     t 30.0     3 10000    196     0.07834510      0          12</span></span>
+<span><span class="co">#&gt; 21     t  1.2    10 10000    164     0.05707677      0          12</span></span>
+<span><span class="co">#&gt; 22     t  2.0    10 10000    169     0.10018509      0          12</span></span>
+<span><span class="co">#&gt; 23     t  4.0    10 10000    188     0.08174439      0          12</span></span>
+<span><span class="co">#&gt; 24     t 30.0    10 10000    199     0.03495229      0          12</span></span>
 <span><span class="co">#&gt;    time_compressed time_full</span></span>
-<span><span class="co">#&gt; 1        0.7811210  1.624152</span></span>
-<span><span class="co">#&gt; 2        0.7182240  1.430529</span></span>
-<span><span class="co">#&gt; 3        0.8229229  1.447608</span></span>
-<span><span class="co">#&gt; 4        0.6078060  1.173706</span></span>
-<span><span class="co">#&gt; 5        0.6801872  1.355140</span></span>
-<span><span class="co">#&gt; 6        0.6208019  1.444677</span></span>
-<span><span class="co">#&gt; 7        0.6434121  1.630345</span></span>
-<span><span class="co">#&gt; 8        0.5894010  1.292388</span></span>
-<span><span class="co">#&gt; 9        0.6303959  1.355435</span></span>
-<span><span class="co">#&gt; 10       0.6184289  1.447405</span></span>
-<span><span class="co">#&gt; 11       0.7421050  1.407108</span></span>
-<span><span class="co">#&gt; 12       0.6013970  1.359025</span></span>
-<span><span class="co">#&gt; 13       0.5601940  6.204131</span></span>
-<span><span class="co">#&gt; 14       0.7100601  8.223837</span></span>
-<span><span class="co">#&gt; 15       0.7070479  7.611448</span></span>
-<span><span class="co">#&gt; 16       0.7435400  5.430680</span></span>
-<span><span class="co">#&gt; 17       0.6584370  5.720308</span></span>
-<span><span class="co">#&gt; 18       0.8509228  7.841413</span></span>
-<span><span class="co">#&gt; 19       0.7141840  7.425137</span></span>
-<span><span class="co">#&gt; 20       0.6967812  5.640118</span></span>
-<span><span class="co">#&gt; 21       0.5865071  6.096743</span></span>
-<span><span class="co">#&gt; 22       0.7308300  7.811714</span></span>
-<span><span class="co">#&gt; 23       0.7765429  7.728636</span></span>
-<span><span class="co">#&gt; 24       0.7322481  5.365423</span></span></code></pre></div>
+<span><span class="co">#&gt; 1        0.6984811  1.720789</span></span>
+<span><span class="co">#&gt; 2        0.8096530  1.413742</span></span>
+<span><span class="co">#&gt; 3        0.6320090  1.577169</span></span>
+<span><span class="co">#&gt; 4        0.5576229  1.190637</span></span>
+<span><span class="co">#&gt; 5        0.5794790  1.447088</span></span>
+<span><span class="co">#&gt; 6        0.7761400  1.429474</span></span>
+<span><span class="co">#&gt; 7        0.7119422  1.494114</span></span>
+<span><span class="co">#&gt; 8        0.6474020  1.448963</span></span>
+<span><span class="co">#&gt; 9        0.5404789  1.378037</span></span>
+<span><span class="co">#&gt; 10       0.5827451  1.561137</span></span>
+<span><span class="co">#&gt; 11       0.7564991  1.442438</span></span>
+<span><span class="co">#&gt; 12       0.5874400  1.608075</span></span>
+<span><span class="co">#&gt; 13       0.7242050  6.110964</span></span>
+<span><span class="co">#&gt; 14       0.7688320  7.824942</span></span>
+<span><span class="co">#&gt; 15       0.6790681  7.822657</span></span>
+<span><span class="co">#&gt; 16       0.7374928  5.583636</span></span>
+<span><span class="co">#&gt; 17       0.6371260  6.013386</span></span>
+<span><span class="co">#&gt; 18       0.8552802  8.086715</span></span>
+<span><span class="co">#&gt; 19       0.8965170  7.724062</span></span>
+<span><span class="co">#&gt; 20       0.7295222  5.811577</span></span>
+<span><span class="co">#&gt; 21       0.5922771  5.911596</span></span>
+<span><span class="co">#&gt; 22       0.8513620  7.958984</span></span>
+<span><span class="co">#&gt; 23       0.8826480  7.594400</span></span>
+<span><span class="co">#&gt; 24       0.6380160  5.425185</span></span></code></pre></div>
 </div>
 </section><section class="level3"><h3 id="covariates">Covariates<a class="anchor" aria-label="anchor" href="#covariates"></a>
 </h3>
@@ -660,8 +661,8 @@ Figure 1: Ranks of the true values among the posterior draws: the distance of t
 </tr>
 <tr class="even">
 <td style="text-align: right;">0.75</td>
-<td style="text-align: right;">94.6 (2.1)</td>
-<td style="text-align: right;">79.4 (1.8)</td>
+<td style="text-align: right;">94.7 (2.1)</td>
+<td style="text-align: right;">79.6 (1.8)</td>
 <td style="text-align: right;">181.9 (4.1)</td>
 <td style="text-align: right;">79.8 (1.8)</td>
 </tr>
@@ -669,7 +670,7 @@ Figure 1: Ranks of the true values among the posterior draws: the distance of t
 </table>
 </div>
 </div>
-<p>In <code>adjustment.R</code> each family is fitted with and without a covariate. Coverage with the covariate goes from 93.4% to 98.6% over its 38 cells. The highest ones come from 2 and 3 rows per covariate in an arm, where the intervals are wider than needed and <code><a href="../reference/best_fit.html">best_fit()</a></code> warns.</p>
+<p>In <code>adjustment.R</code> each family is fitted with and without a covariate. Coverage with the covariate goes from 93.4% to 97.2% over its 38 cells. The highest ones come from 2 and 3 rows per covariate in an arm, where the intervals are wider than needed and <code><a href="../reference/best_fit.html">best_fit()</a></code> warns.</p>
 <p>When the spread of the log outcome grows with the covariate, the lognormal model with one log scale per arm puts each mean 3.7% low at 50,000 buyers per arm; <code><a href="../reference/best_assumptions.html">best_assumptions()</a></code> asks to confirm that the spread does not change with the covariates.</p>
 </section><section class="level3"><h3 id="counts-with-covariates">Counts with covariates<a class="anchor" aria-label="anchor" href="#counts-with-covariates"></a>
 </h3>

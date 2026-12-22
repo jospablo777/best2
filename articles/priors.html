@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -46,6 +46,7 @@
     <li><a class="dropdown-item" href="../articles/penguins.html">Penguins of the Palmer Archipelago</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
     <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="../articles/comparing-models.html">Comparing machine learning models</a></li>
     <li><a class="dropdown-item" href="../articles/good-practices.html">Good practices and pitfalls</a></li>
     <li><a class="dropdown-item" href="../articles/troubled-test.html">An exercise: the test that looked great</a></li>
     <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
@@ -116,7 +117,7 @@
 <span><span class="co">#&gt; Priors: default</span></span>
 <span><span class="co">#&gt;   difference: 95% of the prior lies between -12 and 12, centred on no</span></span>
 <span><span class="co">#&gt;               difference. It counts as less than 1 row per arm of data.</span></span>
-<span><span class="co">#&gt;   scales:     each arm's spread is half-normal; 95% of it lies below 4.8.</span></span>
+<span><span class="co">#&gt;   scales:     each arm's spread is half-normal; 95% of it lies below 12.</span></span>
 <span><span class="co">#&gt;   normality:  nu, from heavy tails to normal, follows 1 + Exponential(mean</span></span>
 <span><span class="co">#&gt;               29): 27% of the prior on clear outliers (nu below 10), 37% on</span></span>
 <span><span class="co">#&gt;               nearly normal data (above 30).</span></span>
@@ -235,14 +236,14 @@
 <span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">rates</span><span class="op">[</span><span class="va">rates</span><span class="op">$</span><span class="va">prior</span> <span class="op">!=</span> <span class="st">"skeptical"</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"plan"</span>, <span class="st">"prior"</span>, <span class="st">"target"</span>, <span class="st">"ship"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt;                        plan      prior target   ship</span></span>
-<span><span class="co">#&gt; 1                  one look    default  0.050 0.0410</span></span>
-<span><span class="co">#&gt; 3                  one look optimistic  0.050 0.2985</span></span>
-<span><span class="co">#&gt; 4  O'Brien-Fleming, 4 looks    default  0.025 0.0220</span></span>
-<span><span class="co">#&gt; 6  O'Brien-Fleming, 4 looks optimistic  0.025 0.1765</span></span>
-<span><span class="co">#&gt; 7  Pocock spending, 4 looks    default  0.025 0.0200</span></span>
-<span><span class="co">#&gt; 9  Pocock spending, 4 looks optimistic  0.025 0.1770</span></span>
-<span><span class="co">#&gt; 10 Pocock constant, 4 looks    default  0.025 0.0200</span></span>
-<span><span class="co">#&gt; 12 Pocock constant, 4 looks optimistic  0.025 0.1770</span></span></code></pre></div>
+<span><span class="co">#&gt; 1                  one look    default  0.050 0.0420</span></span>
+<span><span class="co">#&gt; 3                  one look optimistic  0.050 0.2975</span></span>
+<span><span class="co">#&gt; 4  O'Brien-Fleming, 4 looks    default  0.025 0.0225</span></span>
+<span><span class="co">#&gt; 6  O'Brien-Fleming, 4 looks optimistic  0.025 0.1745</span></span>
+<span><span class="co">#&gt; 7  Pocock spending, 4 looks    default  0.025 0.0215</span></span>
+<span><span class="co">#&gt; 9  Pocock spending, 4 looks optimistic  0.025 0.1740</span></span>
+<span><span class="co">#&gt; 10 Pocock constant, 4 looks    default  0.025 0.0215</span></span>
+<span><span class="co">#&gt; 12 Pocock constant, 4 looks optimistic  0.025 0.1780</span></span></code></pre></div>
 </div>
 <ul>
 <li>
@@ -266,14 +267,14 @@
 <span><span class="co">#&gt; ✔ The data dominate the prior.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; # A tibble: 6 × 4</span></span>
-<span><span class="co">#&gt;   variable           prior likelihood diagnosis    </span></span>
-<span><span class="co">#&gt;   &lt;chr&gt;              &lt;dbl&gt;      &lt;dbl&gt; &lt;chr&gt;        </span></span>
-<span><span class="co">#&gt; 1 mu_reference    0.000432     0.123  data dominate</span></span>
-<span><span class="co">#&gt; 2 mu_treatment    0.000441     0.0919 data dominate</span></span>
-<span><span class="co">#&gt; 3 sigma_reference 0.00237      0.0902 data dominate</span></span>
-<span><span class="co">#&gt; 4 sigma_treatment 0.00264      0.0929 data dominate</span></span>
-<span><span class="co">#&gt; 5 difference      0.000110     0.106  data dominate</span></span>
-<span><span class="co">#&gt; 6 nu              0.00334      0.108  data dominate</span></span></code></pre></div>
+<span><span class="co">#&gt;   variable            prior likelihood diagnosis    </span></span>
+<span><span class="co">#&gt;   &lt;chr&gt;               &lt;dbl&gt;      &lt;dbl&gt; &lt;chr&gt;        </span></span>
+<span><span class="co">#&gt; 1 mu_reference    0.0000909     0.0855 data dominate</span></span>
+<span><span class="co">#&gt; 2 mu_treatment    0.000285      0.0975 data dominate</span></span>
+<span><span class="co">#&gt; 3 sigma_reference 0.000918      0.0863 data dominate</span></span>
+<span><span class="co">#&gt; 4 sigma_treatment 0.000894      0.0867 data dominate</span></span>
+<span><span class="co">#&gt; 5 difference      0.000189      0.0879 data dominate</span></span>
+<span><span class="co">#&gt; 6 nu              0.00181       0.0987 data dominate</span></span></code></pre></div>
 </div>
 <p><code><a href="../reference/best_sensitivity.html">best_sensitivity()</a></code> weakens and strengthens the prior and measures how much the result moves (Kallioinen et al., 2024). “The data dominate the prior” is what you want to read. With <code>method = "refit"</code> it refits under the other priors of the guide, so you can report how the estimate would change:</p>
 <div class="cell">
@@ -331,7 +332,7 @@
 </div>
 </div>
 </div>
-<p>When the true difference was large, the narrow prior pulled the estimate toward zero, and the interval missed the truth in up to 15% of the studies instead of 5%. With 2.5 SDs, the width that rstanarm uses for its coefficients (<a href="https://mc-stan.org/rstanarm/articles/priors.html" class="external-link">Gabry &amp; Goodrich, 2026</a>), the worst case over all the sizes and differences is 6.8%. Heavier tails were not the answer: a Student-t of the same width as the narrow prior failed almost as much.</p>
+<p>When the true difference was large, the narrow prior pulled the estimate toward zero, and the interval missed the truth in up to 14% of the studies instead of 5%. With 2.5 SDs, the width that rstanarm uses for its coefficients (<a href="https://mc-stan.org/rstanarm/articles/priors.html" class="external-link">Gabry &amp; Goodrich, 2026</a>), the worst case over all the sizes and differences is 6.4%. Heavier tails were not the answer: a Student-t of the same width as the narrow prior failed almost as much.</p>
 <p>The wide default has a price, and it is small. With 5 rows per arm and no real difference, its estimates are about a quarter less precise. If you have so few data and you know how large a difference can be, say it with <code>plausible =</code> in the guide, and you get that precision back with a reason behind it. From 50 rows per arm on nobody will notice which of the two was used.</p>
 <p>With one group there was a second trap. The prior sits around the reference, so a group with values near 100 compared with a reference of 0 was pulled toward 0, and 10 values around 102 came out as 50. Now the distance to the reference counts in the width of the prior, and the answer doesn’t depend on how far the reference is.</p>
 <p>Why would an interval that is right 95% of the time miss some differences more often? Because the 95% of a credible interval is an average over the differences that the prior expects. For one fixed difference far from its center the coverage is lower, and near the center it is higher; Koenker and Gu (2026, sec. 11.2, Fig. 11.1) show it for a normal prior. A wide prior makes the two kinds of coverage meet, also in small samples. <code><a href="../reference/best_frequentist.html">best_frequentist()</a></code> gives the classical intervals next to the posterior for those who want to compare.</p>

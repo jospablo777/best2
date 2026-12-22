@@ -28,43 +28,48 @@ has the claims of every function.
 
 | Study | Result | Lowest | Highest | Limits | Passed |
 |:---|:---|---:|---:|---:|:---|
-| `inference.R` | coverage | 0.938 | 0.96 | 0.925 to 0.975 | yes |
-| `inference.R` | wrong ships | 0.029 | 0.056 | 0 to 0.075 | yes |
-| `inference.R` | bias over SE | -0.0713 | 0.0107 | -0.1 to 0.1 | yes |
-| `inference.R` | posterior SD over SE | 0.978 | 1.09 | 0.9 to 1.1 | yes |
-| `inference.R` | intervals below the truth | 0.0215 | 0.0525 | 0.0125 to 0.0375 | no, 1 of 15 |
-| `inference.R` | intervals above the truth | 0.008 | 0.0275 | 0.0125 to 0.0375 | no, 1 of 15 |
+| `inference.R` | coverage | 0.938 | 0.966 | 0.925 to 0.975 | yes |
+| `inference.R` | wrong ships | 0.0275 | 0.056 | 0 to 0.075 | yes |
+| `inference.R` | bias over SE | -0.0762 | 0.0163 | -0.1 to 0.1 | yes |
+| `inference.R` | posterior SD over SE | 0.977 | 1.1 | 0.9 to 1.1 | yes |
+| `inference.R` | intervals below the truth | 0.0205 | 0.054 | 0.0125 to 0.0375 | no, 1 of 15 |
+| `inference.R` | intervals above the truth | 0.0085 | 0.0275 | 0.0125 to 0.0375 | yes |
 | `inference.R` | share of fits that converge | 1 | 1 | 0.99 to 1 | yes |
-| `inference.R` | coverage of the wrong model | 0.0355 | 0.0355 | 0 to 0.5 | yes |
-| `sbc.R` | corrected p-value, after any repetition | 0.0575 | 1 | 0.05 to 1 | yes |
+| `inference.R` | coverage of the wrong model | 0.0345 | 0.0345 | 0 to 0.5 | yes |
+| `sbc.R` | corrected p-value, after any repetition | 0.118 | 1 | 0.05 to 1 | yes |
 | `sbc.R` | corrected p-value, negative controls | 0 | 0 | 0 to 0.05 | yes |
-| `small-samples.R` | coverage from 5 rows on | 0.941 | 0.971 | 0.925 to 1 | yes |
-| `one-group.R` | coverage from 6 rows on | 0.932 | 0.956 | 0.925 to 1 | yes |
-| `population.R` | coverage over effects | 0.944 | 0.972 | 0.925 to 0.975 | yes |
+| `small-samples.R` | coverage from 3 rows on | 0.944 | 0.996 | 0.925 to 1 | yes |
+| `one-group.R` | coverage from 3 rows on | 0.929 | 0.961 | 0.925 to 1 | yes |
+| `population.R` | coverage over effects | 0.949 | 0.996 | 0.925 to 0.975 | no, 7 of 20 |
 | `monitoring.R` | ships at the limit, plans | 0.0077 | 0.0263 | 0 to 0.0375 | yes |
 | `monitoring.R` | the same, rule for one look read daily | 0.213 | 0.235 | 0.1 to 1 | yes |
-| `rope.R` | wrong ships | 0.021 | 0.0455 | 0 to 0.075 | yes |
-| `stability.R` | message on the threshold | 0.93 | 0.93 | 0.9 to 1 | yes |
-| `stability.R` | change of decision without a message | 0 | 0.00644 | 0 to 0.01 | yes |
-| `multiplicity.R` | family-wise rate | 0.015 | 0.0525 | 0 to 0.075 | yes |
-| `dependence.R` | coverage, one row per user | 0.942 | 0.969 | 0.925 to 0.975 | yes |
+| `rope.R` | wrong ships | 0.0215 | 0.0455 | 0 to 0.075 | yes |
+| `stability.R` | message on the threshold | 0.934 | 0.934 | 0.9 to 1 | yes |
+| `stability.R` | change of decision without a message | 0 | 0.00188 | 0 to 0.01 | yes |
+| `multiplicity.R` | family-wise rate | 0.0175 | 0.049 | 0 to 0.075 | yes |
+| `dependence.R` | coverage, one row per user | 0.94 | 0.968 | 0.925 to 0.975 | yes |
 | `dependence.R` | false warnings | 0 | 0.042 | 0 to 0.075 | yes |
 | `dependence.R` | warnings with a strong dependence | 0.973 | 1 | 0.9 to 1 | yes |
-| `adjustment.R` | coverage where no warning comes | 0.934 | 0.968 | 0.925 to 0.975 | yes |
-| `adjustment.R` | bias over SE | -0.125 | 0.108 | -0.1 to 0.1 | yes |
-| `adjustment.R` | width with a useless covariate | 0.99 | 1.01 | 0 to 1.05 | yes |
-| `large-samples.R` | coverage | 0.918 | 0.964 | 0.925 to 0.975 | yes |
-| `large-samples.R` | posterior SD over SE | 0.948 | 1.03 | 0.9 to 1.1 | yes |
-| `large-samples.R` | bias over SE | -0.0851 | 0.0595 | -0.1 to 0.1 | yes |
-| `large-samples.R` | share of fits that converge | 0.998 | 1 | 0.99 to 1 | yes |
-| `large-samples.R` | width over the one of theory | 0.959 | 1.03 | 0.9 to 1.1 | yes |
+| `adjustment.R` | coverage where no warning comes | 0.934 | 0.966 | 0.925 to 0.975 | yes |
+| `adjustment.R` | bias over SE | -0.132 | 0.109 | -0.1 to 0.1 | yes |
+| `adjustment.R` | width with a useless covariate | 0.993 | 1.01 | 0 to 1.05 | yes |
+| `large-samples.R` | coverage | 0.935 | 0.964 | 0.925 to 0.975 | yes |
+| `large-samples.R` | posterior SD over SE | 0.946 | 1.03 | 0.9 to 1.1 | yes |
+| `large-samples.R` | bias over SE | -0.0841 | 0.0586 | -0.1 to 0.1 | yes |
+| `large-samples.R` | share of fits that converge | 1 | 1 | 0.99 to 1 | yes |
+| `large-samples.R` | width over the one of theory | 0.945 | 1.02 | 0.9 to 1.1 | yes |
 | `large-samples.R` | error of the bins, in SEs | -0.0000587 | 0.000101 | -0.01 to 0.01 | yes |
 | `large-samples.R` | coverage, the model of BEST with skewed data | 0.82 | 0.83 | 0 to 0.925 | yes |
 | `group-sizes.R` | false alarms, one look | 0.00084 | 0.00108 | 0 to 0.0015 | yes |
 | `group-sizes.R` | false alarms, 20 looks | 0.00725 | 0.00755 | 0 to 0.02 | yes |
 | `sampler.R` | fits that fail | 0 | 0.001 | 0 to 0.01 | yes |
-| `zeros.R` | false positives, default route | 0.0145 | 0.058 | 0.025 to 0.075 | no, 1 of 12 |
-| `zeros.R` | power lost, default route | 0 | 0.042 | 0 to 0.1 | yes |
+| `zeros.R` | false positives, default route | 0.015 | 0.0605 | 0.025 to 0.075 | no, 1 of 12 |
+| `zeros.R` | power lost, default route | 0 | 0.036 | 0 to 0.1 | yes |
+| `matched-rates.R` | paired width over unpaired | 0.536 | 1 | 0 to 1.03 | yes |
+| `matched-rates.R` | coverage, fewer than 10 units that differ | 0.936 | 1 | 0.925 to 1 | yes |
+| `matched-rates.R` | misses below, fewer than 10 units that differ | 0 | 0.0355 | 0 to 0.0375 | yes |
+| `matched-rates.R` | misses above, fewer than 10 units that differ | 0 | 0.031 | 0 to 0.0375 | yes |
+| `matched-rates.R` | posterior SD over SE, fewer than 10 units that differ | 1.06 | 2.1 | 0.9 to 2.5 | yes |
 
 `inference-functions.R` has 63 more limits, one or more per function,
 and 62 results are inside. Outside: `pairs_pooled_winner_bias` (section
@@ -72,8 +77,15 @@ and 62 results are inside. Outside: `pairs_pooled_winner_bias` (section
 
 The interval of `family = "mean"` misses on one side in the scenario
 `revenue_sparse_mean`, where 1% of the visitors buy and the treatment
-multiplies their amounts by 1.6: 5.2% of the intervals lie below the
-true difference and 0.8% above it. Section 15 has the reason.
+multiplies their amounts by 1.6: 5.4% of the intervals lie below the
+true difference and 0.9% above it. Section 15 has the reason.
+
+Two limits are broken on the side of caution, by the prior on the
+spreads of version 0.2.0 (section 4). With 15 rows per arm, in the
+scenario `small`, the posterior SD is 1.105 times the empirical standard
+error, above the limit of 1.10 by less than its MCSE of 0.018. Over a
+population of effects, arms with fewer than 20 rows hold the truth in up
+to 99.6% of the tests, above 97.5%.
 
 ## 1. The estimand
 
@@ -112,20 +124,20 @@ that the usual adjusted variance leaves out ([Lin 2013,
 
 | Scenario | Coverage | Wrong ships | Bias / SE | Posterior SD / SE | Converged |
 |:---|---:|---:|---:|---:|---:|
-| normal | 94.2% (0.5) | 5.0% (0.5) | 0.00 (0.02) | 1.01 (0.02) | 100.0% |
-| unequal | 93.9% (0.5) | 5.0% (0.5) | -0.00 (0.02) | 0.99 (0.02) | 100.0% |
-| small | 96.0% (0.4) | 3.2% (0.4) | -0.07 (0.02) | 1.07 (0.02) | 100.0% |
-| heavy tails | 94.8% (0.5) | 4.7% (0.5) | 0.00 (0.02) | 0.99 (0.02) | 100.0% |
-| outliers | 94.5% (0.5) | 5.5% (0.5) | -0.03 (0.02) | 0.99 (0.02) | 100.0% |
-| skewed | 95.5% (0.5) | 4.9% (0.5) | -0.00 (0.02) | 1.02 (0.02) | 100.0% |
-| revenue | 94.8% (0.5) | 4.7% (0.5) | -0.03 (0.02) | 0.99 (0.02) | 100.0% |
-| revenue mean | 94.2% (0.5) | 4.7% (0.5) | -0.03 (0.02) | 0.98 (0.02) | 100.0% |
-| revenue sparse | 95.2% (0.5) | 5.0% (0.5) | 0.01 (0.02) | 1.09 (0.02) | 100.0% |
-| revenue sparse mean | 93.8% (0.5) | 2.9% (0.4) | 0.01 (0.02) | 0.99 (0.03) | 100.0% |
+| normal | 94.5% (0.5) | 5.1% (0.5) | 0.00 (0.02) | 1.01 (0.02) | 100.0% |
+| unequal | 94.2% (0.5) | 5.1% (0.5) | -0.00 (0.02) | 0.99 (0.02) | 100.0% |
+| small | 96.6% (0.4) | 2.8% (0.4) | -0.08 (0.02) | 1.10 (0.02) | 100.0% |
+| heavy tails | 94.5% (0.5) | 4.8% (0.5) | 0.00 (0.02) | 0.99 (0.02) | 100.0% |
+| outliers | 94.3% (0.5) | 5.3% (0.5) | -0.03 (0.02) | 0.99 (0.02) | 100.0% |
+| skewed | 95.9% (0.4) | 5.0% (0.5) | -0.00 (0.02) | 1.02 (0.02) | 100.0% |
+| revenue | 95.2% (0.5) | 4.9% (0.5) | -0.03 (0.02) | 0.99 (0.02) | 100.0% |
+| revenue mean | 94.3% (0.5) | 4.9% (0.5) | -0.03 (0.02) | 0.98 (0.02) | 100.0% |
+| revenue sparse | 95.4% (0.5) | 5.1% (0.5) | 0.02 (0.02) | 1.09 (0.02) | 100.0% |
+| revenue sparse mean | 93.8% (0.5) | 3.0% (0.4) | 0.01 (0.02) | 1.00 (0.03) | 100.0% |
 | conversion | 94.1% (0.5) | 5.6% (0.5) | 0.01 (0.02) | 0.99 (0.02) | 100.0% |
 | orders | 94.8% (0.5) | 4.6% (0.5) | 0.00 (0.02) | 1.01 (0.02) | 100.0% |
 | retention | 94.8% (0.5) | 5.0% (0.5) | -0.01 (0.02) | 1.00 (0.02) | 100.0% |
-| before after | 94.0% (0.5) | 4.8% (0.5) | -0.02 (0.02) | 0.98 (0.02) | 100.0% |
+| before after | 94.0% (0.5) | 4.9% (0.5) | -0.02 (0.02) | 0.98 (0.02) | 100.0% |
 | four arms | 94.3% (0.3) | 5.2% (0.3) | -0.00 (0.02) | 0.98 (0.02) | 100.0% |
 
 `inference.R`, 2,000 experiments per scenario. Wrong ships are the
@@ -133,7 +145,7 @@ experiments with a posterior probability above 95% for a difference
 larger than the true one. Limits: coverage of 92.5% to 97.5%, the
 liberal criterion of Bradley ([1978](#ref-bradley1978)), up to 7.5% of
 wrong ships, a bias of 0.1 standard errors and a posterior SD within 10%
-of the empirical standard error. Coverage goes from 93.8% to 96.0%.
+of the empirical standard error. Coverage goes from 93.8% to 96.6%.
 
 ## 3. Calibration of the computation
 
@@ -146,14 +158,21 @@ algorithm 2). The test quantities include the log likelihood and the log
 prior, which find errors that the parameters hide ([Modrák et al.
 2025](#ref-modrak2025), sec. 6.1). The statistic is the gamma of
 Säilynoja et al. ([2022](#ref-sailynoja2022)) with the correction of
-Holm ([1979](#ref-holm1979)) within each design.
+Holm ([1979](#ref-holm1979)) within each design. A fit runs again with
+twice the draws until it has twice as many effective draws as ranks, up
+to 16,000 steps per chain. A fit can stay short of that when its
+posterior has two modes, such as an arm of 5 rows whose scale is
+hundreds of times smaller than the other’s, where the t model can set
+one row aside;
+[`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
+says on such data that the chains disagree. 1 of the 14,000 fits stayed
+short.
 
 When 12 correct designs are tested at 5%, one or more fall below in up
 to 46% of the runs. A design that does is simulated again with ten times
-as many data sets, and that result decides. 2 of the 12 fell below 0.05
-in the first run: lognormal, 20 rows (0.034) and Student-t, 20 rows
-(0.036). Simulated again 10,000 times with other seeds, they pass:
-lognormal, 20 rows 0.44, Student-t, 20 rows 0.49.
+as many data sets, and that result decides. 1 of the 12 fell below 0.05
+in the first run: Student-t, 20 rows (0.027). Simulated again 10,000
+times with other seeds, it passes: Student-t, 20 rows 0.24.
 
 The two negative controls, a prior of the wrong width and a model that
 does not see some rows, have corrected p-values below 0.001.
@@ -166,8 +185,8 @@ which calibration could draw. Section 4 measures what that costs.
 
 An independent implementation agrees. The same likelihood and priors
 written for brms ([Bürkner 2017](#ref-burkner2017)) give, over 30 data
-sets, a mean gap in the posterior mean of the difference of 0.0001
-(0.0029) posterior SDs.
+sets, a mean gap in the posterior mean of the difference of 0.0004
+(0.0023) posterior SDs.
 
 ## 4. Very small samples and the double use of the data
 
@@ -183,34 +202,37 @@ and with unequal spreads.
 Figure 1: Coverage of the 95% intervals for true differences of 0 to 4
 SDs (one line each). Dashed: 92.5% and 97.5%.
 
-With fewer than 5 rows per arm the coverage of the default prior at some
-true differences is below 92.5%: the lowest value is 91.9%. From 5 rows
-on it lies between 94.1% to 97.1%.
+From 3 rows per arm on, the smallest size of the study, the coverage of
+the default prior goes from 94.5% to 99.7%.
 [`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
-prints a message below that size. The classic priors cover nearly
-always, with intervals 1.6 times as wide at 5 rows.
+prints a message below that size, which no study tests. Up to version
+0.1 the prior on the spreads had an SD of 1, and with 3 rows per arm
+some differences were held in 92% of the tests. The present prior holds
+them, and pays with width: at 3 rows its intervals are about a quarter
+wider than those of version 0.1. The classic priors cover nearly always,
+with intervals 1.4 times as wide at 5 rows.
 
 One group against a fixed value, or the differences of some pairs, has
 half the rows of a comparison of two, and `one-group.R` measures it with
-3,000 data sets per cell. The same draws weighted to a prior on the SD
-2.5 times as wide show the reason: the half-normal prior, with the SD of
-the data as its scale, makes the intervals of a few rows narrower than
-the t interval.
+3,000 data sets per cell. The same draws weighted to the prior on the SD
+of version 0.1, 2.5 times narrower, show why the default changed: with
+the SD of the data as its scale, the narrow half-normal makes the
+intervals of a few rows narrower than the t interval, and they miss.
 
-| Rows | Default prior | Wider prior on the SD | Classic priors | t interval |
-|-----:|--------------:|----------------------:|---------------:|-----------:|
-|    3 |         85.4% |                 91.1% |          99.6% |      94.3% |
-|    4 |         90.9% |                 94.5% |          98.5% |      94.4% |
-|    5 |         92.8% |                 95.5% |          97.5% |      94.9% |
-|    6 |         93.2% |                 95.4% |          96.7% |      94.5% |
-|    8 |         94.2% |                 95.5% |          95.7% |      94.7% |
-|   10 |         94.3% |                 95.4% |          95.4% |      94.5% |
+| Rows | Default prior | Prior on the SD up to 0.1 | Classic priors | t interval |
+|-----:|--------------:|--------------------------:|---------------:|-----------:|
+|    3 |         92.9% |                     85.2% |          99.6% |      94.3% |
+|    4 |         94.5% |                     90.3% |          98.5% |      94.4% |
+|    5 |         95.5% |                     91.7% |          97.5% |      94.9% |
+|    6 |         95.3% |                     92.1% |          96.7% |      94.5% |
+|    8 |         95.5% |                     93.5% |          95.7% |      94.7% |
+|   10 |         95.1% |                     93.4% |          95.4% |      94.5% |
 
 Lowest coverage over the distances, with one group and with pairs
 {.table .caption-top}
 
 [`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
-prints its message below 6 rows or pairs.
+prints its message below 3 rows or pairs.
 
 A small test that finds a difference exaggerates it ([Gelman and Carlin
 2014](#ref-gelman2014)). The table has the share of intervals that leave
@@ -220,12 +242,12 @@ the default prior.
 
 | Rows per arm | True difference, SDs |       Power |     Type S |      Type M |
 |-------------:|---------------------:|------------:|-----------:|------------:|
-|            5 |                  0.5 |  7.4% (0.6) | 2.0% (1.2) | 2.71 (0.06) |
-|            5 |                  1.0 | 22.1% (0.9) | 0.2% (0.2) | 1.56 (0.02) |
-|           10 |                  0.5 | 16.1% (0.8) | 0.3% (0.3) | 2.18 (0.03) |
-|           10 |                  1.0 | 49.0% (1.1) | 0.0% (0.0) | 1.26 (0.01) |
-|           20 |                  0.5 | 29.6% (1.0) | 0.0% (0.0) | 1.63 (0.01) |
-|           20 |                  1.0 | 86.0% (0.8) | 0.0% (0.0) | 1.06 (0.01) |
+|            5 |                  0.5 |  3.4% (0.4) | 1.5% (1.5) | 2.87 (0.08) |
+|            5 |                  1.0 | 10.4% (0.7) | 0.0% (0.0) | 1.69 (0.03) |
+|           10 |                  0.5 | 13.0% (0.8) | 0.0% (0.0) | 2.25 (0.03) |
+|           10 |                  1.0 | 44.2% (1.1) | 0.0% (0.0) | 1.29 (0.01) |
+|           20 |                  0.5 | 28.7% (1.0) | 0.0% (0.0) | 1.64 (0.01) |
+|           20 |                  1.0 | 85.2% (0.8) | 0.0% (0.0) | 1.06 (0.01) |
 
 Coverage at one true value is a frequentist property. A posterior
 promises something else: coverage on average over the effects of the
@@ -235,30 +257,33 @@ the same data.
 
 | Rows per arm | SD of the effects | 50% interval | 80% interval | 95% interval |
 |-------------:|------------------:|-------------:|-------------:|-------------:|
-|            3 |               0.2 |  52.3% (1.1) |  81.6% (0.9) |  96.8% (0.4) |
-|            5 |               0.2 |  53.6% (1.1) |  83.7% (0.8) |  96.7% (0.4) |
-|           10 |               0.2 |  53.4% (1.1) |  84.0% (0.8) |  97.2% (0.4) |
-|           20 |               0.2 |  53.1% (1.1) |  81.8% (0.9) |  96.2% (0.4) |
-|          200 |               0.2 |  49.2% (1.1) |  79.6% (0.9) |  95.0% (0.5) |
-|            3 |               0.5 |  51.3% (1.1) |  82.4% (0.9) |  96.0% (0.4) |
-|            5 |               0.5 |  54.3% (1.1) |  83.8% (0.8) |  96.5% (0.4) |
-|           10 |               0.5 |  52.7% (1.1) |  82.5% (0.8) |  96.7% (0.4) |
-|           20 |               0.5 |  55.0% (1.1) |  82.1% (0.9) |  96.0% (0.4) |
-|          200 |               0.5 |  49.5% (1.1) |  79.5% (0.9) |  94.5% (0.5) |
-|            3 |               1.0 |  47.3% (1.1) |  79.7% (0.9) |  94.8% (0.5) |
-|            5 |               1.0 |  53.8% (1.1) |  81.2% (0.9) |  96.0% (0.4) |
-|           10 |               1.0 |  51.8% (1.1) |  82.2% (0.9) |  96.9% (0.4) |
-|           20 |               1.0 |  53.0% (1.1) |  83.0% (0.8) |  96.5% (0.4) |
-|          200 |               1.0 |  50.3% (1.1) |  79.7% (0.9) |  95.3% (0.5) |
-|            3 |               2.5 |  53.5% (1.1) |  82.3% (0.9) |  95.0% (0.5) |
-|            5 |               2.5 |  52.6% (1.1) |  82.5% (0.8) |  96.4% (0.4) |
-|           10 |               2.5 |  52.8% (1.1) |  82.9% (0.8) |  97.2% (0.4) |
-|           20 |               2.5 |  50.9% (1.1) |  82.2% (0.9) |  96.1% (0.4) |
-|          200 |               2.5 |  49.7% (1.1) |  81.3% (0.9) |  95.0% (0.5) |
+|            3 |               0.2 |  63.8% (1.1) |  93.3% (0.6) |  99.6% (0.1) |
+|            5 |               0.2 |  60.5% (1.1) |  88.8% (0.7) |  98.8% (0.2) |
+|           10 |               0.2 |  56.4% (1.1) |  86.2% (0.8) |  98.2% (0.3) |
+|           20 |               0.2 |  53.9% (1.1) |  82.3% (0.9) |  96.8% (0.4) |
+|          200 |               0.2 |  49.6% (1.1) |  79.3% (0.9) |  95.1% (0.5) |
+|            3 |               0.5 |  63.7% (1.1) |  92.1% (0.6) |  99.1% (0.2) |
+|            5 |               0.5 |  60.6% (1.1) |  89.5% (0.7) |  98.8% (0.2) |
+|           10 |               0.5 |  54.9% (1.1) |  85.0% (0.8) |  97.4% (0.4) |
+|           20 |               0.5 |  55.0% (1.1) |  83.4% (0.8) |  96.4% (0.4) |
+|          200 |               0.5 |  48.9% (1.1) |  80.0% (0.9) |  94.9% (0.5) |
+|            3 |               1.0 |  59.0% (1.1) |  89.0% (0.7) |  98.2% (0.3) |
+|            5 |               1.0 |  58.2% (1.1) |  87.3% (0.7) |  98.2% (0.3) |
+|           10 |               1.0 |  54.0% (1.1) |  84.5% (0.8) |  97.9% (0.3) |
+|           20 |               1.0 |  53.8% (1.1) |  83.7% (0.8) |  96.9% (0.4) |
+|          200 |               1.0 |  50.3% (1.1) |  79.8% (0.9) |  95.0% (0.5) |
+|            3 |               2.5 |  60.9% (1.1) |  88.7% (0.7) |  97.7% (0.3) |
+|            5 |               2.5 |  56.6% (1.1) |  85.9% (0.8) |  97.8% (0.3) |
+|           10 |               2.5 |  54.4% (1.1) |  84.5% (0.8) |  97.6% (0.3) |
+|           20 |               2.5 |  52.0% (1.1) |  83.0% (0.8) |  96.3% (0.4) |
+|          200 |               2.5 |  49.8% (1.1) |  81.2% (0.9) |  95.3% (0.5) |
 
-Someone with one experiment and no knowledge of the population should
-read the coverage at fixed values. Someone who runs many experiments and
-takes the prior from them with
+With fewer than 20 rows per arm the 95% intervals hold the truth more
+often than 97.5%: the prior on the spreads keeps them wide when a few
+rows can’t tell how much the values vary. Someone with one experiment
+and no knowledge of the population should read the coverage at fixed
+values. Someone who runs many experiments and takes the prior from them
+with
 [`as_prior()`](https://jospablo777.github.io/best2/reference/as_prior.md)
 can use the average.
 
@@ -274,7 +299,7 @@ can use the average.
 | plan, futility | 2.2% (0.1) | 544 | 98.9% (0.1) | 613 |
 | Bayes factor | 0.8% (0.1) | 995 | 93.3% (0.2) | 488 |
 | mSPRT | 0.8% (0.1) | 990 | 93.3% (0.2) | 488 |
-| every day, fits | 21.8% (1.8) | 830 | 100.0% (0.0) | 184 |
+| every day, fits | 21.8% (1.8) | 835 | 100.0% (0.0) | 185 |
 
 `monitoring.R`, 20 daily looks at up to 1,000 rows per arm. Reading the
 rule for one analysis every day ships 21.3% of the changes at the limit,
@@ -341,11 +366,11 @@ is not the exponential of the HDI of its logarithm.
 | Rule | ROPE, SDs | Wrong ships at the limit | Equivalent, without a difference |
 |:---|---:|---:|---:|
 | probability | 0.1 | 4.5% (0.5) | 0.0% (0.0) |
-| HDI | 0.1 | 2.5% (0.4) | 0.0% (0.0) |
-| probability | 0.2 | 4.2% (0.5) | 75.8% (1.0) |
-| HDI | 0.2 | 2.1% (0.3) | 60.7% (1.1) |
-| probability | 0.3 | 4.5% (0.5) | 99.1% (0.2) |
-| HDI | 0.3 | 2.8% (0.4) | 97.6% (0.3) |
+| HDI | 0.1 | 2.5% (0.3) | 0.0% (0.0) |
+| probability | 0.2 | 4.5% (0.5) | 75.4% (1.0) |
+| HDI | 0.2 | 2.1% (0.3) | 61.1% (1.1) |
+| probability | 0.3 | 4.5% (0.5) | 99.2% (0.2) |
+| HDI | 0.3 | 2.8% (0.4) | 97.9% (0.3) |
 
 `rope.R`. With conversions of 5% and 6.5% the HDI rule gives different
 decisions on the ratio and on its logarithm in 5.7% of the data sets.
@@ -366,13 +391,13 @@ fixed before the data ([Kruschke 2018, 276–78](#ref-kruschke2018)).
 
 | Probability | Fits with the message | Pairs of seeds that disagree | Disagree without a message |
 |---:|---:|---:|---:|
-| 0.930 | 0.7% (0.2) | 0.0% (0.0) | 0.0% (0.0) |
-| 0.940 | 35.1% (1.9) | 1.2% (0.4) | 0.0% (0.0) |
-| 0.945 | 78.3% (1.6) | 19.5% (1.3) | 0.0% (0.0) |
-| 0.950 | 93.0% (0.7) | 48.5% (0.8) | 0.2% (0.0) |
-| 0.955 | 70.5% (1.7) | 21.1% (1.7) | 0.6% (0.2) |
-| 0.960 | 22.9% (1.6) | 4.1% (0.8) | 0.2% (0.1) |
-| 0.970 | 0.8% (0.2) | 0.2% (0.1) | 0.0% (0.0) |
+| 0.930 | 0.6% (0.2) | 0.0% (0.0) | 0.0% (0.0) |
+| 0.940 | 39.1% (2.4) | 1.7% (0.4) | 0.1% (0.1) |
+| 0.945 | 80.2% (1.7) | 20.2% (1.5) | 0.0% (0.0) |
+| 0.950 | 93.3% (0.8) | 48.7% (0.6) | 0.2% (0.1) |
+| 0.955 | 69.8% (1.7) | 17.6% (1.7) | 0.1% (0.1) |
+| 0.960 | 20.2% (1.5) | 1.8% (0.6) | 0.0% (0.0) |
+| 0.970 | 0.2% (0.1) | 0.0% (0.0) | 0.0% (0.0) |
 
 `stability.R`: 20 data sets with the threshold of 95% placed at a known
 posterior probability, and 100 seeds each.
@@ -393,23 +418,23 @@ takes 40,000.
 
 | Metrics | Correlation | Any metric wins, each alone | best_decide_metrics() |
 |--------:|------------:|----------------------------:|----------------------:|
-|       1 |         0.0 |                  5.3% (0.5) |            4.5% (0.5) |
-|       2 |         0.0 |                 10.1% (0.7) |            3.6% (0.4) |
-|       5 |         0.0 |                 22.1% (0.9) |            3.5% (0.4) |
-|      10 |         0.0 |                 41.4% (1.1) |            4.9% (0.5) |
-|       1 |         0.5 |                  5.2% (0.5) |            5.2% (0.5) |
-|       2 |         0.5 |                  8.9% (0.6) |            4.5% (0.5) |
-|       5 |         0.5 |                 15.3% (0.8) |            3.8% (0.4) |
-|      10 |         0.5 |                 25.2% (1.0) |            4.0% (0.4) |
+|       1 |         0.0 |                  5.1% (0.5) |            4.2% (0.5) |
+|       2 |         0.0 |                 10.1% (0.7) |            3.5% (0.4) |
+|       5 |         0.0 |                 22.1% (0.9) |            3.6% (0.4) |
+|      10 |         0.0 |                 41.2% (1.1) |            4.9% (0.5) |
+|       1 |         0.5 |                  5.0% (0.5) |            4.9% (0.5) |
+|       2 |         0.5 |                  9.2% (0.6) |            4.5% (0.5) |
+|       5 |         0.5 |                 15.6% (0.8) |            3.8% (0.4) |
+|      10 |         0.5 |                 24.9% (1.0) |            4.0% (0.4) |
 
 `multiplicity.R`: every metric is exactly on the limit of its ROPE.
 [`best_decide_metrics()`](https://jospablo777.github.io/best2/reference/best_decide_metrics.md)
 controls the family-wise rate, and so do `best_plan(treatments = )` for
-several arms: with seven treatments on the limit, 1.5% of the tests ship
-one, and 22.1% when each arm is read alone.
+several arms: with seven treatments on the limit, 1.8% of the tests ship
+one, and 21.6% when each arm is read alone.
 
 The arm that looks best is partly lucky. With seven treatments its lead
-is 1.08 posterior SDs too large, and 0.00 with
+is 1.07 posterior SDs too large, and -0.00 with
 `best_pairs(pool = TRUE)`.
 
 Over many experiments, `best_shrink(fdr = 0.1)` aims at 10% of useless
@@ -421,22 +446,22 @@ distributions of true effects; the largest values belong to worlds where
 
 | Rows per user | Correlation | Coverage, rows as independent | Coverage, one row per user | best_fit() warns |
 |---:|---:|---:|---:|---:|
-| 5 | 0.00 | 94.8% (0.7) | 95.0% (0.7) | 0.0% (0.0) |
-| 5 | 0.02 | 93.4% (0.8) | 94.4% (0.7) | 11.2% (1.0) |
-| 5 | 0.05 | 92.2% (0.8) | 95.1% (0.7) | 87.7% (1.0) |
-| 5 | 0.10 | 89.6% (1.0) | 94.2% (0.7) | 100.0% (0.0) |
-| 5 | 0.30 | 81.7% (1.2) | 95.6% (0.6) | 100.0% (0.0) |
-| 20 | 0.00 | 94.3% (0.7) | 94.3% (0.7) | 0.3% (0.2) |
-| 20 | 0.02 | 91.2% (0.9) | 95.2% (0.7) | 100.0% (0.0) |
-| 20 | 0.05 | 82.9% (1.2) | 95.7% (0.6) | 100.0% (0.0) |
-| 20 | 0.10 | 75.2% (1.4) | 94.7% (0.7) | 100.0% (0.0) |
-| 20 | 0.30 | 59.0% (1.6) | 96.9% (0.5) | 100.0% (0.0) |
+| 5 | 0.00 | 95.0% (0.7) | 95.0% (0.7) | 0.0% (0.0) |
+| 5 | 0.02 | 93.6% (0.8) | 94.6% (0.7) | 11.2% (1.0) |
+| 5 | 0.05 | 91.9% (0.9) | 95.1% (0.7) | 87.7% (1.0) |
+| 5 | 0.10 | 89.5% (1.0) | 94.0% (0.8) | 100.0% (0.0) |
+| 5 | 0.30 | 82.0% (1.2) | 95.6% (0.6) | 100.0% (0.0) |
+| 20 | 0.00 | 94.0% (0.8) | 94.5% (0.7) | 0.3% (0.2) |
+| 20 | 0.02 | 91.0% (0.9) | 94.9% (0.7) | 100.0% (0.0) |
+| 20 | 0.05 | 83.3% (1.2) | 95.5% (0.7) | 100.0% (0.0) |
+| 20 | 0.10 | 75.1% (1.4) | 94.6% (0.7) | 100.0% (0.0) |
+| 20 | 0.30 | 59.1% (1.6) | 96.8% (0.6) | 100.0% (0.0) |
 
 `dependence.R`, 400 users per arm. The warning comes from a test at the
 0.1% level of the correlation within users.
 [`best_check_interference()`](https://jospablo777.github.io/best2/reference/best_check_interference.md)
 compares a test by unit with a test by cluster: it rings in 4.2% of the
-pairs without interference and in 84.1% when the two effects differ by
+pairs without interference and in 84.4% when the two effects differ by
 three standard errors. Tests that alternate in time have their own
 negative controls in
 [`vignette("inference-tests")`](https://jospablo777.github.io/best2/articles/inference-tests.md).
@@ -447,24 +472,30 @@ Adjustment with one slope per arm cannot lose precision in large
 samples, also with unequal arms ([Lin 2013](#ref-lin2013), corollary
 1.1); with one common slope it can ([Freedman 2008](#ref-freedman2008)).
 In the design of Lin ([2013](#ref-lin2013), Table 1) with 75% treated,
-the SD of the estimate (times 1,000) is 79 (2) for best2, 95 (2) without
+the SD of the estimate (times 1,000) is 80 (2) for best2, 95 (2) without
 the covariate and 182 (4) with a common slope.
 
 Over the 38 cells of `adjustment.R` (families, equal and unequal arms,
 useful and useless covariates, slopes that differ, many covariates) the
-coverage with covariates goes from 93.4% to 98.6%. A useless covariate
+coverage with covariates goes from 93.4% to 97.2%. A useless covariate
 leaves the width as it was, at most 1.01 times. Many useless covariates
-cost width, and their intervals hold the effect more often than 95%:
+cost width, and their intervals hold the effect more often than 95%.
+Below 10 rows per covariate in an arm the arms share one set of slopes,
+the regression without interactions of Lin ([2013, 296](#ref-lin2013)),
+and
 [`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
-warns below 10 rows per covariate in an arm.
+says so. Shared slopes assume that the covariates act alike in every
+arm, and
+[`best_assumptions()`](https://jospablo777.github.io/best2/reference/best_assumptions.md)
+asks to confirm it.
 
 | Covariates            | Units in all |    Coverage | Width over no covariates |
 |:----------------------|-------------:|------------:|-------------------------:|
-| 2 rows per covariate  |           20 | 98.6% (0.4) |              1.34 (0.01) |
-| 3 rows per covariate  |           30 | 98.2% (0.4) |              1.26 (0.01) |
-| 5 rows per covariate  |           50 | 97.1% (0.5) |              1.15 (0.00) |
-| 10 rows per covariate |          100 | 96.0% (0.6) |              1.07 (0.00) |
-| 20 rows per covariate |          200 | 95.1% (0.7) |              1.03 (0.00) |
+| 2 rows per covariate  |           20 | 97.2% (0.5) |              1.14 (0.01) |
+| 3 rows per covariate  |           30 | 96.9% (0.5) |              1.11 (0.01) |
+| 5 rows per covariate  |           50 | 96.0% (0.6) |              1.06 (0.00) |
+| 10 rows per covariate |          100 | 95.9% (0.6) |              1.07 (0.00) |
+| 20 rows per covariate |          200 | 94.7% (0.7) |              1.03 (0.00) |
 
 ## 12. Large data
 
@@ -473,7 +504,7 @@ per arm. The largest error of the center, over six shapes and up to 10
 million rows, is 10^{-4} standard errors. Against fits of every row, 0
 of 288 comparisons of means and quantiles differ by more than 5% of a
 posterior SD and more than the Monte Carlo error. With 100,000 and
-1,000,000 rows the coverage goes from 91.8% to 96.4%.
+1,000,000 rows the coverage goes from 93.5% to 96.4%.
 [`vignette("large-samples")`](https://jospablo777.github.io/best2/articles/large-samples.md)
 has the details and the comparison with the original BEST.
 
@@ -481,19 +512,19 @@ has the details and the comparison with the original BEST.
 
 | Data | Fits that fail a limit | With divergences | Smallest effective sample | Median |
 |:---|---:|---:|---:|---:|
-| 3 rows | 0.0% (0.0) | 0.0% (0.0) | 634 | 1,928 |
+| 3 rows | 0.0% (0.0) | 0.0% (0.0) | 737 | 1,945 |
 | 3 rows, classic priors | 1.0% (0.3) | 0.0% (0.0) | 244 | 916 |
-| 5 rows | 0.1% (0.1) | 0.0% (0.0) | 306 | 2,122 |
-| 20 rows | 0.0% (0.0) | 0.0% (0.0) | 1,114 | 2,560 |
-| 800 rows | 0.0% (0.0) | 0.0% (0.0) | 1,783 | 2,706 |
-| Cauchy, 50 rows | 0.0% (0.0) | 0.0% (0.0) | 807 | 1,619 |
-| strong skew, 300 rows | 0.0% (0.0) | 0.0% (0.0) | 824 | 1,555 |
-| two peaks, 300 rows | 0.0% (0.0) | 0.0% (0.0) | 2,031 | 2,877 |
-| covariate, correlation 0.95 | 0.0% (0.0) | 0.0% (0.0) | 1,959 | 2,804 |
-| revenue, means | 0.0% (0.0) | 0.0% (0.0) | 2,098 | 2,870 |
+| 5 rows | 0.0% (0.0) | 0.0% (0.0) | 833 | 2,179 |
+| 20 rows | 0.0% (0.0) | 0.0% (0.0) | 961 | 2,554 |
+| 800 rows | 0.0% (0.0) | 0.0% (0.0) | 2,008 | 2,712 |
+| Cauchy, 50 rows | 0.0% (0.0) | 0.0% (0.0) | 875 | 1,593 |
+| strong skew, 300 rows | 0.1% (0.1) | 0.0% (0.0) | 786 | 1,555 |
+| two peaks, 300 rows | 0.0% (0.0) | 0.0% (0.0) | 2,173 | 2,875 |
+| covariate, correlation 0.95 | 0.0% (0.0) | 0.0% (0.0) | 1,828 | 2,810 |
+| revenue, means | 0.0% (0.0) | 0.0% (0.0) | 2,073 | 2,873 |
 | conversions, 0.2% | 0.0% (0.0) | 0.0% (0.0) | 1,191 | 2,116 |
 | counts | 0.0% (0.0) | 0.0% (0.0) | 1,949 | 2,628 |
-| lognormal, 100 rows | 0.0% (0.0) | 0.0% (0.0) | 2,053 | 2,730 |
+| lognormal, 100 rows | 0.0% (0.0) | 0.0% (0.0) | 2,160 | 2,720 |
 
 `sampler.R`, 1,000 fits per kind of data. The limits are those of
 Vehtari et al. ([2021, 671–72](#ref-vehtari2021)): R-hat below 1.01 and
@@ -522,18 +553,18 @@ tests, so a check at every look costs little.
 
 | Share of zeros | Log SD | Default | Family of the data | Mean | Welch | Capped |
 |---:|---:|---:|---:|---:|---:|---:|
-| 0% | 0.5 | 4.0% (0.4) | 4.2% (0.5) | 4.2% (0.5) | 4.4% (0.5) | 4.4% (0.5) |
-| 50% | 0.5 | 4.4% (0.5) | 4.5% (0.5) | 4.4% (0.5) | 4.4% (0.5) | 4.4% (0.5) |
-| 90% | 0.5 | 4.6% (0.5) | 4.8% (0.5) | 4.6% (0.5) | 4.6% (0.5) | 4.7% (0.5) |
-| 99% | 0.5 | 5.0% (0.5) | 4.7% (0.5) | 5.0% (0.5) | 4.9% (0.5) | 5.0% (0.5) |
-| 0% | 1.5 | 5.1% (0.5) | 4.7% (0.5) | 4.9% (0.5) | 4.8% (0.5) | 4.9% (0.5) |
-| 50% | 1.5 | 5.8% (0.5) | 5.5% (0.5) | 4.8% (0.5) | 4.9% (0.5) | 4.8% (0.5) |
-| 90% | 1.5 | 5.4% (0.5) | 5.7% (0.5) | 4.7% (0.5) | 4.7% (0.5) | 5.5% (0.5) |
-| 99% | 1.5 | 4.9% (0.5) | 5.1% (0.5) | 4.9% (0.5) | 4.7% (0.5) | 5.3% (0.5) |
-| 0% | 2.5 | 5.2% (0.5) | 5.1% (0.5) | 3.9% (0.4) | 4.0% (0.4) | 4.4% (0.5) |
-| 50% | 2.5 | 5.2% (0.5) | 4.3% (0.5) | 3.1% (0.4) | 3.0% (0.4) | 6.0% (0.5) |
-| 90% | 2.5 | 4.6% (0.5) | 4.2% (0.4) | 2.5% (0.3) | 2.4% (0.3) | 4.2% (0.5) |
-| 99% | 2.5 | 1.5% (0.3) | 4.7% (0.5) | 1.5% (0.3) | 1.5% (0.3) | 4.8% (0.5) |
+| 0% | 0.5 | 3.9% (0.4) | 4.2% (0.5) | 4.4% (0.5) | 4.4% (0.5) | 4.4% (0.5) |
+| 50% | 0.5 | 4.3% (0.5) | 4.5% (0.5) | 4.3% (0.5) | 4.4% (0.5) | 4.4% (0.5) |
+| 90% | 0.5 | 4.8% (0.5) | 4.8% (0.5) | 4.8% (0.5) | 4.6% (0.5) | 4.7% (0.5) |
+| 99% | 0.5 | 5.0% (0.5) | 4.4% (0.5) | 5.0% (0.5) | 4.9% (0.5) | 5.0% (0.5) |
+| 0% | 1.5 | 4.9% (0.5) | 4.6% (0.5) | 4.9% (0.5) | 4.8% (0.5) | 4.9% (0.5) |
+| 50% | 1.5 | 6.0% (0.5) | 5.8% (0.5) | 4.9% (0.5) | 4.9% (0.5) | 4.8% (0.5) |
+| 90% | 1.5 | 5.5% (0.5) | 5.8% (0.5) | 4.7% (0.5) | 4.7% (0.5) | 5.5% (0.5) |
+| 99% | 1.5 | 4.5% (0.5) | 5.0% (0.5) | 4.5% (0.5) | 4.7% (0.5) | 5.3% (0.5) |
+| 0% | 2.5 | 5.4% (0.5) | 5.1% (0.5) | 3.8% (0.4) | 4.0% (0.4) | 4.4% (0.5) |
+| 50% | 2.5 | 4.9% (0.5) | 4.0% (0.4) | 2.9% (0.4) | 3.0% (0.4) | 6.0% (0.5) |
+| 90% | 2.5 | 4.5% (0.5) | 4.2% (0.5) | 2.6% (0.4) | 2.4% (0.3) | 4.2% (0.5) |
+| 99% | 2.5 | 1.5% (0.3) | 4.5% (0.5) | 1.5% (0.3) | 1.5% (0.3) | 4.8% (0.5) |
 
 False positives at 5%, with 5,000 visitors per arm {.table .caption-top}
 
@@ -546,7 +577,7 @@ values above zero.
 A conservative test costs power. The largest loss of power of the
 default route against the best method that keeps its false positives
 within the limits, over lifts of 2%, 5% and 10%, is 4 points, and that
-of `family = "mean"` is 29 points. The default route recommends the
+of `family = "mean"` is 30 points. The default route recommends the
 hurdle family when one value holds a tenth of the spread and at least
 200 values per arm are above zero and pass two tests of the lognormal
 shape, the one of its mean and the one of Shapiro and Wilk on the logs.
@@ -602,11 +633,11 @@ the next.
 
 | Data | Gap, SEs | Width ratio | Disagree | Coverage, best2 | Coverage, classical |
 |:---|---:|---:|---:|---:|---:|
-| normal, 20 rows | -0.09 (0.00) | 1.01 (0.00) | 6.2% (1.1) | 94.2% (1.0) | 93.8% (1.1) |
-| normal, 200 rows | -0.01 (0.00) | 1.00 (0.00) | 2.2% (0.7) | 94.4% (1.0) | 94.4% (1.0) |
-| heavy tails, 200 rows | 0.00 (0.03) | 0.74 (0.00) | 31.4% (2.1) | 95.0% (1.0) | 95.2% (1.0) |
-| revenue, 2,000 rows | -0.00 (0.00) | 1.00 (0.00) | 1.6% (0.6) | 95.4% (0.9) | 95.8% (0.9) |
-| covariate, 200 rows | 0.00 (0.00) | 1.01 (0.00) | 2.0% (0.6) | 96.4% (0.8) | 96.6% (0.8) |
+| normal, 20 rows | -0.09 (0.00) | 1.03 (0.00) | 6.6% (1.1) | 94.4% (1.0) | 93.8% (1.1) |
+| normal, 200 rows | -0.01 (0.00) | 1.00 (0.00) | 2.8% (0.7) | 94.2% (1.0) | 94.4% (1.0) |
+| heavy tails, 200 rows | 0.00 (0.03) | 0.74 (0.00) | 31.8% (2.1) | 95.0% (1.0) | 95.2% (1.0) |
+| revenue, 2,000 rows | 0.00 (0.00) | 1.00 (0.00) | 1.2% (0.5) | 95.6% (0.9) | 95.8% (0.9) |
+| covariate, 200 rows | 0.00 (0.00) | 1.01 (0.00) | 2.4% (0.7) | 96.6% (0.8) | 96.6% (0.8) |
 | conversions, 2,000 rows | -0.02 (0.00) | 0.99 (0.00) | 0.4% (0.3) | 95.6% (0.9) | 95.4% (0.9) |
 
 `tools.R`: Welch’s t-test, CUPED with one pooled slope ([Deng et al.
@@ -617,7 +648,7 @@ Student-t model gives extreme values less weight and its interval is
 
 ## 17. Limits fixed in advance, and what changed
 
-`inference-tolerances.csv` has 105 limits, each with its reason. 8 were
+`inference-tolerances.csv` has 110 limits, each with its reason. 12 were
 written or changed after a result was seen. 5 of them, in the scenario
 `small`, became stricter: they were written for the pull of a default
 prior of 1 SD, which is now 2.5 SDs. The others keep the value of the
@@ -639,24 +670,25 @@ explains every message.
 
 | Situation | What fails | Message |
 |:---|:---|:---|
-| Fewer than 5 rows in an arm | Coverage down to 91.9% for some differences | `best2_message_small_arm` |
-| One group or pairs, fewer than 6 of them | Coverage down to 85.4% | `best2_message_small_arm` |
+| Fewer than 3 rows in an arm, or fewer than 3 in one group or pairs | Not tested: the studies start at 3 | `best2_message_small_arm` |
 | The default model read as a comparison of means, with skewed values | The interval holds the mean in 3.5% | `best2_warning_skew`, `best2_warning_large_mass` |
-| Positive values that are not lognormal, in the lognormal and hurdle families | Means up to 3.9 times the true ones | `best2_warning_lognormal_mean` |
+| Positive values that are not lognormal, in the lognormal and hurdle families | Means up to 4.0 times the true ones | `best2_warning_lognormal_mean` |
 | Means of values with a long tail, arms of different size | The small arm looks worse in 25.1% and not in 5% | `best2_warning_mean_skewness` |
 | Means when one value holds much of the spread | False positives down to 1.5%, and little power | `best2_message_long_tail` |
 | Means of values with a long tail that the treatment multiplies | Intervals below the true difference in up to 8.2% of the tests, and not 2.5% | `best2_message_long_tail` |
-| Several rows per unit, read as independent | Coverage down to 54.2% | `best2_warning_repeated_units` |
+| Several rows per unit, read as independent | Coverage down to 53.8% | `best2_warning_repeated_units` |
 | Deciding again as the rows arrive, without a plan | 23.5% of wrong ships in 30 looks | `best2_warning_peeking` |
 | Nobody followed up to the horizon of a survival test | Coverage down to 91.0% | `best2_warning_horizon` |
-| Fewer than 10 rows per covariate in an arm | Intervals up to 1.34 times as wide, with a coverage up to 98.6% | `best2_warning_few_rows_per_covariate` |
+| Fewer than 10 rows per covariate in an arm | Shared slopes, wrong if the covariates act differently in each arm; intervals up to 1.14 times as wide, with a coverage up to 97.2% | `best2_warning_few_rows_per_covariate` |
 | A record of experiments with only the significant ones | The distribution of the true effects cannot be learned | `best2_warning_only_winners` |
 
-Two more have no warning, since the data cannot show them. The winner
+Three more have no warning, since the data cannot show them. The winner
 among several pooled arms keeps a part of its luck (section 9);
 [`best_rank()`](https://jospablo777.github.io/best2/reference/best_rank.md)
 prints that with three arms or more. Lists of launches hold more useless
-changes than asked when most changes do nothing (section 9).
+changes than asked when most changes do nothing (section 9). Arms with
+fewer than 20 rows have intervals wider than they need over a population
+of effects (section 4).
 
 ## References
 

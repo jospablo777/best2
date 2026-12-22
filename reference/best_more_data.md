@@ -171,32 +171,32 @@ Other planning:
 first_days <- checkout[c(1:40, 801:840), ]
 fit <- best_fit(first_days, minutes, arm, better = "lower", seed = 1)
 #> The values are skewed, so the t model alone is too sure about the centers. The
-#> interval of "new" was widened by 16%, to the spread the data support (Müller,
+#> interval of "new" was widened by 13%, to the spread the data support (Müller,
 #> 2013).
 #> ℹ For means or totals, use `family = "mean"`.
 # 20,000 checkouts are expected while this page is in use.
 more <- best_more_data(fit, reach = 20000)
 more
 #> Today: ship new
-#>   expected regret 0.126 minutes per unit, the most that more data can save
-#>   84 more rows would save 0.0618 of it and change the decision with probability 22%
-#>   for 20,000 units, 707 more rows earn the most: 2,050 minutes in total over deciding now
+#>   expected regret 0.13 minutes per unit, the most that more data can save
+#>   85 more rows would save 0.0655 of it and change the decision with probability 23%
+#>   for 20,000 units, 719 more rows earn the most: 2,130 minutes in total over deciding now
 #>   With the default prior this is an upper estimate; a prior from past tests is sharper.
 #>   A guide for one decision. To look again and again, use best_plan().
 #> 
 #> # A tibble: 41 × 5
 #>     rows   value regret_left p_change net_gain
 #>    <dbl>   <dbl>       <dbl>    <dbl>    <dbl>
-#>  1     8 0.00250      0.124    0.0305     48.4
-#>  2     9 0.00338      0.123    0.0378     65.7
-#>  3    11 0.00535      0.121    0.0521    105. 
-#>  4    13 0.00750      0.119    0.0654    147. 
-#>  5    15 0.00975      0.116    0.0776    192. 
-#>  6    18 0.0132       0.113    0.0938    260. 
-#>  7    21 0.0166       0.110    0.108     327. 
-#>  8    24 0.0199       0.106    0.120     393. 
-#>  9    28 0.0241       0.102    0.134     476. 
-#> 10    33 0.0290       0.0972   0.148     573. 
+#>  1     8 0.00313      0.127    0.0376     61.1
+#>  2     9 0.00414      0.126    0.0458     81.2
+#>  3    11 0.00638      0.123    0.0615    125. 
+#>  4    13 0.00877      0.121    0.0757    173. 
+#>  5    15 0.0112       0.119    0.0886    222. 
+#>  6    18 0.0149       0.115    0.105     295. 
+#>  7    21 0.0186       0.111    0.120     367. 
+#>  8    24 0.0221       0.108    0.132     436. 
+#>  9    28 0.0265       0.103    0.146     523. 
+#> 10    33 0.0316       0.0983   0.161     625. 
 #> # ℹ 31 more rows
 autoplot(more)
 

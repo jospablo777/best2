@@ -50,10 +50,11 @@ best_bayes_factor(
 
 A tibble of class `best2_bayes_factor` with one row per contrast:
 `contrast`, `direction`, `estimate` and `std_error` (the normal
-approximation of the likelihood), `bf10` and `log_bf10`, `prior_needed`,
-the prior probability that the favoured hypothesis needs for a posterior
-one of 95%, and `prior`, a description of the prior under the
-alternative.
+approximation of the likelihood), `bf10`, `log_bf10` and
+`log_bf10_mcse`, the Monte Carlo SE of the log Bayes factor,
+`prior_needed`, the prior probability that the favoured hypothesis needs
+for a posterior one of 95%, and `prior`, a description of the prior
+under the alternative.
 
 ## Details
 
@@ -146,28 +147,30 @@ Other effects and decisions:
 fit <- best_fit(smart_drug, iq, group, rope = 2, seed = 1)
 # Effects of a few IQ points are plausible
 best_bayes_factor(fit, prior = prior_normal(0, 5))
-#> drug - placebo: BF10 = 1.35
-#>   With effects spread as Normal(0, 5) on the difference, the data are 1.35 times more likely under an effect than under none.
-#> To be 95% sure of an effect you had to give it a probability of at least 93%
+#> drug - placebo: BF10 = 1.07 (log BF10 0.07, Monte Carlo SE 0.08)
+#>   With effects spread as Normal(0, 5) on the difference, the data are 1.07 times more likely under an effect than under none.
+#> To be 95% sure of an effect you had to give it a probability of at least 95%
 #>   before the data.
 #> 
 #> Stopping the first time BF10 exceeds 1 / alpha keeps false positives below alpha under any schedule of looks, if the prior was fixed before the data.
 #> 
-#> # A tibble: 1 × 8
-#>   contrast       direction estimate std_error  bf10 log_bf10 prior_needed prior 
-#>   <chr>          <chr>        <dbl>     <dbl> <dbl>    <dbl>        <dbl> <chr> 
-#> 1 drug - placebo two_sided     1.01     0.428  1.35    0.298        0.934 Norma…
+#> # A tibble: 1 × 9
+#>   contrast       direction estimate std_error  bf10 log_bf10 log_bf10_mcse
+#>   <chr>          <chr>        <dbl>     <dbl> <dbl>    <dbl>         <dbl>
+#> 1 drug - placebo two_sided     1.02     0.459  1.07   0.0682        0.0802
+#> # ℹ 2 more variables: prior_needed <dbl>, prior <chr>
 best_bayes_factor(fit, prior = prior_normal(0, 5), direction = "better")
-#> drug - placebo: BF10 = 2.67
-#>   With effects in the better direction spread as Normal(0, 5) on the difference, the data are 2.67 times more likely under an effect than under none.
-#> To be 95% sure of an effect you had to give it a probability of at least 88%
+#> drug - placebo: BF10 = 2.11 (log BF10 0.75, Monte Carlo SE 0.082)
+#>   With effects in the better direction spread as Normal(0, 5) on the difference, the data are 2.11 times more likely under an effect than under none.
+#> To be 95% sure of an effect you had to give it a probability of at least 90%
 #>   before the data.
 #> 
 #> Stopping the first time BF10 exceeds 1 / alpha keeps false positives below alpha under any schedule of looks, if the prior was fixed before the data.
 #> 
-#> # A tibble: 1 × 8
-#>   contrast       direction estimate std_error  bf10 log_bf10 prior_needed prior 
-#>   <chr>          <chr>        <dbl>     <dbl> <dbl>    <dbl>        <dbl> <chr> 
-#> 1 drug - placebo better        1.01     0.428  2.67    0.982        0.877 Norma…
+#> # A tibble: 1 × 9
+#>   contrast       direction estimate std_error  bf10 log_bf10 log_bf10_mcse
+#>   <chr>          <chr>        <dbl>     <dbl> <dbl>    <dbl>         <dbl>
+#> 1 drug - placebo better        1.02     0.459  2.11    0.748        0.0818
+#> # ℹ 2 more variables: prior_needed <dbl>, prior <chr>
 # }
 ```

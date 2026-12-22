@@ -259,7 +259,7 @@ Other effects and decisions:
 fit <- best_fit(smart_drug, iq, group, rope = 2, seed = 1)
 best_decide(fit)
 #> = drug and placebo are practically equivalent: the difference is within -2 and
-#>   2 (probability 99%).
+#>   2 (probability 98%).
 #> Estimates the difference in centers, the location of a Student-t distribution,
 #> which are the means only if the values are symmetric.
 #> A single analysis at the planned size. Deciding again as data arrive needs a
@@ -268,14 +268,14 @@ best_decide(fit)
 #> # A tibble: 1 × 11
 #>   contrast       rule  rope_lower rope_upper p_lower p_inside p_higher decision 
 #>   <chr>          <chr>      <dbl>      <dbl>   <dbl>    <dbl>    <dbl> <chr>    
-#> 1 drug - placebo rope          -2          2       0     0.99     0.01 equivale…
+#> 1 drug - placebo rope          -2          2       0    0.983   0.0168 equivale…
 #> # ℹ 3 more variables: loss_treatment <dbl>, loss_reference <dbl>,
 #> #   skeptical <chr>
 best_decide(fit, rope = 0.5)
 #> For drug - placebo, practical equivalence can't be shown with this much data.
-#> ℹ The 95% HDI is wider than the ROPE. It would need about 126 rows per arm at
+#> ℹ The 95% HDI is wider than the ROPE. It would need about 146 rows per arm at
 #>   this spread; there are 42 and 47.
-#> ! Undecided: no zone reaches 95% (below <1%, inside 12%, above 88%).
+#> ! Undecided: no zone reaches 95% (below <1%, inside 13%, above 87%).
 #> Estimates the difference in centers, the location of a Student-t distribution,
 #> which are the means only if the values are symmetric.
 #> A single analysis at the planned size. Deciding again as data arrive needs a
@@ -284,13 +284,13 @@ best_decide(fit, rope = 0.5)
 #> # A tibble: 1 × 11
 #>   contrast       rule  rope_lower rope_upper p_lower p_inside p_higher decision 
 #>   <chr>          <chr>      <dbl>      <dbl>   <dbl>    <dbl>    <dbl> <chr>    
-#> 1 drug - placebo rope        -0.5        0.5 0.00025    0.119    0.880 undecided
+#> 1 drug - placebo rope        -0.5        0.5 0.00075    0.126    0.873 undecided
 #> # ℹ 3 more variables: loss_treatment <dbl>, loss_reference <dbl>,
 #> #   skeptical <chr>
 # A wrong launch costs 4 times as much as waiting: threshold 0.8.
 best_decide(fit, cost_ratio = 4)
 #> = drug and placebo are practically equivalent: the difference is within -2 and
-#>   2 (probability 99%).
+#>   2 (probability 98%).
 #> Estimates the difference in centers, the location of a Student-t distribution,
 #> which are the means only if the values are symmetric.
 #> A single analysis at the planned size. Deciding again as data arrive needs a
@@ -299,7 +299,7 @@ best_decide(fit, cost_ratio = 4)
 #> # A tibble: 1 × 11
 #>   contrast       rule  rope_lower rope_upper p_lower p_inside p_higher decision 
 #>   <chr>          <chr>      <dbl>      <dbl>   <dbl>    <dbl>    <dbl> <chr>    
-#> 1 drug - placebo rope          -2          2       0     0.99     0.01 equivale…
+#> 1 drug - placebo rope          -2          2       0    0.983   0.0168 equivale…
 #> # ℹ 3 more variables: loss_treatment <dbl>, loss_reference <dbl>,
 #> #   skeptical <chr>
 # }

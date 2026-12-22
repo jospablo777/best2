@@ -124,7 +124,7 @@ best_registry_read(path)
 #> # A tibble: 1 × 16
 #>   experiment   metric  program date      contrast estimate std_error n_reference
 #>   <chr>        <chr>   <chr>   <chr>     <chr>       <dbl>     <dbl>       <int>
-#> 1 new checkout minutes NA      2026-12-… new - o…   -0.429     0.121         800
+#> 1 new checkout minutes NA      2026-12-… new - o…   -0.430     0.116         800
 #> # ℹ 8 more variables: n_treatment <int>, decision <lgl>, rope_lower <dbl>,
 #> #   rope_upper <dbl>, srm_p <lgl>, family <chr>, version <chr>, quality <lgl>
 unlink(path)

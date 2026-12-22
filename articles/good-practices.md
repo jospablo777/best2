@@ -70,7 +70,7 @@ of the intervals by row miss
 zero](good-practices_files/figure-html/unnamed-chunk-5-1.png)
 
 In our stored study of this mistake, the 95% interval held the truth in
-61% of the tests with raw rows, and in 95% after adding the rows up by
+61% of the tests with raw rows, and in 96% after adding the rows up by
 user.
 
 [`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)

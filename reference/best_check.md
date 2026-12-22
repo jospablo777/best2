@@ -68,9 +68,9 @@ A tibble of class `best2_check` with columns `check`, `arm`, `status`,
   fits, the two stay within 1 standard error of the classical estimate
   and the interval widths within a factor of 1.5; in the package's
   simulations (validation/frequentist-agreement.R) 99% of fits stayed
-  within 0.9 standard errors and widths 0.72 to 1.41 times the classical
-  ones. A larger gap points to a prior that dominates, a model that
-  misses the data, or a sampler problem. Needs `data`, except for
+  within 0.71 standard errors, and 99% had widths 0.76 to 1.45 times the
+  classical ones. A larger gap points to a prior that dominates, a model
+  that misses the data, or a sampler problem. Needs `data`, except for
   conversions.
 
 - With `data`: **influence** of single rows by Pareto-smoothed
@@ -189,13 +189,13 @@ Other checks:
 # \donttest{
 fit <- best_fit(checkout, minutes, arm, rope = 0.25, seed = 1)
 best_check(fit)
-#> ✔ ok      Sampler converged: R-hat at most 1.001, smallest effective sample
-#>           size 2685.
+#> ✔ ok      Sampler converged: R-hat at most 1.002, smallest effective sample
+#>           size 2959.
 #> ✔ ok      Centers and means (new - old): difference in centers -0.43,
 #>           difference in raw means -0.21.
 #> - skipped Sample ratio: not checked; give allocation to best_fit() to check the
 #>           assignment.
-#> ✔ ok      Predictive skewness of old: observed 1.72, 10% of simulated data sets
+#> ✔ ok      Predictive skewness of old: observed 1.72, 6% of simulated data sets
 #>           are larger.
 #> ! warn    Predictive 5% quantile of old: observed 3.04, <1% of simulated data
 #>           sets are larger. The model does not reproduce it.
@@ -205,40 +205,40 @@ best_check(fit)
 #>           are larger. The model does not reproduce it.
 #> ! warn    Predictive 5% quantile of new: observed 2.67, <1% of simulated data
 #>           sets are larger. The model does not reproduce it.
-#> ✔ ok      Predictive 95% quantile of new: observed 11.1, 1% of simulated data
-#>           sets are larger.
+#> ! warn    Predictive 95% quantile of new: observed 11.1, <1% of simulated data
+#>           sets are larger. The model does not reproduce it.
 #> ✔ ok      Prior sensitivity: the data dominate the prior for every parameter.
 #> - skipped Frequentist agreement: not checked; give data to best_check() to
 #>           compare with classical estimates.
 #> 
-#> ! 3 checks need attention.
+#> ! 4 checks need attention.
 best_check(fit, data = checkout)
-#> ✔ ok      Sampler converged: R-hat at most 1.001, smallest effective sample
-#>           size 2685.
+#> ✔ ok      Sampler converged: R-hat at most 1.002, smallest effective sample
+#>           size 2959.
 #> ✔ ok      Centers and means (new - old): difference in centers -0.43,
 #>           difference in raw means -0.21.
 #> - skipped Sample ratio: not checked; give allocation to best_fit() to check the
 #>           assignment.
-#> ✔ ok      Predictive skewness of old: observed 3.13, 3% of simulated data sets
+#> ✔ ok      Predictive skewness of old: observed 3.13, 4% of simulated data sets
 #>           are larger.
 #> ! warn    Predictive 5% quantile of old: observed 3.04, <1% of simulated data
 #>           sets are larger. The model does not reproduce it.
-#> ! warn    Predictive 95% quantile of old: observed 11.4, <1% of simulated data
-#>           sets are larger. The model does not reproduce it.
-#> ! warn    Predictive skewness of new: observed 8.89, <1% of simulated data sets
-#>           are larger. The model does not reproduce it.
+#> ✔ ok      Predictive 95% quantile of old: observed 11.4, 2% of simulated data
+#>           sets are larger.
+#> ✔ ok      Predictive skewness of new: observed 8.89, 2% of simulated data sets
+#>           are larger.
 #> ! warn    Predictive 5% quantile of new: observed 2.6, <1% of simulated data
 #>           sets are larger. The model does not reproduce it.
 #> ! warn    Predictive 95% quantile of new: observed 11.1, <1% of simulated data
 #>           sets are larger. The model does not reproduce it.
 #> ✔ ok      Prior sensitivity: the data dominate the prior for every parameter.
-#> ✔ ok      Frequentist agreement (new - old): Bayesian -0.429 [-0.666, -0.191],
-#>           Yuen trimmed -0.415 [-0.654, -0.177]; gap -0.11 SE, interval width
-#>           ratio 1.00.
+#> ✔ ok      Frequentist agreement (new - old): Bayesian -0.429 [-0.661, -0.21],
+#>           Yuen trimmed -0.415 [-0.654, -0.177]; gap -0.12 SE, interval width
+#>           ratio 0.94.
 #> ✔ ok      Influence: no single row dominates the fit (all Pareto k below 0.7).
-#> ✔ ok      Superiority: observed 0.451 (ties counted half), model 0.447.
+#> ✔ ok      Superiority: observed 0.451 (ties counted half), model 0.448.
 #> - skipped Balance: no covariates to compare.
 #> 
-#> ! 5 checks need attention.
+#> ! 3 checks need attention.
 # }
 ```

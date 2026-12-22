@@ -113,27 +113,27 @@ diagnosis
 #>   4 chains, 4,000 draws, 0.27 s
 #> 
 #> ✔ ok      chains agree
-#>           Largest R-hat 1.001 (nu), limit 1.01.
+#>           Largest R-hat 1.002 (nu), limit 1.01.
 #> ✔ ok      enough draws
-#>           Smallest effective sample size 1,895 of 4,000 draws (nu), limit
+#>           Smallest effective sample size 1,929 of 4,000 draws (nu), limit
 #>           400.
 #> ✔ ok      no divergences
 #>           The sampler followed every path to its end.
 #> ✔ ok      treedepth
 #>           The steps were long enough.
 #> ✔ ok      energy
-#>           Smallest E-BFMI 0.94, limit 0.3.
+#>           Smallest E-BFMI 0.91, limit 0.3.
 #> ✔ ok      precision
 #>           With another seed the limits of the 95% HDI would move by about
-#>           0.036, 2% of its width.
+#>           0.035, 2% of its width.
 #> 
 #>         variable R-hat bulk ESS tail ESS   MC error
-#>     mu_reference 1.000    4,808    3,037 1.4% of SD
-#>     mu_treatment 1.000    4,105    2,833 1.6% of SD
-#>  sigma_reference 1.001    3,780    3,087 1.6% of SD
-#>  sigma_treatment 1.000    2,610    2,670 1.9% of SD
-#>       difference 1.000    4,421    3,071 1.5% of SD
-#>               nu 1.001    2,287    1,895 1.9% of SD
+#>     mu_reference 1.001    4,527    2,875 1.5% of SD
+#>     mu_treatment 1.000    4,616    3,016 1.5% of SD
+#>  sigma_reference 1.001    3,791    2,786 1.6% of SD
+#>  sigma_treatment 1.000    3,473    2,766 1.7% of SD
+#>       difference 1.000    4,546    2,831 1.5% of SD
+#>               nu 1.002    2,689    1,929 1.8% of SD
 autoplot(diagnosis)
 
 autoplot(diagnosis, type = "trace")

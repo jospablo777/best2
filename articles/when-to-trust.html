@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -46,6 +46,7 @@
     <li><a class="dropdown-item" href="../articles/penguins.html">Penguins of the Palmer Archipelago</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
     <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="../articles/comparing-models.html">Comparing machine learning models</a></li>
     <li><a class="dropdown-item" href="../articles/good-practices.html">Good practices and pitfalls</a></li>
     <li><a class="dropdown-item" href="../articles/troubled-test.html">An exercise: the test that looked great</a></li>
     <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
@@ -180,7 +181,7 @@
 </div>
 </div>
 </div>
-<p>Of the 175 kinds of data where the family answers the question, the interval was right in 92% to 100% of the tests. In the orange points the interval can be right in as few as 80% of them. The next sections go through the problems one by one.</p>
+<p>Of the 175 kinds of data where the family answers the question, the interval was right in 92% to 100% of the tests. In the orange points the interval can be right in as few as 79% of them. The next sections go through the problems one by one.</p>
 </section><section class="level2"><h2 id="a-lognormal-or-hurdle-model-for-data-that-arent-lognormal">1. A lognormal or hurdle model for data that aren’t lognormal<a class="anchor" aria-label="anchor" href="#a-lognormal-or-hurdle-model-for-data-that-arent-lognormal"></a>
 </h2>
 <p>Revenue is skewed and the lognormal is skewed, so the two are often put together. The mean of a lognormal comes from a formula, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>μ</mi><mo>+</mo><msup><mi>σ</mi><mn>2</mn></msup><mi>/</mi><mn>2</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\exp(\mu + \sigma^2/2)</annotation></semantics></math>, and not from the data. With another shape the formula gives another number:</p>
@@ -211,7 +212,7 @@
 <tr class="odd">
 <td style="text-align: left;">Gamma, shape 0.5 (many tiny values)</td>
 <td style="text-align: right;">+232%</td>
-<td style="text-align: right;">82%</td>
+<td style="text-align: right;">81%</td>
 <td style="text-align: right;">30%</td>
 <td style="text-align: right;">0%</td>
 <td style="text-align: right;">93%</td>
@@ -220,10 +221,10 @@
 <tr class="even">
 <td style="text-align: left;">Weibull, shape 0.7</td>
 <td style="text-align: right;">+86%</td>
-<td style="text-align: right;">89%</td>
+<td style="text-align: right;">88%</td>
 <td style="text-align: right;">19%</td>
 <td style="text-align: right;">0%</td>
-<td style="text-align: right;">93%</td>
+<td style="text-align: right;">94%</td>
 <td style="text-align: right;">7%</td>
 </tr>
 <tr class="odd">
@@ -232,16 +233,16 @@
 <td style="text-align: right;">96%</td>
 <td style="text-align: right;">6%</td>
 <td style="text-align: right;">0%</td>
-<td style="text-align: right;">95%</td>
+<td style="text-align: right;">94%</td>
 <td style="text-align: right;">5%</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Two kinds of buyers</td>
 <td style="text-align: right;">-8%</td>
-<td style="text-align: right;">89%</td>
+<td style="text-align: right;">90%</td>
 <td style="text-align: right;">3%</td>
 <td style="text-align: right;">0%</td>
-<td style="text-align: right;">94%</td>
+<td style="text-align: right;">95%</td>
 <td style="text-align: right;">5%</td>
 </tr>
 </tbody>
@@ -314,7 +315,7 @@
 <p><strong>What best2 does.</strong> Fits with <code>family = "mean"</code> and <code><a href="../reference/best_ratio.html">best_ratio()</a></code> measure this and warn you. <strong>What to do.</strong> Don’t stop a rollout because revenue “looks worse” in the first 10%. Wait for more rows in the small group, or look at conversions, which need far fewer.</p>
 <section class="level3"><h3 id="a-tail-that-one-value-decides">A tail that one value decides<a class="anchor" aria-label="anchor" href="#a-tail-that-one-value-decides"></a>
 </h3>
-<p>With groups of the same size and a very long tail the problem is another one. When one buyer spends more than the rest together, that buyer decides both the difference and its uncertainty, and the test sees almost nothing. With 99% of zeros and a log SD of 2.5, <code>family = "mean"</code> calls 1.5% of the tests without a change, where 5% is expected, and 2.4% when revenue grows by 10%.</p>
+<p>With groups of the same size and a very long tail the problem is another one. When one buyer spends more than the rest together, that buyer decides both the difference and its uncertainty, and the test sees almost nothing. With 99% of zeros and a log SD of 2.5, <code>family = "mean"</code> calls 1.5% of the tests without a change, where 5% is expected, and 2.2% when revenue grows by 10%.</p>
 <p><strong>What best2 does.</strong> <code><a href="../reference/best_fit.html">best_fit()</a></code> tells you when one value holds a large part of the spread. <strong>What to do.</strong> Cap the values at a limit fixed before the test, and try the capped metric with <code><a href="../reference/best_aa.html">best_aa()</a></code>.</p>
 </section></section><section class="level2"><h2 id="rows-that-are-not-independent">3. Rows that are not independent<a class="anchor" aria-label="anchor" href="#rows-that-are-not-independent"></a>
 </h2>
@@ -343,7 +344,7 @@
 <p>There is a kinder version of this problem: the same people in <em>both</em> groups, such as before and after. There the interval is too wide, and the effect hides behind the differences between people. Give <code>best_fit(pair = )</code> the column that links the two rows.</p>
 </section><section class="level2"><h2 id="very-few-rows">4. Very few rows<a class="anchor" aria-label="anchor" href="#very-few-rows"></a>
 </h2>
-<p>From 5 rows per group on, the intervals hold the truth as often as they say. With 3 rows they hold some differences in only 92% of the tests, and <code><a href="../reference/best_fit.html">best_fit()</a></code> tells you. One group against a fixed value, or the differences of some pairs, needs 6 rows or pairs. A right interval can still be useless: with 10 rows per group and a true difference of half an SD, 16% of the intervals leave out zero, and the estimates of those tests are 2.2 times too large on average (the type M error of Gelman &amp; Carlin, 2014). Look at the whole interval, and before the test ask <code><a href="../reference/best_power.html">best_power()</a></code> how many rows you need.</p>
+<p>From 3 rows per group on, the smallest size we tested, the intervals hold the truth at least as often as they say: with 3 rows, in 95% of the tests or more. They pay with width. A few rows say little about how much the values vary, and the prior on the spreads keeps that doubt in the interval. With fewer rows <code><a href="../reference/best_fit.html">best_fit()</a></code> tells you that the answer leans on the prior. One group against a fixed value, or the differences of some pairs, holds the truth from 3 rows or pairs on. A right interval can still be useless: with 10 rows per group and a true difference of half an SD, 13% of the intervals leave out zero, and the estimates of those tests are 2.3 times too large on average (the type M error of Gelman &amp; Carlin, 2014). Look at the whole interval, and before the test ask <code><a href="../reference/best_power.html">best_power()</a></code> how many rows you need.</p>
 <p>Rare conversions are the same problem. Three conversions against seven say very little, whatever the number of visitors.</p>
 </section><section class="level2"><h2 id="a-prior-that-counts-more-than-you-think">5. A prior that counts more than you think<a class="anchor" aria-label="anchor" href="#a-prior-that-counts-more-than-you-think"></a>
 </h2>
@@ -499,7 +500,7 @@
 <td style="text-align: left;">Predictions like the data</td>
 <td style="text-align: left;">two separate groups of values</td>
 <td style="text-align: right;">500</td>
-<td style="text-align: right;">1.7%</td>
+<td style="text-align: right;">1.5%</td>
 <td style="text-align: right;">100%</td>
 </tr>
 <tr class="odd">

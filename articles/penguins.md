@@ -158,12 +158,12 @@ probability that a random male is heavier than a random female.
 best_effects(by_sex)
 #> male - female  median and 95% HDI of body_mass
 #>   Difference                    670  [567, 777]
-#>   Lift (%)                     19.9  [16.5, 23.2]
-#>   Effect size (by scale)       2.17  [1.72, 2.59]
-#>   Effect size (by SD)          2.11  [1.68, 2.5]
-#>   Ratio of scales              1.29  [0.984, 1.59]
-#>   Probability of superiority  0.932  [0.892, 0.966]
-#>   Overlap                     0.277  [0.185, 0.367]
+#>   Lift (%)                     19.9  [16.4, 23.1]
+#>   Effect size (by scale)       2.17  [1.74, 2.61]
+#>   Effect size (by SD)           2.1  [1.69, 2.54]
+#>   Ratio of scales              1.29  [0.992, 1.62]
+#>   Probability of superiority  0.932  [0.889, 0.967]
+#>   Overlap                     0.279  [0.193, 0.378]
 #> 
 #> The difference is the difference in centers, the location of a Student-t
 #> distribution, which are the means only if the values are symmetric.
@@ -189,9 +189,9 @@ species_fit
 #> Estimates the difference in centers, the location of a Student-t distribution,
 #> which are the means only if the values are symmetric.
 #> 
-#>   33  95% HDI [-84, 152]
+#>   34  95% HDI [-86, 148]
 #> 
-#>   Chinstrap higher with probability 71%
+#>   Chinstrap higher with probability 72%
 #>   Inside +/-100 (too small to matter): 85%
 #>   Higher by more than 100: 14%
 #>   Lower by more than 100: 1%
@@ -200,7 +200,7 @@ species_fit
 best_decide(species_fit)
 #> For Chinstrap - Adelie, practical equivalence can't be shown with this much
 #> data.
-#> ℹ The 95% HDI is wider than the ROPE. It would need about 140 rows per arm at
+#> ℹ The 95% HDI is wider than the ROPE. It would need about 138 rows per arm at
 #>   this spread; there are 151 and 68.
 #> ! Undecided: no zone reaches 95% (below 1%, inside 85%, above 14%).
 #> Estimates the difference in centers, the location of a Student-t distribution,
@@ -211,12 +211,12 @@ best_decide(species_fit)
 #> # A tibble: 1 × 11
 #>   contrast        rule  rope_lower rope_upper p_lower p_inside p_higher decision
 #>   <chr>           <chr>      <dbl>      <dbl>   <dbl>    <dbl>    <dbl> <chr>   
-#> 1 Chinstrap - Ad… rope        -100        100  0.0135    0.851    0.135 undecid…
+#> 1 Chinstrap - Ad… rope        -100        100  0.0132    0.850    0.137 undecid…
 #> # ℹ 3 more variables: loss_treatment <dbl>, loss_reference <dbl>,
 #> #   skeptical <chr>
 ```
 
-The estimate is 33 g \[-84, 152\]. Most of the posterior, 85%, lies
+The estimate is 34 g \[-86, 148\]. Most of the posterior, 85%, lies
 inside the ROPE, and still the rule doesn’t decide: the interval reaches
 past 100 g on the right, and 15% of the probability lies outside the
 ROPE. The message says why: with this many birds the interval is wider
@@ -247,14 +247,14 @@ species_sex
 #> which are the means only if the values are symmetric, at equal covariates, for
 #> the population that the rows come from.
 #> 
-#>   28  95% HDI [-66, 128]
+#>   26  95% HDI [-65, 125]
 #> 
-#>   Without covariates: 31 [-87, 146]
+#>   Without covariates: 29 [-94, 140]
 #>   Covariates explain 41% of the outcome variance: the difference has 62% of its unadjusted variance, worth 1.62 times the rows.
 #> 
 #>   Chinstrap higher with probability 70%
 #>   Inside +/-100 (too small to matter): 92%
-#>   Higher by more than 100: 8%
+#>   Higher by more than 100: 7%
 #>   Lower by more than 100: <1%
 #> 
 #> Adelie: 146 rows, Chinstrap: 68 rows. Student-t model, default priors.
@@ -281,8 +281,8 @@ three
 #> which are the means only if the values are symmetric.
 #> 
 #>  arm       difference 95% HDI        P(higher than Adelie)
-#>  Chinstrap 32         [-90, 145]     70%                  
-#>  Gentoo    1,375      [1,258, 1,484] >99%                 
+#>  Chinstrap 31         [-78, 153]     69%                  
+#>  Gentoo    1,374      [1,258, 1,490] >99%                 
 #> 
 #> Adelie: 151 rows, Chinstrap: 68 rows, Gentoo: 123 rows. Student-t model,
 #> default priors.
@@ -300,9 +300,9 @@ pairs
 #>   median, 95% HDI and chance that the first is higher
 #> Estimates the difference in centers, the location of a Student-t distribution,
 #> which are the means only if the values are symmetric.
-#>   Chinstrap - Adelie     32  [-90, 145]       70%  undecided
-#>   Gentoo - Adelie     1,375  [1,258, 1,484]  >99%  better
-#>   Gentoo - Chinstrap  1,344  [1,221, 1,480]  >99%  better
+#>   Chinstrap - Adelie     31  [-78, 153]       69%  undecided
+#>   Gentoo - Adelie     1,374  [1,258, 1,490]  >99%  better
+#>   Gentoo - Chinstrap  1,343  [1,213, 1,470]  >99%  better
 #>   2 of 3 differ from zero when all are judged at once (95% band).
 ```
 
@@ -344,7 +344,7 @@ islands
 #> Estimates the difference in centers, the location of a Student-t distribution,
 #> which are the means only if the values are symmetric.
 #> 
-#>   -1,010  95% HDI [-1,149, -867]
+#>   -1,008  95% HDI [-1,144, -863]
 #> 
 #>   Dream higher with probability <1%
 #>   Inside +/-100 (too small to matter): <1%
@@ -381,9 +381,9 @@ islands_species
 #> which are the means only if the values are symmetric, at equal covariates, for
 #> the population that the rows come from.
 #> 
-#>   -758  95% HDI [-1,997, 565]
+#>   -772  95% HDI [-1,944, 521]
 #> 
-#>   Without covariates: -1,010 [-1,149, -867]
+#>   Without covariates: -1,008 [-1,144, -863]
 #> 
 #>   Dream higher with probability 12%
 #>   Inside +/-100 (too small to matter): 6%
@@ -398,7 +398,7 @@ islands_species
 best2 warns that the islands don’t overlap in species. The adjustment
 has to say what a Gentoo would weigh on Dream, where no Gentoo lives,
 and the data have nothing to say about that: the answer comes from the
-prior. The interval is now -758 g \[-1,997, 565\], 9 times as wide as
+prior. The interval is now -772 g \[-1,944, 521\], 9 times as wide as
 before. Linear adjustment is at its least reliable when the groups share
 little (Imbens & Rubin, 2015, sec. 14.7).
 
@@ -418,19 +418,19 @@ same_species
 #> Estimates the difference in centers, the location of a Student-t distribution,
 #> which are the means only if the values are symmetric.
 #> 
-#>   -24  95% HDI [-209, 167]
+#>   -22  95% HDI [-211, 178]
 #> 
-#>   Dream higher with probability 41%
+#>   Dream higher with probability 42%
 #>   Inside +/-100 (too small to matter): 68%
 #>   Higher by more than 100: 11%
-#>   Lower by more than 100: 21%
+#>   Lower by more than 100: 22%
 #> 
 #> Biscoe: 44 rows, Dream: 56 rows. Student-t model, default priors.
 best_decide(same_species)
 #> For Dream - Biscoe, practical equivalence can't be shown with this much data.
-#> ℹ The 95% HDI is wider than the ROPE. It would need about 173 rows per arm at
+#> ℹ The 95% HDI is wider than the ROPE. It would need about 185 rows per arm at
 #>   this spread; there are 44 and 56.
-#> ! Undecided: no zone reaches 95% (below 21%, inside 68%, above 11%).
+#> ! Undecided: no zone reaches 95% (below 22%, inside 68%, above 11%).
 #> Estimates the difference in centers, the location of a Student-t distribution,
 #> which are the means only if the values are symmetric.
 #> A single analysis at the planned size. Deciding again as data arrive needs a
@@ -439,13 +439,13 @@ best_decide(same_species)
 #> # A tibble: 1 × 11
 #>   contrast       rule  rope_lower rope_upper p_lower p_inside p_higher decision 
 #>   <chr>          <chr>      <dbl>      <dbl>   <dbl>    <dbl>    <dbl> <chr>    
-#> 1 Dream - Biscoe rope        -100        100   0.214    0.679    0.107 undecided
+#> 1 Dream - Biscoe rope        -100        100   0.216    0.677    0.106 undecided
 #> # ℹ 3 more variables: loss_treatment <dbl>, loss_reference <dbl>,
 #> #   skeptical <chr>
 ```
 
-Among Adelie penguins, the difference between the islands is -24 g
-\[-209, 167\]: small, and not yet known well enough to decide. The
+Among Adelie penguins, the difference between the islands is -22 g
+\[-211, 178\]: small, and not yet known well enough to decide. The
 kilogram of the first fit has gone.
 
 These data come from observation: nobody assigned the birds to an
@@ -518,7 +518,7 @@ within_nests
 #> body_mass: male minus female, within pairs
 #> Estimates the mean difference within pairs, as the center of the differences.
 #> 
-#>   679  95% HDI [587, 771]
+#>   680  95% HDI [580, 775]
 #> 
 #>   The two values of a pair correlate 0.15: the pairs are worth 1.2 times as many rows in two separate groups.
 #> 
@@ -534,7 +534,7 @@ within_nests
 
 The fit uses the nests with both birds sexed and says how many it left
 out. The masses of the two partners barely correlate, so pairing gains
-little here: the estimate within nests is 679 g \[587, 771\], against
+little here: the estimate within nests is 680 g \[580, 775\], against
 670 g \[567, 777\] before. When partners resemble each other, as twins
 or the same person before and after do, pairing can narrow the interval
 a lot.
@@ -584,7 +584,7 @@ best_frequentist(species_fit, two_species)
 #> Student-t distribution, which are the means only if the values are symmetric.
 #> 
 #> Chinstrap - Adelie
-#>   Bayesian, 95% HDI                     33  [-84, 152]  decision: undecided
+#>   Bayesian, 95% HDI                     34  [-86, 148]  decision: undecided
 #>   Welch t, 95% CI                       32  [-86, 150]  p = 0.59, TOST p = 0.13  decision: undecided
 #>   Yuen trimmed, 95% CI                  40  [-86, 167]  p = 0.53, TOST p = 0.18  decision: undecided
 #> 

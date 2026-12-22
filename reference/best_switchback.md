@@ -222,7 +222,7 @@ best_fit(pairs, difference, reference = 0, better = "lower", seed = 1)
 #> difference: center minus 0
 #> Estimates the center minus 0.
 #> 
-#>   -1.06  95% HDI [-1.20, -0.93]
+#>   -1.06  95% HDI [-1.21, -0.93]
 #> 
 #>   Center below 0 with probability >99%
 #> 

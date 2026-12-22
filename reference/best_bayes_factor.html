@@ -13,7 +13,7 @@ they are 12 times more likely under no effect."><meta property="og:image" conten
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -29,6 +29,7 @@ they are 12 times more likely under no effect."><meta property="og:image" conten
     <li><a class="dropdown-item" href="../articles/penguins.html">Penguins of the Palmer Archipelago</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
     <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="../articles/comparing-models.html">Comparing machine learning models</a></li>
     <li><a class="dropdown-item" href="../articles/good-practices.html">Good practices and pitfalls</a></li>
     <li><a class="dropdown-item" href="../articles/troubled-test.html">An exercise: the test that looked great</a></li>
     <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
@@ -115,7 +116,8 @@ direction, as set by <code>better</code> in <code><a href="best_fit.html">best_f
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A tibble of class <code>best2_bayes_factor</code> with one row per
 contrast: <code>contrast</code>, <code>direction</code>, <code>estimate</code> and <code>std_error</code> (the
-normal approximation of the likelihood), <code>bf10</code> and <code>log_bf10</code>,
+normal approximation of the likelihood), <code>bf10</code>, <code>log_bf10</code> and
+<code>log_bf10_mcse</code>, the Monte Carlo SE of the log Bayes factor,
 <code>prior_needed</code>, the prior probability that the favoured hypothesis needs
 for a posterior one of 95%, and <code>prior</code>, a description of the prior under
 the alternative.</p>
@@ -208,29 +210,31 @@ Human Behaviour, 5</em>, 1282-1291. <a href="https://doi.org/10.1038/s41562-021-
 <span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="best_fit.html">best_fit</a></span><span class="op">(</span><span class="va">smart_drug</span>, <span class="va">iq</span>, <span class="va">group</span>, rope <span class="op">=</span> <span class="fl">2</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="co"># Effects of a few IQ points are plausible</span></span></span>
 <span class="r-in"><span><span class="fu">best_bayes_factor</span><span class="op">(</span><span class="va">fit</span>, prior <span class="op">=</span> <span class="fu"><a href="prior_distributions.html">prior_normal</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">5</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">drug - placebo: BF10 = 1.35</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   With effects spread as Normal(0, 5) on the difference, the data are 1.35 times more likely under an effect than under none.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> To be 95% sure of an effect you had to give it a probability of at least 93%</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">drug - placebo: BF10 = 1.07</span><span style="color: #555555;"> (log BF10 0.07, Monte Carlo SE 0.08)</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   With effects spread as Normal(0, 5) on the difference, the data are 1.07 times more likely under an effect than under none.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> To be 95% sure of an effect you had to give it a probability of at least 95%</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   before the data.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">Stopping the first time BF10 exceeds 1 / alpha keeps false positives below alpha under any schedule of looks, if the prior was fixed before the data.</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 1 × 8</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   contrast       direction estimate std_error  bf10 log_bf10 prior_needed prior </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>        <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>        <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> drug - placebo two_sided     1.01     0.428  1.35    0.298        0.934 Norma…</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 1 × 9</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   contrast       direction estimate std_error  bf10 log_bf10 log_bf10_mcse</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>        <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>         <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> drug - placebo two_sided     1.02     0.459  1.07   0.068<span style="text-decoration: underline;">2</span>        0.080<span style="text-decoration: underline;">2</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 2 more variables: prior_needed &lt;dbl&gt;, prior &lt;chr&gt;</span></span>
 <span class="r-in"><span><span class="fu">best_bayes_factor</span><span class="op">(</span><span class="va">fit</span>, prior <span class="op">=</span> <span class="fu"><a href="prior_distributions.html">prior_normal</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">5</span><span class="op">)</span>, direction <span class="op">=</span> <span class="st">"better"</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">drug - placebo: BF10 = 2.67</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   With effects in the better direction spread as Normal(0, 5) on the difference, the data are 2.67 times more likely under an effect than under none.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> To be 95% sure of an effect you had to give it a probability of at least 88%</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">drug - placebo: BF10 = 2.11</span><span style="color: #555555;"> (log BF10 0.75, Monte Carlo SE 0.082)</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   With effects in the better direction spread as Normal(0, 5) on the difference, the data are 2.11 times more likely under an effect than under none.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> To be 95% sure of an effect you had to give it a probability of at least 90%</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   before the data.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">Stopping the first time BF10 exceeds 1 / alpha keeps false positives below alpha under any schedule of looks, if the prior was fixed before the data.</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 1 × 8</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   contrast       direction estimate std_error  bf10 log_bf10 prior_needed prior </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>        <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>        <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> drug - placebo better        1.01     0.428  2.67    0.982        0.877 Norma…</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 1 × 9</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   contrast       direction estimate std_error  bf10 log_bf10 log_bf10_mcse</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>        <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>         <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> drug - placebo better        1.02     0.459  2.11    0.748        0.081<span style="text-decoration: underline;">8</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 2 more variables: prior_needed &lt;dbl&gt;, prior &lt;chr&gt;</span></span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

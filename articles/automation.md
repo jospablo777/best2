@@ -49,7 +49,7 @@ status <- best_monitor(plan, first)
 status$action
 #> [1] "continue"
 status$explanation
-#> [1] "Look 1 at 25% of the planned rows (200 in the smallest arm). A decision at this look needs a probability above 99.99%. Continue: the probability that new is better by more than the ROPE is 98.88%. Next planned look at 50% (400 rows per arm). If it runs to the planned size, the test is likely to end better with probability 94.48%, worse <0.01%, equivalent <0.01% and undecided 5.52% (Zaidi et al., 2025)."
+#> [1] "Look 1 at 25% of the planned rows (200 in the smallest arm). A decision at this look needs a probability above 99.99%. Continue: the probability that new is better by more than the ROPE is 99.35%. Next planned look at 50% (400 rows per arm). If it runs to the planned size, the test is likely to end better with probability 94.17%, worse <0.01%, equivalent <0.01% and undecided 5.83% (Zaidi et al., 2025)."
 ```
 
 In the job itself the previous status comes from a file, so each run
@@ -83,13 +83,14 @@ shows, or the same as JSON for a pipeline that doesn’t speak R:
 ``` r
 
 best_summarise(status$fit)
-#> # A tibble: 1 × 21
-#>   outcome contrast  family  n_reference n_treatment median lower  upper interval
-#>   <chr>   <chr>     <chr>         <int>       <int>  <dbl> <dbl>  <dbl> <chr>   
-#> 1 minutes new - old student         200         200 -0.801 -1.27 -0.370 hdi     
-#> # ℹ 12 more variables: mass <dbl>, lift_pct <dbl>, rope_lower <dbl>,
-#> #   rope_upper <dbl>, p_lower <dbl>, p_inside <dbl>, p_higher <dbl>,
-#> #   decision <chr>, srm_p <dbl>, converged <lgl>, seed <int>, best2 <chr>
+#> # A tibble: 1 × 22
+#>   outcome contrast  family  paired n_reference n_treatment median lower  upper
+#>   <chr>   <chr>     <chr>   <lgl>        <int>       <int>  <dbl> <dbl>  <dbl>
+#> 1 minutes new - old student FALSE          200         200 -0.799 -1.26 -0.337
+#> # ℹ 13 more variables: interval <chr>, mass <dbl>, lift_pct <dbl>,
+#> #   rope_lower <dbl>, rope_upper <dbl>, p_lower <dbl>, p_inside <dbl>,
+#> #   p_higher <dbl>, decision <chr>, srm_p <dbl>, converged <lgl>, seed <int>,
+#> #   best2 <chr>
 ```
 
 ``` r

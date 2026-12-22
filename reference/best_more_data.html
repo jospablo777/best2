@@ -13,7 +13,7 @@ the number of extra rows that earns the most."><meta property="og:image" content
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -29,6 +29,7 @@ the number of extra rows that earns the most."><meta property="og:image" content
     <li><a class="dropdown-item" href="../articles/penguins.html">Penguins of the Palmer Archipelago</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
     <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="../articles/comparing-models.html">Comparing machine learning models</a></li>
     <li><a class="dropdown-item" href="../articles/good-practices.html">Good practices and pitfalls</a></li>
     <li><a class="dropdown-item" href="../articles/troubled-test.html">An exercise: the test that looked great</a></li>
     <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
@@ -230,32 +231,32 @@ procedures for A/B testing: An overview. <em>arXiv</em>.
 <span class="r-in"><span><span class="va">first_days</span> <span class="op">&lt;-</span> <span class="va">checkout</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">40</span>, <span class="fl">801</span><span class="op">:</span><span class="fl">840</span><span class="op">)</span>, <span class="op">]</span></span></span>
 <span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="best_fit.html">best_fit</a></span><span class="op">(</span><span class="va">first_days</span>, <span class="va">minutes</span>, <span class="va">arm</span>, better <span class="op">=</span> <span class="st">"lower"</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> The values are skewed, so the t model alone is too sure about the centers. The</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> interval of <span style="color: #0000BB;">"new"</span> was widened by 16%, to the spread the data support (Müller,</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> interval of <span style="color: #0000BB;">"new"</span> was widened by 13%, to the spread the data support (Müller,</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> 2013).</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> For means or totals, use `family = "mean"`.</span>
 <span class="r-in"><span><span class="co"># 20,000 checkouts are expected while this page is in use.</span></span></span>
 <span class="r-in"><span><span class="va">more</span> <span class="op">&lt;-</span> <span class="fu">best_more_data</span><span class="op">(</span><span class="va">fit</span>, reach <span class="op">=</span> <span class="fl">20000</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">more</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">Today: ship new</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   expected regret 0.126 minutes per unit, the most that more data can save</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   84 more rows would save 0.0618 of it and change the decision with probability 22%</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">  for 20,000 units, 707 more rows earn the most: 2,050 minutes in total over deciding now</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   expected regret 0.13 minutes per unit, the most that more data can save</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   85 more rows would save 0.0655 of it and change the decision with probability 23%</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">  for 20,000 units, 719 more rows earn the most: 2,130 minutes in total over deciding now</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">  With the default prior this is an upper estimate; a prior from past tests is sharper.</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">  A guide for one decision. To look again and again, use best_plan().</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 41 × 5</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     rows   value regret_left p_change net_gain</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>       <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 1</span>     8 0.002<span style="text-decoration: underline;">50</span>      0.124    0.030<span style="text-decoration: underline;">5</span>     48.4</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 2</span>     9 0.003<span style="text-decoration: underline;">38</span>      0.123    0.037<span style="text-decoration: underline;">8</span>     65.7</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 3</span>    11 0.005<span style="text-decoration: underline;">35</span>      0.121    0.052<span style="text-decoration: underline;">1</span>    105. </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 4</span>    13 0.007<span style="text-decoration: underline;">50</span>      0.119    0.065<span style="text-decoration: underline;">4</span>    147. </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 5</span>    15 0.009<span style="text-decoration: underline;">75</span>      0.116    0.077<span style="text-decoration: underline;">6</span>    192. </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 6</span>    18 0.013<span style="text-decoration: underline;">2</span>       0.113    0.093<span style="text-decoration: underline;">8</span>    260. </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 7</span>    21 0.016<span style="text-decoration: underline;">6</span>       0.110    0.108     327. </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 8</span>    24 0.019<span style="text-decoration: underline;">9</span>       0.106    0.120     393. </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 9</span>    28 0.024<span style="text-decoration: underline;">1</span>       0.102    0.134     476. </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">10</span>    33 0.029<span style="text-decoration: underline;">0</span>       0.097<span style="text-decoration: underline;">2</span>   0.148     573. </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 1</span>     8 0.003<span style="text-decoration: underline;">13</span>      0.127    0.037<span style="text-decoration: underline;">6</span>     61.1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 2</span>     9 0.004<span style="text-decoration: underline;">14</span>      0.126    0.045<span style="text-decoration: underline;">8</span>     81.2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 3</span>    11 0.006<span style="text-decoration: underline;">38</span>      0.123    0.061<span style="text-decoration: underline;">5</span>    125. </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 4</span>    13 0.008<span style="text-decoration: underline;">77</span>      0.121    0.075<span style="text-decoration: underline;">7</span>    173. </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 5</span>    15 0.011<span style="text-decoration: underline;">2</span>       0.119    0.088<span style="text-decoration: underline;">6</span>    222. </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 6</span>    18 0.014<span style="text-decoration: underline;">9</span>       0.115    0.105     295. </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 7</span>    21 0.018<span style="text-decoration: underline;">6</span>       0.111    0.120     367. </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 8</span>    24 0.022<span style="text-decoration: underline;">1</span>       0.108    0.132     436. </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 9</span>    28 0.026<span style="text-decoration: underline;">5</span>       0.103    0.146     523. </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">10</span>    33 0.031<span style="text-decoration: underline;">6</span>       0.098<span style="text-decoration: underline;">3</span>   0.161     625. </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 31 more rows</span></span>
 <span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">more</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="best_more_data-1.png" alt="" width="700" height="433"></span>

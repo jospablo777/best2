@@ -23,7 +23,10 @@ answers with one of five words, always from the side of the treatment:
 ``` r
 
 best_decide(fit)
-#> ! Undecided: no zone reaches 95% (below 93%, inside 7%, above <1%).
+#> For new - old, P(lower) is 0.943, within Monte Carlo error of the 0.95
+#> threshold (MCSE 0.0042).
+#> ℹ Refit with `sampler = best_sampler("precise")` before deciding?
+#> ! Undecided: no zone reaches 95% (below 94%, inside 6%, above <1%).
 #> Estimates the difference in centers, the location of a Student-t distribution,
 #> which are the means only if the values are symmetric.
 #> A single analysis at the planned size. Deciding again as data arrive needs a
@@ -32,7 +35,7 @@ best_decide(fit)
 #> # A tibble: 1 × 11
 #>   contrast  rule  rope_lower rope_upper p_lower p_inside p_higher decision 
 #>   <chr>     <chr>      <dbl>      <dbl>   <dbl>    <dbl>    <dbl> <chr>    
-#> 1 new - old rope       -0.25       0.25   0.932    0.068        0 undecided
+#> 1 new - old rope       -0.25       0.25   0.943   0.0572        0 undecided
 #> # ℹ 3 more variables: loss_treatment <dbl>, loss_reference <dbl>,
 #> #   skeptical <chr>
 ```
@@ -81,15 +84,15 @@ q[, c("prob", "difference", "band_lower", "band_upper", "model", "disagree")]
 #> # A tibble: 9 × 6
 #>    prob difference band_lower band_upper  model disagree
 #>   <dbl>      <dbl>      <dbl>      <dbl>  <dbl> <lgl>   
-#> 1   0.1     -0.224     -0.587   0.139    -0.427 FALSE   
-#> 2   0.2     -0.295     -0.636   0.0473   -0.429 FALSE   
-#> 3   0.3     -0.370     -0.740   0.000388 -0.430 FALSE   
-#> 4   0.4     -0.404     -0.768  -0.0392   -0.428 FALSE   
-#> 5   0.5     -0.494     -0.816  -0.173    -0.430 FALSE   
-#> 6   0.6     -0.517     -0.905  -0.129    -0.432 FALSE   
-#> 7   0.7     -0.420     -0.927   0.0861   -0.431 FALSE   
-#> 8   0.8     -0.274     -0.836   0.287    -0.429 FALSE   
-#> 9   0.9     -0.288     -1.11    0.537    -0.434 FALSE
+#> 1   0.1     -0.224     -0.587   0.139    -0.434 FALSE   
+#> 2   0.2     -0.295     -0.636   0.0473   -0.433 FALSE   
+#> 3   0.3     -0.370     -0.740   0.000388 -0.426 FALSE   
+#> 4   0.4     -0.404     -0.768  -0.0392   -0.426 FALSE   
+#> 5   0.5     -0.494     -0.816  -0.173    -0.423 FALSE   
+#> 6   0.6     -0.517     -0.905  -0.129    -0.420 FALSE   
+#> 7   0.7     -0.420     -0.927   0.0861   -0.420 FALSE   
+#> 8   0.8     -0.274     -0.836   0.287    -0.419 FALSE   
+#> 9   0.9     -0.288     -1.11    0.537    -0.416 FALSE
 ```
 
 The band covers all deciles at once, so we read it when asking which
@@ -156,8 +159,8 @@ layout_fit <- best_fit(layouts, minutes, layout,
 best_rank(layout_fit)
 #> Arms ranked by minutes (lower is better)
 #> 
-#>   C  █████████████████▋·· best  88%, expected rank 1.1, within the ROPE of the best 99%
-#>   B  ██▍················· best  12%, expected rank 1.9, within the ROPE of the best 50%
+#>   C  █████████████████▋·· best  88%, expected rank 1.1, within the ROPE of the best >99%
+#>   B  ██▍················· best  12%, expected rank 1.9, within the ROPE of the best 49%
 #>   A  ···················· best  <1%, expected rank 3.4, within the ROPE of the best <1%
 #>   D  ···················· best  <1%, expected rank 3.6, within the ROPE of the best <1%
 #> 

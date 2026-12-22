@@ -73,7 +73,7 @@ best_priors(effect = as_prior(shrunk))
 #>               difference of 0.085. Give the outcome's SD to see how many rows
 #>               of data it counts as. 80% of it is informative; if the data
 #>               disagree, the rest, the default, lets them decide.
-#>   scales:     each arm's spread is half-normal; 95% of it lies below 2 SD.
+#>   scales:     each arm's spread is half-normal; 95% of it lies below 4.9 SD.
 #>   normality:  nu, from heavy tails to normal, follows 1 + Exponential(mean
 #>               29): 27% of the prior on clear outliers (nu below 10), 37% on
 #>               nearly normal data (above 30).

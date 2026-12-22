@@ -66,12 +66,16 @@ fit <- best_fit(checkout, minutes, arm,
   rope = 0.25, better = "lower", seed = 1
 )
 best_summarise(fit, decision = best_decide(fit))
-#> # A tibble: 1 × 21
-#>   outcome contrast  family n_reference n_treatment median  lower  upper interval
-#>   <chr>   <chr>     <chr>        <int>       <int>  <dbl>  <dbl>  <dbl> <chr>   
-#> 1 minutes new - old stude…         800         800 -0.429 -0.666 -0.191 hdi     
-#> # ℹ 12 more variables: mass <dbl>, lift_pct <dbl>, rope_lower <dbl>,
-#> #   rope_upper <dbl>, p_lower <dbl>, p_inside <dbl>, p_higher <dbl>,
-#> #   decision <chr>, srm_p <dbl>, converged <lgl>, seed <int>, best2 <chr>
+#> For new - old, P(lower) is 0.943, within Monte Carlo error of the 0.95
+#> threshold (MCSE 0.0042).
+#> ℹ Refit with `sampler = best_sampler("precise")` before deciding?
+#> # A tibble: 1 × 22
+#>   outcome contrast  family  paired n_reference n_treatment median  lower  upper
+#>   <chr>   <chr>     <chr>   <lgl>        <int>       <int>  <dbl>  <dbl>  <dbl>
+#> 1 minutes new - old student FALSE          800         800 -0.429 -0.661 -0.210
+#> # ℹ 13 more variables: interval <chr>, mass <dbl>, lift_pct <dbl>,
+#> #   rope_lower <dbl>, rope_upper <dbl>, p_lower <dbl>, p_inside <dbl>,
+#> #   p_higher <dbl>, decision <chr>, srm_p <dbl>, converged <lgl>, seed <int>,
+#> #   best2 <chr>
 # }
 ```

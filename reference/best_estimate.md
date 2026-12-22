@@ -83,6 +83,6 @@ best_estimate(fit, overstate = 3)
 #> # A tibble: 1 × 4
 #>   contrast       estimate probability median
 #>   <chr>             <dbl>       <dbl>  <dbl>
-#> 1 drug - placebo    0.739        0.75   1.01
+#> 1 drug - placebo    0.726        0.75   1.03
 # }
 ```

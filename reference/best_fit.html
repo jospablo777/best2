@@ -13,7 +13,7 @@ minus reference, in the units of the outcome."><meta property="og:image" content
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -29,6 +29,7 @@ minus reference, in the units of the outcome."><meta property="og:image" content
     <li><a class="dropdown-item" href="../articles/penguins.html">Penguins of the Palmer Archipelago</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
     <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="../articles/comparing-models.html">Comparing machine learning models</a></li>
     <li><a class="dropdown-item" href="../articles/good-practices.html">Good practices and pitfalls</a></li>
     <li><a class="dropdown-item" href="../articles/troubled-test.html">An exercise: the test that looked great</a></li>
     <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
@@ -131,10 +132,13 @@ Without <code>group</code>, the number the center is compared with (default 0).<
 
 <dt id="arg-covariates">covariates<a class="anchor" aria-label="anchor" href="#arg-covariates"></a></dt>
 <dd><p>Columns used for adjustment, as a tidy selection, all of
-them measured before the test. Numbers get one slope per arm. Categories
-(text or factors, up to 20 levels) get one for each level except the most
-common. The difference is the effect on the population that the units come
-from, as it is without covariates: the interval includes the uncertainty
+them measured before the test. Numbers get one slope per arm, or one
+shared by the arms when an arm has fewer than 10 rows per covariate;
+the draws then keep a column per arm, with equal values.
+Categories (text or factors, up to 20 levels) get one for each level
+except the most common. The difference is the effect on the population
+that the units come from, as it is without covariates: the interval
+includes the uncertainty
 about the mean of the covariates in that population, which matters when
 the slopes of the arms differ (Lin, 2013, p. 307).</p></dd>
 
@@ -233,7 +237,11 @@ person measured before and after, the twins, the matched stores. The
 differences within the pairs are then compared with zero (Imbens &amp;
 Rubin, 2015, ch. 10). Without it the two arms count as different units,
 and the spread between pairs hides the effect. Pairs with a row in only
-one arm are left out.</p></dd>
+one arm are left out. With <code>family = "binomial"</code>, two or more arms (up to
+10) measured on the same units, such as models that answer the same
+questions: each unit's 0/1 values form a pattern, and the rates come from
+the posterior of the patterns, so the comparison keeps the pairing (see
+<code><a href="../articles/comparing-models.html">vignette("comparing-models")</a></code>).</p></dd>
 
 
 <dt id="arg-allocation">allocation<a class="anchor" aria-label="anchor" href="#arg-allocation"></a></dt>
@@ -340,7 +348,7 @@ and the difference is \(\delta_k = \mu_k - \mu_1\), with arm 1 the reference (Kr
 and \(s\) the mean and SD of the outcome over all arms, the default
 priors are
 $$\mu_1 \sim N(m, s), \quad \delta_k \sim N(0, 2.5 s), \quad \sigma_k
-  \sim N^+(0, s), \quad \nu - 1 \sim \mathrm{Exponential}(1/29),$$
+  \sim N^+(0, 2.5 s), \quad \nu - 1 \sim \mathrm{Exponential}(1/29),$$
 and \(\beta_k \sim N(0, 1)\) in SDs of the outcome
 per SD of the covariate. The prior on \(\nu\) is that of Kruschke (2013,
 appendix A, p. 597); see <code><a href="best_priors.html">best_priors()</a></code> for the others. When the values
@@ -477,26 +485,26 @@ practical approach to constructing priors. <em>Statistical Science, 32</em>(1),
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">Estimates the difference in centers, the location of a Student-t distribution,</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">which are the means only if the values are symmetric.</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="font-weight: bold;">1.01</span>  95% HDI [0.15, 1.81]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="font-weight: bold;">1.03</span>  95% HDI [0.12, 1.90]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   drug higher with probability 99%</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555; font-weight: bold;">  Inside +/-2 (too small to matter): 99%</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">  Higher by more than 2: 1%</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555; font-weight: bold;">  Inside +/-2 (too small to matter): 98%</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">  Higher by more than 2: 2%</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BB0000;">  Lower by more than 2: &lt;1%</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">placebo: 42 rows, drug: 47 rows. Student-t model, default priors.</span></span>
 <span class="r-in"><span><span class="fu"><a href="best_effects.html">best_effects</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">d_sd</span> is `NA`.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> 70% of the draws have nu of 2 or less, where the standard deviation is</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> 69% of the draws have nu of 2 or less, where the standard deviation is</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span>   infinite.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">drug - placebo</span><span style="color: #555555;">  median and 95% HDI of iq</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">  Difference                       1.01  [0.148, 1.81]</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Lift (%)                         1.01  [0.146, 1.8]</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Effect size (by scale)          0.631  [0.0876, 1.21]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">  Difference                       1.03  [0.123, 1.9]</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Lift (%)                         1.02  [0.122, 1.89]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Effect size (by scale)          0.638  [0.0599, 1.26]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Effect size (by SD)         undefined  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Ratio of scales                  1.93  [1.09, 3.04]</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Probability of superiority      0.626  [0.523, 0.718]</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Overlap                         0.666  [0.526, 0.836]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Ratio of scales                  1.95  [1.1, 3.08]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Probability of superiority       0.63  [0.515, 0.72]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Overlap                         0.661  [0.511, 0.824]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">The difference is the difference in centers, the location of a Student-t</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">distribution, which are the means only if the values are symmetric.</span></span>

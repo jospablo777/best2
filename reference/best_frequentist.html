@@ -17,7 +17,7 @@ Bayesian fit can't be trusted."><meta property="og:image" content="https://jospa
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -33,6 +33,7 @@ Bayesian fit can't be trusted."><meta property="og:image" content="https://jospa
     <li><a class="dropdown-item" href="../articles/penguins.html">Penguins of the Palmer Archipelago</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
     <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="../articles/comparing-models.html">Comparing machine learning models</a></li>
     <li><a class="dropdown-item" href="../articles/good-practices.html">Good practices and pitfalls</a></li>
     <li><a class="dropdown-item" href="../articles/troubled-test.html">An exercise: the test that looked great</a></li>
     <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
@@ -185,12 +186,19 @@ usual variance is too small (Zhang et al., 2026, sec. 6).</p>
 rows (Yuen, 1974, p. 167, citing Yuen &amp; Dixon, 1973); with fewer than 10
 rows in an arm a message says so.</p>
 <p>For conversions (<code>family = "binomial"</code>) it is the difference of two
-proportions with a Wald interval and the chi-squared test. For the
+proportions with a Wald interval and the chi-squared test, and for rates
+measured on the same units (<code>pair</code>) the paired t test of the units'
+differences. For the
 lognormal and hurdle families, Welch's test of the means. With
 covariates, the regression of Lin (2013), with a slope for each arm and
 HC2 robust standard errors, for the difference in means, and Yuen's test
 on the outcome adjusted as in CUPED (Deng et al., 2013), for the
-difference in centers that the t model estimates. With one group, the
+difference in centers that the t model estimates; its standard error adds
+the error of the estimated slopes, which CUPED leaves out and which
+matters in small arms. When the fit's arms
+share the slopes (fewer than 10 rows per covariate in an arm), both use
+one slope fitted within the arms, and the regression is named
+"Regression, shared slopes (HC2)". With one group, the
 one-sample versions.</p>
 <p>Compare like with like: the t model estimates centers, as Yuen's test
 does, while Welch's test and Lin's regression estimate means. In skewed
@@ -265,7 +273,7 @@ performance of the two-sample trimmed t. <em>Biometrika, 60</em>(2), 369-374.
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">Student-t distribution, which are the means only if the values are symmetric.</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> drug - placebo</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Bayesian, 95% HDI                   1.01  [0.15, 1.81]  decision: equivalent</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Bayesian, 95% HDI                   1.03  [0.12, 1.90]  decision: equivalent</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Welch t, 95% CI                     1.56  [-0.36, 3.48]  p = 0.11, TOST p = 0.32  decision: undecided</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Yuen trimmed, 95% CI                1.05  [0.21, 1.89]  p = 0.015, TOST p = 0.013  decision: equivalent</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>

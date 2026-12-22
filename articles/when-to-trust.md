@@ -52,7 +52,7 @@ family](when-to-trust_files/figure-html/unnamed-chunk-2-1.png)
 
 Of the 175 kinds of data where the family answers the question, the
 interval was right in 92% to 100% of the tests. In the orange points the
-interval can be right in as few as 80% of them. The next sections go
+interval can be right in as few as 79% of them. The next sections go
 through the problems one by one.
 
 ## 1. A lognormal or hurdle model for data that aren’t lognormal
@@ -64,10 +64,10 @@ the formula gives another number:
 
 | Revenue, 20,000 visits per group, 10% buy | `hurdle`: error of the mean | Right intervals | Wrong launches | `mean`: error of the mean | Right intervals | Wrong launches |
 |:---|---:|---:|---:|---:|---:|---:|
-| Gamma, shape 0.5 (many tiny values) | +232% | 82% | 30% | 0% | 93% | 5% |
-| Weibull, shape 0.7 | +86% | 89% | 19% | 0% | 93% | 7% |
-| Gamma, shape 2 | +5% | 96% | 6% | 0% | 95% | 5% |
-| Two kinds of buyers | -8% | 89% | 3% | 0% | 94% | 5% |
+| Gamma, shape 0.5 (many tiny values) | +232% | 81% | 30% | 0% | 93% | 5% |
+| Weibull, shape 0.7 | +86% | 88% | 19% | 0% | 94% | 7% |
+| Gamma, shape 2 | +5% | 96% | 6% | 0% | 94% | 5% |
+| Two kinds of buyers | -8% | 90% | 3% | 0% | 95% | 5% |
 
 A wrong launch is a probability above 95% that the effect is larger than
 it really is; it should happen in 5% of the tests.
@@ -111,7 +111,7 @@ With groups of the same size and a very long tail the problem is another
 one. When one buyer spends more than the rest together, that buyer
 decides both the difference and its uncertainty, and the test sees
 almost nothing. With 99% of zeros and a log SD of 2.5, `family = "mean"`
-calls 1.5% of the tests without a change, where 5% is expected, and 2.4%
+calls 1.5% of the tests without a change, where 5% is expected, and 2.2%
 when revenue grows by 10%.
 
 **What best2 does.**
@@ -163,16 +163,19 @@ the effect hides behind the differences between people. Give
 
 ## 4. Very few rows
 
-From 5 rows per group on, the intervals hold the truth as often as they
-say. With 3 rows they hold some differences in only 92% of the tests,
-and
+From 3 rows per group on, the smallest size we tested, the intervals
+hold the truth at least as often as they say: with 3 rows, in 95% of the
+tests or more. They pay with width. A few rows say little about how much
+the values vary, and the prior on the spreads keeps that doubt in the
+interval. With fewer rows
 [`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
-tells you. One group against a fixed value, or the differences of some
-pairs, needs 6 rows or pairs. A right interval can still be useless:
-with 10 rows per group and a true difference of half an SD, 16% of the
-intervals leave out zero, and the estimates of those tests are 2.2 times
-too large on average (the type M error of Gelman & Carlin, 2014). Look
-at the whole interval, and before the test ask
+tells you that the answer leans on the prior. One group against a fixed
+value, or the differences of some pairs, holds the truth from 3 rows or
+pairs on. A right interval can still be useless: with 10 rows per group
+and a true difference of half an SD, 13% of the intervals leave out
+zero, and the estimates of those tests are 2.3 times too large on
+average (the type M error of Gelman & Carlin, 2014). Look at the whole
+interval, and before the test ask
 [`best_power()`](https://jospablo777.github.io/best2/reference/best_power.md)
 how many rows you need.
 
@@ -282,7 +285,7 @@ warnings. We also counted them in data where everything was fine:
 | Independent rows | 5 rows per user, correlation 0.2 | 500 | 0.0% | 100% |
 | Assignment in the planned shares | 10% of one arm lost | 5,000 | 0.0% | 100% |
 | Covariates from before the test | the treatment moves the covariate by 0.3 SD | 500 | 0.0% | 86% |
-| Predictions like the data | two separate groups of values | 500 | 1.7% | 100% |
+| Predictions like the data | two separate groups of values | 500 | 1.5% | 100% |
 | No row decides the mean | one value 100 SDs away | 500 | 0.0% | 100% |
 | A prior that the data don’t contradict | prior at 2 SDs give or take 0.3, true difference 0 | 100 | 0.0% | 100% |
 | Counts like a negative binomial | half of the units always at zero | 2,000 | 0.0% | 100% |

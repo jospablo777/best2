@@ -96,11 +96,11 @@ fit
 #> Estimates the difference in centers, the location of a Student-t distribution,
 #> which are the means only if the values are symmetric.
 #> 
-#>   1.01  95% HDI [0.15, 1.81]
+#>   1.03  95% HDI [0.12, 1.90]
 #> 
 #>   drug higher with probability 99%
-#>   Inside +/-2 (too small to matter): 99%
-#>   Higher by more than 2: 1%
+#>   Inside +/-2 (too small to matter): 98%
+#>   Higher by more than 2: 2%
 #>   Lower by more than 2: <1%
 #> 
 #> placebo: 42 rows, drug: 47 rows. Student-t model, default priors.
@@ -108,17 +108,17 @@ tidy(fit)
 #> # A tibble: 6 × 8
 #>   term            estimate std.error conf.low conf.high  rhat ess_bulk ess_tail
 #>   <chr>              <dbl>     <dbl>    <dbl>     <dbl> <dbl>    <dbl>    <dbl>
-#> 1 mu_reference      101.       0.213  100.       101.   1.00     4808.    3037.
-#> 2 mu_treatment      102.       0.368  101.       102.   1.00     4105.    2833.
-#> 3 sigma_reference     1.04     0.207    0.701      1.51 1.00     3780.    3087.
-#> 4 sigma_treatment     2.00     0.427    1.31       2.98 1.000    2610.    2670.
-#> 5 difference          1.01     0.428    0.172      1.84 1.00     4421.    3071.
-#> 6 nu                  1.75     0.467    1.14       2.96 1.00     2287.    1895.
+#> 1 mu_reference      101.       0.226  100.       101.   1.00     4527.    2875.
+#> 2 mu_treatment      102.       0.387  101.       102.   1.000    4616.    3016.
+#> 3 sigma_reference     1.04     0.205    0.695      1.49 1.00     3791.    2786.
+#> 4 sigma_treatment     2.03     0.430    1.33       3.01 1.00     3473.    2766.
+#> 5 difference          1.03     0.459    0.130      1.91 1.00     4546.    2831.
+#> 6 nu                  1.77     0.461    1.15       2.93 1.00     2689.    1929.
 glance(fit)
 #> # A tibble: 1 × 10
 #>    nobs n_arms n_points n_draws rhat_max ess_min divergences seconds converged
 #>   <int>  <int>    <int>   <int>    <dbl>   <dbl>       <int>   <dbl> <lgl>    
-#> 1    89      2       89    4000     1.00   1895.           0   0.271 TRUE     
+#> 1    89      2       89    4000     1.00   1929.           0    0.27 TRUE     
 #> # ℹ 1 more variable: variance_ratio <dbl>
 # }
 ```

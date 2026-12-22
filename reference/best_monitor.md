@@ -137,9 +137,9 @@ status
 #> 
 #> Look 1 at 25% of the planned rows (200 in the smallest arm). A decision at this
 #> look needs a probability above 99.99%. Continue: the probability that new is
-#> better by more than the ROPE is 98.88%. Next planned look at 50% (400 rows per
+#> better by more than the ROPE is 99.35%. Next planned look at 50% (400 rows per
 #> arm). If it runs to the planned size, the test is likely to end better with
-#> probability 94.48%, worse <0.01%, equivalent <0.01% and undecided 5.52% (Zaidi
+#> probability 94.17%, worse <0.01%, equivalent <0.01% and undecided 5.83% (Zaidi
 #> et al., 2025).
 #> Estimates the difference in centers, the location of a Student-t distribution,
 #> which are the means only if the values are symmetric.

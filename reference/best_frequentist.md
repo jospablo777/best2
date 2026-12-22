@@ -114,13 +114,18 @@ rows (Yuen, 1974, p. 167, citing Yuen & Dixon, 1973); with fewer than 10
 rows in an arm a message says so.
 
 For conversions (`family = "binomial"`) it is the difference of two
-proportions with a Wald interval and the chi-squared test. For the
-lognormal and hurdle families, Welch's test of the means. With
-covariates, the regression of Lin (2013), with a slope for each arm and
-HC2 robust standard errors, for the difference in means, and Yuen's test
-on the outcome adjusted as in CUPED (Deng et al., 2013), for the
-difference in centers that the t model estimates. With one group, the
-one-sample versions.
+proportions with a Wald interval and the chi-squared test, and for rates
+measured on the same units (`pair`) the paired t test of the units'
+differences. For the lognormal and hurdle families, Welch's test of the
+means. With covariates, the regression of Lin (2013), with a slope for
+each arm and HC2 robust standard errors, for the difference in means,
+and Yuen's test on the outcome adjusted as in CUPED (Deng et al., 2013),
+for the difference in centers that the t model estimates; its standard
+error adds the error of the estimated slopes, which CUPED leaves out and
+which matters in small arms. When the fit's arms share the slopes (fewer
+than 10 rows per covariate in an arm), both use one slope fitted within
+the arms, and the regression is named "Regression, shared slopes (HC2)".
+With one group, the one-sample versions.
 
 Compare like with like: the t model estimates centers, as Yuen's test
 does, while Welch's test and Lin's regression estimate means. In skewed
@@ -212,7 +217,7 @@ best_frequentist(fit, smart_drug)
 #> Student-t distribution, which are the means only if the values are symmetric.
 #> 
 #> drug - placebo
-#>   Bayesian, 95% HDI                   1.01  [0.15, 1.81]  decision: equivalent
+#>   Bayesian, 95% HDI                   1.03  [0.12, 1.90]  decision: equivalent
 #>   Welch t, 95% CI                     1.56  [-0.36, 3.48]  p = 0.11, TOST p = 0.32  decision: undecided
 #>   Yuen trimmed, 95% CI                1.05  [0.21, 1.89]  p = 0.015, TOST p = 0.013  decision: equivalent
 #> 

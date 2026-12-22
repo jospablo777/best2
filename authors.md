@@ -10,14 +10,14 @@ Source:
 [`inst/CITATION`](https://github.com/jospablo777/best2/blob/main/inst/CITATION)
 
 Barrantes JP (2026). *best2: Bayesian Estimation for Two-Group
-Comparisons and A/B Tests*. R package version 0.1.1,
+Comparisons and A/B Tests*. R package version 0.2.0,
 <https://github.com/jospablo777/best2>.
 
     @Manual{best2,
       title = {best2: Bayesian Estimation for Two-Group Comparisons and A/B Tests},
       author = {José Pablo Barrantes},
       year = {2026},
-      note = {R package version 0.1.1},
+      note = {R package version 0.2.0},
       url = {https://github.com/jospablo777/best2},
     }
 

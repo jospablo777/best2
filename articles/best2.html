@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -46,6 +46,7 @@
     <li><a class="dropdown-item" href="../articles/penguins.html">Penguins of the Palmer Archipelago</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
     <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="../articles/comparing-models.html">Comparing machine learning models</a></li>
     <li><a class="dropdown-item" href="../articles/good-practices.html">Good practices and pitfalls</a></li>
     <li><a class="dropdown-item" href="../articles/troubled-test.html">An exercise: the test that looked great</a></li>
     <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
@@ -137,12 +138,12 @@
 <span><span class="co">#&gt; Estimates the difference in centers, the location of a Student-t distribution,</span></span>
 <span><span class="co">#&gt; which are the means only if the values are symmetric.</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   -0.43  95% HDI [-0.67, -0.19]</span></span>
+<span><span class="co">#&gt;   -0.43  95% HDI [-0.66, -0.21]</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   new lower with probability &gt;99%</span></span>
-<span><span class="co">#&gt;   Inside +/-0.25 (too small to matter): 7%</span></span>
+<span><span class="co">#&gt;   Inside +/-0.25 (too small to matter): 6%</span></span>
 <span><span class="co">#&gt;   Higher by more than 0.25: &lt;1%</span></span>
-<span><span class="co">#&gt;   Lower by more than 0.25: 93%</span></span>
+<span><span class="co">#&gt;   Lower by more than 0.25: 94%</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; old: 800 rows, new: 800 rows. Student-t model, default priors.</span></span></code></pre></div>
 </div>
@@ -152,7 +153,10 @@
 <div class="cell">
 <div class="sourceCode cell-code" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/best_decide.html">best_decide</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
-<span><span class="co">#&gt; ! Undecided: no zone reaches 95% (below 93%, inside 7%, above &lt;1%).</span></span>
+<span><span class="co">#&gt; For new - old, P(lower) is 0.943, within Monte Carlo error of the 0.95</span></span>
+<span><span class="co">#&gt; threshold (MCSE 0.0042).</span></span>
+<span><span class="co">#&gt; ℹ Refit with `sampler = best_sampler("precise")` before deciding?</span></span>
+<span><span class="co">#&gt; ! Undecided: no zone reaches 95% (below 94%, inside 6%, above &lt;1%).</span></span>
 <span><span class="co">#&gt; Estimates the difference in centers, the location of a Student-t distribution,</span></span>
 <span><span class="co">#&gt; which are the means only if the values are symmetric.</span></span>
 <span><span class="co">#&gt; A single analysis at the planned size. Deciding again as data arrive needs a</span></span>
@@ -161,7 +165,7 @@
 <span><span class="co">#&gt; # A tibble: 1 × 11</span></span>
 <span><span class="co">#&gt;   contrast  rule  rope_lower rope_upper p_lower p_inside p_higher decision </span></span>
 <span><span class="co">#&gt;   &lt;chr&gt;     &lt;chr&gt;      &lt;dbl&gt;      &lt;dbl&gt;   &lt;dbl&gt;    &lt;dbl&gt;    &lt;dbl&gt; &lt;chr&gt;    </span></span>
-<span><span class="co">#&gt; 1 new - old rope       -0.25       0.25   0.932    0.068        0 undecided</span></span>
+<span><span class="co">#&gt; 1 new - old rope       -0.25       0.25   0.943   0.0572        0 undecided</span></span>
 <span><span class="co">#&gt; # ℹ 3 more variables: loss_treatment &lt;dbl&gt;, loss_reference &lt;dbl&gt;,</span></span>
 <span><span class="co">#&gt; #   skeptical &lt;chr&gt;</span></span></code></pre></div>
 </div>
@@ -211,15 +215,15 @@
 <span><span class="co">#&gt; which are the means only if the values are symmetric, at equal covariates, for</span></span>
 <span><span class="co">#&gt; the population that the rows come from.</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   -0.38  95% HDI [-0.49, -0.26]</span></span>
+<span><span class="co">#&gt;   -0.38  95% HDI [-0.50, -0.27]</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   Without covariates: -0.43 [-0.67, -0.19]</span></span>
+<span><span class="co">#&gt;   Without covariates: -0.43 [-0.66, -0.21]</span></span>
 <span><span class="co">#&gt;   Covariates explain 36% of the outcome variance: the difference has 70% of its unadjusted variance, worth 1.44 times the rows.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   new lower with probability &gt;99%</span></span>
-<span><span class="co">#&gt;   Inside +/-0.25 (too small to matter): 2%</span></span>
+<span><span class="co">#&gt;   Inside +/-0.25 (too small to matter): 1%</span></span>
 <span><span class="co">#&gt;   Higher by more than 0.25: &lt;1%</span></span>
-<span><span class="co">#&gt;   Lower by more than 0.25: 98%</span></span>
+<span><span class="co">#&gt;   Lower by more than 0.25: 99%</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; old: 800 rows, new: 800 rows. Student-t model, default priors.</span></span></code></pre></div>
 </div>
@@ -246,14 +250,14 @@
 <span><span class="co">#&gt; ℹ Use `interval = "eti"` for ratios and percentages.</span></span>
 <span><span class="co">#&gt; This message is displayed once per session.</span></span>
 <span><span class="co">#&gt; new - old  median and 95% HDI of minutes</span></span>
-<span><span class="co">#&gt;   Difference                      -0.38  [-0.492, -0.256]</span></span>
-<span><span class="co">#&gt;   Lift (%)                        -5.95  [-7.77, -4.16]</span></span>
-<span><span class="co">#&gt;   Effect size (by scale)         -0.417  [-0.551, -0.287]</span></span>
-<span><span class="co">#&gt;   Effect size (by SD)            -0.246  [-0.329, -0.166]</span></span>
-<span><span class="co">#&gt;   Ratio of scales                  1.03  [0.94, 1.13]</span></span>
-<span><span class="co">#&gt;   Probability of superiority      0.405  [0.376, 0.434]</span></span>
-<span><span class="co">#&gt;   Overlap                         0.846  [0.8, 0.893]</span></span>
-<span><span class="co">#&gt;   Difference without covariates  -0.429  [-0.666, -0.191]</span></span>
+<span><span class="co">#&gt;   Difference                      -0.38  [-0.495, -0.266]</span></span>
+<span><span class="co">#&gt;   Lift (%)                        -5.95  [-7.73, -4.23]</span></span>
+<span><span class="co">#&gt;   Effect size (by scale)         -0.417  [-0.55, -0.294]</span></span>
+<span><span class="co">#&gt;   Effect size (by SD)            -0.246  [-0.327, -0.168]</span></span>
+<span><span class="co">#&gt;   Ratio of scales                  1.03  [0.939, 1.13]</span></span>
+<span><span class="co">#&gt;   Probability of superiority      0.405  [0.377, 0.432]</span></span>
+<span><span class="co">#&gt;   Overlap                         0.847  [0.801, 0.89]</span></span>
+<span><span class="co">#&gt;   Difference without covariates  -0.429  [-0.661, -0.21]</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; The difference is the difference in centers, the location of a Student-t</span></span>
 <span><span class="co">#&gt; distribution, which are the means only if the values are symmetric, at equal</span></span>
@@ -269,7 +273,7 @@
 <span><span class="co">#&gt; # A tibble: 1 × 10</span></span>
 <span><span class="co">#&gt;    nobs n_arms n_points n_draws rhat_max ess_min divergences seconds converged</span></span>
 <span><span class="co">#&gt;   &lt;int&gt;  &lt;int&gt;    &lt;int&gt;   &lt;int&gt;    &lt;dbl&gt;   &lt;dbl&gt;       &lt;int&gt;   &lt;dbl&gt; &lt;lgl&gt;    </span></span>
-<span><span class="co">#&gt; 1  1600      2     1600    4000     1.00   2793.           0    5.77 TRUE     </span></span>
+<span><span class="co">#&gt; 1  1600      2     1600    4000     1.00   2968.           0    5.75 TRUE     </span></span>
 <span><span class="co">#&gt; # ℹ 1 more variable: variance_ratio &lt;dbl&gt;</span></span></code></pre></div>
 </div>
 <p><code>converged</code> reports whether every parameter passed the convergence rules (R-hat below 1.01, effective sample sizes of at least 400). When a check fails, <code><a href="../reference/best_fit.html">best_fit()</a></code> warns, names the parameter and suggests the fix.</p>
@@ -303,7 +307,7 @@
 <span><span class="co">#&gt; at equal covariates, for the population that the rows come from.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; new - old</span></span>
-<span><span class="co">#&gt;   Bayesian, 95% HDI                  -0.38  [-0.49, -0.26]  decision: better</span></span>
+<span><span class="co">#&gt;   Bayesian, 95% HDI                  -0.38  [-0.50, -0.27]  decision: better</span></span>
 <span><span class="co">#&gt;   Welch t, 95% CI                    -0.21  [-0.58, 0.16]  p = 0.26, TOST p = 0.42  decision: undecided</span></span>
 <span><span class="co">#&gt;   Yuen trimmed, 95% CI               -0.42  [-0.65, -0.18]  p &lt; 0.001, TOST p = 0.91  decision: undecided</span></span>
 <span><span class="co">#&gt;   Lin regression (HC2), 95% CI       -0.18  [-0.48, 0.13]  p = 0.26, TOST p = 0.32  decision: undecided</span></span>
@@ -325,11 +329,11 @@
 <span><span class="co">#&gt; Estimates the difference in centers, the location of a Student-t distribution,</span></span>
 <span><span class="co">#&gt; which are the means only if the values are symmetric.</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   1.01  95% HDI [0.15, 1.81]</span></span>
+<span><span class="co">#&gt;   1.03  95% HDI [0.12, 1.90]</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   drug higher with probability 99%</span></span>
-<span><span class="co">#&gt;   Inside +/-1 (too small to matter): 49%</span></span>
-<span><span class="co">#&gt;   Higher by more than 1: 51%</span></span>
+<span><span class="co">#&gt;   Inside +/-1 (too small to matter): 48%</span></span>
+<span><span class="co">#&gt;   Higher by more than 1: 52%</span></span>
 <span><span class="co">#&gt;   Lower by more than 1: &lt;1%</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; placebo: 42 rows, drug: 47 rows. Student-t model, default priors.</span></span></code></pre></div>
@@ -359,15 +363,18 @@
 <span>    <span class="fl">60.6</span>, <span class="fl">55.5</span>, <span class="fl">84.8</span>, <span class="fl">101.9</span>, <span class="fl">70.6</span>, <span class="fl">78.4</span>, <span class="fl">84.2</span>, <span class="fl">108.6</span></span>
 <span>  <span class="op">)</span></span>
 <span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/best_fit.html">best_fit</a></span><span class="op">(</span><span class="va">reading</span>, <span class="va">score</span>, <span class="va">television</span>, reference <span class="op">=</span> <span class="st">"no"</span>, pair <span class="op">=</span> <span class="va">school</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="va">paired</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/best_fit.html">best_fit</a></span><span class="op">(</span><span class="va">reading</span>, <span class="va">score</span>, <span class="va">television</span>,</span>
+<span>  reference <span class="op">=</span> <span class="st">"no"</span>, pair <span class="op">=</span> <span class="va">school</span>, seed <span class="op">=</span> <span class="fl">1</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">paired</span></span>
 <span><span class="co">#&gt; score: yes minus no, within pairs</span></span>
 <span><span class="co">#&gt; Estimates the mean difference within pairs, as the center of the differences.</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   13  95% HDI [2, 23]</span></span>
+<span><span class="co">#&gt;   13  95% HDI [1, 25]</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   The two values of a pair correlate 0.71: the pairs are worth 2.9 times as many rows in two separate groups.</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   yes higher with probability 99%</span></span>
+<span><span class="co">#&gt;   yes higher with probability 98%</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; 8 pairs. Student-t model of the differences, default priors.</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -377,18 +384,19 @@
 <p>With <code>pair = school</code> each school is compared with itself. If we forget it, the good schools and the bad ones go into the same bag, and the differences between schools hide the effect of the program:</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb18"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/best_fit.html">best_fit</a></span><span class="op">(</span><span class="va">reading</span>, <span class="va">score</span>, <span class="va">television</span>, reference <span class="op">=</span> <span class="st">"no"</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">apart</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/best_fit.html">best_fit</a></span><span class="op">(</span><span class="va">reading</span>, <span class="va">score</span>, <span class="va">television</span>, reference <span class="op">=</span> <span class="st">"no"</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="va">apart</span></span>
 <span><span class="co">#&gt; score: yes minus no</span></span>
 <span><span class="co">#&gt; Estimates the difference in centers, the location of a Student-t distribution,</span></span>
 <span><span class="co">#&gt; which are the means only if the values are symmetric.</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   12  95% HDI [-5, 29]</span></span>
+<span><span class="co">#&gt;   12  95% HDI [-8, 30]</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   yes higher with probability 92%</span></span>
+<span><span class="co">#&gt;   yes higher with probability 90%</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; no: 8 rows, yes: 8 rows. Student-t model, default priors.</span></span></code></pre></div>
 </div>
-<p>Same data, same model, and an interval almost twice as wide that now includes zero. If your rows come in pairs, say so.</p>
+<p>Same data, same model, and an interval 1.6 times as wide that now includes zero. If your rows come in pairs, say so.</p>
 </section></section><section class="level2"><h2 id="other-kinds-of-data">11. Other kinds of data<a class="anchor" aria-label="anchor" href="#other-kinds-of-data"></a>
 </h2>
 <p>Minutes and IQ scores are measurements, and the default model compares their typical values. For other questions we change one word, <code>family</code>:</p>

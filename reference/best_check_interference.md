@@ -105,7 +105,7 @@ clusters <- data.frame(
 unit_fit <- best_fit(users, minutes, arm, reference = "old", seed = 1)
 cluster_fit <- best_fit(clusters, minutes, arm, reference = "old", seed = 1)
 best_check_interference(unit_fit, cluster_fit)
-#> Randomized by unit: -0.465; by cluster: -0.869 (gap -0.404, p < 0.001).
+#> Randomized by unit: -0.467; by cluster: -0.867 (gap -0.4, p < 0.001).
 #> ! The designs disagree: units affect each other, so the estimate randomized by unit is biased. Trust the cluster design.
 # }
 ```

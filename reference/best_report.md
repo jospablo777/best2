@@ -128,30 +128,33 @@ best_report(fit, decision = best_decide(fit))
 #> Each arm was described by a t distribution with its own center and scale; the
 #> arms share the normality parameter nu, so heavy tails and outliers do not
 #> distort the centers (Kruschke, 2013). The difference in centers is the quantity
-#> of interest; the scales and nu are ancillary. The model is written out in
+#> of interest; the scales and nu are ancillary. The values are skewed, which
+#> makes this model too sure about the centers, so their posterior was given the
+#> sandwich covariance of the estimates (Müller, 2013); the spread of the
+#> difference is 1.02 times that of the t model alone. The model is written out in
 #> vignette("model", package = "best2").
 #> 
 #> The priors were weakly informative and scaled to the data (mean 101, SD 4.74):
 #> the reference center Normal(101, 4.74), the difference in centers Normal(0,
-#> 11.9), each scale half-normal with SD 4.74, nu followed 1 + Exponential(mean
+#> 11.9), each scale half-normal with SD 11.9, nu followed 1 + Exponential(mean
 #> 29). They are nearly flat over plausible effects and give little weight to
 #> effects beyond five times the spread of the data.
 #> 
-#> Draws came from Stan 2.39.0 through rstan 2.39.1 in R 4.6.2, with best2 0.1.1:
+#> Draws came from Stan 2.39.0 through rstan 2.39.1 in R 4.6.2, with best2 0.2.0:
 #> 4 chains of 1,000 draws after 1,000 warm-up iterations (4,000 draws in all),
-#> adapt_delta 0.8, seed 1. Every parameter had R-hat at most 1.001 and bulk and
-#> tail effective sample sizes of at least 1,895, within the limits of R-hat below
+#> adapt_delta 0.8, seed 1. Every parameter had R-hat at most 1.002 and bulk and
+#> tail effective sample sizes of at least 1,929, within the limits of R-hat below
 #> 1.01 and 400 (Vehtari et al., 2021). There were no divergent transitions.
 #> 
 #> Posterior median and 95% highest density interval (HDI) of the difference (in
-#> units of iq), drug - placebo: median 1.01 [0.15, 1.81].
+#> units of iq), drug - placebo: median 1.03 [0.12, 1.90].
 #> 
 #> The region of practical equivalence (ROPE) was [-2, 2] in units of iq, given to
 #> the analysis as the smallest difference that matters. The decision rule picks
 #> the zone that holds more than 95% of the posterior. drug and placebo are
-#> practically equivalent: the difference is within -2 and 2 (probability 99%).
+#> practically equivalent: the difference is within -2 and 2 (probability 98%).
 #> The expected loss, the average amount by which a choice falls short of the
-#> better arm, was 0.00 for adopting drug and 1.01 for keeping placebo.
+#> better arm, was 0.00 for adopting drug and 1.02 for keeping placebo.
 #> 
 #> Sensitivity to the prior was not assessed (see best_sensitivity()).
 #> 
@@ -159,6 +162,9 @@ best_report(fit, decision = best_decide(fit))
 #> Kruschke, J. K. (2013). Bayesian estimation supersedes the t test. Journal of
 #> Experimental Psychology: General, 142(2), 573-603.
 #> https://doi.org/10.1037/a0029146
+#> Müller, U. K. (2013). Risk of Bayesian inference in misspecified models, and
+#> the sandwich covariance matrix. Econometrica, 81(5), 1805-1849.
+#> https://doi.org/10.3982/ECTA9097
 #> Vehtari, A., Gelman, A., Simpson, D., Carpenter, B., & Buerkner, P.-C. (2021).
 #> Rank-normalization, folding, and localization: An improved R-hat for assessing
 #> convergence of MCMC. Bayesian Analysis, 16(2), 667-718.

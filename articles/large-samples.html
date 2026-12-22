@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -46,6 +46,7 @@
     <li><a class="dropdown-item" href="../articles/penguins.html">Penguins of the Palmer Archipelago</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
     <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="../articles/comparing-models.html">Comparing machine learning models</a></li>
     <li><a class="dropdown-item" href="../articles/good-practices.html">Good practices and pitfalls</a></li>
     <li><a class="dropdown-item" href="../articles/troubled-test.html">An exercise: the test that looked great</a></li>
     <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
@@ -169,7 +170,7 @@ L(\sigma) \propto \sigma^{\,n\,[\nu (1 - f) - f]},
 <span><span class="co">#&gt; spend: new minus old</span></span>
 <span><span class="co">#&gt; Estimates the difference in means, whatever the shape of the values.</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   0.178  95% HDI [0.131, 0.227]</span></span>
+<span><span class="co">#&gt;   0.178  95% HDI [0.127, 0.223]</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   new higher with probability &gt;99%</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -205,44 +206,44 @@ L(\sigma) \propto \sigma^{\,n\,[\nu (1 - f) - f]},
 <tbody>
 <tr class="odd">
 <td style="text-align: left;">t model, t data</td>
-<td style="text-align: right;">94.9%</td>
+<td style="text-align: right;">94.5%</td>
 <td style="text-align: right;">0.97</td>
-<td style="text-align: right;">94.8%</td>
+<td style="text-align: right;">95.2%</td>
 <td style="text-align: right;">0.99</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">t model, normal data</td>
-<td style="text-align: right;">94.2%</td>
-<td style="text-align: right;">0.99</td>
 <td style="text-align: right;">94.8%</td>
+<td style="text-align: right;">0.99</td>
+<td style="text-align: right;">95.2%</td>
 <td style="text-align: right;">1.00</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">t model, skewed data</td>
-<td style="text-align: right;">94.2%</td>
+<td style="text-align: right;">94.5%</td>
 <td style="text-align: right;">1.00</td>
-<td style="text-align: right;">94.8%</td>
+<td style="text-align: right;">95.5%</td>
 <td style="text-align: right;">0.98</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">mean, skewed data</td>
 <td style="text-align: right;">94.6%</td>
 <td style="text-align: right;">0.98</td>
-<td style="text-align: right;">94.5%</td>
+<td style="text-align: right;">95.0%</td>
 <td style="text-align: right;">1.02</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">covariate of correlation 0.8</td>
 <td style="text-align: right;">96.4%</td>
-<td style="text-align: right;">1.02</td>
+<td style="text-align: right;">1.03</td>
 <td style="text-align: right;">93.5%</td>
 <td style="text-align: right;">0.95</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">lognormal</td>
-<td style="text-align: right;">93.4%</td>
+<td style="text-align: right;">93.6%</td>
 <td style="text-align: right;">0.98</td>
-<td style="text-align: right;">91.8%</td>
+<td style="text-align: right;">93.5%</td>
 <td style="text-align: right;">0.96</td>
 </tr>
 <tr class="odd">
@@ -270,7 +271,7 @@ L(\sigma) \propto \sigma^{\,n\,[\nu (1 - f) - f]},
 </table>
 </div>
 </div>
-<p>The column of widths compares what the interval says with how much the estimates really vary; 1 is perfect. A fit with 10 million rows per group took 4 seconds on our laptop, using one core.</p>
+<p>The column of widths compares what the interval says with how much the estimates really vary; 1 is perfect. A fit with 10 million rows per group took 3 seconds on our laptop, using one core.</p>
 </section><section class="level2"><h2 id="what-a-large-sample-cant-fix">What a large sample can’t fix<a class="anchor" aria-label="anchor" href="#what-a-large-sample-cant-fix"></a>
 </h2>
 <p>The sampling error is now tiny. Every other error is still there with its full size, and the interval doesn’t know about it. This is what we would check, in this order:</p>

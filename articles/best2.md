@@ -66,12 +66,12 @@ fit
 #> Estimates the difference in centers, the location of a Student-t distribution,
 #> which are the means only if the values are symmetric.
 #> 
-#>   -0.43  95% HDI [-0.67, -0.19]
+#>   -0.43  95% HDI [-0.66, -0.21]
 #> 
 #>   new lower with probability >99%
-#>   Inside +/-0.25 (too small to matter): 7%
+#>   Inside +/-0.25 (too small to matter): 6%
 #>   Higher by more than 0.25: <1%
-#>   Lower by more than 0.25: 93%
+#>   Lower by more than 0.25: 94%
 #> 
 #> old: 800 rows, new: 800 rows. Student-t model, default priors.
 ```
@@ -91,7 +91,10 @@ likely it is that it goes either way by more than that.
 ``` r
 
 best_decide(fit)
-#> ! Undecided: no zone reaches 95% (below 93%, inside 7%, above <1%).
+#> For new - old, P(lower) is 0.943, within Monte Carlo error of the 0.95
+#> threshold (MCSE 0.0042).
+#> ℹ Refit with `sampler = best_sampler("precise")` before deciding?
+#> ! Undecided: no zone reaches 95% (below 94%, inside 6%, above <1%).
 #> Estimates the difference in centers, the location of a Student-t distribution,
 #> which are the means only if the values are symmetric.
 #> A single analysis at the planned size. Deciding again as data arrive needs a
@@ -100,7 +103,7 @@ best_decide(fit)
 #> # A tibble: 1 × 11
 #>   contrast  rule  rope_lower rope_upper p_lower p_inside p_higher decision 
 #>   <chr>     <chr>      <dbl>      <dbl>   <dbl>    <dbl>    <dbl> <chr>    
-#> 1 new - old rope       -0.25       0.25   0.932    0.068        0 undecided
+#> 1 new - old rope       -0.25       0.25   0.943   0.0572        0 undecided
 #> # ℹ 3 more variables: loss_treatment <dbl>, loss_reference <dbl>,
 #> #   skeptical <chr>
 ```
@@ -164,15 +167,15 @@ adjusted
 #> which are the means only if the values are symmetric, at equal covariates, for
 #> the population that the rows come from.
 #> 
-#>   -0.38  95% HDI [-0.49, -0.26]
+#>   -0.38  95% HDI [-0.50, -0.27]
 #> 
-#>   Without covariates: -0.43 [-0.67, -0.19]
+#>   Without covariates: -0.43 [-0.66, -0.21]
 #>   Covariates explain 36% of the outcome variance: the difference has 70% of its unadjusted variance, worth 1.44 times the rows.
 #> 
 #>   new lower with probability >99%
-#>   Inside +/-0.25 (too small to matter): 2%
+#>   Inside +/-0.25 (too small to matter): 1%
 #>   Higher by more than 0.25: <1%
-#>   Lower by more than 0.25: 98%
+#>   Lower by more than 0.25: 99%
 #> 
 #> old: 800 rows, new: 800 rows. Student-t model, default priors.
 ```
@@ -211,14 +214,14 @@ best_effects(adjusted)
 #> ℹ Use `interval = "eti"` for ratios and percentages.
 #> This message is displayed once per session.
 #> new - old  median and 95% HDI of minutes
-#>   Difference                      -0.38  [-0.492, -0.256]
-#>   Lift (%)                        -5.95  [-7.77, -4.16]
-#>   Effect size (by scale)         -0.417  [-0.551, -0.287]
-#>   Effect size (by SD)            -0.246  [-0.329, -0.166]
-#>   Ratio of scales                  1.03  [0.94, 1.13]
-#>   Probability of superiority      0.405  [0.376, 0.434]
-#>   Overlap                         0.846  [0.8, 0.893]
-#>   Difference without covariates  -0.429  [-0.666, -0.191]
+#>   Difference                      -0.38  [-0.495, -0.266]
+#>   Lift (%)                        -5.95  [-7.73, -4.23]
+#>   Effect size (by scale)         -0.417  [-0.55, -0.294]
+#>   Effect size (by SD)            -0.246  [-0.327, -0.168]
+#>   Ratio of scales                  1.03  [0.939, 1.13]
+#>   Probability of superiority      0.405  [0.377, 0.432]
+#>   Overlap                         0.847  [0.801, 0.89]
+#>   Difference without covariates  -0.429  [-0.661, -0.21]
 #> 
 #> The difference is the difference in centers, the location of a Student-t
 #> distribution, which are the means only if the values are symmetric, at equal
@@ -240,7 +243,7 @@ glance(adjusted)
 #> # A tibble: 1 × 10
 #>    nobs n_arms n_points n_draws rhat_max ess_min divergences seconds converged
 #>   <int>  <int>    <int>   <int>    <dbl>   <dbl>       <int>   <dbl> <lgl>    
-#> 1  1600      2     1600    4000     1.00   2793.           0    5.77 TRUE     
+#> 1  1600      2     1600    4000     1.00   2968.           0    5.75 TRUE     
 #> # ℹ 1 more variable: variance_ratio <dbl>
 ```
 
@@ -291,7 +294,7 @@ best_frequentist(adjusted, checkout)
 #> at equal covariates, for the population that the rows come from.
 #> 
 #> new - old
-#>   Bayesian, 95% HDI                  -0.38  [-0.49, -0.26]  decision: better
+#>   Bayesian, 95% HDI                  -0.38  [-0.50, -0.27]  decision: better
 #>   Welch t, 95% CI                    -0.21  [-0.58, 0.16]  p = 0.26, TOST p = 0.42  decision: undecided
 #>   Yuen trimmed, 95% CI               -0.42  [-0.65, -0.18]  p < 0.001, TOST p = 0.91  decision: undecided
 #>   Lin regression (HC2), 95% CI       -0.18  [-0.48, 0.13]  p = 0.26, TOST p = 0.32  decision: undecided
@@ -346,11 +349,11 @@ iq_fit
 #> Estimates the difference in centers, the location of a Student-t distribution,
 #> which are the means only if the values are symmetric.
 #> 
-#>   1.01  95% HDI [0.15, 1.81]
+#>   1.03  95% HDI [0.12, 1.90]
 #> 
 #>   drug higher with probability 99%
-#>   Inside +/-1 (too small to matter): 49%
-#>   Higher by more than 1: 51%
+#>   Inside +/-1 (too small to matter): 48%
+#>   Higher by more than 1: 52%
 #>   Lower by more than 1: <1%
 #> 
 #> placebo: 42 rows, drug: 47 rows. Student-t model, default priors.
@@ -394,15 +397,18 @@ reading <- data.frame(
     60.6, 55.5, 84.8, 101.9, 70.6, 78.4, 84.2, 108.6
   )
 )
-best_fit(reading, score, television, reference = "no", pair = school, seed = 1)
+paired <- best_fit(reading, score, television,
+  reference = "no", pair = school, seed = 1
+)
+paired
 #> score: yes minus no, within pairs
 #> Estimates the mean difference within pairs, as the center of the differences.
 #> 
-#>   13  95% HDI [2, 23]
+#>   13  95% HDI [1, 25]
 #> 
 #>   The two values of a pair correlate 0.71: the pairs are worth 2.9 times as many rows in two separate groups.
 #> 
-#>   yes higher with probability 99%
+#>   yes higher with probability 98%
 #> 
 #> 8 pairs. Student-t model of the differences, default priors.
 #> 
@@ -416,19 +422,20 @@ differences between schools hide the effect of the program:
 
 ``` r
 
-best_fit(reading, score, television, reference = "no", seed = 1)
+apart <- best_fit(reading, score, television, reference = "no", seed = 1)
+apart
 #> score: yes minus no
 #> Estimates the difference in centers, the location of a Student-t distribution,
 #> which are the means only if the values are symmetric.
 #> 
-#>   12  95% HDI [-5, 29]
+#>   12  95% HDI [-8, 30]
 #> 
-#>   yes higher with probability 92%
+#>   yes higher with probability 90%
 #> 
 #> no: 8 rows, yes: 8 rows. Student-t model, default priors.
 ```
 
-Same data, same model, and an interval almost twice as wide that now
+Same data, same model, and an interval 1.6 times as wide that now
 includes zero. If your rows come in pairs, say so.
 
 ## 11. Other kinds of data

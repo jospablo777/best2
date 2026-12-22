@@ -118,7 +118,7 @@ Now, the second question: the spend of the buyers.
 buyers <- visits[visits$bought, ]
 fit <- best_fit(buyers, spend, page, rope = 2, seed = 1)
 #> The values are skewed, so the t model alone is too sure about the centers. The
-#> interval of "new" was widened by 17%, to the spread the data support (Müller,
+#> interval of "new" was widened by 21%, to the spread the data support (Müller,
 #> 2013).
 #> ℹ For means or totals, use `family = "mean"`.
 fit
@@ -126,7 +126,7 @@ fit
 #> Estimates the difference in centers, the location of a Student-t distribution,
 #> which are the means only if the values are symmetric.
 #> 
-#>   -5.2  95% HDI [-7.7, -2.7]
+#>   -5.2  95% HDI [-7.8, -2.6]
 #> 
 #>   new higher with probability <1%
 #>   Inside +/-2 (too small to matter): <1%
@@ -164,29 +164,30 @@ more than the uncertainty of both:
 
 checks <- best_check(fit, data = buyers)
 checks
-#> ✔ ok      Sampler converged: R-hat at most 1.003, smallest effective sample
-#>           size 2427.
+#> ✔ ok      Sampler converged: R-hat at most 1.002, smallest effective sample
+#>           size 2436.
 #> ✔ ok      Centers and means (new - old): difference in centers -5.2, difference
 #>           in raw means 2.1.
 #> - skipped Sample ratio: not checked; give allocation to best_fit() to check the
 #>           assignment.
-#> ✔ ok      Predictive skewness of old: observed 3.65, 32% of simulated data sets
+#> ✔ ok      Predictive skewness of old: observed 3.65, 30% of simulated data sets
 #>           are larger.
 #> ! warn    Predictive 5% quantile of old: observed 7.99, <1% of simulated data
 #>           sets are larger. The model does not reproduce it.
 #> ! warn    Predictive 95% quantile of old: observed 169, <1% of simulated data
 #>           sets are larger. The model does not reproduce it.
-#> ✔ ok      Predictive skewness of new: observed 5.1, 30% of simulated data sets
+#> ✔ ok      Predictive skewness of new: observed 5.1, 28% of simulated data sets
 #>           are larger.
 #> ! warn    Predictive 5% quantile of new: observed 6.16, <1% of simulated data
 #>           sets are larger. The model does not reproduce it.
 #> ! warn    Predictive 95% quantile of new: observed 194, <1% of simulated data
 #>           sets are larger. The model does not reproduce it.
 #> ✔ ok      Prior sensitivity: the data dominate the prior for every parameter.
-#> ✔ ok      Frequentist agreement (new - old): Bayesian -5.2 [-7.65, -2.67], Yuen
-#>           trimmed -4.42 [-7.4, -1.45]; gap -0.51 SE, interval width ratio 0.84.
+#> ✔ ok      Frequentist agreement (new - old): Bayesian -5.19 [-7.76, -2.55],
+#>           Yuen trimmed -4.42 [-7.4, -1.45]; gap -0.50 SE, interval width ratio
+#>           0.87.
 #> ✔ ok      Influence: no single row dominates the fit (all Pareto k below 0.7).
-#> ✔ ok      Superiority: observed 0.462 (ties counted half), model 0.456.
+#> ✔ ok      Superiority: observed 0.462 (ties counted half), model 0.455.
 #> - skipped Balance: no covariates to compare.
 #> 
 #> ! 4 checks need attention.
@@ -241,7 +242,7 @@ mean_fit
 #> spend: new minus old
 #> Estimates the difference in means, whatever the shape of the values.
 #> 
-#>   2.7  95% HDI [0.7, 4.5]
+#>   2.7  95% HDI [0.7, 4.6]
 #> 
 #>   new higher with probability >99%
 #> 
@@ -300,9 +301,9 @@ spend_fit
 #> spend: new minus old
 #> Estimates the difference in means, if the values are lognormal.
 #> 
-#>   0.8  95% HDI [-4.0, 5.6]
+#>   0.8  95% HDI [-4.0, 5.4]
 #> 
-#>   new higher with probability 63%
+#>   new higher with probability 62%
 #> 
 #> old: 1,501 rows, new: 1,675 rows. Lognormal model; means compared.
 ```
@@ -319,7 +320,7 @@ have the ratio of medians, $`\exp(\mu_t - \mu_r)`$:
 ratio <- as_draws_df(spend_fit)$ratio_medians
 quantile(ratio, c(0.025, 0.5, 0.975))
 #>      2.5%       50%     97.5% 
-#> 0.8287199 0.8869123 0.9497627
+#> 0.8285906 0.8870072 0.9487102
 ```
 
 The typical basket on the new page is about 89% of the old one, while
@@ -395,7 +396,7 @@ revenue_fit
 #> 
 #>   2.2  95% HDI [0.4, 4.1]
 #> 
-#>   new higher with probability 99%
+#>   new higher with probability >99%
 #> 
 #> old: 5,000 rows, 1,501 above zero; new: 5,000 rows, 1,675 above zero. Hurdle
 #> model: share above zero times the lognormal mean of the positive values; means
@@ -418,7 +419,7 @@ quantile(
   c(0.025, 0.5, 0.975)
 )
 #>      2.5%       50%     97.5% 
-#> -4.033594  0.753363  5.584450
+#> -3.869972  0.751375  5.535898
 ```
 
 Most of the gain comes from more visits ending in a purchase; the change

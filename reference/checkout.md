@@ -42,12 +42,12 @@ fit
 #> Estimates the difference in centers, the location of a Student-t distribution,
 #> which are the means only if the values are symmetric.
 #> 
-#>   -0.43  95% HDI [-0.69, -0.18]
+#>   -0.43  95% HDI [-0.66, -0.20]
 #> 
 #>   new lower with probability >99%
-#>   Inside +/-0.25 (too small to matter): 8%
+#>   Inside +/-0.25 (too small to matter): 6%
 #>   Higher by more than 0.25: <1%
-#>   Lower by more than 0.25: 92%
+#>   Lower by more than 0.25: 94%
 #> 
 #> old: 800 rows, new: 800 rows. Student-t model, default priors.
 # }

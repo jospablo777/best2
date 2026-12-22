@@ -120,7 +120,7 @@ best_fit(visits, spend, page, reference = "old", family = "mean", seed = 1)
 #> spend: new minus old
 #> Estimates the difference in means, whatever the shape of the values.
 #> 
-#>   0.178  95% HDI [0.131, 0.227]
+#>   0.178  95% HDI [0.127, 0.223]
 #> 
 #>   new higher with probability >99%
 #> 
@@ -161,19 +161,19 @@ million rows per group:
 
 | Analysis | 100,000 rows: right intervals | Width over the needed one | 1 million: right intervals | Width over the needed one |
 |:---|---:|---:|---:|---:|
-| t model, t data | 94.9% | 0.97 | 94.8% | 0.99 |
-| t model, normal data | 94.2% | 0.99 | 94.8% | 1.00 |
-| t model, skewed data | 94.2% | 1.00 | 94.8% | 0.98 |
-| mean, skewed data | 94.6% | 0.98 | 94.5% | 1.02 |
-| covariate of correlation 0.8 | 96.4% | 1.02 | 93.5% | 0.95 |
-| lognormal | 93.4% | 0.98 | 91.8% | 0.96 |
+| t model, t data | 94.5% | 0.97 | 95.2% | 0.99 |
+| t model, normal data | 94.8% | 0.99 | 95.2% | 1.00 |
+| t model, skewed data | 94.5% | 1.00 | 95.5% | 0.98 |
+| mean, skewed data | 94.6% | 0.98 | 95.0% | 1.02 |
+| covariate of correlation 0.8 | 96.4% | 1.03 | 93.5% | 0.95 |
+| lognormal | 93.6% | 0.98 | 93.5% | 0.96 |
 | conversions | 95.2% | 1.02 | 95.4% | 1.03 |
 | counts | 93.7% | 1.00 | 94.5% | 1.00 |
 | survival | 94.4% | 1.01 | 94.0% | 0.98 |
 
 The column of widths compares what the interval says with how much the
 estimates really vary; 1 is perfect. A fit with 10 million rows per
-group took 4 seconds on our laptop, using one core.
+group took 3 seconds on our laptop, using one core.
 
 ## What a large sample can’t fix
 

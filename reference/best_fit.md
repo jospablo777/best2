@@ -62,12 +62,14 @@ best_fit(
 - covariates:
 
   Columns used for adjustment, as a tidy selection, all of them measured
-  before the test. Numbers get one slope per arm. Categories (text or
-  factors, up to 20 levels) get one for each level except the most
-  common. The difference is the effect on the population that the units
-  come from, as it is without covariates: the interval includes the
-  uncertainty about the mean of the covariates in that population, which
-  matters when the slopes of the arms differ (Lin, 2013, p. 307).
+  before the test. Numbers get one slope per arm, or one shared by the
+  arms when an arm has fewer than 10 rows per covariate; the draws then
+  keep a column per arm, with equal values. Categories (text or factors,
+  up to 20 levels) get one for each level except the most common. The
+  difference is the effect on the population that the units come from,
+  as it is without covariates: the interval includes the uncertainty
+  about the mean of the covariates in that population, which matters
+  when the slopes of the arms differ (Lin, 2013, p. 307).
 
 - rope:
 
@@ -169,7 +171,12 @@ best_fit(
   differences within the pairs are then compared with zero (Imbens &
   Rubin, 2015, ch. 10). Without it the two arms count as different
   units, and the spread between pairs hides the effect. Pairs with a row
-  in only one arm are left out.
+  in only one arm are left out. With `family = "binomial"`, two or more
+  arms (up to 10) measured on the same units, such as models that answer
+  the same questions: each unit's 0/1 values form a pattern, and the
+  rates come from the posterior of the patterns, so the comparison keeps
+  the pairing (see
+  [`vignette("comparing-models")`](https://jospablo777.github.io/best2/articles/comparing-models.md)).
 
 - allocation:
 
@@ -287,7 +294,7 @@ x_i^\top \beta_k, \sigma_k),\$\$ and the difference is \\\delta_k =
 \mu_k - \mu_1\\, with arm 1 the reference (Kruschke, 2013, pp. 574-575).
 With \\m\\ and \\s\\ the mean and SD of the outcome over all arms, the
 default priors are \$\$\mu_1 \sim N(m, s), \quad \delta_k \sim N(0, 2.5
-s), \quad \sigma_k \sim N^+(0, s), \quad \nu - 1 \sim
+s), \quad \sigma_k \sim N^+(0, 2.5 s), \quad \nu - 1 \sim
 \mathrm{Exponential}(1/29),\$\$ and \\\beta_k \sim N(0, 1)\\ in SDs of
 the outcome per SD of the covariate. The prior on \\\nu\\ is that of
 Kruschke (2013, appendix A, p. 597); see
@@ -444,26 +451,26 @@ fit
 #> Estimates the difference in centers, the location of a Student-t distribution,
 #> which are the means only if the values are symmetric.
 #> 
-#>   1.01  95% HDI [0.15, 1.81]
+#>   1.03  95% HDI [0.12, 1.90]
 #> 
 #>   drug higher with probability 99%
-#>   Inside +/-2 (too small to matter): 99%
-#>   Higher by more than 2: 1%
+#>   Inside +/-2 (too small to matter): 98%
+#>   Higher by more than 2: 2%
 #>   Lower by more than 2: <1%
 #> 
 #> placebo: 42 rows, drug: 47 rows. Student-t model, default priors.
 best_effects(fit)
 #> d_sd is `NA`.
-#> ℹ 70% of the draws have nu of 2 or less, where the standard deviation is
+#> ℹ 69% of the draws have nu of 2 or less, where the standard deviation is
 #>   infinite.
 #> drug - placebo  median and 95% HDI of iq
-#>   Difference                       1.01  [0.148, 1.81]
-#>   Lift (%)                         1.01  [0.146, 1.8]
-#>   Effect size (by scale)          0.631  [0.0876, 1.21]
+#>   Difference                       1.03  [0.123, 1.9]
+#>   Lift (%)                         1.02  [0.122, 1.89]
+#>   Effect size (by scale)          0.638  [0.0599, 1.26]
 #>   Effect size (by SD)         undefined  
-#>   Ratio of scales                  1.93  [1.09, 3.04]
-#>   Probability of superiority      0.626  [0.523, 0.718]
-#>   Overlap                         0.666  [0.526, 0.836]
+#>   Ratio of scales                  1.95  [1.1, 3.08]
+#>   Probability of superiority       0.63  [0.515, 0.72]
+#>   Overlap                         0.661  [0.511, 0.824]
 #> 
 #> The difference is the difference in centers, the location of a Student-t
 #> distribution, which are the means only if the values are symmetric.

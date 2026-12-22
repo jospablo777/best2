@@ -33,14 +33,17 @@ best_sensitivity(
 
   For `"refit"`, a named list of
   [`best_priors()`](https://jospablo777.github.io/best2/reference/best_priors.md)
-  objects.
+  objects. `NULL` uses the default priors, the classic priors, a normal
+  likelihood, a prior on `nu` that keeps the standard deviation finite,
+  and effect priors half and twice as wide as the default. Rates
+  measured on the same units (`best_fit(family = "binomial", pair = )`)
+  take no other priors: their refit puts half a unit, 2 units (the
+  default) and 8 units of prior on the patterns, and needs no `data`.
 
 - contrast:
 
   For `"refit"` with more than two arms, which treatment to compare with
-  the reference. `NULL` uses the default priors, the classic priors, a
-  normal likelihood, a prior on `nu` that keeps the standard deviation
-  finite, and effect priors half and twice as wide as the default.
+  the reference.
 
 ## Value
 
@@ -125,26 +128,26 @@ if (requireNamespace("priorsense", quietly = TRUE)) best_sensitivity(fit)
 #> # A tibble: 6 × 4
 #>   variable           prior likelihood diagnosis    
 #>   <chr>              <dbl>      <dbl> <chr>        
-#> 1 mu_reference    0.000998      0.105 data dominate
-#> 2 mu_treatment    0.00144       0.101 data dominate
-#> 3 sigma_reference 0.00499       0.193 data dominate
-#> 4 sigma_treatment 0.0105        0.185 data dominate
-#> 5 difference      0.00145       0.111 data dominate
-#> 6 nu              0.0104        0.244 data dominate
+#> 1 mu_reference    0.00117       0.106 data dominate
+#> 2 mu_treatment    0.000642      0.102 data dominate
+#> 3 sigma_reference 0.00148       0.177 data dominate
+#> 4 sigma_treatment 0.00285       0.184 data dominate
+#> 5 difference      0.000970      0.108 data dominate
+#> 6 nu              0.00492       0.218 data dominate
 refits <- best_sensitivity(fit, method = "refit", data = smart_drug)
 refits
 #> The difference under other priors.
-#> ! The estimate moves by 0.56 across priors, more than a quarter of its interval. Report the prior you chose and why.
+#> ! The estimate moves by 0.59 across priors, more than a quarter of its interval. Report the prior you chose and why.
 #> 
 #> # A tibble: 6 × 8
 #>   prior                 median   lower upper p_lower p_inside p_higher converged
 #>   <chr>                  <dbl>   <dbl> <dbl>   <dbl>    <dbl>    <dbl> <lgl>    
-#> 1 default                1.01   0.148   1.81       0    0.99    0.01   TRUE     
-#> 2 classic (Kruschke, 2…  1.02   0.168   1.87       0    0.989   0.0107 TRUE     
-#> 3 normal likelihood      1.54  -0.350   3.36       0    0.684   0.316  TRUE     
-#> 4 nu above 2.5 (finite…  0.982  0.0834  1.89       0    0.987   0.0127 TRUE     
-#> 5 effect prior half as…  1.03   0.252   1.88       0    0.990   0.0102 TRUE     
-#> 6 effect prior twice a…  1.03   0.219   1.89       0    0.988   0.0122 TRUE     
+#> 1 default                1.03   0.123   1.90 0          0.983   0.0168 TRUE     
+#> 2 classic (Kruschke, 2…  1.02   0.168   1.87 0          0.989   0.0107 TRUE     
+#> 3 normal likelihood      1.56  -0.357   3.40 0.00075    0.666   0.333  TRUE     
+#> 4 nu above 2.5 (finite…  0.978  0.0448  1.92 0          0.98    0.02   TRUE     
+#> 5 effect prior half as…  1.02   0.0897  1.78 0          0.989   0.011  TRUE     
+#> 6 effect prior twice a…  1.02   0.124   1.80 0          0.986   0.0138 TRUE     
 autoplot(refits)
 
 # }

@@ -152,24 +152,24 @@ best_effects(fit)
 #> ℹ Use `interval = "eti"` for ratios and percentages.
 #> This message is displayed once per session.
 #> d_sd is `NA`.
-#> ℹ 70% of the draws have nu of 2 or less, where the standard deviation is
+#> ℹ 69% of the draws have nu of 2 or less, where the standard deviation is
 #>   infinite.
 #> drug - placebo  median and 95% HDI of iq
-#>   Difference                       1.01  [0.148, 1.81]
-#>   Lift (%)                         1.01  [0.146, 1.8]
-#>   Effect size (by scale)          0.631  [0.0876, 1.21]
+#>   Difference                       1.03  [0.123, 1.9]
+#>   Lift (%)                         1.02  [0.122, 1.89]
+#>   Effect size (by scale)          0.638  [0.0599, 1.26]
 #>   Effect size (by SD)         undefined  
-#>   Ratio of scales                  1.93  [1.09, 3.04]
-#>   Probability of superiority      0.626  [0.523, 0.718]
-#>   Overlap                         0.666  [0.526, 0.836]
+#>   Ratio of scales                  1.95  [1.1, 3.08]
+#>   Probability of superiority       0.63  [0.515, 0.72]
+#>   Overlap                         0.661  [0.511, 0.824]
 #> 
 #> The difference is the difference in centers, the location of a Student-t
 #> distribution, which are the means only if the values are symmetric.
 #> The columns are contrast, metric, median, lower and upper; see ?best_effects for what each metric means.
 best_effects(fit, metrics = c("difference", "superiority"))
 #> drug - placebo  median and 95% HDI of iq
-#>   Difference                   1.01  [0.148, 1.81]
-#>   Probability of superiority  0.626  [0.523, 0.718]
+#>   Difference                  1.03  [0.123, 1.9]
+#>   Probability of superiority  0.63  [0.515, 0.72]
 #> 
 #> The difference is the difference in centers, the location of a Student-t
 #> distribution, which are the means only if the values are symmetric.

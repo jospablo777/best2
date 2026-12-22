@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -46,6 +46,7 @@
     <li><a class="dropdown-item" href="../articles/penguins.html">Penguins of the Palmer Archipelago</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
     <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="../articles/comparing-models.html">Comparing machine learning models</a></li>
     <li><a class="dropdown-item" href="../articles/good-practices.html">Good practices and pitfalls</a></li>
     <li><a class="dropdown-item" href="../articles/troubled-test.html">An exercise: the test that looked great</a></li>
     <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
@@ -174,7 +175,7 @@
 <code class="sourceCode R"><span><span class="va">buyers</span> <span class="op">&lt;-</span> <span class="va">visits</span><span class="op">[</span><span class="va">visits</span><span class="op">$</span><span class="va">bought</span>, <span class="op">]</span></span>
 <span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/best_fit.html">best_fit</a></span><span class="op">(</span><span class="va">buyers</span>, <span class="va">spend</span>, <span class="va">page</span>, rope <span class="op">=</span> <span class="fl">2</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="co">#&gt; The values are skewed, so the t model alone is too sure about the centers. The</span></span>
-<span><span class="co">#&gt; interval of "new" was widened by 17%, to the spread the data support (Müller,</span></span>
+<span><span class="co">#&gt; interval of "new" was widened by 21%, to the spread the data support (Müller,</span></span>
 <span><span class="co">#&gt; 2013).</span></span>
 <span><span class="co">#&gt; ℹ For means or totals, use `family = "mean"`.</span></span>
 <span><span class="va">fit</span></span>
@@ -182,7 +183,7 @@
 <span><span class="co">#&gt; Estimates the difference in centers, the location of a Student-t distribution,</span></span>
 <span><span class="co">#&gt; which are the means only if the values are symmetric.</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   -5.2  95% HDI [-7.7, -2.7]</span></span>
+<span><span class="co">#&gt;   -5.2  95% HDI [-7.8, -2.6]</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   new higher with probability &lt;1%</span></span>
 <span><span class="co">#&gt;   Inside +/-2 (too small to matter): &lt;1%</span></span>
@@ -211,29 +212,30 @@
 <div class="sourceCode cell-code" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">checks</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/best_check.html">best_check</a></span><span class="op">(</span><span class="va">fit</span>, data <span class="op">=</span> <span class="va">buyers</span><span class="op">)</span></span>
 <span><span class="va">checks</span></span>
-<span><span class="co">#&gt; ✔ ok      Sampler converged: R-hat at most 1.003, smallest effective sample</span></span>
-<span><span class="co">#&gt;           size 2427.</span></span>
+<span><span class="co">#&gt; ✔ ok      Sampler converged: R-hat at most 1.002, smallest effective sample</span></span>
+<span><span class="co">#&gt;           size 2436.</span></span>
 <span><span class="co">#&gt; ✔ ok      Centers and means (new - old): difference in centers -5.2, difference</span></span>
 <span><span class="co">#&gt;           in raw means 2.1.</span></span>
 <span><span class="co">#&gt; - skipped Sample ratio: not checked; give allocation to best_fit() to check the</span></span>
 <span><span class="co">#&gt;           assignment.</span></span>
-<span><span class="co">#&gt; ✔ ok      Predictive skewness of old: observed 3.65, 32% of simulated data sets</span></span>
+<span><span class="co">#&gt; ✔ ok      Predictive skewness of old: observed 3.65, 30% of simulated data sets</span></span>
 <span><span class="co">#&gt;           are larger.</span></span>
 <span><span class="co">#&gt; ! warn    Predictive 5% quantile of old: observed 7.99, &lt;1% of simulated data</span></span>
 <span><span class="co">#&gt;           sets are larger. The model does not reproduce it.</span></span>
 <span><span class="co">#&gt; ! warn    Predictive 95% quantile of old: observed 169, &lt;1% of simulated data</span></span>
 <span><span class="co">#&gt;           sets are larger. The model does not reproduce it.</span></span>
-<span><span class="co">#&gt; ✔ ok      Predictive skewness of new: observed 5.1, 30% of simulated data sets</span></span>
+<span><span class="co">#&gt; ✔ ok      Predictive skewness of new: observed 5.1, 28% of simulated data sets</span></span>
 <span><span class="co">#&gt;           are larger.</span></span>
 <span><span class="co">#&gt; ! warn    Predictive 5% quantile of new: observed 6.16, &lt;1% of simulated data</span></span>
 <span><span class="co">#&gt;           sets are larger. The model does not reproduce it.</span></span>
 <span><span class="co">#&gt; ! warn    Predictive 95% quantile of new: observed 194, &lt;1% of simulated data</span></span>
 <span><span class="co">#&gt;           sets are larger. The model does not reproduce it.</span></span>
 <span><span class="co">#&gt; ✔ ok      Prior sensitivity: the data dominate the prior for every parameter.</span></span>
-<span><span class="co">#&gt; ✔ ok      Frequentist agreement (new - old): Bayesian -5.2 [-7.65, -2.67], Yuen</span></span>
-<span><span class="co">#&gt;           trimmed -4.42 [-7.4, -1.45]; gap -0.51 SE, interval width ratio 0.84.</span></span>
+<span><span class="co">#&gt; ✔ ok      Frequentist agreement (new - old): Bayesian -5.19 [-7.76, -2.55],</span></span>
+<span><span class="co">#&gt;           Yuen trimmed -4.42 [-7.4, -1.45]; gap -0.50 SE, interval width ratio</span></span>
+<span><span class="co">#&gt;           0.87.</span></span>
 <span><span class="co">#&gt; ✔ ok      Influence: no single row dominates the fit (all Pareto k below 0.7).</span></span>
-<span><span class="co">#&gt; ✔ ok      Superiority: observed 0.462 (ties counted half), model 0.456.</span></span>
+<span><span class="co">#&gt; ✔ ok      Superiority: observed 0.462 (ties counted half), model 0.455.</span></span>
 <span><span class="co">#&gt; - skipped Balance: no covariates to compare.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; ! 4 checks need attention.</span></span></code></pre></div>
@@ -265,7 +267,7 @@
 <span><span class="co">#&gt; spend: new minus old</span></span>
 <span><span class="co">#&gt; Estimates the difference in means, whatever the shape of the values.</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   2.7  95% HDI [0.7, 4.5]</span></span>
+<span><span class="co">#&gt;   2.7  95% HDI [0.7, 4.6]</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   new higher with probability &gt;99%</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -393,9 +395,9 @@
 <span><span class="co">#&gt; spend: new minus old</span></span>
 <span><span class="co">#&gt; Estimates the difference in means, if the values are lognormal.</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   0.8  95% HDI [-4.0, 5.6]</span></span>
+<span><span class="co">#&gt;   0.8  95% HDI [-4.0, 5.4]</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   new higher with probability 63%</span></span>
+<span><span class="co">#&gt;   new higher with probability 62%</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; old: 1,501 rows, new: 1,675 rows. Lognormal model; means compared.</span></span></code></pre></div>
 </div>
@@ -405,7 +407,7 @@
 <code class="sourceCode R"><span><span class="va">ratio</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://mc-stan.org/posterior/reference/draws_df.html" class="external-link">as_draws_df</a></span><span class="op">(</span><span class="va">spend_fit</span><span class="op">)</span><span class="op">$</span><span class="va">ratio_medians</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/quantile.html" class="external-link">quantile</a></span><span class="op">(</span><span class="va">ratio</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.025</span>, <span class="fl">0.5</span>, <span class="fl">0.975</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;      2.5%       50%     97.5% </span></span>
-<span><span class="co">#&gt; 0.8287199 0.8869123 0.9497627</span></span></code></pre></div>
+<span><span class="co">#&gt; 0.8285906 0.8870072 0.9487102</span></span></code></pre></div>
 </div>
 <p>The typical basket on the new page is about 89% of the old one, while the mean basket is probably higher. Which one you report depends on the decision you have to make.</p>
 <div>
@@ -575,7 +577,7 @@
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   2.2  95% HDI [0.4, 4.1]</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   new higher with probability 99%</span></span>
+<span><span class="co">#&gt;   new higher with probability &gt;99%</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; old: 5,000 rows, 1,501 above zero; new: 5,000 rows, 1,675 above zero. Hurdle</span></span>
 <span><span class="co">#&gt; model: share above zero times the lognormal mean of the positive values; means</span></span>
@@ -593,7 +595,7 @@
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.025</span>, <span class="fl">0.5</span>, <span class="fl">0.975</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="co">#&gt;      2.5%       50%     97.5% </span></span>
-<span><span class="co">#&gt; -4.033594  0.753363  5.584450</span></span></code></pre></div>
+<span><span class="co">#&gt; -3.869972  0.751375  5.535898</span></span></code></pre></div>
 </div>
 <p>Most of the gain comes from more visits ending in a purchase; the change in the mean basket is small and uncertain. One caveat: the two parts are fitted as independent. That holds when the chance of buying says nothing about how much a buyer spends, so think about whether it holds for your product before you trust the split.</p>
 <p>With each visitor’s revenue from before the test, <code>best_fit(visits, spend, page, family = "hurdle", covariates = spend_before)</code> fits the linear adjustment CUPED applies to revenue: a normal model of the revenue per visit with a slope per arm. You lose the split into buyers and baskets, but you keep the difference in means per visit, and Lin (2013) shows that this adjustment estimates it whatever the distribution of the revenue, zeros and long tail included.</p>

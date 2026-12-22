@@ -32,7 +32,7 @@ print(best_priors(), scale = sd(baseline))
 #> Priors: default
 #>   difference: 95% of the prior lies between -12 and 12, centred on no
 #>               difference. It counts as less than 1 row per arm of data.
-#>   scales:     each arm's spread is half-normal; 95% of it lies below 4.8.
+#>   scales:     each arm's spread is half-normal; 95% of it lies below 12.
 #>   normality:  nu, from heavy tails to normal, follows 1 + Exponential(mean
 #>               29): 27% of the prior on clear outliers (nu below 10), 37% on
 #>               nearly normal data (above 30).
@@ -198,14 +198,14 @@ rates <- utils::read.csv(system.file(
 ))
 rates[rates$prior != "skeptical", c("plan", "prior", "target", "ship")]
 #>                        plan      prior target   ship
-#> 1                  one look    default  0.050 0.0410
-#> 3                  one look optimistic  0.050 0.2985
-#> 4  O'Brien-Fleming, 4 looks    default  0.025 0.0220
-#> 6  O'Brien-Fleming, 4 looks optimistic  0.025 0.1765
-#> 7  Pocock spending, 4 looks    default  0.025 0.0200
-#> 9  Pocock spending, 4 looks optimistic  0.025 0.1770
-#> 10 Pocock constant, 4 looks    default  0.025 0.0200
-#> 12 Pocock constant, 4 looks optimistic  0.025 0.1770
+#> 1                  one look    default  0.050 0.0420
+#> 3                  one look optimistic  0.050 0.2975
+#> 4  O'Brien-Fleming, 4 looks    default  0.025 0.0225
+#> 6  O'Brien-Fleming, 4 looks optimistic  0.025 0.1745
+#> 7  Pocock spending, 4 looks    default  0.025 0.0215
+#> 9  Pocock spending, 4 looks optimistic  0.025 0.1740
+#> 10 Pocock constant, 4 looks    default  0.025 0.0215
+#> 12 Pocock constant, 4 looks optimistic  0.025 0.1780
 ```
 
 - **Don’t choose the prior after seeing the result.** Fix it with the
@@ -237,14 +237,14 @@ best_sensitivity(fit)
 #> ✔ The data dominate the prior.
 #> 
 #> # A tibble: 6 × 4
-#>   variable           prior likelihood diagnosis    
-#>   <chr>              <dbl>      <dbl> <chr>        
-#> 1 mu_reference    0.000432     0.123  data dominate
-#> 2 mu_treatment    0.000441     0.0919 data dominate
-#> 3 sigma_reference 0.00237      0.0902 data dominate
-#> 4 sigma_treatment 0.00264      0.0929 data dominate
-#> 5 difference      0.000110     0.106  data dominate
-#> 6 nu              0.00334      0.108  data dominate
+#>   variable            prior likelihood diagnosis    
+#>   <chr>               <dbl>      <dbl> <chr>        
+#> 1 mu_reference    0.0000909     0.0855 data dominate
+#> 2 mu_treatment    0.000285      0.0975 data dominate
+#> 3 sigma_reference 0.000918      0.0863 data dominate
+#> 4 sigma_treatment 0.000894      0.0867 data dominate
+#> 5 difference      0.000189      0.0879 data dominate
+#> 6 nu              0.00181       0.0987 data dominate
 ```
 
 [`best_sensitivity()`](https://jospablo777.github.io/best2/reference/best_sensitivity.md)
@@ -325,11 +325,11 @@ ggplot(two, aes(factor(difference), coverage, color = prior, group = prior)) +
 priors](priors_files/figure-html/unnamed-chunk-13-1.png)
 
 When the true difference was large, the narrow prior pulled the estimate
-toward zero, and the interval missed the truth in up to 15% of the
+toward zero, and the interval missed the truth in up to 14% of the
 studies instead of 5%. With 2.5 SDs, the width that rstanarm uses for
 its coefficients ([Gabry & Goodrich,
 2026](https://mc-stan.org/rstanarm/articles/priors.html)), the worst
-case over all the sizes and differences is 6.8%. Heavier tails were not
+case over all the sizes and differences is 6.4%. Heavier tails were not
 the answer: a Student-t of the same width as the narrow prior failed
 almost as much.
 

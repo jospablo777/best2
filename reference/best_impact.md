@@ -236,9 +236,9 @@ impact <- best_impact(fit,
 )
 impact
 #> Impact of new against old
-#>   minutes over 200,000 units: -61,700, 95% HDI [-109,000, -23,100]
+#>   minutes over 200,000 units: -62,500, 95% HDI [-108,000, -25,200]
 #>   from the centers of the arms; the raw means, which outliers can move, give -32,000. For a total of means refit with family = "mean".
-#>   net value after a cost of 5,000: 1,170, 95% HDI [-2,690, 5,880]; it pays off with probability 72%
+#>   net value after a cost of 5,000: 1,250, 95% HDI [-2,480, 5,790]; it pays off with probability 72%
 #>   Assumes that between 50% and 100% of the effect lasts.
 autoplot(impact)
 

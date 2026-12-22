@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -46,6 +46,7 @@
     <li><a class="dropdown-item" href="../articles/penguins.html">Penguins of the Palmer Archipelago</a></li>
     <li><a class="dropdown-item" href="../articles/reading-results.html">Reading the result of a test</a></li>
     <li><a class="dropdown-item" href="../articles/many-groups.html">More than two groups</a></li>
+    <li><a class="dropdown-item" href="../articles/comparing-models.html">Comparing machine learning models</a></li>
     <li><a class="dropdown-item" href="../articles/good-practices.html">Good practices and pitfalls</a></li>
     <li><a class="dropdown-item" href="../articles/troubled-test.html">An exercise: the test that looked great</a></li>
     <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
@@ -133,11 +134,11 @@
 <span><span class="co">#&gt; Estimates the difference in centers, the location of a Student-t distribution,</span></span>
 <span><span class="co">#&gt; which are the means only if the values are symmetric.</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   1.01  95% HDI [0.15, 1.81]</span></span>
+<span><span class="co">#&gt;   1.03  95% HDI [0.12, 1.90]</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   drug higher with probability 99%</span></span>
-<span><span class="co">#&gt;   Inside +/-2 (too small to matter): 99%</span></span>
-<span><span class="co">#&gt;   Higher by more than 2: 1%</span></span>
+<span><span class="co">#&gt;   Inside +/-2 (too small to matter): 98%</span></span>
+<span><span class="co">#&gt;   Higher by more than 2: 2%</span></span>
 <span><span class="co">#&gt;   Lower by more than 2: &lt;1%</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; placebo: 42 rows, drug: 47 rows. Student-t model, default priors.</span></span></code></pre></div>
@@ -279,12 +280,12 @@
 <span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">speed</span></span>
 <span><span class="co">#&gt;                     data    rows best2_seconds best2_mem_mb fit_size_mb points</span></span>
-<span><span class="co">#&gt; 1 smart drug (42 and 47)      89     0.2310009    112.57227   0.3244553     89</span></span>
-<span><span class="co">#&gt; 2            100 per arm     200     0.2805359     82.41840   0.3292007    200</span></span>
-<span><span class="co">#&gt; 3          1,000 per arm    2000     0.5707500     83.68229   0.3963394   2000</span></span>
-<span><span class="co">#&gt; 4          5,000 per arm   10000     0.4824002     85.14795   0.3407974    180</span></span>
-<span><span class="co">#&gt; 5        100,000 per arm  200000     0.8462300    132.94021   0.3410416    188</span></span>
-<span><span class="co">#&gt; 6      1,000,000 per arm 2000000     0.8560641    579.79785   0.3411636    192</span></span>
+<span><span class="co">#&gt; 1 smart drug (42 and 47)      89     0.2280920     82.40452   0.3241196     89</span></span>
+<span><span class="co">#&gt; 2            100 per arm     200     0.2728350     82.42388   0.3292007    200</span></span>
+<span><span class="co">#&gt; 3          1,000 per arm    2000     0.5787580     83.68694   0.3963394   2000</span></span>
+<span><span class="co">#&gt; 4          5,000 per arm   10000     0.4914300     85.15306   0.3407974    180</span></span>
+<span><span class="co">#&gt; 5        100,000 per arm  200000     0.8158989    132.94532   0.3410416    188</span></span>
+<span><span class="co">#&gt; 6      1,000,000 per arm 2000000     1.0644510    579.80296   0.3411636    192</span></span>
 <span><span class="co">#&gt;   best_seconds</span></span>
 <span><span class="co">#&gt; 1         24.7</span></span>
 <span><span class="co">#&gt; 2         62.3</span></span>

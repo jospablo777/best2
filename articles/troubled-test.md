@@ -95,7 +95,7 @@ fit
 #> spend: new minus old
 #> Estimates the difference in means, whatever the shape of the values.
 #> 
-#>   0.186  95% HDI [0.094, 0.266]
+#>   0.186  95% HDI [0.097, 0.269]
 #> 
 #>   new higher with probability >99%
 #> 
@@ -162,7 +162,7 @@ fit
 #> spend: new minus old
 #> Estimates the difference in means, whatever the shape of the values.
 #> 
-#>   0.55  95% HDI [0.27, 0.87]
+#>   0.56  95% HDI [0.23, 0.84]
 #> 
 #>   new higher with probability >99%
 #> 

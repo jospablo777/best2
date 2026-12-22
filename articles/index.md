@@ -12,6 +12,8 @@
   test](https://jospablo777.github.io/best2/articles/reading-results.md):
 - [More than two
   groups](https://jospablo777.github.io/best2/articles/many-groups.md):
+- [Comparing machine learning
+  models](https://jospablo777.github.io/best2/articles/comparing-models.md):
 - [Good practices and
   pitfalls](https://jospablo777.github.io/best2/articles/good-practices.md):
 - [An exercise: the test that looked
