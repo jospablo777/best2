@@ -111,3 +111,10 @@ test_that("prints cover failed sampling, priors and other models", {
   three$diagnostics$converged <- FALSE
   expect_output(print(three), "converge")
 })
+
+test_that("numbers that round to zero lose their sign", {
+  expect_equal(
+    format_number(c(-0.0004, 0.0004, -0.06), 1),
+    c("0.0", "0.0", "-0.1")
+  )
+})

@@ -1,3 +1,97 @@
+# best2 0.2.0
+
+## New
+
+* `best_fit(family = "binomial", pair = )` compares rates measured on the
+  same units, from 2 to 10 arms: models answering the same test items, raters
+  judging the same cases, tests run on the same patients. The 0/1 values of a
+  unit form a pattern; a Dirichlet prior on the patterns gives exact draws,
+  and each arm's rate keeps the pairing of the units (Gelman et al., 2013,
+  sec. 3.4). `validation/matched-rates.R` checks it from 50 to 100,000 units.
+  When fewer than 10 units separate two arms, `best_fit()` says that the
+  interval leans on the prior. `best_frequentist()` gives the paired t test,
+  `best_assumptions()` the assumptions of the design, and
+  `best_sensitivity(method = "refit")` changes the weight of the prior.
+* `vignette("comparing-models")`: comparing machine learning models on the
+  same test items, the luck of the best of many versions, cross-validation
+  folds, AUC and PR-AUC, recall within an alert budget, and fair comparisons
+  in production.
+* `best_bayes_factor()` reports the Monte Carlo SE of the log Bayes factor.
+
+## Defaults that changed
+
+* The prior on the spread of each arm is half-normal with 2.5 SDs of the
+  outcome, not 1. With one group of 3 rows the 95% interval held the truth in
+  85% to 87% of the tests, and with the wider prior in 93% to 95%
+  (`validation/one-group.R`). Small arms pay with width: at 3 rows per arm
+  the intervals are about a quarter wider, at 10 rows 5% to 6%, and over a
+  population of effects arms below 20 rows hold the truth more often than
+  97.5% (`validation/population.R`).
+* `best_fit()` says that the answer leans on the prior below 3 rows per arm,
+  not 5, and below 3 rows or pairs for one group, not 6. From 3 on every
+  cell of `validation/small-samples.R` and `validation/one-group.R` holds the
+  truth; fewer rows were not tested.
+* When an arm has fewer than 10 rows per covariate, the arms share one set of
+  slopes. Their own slopes made the interval up to 1.34 times too wide, and
+  Project STAR's standard error 1.27 times the published one. The first line
+  of the print says when the slopes are shared, and the precision gain it
+  reports charges each arm its share of the shared slopes.
+  `best_frequentist()` and `best_check()` then compare the fit with the
+  regression that shares the slopes too, with HC2 errors, which stay valid
+  without interactions (Lin, 2013, theorem 2), and with CUPED on one slope
+  fitted within the arms.
+  `best_assumptions()` adds that the covariates act alike in every arm.
+
+## Fixes
+
+* `best_power(fit = )` simulated every pilot as continuous data and analysed it
+  with the t model, conversions included. A conversion pilot now draws 0/1
+  data and is analysed as conversions, a fit of means as means; lognormal,
+  hurdle, survival and paired fits are refused.
+* `best_pairs(pool = TRUE)` refuses arms measured on the same units: pooling
+  takes each arm's noise as its own.
+* `best_fit()` refuses an empty data frame and covariates that are a linear
+  combination of others.
+* posterior's warning that it capped an effective sample size no longer
+  reaches the user; best2 judges the capped values in its own checks.
+* Numbers that round to zero print as 0.0, not -0.0.
+* The two-arm check names the function that called it, from a frame or a call.
+* The share of the unadjusted variance that the print reports for covariates
+  can pass 100%, when the slopes cost more degrees of freedom than they
+  explain; it printed as ">99%" next to a gain below 1 times the rows.
+* The CUPED row of `best_frequentist()` adds the error of the estimated slopes
+  to Yuen's standard error. CUPED takes them as known, which made the interval
+  too narrow in small arms: with one covariate `best_check()` warned of
+  disagreement in 4% of correct fits with 8 rows per arm and 2% with 15,
+  against 1% intended, and in 1% and 0% now.
+  `validation/frequentist-agreement-families.R` has cells with 8 and 15 rows.
+* `best_prior_guide()` given a fit as `baseline` says that it chooses priors
+  before fitting, and names `best_sensitivity()` and the prior predictive
+  chart for the priors of a fit.
+* A paired 0/1 outcome given without `family` stops at once and names
+  `family = "binomial"` with `pair`. It warned that the outcome looked ordinal
+  and then failed on the point mass of the differences.
+
+## The checks follow the new defaults
+
+* Every study ran again for this version. Two limits are broken on the side
+  of caution by the wider prior on the spreads, and
+  `vignette("for-statisticians")` says so: the posterior SD with 15 rows per
+  arm is 1.105 times the spread of the estimates, and over a population of
+  effects small arms cover more than 97.5%.
+* `validation/sbc.R` counts the fits whose draws stay short of the thinning
+  target after 16,000 steps: 1 of 14,000, an arm of 5 rows with a scale 640
+  times smaller than the other's, where the posterior has two modes and
+  `best_fit()` says that the chains disagree.
+* A stored result is out of date when code that it can reach changed since
+  its run, and not when only comments, or entries of the defaults that its
+  files don't read, changed.
+* `validation/sbc.R` draws the true spreads from the wider prior, and below 10
+  rows per covariate one slope shared by the arms, as `best_fit()` now fits.
+  It stops if the two disagree on sharing.
+* `validation/tools.R` gives brms the same prior on the spreads as best2, and
+  the test of the exact posterior integrates over that prior.
+
 # best2 0.1.1
 
 ## Fixes

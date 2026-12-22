@@ -111,7 +111,8 @@ format_adjustment <- function(x, difference, unadjusted) {
     lines <- c(lines, ui_muted(paste0(
       "  Covariates explain ", format_percent(mean(gain$r2)),
       " of the outcome variance: the difference has ",
-      format_percent(gain$variance_ratio[1]), " of its unadjusted variance, ",
+      format_ratio_percent(gain$variance_ratio[1]),
+      " of its unadjusted variance, ",
       "worth ", sprintf("%.2f", gain$multiplier[1]), " times the rows."
     )))
   }
@@ -146,7 +147,8 @@ format_header <- function(x) {
   }
   if (length(x$names$covariates) > 0) {
     header <- paste0(
-      header, ", adjusted for ", paste(x$names$covariates, collapse = ", ")
+      header, ", adjusted for ", paste(x$names$covariates, collapse = ", "),
+      if (isTRUE(x$covariates$common)) " (slopes shared by the arms)"
     )
   }
   header
@@ -232,7 +234,12 @@ format_footer <- function(x) {
       sprintf("%.1f%%", 100 * arms$successes / arms$n), ")",
       collapse = ", "
     )
-    model <- if (x$priors$preset == "independent") {
+    model <- if (!is.null(x$matched)) {
+      paste0(
+        "Paired by ", x$matched$column, ": the same ",
+        commas(x$matched$units), " units in every arm, uniform priors"
+      )
+    } else if (x$priors$preset == "independent") {
       "Independent Beta priors"
     } else {
       paste("Logistic model (Gronau et al., 2021),", priors_label(x$priors))
@@ -379,6 +386,8 @@ width_digits <- function(half_width) {
 }
 
 format_number <- function(x, digits) {
+  # A value that rounds to zero is written 0, not -0.
+  x[!is.na(x) & abs(x) < 0.5 * 10^-digits] <- 0
   formatC(x, format = "f", digits = digits, big.mark = ",")
 }
 
@@ -396,6 +405,12 @@ format_percent <- function(p) {
   )
 }
 
+# A ratio that can pass 100%, such as a variance after adjustment that the
+# degrees of freedom of the slopes made larger than before.
+format_ratio_percent <- function(p) {
+  if (p > 0.99) paste0(round(100 * p), "%") else format_percent(p)
+}
+
 #' @rdname best2_fit-methods
 #' @export
 summary.best2_fit <- function(object, ...) {
@@ -411,14 +426,16 @@ tidy.best2_fit <- function(x, conf.level = 0.95, ...) { # nolint
   check_mass(conf.level, "conf.level")
   probs <- c((1 - conf.level) / 2, (1 + conf.level) / 2)
   variables <- setdiff(posterior::variables(x$draws), c("lprior", "log_lik"))
-  summary <- x$draws |>
-    posterior::subset_draws(variable = variables) |>
-    posterior::summarise_draws(
-      estimate = stats::median,
-      std.error = stats::sd,
-      ~ stats::quantile(.x, probs, names = FALSE),
-      "rhat", "ess_bulk", "ess_tail"
-    )
+  summary <- quiet_capped_ess(
+    x$draws |>
+      posterior::subset_draws(variable = variables) |>
+      posterior::summarise_draws(
+        estimate = stats::median,
+        std.error = stats::sd,
+        ~ stats::quantile(.x, probs, names = FALSE),
+        "rhat", "ess_bulk", "ess_tail"
+      )
+  )
   tibble::tibble(
     term = summary$variable,
     estimate = summary$estimate,

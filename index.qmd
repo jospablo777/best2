@@ -75,6 +75,9 @@ shown <- study$strategy %in% c(
 )
 mcse <- max(study$ship_mcse[shown])
 version <- unname(read.dcf("DESCRIPTION", fields = "Version")[1, 1])
+# The scales of the default priors, from the file the package reads.
+package <- new.env()
+sys.source("R/defaults.R", envir = package)
 
 fill <- c(
   "@@BEST2@@" = as_data_uri("man/figures/logo.png", "image/png"),
@@ -94,7 +97,9 @@ fill <- c(
   "@@TESTS@@" = format(min(study$experiments[shown]), big.mark = ","),
   # "At most": rounded up.
   "@@MCSE@@" = formatC(ceiling(1000 * mcse) / 10, format = "f", digits = 1),
-  "@@VERSION@@" = version
+  "@@VERSION@@" = version,
+  "@@SIGMA@@" = format(package$defaults$sigma_scale),
+  "@@EFFECT@@" = format(package$defaults$effect_scale)
 )
 for (key in names(fill)) {
   page <- gsub(key, fill[[key]], page, fixed = TRUE)

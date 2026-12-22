@@ -9,9 +9,9 @@
 #   15 or 20 rows, whose mean is 0 or 2 SDs from the reference. Pairs: 3, 5, 6,
 #   10 or 20 of them without a difference, each value with an SD of 1.
 # Estimand. The mean, or the mean difference within a pair.
-# Methods. best_fit() with the default priors; the same draws weighted to a prior
-#   on the SD 2.5 times as wide (wide spread); the classic priors; and the t
-#   interval, which is exact here. All see the same data (Morris et al., 2019,
+# Methods. best_fit() with the default priors; the same draws weighted to the
+#   prior on the SD of versions up to 0.1, 2.5 times as narrow (narrow spread);
+#   the classic priors; and the t interval, which is exact here. All see the same data (Morris et al., 2019,
 #   p. 2084).
 # Performance measures (Morris et al., 2019, Table 6, p. 2086). Coverage of the
 #   95% interval (the HDI for best_fit()), its mean width, and the bias.
@@ -63,13 +63,14 @@ one <- function(i, n, distance, pairs) {
   }
   default <- fit(best_priors())
   draws <- default$draws$difference
-  # The prior of the SD is half-normal, with the SD of the data as its scale.
+  # The prior of the SD is half-normal, with defaults$sigma_scale times the SD
+  # of the data as its scale; the old one had the SD of the data.
   spread <- default$draws$sigma / stats::sd(y)
-  weight <- stats::dnorm(spread / 2.5) / stats::dnorm(spread)
+  weight <- stats::dnorm(spread) / stats::dnorm(spread / defaults$sigma_scale)
   t <- stats::t.test(y)
   rbind(
     default = of_draws(draws),
-    `wide spread` = of_draws(sample(draws, 4000, TRUE, weight)),
+    `narrow spread` = of_draws(sample(draws, 4000, TRUE, weight)),
     classic = of_draws(fit(best_priors("classic"))$draws$difference),
     `t interval` = judge(as.numeric(t$conf.int), t$estimate[[1]], distance)
   )

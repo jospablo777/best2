@@ -52,10 +52,10 @@ and hurdle families and two proportions for conversions. With weak
 priors and a model that fits, the two stay within 1 standard error of
 the classical estimate and the interval widths within a factor of 1.5;
 in the package's simulations (validation/frequentist-agreement.R) 99\% of
-fits stayed within 0.9 standard errors and widths 0.72 to 1.41 times the
-classical ones. A larger gap points to a prior that dominates, a model
-that misses the data, or a sampler problem. Needs \code{data}, except for
-conversions.
+fits stayed within 0.71 standard errors, and 99\% had widths 0.76 to 1.45
+times the classical ones. A larger gap points to a prior that dominates,
+a model that misses the data, or a sampler problem. Needs \code{data}, except
+for conversions.
 \item With \code{data}: \strong{influence} of single rows by Pareto-smoothed
 leave-one-out (\code{loo}, up to 5,000 rows per arm; Vehtari et al., 2017,
 2024), the \strong{empirical

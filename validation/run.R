@@ -86,9 +86,10 @@ run_study <- function(study, options) {
     stop("The study ", study, " wrote no result.")
   }
   # validation/large-samples-best.R keeps its runs of BEST and adds only those
-  # that are missing. A file that was complete already belongs to the run too.
+  # that are missing. A file that was complete already belongs to the run too,
+  # so it is recorded again with the commit of this run.
   kept <- setdiff(intersect(named_results(script), result_files()), files)
-  files <- c(files, setdiff(kept, read_manifest()$result))
+  files <- c(files, kept)
   list(
     files = files,
     minutes = round(as.numeric(Sys.time() - started, units = "mins"), 1)

@@ -207,3 +207,31 @@ test_that("the population shift has the covariance of a sample mean", {
     ignore_attr = TRUE
   )
 })
+
+test_that("arms with few rows per covariate share their slopes", {
+  skip_on_cran()
+  withr::local_seed(8)
+  n <- 16
+  x <- matrix(stats::rnorm(2 * n * 4), 2 * n, 4)
+  d <- data.frame(
+    g = rep(c("a", "b"), each = n), y = drop(x %*% rep(0.5, 4)) + 1,
+    x
+  )
+  d$y <- d$y + stats::rnorm(2 * n)
+  warnings <- character()
+  fit <- withCallingHandlers(
+    suppressMessages(best_fit(d, y, g,
+      reference = "a", covariates = starts_with("X"), seed = 1,
+      sampler = best_sampler(chains = 2, iter = 1000, warmup = 500)
+    )),
+    warning = function(w) {
+      warnings <<- c(warnings, class(w)[1])
+      invokeRestart("muffleWarning")
+    }
+  )
+  expect_true("best2_warning_few_rows_per_covariate" %in% warnings)
+  expect_true(fit$covariates$common)
+  expect_equal(fit$draws$b_X1_reference, fit$draws$b_X1_treatment)
+  text <- paste(format(suppressMessages(best_report(fit))), collapse = " ")
+  expect_match(gsub("\\\\s+", " ", text), "shared by the arms")
+})

@@ -51,8 +51,8 @@
 #' and \eqn{s} the mean and SD of the outcome over all arms, the default
 #' priors are
 #' \deqn{\mu_1 \sim N(m, s), \quad \delta_k \sim N(0, 2.5 s), \quad \sigma_k
-#'   \sim N^+(0, s), \quad \nu - 1 \sim \mathrm{Exponential}(1/29),}{mu_1 ~
-#'   N(m, s), delta_k ~ N(0, 2.5 s), sigma_k ~ half-N(0, s), nu - 1 ~
+#'   \sim N^+(0, 2.5 s), \quad \nu - 1 \sim \mathrm{Exponential}(1/29),}{mu_1
+#'   ~ N(m, s), delta_k ~ N(0, 2.5 s), sigma_k ~ half-N(0, 2.5 s), nu - 1 ~
 #'   Exponential(1/29),}
 #' and \eqn{\beta_k \sim N(0, 1)}{beta_k ~ N(0, 1)} in SDs of the outcome
 #' per SD of the covariate. The prior on \eqn{\nu} is that of Kruschke (2013,
@@ -145,10 +145,13 @@
 #'   level is used, and for a logical column `FALSE`. Required for other types.
 #'   Without `group`, the number the center is compared with (default 0).
 #' @param covariates Columns used for adjustment, as a tidy selection, all of
-#'   them measured before the test. Numbers get one slope per arm. Categories
-#'   (text or factors, up to 20 levels) get one for each level except the most
-#'   common. The difference is the effect on the population that the units come
-#'   from, as it is without covariates: the interval includes the uncertainty
+#'   them measured before the test. Numbers get one slope per arm, or one
+#'   shared by the arms when an arm has fewer than 10 rows per covariate;
+#'   the draws then keep a column per arm, with equal values.
+#'   Categories (text or factors, up to 20 levels) get one for each level
+#'   except the most common. The difference is the effect on the population
+#'   that the units come from, as it is without covariates: the interval
+#'   includes the uncertainty
 #'   about the mean of the covariates in that population, which matters when
 #'   the slopes of the arms differ (Lin, 2013, p. 307).
 #' @param rope Region of practical equivalence, in outcome units: one positive
@@ -228,7 +231,11 @@
 #'   differences within the pairs are then compared with zero (Imbens &
 #'   Rubin, 2015, ch. 10). Without it the two arms count as different units,
 #'   and the spread between pairs hides the effect. Pairs with a row in only
-#'   one arm are left out.
+#'   one arm are left out. With `family = "binomial"`, two or more arms (up to
+#'   10) measured on the same units, such as models that answer the same
+#'   questions: each unit's 0/1 values form a pattern, and the rates come from
+#'   the posterior of the patterns, so the comparison keeps the pairing (see
+#'   `vignette("comparing-models")`).
 #' @param allocation Planned share of each arm, used to check that the arm sizes
 #'   match the assignment (a sample ratio mismatch check). With two arms, one
 #'   number is the share of the treatment.
@@ -402,17 +409,25 @@ best_fit <- function(data,
       )
     }
     extra <- has_covariates || !is.null(allocation)
-    if (extra || !family %in% c("student", "mean")) {
+    if (extra || !family %in% c("student", "mean", "binomial")) {
       best2_abort(
         c(
-          "{.arg pair} works with {.code family = \"student\"} and
-           {.code family = \"mean\"}, without {.arg covariates} or
-           {.arg allocation}.",
-          "i" = "For 0/1 outcomes and counts of pairs use
-                 {.code family = \"mean\"}: it compares their means."
+          "{.arg pair} works with {.code family = \"student\"},
+           {.code family = \"mean\"} and {.code family = \"binomial\"},
+           without {.arg covariates} or {.arg allocation}.",
+          "i" = "For counts of pairs use {.code family = \"mean\"}: it
+                 compares their means."
         ),
         class = "best2_error_unsupported"
       )
+    }
+    if (family == "binomial") {
+      return(fit_matched_rates(
+        data, select_column(data, rlang::enquo(outcome), "outcome"),
+        select_column(data, group_quo, "group"),
+        select_column(data, pair_quo, "pair"), reference, rope, better,
+        priors, sampler, prior_only, seed, match.call()
+      ))
     }
     return(fit_paired(
       data, select_column(data, rlang::enquo(outcome), "outcome"),
@@ -904,6 +919,7 @@ prepare_data <- function(data, outcome, group, reference, covariates,
   z <- if (!compress_profiles) (y - scaling$center) / scaling$scale
 
   x <- build_covariates(data, covariates)
+  check_collinear_covariates(x)
   check_rows_per_covariate(arms, ncol(x))
   covariate_info <- list(
     method = "none",
@@ -915,11 +931,19 @@ prepare_data <- function(data, outcome, group, reference, covariates,
     x = matrix(numeric(), 0, 0)
   )
   if (ncol(x) > 0) {
+    # Below this many rows per covariate in an arm, each arm's own slopes made
+    # the interval of the difference up to 1.34 times too wide; the arms then
+    # share one set (validation/adjustment.R, published.R).
+    covariate_info$common <- any(
+      arms$n / ncol(x) < defaults$rows_per_covariate
+    )
     x_centered <- sweep(x, 2, covariate_info$mean)
     x_scaled <- sweep(x_centered, 2, covariate_info$sd, "/")
     large <- any(arms$n > defaults$max_rows_exact) && is.finite(max_points)
     if (large) {
-      adjusted <- adjust_two_stage(z, x_scaled, index, arms)
+      adjusted <- adjust_two_stage(z, x_scaled, index, arms,
+        common = covariate_info$common
+      )
       z <- adjusted$z
       covariate_info$method <- "two_stage"
       covariate_info$slopes <- slopes_to_outcome_units(
@@ -942,7 +966,8 @@ prepare_data <- function(data, outcome, group, reference, covariates,
     covariate_info$arm_means <- rowsum(x, index) / as.vector(table(index))
     covariate_info$covariance <- stats::cov(x)
     covariate_info$gain <- adjustment_gain(
-      (y - scaling$center) / scaling$scale, x_scaled, index, arms
+      (y - scaling$center) / scaling$scale, x_scaled, index, arms,
+      common = covariate_info$common
     )
   }
 
@@ -966,7 +991,9 @@ prepare_data <- function(data, outcome, group, reference, covariates,
     # scales the posterior has.
     # The chains also start at their slopes, and sample around them.
     squares <- if (covariate_info$method == "model") {
-      adjust_two_stage(z, covariate_info$x_scaled, index, arms)
+      adjust_two_stage(z, covariate_info$x_scaled, index, arms,
+        common = covariate_info$common
+      )
     }
     residual <- squares$z %||% z
     check_exact_covariates(residual, z, index, arms, covariate_info$names)
@@ -1073,9 +1100,16 @@ build_points <- function(z, index, arms, covariate_info, max_points) {
 
 # Per-arm least squares of the standardized outcome on the centred covariates
 # (Lin, 2013). Returns the adjusted outcome and the slopes.
-adjust_two_stage <- function(z, x, index, arms) {
+adjust_two_stage <- function(z, x, index, arms, common = FALSE) {
   slopes <- matrix(0, nrow(arms), ncol(x), dimnames = list(NULL, colnames(x)))
-  for (k in arms$arm) {
+  if (common) {
+    # One intercept per arm and one set of slopes.
+    design <- cbind(outer(index, arms$arm, `==`) + 0, x)
+    coef <- stats::lm.fit(design, z)$coefficients
+    coef[is.na(coef)] <- 0
+    slopes[] <- rep(coef[-seq_len(nrow(arms))], each = nrow(arms))
+  }
+  for (k in arms$arm[!common]) {
     rows <- index == k
     design <- cbind(1, x[rows, , drop = FALSE])
     coef <- stats::lm.fit(design, z[rows])$coefficients
@@ -1097,16 +1131,18 @@ adjust_two_stage <- function(z, x, index, arms) {
 #' how many times more rows the test would need for the same precision
 #' without the covariates.
 #' @noRd
-adjustment_gain <- function(z, x, index, arms) {
-  residual <- adjust_two_stage(z, x, index, arms)$z
+adjustment_gain <- function(z, x, index, arms, common = FALSE) {
+  residual <- adjust_two_stage(z, x, index, arms, common = common)$z
   k <- nrow(arms)
   raw <- residual_var <- numeric(k)
   for (j in seq_len(k)) {
     rows <- index == j
     raw[j] <- stats::var(z[rows])
-    # Degrees of freedom: the intercept and one slope per covariate.
+    # Degrees of freedom: the intercept and one slope per covariate, or, when
+    # the arms share the slopes, this arm's share of them.
+    slopes <- if (common) ncol(x) * sum(rows) / length(z) else ncol(x)
     residual_var[j] <- sum((residual[rows] - mean(residual[rows]))^2) /
-      max(1, sum(rows) - 1 - ncol(x))
+      max(1, sum(rows) - 1 - slopes)
   }
   n <- arms$n
   r2 <- pmax(0, 1 - residual_var / raw)
@@ -1363,9 +1399,11 @@ diagnose_fit <- function(draws, stanfit, k_arms) {
     logical(1)
   )
   table <- if (any(varies)) {
-    draws |>
-      posterior::subset_draws(variable = checked[varies]) |>
-      posterior::summarise_draws("rhat", "ess_bulk", "ess_tail")
+    quiet_capped_ess(
+      draws |>
+        posterior::subset_draws(variable = checked[varies]) |>
+        posterior::summarise_draws("rhat", "ess_bulk", "ess_tail")
+    )
   } else {
     tibble::tibble(
       variable = character(), rhat = numeric(), ess_bulk = numeric(),
@@ -1571,7 +1609,10 @@ check_fit <- function(fit, call = rlang::caller_env()) {
 check_two_arms <- function(fit, call = rlang::caller_env()) {
   k_arms <- nrow(fit$arms)
   if (k_arms != 2) {
-    fun <- rlang::call_name(call) %||% "This function"
+    # A frame holds its call; rlang::call_name() takes the call only.
+    called <- if (is.environment(call)) rlang::frame_call(call) else call
+    fun <- tryCatch(rlang::call_name(called), error = function(e) NULL) %||%
+      "This function"
     best2_abort(
       c(
         "{.fn {fun}} compares two arms, and this fit has {k_arms}.",

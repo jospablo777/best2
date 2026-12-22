@@ -101,6 +101,17 @@ best_pairs <- function(fit,
       class = "best2_error_bad_argument"
     )
   }
+  if (pool && !is.null(fit$matched)) {
+    best2_abort(
+      c(
+        "{.code pool = TRUE} treats the arms as independent, and these were
+         measured on the same units.",
+        "i" = "{.fn best_rank} reads the joint draws and says how sure the
+               lead of the best arm is."
+      ),
+      class = "best2_error_unsupported"
+    )
+  }
   if (pool && k < 3) {
     best2_abort(
       c(

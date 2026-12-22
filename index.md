@@ -235,11 +235,11 @@ OTMgMTMuNjAyLTU0LjQgMjcuNDM0LTU0LjQgMjcuNDM0eiIvPgo8L3N2Zz4K" x="582" y="88" wid
 <tbody>
 <tr><td>Centre of A, μA</td><td>Normal(0, 1)</td><td>Normal(0, 1000)</td></tr>
 <tr><td>Difference δ</td><td>Normal(0, 2.5)</td><td>from μB ~ Normal(0, 1000)</td></tr>
-<tr><td>Spreads σA, σB</td><td>Half-normal(0, 1)</td><td>Uniform(0.001, 1000)</td></tr>
+<tr><td>Spreads σA, σB</td><td>Half-normal(0, 2.5)</td><td>Uniform(0.001, 1000)</td></tr>
 <tr><td>Normality ν</td><td>1 + Exponential(mean 29)</td><td>1 + Exponential(mean 29)</td></tr>
 </tbody></table>
 </div>
-<p class="note" style="margin-top:10px">All on the standardized scale. Source: <code>best_priors()</code> and <code>inst/stan/student.stan</code> in best2 0.1.1.</p>
+<p class="note" style="margin-top:10px">All on the standardized scale. Source: <code>best_priors()</code> and <code>inst/stan/student.stan</code> in best2 0.2.0.</p>
 </div>
 </div>
 <figure style="max-width:760px;margin:32px auto 0">
@@ -340,7 +340,7 @@ OTMgMTMuNjAyLTU0LjQgMjcuNDM0LTU0LjQgMjcuNDM0eiIvPgo8L3N2Zz4K" x="582" y="88" wid
 <h2>Reading results every day raises the error under either school</h2>
 <p>A change at the edge of the ROPE should not ship. In best2's monitoring study, with the same 95% rule read once at the end, it shipped in 4.9% of tests. Read every day for 20 days, it shipped in 21.3%. A plan with fixed looks keeps the rate down, and so do the two rules built for daily reading: a Bayes factor and the frequentist mixture sequential test (Johari et al., 2017).</p>
 <div id="b2x-peekbars" style="max-width:980px"></div>
-<p class="note">Share of tests that shipped a change exactly at the ROPE limit (0.1 SD). 1,000 rows per arm over 20 days, 20,000 simulated tests per row; Monte Carlo SE at most 0.3 points. Source: <code>validation/monitoring.R</code>, best2 0.1.1.</p>
+<p class="note">Share of tests that shipped a change exactly at the ROPE limit (0.1 SD). 1,000 rows per arm over 20 days, 20,000 simulated tests per row; Monte Carlo SE at most 0.3 points. Source: <code>validation/monitoring.R</code>, best2 0.2.0.</p>
 </div>
 </div>
 <div class="band foot">
@@ -1456,7 +1456,8 @@ function fitBest(a, b, seed) {
   };
   const prior = p => {
     const sa = Math.exp(p[2]), sb = Math.exp(p[3]), n1 = Math.exp(p[4]);
-    return -0.5 * p[0] * p[0] - p[1] * p[1] / 12.5 - 0.5 * sa * sa - 0.5 * sb * sb + p[2] + p[3] - n1 / 29 + p[4];
+    const ve = 2 * 2.5 * 2.5, vs = 2 * 2.5 * 2.5;
+    return -0.5 * p[0] * p[0] - p[1] * p[1] / ve - (sa * sa + sb * sb) / vs + p[2] + p[3] - n1 / 29 + p[4];
   };
   const llA = p => ll(za, p[0], Math.exp(p[2]), 1 + Math.exp(p[4]));
   const llB = p => ll(zb, p[0] + p[1], Math.exp(p[3]), 1 + Math.exp(p[4]));
@@ -1554,11 +1555,11 @@ function el(tag, attrs, text) {
     gB.appendChild(el("circle", {cx: 40 + 100 + 30 * r.z() + 22, cy: 212 + 18 * r.u(), r: 4.2, opacity: 0.85}));
   }
   const icons = [
-    {x: 60, name: "σA", law: "Half-normal(0, 1)", kind: "half", w: 1},
+    {x: 60, name: "σA", law: "Half-normal(0, 2.5)", kind: "half", w: 1.6},
     {x: 168, name: "μA", law: "Normal(0, 1)", kind: "bell", w: 1},
     {x: 280, name: "ν", law: "1 + Exp(mean 29)", kind: "exp", w: 1},
     {x: 394, name: "δ", law: "Normal(0, 2.5)", kind: "bell", w: 1.6},
-    {x: 500, name: "σB", law: "Half-normal(0, 1)", kind: "half", w: 1}
+    {x: 500, name: "σB", law: "Half-normal(0, 2.5)", kind: "half", w: 1.6}
   ];
   const g = $("priorIcons");
   for (const ic of icons) {
@@ -2034,6 +2035,9 @@ best2 reproduces its posterior when its priors are requested
 - [`vignette("many-groups")`](https://jospablo777.github.io/best2/articles/many-groups.html)
   compares more than two groups: which is the best, which differ, and
   how much of the lead is luck.
+- [`vignette("comparing-models")`](https://jospablo777.github.io/best2/articles/comparing-models.html)
+  compares machine learning models on the same test items, and says
+  where best2 is not the tool.
 - [`vignette("when-to-trust")`](https://jospablo777.github.io/best2/articles/when-to-trust.html)
   is a map of what you can trust, what can fool you and what to do about
   it.

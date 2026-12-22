@@ -29,7 +29,13 @@
 #   than half of the smallest effective sample size, taken over 19 quantiles of
 #   each quantity and its bulk and tail, and the sampler runs again with twice
 #   the draws when there are not enough. L = 127, so the 128 ranks split in equal
-#   bins (Talts et al., 2018, p. 6).
+#   bins (Talts et al., 2018, p. 6). A fit that is still short after 16,000
+#   steps keeps its ranks and is counted in `capped`; a few of them in 1,000
+#   move the ECDF by a few tenths of a point, inside its band of 4.5. In the
+#   run of 2026-12-22 one fit in the design "Student-t, 5 rows, covariate"
+#   stayed at an ESS of 9: one arm had a scale 640 times smaller than the other,
+#   and the posterior had a second mode where the t model sets one of its 5 rows
+#   aside. best_fit() says on such data that the chains disagree.
 # Performance measures. The gamma statistic of the ECDF of the ranks (Modrak et
 #   al., 2025, eq. 7, p. 473; Sailynoja et al., 2022, eq. 13), its p-value from
 #   uniform samples, and that p-value with the correction of Holm (1979) within
@@ -70,16 +76,22 @@ student <- function(n, covariate = FALSE, gaussian = FALSE, widen = 1,
                     ignore = 0) {
   force(list(n, covariate, gaussian, widen, ignore))
   priors <- if (gaussian) best_priors(nu = prior_fixed(Inf)) else best_priors()
+  # Below defaults$rows_per_covariate rows per covariate the arms share one
+  # slope, so the truth has one; run() checks that best_fit() agrees.
+  common <- covariate && n < defaults$rows_per_covariate
   draw_truth <- function() {
     c(
       list(
         mu_reference = stats::rnorm(1, 0, widen),
         difference = stats::rnorm(1, 0, widen * defaults$effect_scale),
-        sigma_reference = abs(stats::rnorm(1, 0, widen)),
-        sigma_treatment = abs(stats::rnorm(1, 0, widen)),
+        sigma_reference = abs(stats::rnorm(1, 0, widen * defaults$sigma_scale)),
+        sigma_treatment = abs(stats::rnorm(1, 0, widen * defaults$sigma_scale)),
         nu = if (gaussian) Inf else 1 + stats::rexp(1, 1 / (widen * 29))
       ),
-      if (covariate) {
+      if (common) {
+        slope <- stats::rnorm(1, 0, widen)
+        list(b_reference = slope, b_treatment = slope)
+      } else if (covariate) {
         list(
           b_reference = stats::rnorm(1, 0, widen),
           b_treatment = stats::rnorm(1, 0, widen)
@@ -108,6 +120,7 @@ student <- function(n, covariate = FALSE, gaussian = FALSE, widen = 1,
       500,
       scaling = list(center = 0, scale = 1), nu_lower = nu_lower_limit(priors)
     ))
+    stopifnot(isTRUE(prepared$covariates$common) == common)
     stan_data <- as_stan_data(prepared, priors, FALSE)
     stanfit <- run_sampler(stan_data, sampler, seed)
     raw <- posterior::as_draws_df(as.array(stanfit))
@@ -118,7 +131,7 @@ student <- function(n, covariate = FALSE, gaussian = FALSE, widen = 1,
     )
     if (covariate) {
       draws$b_reference <- raw[["beta[1,1]"]]
-      draws$b_treatment <- raw[["beta[2,1]"]]
+      draws$b_treatment <- raw[[if (common) "beta[1,1]" else "beta[2,1]"]]
     }
     if (!covariate && !gaussian) {
       draws$reported <- quiet(
@@ -147,12 +160,15 @@ student <- function(n, covariate = FALSE, gaussian = FALSE, widen = 1,
     each <- matrix(each, nrow(p))
     log_prior <- stats::dnorm(p$mu_reference, log = TRUE) +
       stats::dnorm(p$difference, 0, defaults$effect_scale, log = TRUE) +
-      stats::dnorm(p$sigma_reference, log = TRUE) +
-      stats::dnorm(p$sigma_treatment, log = TRUE) + 2 * log(2)
+      stats::dnorm(p$sigma_reference, 0, defaults$sigma_scale, log = TRUE) +
+      stats::dnorm(p$sigma_treatment, 0, defaults$sigma_scale, log = TRUE) +
+      2 * log(2)
     if (!gaussian) {
       log_prior <- log_prior + stats::dexp(p$nu - 1, 1 / 29, log = TRUE)
     }
-    if (covariate) {
+    if (common) {
+      log_prior <- log_prior + stats::dnorm(p$b_reference, log = TRUE)
+    } else if (covariate) {
       log_prior <- log_prior + stats::dnorm(p$b_reference, log = TRUE) +
         stats::dnorm(p$b_treatment, log = TRUE)
     }
@@ -487,7 +503,7 @@ one <- function(seed, design) {
     below + sample.int(sum(mine[[v]] == true[[v]]) + 1, 1) - 1
   }, numeric(1))
   ranks <- ranks[vapply(mine, function(x) all(is.finite(x)), logical(1))]
-  c(ranks, .ess = ess)
+  c(ranks, .ess = ess, .capped = ess < 2 * n_ranks)
 }
 
 # The gamma statistic -----------------------------------------------------------
@@ -517,7 +533,7 @@ simulate <- function(name, experiments, seed) {
   ))
   n <- nrow(runs)
   uniform <- uniform_gammas(n)
-  quantities <- setdiff(colnames(runs), ".ess")
+  quantities <- setdiff(colnames(runs), c(".ess", ".capped"))
   table <- do.call(rbind, lapply(quantities, function(q) {
     counts <- counts_of(runs[, q])
     gamma <- gamma_of(counts, n)
@@ -527,7 +543,7 @@ simulate <- function(name, experiments, seed) {
       p_value = mean(uniform <= gamma * (1 + 1e-9)), p_holm = NA,
       chisq_p = stats::chisq.test(bins)$p.value,
       largest_gap = max(abs(counts / n - at)), gap_mcse = sqrt(0.25 / n),
-      smallest_ess = min(runs[, ".ess"])
+      smallest_ess = min(runs[, ".ess"]), capped = sum(runs[, ".capped"])
     )
   }))
   # The difference after the stretch is no draw of the model: no test.

@@ -4,14 +4,18 @@
 #   hold for the families that study leaves out.
 # Data-generating mechanisms. Lognormal data (log SD 0.8, means 10% apart),
 #   conversions of 10% and 12%, and normal data with a covariate, with 200
-#   and 2,000 rows per arm.
-# Estimand. The difference in means.
+#   and 2,000 rows per arm. The covariate also with 8 rows per arm, where the
+#   arms share one slope, and 15, where each has its own: the slopes' error
+#   is then a large part of the classical one.
+# Estimand. The difference in means; with the covariate, in centers.
 # Methods. best_fit() with the family of the data; Welch's means, two
-#   proportions, and the regression of Lin (2013).
+#   proportions, and Yuen's test on the outcome adjusted as in CUPED, whose
+#   error includes that of the slopes.
 # Performance measures. The gap between the estimates in standard errors,
 #   and the share of warnings, which here are all false.
 # Number of experiments. 400 per cell: a share of 1% has an MCSE of 0.5
-#   points.
+#   points. Before the slopes' error was added, a pilot of 200 per cell gave
+#   4% warnings with 8 rows and 2% with 15.
 #
 #   Rscript validation/frequentist-agreement-families.R
 # Results: inst/validation/frequentist-agreement-families.csv, one row per
@@ -54,9 +58,14 @@ one <- function(i) {
     status = row$status
   )
 }
-settings <- expand.grid(
-  kind = c("lognormal", "binomial", "covariates"),
-  n = c(200, 2000), rep = 1:400, stringsAsFactors = FALSE
+settings <- rbind(
+  expand.grid(
+    kind = c("lognormal", "binomial", "covariates"),
+    n = c(200, 2000), rep = 1:400, stringsAsFactors = FALSE
+  ),
+  expand.grid(
+    kind = "covariates", n = c(8, 15), rep = 1:400, stringsAsFactors = FALSE
+  )
 )
 results <- do.call(rbind, run_experiments(nrow(settings), one, 52))
 utils::write.csv(results, "inst/validation/frequentist-agreement-families.csv",

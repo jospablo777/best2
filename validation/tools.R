@@ -53,8 +53,8 @@ draw <- function() {
 }
 sets <- lapply(1:30, function(i) draw())
 # Normal(0, 1) on the center of the reference, Normal(0, 2.5) on the difference,
-# half-normal(0, 1) on the two scales, whose logs brms samples, and 1 plus an
-# exponential with mean 29 on nu.
+# half-normal with scale defaults$sigma_scale on the two scales, whose logs brms
+# samples, and 1 plus an exponential with mean 29 on nu.
 priors <- c(
   brms::set_prior("normal(0, 1)", class = "b", coef = "ga"),
   brms::set_prior("normal(0, 2.5)", class = "b", coef = "treated"),
@@ -62,7 +62,10 @@ priors <- c(
   brms::set_prior("exponential(1.0 / 29)", class = "nu", lb = 1)
 )
 half_normal <- brms::stanvar(
-  scode = "target += normal_lpdf(exp(b_sigma) | 0, 1) + sum(b_sigma);",
+  scode = sprintf(
+    "target += normal_lpdf(exp(b_sigma) | 0, %s) + sum(b_sigma);",
+    defaults$sigma_scale
+  ),
   block = "model"
 )
 shape <- function(data) {

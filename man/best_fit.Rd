@@ -44,10 +44,13 @@ level is used, and for a logical column \code{FALSE}. Required for other types.
 Without \code{group}, the number the center is compared with (default 0).}
 
 \item{covariates}{Columns used for adjustment, as a tidy selection, all of
-them measured before the test. Numbers get one slope per arm. Categories
-(text or factors, up to 20 levels) get one for each level except the most
-common. The difference is the effect on the population that the units come
-from, as it is without covariates: the interval includes the uncertainty
+them measured before the test. Numbers get one slope per arm, or one
+shared by the arms when an arm has fewer than 10 rows per covariate;
+the draws then keep a column per arm, with equal values.
+Categories (text or factors, up to 20 levels) get one for each level
+except the most common. The difference is the effect on the population
+that the units come from, as it is without covariates: the interval
+includes the uncertainty
 about the mean of the covariates in that population, which matters when
 the slopes of the arms differ (Lin, 2013, p. 307).}
 
@@ -135,7 +138,11 @@ person measured before and after, the twins, the matched stores. The
 differences within the pairs are then compared with zero (Imbens &
 Rubin, 2015, ch. 10). Without it the two arms count as different units,
 and the spread between pairs hides the effect. Pairs with a row in only
-one arm are left out.}
+one arm are left out. With \code{family = "binomial"}, two or more arms (up to
+10) measured on the same units, such as models that answer the same
+questions: each unit's 0/1 values form a pattern, and the rates come from
+the posterior of the patterns, so the comparison keeps the pairing (see
+\code{vignette("comparing-models")}).}
 
 \item{allocation}{Planned share of each arm, used to check that the arm sizes
 match the assignment (a sample ratio mismatch check). With two arms, one
@@ -231,8 +238,8 @@ mu_1}, with arm 1 the reference (Kruschke, 2013, pp. 574-575). With \eqn{m}
 and \eqn{s} the mean and SD of the outcome over all arms, the default
 priors are
 \deqn{\mu_1 \sim N(m, s), \quad \delta_k \sim N(0, 2.5 s), \quad \sigma_k
-  \sim N^+(0, s), \quad \nu - 1 \sim \mathrm{Exponential}(1/29),}{mu_1 ~
-  N(m, s), delta_k ~ N(0, 2.5 s), sigma_k ~ half-N(0, s), nu - 1 ~
+  \sim N^+(0, 2.5 s), \quad \nu - 1 \sim \mathrm{Exponential}(1/29),}{mu_1
+  ~ N(m, s), delta_k ~ N(0, 2.5 s), sigma_k ~ half-N(0, 2.5 s), nu - 1 ~
   Exponential(1/29),}
 and \eqn{\beta_k \sim N(0, 1)}{beta_k ~ N(0, 1)} in SDs of the outcome
 per SD of the covariate. The prior on \eqn{\nu} is that of Kruschke (2013,

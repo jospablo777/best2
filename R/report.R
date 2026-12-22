@@ -195,8 +195,18 @@ report_data <- function(fit, cite) {
     text <- paste0(
       text, " The estimate is adjusted for ",
       paste(covariates, collapse = ", "),
-      ", with a separate slope in each arm and the covariates centred at",
-      " their pooled mean (Lin, 2013)",
+      if (isTRUE(fit$covariates$common)) {
+        paste0(
+          ", with one set of slopes shared by the arms, because an arm had ",
+          "fewer than ", defaults$rows_per_covariate, " rows per covariate, ",
+          "and the covariates centred at their pooled mean"
+        )
+      } else {
+        paste0(
+          ", with a separate slope in each arm and the covariates centred at",
+          " their pooled mean (Lin, 2013)"
+        )
+      },
       if (two_stage) {
         "; the slopes were estimated by least squares before sampling"
       } else {
@@ -261,6 +271,18 @@ report_model <- function(fit, cite) {
     ))
   }
   if (identical(fit$family, "binomial")) {
+    if (!is.null(fit$matched)) {
+      cite("gelman_bda")
+      return(paste0(
+        "Every arm was measured on the same ", commas(fit$matched$units),
+        " units (", fit$matched$column, "), so the 0/1 values of a unit ",
+        "form one pattern and the counts of the patterns are multinomial. ",
+        "A Dirichlet prior on the patterns gives exact draws from the ",
+        "posterior (Gelman et al., 2013, sec. 3.4), and the rate of each arm ",
+        "is the sum of the patterns in which it has a 1, so the difference ",
+        "keeps the pairing of the units."
+      ))
+    }
     if (fit$priors$preset == "independent") {
       return(paste(
         "The conversions of each arm were modelled as binomial with an",
@@ -408,6 +430,12 @@ report_priors <- function(fit, cite) {
     ))
   }
   if (identical(fit$family, "binomial")) {
+    if (!is.null(fit$matched)) {
+      return(paste(
+        "Each pattern had a prior weight of 2^-(K - 1) for K arms, two units",
+        "in all, so the rate of each arm had a uniform Beta(1, 1) prior."
+      ))
+    }
     if (priors$preset == "independent") {
       return("Each rate had a uniform Beta(1, 1) prior.")
     }
@@ -475,7 +503,9 @@ report_priors <- function(fit, cite) {
     },
     center, ", SD ", scale, "): ", first, ", ",
     if (nrow(fit$arms) == 1) "the scale" else "each scale",
-    " half-normal with SD ", scale, if (!means_only(fit)) paste0(", ", nu),
+    " half-normal with SD ",
+    signif(defaults$sigma_scale * fit$scaling$scale, 3),
+    if (!means_only(fit)) paste0(", ", nu),
     if (length(fit$names$covariates) > 0) {
       paste(
         ", and each slope Normal(0, 1) in SDs of the outcome per SD of the",
@@ -868,6 +898,10 @@ report_references <- c(
     "(2017). Penalising model component complexity: A principled, ",
     "practical approach to constructing priors. Statistical Science, ",
     "32(1), 1-28. https://doi.org/10.1214/16-STS576"
+  ),
+  gelman_bda = paste0(
+    "Gelman, A., Carlin, J. B., Stern, H. S., Dunson, D. B., Vehtari, A., & ",
+    "Rubin, D. B. (2013). Bayesian data analysis (3rd ed.). CRC Press."
   ),
   gronau = paste0(
     "Gronau, Q. F., Raj K. N., A., & Wagenmakers, E.-J. (2021). Informed ",

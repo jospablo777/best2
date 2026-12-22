@@ -95,3 +95,14 @@ unclass_tibble <- function(x) {
     nrow = nrow(x)
   )
 }
+
+# posterior caps the ESS of draws that look antithetic, and says so in a
+# warning that names no parameter and asks nothing of the user. The checks of
+# best2 read the capped values and judge them.
+quiet_capped_ess <- function(expr) {
+  withCallingHandlers(expr, warning = function(w) {
+    if (grepl("ESS has been capped", conditionMessage(w), fixed = TRUE)) {
+      invokeRestart("muffleWarning")
+    }
+  })
+}

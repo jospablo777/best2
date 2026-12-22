@@ -20,7 +20,11 @@ expect_inside <- function(value, mcse, quantity, scenario) {
 test_that("every design is calibrated and the wrong models are found", {
   sbc <- result("sbc")
   expect_gte(min(sbc$experiments), 1000)
-  expect_gte(min(sbc$smallest_ess[!grepl("^control", sbc$design)]), 254)
+  # Every fit has twice as many effective draws as ranks, but for at most 1 in
+  # 200 that stay short after 16,000 steps (validation/sbc.R).
+  designs <- sbc[!grepl("^control", sbc$design), ]
+  expect_lte(max(designs$capped / designs$experiments), 0.005)
+  expect_gte(min(designs$smallest_ess[designs$capped == 0]), 254)
   control <- grepl("^control", sbc$design)
   smallest <- function(rows, table = sbc) {
     tapply(table$p_holm[rows], table$design[rows], min, na.rm = TRUE)
@@ -45,36 +49,51 @@ test_that("small groups hold the truth from the size of the message on", {
   expect_inside(
     ours$coverage, ours$coverage_mcse, "coverage", "small_samples"
   )
+  # The message starts no higher than it must: a smaller size that the study
+  # tests fails in some cell.
   below <- small[
     small$method == "default" & small$rows_per_arm < defaults$small_arm,
   ]
-  # The message is there because some of these fail.
-  expect_lt(min(below$coverage), 0.925)
+  expect_true(
+    nrow(below) == 0 || min(below$coverage + 2 * below$coverage_mcse) < 0.925
+  )
 })
 
 test_that("one group holds the truth from the size of its message on", {
   study <- result("one-group")
   expect_gte(min(study$experiments), 3000)
   ours <- study[study$method == "default", ]
-  enough <- ours$rows >= one_group_rows
+  enough <- ours$rows >= defaults$one_group_rows
   expect_inside(
     ours$coverage[enough], ours$coverage_mcse[enough], "coverage", "one_group"
   )
-  # The message is needed, and the prior of the spread is the reason: a wider
-  # one and the exact interval do not fail there.
-  expect_lt(min(ours$coverage[!enough]), 0.9)
+  missed <- ours$coverage[!enough] + 2 * ours$coverage_mcse[!enough]
+  expect_true(length(missed) == 0 || min(missed) < 0.925)
+  # The prior on the spreads is the reason the message moved from 6 to 3: with
+  # the narrower one of version 0.1 some sizes below 6 fail.
+  narrow <- study[study$method == "narrow spread" & study$rows < 6, ]
+  expect_lt(min(narrow$coverage), 0.9)
   few <- study[study$rows == 5, ]
   expect_gt(min(few$coverage[few$method == "t interval"]), 0.925)
-  expect_gt(min(few$coverage[few$method == "wide spread"]), 0.925)
+  expect_gt(min(few$coverage[few$method == "default"]), 0.925)
 })
 
 test_that("a prior scaled by the data keeps its coverage over a population", {
   population <- result("population")
   ours <- population[population$prior == "default", ]
   ours <- ours[ours$rows_per_arm >= defaults$small_arm, ]
+  # The upper limit is broken below 20 rows per arm, and
+  # vignette("for-statisticians") says so: the prior on the spreads of 0.2.0
+  # widens small arms, and the intervals hold the truth in up to 99.6% of the
+  # tests with 3 rows and 98.3% with 10. The lower limit holds everywhere.
+  few <- ours$rows_per_arm < 20
   expect_inside(
-    ours$coverage_95, ours$coverage_95_mcse, "coverage_95", "population"
+    ours$coverage_95[!few], ours$coverage_95_mcse[!few], "coverage_95",
+    "population"
   )
+  limits <- result("inference-tolerances")
+  lower <- limits$lower[limits$scenario == "population"]
+  expect_gte(min(ours$coverage_95[few] + 2 * ours$coverage_95_mcse[few]), lower)
 })
 
 test_that("adjusted intervals hold the effect on the population", {

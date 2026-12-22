@@ -78,12 +78,19 @@
 #' rows in an arm a message says so.
 #'
 #' For conversions (`family = "binomial"`) it is the difference of two
-#' proportions with a Wald interval and the chi-squared test. For the
+#' proportions with a Wald interval and the chi-squared test, and for rates
+#' measured on the same units (`pair`) the paired t test of the units'
+#' differences. For the
 #' lognormal and hurdle families, Welch's test of the means. With
 #' covariates, the regression of Lin (2013), with a slope for each arm and
 #' HC2 robust standard errors, for the difference in means, and Yuen's test
 #' on the outcome adjusted as in CUPED (Deng et al., 2013), for the
-#' difference in centers that the t model estimates. With one group, the
+#' difference in centers that the t model estimates; its standard error adds
+#' the error of the estimated slopes, which CUPED leaves out and which
+#' matters in small arms. When the fit's arms
+#' share the slopes (fewer than 10 rows per covariate in an arm), both use
+#' one slope fitted within the arms, and the regression is named
+#' "Regression, shared slopes (HC2)". With one group, the
 #' one-sample versions.
 #'
 #' Compare like with like: the t model estimates centers, as Yuen's test
@@ -293,6 +300,9 @@ format_p <- function(p, label) {
 frequentist_contrast <- function(fit, data, k, label, rope, trim, mass,
                                  family) {
   arms <- fit$arms
+  if (!is.null(fit$matched)) {
+    return(matched_proportion_test(fit, k, label, rope, mass))
+  }
   if (family == "binomial") {
     return(proportion_test(arms, k, label, rope, mass))
   }
@@ -363,11 +373,25 @@ frequentist_contrast <- function(fit, data, k, label, rope, trim, mass,
     keep <- g %in% c(reference, treatment)
     x_keep <- x[keep, , drop = FALSE]
     treated <- g[keep] == treatment
-    lin <- lin_regression(y[keep], treated, x_keep, mass, centre)
-    rows <- c(rows, list(with_tost(lin, "Lin regression (HC2)", label, rope)))
+    # When the fit's arms share the slopes, so do the classical estimates.
+    common <- isTRUE(fit$covariates$common)
+    lin <- lin_regression(y[keep], treated, x_keep, mass, centre,
+      interactions = !common
+    )
+    rows <- c(rows, list(with_tost(lin, regression_method(fit), label, rope)))
     if (!means_only(fit)) {
-      adjusted <- cuped_outcome(y[keep], x_keep, treated, centre)
+      adjusted <- cuped_outcome(y[keep], x_keep, treated, centre,
+        common = common
+      )
       cuped <- yuen_two(adjusted[!treated], adjusted[treated], trim, mass)
+      # Yuen's error of the adjusted outcome takes the slopes as known; add
+      # their error, which matters in small arms.
+      slope_variance <- attr(adjusted, "slope_variance")
+      if (is.finite(slope_variance)) {
+        cuped <- t_summary(
+          cuped$estimate, sqrt(cuped$se^2 + slope_variance), cuped$df, mass
+        )
+      }
       rows <- c(rows, list(
         with_tost(cuped, "Yuen trimmed, CUPED", label, rope)
       ))
@@ -479,15 +503,49 @@ proportion_test <- function(arms, k, label, rope, mass) {
   with_tost(result, "Two proportions", label, rope)
 }
 
+#' Rates measured on the same units: the paired t test of the differences of
+#' each unit's 0/1 values, -1, 0 or 1, from the counts of the patterns
+#' @noRd
+matched_proportion_test <- function(fit, k, label, rope, mass) {
+  counts <- fit$matched$patterns
+  pattern <- seq_along(counts) - 1
+  bit <- function(j) as.numeric(bitwAnd(pattern, 2^(j - 1)) > 0)
+  d <- bit(k + 1) - bit(1)
+  n <- sum(counts)
+  estimate <- sum(counts * d) / n
+  variance <- sum(counts * (d - estimate)^2) / (n - 1)
+  se <- sqrt(variance / n)
+  df <- n - 1
+  if (se == 0) {
+    # No unit separates the arms: nothing to test.
+    return(tibble::tibble(
+      contrast = label, method = "Paired t", estimate = estimate,
+      lower = estimate, upper = estimate, p_value = NA_real_,
+      p_equivalence = NA_real_, se = 0, df = df
+    ))
+  }
+  q <- stats::qt((1 + mass) / 2, df)
+  result <- list(
+    estimate = estimate, se = se, df = df,
+    lower = estimate - q * se, upper = estimate + q * se,
+    p_value = 2 * stats::pt(-abs(estimate / se), df)
+  )
+  with_tost(result, "Paired t", label, rope)
+}
+
 #' Regression of Lin (2013): the outcome on the treatment, the covariates
 #' centred at `centre` and their interactions, with HC2 standard errors.
 #' `centre` defaults to the mean of the rows given; with more than two arms
-#' pass the mean over all arms.
+#' pass the mean over all arms. `interactions = FALSE` leaves the
+#' interactions out, for one slope shared by the arms; the sandwich standard
+#' error is consistent or asymptotically conservative either way (Lin, 2013,
+#' p. 296 and theorem 2, p. 306).
 #' @noRd
 lin_regression <- function(y, treated, covariates, mass,
-                           centre = colMeans(covariates)) {
+                           centre = colMeans(covariates),
+                           interactions = TRUE) {
   centred <- sweep(covariates, 2, centre)
-  design <- cbind(1, treated, centred, treated * centred)
+  design <- cbind(1, treated, centred, if (interactions) treated * centred)
   fit <- stats::lm.fit(design, y)
   bread <- solve(crossprod(design))
   hat <- rowSums((design %*% bread) * design)
@@ -510,8 +568,9 @@ lin_regression <- function(y, treated, covariates, mass,
 #' unequal and the treatment changes the slope (Lin, 2013, sec. 4.2, remark
 #' v); Nubank reported this in simulations with a 90/10 split (Nubank
 #' Experimentation Platform team, 2025, lesson 1). An arm with too
-#' few rows for its own slopes uses the pooled ones. The variance of the
-#' slope estimates is left out, as in CUPED.
+#' few rows for its own slopes uses the pooled ones. CUPED takes the slopes
+#' as known; the variance their error adds to the difference of the
+#' adjusted means is returned in the attribute `slope_variance`.
 #'
 #' Nubank Experimentation Platform team (2025, November 25). 3 lessons from
 #' implementing controlled-experiment using pre-experiment data (CUPED) at
@@ -520,31 +579,72 @@ lin_regression <- function(y, treated, covariates, mass,
 #' nubank/>
 #' @param treated Logical vector, `TRUE` for the treatment arm; `NULL` uses
 #'   one pooled slope for all rows.
+#' @param common `TRUE` for one slope shared by the arms, fitted within the
+#'   arms (an intercept per arm), as `best_fit()` does with few rows per
+#'   covariate.
 #' @noRd
 cuped_outcome <- function(y, covariates, treated = NULL,
-                          centre = colMeans(covariates)) {
+                          centre = colMeans(covariates), common = FALSE) {
   centred <- sweep(covariates, 2, centre)
-  slopes_of <- function(rows) {
-    design <- cbind(1, centred[rows, , drop = FALSE])
-    stats::lm.fit(design, y[rows])$coefficients[-1]
+  # Least-squares slopes of `columns` and their covariance.
+  slopes_of <- function(design, y, columns) {
+    fit <- stats::lm.fit(design, y)
+    residual_df <- max(1, nrow(design) - fit$rank)
+    inverse <- tryCatch(solve(crossprod(design)), error = function(e) NULL)
+    covariance <- if (is.null(inverse)) {
+      matrix(NA_real_, length(columns), length(columns))
+    } else {
+      sum(fit$residuals^2) / residual_df * inverse[columns, columns]
+    }
+    list(slopes = fit$coefficients[columns], covariance = covariance)
   }
-  pooled <- slopes_of(rep(TRUE, length(y)))
+  # The adjusted mean of a group of rows is its mean minus
+  # slopes' (its covariate mean - centre); the error of the slopes adds
+  # (that gap)' V (that gap) to the variance of the difference.
+  added <- function(gap, covariance) drop(t(gap) %*% covariance %*% gap)
+  p <- ncol(centred)
+  if (common && !is.null(treated)) {
+    shared <- slopes_of(cbind(1, treated, centred), y, 2 + seq_len(p))
+    adjusted <- y - drop(centred %*% shared$slopes)
+    gap <- colMeans(centred[treated, , drop = FALSE]) -
+      colMeans(centred[!treated, , drop = FALSE])
+    attr(adjusted, "slope_variance") <- added(gap, shared$covariance)
+    return(adjusted)
+  }
+  pooled <- slopes_of(cbind(1, centred), y, 1 + seq_len(p))
   if (is.null(treated)) {
-    return(y - drop(centred %*% pooled))
+    return(y - drop(centred %*% pooled$slopes))
   }
   adjusted <- y
+  extra <- 0
   for (arm in c(FALSE, TRUE)) {
     rows <- treated == arm
-    slopes <- pooled
-    if (sum(rows) > ncol(centred) + 1) {
-      own <- slopes_of(rows)
-      if (!anyNA(own)) {
-        slopes <- own
+    used <- pooled
+    if (sum(rows) > p + 1) {
+      own <- slopes_of(
+        cbind(1, centred[rows, , drop = FALSE]), y[rows], 1 + seq_len(p)
+      )
+      if (!anyNA(own$slopes)) {
+        used <- own
       }
     }
-    adjusted[rows] <- y[rows] - drop(centred[rows, , drop = FALSE] %*% slopes)
+    adjusted[rows] <- y[rows] -
+      drop(centred[rows, , drop = FALSE] %*% used$slopes)
+    extra <- extra +
+      added(colMeans(centred[rows, , drop = FALSE]), used$covariance)
   }
+  attr(adjusted, "slope_variance") <- extra
   adjusted
+}
+
+# The name of the regression row: Lin's interacted regression, or the one
+# with slopes shared by the arms when the fit shares them.
+regression_method <- function(fit) {
+  if (isTRUE(fit$covariates$common)) {
+    "Regression, shared slopes (HC2)"
+  } else {
+    "Lin regression (HC2)"
+  }
 }
 
 #' Classical decision on the terms of best_decide()

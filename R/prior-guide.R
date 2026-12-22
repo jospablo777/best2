@@ -112,6 +112,18 @@ best_prior_guide <- function(baseline = NULL,
                              n = NULL,
                              goal = c("estimate", "plan")) {
   goal <- rlang::arg_match(goal)
+  if (inherits(baseline, "best2_fit")) {
+    best2_abort(
+      c(
+        "{.arg baseline} must be the outcome measured before the test, not a
+         fit.",
+        "i" = "{.fn best_prior_guide} helps to choose priors before fitting.
+               For the priors of a fit see {.fn best_sensitivity} and
+               {.code autoplot(fit, type = \"prior_predictive\")}."
+      ),
+      class = "best2_error_bad_argument"
+    )
+  }
   if (!is.null(baseline)) {
     check_outcome(baseline, "baseline")
     sd <- stats::sd(as.numeric(baseline))
@@ -138,9 +150,9 @@ best_prior_guide <- function(baseline = NULL,
     ),
     caution = if (small) {
       paste(
-        "With fewer than", defaults$small_arm, "rows per arm its 95% interval",
-        "holds some differences less often than 95%. Give plausible = if you",
-        "can say how large the difference could be."
+        "With fewer than", defaults$small_arm, "rows per arm the answer",
+        "leans on it, and the simulated tests don't reach that size. Give",
+        "plausible = if you can say how large the difference could be."
       )
     } else {
       ""
@@ -402,7 +414,7 @@ describe_priors <- function(priors, scale = NULL) {
   } else {
     paste0(
       "each arm's spread is half-normal; 95% of it lies below ",
-      unit(stats::qnorm(0.975)), "."
+      unit(defaults$sigma_scale * stats::qnorm(0.975)), "."
     )
   }
   nu <- priors$nu

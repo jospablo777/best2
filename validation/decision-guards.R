@@ -146,7 +146,8 @@ for (rep in 1:100) {
   )
   add(
     "Bayes factor from a fit", paste("data set", rep),
-    bf$log_bf10 - closed, NA, "log BF10 minus closed form on Welch"
+    bf$log_bf10 - closed, bf$log_bf10_mcse,
+    "log BF10 minus closed form on Welch"
   )
 }
 

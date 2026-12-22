@@ -88,7 +88,10 @@
 #'   such a covariate and is analysed adjusted for it, as with CUPED (Deng et
 #'   al., 2013). With `plan`, the plan's covariates and correlation are used.
 #' @param fit A [best_fit()] of a pilot study to simulate from, in place of
-#'   `difference`, `sd` and `nu`.
+#'   `difference`, `sd` and `nu`. Fits of the Student-t, mean, binomial and
+#'   count families; the simulated tests are analysed with the family of the
+#'   pilot. Rates measured on the same units are refused, since the
+#'   simulations draw separate arms.
 #' @param plan A [best_plan()] to run each simulated experiment with.
 #' @param n_sims Number of simulated experiments.
 #' @param threshold Posterior probability a decision needs, without `plan`.
@@ -232,9 +235,35 @@ best_power <- function(n = NULL,
       # from it.
       check_two_arms(fit, call = rlang::current_call())
     }
-    if (identical(fit$family, "count")) {
-      family <- "count"
+    if (!is.null(fit$matched)) {
+      best2_abort(
+        c(
+          "{.fn best_power} simulates separate arms, and this fit has the arms
+           on the same units.",
+          "i" = "{.fn best_predictive_success} says how likely a decision is
+                 with more units."
+        ),
+        class = "best2_error_unsupported"
+      )
     }
+    fit_family <- fit$family %||% "student"
+    if (fit_family %in% c("lognormal", "hurdle", "survival")) {
+      best2_abort(
+        c(
+          "{.fn best_power} simulates from fits of the Student-t, mean,
+           binomial and count families.",
+          "i" = "For the {fit_family} family give {.arg difference} and the
+                 other guesses directly, or use {.fn best_predictive_success}."
+        ),
+        class = "best2_error_unsupported"
+      )
+    }
+    # Simulated tests are analysed with the family of the fit.
+    family <- switch(fit_family,
+      count = "count",
+      binomial = "binomial",
+      if (means_only(fit)) "mean" else family
+    )
   } else {
     if (is.null(difference)) {
       best2_abort(
@@ -287,6 +316,8 @@ best_power <- function(n = NULL,
     } else {
       count_fit_simulator(fit, seed)
     }
+  } else if (family == "binomial" && !is.null(fit)) {
+    simulate <- binomial_fit_simulator(fit, seed)
   } else if (family == "binomial") {
     valid_rate <- is.numeric(rate) && length(rate) == 1 &&
       rate > 0 && rate < 1 &&
@@ -335,6 +366,24 @@ best_power <- function(n = NULL,
 share_better <- function(done) {
   decisions <- vapply(done, `[[`, character(1), "decision")
   paste("better", format_percent(mean(decisions == "better")))
+}
+
+# Conversions from a fit: each simulated test takes the rates of one draw of
+# its posterior.
+binomial_fit_simulator <- function(fit, seed) {
+  draws <- fit$draws
+  function(i, n) {
+    with_package_seed(seed + i, {
+      d <- sample.int(posterior::ndraws(draws), 1)
+      data.frame(
+        g = rep(c("reference", "treatment"), each = n),
+        y = c(
+          stats::rbinom(n, 1, draws$mu_reference[d]),
+          stats::rbinom(n, 1, draws$mu_treatment[d])
+        )
+      )
+    })
+  }
 }
 
 # Conversions: 0/1 outcomes at the reference rate and at rate + difference.

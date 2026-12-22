@@ -68,12 +68,12 @@ best_diagnose <- function(fit, ...) {
     stats::sd(draws[[v]]) > 0
   }, logical(1))
   exact <- is_exact(fit)
-  parameters <- posterior::summarise_draws(
+  parameters <- quiet_capped_ess(posterior::summarise_draws(
     posterior::subset_draws(draws, variable = variables[varies %in% TRUE]),
     "rhat", "ess_bulk", "ess_tail",
     mcse = posterior::mcse_mean,
     sd = stats::sd
-  )
+  ))
   parameters <- tibble::as_tibble(parameters)
   parameters$mcse_share <- parameters$mcse / parameters$sd
   failed <- parameters$rhat >= defaults$rhat_max |

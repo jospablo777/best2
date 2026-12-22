@@ -63,7 +63,10 @@ such a covariate and is analysed adjusted for it, as with CUPED (Deng et
 al., 2013). With \code{plan}, the plan's covariates and correlation are used.}
 
 \item{fit}{A \code{\link[=best_fit]{best_fit()}} of a pilot study to simulate from, in place of
-\code{difference}, \code{sd} and \code{nu}.}
+\code{difference}, \code{sd} and \code{nu}. Fits of the Student-t, mean, binomial and
+count families; the simulated tests are analysed with the family of the
+pilot. Rates measured on the same units are refused, since the
+simulations draw separate arms.}
 
 \item{plan}{A \code{\link[=best_plan]{best_plan()}} to run each simulated experiment with.}
 

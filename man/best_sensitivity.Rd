@@ -19,13 +19,16 @@ best_sensitivity(
 
 \item{data}{The data used to fit. Required for \code{"refit"}.}
 
-\item{priors}{For \code{"refit"}, a named list of \code{\link[=best_priors]{best_priors()}} objects.}
-
-\item{contrast}{For \code{"refit"} with more than two arms, which treatment to
-compare with the reference.
+\item{priors}{For \code{"refit"}, a named list of \code{\link[=best_priors]{best_priors()}} objects.
 \code{NULL} uses the default priors, the classic priors, a normal likelihood,
 a prior on \code{nu} that keeps the standard deviation finite, and effect
-priors half and twice as wide as the default.}
+priors half and twice as wide as the default. Rates measured on the same
+units (\code{best_fit(family = "binomial", pair = )}) take no other priors:
+their refit puts half a unit, 2 units (the default) and 8 units of prior
+on the patterns, and needs no \code{data}.}
+
+\item{contrast}{For \code{"refit"} with more than two arms, which treatment to
+compare with the reference.}
 }
 \value{
 A tibble of class \code{best2_sensitivity}. For \code{"powerscale"}: one row

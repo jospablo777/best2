@@ -71,7 +71,8 @@
 #'   direction, as set by `better` in [best_fit()].
 #' @returns A tibble of class `best2_bayes_factor` with one row per
 #'   contrast: `contrast`, `direction`, `estimate` and `std_error` (the
-#'   normal approximation of the likelihood), `bf10` and `log_bf10`,
+#'   normal approximation of the likelihood), `bf10`, `log_bf10` and
+#'   `log_bf10_mcse`, the Monte Carlo SE of the log Bayes factor,
 #'   `prior_needed`, the prior probability that the favoured hypothesis needs
 #'   for a posterior one of 95%, and `prior`, a description of the prior under
 #'   the alternative.
@@ -163,7 +164,8 @@ best_bayes_factor <- function(fit,
   )
   labels <- contrast_labels(fit)
   rows <- lapply(seq_along(labels), function(k) {
-    likelihood <- likelihood_from_draws(effect_draws(fit, k), fitted_prior)
+    draws <- effect_draws(fit, k)
+    likelihood <- likelihood_from_draws(draws, fitted_prior)
     log_bf <- log_bf10(likelihood$estimate, likelihood$variance,
       alternative,
       side = side
@@ -175,6 +177,7 @@ best_bayes_factor <- function(fit,
       std_error = sqrt(likelihood$variance),
       bf10 = exp(log_bf),
       log_bf10 = log_bf,
+      log_bf10_mcse = log_bf_mcse(draws, fitted_prior, alternative, side),
       # Posterior odds of 19 to 1 for the hypothesis that the data favour
       # (Kruschke, 2021, p. 1288, fig. 2).
       prior_needed = 19 / (19 + exp(abs(log_bf))),
@@ -214,6 +217,9 @@ print.best2_bayes_factor <- function(x, ...) {
     )
     cat(ui_strong(paste0(
       x$contrast[i], ": BF10 = ", format_ratio(bf)
+    )), ui_muted(paste0(
+      " (log BF10 ", sprintf("%.2f", x$log_bf10[i]),
+      ", Monte Carlo SE ", signif(x$log_bf10_mcse[i], 2), ")"
     )), "\n", sep = "")
     cat(
       "  With effects", side, " spread as ", x$prior[i], " on the ",
@@ -256,6 +262,35 @@ effect_draws <- function(fit, k) {
     count = log(fit$draws[[rate_ratio_name(nrow(fit$arms), k)]]),
     contrast_draws(fit, k)$difference
   )
+}
+
+# Monte Carlo SE of the log Bayes factor. It depends on the draws through
+# their mean and variance, whose MCSEs (Vehtari et al., 2021) pass through
+# numerical derivatives (the delta method). With a normal prior on the
+# difference this is the computation of likelihood_from_draws(); with
+# another prior it is that of the posterior moments, and the importance
+# weights add an error it does not count.
+log_bf_mcse <- function(draws, fitted_prior, alternative, side) {
+  m <- mean(draws)
+  v <- stats::var(draws)
+  m_se <- posterior::mcse_mean(draws)
+  v_se <- 2 * sqrt(v) * posterior::mcse_sd(draws)
+  if (!is.finite(m_se) || !is.finite(v_se) || m_se <= 0 || v_se <= 0) {
+    return(NA_real_)
+  }
+  normal <- !is.null(fitted_prior) && identical(fitted_prior$dist, "normal")
+  f <- function(m, v) {
+    estimate <- m
+    variance <- v
+    if (normal && 1 / v > 1 / fitted_prior$sd^2) {
+      variance <- 1 / (1 / v - 1 / fitted_prior$sd^2)
+      estimate <- variance * (m / v - fitted_prior$mean / fitted_prior$sd^2)
+    }
+    log_bf10(estimate, variance, alternative, side = side)
+  }
+  d_m <- (f(m + m_se, v) - f(m - m_se, v)) / 2
+  d_v <- (f(m, v + v_se) - f(m, v - v_se)) / 2
+  sqrt(d_m^2 + d_v^2)
 }
 
 #' Normal approximation of the likelihood from posterior draws
@@ -362,3 +397,10 @@ log_bf10_normal <- function(estimate, variance, tau, side = 0) {
   two_sided + log(2) +
     stats::pnorm(side * shrunk_mean / shrunk_sd, log.p = TRUE)
 }
+
+# References -------------------------------------------------------------------
+#
+# Vehtari, A., Gelman, A., Simpson, D., Carpenter, B., & Burkner, P.-C. (2021).
+# Rank-normalization, folding, and localization: An improved R-hat for
+# assessing convergence of MCMC. Bayesian Analysis, 16(2), 667-718.
+# https://doi.org/10.1214/20-BA1221

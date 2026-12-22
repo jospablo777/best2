@@ -1,4 +1,7 @@
 AEA
+AUCs
+AUPRC
+AUROC
 Abadie
 Abbt
 Abril
@@ -7,6 +10,7 @@ Agoda
 Ai
 Airoldi
 Analyzing
+Angelotti
 Angrist
 Ankargren
 Aryal
@@ -19,6 +23,8 @@ BMC
 Baroja
 Bayesians
 Behavioral
+Benavoli
+Bengio
 Benjamini
 Bentes
 Betancourt
@@ -46,10 +52,12 @@ Closas
 Codecov
 Conformalized
 Corander
+Corani
 Datadog
 DeMets
 Dehejia
 Deliveroo
+Demsar
 Dirichlet
 Dmitriev
 Duan
@@ -70,6 +78,7 @@ Filev
 Friedberg
 Frånberg
 Gabry
+Gallifant
 Gauthier
 Gelbach
 Gelman
@@ -136,6 +145,7 @@ Montiel
 Monzo
 Morita
 Mudd
+Nadeau
 Nassif
 Neelon
 NegBinomial
@@ -178,6 +188,7 @@ Roychoudhury
 Rtools
 SDs
 SIGKDD
+STAR's
 SVARs
 Sadeghi
 Saveski
@@ -232,6 +243,7 @@ Yajima
 Yao
 Yuen
 Yuen's
+Zaffalon
 Zaidi
 Zeger
 asinh
@@ -253,6 +265,7 @@ dotplot
 dotplots
 dt
 ebci
+ed
 eq
 eqs
 estimand
@@ -262,6 +275,7 @@ heteroskedasticity
 infty
 int
 kj
+ln
 majorant
 neighbors
 nonexperimental
@@ -270,6 +284,7 @@ onboarding
 operatorname
 pak
 palmerpenguins
+posterior's
 propto
 protanopia
 pzac

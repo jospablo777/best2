@@ -164,8 +164,17 @@ test_that("every kind of fit lists its assumptions", {
 
 test_that("covariate fits ask to confirm covariates measured before", {
   skip_on_cran()
-  a <- best_assumptions(local_kind_fit("covariates"))
+  fit <- local_kind_fit("covariates")
+  a <- best_assumptions(fit)
   expect_true(any(grepl("before assignment", a$assumption)))
+  expect_false(any(grepl("act alike", a$assumption)))
+  # Arms that share their slopes add the assumption that the slopes agree.
+  fit$covariates$common <- TRUE
+  shared <- best_assumptions(fit)
+  row <- shared[shared$assumption == "The covariates act alike in every arm.", ]
+  expect_equal(nrow(row), 1)
+  expect_equal(row$status, "confirm")
+  expect_match(row$detail, "three quarters")
 })
 
 corpus <- function(n = 120, seed = 1, shift = 0) {

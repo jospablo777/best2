@@ -406,7 +406,7 @@ show(
 )
 ```
 
-One group with few rows, or the differences of a few pairs. `wide spread` has a prior on the SD 2.5 times as wide as the default one:
+One group with few rows, or the differences of a few pairs. `narrow spread` has the prior on the SD of versions up to 0.1, 2.5 times as narrow as the default one:
 
 ```{r}
 single <- stored("one-group")
@@ -982,7 +982,7 @@ show(
 )
 ```
 
-The second row uses the wrong model on purpose: the mean is close, and it's much less sure. In the fourth row each school is a covariate, with about two classes per school in each group, and each group has its own slopes (Lin, 2013). The SD is then wider than the published standard error, as `adjustment.R` measured for two rows per covariate (`vignette("for-statisticians")`), and `best_fit()` warns below `r best2:::defaults$rows_per_covariate` rows per covariate.
+The second row uses the wrong model on purpose: the mean is close, and it's much less sure. In the third row eight pairs leave 7 degrees of freedom, and the posterior of their mean difference is a t whose SD is the standard error times sqrt(7 / 5), 1.18 (Gelman et al., 2013, sec. 3.2). In the fourth row each school is a covariate, with about two classes per school in each group. Below `r best2:::defaults$rows_per_covariate` rows per covariate the groups share one set of slopes (Lin, 2013), and `best_fit()` says so. The SD is then a little wider than the published standard error, as `adjustment.R` measured for two rows per covariate (`vignette("for-statisticians")`).
 
 ## 16. What best2 refuses, warns and tells
 
@@ -1017,6 +1017,8 @@ The scripts are in [the folder `validation` of the repository](https://github.co
 Bradley, J. V. (1978). Robustness? *British Journal of Mathematical and Statistical Psychology, 31*(2), 144-152. https://doi.org/10.1111/j.2044-8317.1978.tb00581.x
 
 Gelman, A., & Carlin, J. (2014). Beyond power calculations: Assessing type S (sign) and type M (magnitude) errors. *Perspectives on Psychological Science, 9*(6), 641-651. https://doi.org/10.1177/1745691614551642
+
+Gelman, A., Carlin, J. B., Stern, H. S., Dunson, D. B., Vehtari, A., & Rubin, D. B. (2013). *Bayesian data analysis* (3rd ed.). CRC Press.
 
 Holm, S. (1979). A simple sequentially rejective multiple test procedure. *Scandinavian Journal of Statistics, 6*(2), 65-70.
 

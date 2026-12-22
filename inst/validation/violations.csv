@@ -6,7 +6,7 @@
 "Independent rows","5 rows per user, correlation 0.2",500,1000,0,0,0.00368208389686567,1,0
 "Assignment in the planned shares","10% of one arm lost",5000,1000,0,0,0.00368208389686567,1,0
 "Covariates from before the test","the treatment moves the covariate by 0.3 SD",500,1000,0,0,0.00368208389686567,0.861,0.0109397897603199
-"Predictions like the data","two separate groups of values",500,1000,0.017,0.00408790900094413,0.0270794968648513,1,0
+"Predictions like the data","two separate groups of values",500,1000,0.015,0.00384382621875651,0.0246197000970412,1,0
 "No row decides the mean","one value 100 SDs away",500,1000,0,0,0.00368208389686567,1,0
 "A prior that the data don't contradict","prior at 2 SDs give or take 0.3, true difference 0",100,1000,0,0,0.00368208389686567,1,0
 "Counts like a negative binomial","half of the units always at zero",2000,1000,0,0,0.00368208389686567,1,0

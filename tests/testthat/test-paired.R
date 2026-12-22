@@ -18,8 +18,13 @@ test_that("pairs give the published effect", {
   skip_on_cran()
   fit <- paired_reading(family = "mean")
   expect_equal(mean(fit$draws$difference), 13.4, tolerance = 0.04)
-  # Eight pairs: the t posterior is a little wider than 4.6.
-  expect_equal(stats::sd(fit$draws$difference), 4.6, tolerance = 0.15)
+  # Eight pairs: with a flat prior the mean of the differences has a t
+  # posterior with 7 degrees of freedom and scale 4.6, whose SD is
+  # 4.6 * sqrt(7 / 5) (Gelman et al., 2013, sec. 3.2).
+  expect_equal(
+    stats::sd(fit$draws$difference), 4.6 * sqrt(7 / 5),
+    tolerance = 0.1
+  )
   expect_equal(fit$pair$pairs, 8)
   wide <- best_fit(reading, score, television,
     reference = "no", family = "mean", seed = 1
@@ -144,10 +149,11 @@ test_that("pairs take 0/1 outcomes and say when pairing gains nothing", {
   ))
   expect_output(print(fit), "pairing gained nothing")
   # Differences of 0/1 outcomes take three values, which the t model of the
-  # differences can't describe.
+  # differences can't describe; the error points to paired rates.
   d$won <- d$y > 0
   expect_error(
     best_fit(d, won, g, reference = "a", pair = id),
-    class = "best2_error_input"
+    "with `pair`",
+    class = "best2_error_binary_outcome"
   )
 })

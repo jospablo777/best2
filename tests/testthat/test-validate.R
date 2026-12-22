@@ -356,9 +356,11 @@ test_that("inputs are checked before any work", {
 
 test_that("named shares are matched to the arms", {
   skip_on_cran()
-  fit <- suppressMessages(best_fit(smart_drug, iq, group,
-    allocation = c(drug = 0.5, placebo = 0.5), seed = 1,
-    sampler = best_sampler(chains = 1, iter = 400, warmup = 200)
+  quick <- best_sampler(chains = 1, iter = 400, warmup = 200)
+  fit <- suppressMessages(suppressWarnings(
+    best_fit(smart_drug, iq, group,
+      allocation = c(drug = 0.5, placebo = 0.5), seed = 1, sampler = quick
+    )
   ))
   expect_equal(unname(fit$allocation), c(0.5, 0.5))
 })
@@ -372,4 +374,30 @@ test_that("a point mass gets advice for its kind of outcome", {
     "hurdle",
     all = FALSE
   )
+})
+
+test_that("empty data and collinear covariates are refused", {
+  expect_error(
+    best_fit(smart_drug[0, ], iq, group),
+    class = "best2_error_too_few_rows"
+  )
+  d <- data.frame(
+    g = rep(c("a", "b"), each = 20), y = stats::rnorm(40),
+    x = stats::rnorm(40)
+  )
+  d$x2 <- 2 * d$x + 1
+  expect_error(
+    best_fit(d, y, g, reference = "a", covariates = c(x, x2)),
+    "x2",
+    class = "best2_error_covariate"
+  )
+})
+
+test_that("the cap of the ESS is not a warning of best2", {
+  out <- quiet_capped_ess({
+    warning("The ESS has been capped to avoid unstable estimates.")
+    1
+  })
+  expect_equal(out, 1)
+  expect_warning(quiet_capped_ess(warning("other")), "other")
 })

@@ -23,6 +23,13 @@ check_data_frame <- function(data, call = rlang::caller_env()) {
       call = call
     )
   }
+  if (nrow(data) == 0) {
+    best2_abort(
+      "{.arg data} has no rows.",
+      class = "best2_error_too_few_rows",
+      call = call
+    )
+  }
   if (inherits(data, "grouped_df")) {
     groups <- setdiff(names(attr(data, "groups")), ".rows")
     best2_abort(
@@ -715,6 +722,30 @@ check_exact_covariates <- function(residual, z, index, arms, names,
   invisible()
 }
 
+# A covariate that is a combination of others has no slope of its own: the data
+# say nothing about how to share the effect between them.
+check_collinear_covariates <- function(x, call = rlang::caller_env()) {
+  if (ncol(x) < 2) {
+    return(invisible())
+  }
+  q <- qr(cbind(1, scale(x, scale = FALSE)))
+  if (q$rank == ncol(x) + 1) {
+    return(invisible())
+  }
+  fixed <- colnames(x)[q$pivot[seq(q$rank + 1, ncol(x) + 1)] - 1]
+  one <- length(fixed) == 1
+  best2_abort(
+    c(
+      "{.var {fixed}} {if (one) 'is' else 'are'} a linear combination of the
+       other covariates.",
+      "i" = "Leave {if (one) 'it' else 'them'} out: the data can't tell
+             {if (one) 'its slope' else 'their slopes'} from the others'."
+    ),
+    class = "best2_error_covariate",
+    call = call
+  )
+}
+
 check_rows_per_covariate <- function(arms, p) {
   if (p == 0) {
     return(invisible())
@@ -723,10 +754,12 @@ check_rows_per_covariate <- function(arms, p) {
   if (any(low)) {
     best2_warn(
       c(
-        "{.val {arms$name[low]}} ha{?s/ve} few rows for {p} covariate{?s}.",
-        "i" = "Adjustment is reliable with about
-               {defaults$rows_per_covariate} rows per covariate or more
-               (Lin, 2013)."
+        "{.val {arms$name[low]}} ha{?s/ve} few rows for {p} covariate{?s},
+         so the arms share one set of slopes.",
+        "i" = "Each arm gets its own slopes from about
+               {defaults$rows_per_covariate} rows per covariate on (Lin, 2013);
+               shared slopes assume that the covariates act alike in every
+               arm."
       ),
       class = "best2_warning_few_rows_per_covariate"
     )
@@ -734,7 +767,8 @@ check_rows_per_covariate <- function(arms, p) {
 }
 
 # 0/1 or logical outcomes are conversions; the t model can't describe them.
-check_binary <- function(y, outcome, call = rlang::caller_env()) {
+check_binary <- function(y, outcome, paired = FALSE,
+                         call = rlang::caller_env()) {
   # Conversions, counts and values with zeros take the normal model on
   # purpose when they have covariates; best_fit() sets this option around
   # that call only.
@@ -750,8 +784,12 @@ check_binary <- function(y, outcome, call = rlang::caller_env()) {
       c(
         "{.var {outcome}} takes only the values 0 and 1: it records
          conversions.",
-        "i" = "Use {.code family = \"binomial\"} to compare conversion
-               rates."
+        "i" = if (paired) {
+          "Use {.code family = \"binomial\"} with {.arg pair} to compare
+           the rates of the same units."
+        } else {
+          "Use {.code family = \"binomial\"} to compare conversion rates."
+        }
       ),
       class = "best2_error_binary_outcome",
       call = call
