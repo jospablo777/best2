@@ -150,9 +150,9 @@ best_prior_guide <- function(baseline = NULL,
     ),
     caution = if (small) {
       paste(
-        "With fewer than", defaults$small_arm, "rows per arm its 95% interval",
-        "holds some differences less often than 95%. Give plausible = if you",
-        "can say how large the difference could be."
+        "With fewer than", defaults$small_arm, "rows per arm the answer",
+        "leans on it, and the simulated tests don't reach that size. Give",
+        "plausible = if you can say how large the difference could be."
       )
     } else {
       ""

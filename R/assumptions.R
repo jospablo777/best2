@@ -359,7 +359,7 @@ assumption_prior_weight <- function(fit) {
         paste(
           " It can pull a large difference toward its center: in the",
           "package's study, a prior worth 2 rows missed a difference of 2 SD",
-          "in 13% of the studies with 5 rows per arm."
+          "in 13.5% of the studies with 5 rows per arm."
         )
       } else {
         ""

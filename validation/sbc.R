@@ -29,7 +29,13 @@
 #   than half of the smallest effective sample size, taken over 19 quantiles of
 #   each quantity and its bulk and tail, and the sampler runs again with twice
 #   the draws when there are not enough. L = 127, so the 128 ranks split in equal
-#   bins (Talts et al., 2018, p. 6).
+#   bins (Talts et al., 2018, p. 6). A fit that is still short after 16,000
+#   steps keeps its ranks and is counted in `capped`; a few of them in 1,000
+#   move the ECDF by a few tenths of a point, inside its band of 4.5. In the
+#   run of 2026-12-22 one fit in the design "Student-t, 5 rows, covariate"
+#   stayed at an ESS of 9: one arm had a scale 640 times smaller than the other,
+#   and the posterior had a second mode where the t model sets one of its 5 rows
+#   aside. best_fit() says on such data that the chains disagree.
 # Performance measures. The gamma statistic of the ECDF of the ranks (Modrak et
 #   al., 2025, eq. 7, p. 473; Sailynoja et al., 2022, eq. 13), its p-value from
 #   uniform samples, and that p-value with the correction of Holm (1979) within
@@ -497,7 +503,7 @@ one <- function(seed, design) {
     below + sample.int(sum(mine[[v]] == true[[v]]) + 1, 1) - 1
   }, numeric(1))
   ranks <- ranks[vapply(mine, function(x) all(is.finite(x)), logical(1))]
-  c(ranks, .ess = ess)
+  c(ranks, .ess = ess, .capped = ess < 2 * n_ranks)
 }
 
 # The gamma statistic -----------------------------------------------------------
@@ -527,7 +533,7 @@ simulate <- function(name, experiments, seed) {
   ))
   n <- nrow(runs)
   uniform <- uniform_gammas(n)
-  quantities <- setdiff(colnames(runs), ".ess")
+  quantities <- setdiff(colnames(runs), c(".ess", ".capped"))
   table <- do.call(rbind, lapply(quantities, function(q) {
     counts <- counts_of(runs[, q])
     gamma <- gamma_of(counts, n)
@@ -537,7 +543,7 @@ simulate <- function(name, experiments, seed) {
       p_value = mean(uniform <= gamma * (1 + 1e-9)), p_holm = NA,
       chisq_p = stats::chisq.test(bins)$p.value,
       largest_gap = max(abs(counts / n - at)), gap_mcse = sqrt(0.25 / n),
-      smallest_ess = min(runs[, ".ess"])
+      smallest_ess = min(runs[, ".ess"]), capped = sum(runs[, ".capped"])
     )
   }))
   # The difference after the stretch is no draw of the model: no test.

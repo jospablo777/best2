@@ -35,6 +35,24 @@ test_that("every stored result is the file that its run wrote", {
   expect_equal(unname(sums), manifest$md5)
 })
 
+test_that("comments and unread defaults don't make a result old", {
+  old <- c("# A size.", "f <- function(x) {", "  x + 1", "}")
+  expect_true(same_code(old, c("# Another comment.", "f <- function(x) {x+1}")))
+  expect_false(same_code(old, c("f <- function(x) {x + 2}")))
+  defaults <- function(a, b) {
+    c("defaults <- list(", paste0("  a = ", a, ","), paste0("  b = ", b), ")")
+  }
+  expect_true(same_code(defaults(1, 2), defaults(1, 3), read = "a"))
+  expect_false(same_code(defaults(1, 2), defaults(1, 3), read = c("a", "b")))
+  expect_false(same_code(
+    defaults(1, 2), c(defaults(1, 3), "g <- 1"),
+    read = "a"
+  ))
+  folder <- withr::local_tempdir()
+  writeLines("y <- defaults$a + defaults$b_c", file.path(folder, "f.R"))
+  expect_setequal(read_defaults(folder), c("a", "b_c"))
+})
+
 test_that("no file that a result depends on is newer than the result", {
   skip_if(Sys.which("git") == "", "git is not available")
   withr::local_dir(root)
@@ -73,7 +91,8 @@ judges <- list(
   "monitoring.csv" = "monitoring", "rope.csv" = "rope",
   "stability.csv" = "stability", "multiplicity.csv" = "multiplicity",
   "dependence.csv" = "dependence", "group-sizes.csv" = "group_sizes",
-  "sampler.csv" = "sampler"
+  "sampler.csv" = "sampler",
+  "matched-rates.csv" = c("matched", "matched_few")
 )
 
 test_that("the tolerances were written before the results they judge", {

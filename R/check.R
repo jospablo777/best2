@@ -34,8 +34,8 @@
 #'   priors and a model that fits, the two stay within 1 standard error of
 #'   the classical estimate and the interval widths within a factor of 1.5;
 #'   in the package's simulations (validation/frequentist-agreement.R) 99% of
-#'   fits stayed within 0.9 standard errors and widths 0.72 to 1.41 times the
-#'   classical ones. A larger gap points to a prior that dominates, a model
+#'   fits stayed within 0.71 standard errors, and 99% had widths 0.76 to 1.45
+#'   times the classical ones. A larger gap points to a prior that dominates, a model
 #'   that misses the data, or a sampler problem. Needs `data`, except for
 #'   conversions.
 #' * With `data`: **influence** of single rows by Pareto-smoothed
@@ -974,8 +974,8 @@ adjustment_parts <- function(fit, contrast) {
 }
 
 # Thresholds of the agreement check, set beyond the 99th percentiles in
-# validation/frequentist-agreement.R: |gap| up to 0.9 classical SE and
-# interval width ratios from 0.72 to 1.41 when the model fits.
+# validation/frequentist-agreement.R: |gap| up to 0.71 classical SE and
+# interval width ratios from 0.76 to 1.45 (0.5% and 99.5%) when the model fits.
 agreement_gap <- 1
 agreement_ratio <- c(1 / 1.5, 1.5)
 

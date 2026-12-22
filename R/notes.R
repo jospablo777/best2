@@ -170,9 +170,9 @@ inform_small_arm <- function(fit) {
     c(
       "{.val {small}} {?has/have} {n[n < defaults$small_arm]} rows, so the
        answer leans on the prior.",
-      "i" = "In simulated tests with 3 rows per group the 95% interval held
-             large true differences 92% of the time. From {defaults$small_arm}
-             rows on it held every one at least 94% of the time.",
+      "i" = "The simulated tests start at {defaults$small_arm} rows per group,
+             where the 95% interval held every true difference at least 95% of
+             the time. Fewer rows were not tested.",
       "i" = "Say what difference you could believe in with
              {.code best_priors(effect = )}, or collect more rows."
     ),
@@ -186,9 +186,9 @@ inform_small_group <- function(n, paired) {
   best2_inform(
     c(
       "There are only {n} {rows}, so the answer leans on the prior.",
-      "i" = "In simulated tests with 3 {rows} the 95% interval held the true
-             value 85% to 88% of the time, and with 5 about 93%. From
-             {enough} {rows} on it came within two points of 95%.",
+      "i" = "The simulated tests start at {enough} {rows}, where the 95%
+             interval held the true value 93% to 95% of the time. Fewer
+             {rows} were not tested.",
       "i" = "Collect more {rows}. Until then, compare with the t interval of
              {.fn best_frequentist}, which is wider."
     ),

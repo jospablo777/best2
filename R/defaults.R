@@ -29,10 +29,12 @@ defaults <- list(
   # about its share of the rows (tests/testthat/test-validate.R).
   large_mass_share = 0.25,
   # Rows in an arm below which best_fit() says that the answer leans on the
-  # prior. With 3 rows the 95% interval of the default prior held some
-  # differences in less than 92.5% of the tests, and with 5 rows or more it held
-  # all of them (validation/small-samples.R).
-  small_arm = 5,
+  # prior: the smallest size from which the 95% interval held every difference
+  # in at least 92.5% of the tests (validation/small-samples.R). With the prior
+  # on the spreads of version 0.1 it was 5, since 3 rows held some differences
+  # in 92%; with the default every cell held them in 95% or more from 3 rows,
+  # the smallest size of the study. best_fit() takes no fewer than 2.
+  small_arm = 3,
   # Share of an arm's sum of squares in one value from which best_fit()
   # recommends the hurdle family for values with zeros (validation/zeros.R).
   tail_share = 0.1,
@@ -56,19 +58,23 @@ defaults <- list(
   # Width of the default prior on a difference, in SDs of the outcome, the
   # default of rstanarm for coefficients (Gabry & Goodrich, 2026). At 1 SD, as
   # in the first versions, the 95% interval held a difference of 2 SD in 87%
-  # of the studies with 5 rows per arm and 93% with 20. At 2.5 it holds 94.5%
-  # to 97% for differences from 0 to 4 SD (validation/default-prior.R).
+  # of the studies with 5 rows per arm and 93% with 20. At 2.5 it holds 93.5%
+  # to 98.5% for differences from 0 to 4 SD, with 5 to 200 rows per arm
+  # (validation/default-prior.R).
   effect_scale = 2.5,
   # SD of the half-normal prior on the spread of each arm, in SDs of the
   # outcome. At 1 SD, as up to version 0.1, one group of 5 rows held the truth
-  # in 90.8% of the tests and 3 rows in 87%; at 2.5 in 96% and 92.5%
-  # (validation/one-group.R, "wide spread").
+  # in 92% of the tests and 3 rows in 85% to 87%; at 2.5 in 95.5% to 96% and
+  # 93% to 95% (validation/one-group.R, "narrow spread"). The price is width
+  # in small arms: with 10 rows per arm the intervals are 5% to 6% wider, and
+  # over a population of effects they hold the truth in up to 98% of the tests
+  # (validation/population.R).
   sigma_scale = 2.5,
-  # One group, or the differences of some pairs, has half the rows of a
-  # comparison of two arms. With the prior on the SD of version 0.1, 5 of them
-  # held the truth in less than 92.5% of the tests, and from this size on in
-  # more (validation/one-group.R). Below it best_fit() says so.
-  one_group_rows = 6,
+  # The same size for one group, or the differences of some pairs, which have
+  # half the rows of a comparison of two arms (validation/one-group.R). With the
+  # prior on the spreads of version 0.1 it was 6; with the default, 3 rows held
+  # the truth in 93% to 95% of the tests.
+  one_group_rows = 3,
 
   # Counts (R/family-count.R): the inverse gamma prior on the dispersion
   # phi, which approximates the penalized complexity prior with lambda = 1
