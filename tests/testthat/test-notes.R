@@ -191,7 +191,10 @@ test_that("aggregated rows are not taken for units", {
 })
 
 test_that("arms below the sizes of the studies are told", {
-  data <- data.frame(g = rep(c("a", "b"), each = 3), y = c(0.3, -0.8, 1.1, 1.2, 2.5, 0.9))
+  data <- data.frame(
+    g = rep(c("a", "b"), each = 3),
+    y = c(0.3, -0.8, 1.1, 1.2, 2.5, 0.9)
+  )
   expect_message(
     quick_fit(data[-1, ], y, g, reference = "a"), "has 2 rows",
     class = "best2_message_small_arm"

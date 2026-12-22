@@ -410,6 +410,13 @@ found <- every[grepl("^control", names(every))]
 low <- worst[worst < 0.05]
 again <- stored("sbc-repeat")
 second <- smallest_p(again)
+passed <- if (any(second < 0.05)) {
+  "not all pass"
+} else if (length(second) == 1) {
+  "it passes"
+} else {
+  "they pass"
+}
 verdict_of_sbc <- if (length(low) == 0) {
   paste0(
     "The smallest corrected p-value over the designs is ", number(min(worst)),
@@ -420,7 +427,7 @@ verdict_of_sbc <- if (length(low) == 0) {
     length(low), " of the ", length(worst), " fell below 0.05 in the first ",
     "run: ", paste0(names(low), " (", number(low, 3), ")", collapse = " and "),
     ". Simulated again ", whole(again$experiments[1]), " times with other ",
-    "seeds, ", if (any(second < 0.05)) "not all pass" else if (length(second) == 1) "it passes" else "they pass", ": ",
+    "seeds, ", passed, ": ",
     paste0(names(second), " ", number(second), collapse = ", "), "."
   )
 }

@@ -76,8 +76,8 @@ test_that("the shared-slope regression matches lm() with HC2 errors", {
   # HC2: squared residuals divided by 1 - hat value (MacKinnon & White, 1985).
   design <- stats::model.matrix(ref)
   bread <- solve(crossprod(design))
-  meat <- crossprod(design * (stats::residuals(ref) /
-    sqrt(1 - stats::hatvalues(ref))))
+  scaled <- stats::residuals(ref) / sqrt(1 - stats::hatvalues(ref))
+  meat <- crossprod(design * scaled)
   expect_equal(ours$se, sqrt((bread %*% meat %*% bread)[2, 2]))
   expect_equal(ours$df, stats::df.residual(ref))
   # The outcome adjusted with the shared slope gives the same difference.
@@ -114,9 +114,11 @@ test_that("fits whose arms share slopes are compared with shared slopes", {
   withr::local_seed(4)
   d <- data.frame(g = rep(c("a", "b"), each = 8), x = stats::rnorm(16))
   d$y <- 1 + 0.5 * (d$g == "b") + 0.8 * d$x + stats::rnorm(16)
-  fit <- suppressWarnings(suppressMessages(best_fit(d, y, g,
+  fit <- best_fit(d, y, g,
     reference = "a", covariates = x, family = "mean", seed = 1
-  )))
+  ) |>
+    suppressMessages() |>
+    suppressWarnings()
   rows <- suppressMessages(best_frequentist(fit, data = d))
   expect_true("Regression, shared slopes (HC2)" %in% rows$method)
   expect_false("Lin regression (HC2)" %in% rows$method)
