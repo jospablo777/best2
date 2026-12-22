@@ -358,7 +358,7 @@ wide <- wide[wide$prior == "default" & wide$rows_per_arm < 20, ]
 
 The interval of `family = "mean"` misses on one side in the scenario `revenue_sparse_mean`, where 1% of the visitors buy and the treatment multiplies their amounts by 1.6: `r percent(sparse$miss_low)` of the intervals lie below the true difference and `r percent(sparse$miss_high)` above it. Section 15 has the reason.
 
-Two limits are broken on the side of caution, by the prior on the spreads of version 0.2.0 (section 4). With 15 rows per arm, in the scenario `small`, the posterior SD is `r number(small_scenario$spread_ratio)` times the empirical standard error, above 1.1 by about its MCSE of `r number(small_scenario$spread_ratio_mcse, 3)`. Over a population of effects, arms with fewer than 20 rows hold the truth in up to `r percent(max(wide$coverage_95))` of the tests, above 97.5%.
+Two limits are broken on the side of caution, by the prior on the spreads of version 0.2.0 (section 4). With 15 rows per arm, in the scenario `small`, the posterior SD is `r number(small_scenario$spread_ratio, 3)` times the empirical standard error, above the limit of 1.10 by less than its MCSE of `r number(small_scenario$spread_ratio_mcse, 3)`. Over a population of effects, arms with fewer than 20 rows hold the truth in up to `r percent(max(wide$coverage_95))` of the tests, above 97.5%.
 
 ## 1. The estimand
 
@@ -420,13 +420,13 @@ verdict_of_sbc <- if (length(low) == 0) {
     length(low), " of the ", length(worst), " fell below 0.05 in the first ",
     "run: ", paste0(names(low), " (", number(low, 3), ")", collapse = " and "),
     ". Simulated again ", whole(again$experiments[1]), " times with other ",
-    "seeds, ", if (all(second >= 0.05)) "they pass" else "not all pass", ": ",
+    "seeds, ", if (any(second < 0.05)) "not all pass" else if (length(second) == 1) "it passes" else "they pass", ": ",
     paste0(names(second), " ", number(second), collapse = ", "), "."
   )
 }
 ```
 
-Simulation-based calibration [@talts2018] covers `r length(worst)` designs: the Student-t model with 5, 20 and 200 rows per arm, with and without a covariate, and every other family with 20 rows. Each design has `r whole(sbc$experiments[1])` simulated data sets and 127 draws per fit, thinned by the smallest effective sample size [@talts2018, algorithm 2]. The test quantities include the log likelihood and the log prior, which find errors that the parameters hide [@modrak2025, sec. 6.1]. The statistic is the gamma of @sailynoja2022 with the correction of @holm1979 within each design. A fit runs again with twice the draws until it has twice as many effective draws as ranks, up to 16,000 steps per chain; `r sum(tapply(sbc$capped, sbc$design, max))` of the `r whole(sum(tapply(sbc$experiments, sbc$design, max)))` fits stayed short. They are fits whose posterior has two modes, such as an arm of 5 rows whose scale is hundreds of times smaller than the other's, where the t model can set one row aside; `best_fit()` says on such data that the chains disagree.
+Simulation-based calibration [@talts2018] covers `r length(worst)` designs: the Student-t model with 5, 20 and 200 rows per arm, with and without a covariate, and every other family with 20 rows. Each design has `r whole(sbc$experiments[1])` simulated data sets and 127 draws per fit, thinned by the smallest effective sample size [@talts2018, algorithm 2]. The test quantities include the log likelihood and the log prior, which find errors that the parameters hide [@modrak2025, sec. 6.1]. The statistic is the gamma of @sailynoja2022 with the correction of @holm1979 within each design. A fit runs again with twice the draws until it has twice as many effective draws as ranks, up to 16,000 steps per chain. A fit can stay short of that when its posterior has two modes, such as an arm of 5 rows whose scale is hundreds of times smaller than the other's, where the t model can set one row aside; `best_fit()` says on such data that the chains disagree. `r sum(tapply(sbc$capped, sbc$design, max))` of the `r whole(sum(tapply(sbc$experiments, sbc$design, max)))` fits stayed short.
 
 When `r length(worst)` correct designs are tested at 5%, one or more fall below in up to `r percent(1 - 0.95^length(worst), 0)` of the runs. A design that does is simulated again with ten times as many data sets, and that result decides. `r verdict_of_sbc`
 
@@ -474,7 +474,7 @@ ggplot(small, aes(rows_per_arm, 100 * coverage, group = difference)) +
   theme(legend.position = "bottom")
 ```
 
-From `r smallest` rows per arm on, the smallest size of the study, the coverage of the default prior lies between `r between(ours$coverage[ours$rows_per_arm >= smallest])`. `best_fit()` prints a message below that size, which no study tests. Up to version 0.1 the prior on the spreads had an SD of 1, and with 3 rows per arm some differences were held in 92% of the tests. The present prior holds them, and pays with width: at 3 rows its intervals are about a quarter wider than those of version 0.1. The classic priors cover nearly always, with intervals `r number(with(small, mean(width[method == "classic" & rows_per_arm == 5] / width[method == "default" & rows_per_arm == 5])), 1)` times as wide at 5 rows.
+From `r smallest` rows per arm on, the smallest size of the study, the coverage of the default prior goes from `r between(ours$coverage[ours$rows_per_arm >= smallest])`. `best_fit()` prints a message below that size, which no study tests. Up to version 0.1 the prior on the spreads had an SD of 1, and with 3 rows per arm some differences were held in 92% of the tests. The present prior holds them, and pays with width: at 3 rows its intervals are about a quarter wider than those of version 0.1. The classic priors cover nearly always, with intervals `r number(with(small, mean(width[method == "classic" & rows_per_arm == 5] / width[method == "default" & rows_per_arm == 5])), 1)` times as wide at 5 rows.
 
 One group against a fixed value, or the differences of some pairs, has half the rows of a comparison of two, and `one-group.R` measures it with `r whole(single$experiments[1])` data sets per cell. The same draws weighted to the prior on the SD of version 0.1, 2.5 times narrower, show why the default changed: with the SD of the data as its scale, the narrow half-normal makes the intervals of a few rows narrower than the t interval, and they miss.
 
