@@ -1,4 +1,4 @@
-# best2 0.2.0 (in development)
+# best2 0.2.0
 
 ## New
 
@@ -77,7 +77,7 @@
 * Every study ran again for this version. Two limits are broken on the side
   of caution by the wider prior on the spreads, and
   `vignette("for-statisticians")` says so: the posterior SD with 15 rows per
-  arm is 1.10 times the spread of the estimates, and over a population of
+  arm is 1.105 times the spread of the estimates, and over a population of
   effects small arms cover more than 97.5%.
 * `validation/sbc.R` counts the fits whose draws stay short of the thinning
   target after 16,000 steps: 1 of 14,000, an arm of 5 rows with a scale 640
@@ -86,7 +86,6 @@
 * A stored result is out of date when code that it can reach changed since
   its run, and not when only comments, or entries of the defaults that its
   files don't read, changed.
-
 * `validation/sbc.R` draws the true spreads from the wider prior, and below 10
   rows per covariate one slope shared by the arms, as `best_fit()` now fits.
   It stops if the two disagree on sharing.
