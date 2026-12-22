@@ -123,7 +123,7 @@ many <- stored("adjustment.csv")
 two <- many[many$part == "many" & many$covariate == "2 rows per covariate", ]
 ```
 
-The estimates agree. The earnings of these men include 31% of zeros and the rest are not lognormal, so the hurdle model, which we put there on purpose, gives a much wider answer, and `best_fit()` warns about it. The small classes have a wider answer too, for another reason. Each school is a covariate, with about two classes per school in each group, and best2 gives each group its own slopes (Lin, 2013). With so few rows per covariate the posterior SD is `r sprintf("%.2f", star$best2_sd / star$published_se)` times the published standard error. Our study of adjustment measured intervals `r sprintf("%.2f", two$width_ratio)` times as wide as needed with two rows per covariate, holding the truth in `r sprintf("%.1f%%", 100 * two$coverage)` of the tests, and `best_fit()` warns below `r best2:::defaults$rows_per_covariate` rows per covariate in a group.
+The estimates agree. The earnings of these men include 31% of zeros and the rest are not lognormal, so the hurdle model, which we put there on purpose, gives a much wider answer, and `best_fit()` warns about it. The small classes have a wider answer too, for another reason. Each school is a covariate, with about two classes per school in each group. Below `r best2:::defaults$rows_per_covariate` rows per covariate in a group the groups share one set of slopes (Lin, 2013, p. 296), and `best_fit()` says so. The posterior SD is `r sprintf("%.2f", star$best2_sd / star$published_se)` times the published standard error. Our study of adjustment measured intervals `r sprintf("%.2f", two$width_ratio)` times as wide as needed with two rows per covariate, holding the truth in `r sprintf("%.1f%%", 100 * two$coverage)` of the tests.
 
 ## 4. Thousands of experiments
 
@@ -261,7 +261,7 @@ knitr::kable(
 luck <- claims$value[claims$quantity == "pairs_pooled_winner_bias"]
 arms <- stored("multiplicity.csv")
 single <- stored("one-group.csv")
-single <- single$coverage[single$method == "default" & single$rows < 6]
+single <- single$coverage[single$method == "narrow spread" & single$rows < 6]
 launch <- stored("launches.csv")
 mostly_zero <- launch$effects %in% c("sparse", "two_values")
 one_rule <- launch$rule %in% c("points", "smooth")
@@ -280,7 +280,7 @@ Each row below gave wrong answers in data that people have, and none of them mad
 
 | What was wrong | What it did | What we did |
 |---|---|---|
-| The default prior on a difference was 1 SD wide | With 5 to 20 rows per group and a large effect, the interval missed the truth in up to 13% of the tests | It is now 2.5 SDs wide (`vignette("priors")`) |
+| The default prior on a difference was 1 SD wide | With 5 to 20 rows per group and a large effect, the interval missed the truth in up to 13.5% of the tests | It is now 2.5 SDs wide (`vignette("priors")`) |
 | One group far from its reference | Ten values around 102 compared with 0 gave a center of 50 | The distance counts in the width of the prior |
 | The prior on conversion rates was centred at 50% | It inflated the rates of rare events | It is centred at the rate of all the groups together |
 | The t model with skewed values | It was too sure: 82% of its intervals held the truth in the worst case | The interval takes the spread that the data support (Müller, 2013) |
@@ -292,7 +292,8 @@ Each row below gave wrong answers in data that people have, and none of them mad
 | The check of the group sizes counted visits and not users | A change that brings people back looked like a broken split | It counts users |
 | "The prior matters" read as "the prior is wrong" | It rang in 12% of the fits whose prior was right | A check of the contradiction itself (Box, 1980) |
 | Covariates whose slopes differ between the groups | The interval held the effect on the population in 82% of the tests | It includes the sampling of the covariates (Lin, 2013, p. 307) |
-| One group, or pairs, with 3 to 5 rows | The interval held the truth in `r sprintf("%.0f%%", 100 * min(single))` to `r sprintf("%.0f%%", 100 * max(single))` of the tests, since the prior on the spread keeps it narrow | `best_fit()` prints a message below six; `vignette("for-statisticians")` has the numbers |
+| One group, or pairs, with 3 to 5 rows | The interval held the truth in `r sprintf("%.0f%%", 100 * min(single))` to `r sprintf("%.0f%%", 100 * max(single))` of the tests, since the prior on the spread kept it narrow | The prior on the spread is 2.5 SDs wide, and from 3 rows on the interval holds the truth; `vignette("for-statisticians")` has the numbers |
+| A slope per group with two rows per covariate | Intervals 1.34 times as wide as needed, and for the small classes a posterior SD 1.27 times the published standard error | Below `r best2:::defaults$rows_per_covariate` rows per covariate the groups share their slopes (Lin, 2013) |
 | Groups of three to five rows | The sampler moved slowly, and with the priors of `BEST` nearly every fit had divergences | The center is sampled relative to the current scale, and a fit with divergences is repeated with smaller steps |
 | "The estimate drifts" after three looks | It rang in half of the healthy tests | It tests the new rows of each look, and rings in 1% |
 

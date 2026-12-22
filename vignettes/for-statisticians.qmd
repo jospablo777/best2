@@ -348,12 +348,17 @@ claims <- merge(
 )
 broken <- claims$value < claims$lower | claims$value > claims$upper
 sparse <- stored("inference")
+small_scenario <- sparse[sparse$scenario == "small", ]
 sparse <- sparse[sparse$scenario == "revenue_sparse_mean", ]
+wide <- stored("population")
+wide <- wide[wide$prior == "default" & wide$rows_per_arm < 20, ]
 ```
 
 `inference-functions.R` has `r nrow(claims)` more limits, one or more per function, and `r sum(!broken)` results are inside. Outside: `r paste0("\x60", claims$quantity[broken], "\x60", collapse = ", ")` (section 9).
 
 The interval of `family = "mean"` misses on one side in the scenario `revenue_sparse_mean`, where 1% of the visitors buy and the treatment multiplies their amounts by 1.6: `r percent(sparse$miss_low)` of the intervals lie below the true difference and `r percent(sparse$miss_high)` above it. Section 15 has the reason.
+
+Two limits are broken on the side of caution, by the prior on the spreads of version 0.2.0 (section 4). With 15 rows per arm, in the scenario `small`, the posterior SD is `r number(small_scenario$spread_ratio)` times the empirical standard error, above 1.1 by about its MCSE of `r number(small_scenario$spread_ratio_mcse, 3)`. Over a population of effects, arms with fewer than 20 rows hold the truth in up to `r percent(max(wide$coverage_95))` of the tests, above 97.5%.
 
 ## 1. The estimand
 
@@ -421,7 +426,7 @@ verdict_of_sbc <- if (length(low) == 0) {
 }
 ```
 
-Simulation-based calibration [@talts2018] covers `r length(worst)` designs: the Student-t model with 5, 20 and 200 rows per arm, with and without a covariate, and every other family with 20 rows. Each design has `r whole(sbc$experiments[1])` simulated data sets and 127 draws per fit, thinned by the smallest effective sample size [@talts2018, algorithm 2]. The test quantities include the log likelihood and the log prior, which find errors that the parameters hide [@modrak2025, sec. 6.1]. The statistic is the gamma of @sailynoja2022 with the correction of @holm1979 within each design.
+Simulation-based calibration [@talts2018] covers `r length(worst)` designs: the Student-t model with 5, 20 and 200 rows per arm, with and without a covariate, and every other family with 20 rows. Each design has `r whole(sbc$experiments[1])` simulated data sets and 127 draws per fit, thinned by the smallest effective sample size [@talts2018, algorithm 2]. The test quantities include the log likelihood and the log prior, which find errors that the parameters hide [@modrak2025, sec. 6.1]. The statistic is the gamma of @sailynoja2022 with the correction of @holm1979 within each design. A fit runs again with twice the draws until it has twice as many effective draws as ranks, up to 16,000 steps per chain; `r sum(tapply(sbc$capped, sbc$design, max))` of the `r whole(sum(tapply(sbc$experiments, sbc$design, max)))` fits stayed short. They are fits whose posterior has two modes, such as an arm of 5 rows whose scale is hundreds of times smaller than the other's, where the t model can set one row aside; `best_fit()` says on such data that the chains disagree.
 
 When `r length(worst)` correct designs are tested at 5%, one or more fall below in up to `r percent(1 - 0.95^length(worst), 0)` of the runs. A design that does is simulated again with ten times as many data sets, and that result decides. `r verdict_of_sbc`
 
@@ -469,9 +474,9 @@ ggplot(small, aes(rows_per_arm, 100 * coverage, group = difference)) +
   theme(legend.position = "bottom")
 ```
 
-With fewer than `r smallest` rows per arm the coverage of the default prior at some true differences is below 92.5%: the lowest value is `r percent(min(ours$coverage[ours$rows_per_arm < smallest]))`. From `r smallest` rows on it lies between `r between(ours$coverage[ours$rows_per_arm >= smallest])`. `best_fit()` prints a message below that size. The classic priors cover nearly always, with intervals `r number(with(small, mean(width[method == "classic" & rows_per_arm == 5] / width[method == "default" & rows_per_arm == 5])), 1)` times as wide at 5 rows.
+From `r smallest` rows per arm on, the smallest size of the study, the coverage of the default prior lies between `r between(ours$coverage[ours$rows_per_arm >= smallest])`. `best_fit()` prints a message below that size, which no study tests. Up to version 0.1 the prior on the spreads had an SD of 1, and with 3 rows per arm some differences were held in 92% of the tests. The present prior holds them, and pays with width: at 3 rows its intervals are about a quarter wider than those of version 0.1. The classic priors cover nearly always, with intervals `r number(with(small, mean(width[method == "classic" & rows_per_arm == 5] / width[method == "default" & rows_per_arm == 5])), 1)` times as wide at 5 rows.
 
-One group against a fixed value, or the differences of some pairs, has half the rows of a comparison of two, and `one-group.R` measures it with `r whole(single$experiments[1])` data sets per cell. The same draws weighted to a prior on the SD 2.5 times as wide show the reason: the half-normal prior, with the SD of the data as its scale, makes the intervals of a few rows narrower than the t interval.
+One group against a fixed value, or the differences of some pairs, has half the rows of a comparison of two, and `one-group.R` measures it with `r whole(single$experiments[1])` data sets per cell. The same draws weighted to the prior on the SD of version 0.1, 2.5 times narrower, show why the default changed: with the SD of the data as its scale, the narrow half-normal makes the intervals of a few rows narrower than the t interval, and they miss.
 
 ```{r}
 few <- single[single$rows <= 10, ]
@@ -514,7 +519,7 @@ show(
 )
 ```
 
-Someone with one experiment and no knowledge of the population should read the coverage at fixed values. Someone who runs many experiments and takes the prior from them with `as_prior()` can use the average.
+With fewer than 20 rows per arm the 95% intervals hold the truth more often than 97.5%: the prior on the spreads keeps them wide when a few rows can't tell how much the values vary. Someone with one experiment and no knowledge of the population should read the coverage at fixed values. Someone who runs many experiments and takes the prior from them with `as_prior()` can use the average.
 
 ## 5. Error rates when the test is watched
 
@@ -689,7 +694,7 @@ many <- adjustment[adjustment$part == "many", ]
 
 Adjustment with one slope per arm cannot lose precision in large samples, also with unequal arms [@lin2013, corollary 1.1]; with one common slope it can [@freedman2008]. In the design of @lin2013 [Table 1] with 75% treated, the SD of the estimate (times 1,000) is `r value(lin, "sd_adjusted", 0)[lin$p_treated == 0.75]` for best2, `r value(lin, "sd_unadjusted", 0)[lin$p_treated == 0.75]` without the covariate and `r value(lin, "sd_ols_common", 0)[lin$p_treated == 0.75]` with a common slope.
 
-Over the `r nrow(adjustment)` cells of `adjustment.R` (families, equal and unequal arms, useful and useless covariates, slopes that differ, many covariates) the coverage with covariates goes from `r between(adjustment$coverage)`. A useless covariate leaves the width as it was, at most `r number(max(adjustment$width_ratio[adjustment$part == "families" & adjustment$covariate == "useless"]))` times. Many useless covariates cost width, and their intervals hold the effect more often than 95%: `best_fit()` warns below `r few_rows` rows per covariate in an arm.
+Over the `r nrow(adjustment)` cells of `adjustment.R` (families, equal and unequal arms, useful and useless covariates, slopes that differ, many covariates) the coverage with covariates goes from `r between(adjustment$coverage)`. A useless covariate leaves the width as it was, at most `r number(max(adjustment$width_ratio[adjustment$part == "families" & adjustment$covariate == "useless"]))` times. Many useless covariates cost width, and their intervals hold the effect more often than 95%. Below `r few_rows` rows per covariate in an arm the arms share one set of slopes, the regression without interactions of @lin2013 [p. 296], and `best_fit()` says so. Shared slopes assume that the covariates act alike in every arm, and `best_assumptions()` asks to confirm it.
 
 ```{r}
 show(
@@ -851,20 +856,11 @@ peeked <- peeked[peeked$strategy == "every day", ]
 worst_rows <- min(dependence$coverage_rows, na.rm = TRUE)
 table <- rbind(
   known(
-    paste("Fewer than", smallest, "rows in an arm"),
-    paste0(
-      "Coverage down to ",
-      percent(min(ours$coverage[ours$rows_per_arm < smallest])),
-      " for some differences"
-    ), "best2_message_small_arm"
-  ),
-  known(
-    paste("One group or pairs, fewer than", one_rows, "of them"),
     paste(
-      "Coverage down to", percent(min(single$coverage[
-        single$method == "default" & single$rows < one_rows
-      ]))
-    ), "best2_message_small_arm"
+      "Fewer than", smallest, "rows in an arm, or fewer than", one_rows,
+      "in one group or pairs"
+    ),
+    "Not tested: the studies start at 3", "best2_message_small_arm"
   ),
   known(
     "The default model read as a comparison of means, with skewed values",
@@ -920,7 +916,8 @@ table <- rbind(
       "Fewer than", few_rows, "rows per covariate in an arm"
     ),
     paste0(
-      "Intervals up to ", number(max(many$width_ratio)),
+      "Shared slopes, wrong if the covariates act differently in each arm; ",
+      "intervals up to ", number(max(many$width_ratio)),
       " times as wide, with a coverage up to ", percent(max(many$coverage))
     ),
     "best2_warning_few_rows_per_covariate"
@@ -937,6 +934,6 @@ show(
 )
 ```
 
-Two more have no warning, since the data cannot show them. The winner among several pooled arms keeps a part of its luck (section 9); `best_rank()` prints that with three arms or more. Lists of launches hold more useless changes than asked when most changes do nothing (section 9).
+Three more have no warning, since the data cannot show them. The winner among several pooled arms keeps a part of its luck (section 9); `best_rank()` prints that with three arms or more. Lists of launches hold more useless changes than asked when most changes do nothing (section 9). Arms with fewer than 20 rows have intervals wider than they need over a population of effects (section 4).
 
 ## References

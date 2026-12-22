@@ -21,9 +21,16 @@
 ## Defaults that changed
 
 * The prior on the spread of each arm is half-normal with 2.5 SDs of the
-  outcome, not 1. With one group of 5 rows the 95% interval held the truth in
-  90.8% of the tests, and with the wider prior in 96%
-  (`validation/one-group.R`).
+  outcome, not 1. With one group of 3 rows the 95% interval held the truth in
+  85% to 87% of the tests, and with the wider prior in 93% to 95%
+  (`validation/one-group.R`). Small arms pay with width: at 3 rows per arm
+  the intervals are about a quarter wider, at 10 rows 5% to 6%, and over a
+  population of effects arms below 20 rows hold the truth more often than
+  97.5% (`validation/population.R`).
+* `best_fit()` says that the answer leans on the prior below 3 rows per arm,
+  not 5, and below 3 rows or pairs for one group, not 6. From 3 on every
+  cell of `validation/small-samples.R` and `validation/one-group.R` holds the
+  truth; fewer rows were not tested.
 * When an arm has fewer than 10 rows per covariate, the arms share one set of
   slopes. Their own slopes made the interval up to 1.34 times too wide, and
   Project STAR's standard error 1.27 times the published one. The first line
@@ -66,6 +73,19 @@
   and then failed on the point mass of the differences.
 
 ## The checks follow the new defaults
+
+* Every study ran again for this version. Two limits are broken on the side
+  of caution by the wider prior on the spreads, and
+  `vignette("for-statisticians")` says so: the posterior SD with 15 rows per
+  arm is 1.10 times the spread of the estimates, and over a population of
+  effects small arms cover more than 97.5%.
+* `validation/sbc.R` counts the fits whose draws stay short of the thinning
+  target after 16,000 steps: 1 of 14,000, an arm of 5 rows with a scale 640
+  times smaller than the other's, where the posterior has two modes and
+  `best_fit()` says that the chains disagree.
+* A stored result is out of date when code that it can reach changed since
+  its run, and not when only comments, or entries of the defaults that its
+  files don't read, changed.
 
 * `validation/sbc.R` draws the true spreads from the wider prior, and below 10
   rows per covariate one slope shared by the arms, as `best_fit()` now fits.
