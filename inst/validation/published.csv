@@ -1,6 +1,6 @@
 "study","effect_of","call","published","published_se","best2","best2_mcse","best2_sd"
-"LaLonde (1986)","job training on yearly earnings, thousands of dollars","family = ""mean""",1.79,0.63,1.8000590195149,0.0106503085270259,0.661577088394087
-"LaLonde (1986)","the same, with the wrong shape","family = ""hurdle""",1.79,0.63,1.72245396287653,0.0162450922367331,1.03430317814094
-"Ball et al. (1973)","a television program on reading scores","pair = school",13.4,4.6,13.3546815183506,0.0882494184010332,5.03358250869274
-"Project STAR","small classes on mathematics scores","covariates = school",0.241,0.092,0.222085004871397,0.00182719072725432,0.116556566921267
+"LaLonde (1986)","job training on yearly earnings, thousands of dollars","family = ""mean""",1.79,0.63,1.79161288655338,0.0110857407334674,0.679118170797156
+"LaLonde (1986)","the same, with the wrong shape","family = ""hurdle""",1.79,0.63,1.73954956006654,0.0174187453477534,1.06743038586587
+"Ball et al. (1973)","a television program on reading scores","pair = school",13.4,4.6,13.2100513252807,0.100006129507788,5.69139361595402
+"Project STAR","small classes on mathematics scores","covariates = school",0.241,0.092,0.223753308731101,0.00159469880971788,0.104434444877533
 "Sommer & Zeger (1991)","vitamin A on survival, for the children who took it","best_uptake()",0.0032,0.0012,0.00322770066146175,NA,0.00117264566675999
