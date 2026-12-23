@@ -375,3 +375,12 @@ test_that("acting on luck with the default prior is told", {
   chosen <- suppressMessages(best_decide(chosen, cost = 1))
   expect_no_match(capture_output(print(chosen)), "acts\\s+on\\s+luck")
 })
+
+test_that("some columns of a decision print as a table", {
+  decision <- best_decide(normal_decision_fit(3, 0.5), cost = 1)
+  some <- decision[, c("net_gain", "action")]
+  expect_false(inherits(some, "best2_decision"))
+  expect_output(print(some), "act")
+  expect_s3_class(decision[1, ], "best2_decision")
+  expect_output(print(decision[1, ]), "Expected value")
+})

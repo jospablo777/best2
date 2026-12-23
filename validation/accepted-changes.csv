@@ -1,0 +1,2 @@
+"file","old","new","date","evidence"
+"R/decide.R","7053e820b17457b7f29ce9363ac3dbdf02c84313","8e732f486cb0f88bdb2ce1bdb129357ad9c3bb3d","2026-12-23","0.3.0 adds arguments and columns. same-decisions.R: 623 of 623 decisions of 0.2.0 and 0.3.0 are the same, with their messages and warnings"

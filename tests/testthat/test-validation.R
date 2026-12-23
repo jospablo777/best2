@@ -48,6 +48,10 @@ test_that("comments and unread defaults don't make a result old", {
     defaults(1, 2), c(defaults(1, 3), "g <- 1"),
     read = "a"
   ))
+  # A new entry changes nothing by itself.
+  more <- c("defaults <- list(a = 1, b = 2, c = 3)")
+  expect_true(same_code(defaults(1, 2), more, read = c("a", "b", "c")))
+  expect_false(same_code(more, defaults(1, 2), read = c("a", "b", "c")))
   folder <- withr::local_tempdir()
   writeLines("y <- defaults$a + defaults$b_c", file.path(folder, "f.R"))
   expect_setequal(read_defaults(folder), c("a", "b_c"))
@@ -71,6 +75,16 @@ test_that("no file that a result depends on is newer than the result", {
       "(run: Rscript validation/run.R --all)"
     ))
   }
+})
+
+test_that("an accepted change holds for two exact versions of a file", {
+  accepted <- utils::read.csv(
+    file.path(root, "validation", "accepted-changes.csv"),
+    colClasses = "character"
+  )
+  expect_true(all(nzchar(as.matrix(accepted))))
+  expect_true(all(grepl("^[0-9a-f]{40}$", c(accepted$old, accepted$new))))
+  expect_equal(anyDuplicated(accepted[c("file", "old", "new")]), 0)
 })
 
 # The scenario of the tolerances that judge each result.

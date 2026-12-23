@@ -12,16 +12,18 @@
 # Methods. The 95% HDI of best_decide() from draws of the normal posterior, which
 #   is what best_fit() gives with these sizes: `ignored`, no bias; `known`, the
 #   true SD in best_decide(bias = ); `learnt`, the result of best_bias();
-#   `repeated`, best_bias(repeated = TRUE).
+#   `repeated`, best_bias(repeated = TRUE); `learnt, fits`, the same as `learnt`
+#   from the data to the decision, with best_fit() and its defaults.
 # Performance measures. Coverage and mean width of the interval.
 # Number of experiments. 2,000 per cell: the MCSE is 0.5 points for a coverage
 #   of 95%, against a limit of 92.5% (scenario "bias" of
-#   inference-tolerances.csv, committed before the run).
+#   inference-tolerances.csv, committed before the run). 1,000 with fits (MCSE
+#   0.7 points).
 #
 #   Rscript validation/bias.R [experiments]
 # Results: inst/validation/bias.csv
 #
-# Depends: R/bias.R R/effects.R
+# Depends: fit R/bias.R R/decide.R
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
 source("validation/ademp.R")
@@ -32,6 +34,8 @@ effect <- 0.1
 error_of <- function(rows) sqrt(2 / rows)
 past_error <- error_of(10000)
 
+quiet <- function(expr) suppressMessages(suppressWarnings(expr))
+
 one <- function(cell) {
   noise <- function(k, runs) {
     stats::rnorm(k, 0, sqrt(runs * (past_error^2 + cell$bias_sd^2)))
@@ -39,7 +43,8 @@ one <- function(cell) {
   bias <- switch(cell$method,
     ignored = NULL,
     known = cell$bias_sd,
-    learnt = best_bias(
+    learnt = ,
+    "learnt, fits" = best_bias(
       data.frame(x = noise(cell$tests, 1), se = past_error), x, se
     ),
     repeated = best_bias(
@@ -48,6 +53,21 @@ one <- function(cell) {
     )
   )
   error <- error_of(cell$rows)
+  if (cell$method == "learnt, fits") {
+    seen <- effect + stats::rnorm(1, 0, cell$bias_sd)
+    data <- data.frame(
+      g = rep(c("a", "b"), each = cell$rows),
+      y = stats::rnorm(2 * cell$rows, rep(c(0, seen), each = cell$rows))
+    )
+    fit <- quiet(best_fit(data, y, g,
+      reference = "a", rope = 0.05, seed = 1, sampler = best_sampler(cores = 1)
+    ))
+    decision <- quiet(best_decide(fit, bias = bias))
+    return(c(
+      covers = decision$lower <= effect && effect <= decision$upper,
+      width = decision$upper - decision$lower
+    ))
+  }
   estimate <- stats::rnorm(1, effect, sqrt(error^2 + cell$bias_sd^2))
   draws <- stats::rnorm(4000, estimate, error)
   interval <- compute_interval(add_bias(draws, check_bias(bias)), 0.95, "hdi")
@@ -66,10 +86,14 @@ cells <- merge(
   expand.grid(bias_sd = c(0, 0.02, 0.1), rows = c(1e3, 1e5, 1e6)), methods
 )
 cells <- cells[!(cells$method == "known" & cells$bias_sd == 0), ]
+cells <- rbind(cells, data.frame(
+  bias_sd = 0.1, rows = 1e3, method = "learnt, fits", tests = 10
+))
 cells <- cells[order(cells$bias_sd, cells$rows, cells$method, cells$tests), ]
 
 results <- do.call(rbind, parallel::mclapply(seq_len(nrow(cells)), function(i) {
   set.seed(5000 + i)
+  if (cells$method[i] == "learnt, fits") experiments <- experiments / 2
   runs <- t(replicate(experiments, one(cells[i, ])))
   coverage <- share_mcse(runs[, "covers"])
   width <- mean_mcse(runs[, "width"])

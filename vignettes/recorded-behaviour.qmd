@@ -622,6 +622,31 @@ show(
 
 When the prior matches the world the promise is kept. The vague default promises too much, about `r number(with(more[more$setting == "default_prior", ], promised / realised), 1)` times the real gain, because it takes large effects for likely.
 
+Acting on the expected value, on the ROPE, and the most that any rule could gain, with a cost and a ROPE of 0.05 SDs:
+
+```{r}
+ev <- stored("expected-value")
+show(
+  Effects = ev$effects, `Rows per arm` = whole(ev$rows), Rule = ev$rule,
+  `Gain per row, SDs` = value(ev, "gain", 4),
+  `Share of the possible` = percent(ev$share_of_best),
+  Acts = rate(ev, "acts"),
+  `Stated over real regret` = number(ev$regret_ratio)
+)
+```
+
+Tests with a bias that more rows don't remove, ignored or counted in the decision:
+
+```{r}
+bias <- stored("bias")
+show(
+  `SD of the bias` = short(bias$bias_sd), `Rows per arm` = whole(bias$rows),
+  Bias = bias$method, `Tests to learn it` = short(bias$tests),
+  `Right intervals` = rate(bias, "coverage"),
+  Width = value(bias, "width", 3)
+)
+```
+
 ## 9. First impressions
 
 Tests where part of the effect is novelty, and fades. `settled` waits until the days look stable and `lasting` models the fading, which is what `best_exposure()` does:

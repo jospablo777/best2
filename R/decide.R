@@ -669,6 +669,16 @@ format_arm_sizes <- function(n_now) {
   paste(n_now, collapse = " and ")
 }
 
+# Some columns of a decision are a plain table: the print needs all of them.
+#' @export
+`[.best2_decision` <- function(x, ...) {
+  out <- NextMethod()
+  if (is.data.frame(out) && !all(names(x) %in% names(out))) {
+    class(out) <- setdiff(class(out), "best2_decision")
+  }
+  out
+}
+
 #' @export
 print.best2_decision <- function(x, ...) {
   marked <- vapply(seq_len(nrow(x)), function(i) {

@@ -38,6 +38,8 @@ Here the new page is faster by more than a quarter of a minute with probability 
 * **undecided**: none of the three zones is probable enough. This is not the same as equivalent. It means the test could not tell, usually because it was too small for the ROPE, and best2 says how many rows equivalence would need.
 * **invalid**: the arm sizes don't match the planned allocation, so the assignment is suspect and no effect is read.
 
+Under the verdict there is a line on how far the interval is from the limit of the ROPE, in widths of the ROPE. "Right at the limit" means that the decision is sure and the effect is still about the smallest one that we said matters; that happens in very large tests, and `vignette("large-samples")` has an example. If we know what the change costs, `cost =` adds the action with the larger expected value, and `bias =` counts the errors that more rows don't remove.
+
 So close to the rule, 94% and 96% are the same evidence, even if one ships and the other doesn't. Gelman and Stern (2006) showed the same for p-values: the difference between a significant result and one that is not is often not significant itself. [Optimizely](https://www.optimizely.com/field-notes/articles/p-value-rules-that-mislead-and-the-rule-that-helps) points out what it costs (Zhang, 2026): the test with p = 0.06 goes to the archive, and nobody learns from it. We keep the rule, because it holds the error rate over many tests, and we read the size and the interval to know what this one found.
 
 We find it useful to say "undecided" out loud in meetings. "No significant difference" gets heard as "no difference", and those are very different claims.
