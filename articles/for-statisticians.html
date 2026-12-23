@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -108,13 +108,13 @@
 <p>The table has the range of each result over the cells of its study. A result passes when it is inside its limits, or outside by less than two MCSEs. Section 5 of <code><a href="../articles/inference-tests.html">vignette("inference-tests")</a></code> has the claims of every function.</p>
 <div class="cell">
 <div class="cell-output-display">
-<table class="table caption-top">
+<table class="table caption-top" style="width:100%;">
 <colgroup>
-<col style="width: 14%">
+<col style="width: 15%">
 <col style="width: 44%">
 <col style="width: 9%">
 <col style="width: 7%">
-<col style="width: 14%">
+<col style="width: 13%">
 <col style="width: 9%">
 </colgroup>
 <thead><tr class="header">
@@ -383,6 +383,30 @@
 <td style="text-align: left;">yes</td>
 </tr>
 <tr class="odd">
+<td style="text-align: left;"><code>bias.R</code></td>
+<td style="text-align: left;">coverage, the bias counted</td>
+<td style="text-align: right;">0.934</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">0.925 to 1</td>
+<td style="text-align: left;">yes</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>expected-value.R</code></td>
+<td style="text-align: left;">gain over the ROPE rule, right prior</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">1.75</td>
+<td style="text-align: right;">1 to Inf</td>
+<td style="text-align: left;">yes</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>expected-value.R</code></td>
+<td style="text-align: left;">stated over realised regret, right prior</td>
+<td style="text-align: right;">0.985</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">0.95 to 1.05</td>
+<td style="text-align: left;">yes</td>
+</tr>
+<tr class="even">
 <td style="text-align: left;"><code>group-sizes.R</code></td>
 <td style="text-align: left;">false alarms, one look</td>
 <td style="text-align: right;">0.00084</td>
@@ -390,7 +414,7 @@
 <td style="text-align: right;">0 to 0.0015</td>
 <td style="text-align: left;">yes</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;"><code>group-sizes.R</code></td>
 <td style="text-align: left;">false alarms, 20 looks</td>
 <td style="text-align: right;">0.00725</td>
@@ -398,7 +422,7 @@
 <td style="text-align: right;">0 to 0.02</td>
 <td style="text-align: left;">yes</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;"><code>sampler.R</code></td>
 <td style="text-align: left;">fits that fail</td>
 <td style="text-align: right;">0</td>
@@ -406,7 +430,7 @@
 <td style="text-align: right;">0 to 0.01</td>
 <td style="text-align: left;">yes</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;"><code>zeros.R</code></td>
 <td style="text-align: left;">false positives, default route</td>
 <td style="text-align: right;">0.015</td>
@@ -414,7 +438,7 @@
 <td style="text-align: right;">0.025 to 0.075</td>
 <td style="text-align: left;">no, 1 of 12</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;"><code>zeros.R</code></td>
 <td style="text-align: left;">power lost, default route</td>
 <td style="text-align: right;">0</td>
@@ -422,7 +446,7 @@
 <td style="text-align: right;">0 to 0.1</td>
 <td style="text-align: left;">yes</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;"><code>matched-rates.R</code></td>
 <td style="text-align: left;">paired width over unpaired</td>
 <td style="text-align: right;">0.536</td>
@@ -430,7 +454,7 @@
 <td style="text-align: right;">0 to 1.03</td>
 <td style="text-align: left;">yes</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;"><code>matched-rates.R</code></td>
 <td style="text-align: left;">coverage, fewer than 10 units that differ</td>
 <td style="text-align: right;">0.936</td>
@@ -438,7 +462,7 @@
 <td style="text-align: right;">0.925 to 1</td>
 <td style="text-align: left;">yes</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;"><code>matched-rates.R</code></td>
 <td style="text-align: left;">misses below, fewer than 10 units that differ</td>
 <td style="text-align: right;">0</td>
@@ -446,7 +470,7 @@
 <td style="text-align: right;">0 to 0.0375</td>
 <td style="text-align: left;">yes</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;"><code>matched-rates.R</code></td>
 <td style="text-align: left;">misses above, fewer than 10 units that differ</td>
 <td style="text-align: right;">0</td>
@@ -454,7 +478,7 @@
 <td style="text-align: right;">0 to 0.0375</td>
 <td style="text-align: left;">yes</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;"><code>matched-rates.R</code></td>
 <td style="text-align: left;">posterior SD over SE, fewer than 10 units that differ</td>
 <td style="text-align: right;">1.06</td>
@@ -1234,6 +1258,123 @@ Figure 3: Posterior probability of each zone as the ROPE widens, for the data s
 </div>
 <p><code>stability.R</code>: 20 data sets with the threshold of 95% placed at a known posterior probability, and 100 seeds each. <code><a href="../reference/best_decide.html">best_decide()</a></code> gives a message when a probability is within two MCSEs of its threshold, computed from the effective sample size of the indicator <span class="citation" data-cites="vehtari2021">(<a href="#ref-vehtari2021" role="doc-biblioref">Vehtari et al. 2021</a>, sec. 4.3)</span>. <code><a href="../reference/best_monitor.html">best_monitor()</a></code> repeats such a look with ten times the draws.</p>
 <p>With the 4,000 draws of the default sampler the limits of a 95% HDI have an MCSE of 0.08 posterior SDs, and those of the equal-tailed interval 0.05. <span class="citation" data-cites="kruschke2021">Kruschke (<a href="#ref-kruschke2021" role="doc-biblioref">2021, 1286</a>)</span> asks for 10,000 effective draws for the limits of an HDI; <code>best_sampler("precise")</code> takes 40,000.</p>
+<p>Two more edges appear with large samples. The first is an effect next to the limit of the ROPE, where the rule is sure and the effect is about the smallest relevant one. <code>at_edge</code> marks the decisions whose whole HDI lies within 0.1 widths of the ROPE from the limit. That fraction is our choice and has no error rate behind it.</p>
+<p><code>cost</code> replaces the zones by the expected value: act when <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo stretchy="false" form="prefix">[</mo><mi mathvariant="normal">Δ</mi><mo>∣</mo><mi>y</mi><mo stretchy="false" form="postfix">]</mo><mo>&gt;</mo><mi>c</mi></mrow><annotation encoding="application/x-tex">E[\Delta \mid y] &gt; c</annotation></semantics></math>, with the expected loss of the chosen action, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo stretchy="false" form="prefix">[</mo><mrow><mi mathvariant="normal">max</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><mi>±</mi><mo stretchy="false" form="prefix">(</mo><mi mathvariant="normal">Δ</mi><mo>−</mo><mi>c</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">)</mo><mo>∣</mo><mi>y</mi><mo stretchy="false" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">E[\max(0, \pm(\Delta - c)) \mid y]</annotation></semantics></math>, beside it. <code>expected-value.R</code> compares both rules over one million tests per cell, with effects from <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><msup><mn>0.1</mn><mn>2</mn></msup><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">N(0, 0.1^2)</annotation></semantics></math> and a cost of 0.05 SDs, which is also the ROPE.</p>
+<div class="cell">
+<div class="cell-output-display">
+<table class="table caption-top">
+<colgroup>
+<col style="width: 11%">
+<col style="width: 18%">
+<col style="width: 14%">
+<col style="width: 26%">
+<col style="width: 28%">
+</colgroup>
+<thead><tr class="header">
+<th style="text-align: left;">Effects</th>
+<th style="text-align: right;">Rows per arm</th>
+<th style="text-align: right;">ROPE rule</th>
+<th style="text-align: right;">Value, flat prior</th>
+<th style="text-align: right;">Value, normal prior</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">normal</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: right;">17.8%</td>
+<td style="text-align: right;">14.0%</td>
+<td style="text-align: right;">31.1%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">normal</td>
+<td style="text-align: right;">1,000</td>
+<td style="text-align: right;">64.6%</td>
+<td style="text-align: right;">84.0%</td>
+<td style="text-align: right;">84.7%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">normal</td>
+<td style="text-align: right;">10,000</td>
+<td style="text-align: right;">94.4%</td>
+<td style="text-align: right;">98.2%</td>
+<td style="text-align: right;">98.2%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">t, 3 df</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: right;">27.6%</td>
+<td style="text-align: right;">-15.7%</td>
+<td style="text-align: right;">25.8%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">t, 3 df</td>
+<td style="text-align: right;">1,000</td>
+<td style="text-align: right;">67.8%</td>
+<td style="text-align: right;">73.6%</td>
+<td style="text-align: right;">77.4%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">t, 3 df</td>
+<td style="text-align: right;">10,000</td>
+<td style="text-align: right;">92.9%</td>
+<td style="text-align: right;">97.1%</td>
+<td style="text-align: right;">97.2%</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>The numbers are the share of the gain of a rule that knows the true effects. With the right prior the expected value is optimal by construction. With a flat prior and small tests it is worse than the ROPE rule, and it loses money with effects of long tails. The default prior of best2 is close to flat at that scale, so the print of <code>best_decide(cost = )</code> warns when the decision depends on it. The rule has no control of the errors at zero: with a cost of 0 it adopts half of the changes that do nothing.</p>
+<p>The second edge is bias. An A/A test <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math> has <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mi>i</mi></msub><mo>∼</mo><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><msubsup><mi>s</mi><mi>i</mi><mn>2</mn></msubsup><mo>+</mo><msup><mi>τ</mi><mn>2</mn></msup><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">x_i \sim N(0, s_i^2 + \tau^2)</annotation></semantics></math>, and <code><a href="../reference/best_bias.html">best_bias()</a></code> gives the posterior of <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math> under a uniform prior <span class="citation" data-cites="gelman2006">(<a href="#ref-gelman2006" role="doc-biblioref">Gelman 2006</a>, sec. 7)</span>. <code>best_decide(bias = )</code> adds a draw of <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><msup><mi>τ</mi><mn>2</mn></msup><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">N(0, \tau^2)</annotation></semantics></math> to each draw of the difference, so the uncertainty about <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math> enters too. It is the calibration with negative controls of <span class="citation" data-cites="schuemie2018">Schuemie et al. (<a href="#ref-schuemie2018" role="doc-biblioref">2018</a>)</span>, with the mean of the bias fixed at 0 because the assignment is symmetric.</p>
+<div class="cell">
+<div class="cell-output-display">
+<table class="table caption-top">
+<colgroup>
+<col style="width: 15%">
+<col style="width: 15%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 15%">
+<col style="width: 23%">
+</colgroup>
+<thead><tr class="header">
+<th style="text-align: right;">Rows per arm</th>
+<th style="text-align: right;">Bias ignored</th>
+<th style="text-align: right;">Known</th>
+<th style="text-align: right;">5 A/A tests</th>
+<th style="text-align: right;">30 A/A tests</th>
+<th style="text-align: right;">10 tests run twice</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">1,000</td>
+<td style="text-align: right;">57.0% (1.1)</td>
+<td style="text-align: right;">95.0% (0.5)</td>
+<td style="text-align: right;">97.8% (0.3)</td>
+<td style="text-align: right;">95.0% (0.5)</td>
+<td style="text-align: right;">96.0% (0.4)</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">100,000</td>
+<td style="text-align: right;">6.2% (0.5)</td>
+<td style="text-align: right;">95.2% (0.5)</td>
+<td style="text-align: right;">96.2% (0.4)</td>
+<td style="text-align: right;">95.5% (0.5)</td>
+<td style="text-align: right;">95.2% (0.5)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">1,000,000</td>
+<td style="text-align: right;">2.8% (0.4)</td>
+<td style="text-align: right;">94.2% (0.5)</td>
+<td style="text-align: right;">96.9% (0.4)</td>
+<td style="text-align: right;">94.1% (0.5)</td>
+<td style="text-align: right;">95.3% (0.5)</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p><code>bias.R</code>, coverage of the 95% HDI when each test has a bias with an SD of 0.1. The method assumes that the biases of the A/A tests and of the test at hand come from one normal distribution. A bias that appears only with the treatment, such as a redirect that slows one arm, never shows in an A/A test.</p>
 </section><section class="level2"><h2 id="many-metrics-many-arms-many-experiments">9. Many metrics, many arms, many experiments<a class="anchor" aria-label="anchor" href="#many-metrics-many-arms-many-experiments"></a>
 </h2>
 <div class="cell">
@@ -2095,7 +2236,7 @@ Figure 3: Posterior probability of each zone as the ROPE widens, for the data s
 <p><code>tools.R</code>: Welch’s t-test, CUPED with one pooled slope <span class="citation" data-cites="deng2013">(<a href="#ref-deng2013" role="doc-biblioref">Deng et al. 2013</a>)</span> for the covariate, and the test of two proportions for conversions. The answers agree except with heavy tails, where the Student-t model gives extreme values less weight and its interval is 0.74 times as wide.</p>
 </section><section class="level2"><h2 id="limits-fixed-in-advance-and-what-changed">17. Limits fixed in advance, and what changed<a class="anchor" aria-label="anchor" href="#limits-fixed-in-advance-and-what-changed"></a>
 </h2>
-<p><code>inference-tolerances.csv</code> has 110 limits, each with its reason. 12 were written or changed after a result was seen. 5 of them, in the scenario <code>small</code>, became stricter: they were written for the pull of a default prior of 1 SD, which is now 2.5 SDs. The others keep the value of the general rule. The limit of <code>sbc</code> gained the repetition of section 3, the one of <code>adjustment</code> is read where <code><a href="../reference/best_fit.html">best_fit()</a></code> gives no warning (section 11), and the one of <code>one_group</code> was written when another study gave too low a coverage with 5 rows (section 4).</p>
+<p><code>inference-tolerances.csv</code> has 113 limits, each with its reason. 12 were written or changed after a result was seen. 5 of them, in the scenario <code>small</code>, became stricter: they were written for the pull of a default prior of 1 SD, which is now 2.5 SDs. The others keep the value of the general rule. The limit of <code>sbc</code> gained the repetition of section 3, the one of <code>adjustment</code> is read where <code><a href="../reference/best_fit.html">best_fit()</a></code> gives no warning (section 11), and the one of <code>one_group</code> was written when another study gave too low a coverage with 5 rows (section 4).</p>
 <p><code>default-prior.R</code> chose the width of 2.5 SDs, so it is no independent evidence for it. The evidence is in sections 2, 4 and 5.</p>
 </section><section class="level2"><h2 id="known-limitations">Known limitations<a class="anchor" aria-label="anchor" href="#known-limitations"></a>
 </h2>
@@ -2194,6 +2335,9 @@ Freedman, David A. 2008. <span>‘On Regression Adjustments to Experimental Data
 <div id="ref-gabry2026" class="csl-entry" role="listitem">
 Gabry, Jonah, and Ben Goodrich. 2026. <em>Prior Distributions for Rstanarm Models</em>. <a href="https://mc-stan.org/rstanarm/articles/priors.html" class="external-link">https://mc-stan.org/rstanarm/articles/priors.html</a>.
 </div>
+<div id="ref-gelman2006" class="csl-entry" role="listitem">
+Gelman, Andrew. 2006. <span>‘Prior Distributions for Variance Parameters in Hierarchical Models (Comment on Article by <span>Browne</span> and <span>Draper</span>)’</span>. <em>Bayesian Analysis</em> 1 (3): 515–34. <a href="https://doi.org/10.1214/06-BA117A" class="external-link">https://doi.org/10.1214/06-BA117A</a>.
+</div>
 <div id="ref-gelman2014" class="csl-entry" role="listitem">
 Gelman, Andrew, and John Carlin. 2014. <span>‘Beyond Power Calculations: Assessing Type <span>S</span> (Sign) and Type <span>M</span> (Magnitude) Errors’</span>. <em>Perspectives on Psychological Science</em> 9 (6): 641–51. <a href="https://doi.org/10.1177/1745691614551642" class="external-link">https://doi.org/10.1177/1745691614551642</a>.
 </div>
@@ -2226,6 +2370,9 @@ Morris, Tim P., Ian R. White, and Michael J. Crowther. 2019. <span>‘Using Simu
 </div>
 <div id="ref-sailynoja2022" class="csl-entry" role="listitem">
 Säilynoja, Teemu, Paul-Christian Bürkner, and Aki Vehtari. 2022. <span>‘Graphical Test for Discrete Uniformity and Its Applications in Goodness-of-Fit Evaluation and Multiple Sample Comparison’</span>. <em>Statistics and Computing</em> 32: 32. <a href="https://doi.org/10.1007/s11222-022-10090-6" class="external-link">https://doi.org/10.1007/s11222-022-10090-6</a>.
+</div>
+<div id="ref-schuemie2018" class="csl-entry" role="listitem">
+Schuemie, Martijn J., George Hripcsak, Patrick B. Ryan, David Madigan, and Marc A. Suchard. 2018. <span>‘Empirical Confidence Interval Calibration for Population-Level Effect Estimation Studies in Observational Healthcare Data’</span>. <em>Proceedings of the National Academy of Sciences</em> 115 (11): 2571–77. <a href="https://doi.org/10.1073/pnas.1708282114" class="external-link">https://doi.org/10.1073/pnas.1708282114</a>.
 </div>
 <div id="ref-schwaferts2020" class="csl-entry" role="listitem">
 Schwaferts, Patrick, and Thomas Augustin. 2020. <em>Bayesian Decisions Using Regions of Practical Equivalence (<span>ROPE</span>): Foundations</em>. No. 235. Department of Statistics, LMU Munich. <a href="https://epub.ub.uni-muenchen.de/74222/" class="external-link">https://epub.ub.uni-muenchen.de/74222/</a>.

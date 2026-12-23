@@ -132,17 +132,19 @@ whole curve sits far to the right of the band.
 
 best_decide(by_sex)
 #> ✔ male is higher than female by more than 100 (probability >99%).
+#> The 95% HDI is 2.3 ROPE widths beyond the limit (male - female).
 #> Estimates the difference in centers, the location of a Student-t distribution,
 #> which are the means only if the values are symmetric.
 #> A single analysis at the planned size. Deciding again as data arrive needs a
 #> plan: best_plan() and best_monitor().
 #> 
-#> # A tibble: 1 × 11
+#> # A tibble: 1 × 15
 #>   contrast      rule  rope_lower rope_upper p_lower p_inside p_higher decision
 #>   <chr>         <chr>      <dbl>      <dbl>   <dbl>    <dbl>    <dbl> <chr>   
 #> 1 male - female rope        -100        100       0        0        1 better  
-#> # ℹ 3 more variables: loss_treatment <dbl>, loss_reference <dbl>,
-#> #   skeptical <chr>
+#> # ℹ 7 more variables: loss_treatment <dbl>, loss_reference <dbl>,
+#> #   skeptical <chr>, lower <dbl>, upper <dbl>, rope_distance <dbl>,
+#> #   at_edge <lgl>
 ```
 
 The rule decides when more than 95% of the posterior falls in one zone
@@ -208,12 +210,13 @@ best_decide(species_fit)
 #> A single analysis at the planned size. Deciding again as data arrive needs a
 #> plan: best_plan() and best_monitor().
 #> 
-#> # A tibble: 1 × 11
+#> # A tibble: 1 × 15
 #>   contrast        rule  rope_lower rope_upper p_lower p_inside p_higher decision
 #>   <chr>           <chr>      <dbl>      <dbl>   <dbl>    <dbl>    <dbl> <chr>   
 #> 1 Chinstrap - Ad… rope        -100        100  0.0132    0.850    0.137 undecid…
-#> # ℹ 3 more variables: loss_treatment <dbl>, loss_reference <dbl>,
-#> #   skeptical <chr>
+#> # ℹ 7 more variables: loss_treatment <dbl>, loss_reference <dbl>,
+#> #   skeptical <chr>, lower <dbl>, upper <dbl>, rope_distance <dbl>,
+#> #   at_edge <lgl>
 ```
 
 The estimate is 34 g \[-86, 148\]. Most of the posterior, 85%, lies
@@ -247,20 +250,20 @@ species_sex
 #> which are the means only if the values are symmetric, at equal covariates, for
 #> the population that the rows come from.
 #> 
-#>   26  95% HDI [-65, 125]
+#>   28  95% HDI [-73, 119]
 #> 
 #>   Without covariates: 29 [-94, 140]
 #>   Covariates explain 41% of the outcome variance: the difference has 62% of its unadjusted variance, worth 1.62 times the rows.
 #> 
-#>   Chinstrap higher with probability 70%
-#>   Inside +/-100 (too small to matter): 92%
+#>   Chinstrap higher with probability 71%
+#>   Inside +/-100 (too small to matter): 93%
 #>   Higher by more than 100: 7%
 #>   Lower by more than 100: <1%
 #> 
 #> Adelie: 146 rows, Chinstrap: 68 rows. Student-t model, default priors.
 ```
 
-The print shows the estimate with and without the covariate. Now 92% of
+The print shows the estimate with and without the covariate. Now 93% of
 the posterior lies inside the ROPE: closer to a decision of “practically
 the same”, but still short of 95%.
 
@@ -381,14 +384,14 @@ islands_species
 #> which are the means only if the values are symmetric, at equal covariates, for
 #> the population that the rows come from.
 #> 
-#>   -772  95% HDI [-1,944, 521]
+#>   -776  95% HDI [-1,972, 525]
 #> 
 #>   Without covariates: -1,008 [-1,144, -863]
 #> 
 #>   Dream higher with probability 12%
 #>   Inside +/-100 (too small to matter): 6%
 #>   Higher by more than 100: 9%
-#>   Lower by more than 100: 85%
+#>   Lower by more than 100: 84%
 #> 
 #> Biscoe: 167 rows, Dream: 124 rows. Student-t model, default priors.
 #> 
@@ -398,7 +401,7 @@ islands_species
 best2 warns that the islands don’t overlap in species. The adjustment
 has to say what a Gentoo would weigh on Dream, where no Gentoo lives,
 and the data have nothing to say about that: the answer comes from the
-prior. The interval is now -772 g \[-1,944, 521\], 9 times as wide as
+prior. The interval is now -776 g \[-1,972, 525\], 9 times as wide as
 before. Linear adjustment is at its least reliable when the groups share
 little (Imbens & Rubin, 2015, sec. 14.7).
 
@@ -436,12 +439,13 @@ best_decide(same_species)
 #> A single analysis at the planned size. Deciding again as data arrive needs a
 #> plan: best_plan() and best_monitor().
 #> 
-#> # A tibble: 1 × 11
+#> # A tibble: 1 × 15
 #>   contrast       rule  rope_lower rope_upper p_lower p_inside p_higher decision 
 #>   <chr>          <chr>      <dbl>      <dbl>   <dbl>    <dbl>    <dbl> <chr>    
 #> 1 Dream - Biscoe rope        -100        100   0.216    0.677    0.106 undecided
-#> # ℹ 3 more variables: loss_treatment <dbl>, loss_reference <dbl>,
-#> #   skeptical <chr>
+#> # ℹ 7 more variables: loss_treatment <dbl>, loss_reference <dbl>,
+#> #   skeptical <chr>, lower <dbl>, upper <dbl>, rope_distance <dbl>,
+#> #   at_edge <lgl>
 ```
 
 Among Adelie penguins, the difference between the islands is -22 g

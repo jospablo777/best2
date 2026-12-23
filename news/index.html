@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -61,6 +61,32 @@
       <small>Source: <a href="https://github.com/jospablo777/best2/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.3.0" id="best2-030">best2 0.3.0<a class="anchor" aria-label="anchor" href="#best2-030"></a></h2>
+<div class="section level3">
+<h3 id="new-0-3-0">New<a class="anchor" aria-label="anchor" href="#new-0-3-0"></a></h3>
+<ul><li>
+<code><a href="../reference/best_decide.html">best_decide()</a></code> tells how far the interval is from the limit of the ROPE, in widths of the ROPE (<code>rope_distance</code>), and marks the decisions whose whole interval lies within a tenth of a width of the limit (<code>at_edge</code>). A very large test is sure of those, and the effect is about the smallest one that matters.</li>
+<li>
+<code>best_decide(cost = )</code> adds the action with the larger expected value: act when the expected gain is above the cost per row, with the loss expected from that choice, and whether the two are nearly the same (<code>break_even</code>). With the prior of the real effects it gains more than the rule of the ROPE. With a flat prior and 100 rows per arm it gains less, so the print warns when the default prior decides (<code>validation/expected-value.R</code>).</li>
+<li>
+<code><a href="../reference/best_bias.html">best_bias()</a></code> measures, from A/A tests or tests that ran twice, the bias that more rows don’t remove, and <code>best_decide(bias = )</code> counts it (Schuemie et al., 2018). When every test has a bias of 0.1 SDs, the usual 95% interval of a test with a million rows per arm holds the truth in 3% of the tests, and the one that counts the bias in 94% or more (<code>validation/bias.R</code>).</li>
+<li>When the bias alone is wider than the ROPE, <code><a href="../reference/best_decide.html">best_decide()</a></code> says that no number of rows can show equivalence.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="documentation-0-3-0">Documentation<a class="anchor" aria-label="anchor" href="#documentation-0-3-0"></a></h3>
+<ul><li>
+<code><a href="../articles/large-samples.html">vignette("large-samples")</a></code> has a section on the three questions that a tiny interval leaves open. It said that <code><a href="../reference/best_aa.html">best_aa()</a></code> looks at the whole pipeline; that function splits one data set, so it sees the metric and not the assignment or the logs.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="fixes-0-3-0">Fixes<a class="anchor" aria-label="anchor" href="#fixes-0-3-0"></a></h3>
+<ul><li>Some columns of a decision, such as <code>decision[, c("contrast", "action")]</code>, print as a table. The print stopped with an error of <code><a href="https://rdrr.io/r/base/switch.html" class="external-link">switch()</a></code>.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="studies-0-3-0">Studies<a class="anchor" aria-label="anchor" href="#studies-0-3-0"></a></h3>
+<ul><li>Two studies are new, <code>validation/bias.R</code> and <code>validation/expected-value.R</code>. The nine studies that use <code><a href="../reference/best_decide.html">best_decide()</a></code> were not run again for this version: without the new arguments it gives the same decisions, messages and warnings as 0.2.0 in the 623 cases of <code>validation/same-decisions.R</code>. <code>validation/accepted-changes.csv</code> keeps that evidence, and the manifest the commit that produced each result.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.2.0" id="best2-020">best2 0.2.0<a class="anchor" aria-label="anchor" href="#best2-020"></a></h2>
 <div class="section level3">

@@ -32,6 +32,8 @@ The size of the effect, the decision, and the questions that come next.
   : Size of the effect
 - [`best_decide()`](https://jospablo777.github.io/best2/reference/best_decide.md)
   : Decide whether the difference matters
+- [`best_bias()`](https://jospablo777.github.io/best2/reference/best_bias.md)
+  : Estimate the bias that more rows don't remove
 - [`best_decide_metrics()`](https://jospablo777.github.io/best2/reference/best_decide_metrics.md)
   : Decide from several metrics at once
 - [`best_estimate()`](https://jospablo777.github.io/best2/reference/best_estimate.md)

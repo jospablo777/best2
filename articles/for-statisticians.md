@@ -60,6 +60,9 @@ has the claims of every function.
 | `large-samples.R` | width over the one of theory | 0.945 | 1.02 | 0.9 to 1.1 | yes |
 | `large-samples.R` | error of the bins, in SEs | -0.0000587 | 0.000101 | -0.01 to 0.01 | yes |
 | `large-samples.R` | coverage, the model of BEST with skewed data | 0.82 | 0.83 | 0 to 0.925 | yes |
+| `bias.R` | coverage, the bias counted | 0.934 | 1 | 0.925 to 1 | yes |
+| `expected-value.R` | gain over the ROPE rule, right prior | 1 | 1.75 | 1 to Inf | yes |
+| `expected-value.R` | stated over realised regret, right prior | 0.985 | 1 | 0.95 to 1.05 | yes |
 | `group-sizes.R` | false alarms, one look | 0.00084 | 0.00108 | 0 to 0.0015 | yes |
 | `group-sizes.R` | false alarms, 20 looks | 0.00725 | 0.00755 | 0 to 0.02 | yes |
 | `sampler.R` | fits that fail | 0 | 0.001 | 0 to 0.01 | yes |
@@ -414,6 +417,58 @@ an MCSE of 0.08 posterior SDs, and those of the equal-tailed interval
 effective draws for the limits of an HDI; `best_sampler("precise")`
 takes 40,000.
 
+Two more edges appear with large samples. The first is an effect next to
+the limit of the ROPE, where the rule is sure and the effect is about
+the smallest relevant one. `at_edge` marks the decisions whose whole HDI
+lies within 0.1 widths of the ROPE from the limit. That fraction is our
+choice and has no error rate behind it.
+
+`cost` replaces the zones by the expected value: act when
+$`E[\Delta \mid y] > c`$, with the expected loss of the chosen action,
+$`E[\max(0, \pm(\Delta - c)) \mid y]`$, beside it. `expected-value.R`
+compares both rules over one million tests per cell, with effects from
+$`N(0, 0.1^2)`$ and a cost of 0.05 SDs, which is also the ROPE.
+
+| Effects | Rows per arm | ROPE rule | Value, flat prior | Value, normal prior |
+|:--------|-------------:|----------:|------------------:|--------------------:|
+| normal  |          100 |     17.8% |             14.0% |               31.1% |
+| normal  |        1,000 |     64.6% |             84.0% |               84.7% |
+| normal  |       10,000 |     94.4% |             98.2% |               98.2% |
+| t, 3 df |          100 |     27.6% |            -15.7% |               25.8% |
+| t, 3 df |        1,000 |     67.8% |             73.6% |               77.4% |
+| t, 3 df |       10,000 |     92.9% |             97.1% |               97.2% |
+
+The numbers are the share of the gain of a rule that knows the true
+effects. With the right prior the expected value is optimal by
+construction. With a flat prior and small tests it is worse than the
+ROPE rule, and it loses money with effects of long tails. The default
+prior of best2 is close to flat at that scale, so the print of
+`best_decide(cost = )` warns when the decision depends on it. The rule
+has no control of the errors at zero: with a cost of 0 it adopts half of
+the changes that do nothing.
+
+The second edge is bias. An A/A test $`i`$ has
+$`x_i \sim N(0, s_i^2 + \tau^2)`$, and
+[`best_bias()`](https://jospablo777.github.io/best2/reference/best_bias.md)
+gives the posterior of $`\tau`$ under a uniform prior ([Gelman
+2006](#ref-gelman2006), sec. 7). `best_decide(bias = )` adds a draw of
+$`N(0, \tau^2)`$ to each draw of the difference, so the uncertainty
+about $`\tau`$ enters too. It is the calibration with negative controls
+of Schuemie et al. ([2018](#ref-schuemie2018)), with the mean of the
+bias fixed at 0 because the assignment is symmetric.
+
+| Rows per arm | Bias ignored | Known | 5 A/A tests | 30 A/A tests | 10 tests run twice |
+|---:|---:|---:|---:|---:|---:|
+| 1,000 | 57.0% (1.1) | 95.0% (0.5) | 97.8% (0.3) | 95.0% (0.5) | 96.0% (0.4) |
+| 100,000 | 6.2% (0.5) | 95.2% (0.5) | 96.2% (0.4) | 95.5% (0.5) | 95.2% (0.5) |
+| 1,000,000 | 2.8% (0.4) | 94.2% (0.5) | 96.9% (0.4) | 94.1% (0.5) | 95.3% (0.5) |
+
+`bias.R`, coverage of the 95% HDI when each test has a bias with an SD
+of 0.1. The method assumes that the biases of the A/A tests and of the
+test at hand come from one normal distribution. A bias that appears only
+with the treatment, such as a redirect that slows one arm, never shows
+in an A/A test.
+
 ## 9. Many metrics, many arms, many experiments
 
 | Metrics | Correlation | Any metric wins, each alone | best_decide_metrics() |
@@ -648,7 +703,7 @@ Student-t model gives extreme values less weight and its interval is
 
 ## 17. Limits fixed in advance, and what changed
 
-`inference-tolerances.csv` has 110 limits, each with its reason. 12 were
+`inference-tolerances.csv` has 113 limits, each with its reason. 12 were
 written or changed after a result was seen. 5 of them, in the scenario
 `small`, became stricter: they were written for the pull of a default
 prior of 1 SD, which is now 2.5 SDs. The others keep the value of the
@@ -713,6 +768,10 @@ Data’. *Advances in Applied Mathematics* 40 (2): 180–93.
 Gabry, Jonah, and Ben Goodrich. 2026. *Prior Distributions for Rstanarm
 Models*. <https://mc-stan.org/rstanarm/articles/priors.html>.
 
+Gelman, Andrew. 2006. ‘Prior Distributions for Variance Parameters in
+Hierarchical Models (Comment on Article by Browne and Draper)’.
+*Bayesian Analysis* 1 (3): 515–34. <https://doi.org/10.1214/06-BA117A>.
+
 Gelman, Andrew, and John Carlin. 2014. ‘Beyond Power Calculations:
 Assessing Type S (Sign) and Type M (Magnitude) Errors’. *Perspectives on
 Psychological Science* 9 (6): 641–51.
@@ -762,6 +821,12 @@ Säilynoja, Teemu, Paul-Christian Bürkner, and Aki Vehtari. 2022.
 ‘Graphical Test for Discrete Uniformity and Its Applications in
 Goodness-of-Fit Evaluation and Multiple Sample Comparison’. *Statistics
 and Computing* 32: 32. <https://doi.org/10.1007/s11222-022-10090-6>.
+
+Schuemie, Martijn J., George Hripcsak, Patrick B. Ryan, David Madigan,
+and Marc A. Suchard. 2018. ‘Empirical Confidence Interval Calibration
+for Population-Level Effect Estimation Studies in Observational
+Healthcare Data’. *Proceedings of the National Academy of Sciences* 115
+(11): 2571–77. <https://doi.org/10.1073/pnas.1708282114>.
 
 Schwaferts, Patrick, and Thomas Augustin. 2020. *Bayesian Decisions
 Using Regions of Practical Equivalence (ROPE): Foundations*. No. 235.

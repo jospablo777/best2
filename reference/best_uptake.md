@@ -125,6 +125,7 @@ trials. *Statistics in Medicine, 10*(1), 45-52.
 
 Other effects and decisions:
 [`best_bayes_factor()`](https://jospablo777.github.io/best2/reference/best_bayes_factor.md),
+[`best_bias()`](https://jospablo777.github.io/best2/reference/best_bias.md),
 [`best_decide()`](https://jospablo777.github.io/best2/reference/best_decide.md),
 [`best_decide_metrics()`](https://jospablo777.github.io/best2/reference/best_decide_metrics.md),
 [`best_effects()`](https://jospablo777.github.io/best2/reference/best_effects.md),

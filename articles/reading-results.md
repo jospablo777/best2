@@ -32,12 +32,13 @@ best_decide(fit)
 #> A single analysis at the planned size. Deciding again as data arrive needs a
 #> plan: best_plan() and best_monitor().
 #> 
-#> # A tibble: 1 × 11
+#> # A tibble: 1 × 15
 #>   contrast  rule  rope_lower rope_upper p_lower p_inside p_higher decision 
 #>   <chr>     <chr>      <dbl>      <dbl>   <dbl>    <dbl>    <dbl> <chr>    
 #> 1 new - old rope       -0.25       0.25   0.943   0.0572        0 undecided
-#> # ℹ 3 more variables: loss_treatment <dbl>, loss_reference <dbl>,
-#> #   skeptical <chr>
+#> # ℹ 7 more variables: loss_treatment <dbl>, loss_reference <dbl>,
+#> #   skeptical <chr>, lower <dbl>, upper <dbl>, rope_distance <dbl>,
+#> #   at_edge <lgl>
 ```
 
 Here the new page is faster by more than a quarter of a minute with
@@ -56,6 +57,15 @@ undecided.
   equivalence would need.
 - **invalid**: the arm sizes don’t match the planned allocation, so the
   assignment is suspect and no effect is read.
+
+Under the verdict there is a line on how far the interval is from the
+limit of the ROPE, in widths of the ROPE. “Right at the limit” means
+that the decision is sure and the effect is still about the smallest one
+that we said matters; that happens in very large tests, and
+[`vignette("large-samples")`](https://jospablo777.github.io/best2/articles/large-samples.md)
+has an example. If we know what the change costs, `cost =` adds the
+action with the larger expected value, and `bias =` counts the errors
+that more rows don’t remove.
 
 So close to the rule, 94% and 96% are the same evidence, even if one
 ships and the other doesn’t. Gelman and Stern (2006) showed the same for

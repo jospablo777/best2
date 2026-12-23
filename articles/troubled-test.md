@@ -282,16 +282,18 @@ fit <- best_fit(
 best_decide(fit)
 #> = new and old are practically equivalent: the difference is within -0.75 and
 #>   0.75 (probability >99%).
+#> The 95% HDI is 0.17 ROPE widths inside the limit (new - old).
 #> Estimates the difference in means, whatever the shape of the values.
 #> A single analysis at the planned size. Deciding again as data arrive needs a
 #> plan: best_plan() and best_monitor().
 #> 
-#> # A tibble: 1 × 11
+#> # A tibble: 1 × 15
 #>   contrast  rule  rope_lower rope_upper p_lower p_inside p_higher decision  
 #>   <chr>     <chr>      <dbl>      <dbl>   <dbl>    <dbl>    <dbl> <chr>     
 #> 1 new - old rope       -0.75       0.75  0.0005    1.000        0 equivalent
-#> # ℹ 3 more variables: loss_treatment <dbl>, loss_reference <dbl>,
-#> #   skeptical <chr>
+#> # ℹ 7 more variables: loss_treatment <dbl>, loss_reference <dbl>,
+#> #   skeptical <chr>, lower <dbl>, upper <dbl>, rope_distance <dbl>,
+#> #   at_edge <lgl>
 ```
 
 ``` r

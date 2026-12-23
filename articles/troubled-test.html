@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -325,16 +325,18 @@
 <span><span class="fu"><a href="../reference/best_decide.html">best_decide</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span><span class="co">#&gt; = new and old are practically equivalent: the difference is within -0.75 and</span></span>
 <span><span class="co">#&gt;   0.75 (probability &gt;99%).</span></span>
+<span><span class="co">#&gt; The 95% HDI is 0.17 ROPE widths inside the limit (new - old).</span></span>
 <span><span class="co">#&gt; Estimates the difference in means, whatever the shape of the values.</span></span>
 <span><span class="co">#&gt; A single analysis at the planned size. Deciding again as data arrive needs a</span></span>
 <span><span class="co">#&gt; plan: best_plan() and best_monitor().</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; # A tibble: 1 × 11</span></span>
+<span><span class="co">#&gt; # A tibble: 1 × 15</span></span>
 <span><span class="co">#&gt;   contrast  rule  rope_lower rope_upper p_lower p_inside p_higher decision  </span></span>
 <span><span class="co">#&gt;   &lt;chr&gt;     &lt;chr&gt;      &lt;dbl&gt;      &lt;dbl&gt;   &lt;dbl&gt;    &lt;dbl&gt;    &lt;dbl&gt; &lt;chr&gt;     </span></span>
 <span><span class="co">#&gt; 1 new - old rope       -0.75       0.75  0.0005    1.000        0 equivalent</span></span>
-<span><span class="co">#&gt; # ℹ 3 more variables: loss_treatment &lt;dbl&gt;, loss_reference &lt;dbl&gt;,</span></span>
-<span><span class="co">#&gt; #   skeptical &lt;chr&gt;</span></span></code></pre></div>
+<span><span class="co">#&gt; # ℹ 7 more variables: loss_treatment &lt;dbl&gt;, loss_reference &lt;dbl&gt;,</span></span>
+<span><span class="co">#&gt; #   skeptical &lt;chr&gt;, lower &lt;dbl&gt;, upper &lt;dbl&gt;, rope_distance &lt;dbl&gt;,</span></span>
+<span><span class="co">#&gt; #   at_edge &lt;lgl&gt;</span></span></code></pre></div>
 </div>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb13"><pre class="downlit sourceCode r">

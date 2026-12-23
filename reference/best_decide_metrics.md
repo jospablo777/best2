@@ -98,6 +98,7 @@ product decisions in A/B tests with multiple metrics. *arXiv*.
 
 Other effects and decisions:
 [`best_bayes_factor()`](https://jospablo777.github.io/best2/reference/best_bayes_factor.md),
+[`best_bias()`](https://jospablo777.github.io/best2/reference/best_bias.md),
 [`best_decide()`](https://jospablo777.github.io/best2/reference/best_decide.md),
 [`best_effects()`](https://jospablo777.github.io/best2/reference/best_effects.md),
 [`best_estimate()`](https://jospablo777.github.io/best2/reference/best_estimate.md),

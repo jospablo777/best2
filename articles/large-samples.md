@@ -200,17 +200,19 @@ fit <- best_fit(times, seconds, page, reference = "old", rope = 0.5, seed = 1)
 best_decide(fit)
 #> = new and old are practically equivalent: the difference is within -0.5 and 0.5
 #>   (probability >99%).
+#> The 95% HDI is 0.42 ROPE widths inside the limit (new - old).
 #> Estimates the difference in centers, the location of a Student-t distribution,
 #> which are the means only if the values are symmetric.
 #> A single analysis at the planned size. Deciding again as data arrive needs a
 #> plan: best_plan() and best_monitor().
 #> 
-#> # A tibble: 1 × 11
+#> # A tibble: 1 × 15
 #>   contrast  rule  rope_lower rope_upper p_lower p_inside p_higher decision  
 #>   <chr>     <chr>      <dbl>      <dbl>   <dbl>    <dbl>    <dbl> <chr>     
 #> 1 new - old rope        -0.5        0.5       0        1        0 equivalent
-#> # ℹ 3 more variables: loss_treatment <dbl>, loss_reference <dbl>,
-#> #   skeptical <chr>
+#> # ℹ 7 more variables: loss_treatment <dbl>, loss_reference <dbl>,
+#> #   skeptical <chr>, lower <dbl>, upper <dbl>, rope_distance <dbl>,
+#> #   at_edge <lgl>
 ```
 
 2.  **The question.** The center and the mean are different numbers when
@@ -230,15 +232,172 @@ best_decide(fit)
     error in a very large one: the more data, the surer we are of the
     wrong number.
     [`best_check_data()`](https://jospablo777.github.io/best2/reference/best_check_data.md)
-    looks at the group sizes, and an A/A test with
-    [`best_aa()`](https://jospablo777.github.io/best2/reference/best_aa.md)
-    looks at the whole pipeline.
+    looks at the group sizes. Tests where both groups get the same thing
+    show the rest, and the next section uses them.
 
 There’s also good news. With this much data, the prior stops being a
 discussion, and you can afford a shorter test or a smaller effect.
 [`best_plan()`](https://jospablo777.github.io/best2/reference/best_plan.md)
 tells you how many rows you need; it’s often much less than what you
 have.
+
+## Three questions when the interval is tiny
+
+With a million rows
+[`best_decide()`](https://jospablo777.github.io/best2/reference/best_decide.md)
+is almost always sure. Being sure is not the end of the decision, so it
+answers three more questions.
+
+### How far from the limit?
+
+Suppose that we said that half a second matters, and the new page takes
+0.55 seconds less:
+
+``` r
+
+set.seed(5)
+edge <- data.frame(
+  page = rep(c("old", "new"), each = 1e6),
+  seconds = rnorm(2e6, rep(c(60, 59.45), each = 1e6), 10)
+)
+edge_fit <- best_fit(
+  edge, seconds, page,
+  reference = "old", rope = 0.5, better = "lower", seed = 1
+)
+best_decide(edge_fit)
+#> For new - old, P(lower) is 0.954, within Monte Carlo error of the 0.95
+#> threshold (MCSE 0.0034).
+#> ℹ Refit with `sampler = best_sampler("precise")` before deciding?
+#> ✔ new is lower than old by more than 0.5 (probability 95%).
+#> ! Right at the limit (new - old): the whole 95% HDI is within 10% of the width
+#>   of the ROPE from its limit. The effect is about as large as the smallest one
+#>   that you said matters.
+#> Estimates the difference in centers, the location of a Student-t distribution,
+#> which are the means only if the values are symmetric.
+#> A single analysis at the planned size. Deciding again as data arrive needs a
+#> plan: best_plan() and best_monitor().
+#> 
+#> # A tibble: 1 × 15
+#>   contrast  rule  rope_lower rope_upper p_lower p_inside p_higher decision
+#>   <chr>     <chr>      <dbl>      <dbl>   <dbl>    <dbl>    <dbl> <chr>   
+#> 1 new - old rope        -0.5        0.5   0.954   0.0462        0 better  
+#> # ℹ 7 more variables: loss_treatment <dbl>, loss_reference <dbl>,
+#> #   skeptical <chr>, lower <dbl>, upper <dbl>, rope_distance <dbl>,
+#> #   at_edge <lgl>
+```
+
+The rule says “better”, and it’s right: 0.55 is more than 0.5. But 0.55
+and 0.45 are the same thing to anyone waiting for a page, and one of
+them wins and the other loses. Every limit has a nearest neighbour.
+best2 can’t remove that, so it tells you when you are there.
+`rope_distance` has the distance from the interval to the limit in
+widths of the ROPE, and `at_edge` is `TRUE` when the whole interval is
+within a tenth of a width.
+
+### Is it worth it?
+
+If you know what the change costs, the limit can go. Say that the new
+page needs servers that cost us as much as 0.4 seconds per visit:
+
+``` r
+
+value <- best_decide(edge_fit, cost = 0.4)
+#> For new - old, P(lower) is 0.954, within Monte Carlo error of the 0.95
+#> threshold (MCSE 0.0034).
+#> ℹ Refit with `sampler = best_sampler("precise")` before deciding?
+value[, c("net_gain", "action", "expected_regret", "break_even")]
+#> # A tibble: 1 × 4
+#>   net_gain action expected_regret break_even
+#>      <dbl> <chr>            <dbl> <lgl>     
+#> 1    0.124 act                  0 FALSE
+```
+
+Now each effect counts for its size. A change that gains a bit more than
+it costs is worth a bit, and one that gains a bit less loses a bit, with
+no jump between them. When the gain and the cost are about the same,
+`break_even` is `TRUE` and you can choose by other reasons.
+
+This rule needs a good prior more than the other one does. We simulated
+a program of tests where most changes do little
+(`validation/expected-value.R`). With 100 rows per group, deciding by
+the expected value got 31% of the possible gain with a prior taken from
+the real effects, and 14% with a flat prior, less than the 18% of the
+ROPE rule. So take the prior from your past tests with
+[`best_shrink()`](https://jospablo777.github.io/best2/reference/best_shrink.md)
+and
+[`as_prior()`](https://jospablo777.github.io/best2/reference/as_prior.md);
+best2 reminds you when it matters. With a million rows all of them do
+the same.
+
+### Is the number itself right?
+
+More rows remove the noise of the sample. The errors of the assignment,
+of the logs and of the analysis stay as they were (Schuemie et al.,
+2018). To see them we need tests whose answer we know: two groups that
+get the same page. Their difference should be noise, and anything beyond
+the noise is ours.
+
+``` r
+
+same_page <- data.frame(
+  difference = c(
+    0.21, -0.35, 0.08, 0.42, -0.15, -0.28, 0.31, 0.05, -0.19, 0.12
+  ),
+  error = 0.05
+)
+bias <- best_bias(same_page, difference, error)
+bias
+#> Bias that more rows don't remove: SD 0.263, 95% equal-tailed interval [0.17,
+#> 0.467]
+#> From 10 tests with no true effect.
+#> The narrowest 95% interval of a test is ±0.575, with any number of rows. Give
+#> this result to best_decide(bias = ).
+```
+
+In these ten tests (invented) the differences are several times larger
+than their errors. That is the size of the mistake that this system
+makes by itself, and no number of rows makes it smaller.
+[`best_decide()`](https://jospablo777.github.io/best2/reference/best_decide.md)
+can count it:
+
+``` r
+
+best_decide(edge_fit, bias = bias)
+#> For new - old, no number of rows can show practical equivalence.
+#> ℹ The bias alone gives an interval of ±0.575, wider than the ROPE. Reduce the
+#>   bias, or widen the ROPE if smaller differences don't matter.
+#> ! Undecided: no zone reaches 95% (below 53%, inside 47%, above <1%).
+#> Includes a bias that more rows don't remove, ±0.575 at 95%.
+#> Estimates the difference in centers, the location of a Student-t distribution,
+#> which are the means only if the values are symmetric.
+#> A single analysis at the planned size. Deciding again as data arrive needs a
+#> plan: best_plan() and best_monitor().
+#> 
+#> # A tibble: 1 × 15
+#>   contrast  rule  rope_lower rope_upper p_lower p_inside p_higher decision 
+#>   <chr>     <chr>      <dbl>      <dbl>   <dbl>    <dbl>    <dbl> <chr>    
+#> 1 new - old rope        -0.5        0.5   0.528    0.472  0.00075 undecided
+#> # ℹ 7 more variables: loss_treatment <dbl>, loss_reference <dbl>,
+#> #   skeptical <chr>, lower <dbl>, upper <dbl>, rope_distance <dbl>,
+#> #   at_edge <lgl>
+```
+
+A minute ago we were sure. Now we aren’t, and the million rows didn’t
+change.
+
+Does it matter much? In `validation/bias.R` every test has a bias with
+an SD of a tenth of the SD of the outcome. The usual 95% interval held
+the truth in 57% of the tests with 1,000 rows per group, and in 3% with
+a million. More data made it worse, because the interval closed around a
+wrong number. With
+[`best_bias()`](https://jospablo777.github.io/best2/reference/best_bias.md)
+and a few tests of the same page against itself, it held the truth in at
+least 94%.
+
+[`best_aa()`](https://jospablo777.github.io/best2/reference/best_aa.md)
+doesn’t replace those tests. It splits one data set at random, which
+tells you if the metric behaves, and a random split has none of the
+errors of a real assignment.
 
 ## Run it yourself
 
@@ -267,3 +426,9 @@ https://doi.org/10.1214/18-AOAS1161SF
 Müller, U. K. (2013). Risk of Bayesian inference in misspecified models,
 and the sandwich covariance matrix. *Econometrica, 81*(5), 1805-1849.
 https://doi.org/10.3982/ECTA9097
+
+Schuemie, M. J., Hripcsak, G., Ryan, P. B., Madigan, D., & Suchard, M.
+A. (2018). Empirical confidence interval calibration for
+population-level effect estimation studies in observational healthcare
+data. *Proceedings of the National Academy of Sciences, 115*(11),
+2571-2577. https://doi.org/10.1073/pnas.1708282114

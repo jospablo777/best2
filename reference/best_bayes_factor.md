@@ -126,6 +126,7 @@ Human Behaviour, 5*, 1282-1291.
 ## See also
 
 Other effects and decisions:
+[`best_bias()`](https://jospablo777.github.io/best2/reference/best_bias.md),
 [`best_decide()`](https://jospablo777.github.io/best2/reference/best_decide.md),
 [`best_decide_metrics()`](https://jospablo777.github.io/best2/reference/best_decide_metrics.md),
 [`best_effects()`](https://jospablo777.github.io/best2/reference/best_effects.md),

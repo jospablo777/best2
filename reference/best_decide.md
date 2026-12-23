@@ -15,7 +15,9 @@ best_decide(
   cost_ratio = NULL,
   ignore_srm = FALSE,
   history = NULL,
-  planned_n = NULL
+  planned_n = NULL,
+  cost = NULL,
+  bias = NULL
 )
 ```
 
@@ -80,6 +82,22 @@ best_decide(
   meant for one analysis at the planned size has no error rate
   (Schultzberg & Frånberg, 2026).
 
+- cost:
+
+  Optional. The smallest gain per row that pays for the change, in
+  outcome units, as in
+  [`best_more_data()`](https://jospablo777.github.io/best2/reference/best_more_data.md)
+  and
+  [`best_shrink()`](https://jospablo777.github.io/best2/reference/best_shrink.md).
+  The decision then gains `net_gain`, `action` and `expected_regret`.
+
+- bias:
+
+  Optional. The bias that more rows don't remove: the result of
+  [`best_bias()`](https://jospablo777.github.io/best2/reference/best_bias.md),
+  or its SD in outcome units. Every probability, interval and loss of
+  the decision then includes it.
+
 ## Value
 
 A tibble of class `best2_decision` with one row per contrast: the ROPE,
@@ -88,9 +106,15 @@ the probability below, inside and above it, the decision (`"better"`,
 of the treatment, using `better` from
 [`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)),
 a sentence stating it, the expected loss of choosing each arm in outcome
-units, and `skeptical`, the decision under a skeptical prior. The
-attribute `looks` counts earlier decisions on the same experiment with
-fewer rows in this session.
+units, `skeptical`, the decision under a skeptical prior, the limits of
+the highest density interval of the difference (`lower`, `upper`),
+`rope_distance` and `at_edge`. With `cost`, also the expected gain less
+the cost (`net_gain`), the `action` with the larger expected value
+(`"act"` or `"keep"`), `expected_regret`, what that action is expected
+to lose against the best one, per row, and `break_even`, `TRUE` when the
+whole interval of the net gain lies within a tenth of the ROPE's width
+of zero. The attribute `looks` counts earlier decisions on the same
+experiment with fewer rows in this session.
 
 ## Details
 
@@ -154,6 +178,37 @@ time and expected-loss stopping 50%; stopping on a Bayes factor with a
 proper prior kept the rate at 3.9%. A call of `best_decide()` on an
 experiment decided before with fewer rows warns about it.
 
+## Large samples
+
+With enough rows the posterior sits on one side of every limit, and
+three questions are left.
+
+How far from the limit is the effect? `rope_distance` is the distance
+between the interval and the nearer limit of the ROPE, in widths of the
+ROPE, and 0 when the interval crosses a limit. `at_edge` marks a
+decision whose whole interval lies within a tenth of a width of one
+limit, on either side. The rule is sure of it, and the effect is still
+about as large as the smallest one that you said matters.
+
+Does it pay? With `cost`, the smallest gain per row that pays for the
+change, the decision gains the action with the larger expected value:
+act when the expected gain is larger than the cost. Each effect counts
+for its size, so an effect on the limit has no jump: either action gives
+nearly the same, and the print says it. This rule has no error rate.
+With a cost of 0 and no effect it acts half the time, so set the cost of
+the launch and its upkeep. It gains more than the rule of the ROPE when
+the prior is that of the real effects
+([`as_prior()`](https://jospablo777.github.io/best2/reference/as_prior.md)
+takes it from past tests). The default prior is almost flat, and with
+small tests it acts on luck: in `validation/expected-value.R`, with 100
+rows per arm, it gained less than the rule of the ROPE. The print warns
+when that can matter.
+
+Is the estimate itself right? More rows reduce the sampling error and
+leave the bias of the assignment, the logging and the analysis as it was
+(Schuemie et al., 2018). `bias` adds it to the uncertainty of the
+difference.
+
 The probabilities are summaries of the posterior under a stated rule,
 not evidence that an effect is exactly zero (Rouder et al., 2018).
 
@@ -207,6 +262,13 @@ In *Proceedings of the 25th ACM SIGKDD International Conference on
 Knowledge Discovery & Data Mining* (pp. 2156-2164).
 [doi:10.1145/3292500.3330722](https://doi.org/10.1145/3292500.3330722)
 
+Schuemie, M. J., Hripcsak, G., Ryan, P. B., Madigan, D., & Suchard, M.
+A. (2018). Empirical confidence interval calibration for
+population-level effect estimation studies in observational healthcare
+data. *Proceedings of the National Academy of Sciences, 115*(11),
+2571-2577.
+[doi:10.1073/pnas.1708282114](https://doi.org/10.1073/pnas.1708282114)
+
 Schwaferts, P., & Augustin, T. (2020). *Bayesian decisions using regions
 of practical equivalence (ROPE): Foundations* (Technical Report No.
 235). Department of Statistics, LMU Munich.
@@ -239,6 +301,7 @@ incoherent but we can fix it. *Psychological Methods*.
 
 Other effects and decisions:
 [`best_bayes_factor()`](https://jospablo777.github.io/best2/reference/best_bayes_factor.md),
+[`best_bias()`](https://jospablo777.github.io/best2/reference/best_bias.md),
 [`best_decide_metrics()`](https://jospablo777.github.io/best2/reference/best_decide_metrics.md),
 [`best_effects()`](https://jospablo777.github.io/best2/reference/best_effects.md),
 [`best_estimate()`](https://jospablo777.github.io/best2/reference/best_estimate.md),
@@ -260,17 +323,19 @@ fit <- best_fit(smart_drug, iq, group, rope = 2, seed = 1)
 best_decide(fit)
 #> = drug and placebo are practically equivalent: the difference is within -2 and
 #>   2 (probability 98%).
+#> The 95% HDI is 0.024 ROPE widths inside the limit (drug - placebo).
 #> Estimates the difference in centers, the location of a Student-t distribution,
 #> which are the means only if the values are symmetric.
 #> A single analysis at the planned size. Deciding again as data arrive needs a
 #> plan: best_plan() and best_monitor().
 #> 
-#> # A tibble: 1 × 11
+#> # A tibble: 1 × 15
 #>   contrast       rule  rope_lower rope_upper p_lower p_inside p_higher decision 
 #>   <chr>          <chr>      <dbl>      <dbl>   <dbl>    <dbl>    <dbl> <chr>    
 #> 1 drug - placebo rope          -2          2       0    0.983   0.0168 equivale…
-#> # ℹ 3 more variables: loss_treatment <dbl>, loss_reference <dbl>,
-#> #   skeptical <chr>
+#> # ℹ 7 more variables: loss_treatment <dbl>, loss_reference <dbl>,
+#> #   skeptical <chr>, lower <dbl>, upper <dbl>, rope_distance <dbl>,
+#> #   at_edge <lgl>
 best_decide(fit, rope = 0.5)
 #> For drug - placebo, practical equivalence can't be shown with this much data.
 #> ℹ The 95% HDI is wider than the ROPE. It would need about 146 rows per arm at
@@ -281,26 +346,52 @@ best_decide(fit, rope = 0.5)
 #> A single analysis at the planned size. Deciding again as data arrive needs a
 #> plan: best_plan() and best_monitor().
 #> 
-#> # A tibble: 1 × 11
+#> # A tibble: 1 × 15
 #>   contrast       rule  rope_lower rope_upper p_lower p_inside p_higher decision 
 #>   <chr>          <chr>      <dbl>      <dbl>   <dbl>    <dbl>    <dbl> <chr>    
 #> 1 drug - placebo rope        -0.5        0.5 0.00075    0.126    0.873 undecided
-#> # ℹ 3 more variables: loss_treatment <dbl>, loss_reference <dbl>,
-#> #   skeptical <chr>
+#> # ℹ 7 more variables: loss_treatment <dbl>, loss_reference <dbl>,
+#> #   skeptical <chr>, lower <dbl>, upper <dbl>, rope_distance <dbl>,
+#> #   at_edge <lgl>
 # A wrong launch costs 4 times as much as waiting: threshold 0.8.
 best_decide(fit, cost_ratio = 4)
 #> = drug and placebo are practically equivalent: the difference is within -2 and
 #>   2 (probability 98%).
+#> The 95% HDI is 0.024 ROPE widths inside the limit (drug - placebo).
 #> Estimates the difference in centers, the location of a Student-t distribution,
 #> which are the means only if the values are symmetric.
 #> A single analysis at the planned size. Deciding again as data arrive needs a
 #> plan: best_plan() and best_monitor().
 #> 
-#> # A tibble: 1 × 11
+#> # A tibble: 1 × 15
 #>   contrast       rule  rope_lower rope_upper p_lower p_inside p_higher decision 
 #>   <chr>          <chr>      <dbl>      <dbl>   <dbl>    <dbl>    <dbl> <chr>    
 #> 1 drug - placebo rope          -2          2       0    0.983   0.0168 equivale…
-#> # ℹ 3 more variables: loss_treatment <dbl>, loss_reference <dbl>,
-#> #   skeptical <chr>
+#> # ℹ 7 more variables: loss_treatment <dbl>, loss_reference <dbl>,
+#> #   skeptical <chr>, lower <dbl>, upper <dbl>, rope_distance <dbl>,
+#> #   at_edge <lgl>
+# The drug pays for itself from a gain of 0.8 points per person.
+best_decide(fit, cost = 0.8)
+#> = drug and placebo are practically equivalent: the difference is within -2 and
+#>   2 (probability 98%).
+#> The 95% HDI is 0.024 ROPE widths inside the limit (drug - placebo).
+#> Expected value (drug - placebo): act. The expected gain is 1.02 per row and the
+#>   cost 0.8; this choice is expected to lose 0.0927 against the best one.
+#> ! The default prior expects large effects, so with few rows this rule acts on
+#>   luck (drug - placebo). Take the prior from past tests: best_shrink() and
+#>   as_prior().
+#> Estimates the difference in centers, the location of a Student-t distribution,
+#> which are the means only if the values are symmetric.
+#> A single analysis at the planned size. Deciding again as data arrive needs a
+#> plan: best_plan() and best_monitor().
+#> 
+#> # A tibble: 1 × 19
+#>   contrast       rule  rope_lower rope_upper p_lower p_inside p_higher decision 
+#>   <chr>          <chr>      <dbl>      <dbl>   <dbl>    <dbl>    <dbl> <chr>    
+#> 1 drug - placebo rope          -2          2       0    0.983   0.0168 equivale…
+#> # ℹ 11 more variables: loss_treatment <dbl>, loss_reference <dbl>,
+#> #   skeptical <chr>, lower <dbl>, upper <dbl>, rope_distance <dbl>,
+#> #   at_edge <lgl>, net_gain <dbl>, action <chr>, expected_regret <dbl>,
+#> #   break_even <lgl>
 # }
 ```

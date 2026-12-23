@@ -152,7 +152,7 @@ plan
 #>   Rows per arm at the last look: 800
 #>   4 looks (O'Brien-Fleming spending, two-sided, alpha 0.05): rules 0.9999+, 0.9985, 0.9908, 0.9780
 #>   Prior on the difference: 95% of the prior lies between -12 and 12, centred on no difference. It counts as less than 1 row per arm of data.
-#>   Seed 1, plan e2a074e1
+#>   Seed 1, plan 5cac2666
 #> 
 #> What the plan does, from 20,000 simulated experiments:
 #>  difference  ship  harm equivalent undecided rows per arm
@@ -211,7 +211,7 @@ anytime
 #>   Rows per arm at the last look: 800
 #>   Bayes factor looks, two-sided, alpha 0.05: ship when the Bayes factor of an effect beyond the ROPE limit against one at it passes 40 (excess beyond the limit: half of Normal(0, 0.5)); 10 looks planned, more allowed
 #>   Prior on the difference: 95% of the prior lies between -12 and 12, centred on no difference. It counts as less than 1 row per arm of data.
-#>   Seed 1, plan aa94f2c1
+#>   Seed 1, plan 41eb58cd
 #> 
 #> What the plan does, from 20,000 simulated experiments:
 #>  difference  ship  harm equivalent undecided rows per arm
@@ -239,7 +239,7 @@ best_assumptions(plan)
 #> 5 hold, 0 need attention, 2 for you to confirm
 #> 
 #> ? confirm The plan, the ROPE and the rules were fixed before the data.
-#>           Plan created 2026-12-22 18:55:18 UTC. Changing them after seeing
+#>           Plan created 2026-12-23 07:08:19 UTC. Changing them after seeing
 #>           results voids the error rates.
 #> ? confirm Every row adds the same information: the outcome's spread and the effect stay the same over the experiment.
 #>           Novelty or learning effects change the effect with time. From the
@@ -421,6 +421,7 @@ fit_600 <- best_fit(third, minutes, arm,
 )
 best_decide(fit_200)
 #> ✔ new is lower than old by more than 0.25 (probability 99%).
+#> The 95% HDI is 0.13 ROPE widths beyond the limit (new - old).
 #> Estimates the difference in centers, the location of a Student-t distribution,
 #> which are the means only if the values are symmetric.
 #> ! A skeptical reader would not say so yet (new - old). With the prior of
@@ -429,12 +430,13 @@ best_decide(fit_200)
 #> A single analysis at the planned size. Deciding again as data arrive needs a
 #> plan: best_plan() and best_monitor().
 #> 
-#> # A tibble: 1 × 11
+#> # A tibble: 1 × 15
 #>   contrast  rule  rope_lower rope_upper p_lower p_inside p_higher decision
 #>   <chr>     <chr>      <dbl>      <dbl>   <dbl>    <dbl>    <dbl> <chr>   
 #> 1 new - old rope       -0.25       0.25   0.987   0.0132        0 better  
-#> # ℹ 3 more variables: loss_treatment <dbl>, loss_reference <dbl>,
-#> #   skeptical <chr>
+#> # ℹ 7 more variables: loss_treatment <dbl>, loss_reference <dbl>,
+#> #   skeptical <chr>, lower <dbl>, upper <dbl>, rope_distance <dbl>,
+#> #   at_edge <lgl>
 decision_600 <- best_decide(fit_600)
 #> Warning: This experiment was decided before with 400 rows; it now has 1,200.
 #> ℹ Deciding again as data arrive inflates false positives: under a flat prior,
@@ -445,6 +447,7 @@ decision_600 <- best_decide(fit_600)
 #> ℹ Turn this check off with `options(best2.peeking = FALSE)`.
 decision_600
 #> ✔ new is lower than old by more than 0.25 (probability >99%).
+#> The 95% HDI is 0.098 ROPE widths beyond the limit (new - old).
 #> Estimates the difference in centers, the location of a Student-t distribution,
 #> which are the means only if the values are symmetric.
 #> ! A skeptical reader would not say so yet (new - old). With the prior of
@@ -453,12 +456,13 @@ decision_600
 #> Decided 2 times on growing data: the error rates of a single analysis no longer
 #> hold. Plan looks with best_plan().
 #> 
-#> # A tibble: 1 × 11
+#> # A tibble: 1 × 15
 #>   contrast  rule  rope_lower rope_upper p_lower p_inside p_higher decision
 #>   <chr>     <chr>      <dbl>      <dbl>   <dbl>    <dbl>    <dbl> <chr>   
 #> 1 new - old rope       -0.25       0.25   0.990   0.0095        0 better  
-#> # ℹ 3 more variables: loss_treatment <dbl>, loss_reference <dbl>,
-#> #   skeptical <chr>
+#> # ℹ 7 more variables: loss_treatment <dbl>, loss_reference <dbl>,
+#> #   skeptical <chr>, lower <dbl>, upper <dbl>, rope_distance <dbl>,
+#> #   at_edge <lgl>
 ```
 
 The plans above are the way to look more than once. For a single
@@ -819,7 +823,7 @@ quality
 #> 
 #> Design
 #> ✔ ok      A plan was fixed before the data
-#>           Plan e2a074e1, created 2026-12-22 18:55:18 UTC, with ROPE [-0.25,
+#>           Plan 5cac2666, created 2026-12-23 07:08:19 UTC, with ROPE [-0.25,
 #>           0.25] and 4 looks.
 #> ! warn    Power for effects that matter
 #>           Ships an effect of -0.5 (twice the ROPE limit) with probability

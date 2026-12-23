@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -12512,6 +12512,1014 @@
 </div>
 </div>
 <p>When the prior matches the world the promise is kept. The vague default promises too much, about 1.2 times the real gain, because it takes large effects for likely.</p>
+<p>Acting on the expected value, on the ROPE, and the most that any rule could gain, with a cost and a ROPE of 0.05 SDs:</p>
+<div class="cell">
+<div class="cell-output-display">
+<table class="table caption-top">
+<colgroup>
+<col style="width: 15%">
+<col style="width: 10%">
+<col style="width: 10%">
+<col style="width: 14%">
+<col style="width: 18%">
+<col style="width: 9%">
+<col style="width: 19%">
+</colgroup>
+<thead><tr class="header">
+<th style="text-align: left;">Effects</th>
+<th style="text-align: right;">Rows per arm</th>
+<th style="text-align: left;">Rule</th>
+<th style="text-align: right;">Gain per row, SDs</th>
+<th style="text-align: right;">Share of the possible</th>
+<th style="text-align: right;">Acts</th>
+<th style="text-align: right;">Stated over real regret</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">population, normal</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: left;">zone</td>
+<td style="text-align: right;">0.0035 (0.0000)</td>
+<td style="text-align: right;">17.8%</td>
+<td style="text-align: right;">5.1% (0.0)</td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">population, normal</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: left;">value, flat</td>
+<td style="text-align: right;">0.0028 (0.0001)</td>
+<td style="text-align: right;">14.0%</td>
+<td style="text-align: right;">38.6% (0.0)</td>
+<td style="text-align: right;">1.15</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">population, normal</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: left;">value, prior</td>
+<td style="text-align: right;">0.0061 (0.0000)</td>
+<td style="text-align: right;">31.1%</td>
+<td style="text-align: right;">19.3% (0.0)</td>
+<td style="text-align: right;">1.00</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">population, normal</td>
+<td style="text-align: right;">1,000</td>
+<td style="text-align: left;">zone</td>
+<td style="text-align: right;">0.0127 (0.0000)</td>
+<td style="text-align: right;">64.6%</td>
+<td style="text-align: right;">12.9% (0.0)</td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">population, normal</td>
+<td style="text-align: right;">1,000</td>
+<td style="text-align: left;">value, flat</td>
+<td style="text-align: right;">0.0166 (0.0000)</td>
+<td style="text-align: right;">84.0%</td>
+<td style="text-align: right;">32.3% (0.0)</td>
+<td style="text-align: right;">1.01</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">population, normal</td>
+<td style="text-align: right;">1,000</td>
+<td style="text-align: left;">value, prior</td>
+<td style="text-align: right;">0.0167 (0.0000)</td>
+<td style="text-align: right;">84.7%</td>
+<td style="text-align: right;">29.1% (0.0)</td>
+<td style="text-align: right;">1.00</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">population, normal</td>
+<td style="text-align: right;">10,000</td>
+<td style="text-align: left;">zone</td>
+<td style="text-align: right;">0.0187 (0.0000)</td>
+<td style="text-align: right;">94.4%</td>
+<td style="text-align: right;">23.5% (0.0)</td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">population, normal</td>
+<td style="text-align: right;">10,000</td>
+<td style="text-align: left;">value, flat</td>
+<td style="text-align: right;">0.0195 (0.0000)</td>
+<td style="text-align: right;">98.2%</td>
+<td style="text-align: right;">31.1% (0.0)</td>
+<td style="text-align: right;">0.99</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">population, normal</td>
+<td style="text-align: right;">10,000</td>
+<td style="text-align: left;">value, prior</td>
+<td style="text-align: right;">0.0195 (0.0000)</td>
+<td style="text-align: right;">98.2%</td>
+<td style="text-align: right;">30.7% (0.0)</td>
+<td style="text-align: right;">1.00</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">population, normal</td>
+<td style="text-align: right;">100,000</td>
+<td style="text-align: left;">zone</td>
+<td style="text-align: right;">0.0197 (0.0000)</td>
+<td style="text-align: right;">99.4%</td>
+<td style="text-align: right;">28.3% (0.0)</td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">population, normal</td>
+<td style="text-align: right;">100,000</td>
+<td style="text-align: left;">value, flat</td>
+<td style="text-align: right;">0.0198 (0.0000)</td>
+<td style="text-align: right;">99.8%</td>
+<td style="text-align: right;">30.9% (0.0)</td>
+<td style="text-align: right;">1.00</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">population, normal</td>
+<td style="text-align: right;">100,000</td>
+<td style="text-align: left;">value, prior</td>
+<td style="text-align: right;">0.0198 (0.0000)</td>
+<td style="text-align: right;">99.8%</td>
+<td style="text-align: right;">30.9% (0.0)</td>
+<td style="text-align: right;">1.00</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">population, normal</td>
+<td style="text-align: right;">1,000,000</td>
+<td style="text-align: left;">zone</td>
+<td style="text-align: right;">0.0197 (0.0000)</td>
+<td style="text-align: right;">99.9%</td>
+<td style="text-align: right;">30.0% (0.0)</td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">population, normal</td>
+<td style="text-align: right;">1,000,000</td>
+<td style="text-align: left;">value, flat</td>
+<td style="text-align: right;">0.0197 (0.0000)</td>
+<td style="text-align: right;">100.0%</td>
+<td style="text-align: right;">30.8% (0.0)</td>
+<td style="text-align: right;">0.98</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">population, normal</td>
+<td style="text-align: right;">1,000,000</td>
+<td style="text-align: left;">value, prior</td>
+<td style="text-align: right;">0.0197 (0.0000)</td>
+<td style="text-align: right;">100.0%</td>
+<td style="text-align: right;">30.8% (0.0)</td>
+<td style="text-align: right;">0.98</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">population, t</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: left;">zone</td>
+<td style="text-align: right;">0.0039 (0.0000)</td>
+<td style="text-align: right;">27.6%</td>
+<td style="text-align: right;">4.5% (0.0)</td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">population, t</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: left;">value, flat</td>
+<td style="text-align: right;">-0.0022 (0.0001)</td>
+<td style="text-align: right;">-15.7%</td>
+<td style="text-align: right;">37.9% (0.0)</td>
+<td style="text-align: right;">1.23</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">population, t</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: left;">value, prior</td>
+<td style="text-align: right;">0.0037 (0.0001)</td>
+<td style="text-align: right;">25.8%</td>
+<td style="text-align: right;">17.9% (0.0)</td>
+<td style="text-align: right;">1.30</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">population, t</td>
+<td style="text-align: right;">1,000</td>
+<td style="text-align: left;">zone</td>
+<td style="text-align: right;">0.0097 (0.0000)</td>
+<td style="text-align: right;">67.8%</td>
+<td style="text-align: right;">8.4% (0.0)</td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">population, t</td>
+<td style="text-align: right;">1,000</td>
+<td style="text-align: left;">value, flat</td>
+<td style="text-align: right;">0.0105 (0.0001)</td>
+<td style="text-align: right;">73.6%</td>
+<td style="text-align: right;">27.3% (0.0)</td>
+<td style="text-align: right;">0.99</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">population, t</td>
+<td style="text-align: right;">1,000</td>
+<td style="text-align: left;">value, prior</td>
+<td style="text-align: right;">0.0110 (0.0001)</td>
+<td style="text-align: right;">77.4%</td>
+<td style="text-align: right;">23.6% (0.0)</td>
+<td style="text-align: right;">1.06</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">population, t</td>
+<td style="text-align: right;">10,000</td>
+<td style="text-align: left;">zone</td>
+<td style="text-align: right;">0.0132 (0.0001)</td>
+<td style="text-align: right;">92.9%</td>
+<td style="text-align: right;">15.2% (0.0)</td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">population, t</td>
+<td style="text-align: right;">10,000</td>
+<td style="text-align: left;">value, flat</td>
+<td style="text-align: right;">0.0139 (0.0001)</td>
+<td style="text-align: right;">97.1%</td>
+<td style="text-align: right;">23.2% (0.0)</td>
+<td style="text-align: right;">1.01</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">population, t</td>
+<td style="text-align: right;">10,000</td>
+<td style="text-align: left;">value, prior</td>
+<td style="text-align: right;">0.0139 (0.0001)</td>
+<td style="text-align: right;">97.2%</td>
+<td style="text-align: right;">22.8% (0.0)</td>
+<td style="text-align: right;">1.01</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">population, t</td>
+<td style="text-align: right;">100,000</td>
+<td style="text-align: left;">zone</td>
+<td style="text-align: right;">0.0140 (0.0001)</td>
+<td style="text-align: right;">99.1%</td>
+<td style="text-align: right;">19.8% (0.0)</td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">population, t</td>
+<td style="text-align: right;">100,000</td>
+<td style="text-align: left;">value, flat</td>
+<td style="text-align: right;">0.0141 (0.0001)</td>
+<td style="text-align: right;">99.7%</td>
+<td style="text-align: right;">22.6% (0.0)</td>
+<td style="text-align: right;">0.99</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">population, t</td>
+<td style="text-align: right;">100,000</td>
+<td style="text-align: left;">value, prior</td>
+<td style="text-align: right;">0.0141 (0.0001)</td>
+<td style="text-align: right;">99.7%</td>
+<td style="text-align: right;">22.5% (0.0)</td>
+<td style="text-align: right;">1.00</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">population, t</td>
+<td style="text-align: right;">1,000,000</td>
+<td style="text-align: left;">zone</td>
+<td style="text-align: right;">0.0142 (0.0001)</td>
+<td style="text-align: right;">99.9%</td>
+<td style="text-align: right;">21.6% (0.0)</td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">population, t</td>
+<td style="text-align: right;">1,000,000</td>
+<td style="text-align: left;">value, flat</td>
+<td style="text-align: right;">0.0142 (0.0001)</td>
+<td style="text-align: right;">100.0%</td>
+<td style="text-align: right;">22.5% (0.0)</td>
+<td style="text-align: right;">1.00</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">population, t</td>
+<td style="text-align: right;">1,000,000</td>
+<td style="text-align: left;">value, prior</td>
+<td style="text-align: right;">0.0142 (0.0001)</td>
+<td style="text-align: right;">100.0%</td>
+<td style="text-align: right;">22.5% (0.0)</td>
+<td style="text-align: right;">1.00</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">fixed, none</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: left;">zone</td>
+<td style="text-align: right;">-0.0011 (0.0000)</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">2.3% (0.0)</td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">fixed, none</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: left;">value, flat</td>
+<td style="text-align: right;">-0.0181 (0.0000)</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">36.2% (0.0)</td>
+<td style="text-align: right;">1.23</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">fixed, none</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: left;">value, prior</td>
+<td style="text-align: right;">-0.0072 (0.0000)</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">14.5% (0.0)</td>
+<td style="text-align: right;">1.97</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">fixed, none</td>
+<td style="text-align: right;">1,000</td>
+<td style="text-align: left;">zone</td>
+<td style="text-align: right;">-0.0001 (0.0000)</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">0.3% (0.0)</td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">fixed, none</td>
+<td style="text-align: right;">1,000</td>
+<td style="text-align: left;">value, flat</td>
+<td style="text-align: right;">-0.0066 (0.0000)</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">13.1% (0.0)</td>
+<td style="text-align: right;">0.73</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">fixed, none</td>
+<td style="text-align: right;">1,000</td>
+<td style="text-align: left;">value, prior</td>
+<td style="text-align: right;">-0.0045 (0.0000)</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">9.0% (0.0)</td>
+<td style="text-align: right;">0.88</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">fixed, none</td>
+<td style="text-align: right;">10,000</td>
+<td style="text-align: left;">zone</td>
+<td style="text-align: right;">0.0000 (0.0000)</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">0.0% (0.0)</td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">fixed, none</td>
+<td style="text-align: right;">10,000</td>
+<td style="text-align: left;">value, flat</td>
+<td style="text-align: right;">-0.0000 (0.0000)</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">0.0% (0.0)</td>
+<td style="text-align: right;">3.98</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">fixed, none</td>
+<td style="text-align: right;">10,000</td>
+<td style="text-align: left;">value, prior</td>
+<td style="text-align: right;">-0.0000 (0.0000)</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">0.0% (0.0)</td>
+<td style="text-align: right;">4.54</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">fixed, none</td>
+<td style="text-align: right;">100,000</td>
+<td style="text-align: left;">zone</td>
+<td style="text-align: right;">0.0000 (0.0000)</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">0.0% (0.0)</td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">fixed, none</td>
+<td style="text-align: right;">100,000</td>
+<td style="text-align: left;">value, flat</td>
+<td style="text-align: right;">0.0000 (0.0000)</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">0.0% (0.0)</td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">fixed, none</td>
+<td style="text-align: right;">100,000</td>
+<td style="text-align: left;">value, prior</td>
+<td style="text-align: right;">0.0000 (0.0000)</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">0.0% (0.0)</td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">fixed, none</td>
+<td style="text-align: right;">1,000,000</td>
+<td style="text-align: left;">zone</td>
+<td style="text-align: right;">0.0000 (0.0000)</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">0.0% (0.0)</td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">fixed, none</td>
+<td style="text-align: right;">1,000,000</td>
+<td style="text-align: left;">value, flat</td>
+<td style="text-align: right;">0.0000 (0.0000)</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">0.0% (0.0)</td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">fixed, none</td>
+<td style="text-align: right;">1,000,000</td>
+<td style="text-align: left;">value, prior</td>
+<td style="text-align: right;">0.0000 (0.0000)</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">0.0% (0.0)</td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">fixed, at the cost</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: left;">zone</td>
+<td style="text-align: right;">0.0000 (0.0000)</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">5.0% (0.0)</td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">fixed, at the cost</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: left;">value, flat</td>
+<td style="text-align: right;">0.0000 (0.0000)</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">50.0% (0.0)</td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">fixed, at the cost</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: left;">value, prior</td>
+<td style="text-align: right;">0.0000 (0.0000)</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">23.9% (0.0)</td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">fixed, at the cost</td>
+<td style="text-align: right;">1,000</td>
+<td style="text-align: left;">zone</td>
+<td style="text-align: right;">0.0000 (0.0000)</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">5.0% (0.0)</td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">fixed, at the cost</td>
+<td style="text-align: right;">1,000</td>
+<td style="text-align: left;">value, flat</td>
+<td style="text-align: right;">0.0000 (0.0000)</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">50.0% (0.0)</td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">fixed, at the cost</td>
+<td style="text-align: right;">1,000</td>
+<td style="text-align: left;">value, prior</td>
+<td style="text-align: right;">0.0000 (0.0000)</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">41.2% (0.0)</td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">fixed, at the cost</td>
+<td style="text-align: right;">10,000</td>
+<td style="text-align: left;">zone</td>
+<td style="text-align: right;">0.0000 (0.0000)</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">5.0% (0.0)</td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">fixed, at the cost</td>
+<td style="text-align: right;">10,000</td>
+<td style="text-align: left;">value, flat</td>
+<td style="text-align: right;">0.0000 (0.0000)</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">50.1% (0.0)</td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">fixed, at the cost</td>
+<td style="text-align: right;">10,000</td>
+<td style="text-align: left;">value, prior</td>
+<td style="text-align: right;">0.0000 (0.0000)</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">47.2% (0.0)</td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">fixed, at the cost</td>
+<td style="text-align: right;">100,000</td>
+<td style="text-align: left;">zone</td>
+<td style="text-align: right;">0.0000 (0.0000)</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">5.0% (0.0)</td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">fixed, at the cost</td>
+<td style="text-align: right;">100,000</td>
+<td style="text-align: left;">value, flat</td>
+<td style="text-align: right;">0.0000 (0.0000)</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">50.0% (0.0)</td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">fixed, at the cost</td>
+<td style="text-align: right;">100,000</td>
+<td style="text-align: left;">value, prior</td>
+<td style="text-align: right;">0.0000 (0.0000)</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">49.2% (0.0)</td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">fixed, at the cost</td>
+<td style="text-align: right;">1,000,000</td>
+<td style="text-align: left;">zone</td>
+<td style="text-align: right;">0.0000 (0.0000)</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">5.1% (0.0)</td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">fixed, at the cost</td>
+<td style="text-align: right;">1,000,000</td>
+<td style="text-align: left;">value, flat</td>
+<td style="text-align: right;">0.0000 (0.0000)</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">50.1% (0.0)</td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">fixed, at the cost</td>
+<td style="text-align: right;">1,000,000</td>
+<td style="text-align: left;">value, prior</td>
+<td style="text-align: right;">0.0000 (0.0000)</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">49.8% (0.0)</td>
+<td style="text-align: right;"></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>Tests with a bias that more rows don’t remove, ignored or counted in the decision:</p>
+<div class="cell">
+<div class="cell-output-display">
+<table class="table caption-top">
+<colgroup>
+<col style="width: 16%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 20%">
+<col style="width: 17%">
+<col style="width: 15%">
+</colgroup>
+<thead><tr class="header">
+<th style="text-align: right;">SD of the bias</th>
+<th style="text-align: right;">Rows per arm</th>
+<th style="text-align: left;">Bias</th>
+<th style="text-align: right;">Tests to learn it</th>
+<th style="text-align: right;">Right intervals</th>
+<th style="text-align: right;">Width</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">1,000</td>
+<td style="text-align: left;">ignored</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">94.8% (0.5)</td>
+<td style="text-align: right;">0.174 (0.000)</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">1,000</td>
+<td style="text-align: left;">learnt</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">96.0% (0.4)</td>
+<td style="text-align: right;">0.186 (0.000)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">1,000</td>
+<td style="text-align: left;">learnt</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">95.3% (0.5)</td>
+<td style="text-align: right;">0.179 (0.000)</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">1,000</td>
+<td style="text-align: left;">learnt</td>
+<td style="text-align: right;">30</td>
+<td style="text-align: right;">94.0% (0.5)</td>
+<td style="text-align: right;">0.176 (0.000)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">1,000</td>
+<td style="text-align: left;">repeated</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">95.5% (0.5)</td>
+<td style="text-align: right;">0.179 (0.000)</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">100,000</td>
+<td style="text-align: left;">ignored</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">95.2% (0.5)</td>
+<td style="text-align: right;">0.017 (0.000)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">100,000</td>
+<td style="text-align: left;">learnt</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">100.0% (0.0)</td>
+<td style="text-align: right;">0.068 (0.000)</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">100,000</td>
+<td style="text-align: left;">learnt</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">100.0% (0.0)</td>
+<td style="text-align: right;">0.045 (0.000)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">100,000</td>
+<td style="text-align: left;">learnt</td>
+<td style="text-align: right;">30</td>
+<td style="text-align: right;">99.9% (0.1)</td>
+<td style="text-align: right;">0.031 (0.000)</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">100,000</td>
+<td style="text-align: left;">repeated</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">100.0% (0.0)</td>
+<td style="text-align: right;">0.045 (0.000)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">1,000,000</td>
+<td style="text-align: left;">ignored</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">95.3% (0.5)</td>
+<td style="text-align: right;">0.006 (0.000)</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">1,000,000</td>
+<td style="text-align: left;">learnt</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">100.0% (0.0)</td>
+<td style="text-align: right;">0.067 (0.000)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">1,000,000</td>
+<td style="text-align: left;">learnt</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">100.0% (0.0)</td>
+<td style="text-align: right;">0.043 (0.000)</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">1,000,000</td>
+<td style="text-align: left;">learnt</td>
+<td style="text-align: right;">30</td>
+<td style="text-align: right;">100.0% (0.0)</td>
+<td style="text-align: right;">0.027 (0.000)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">1,000,000</td>
+<td style="text-align: left;">repeated</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">100.0% (0.0)</td>
+<td style="text-align: right;">0.043 (0.000)</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">0.02</td>
+<td style="text-align: right;">1,000</td>
+<td style="text-align: left;">ignored</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">91.8% (0.6)</td>
+<td style="text-align: right;">0.174 (0.000)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">0.02</td>
+<td style="text-align: right;">1,000</td>
+<td style="text-align: left;">known</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">93.3% (0.6)</td>
+<td style="text-align: right;">0.190 (0.000)</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">0.02</td>
+<td style="text-align: right;">1,000</td>
+<td style="text-align: left;">learnt</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">96.2% (0.4)</td>
+<td style="text-align: right;">0.215 (0.001)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">0.02</td>
+<td style="text-align: right;">1,000</td>
+<td style="text-align: left;">learnt</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">95.5% (0.5)</td>
+<td style="text-align: right;">0.199 (0.000)</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">0.02</td>
+<td style="text-align: right;">1,000</td>
+<td style="text-align: left;">learnt</td>
+<td style="text-align: right;">30</td>
+<td style="text-align: right;">94.5% (0.5)</td>
+<td style="text-align: right;">0.192 (0.000)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">0.02</td>
+<td style="text-align: right;">1,000</td>
+<td style="text-align: left;">repeated</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">95.0% (0.5)</td>
+<td style="text-align: right;">0.199 (0.000)</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">0.02</td>
+<td style="text-align: right;">100,000</td>
+<td style="text-align: left;">ignored</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">31.9% (1.0)</td>
+<td style="text-align: right;">0.017 (0.000)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">0.02</td>
+<td style="text-align: right;">100,000</td>
+<td style="text-align: left;">known</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">94.8% (0.5)</td>
+<td style="text-align: right;">0.079 (0.000)</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">0.02</td>
+<td style="text-align: right;">100,000</td>
+<td style="text-align: left;">learnt</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">97.3% (0.4)</td>
+<td style="text-align: right;">0.125 (0.001)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">0.02</td>
+<td style="text-align: right;">100,000</td>
+<td style="text-align: left;">learnt</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">95.3% (0.5)</td>
+<td style="text-align: right;">0.096 (0.001)</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">0.02</td>
+<td style="text-align: right;">100,000</td>
+<td style="text-align: left;">learnt</td>
+<td style="text-align: right;">30</td>
+<td style="text-align: right;">94.5% (0.5)</td>
+<td style="text-align: right;">0.082 (0.000)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">0.02</td>
+<td style="text-align: right;">100,000</td>
+<td style="text-align: left;">repeated</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">94.1% (0.5)</td>
+<td style="text-align: right;">0.095 (0.001)</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">0.02</td>
+<td style="text-align: right;">1,000,000</td>
+<td style="text-align: left;">ignored</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">10.3% (0.7)</td>
+<td style="text-align: right;">0.006 (0.000)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">0.02</td>
+<td style="text-align: right;">1,000,000</td>
+<td style="text-align: left;">known</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">93.9% (0.5)</td>
+<td style="text-align: right;">0.077 (0.000)</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">0.02</td>
+<td style="text-align: right;">1,000,000</td>
+<td style="text-align: left;">learnt</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">97.5% (0.3)</td>
+<td style="text-align: right;">0.127 (0.001)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">0.02</td>
+<td style="text-align: right;">1,000,000</td>
+<td style="text-align: left;">learnt</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">94.7% (0.5)</td>
+<td style="text-align: right;">0.094 (0.001)</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">0.02</td>
+<td style="text-align: right;">1,000,000</td>
+<td style="text-align: left;">learnt</td>
+<td style="text-align: right;">30</td>
+<td style="text-align: right;">94.5% (0.5)</td>
+<td style="text-align: right;">0.082 (0.000)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">0.02</td>
+<td style="text-align: right;">1,000,000</td>
+<td style="text-align: left;">repeated</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">94.7% (0.5)</td>
+<td style="text-align: right;">0.094 (0.001)</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">0.1</td>
+<td style="text-align: right;">1,000</td>
+<td style="text-align: left;">ignored</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">57.0% (1.1)</td>
+<td style="text-align: right;">0.174 (0.000)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">0.1</td>
+<td style="text-align: right;">1,000</td>
+<td style="text-align: left;">known</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">95.0% (0.5)</td>
+<td style="text-align: right;">0.423 (0.000)</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">0.1</td>
+<td style="text-align: right;">1,000</td>
+<td style="text-align: left;">learnt</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">97.8% (0.3)</td>
+<td style="text-align: right;">0.609 (0.004)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">0.1</td>
+<td style="text-align: right;">1,000</td>
+<td style="text-align: left;">learnt</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">95.7% (0.5)</td>
+<td style="text-align: right;">0.484 (0.002)</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">0.1</td>
+<td style="text-align: right;">1,000</td>
+<td style="text-align: left;">learnt</td>
+<td style="text-align: right;">30</td>
+<td style="text-align: right;">95.0% (0.5)</td>
+<td style="text-align: right;">0.438 (0.001)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">0.1</td>
+<td style="text-align: right;">1,000</td>
+<td style="text-align: left;">learnt, fits</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">96.8% (0.6)</td>
+<td style="text-align: right;">0.492 (0.003)</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">0.1</td>
+<td style="text-align: right;">1,000</td>
+<td style="text-align: left;">repeated</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">96.0% (0.4)</td>
+<td style="text-align: right;">0.488 (0.002)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">0.1</td>
+<td style="text-align: right;">100,000</td>
+<td style="text-align: left;">ignored</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">6.2% (0.5)</td>
+<td style="text-align: right;">0.017 (0.000)</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">0.1</td>
+<td style="text-align: right;">100,000</td>
+<td style="text-align: left;">known</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">95.2% (0.5)</td>
+<td style="text-align: right;">0.384 (0.000)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">0.1</td>
+<td style="text-align: right;">100,000</td>
+<td style="text-align: left;">learnt</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">96.2% (0.4)</td>
+<td style="text-align: right;">0.579 (0.004)</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">0.1</td>
+<td style="text-align: right;">100,000</td>
+<td style="text-align: left;">learnt</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">95.7% (0.5)</td>
+<td style="text-align: right;">0.453 (0.002)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">0.1</td>
+<td style="text-align: right;">100,000</td>
+<td style="text-align: left;">learnt</td>
+<td style="text-align: right;">30</td>
+<td style="text-align: right;">95.5% (0.5)</td>
+<td style="text-align: right;">0.401 (0.001)</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">0.1</td>
+<td style="text-align: right;">100,000</td>
+<td style="text-align: left;">repeated</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">95.2% (0.5)</td>
+<td style="text-align: right;">0.446 (0.002)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">0.1</td>
+<td style="text-align: right;">1,000,000</td>
+<td style="text-align: left;">ignored</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">2.8% (0.4)</td>
+<td style="text-align: right;">0.006 (0.000)</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">0.1</td>
+<td style="text-align: right;">1,000,000</td>
+<td style="text-align: left;">known</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">94.2% (0.5)</td>
+<td style="text-align: right;">0.383 (0.000)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">0.1</td>
+<td style="text-align: right;">1,000,000</td>
+<td style="text-align: left;">learnt</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">96.9% (0.4)</td>
+<td style="text-align: right;">0.590 (0.004)</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">0.1</td>
+<td style="text-align: right;">1,000,000</td>
+<td style="text-align: left;">learnt</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">95.4% (0.5)</td>
+<td style="text-align: right;">0.449 (0.002)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">0.1</td>
+<td style="text-align: right;">1,000,000</td>
+<td style="text-align: left;">learnt</td>
+<td style="text-align: right;">30</td>
+<td style="text-align: right;">94.1% (0.5)</td>
+<td style="text-align: right;">0.402 (0.001)</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">0.1</td>
+<td style="text-align: right;">1,000,000</td>
+<td style="text-align: left;">repeated</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">95.3% (0.5)</td>
+<td style="text-align: right;">0.452 (0.002)</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 </section><section class="level2"><h2 id="first-impressions">9. First impressions<a class="anchor" aria-label="anchor" href="#first-impressions"></a>
 </h2>
 <p>Tests where part of the effect is novelty, and fades. <code>settled</code> waits until the days look stable and <code>lasting</code> models the fading, which is what <code><a href="../reference/best_exposure.html">best_exposure()</a></code> does:</p>

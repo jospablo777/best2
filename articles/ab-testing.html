@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -199,7 +199,7 @@
 <span><span class="co">#&gt;   Rows per arm at the last look: 800</span></span>
 <span><span class="co">#&gt;   4 looks (O'Brien-Fleming spending, two-sided, alpha 0.05): rules 0.9999+, 0.9985, 0.9908, 0.9780</span></span>
 <span><span class="co">#&gt;   Prior on the difference: 95% of the prior lies between -12 and 12, centred on no difference. It counts as less than 1 row per arm of data.</span></span>
-<span><span class="co">#&gt;   Seed 1, plan e2a074e1</span></span>
+<span><span class="co">#&gt;   Seed 1, plan 5cac2666</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; What the plan does, from 20,000 simulated experiments:</span></span>
 <span><span class="co">#&gt;  difference  ship  harm equivalent undecided rows per arm</span></span>
@@ -239,7 +239,7 @@
 <span><span class="co">#&gt;   Rows per arm at the last look: 800</span></span>
 <span><span class="co">#&gt;   Bayes factor looks, two-sided, alpha 0.05: ship when the Bayes factor of an effect beyond the ROPE limit against one at it passes 40 (excess beyond the limit: half of Normal(0, 0.5)); 10 looks planned, more allowed</span></span>
 <span><span class="co">#&gt;   Prior on the difference: 95% of the prior lies between -12 and 12, centred on no difference. It counts as less than 1 row per arm of data.</span></span>
-<span><span class="co">#&gt;   Seed 1, plan aa94f2c1</span></span>
+<span><span class="co">#&gt;   Seed 1, plan 41eb58cd</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; What the plan does, from 20,000 simulated experiments:</span></span>
 <span><span class="co">#&gt;  difference  ship  harm equivalent undecided rows per arm</span></span>
@@ -260,7 +260,7 @@
 <span><span class="co">#&gt; 5 hold, 0 need attention, 2 for you to confirm</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; ? confirm The plan, the ROPE and the rules were fixed before the data.</span></span>
-<span><span class="co">#&gt;           Plan created 2026-12-22 18:55:18 UTC. Changing them after seeing</span></span>
+<span><span class="co">#&gt;           Plan created 2026-12-23 07:08:19 UTC. Changing them after seeing</span></span>
 <span><span class="co">#&gt;           results voids the error rates.</span></span>
 <span><span class="co">#&gt; ? confirm Every row adds the same information: the outcome's spread and the effect stay the same over the experiment.</span></span>
 <span><span class="co">#&gt;           Novelty or learning effects change the effect with time. From the</span></span>
@@ -389,6 +389,7 @@
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/best_decide.html">best_decide</a></span><span class="op">(</span><span class="va">fit_200</span><span class="op">)</span></span>
 <span><span class="co">#&gt; ✔ new is lower than old by more than 0.25 (probability 99%).</span></span>
+<span><span class="co">#&gt; The 95% HDI is 0.13 ROPE widths beyond the limit (new - old).</span></span>
 <span><span class="co">#&gt; Estimates the difference in centers, the location of a Student-t distribution,</span></span>
 <span><span class="co">#&gt; which are the means only if the values are symmetric.</span></span>
 <span><span class="co">#&gt; ! A skeptical reader would not say so yet (new - old). With the prior of</span></span>
@@ -397,12 +398,13 @@
 <span><span class="co">#&gt; A single analysis at the planned size. Deciding again as data arrive needs a</span></span>
 <span><span class="co">#&gt; plan: best_plan() and best_monitor().</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; # A tibble: 1 × 11</span></span>
+<span><span class="co">#&gt; # A tibble: 1 × 15</span></span>
 <span><span class="co">#&gt;   contrast  rule  rope_lower rope_upper p_lower p_inside p_higher decision</span></span>
 <span><span class="co">#&gt;   &lt;chr&gt;     &lt;chr&gt;      &lt;dbl&gt;      &lt;dbl&gt;   &lt;dbl&gt;    &lt;dbl&gt;    &lt;dbl&gt; &lt;chr&gt;   </span></span>
 <span><span class="co">#&gt; 1 new - old rope       -0.25       0.25   0.987   0.0132        0 better  </span></span>
-<span><span class="co">#&gt; # ℹ 3 more variables: loss_treatment &lt;dbl&gt;, loss_reference &lt;dbl&gt;,</span></span>
-<span><span class="co">#&gt; #   skeptical &lt;chr&gt;</span></span>
+<span><span class="co">#&gt; # ℹ 7 more variables: loss_treatment &lt;dbl&gt;, loss_reference &lt;dbl&gt;,</span></span>
+<span><span class="co">#&gt; #   skeptical &lt;chr&gt;, lower &lt;dbl&gt;, upper &lt;dbl&gt;, rope_distance &lt;dbl&gt;,</span></span>
+<span><span class="co">#&gt; #   at_edge &lt;lgl&gt;</span></span>
 <span><span class="va">decision_600</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/best_decide.html">best_decide</a></span><span class="op">(</span><span class="va">fit_600</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Warning: This experiment was decided before with 400 rows; it now has 1,200.</span></span>
 <span><span class="co">#&gt; ℹ Deciding again as data arrive inflates false positives: under a flat prior,</span></span>
@@ -413,6 +415,7 @@
 <span><span class="co">#&gt; ℹ Turn this check off with `options(best2.peeking = FALSE)`.</span></span>
 <span><span class="va">decision_600</span></span>
 <span><span class="co">#&gt; ✔ new is lower than old by more than 0.25 (probability &gt;99%).</span></span>
+<span><span class="co">#&gt; The 95% HDI is 0.098 ROPE widths beyond the limit (new - old).</span></span>
 <span><span class="co">#&gt; Estimates the difference in centers, the location of a Student-t distribution,</span></span>
 <span><span class="co">#&gt; which are the means only if the values are symmetric.</span></span>
 <span><span class="co">#&gt; ! A skeptical reader would not say so yet (new - old). With the prior of</span></span>
@@ -421,12 +424,13 @@
 <span><span class="co">#&gt; Decided 2 times on growing data: the error rates of a single analysis no longer</span></span>
 <span><span class="co">#&gt; hold. Plan looks with best_plan().</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; # A tibble: 1 × 11</span></span>
+<span><span class="co">#&gt; # A tibble: 1 × 15</span></span>
 <span><span class="co">#&gt;   contrast  rule  rope_lower rope_upper p_lower p_inside p_higher decision</span></span>
 <span><span class="co">#&gt;   &lt;chr&gt;     &lt;chr&gt;      &lt;dbl&gt;      &lt;dbl&gt;   &lt;dbl&gt;    &lt;dbl&gt;    &lt;dbl&gt; &lt;chr&gt;   </span></span>
 <span><span class="co">#&gt; 1 new - old rope       -0.25       0.25   0.990   0.0095        0 better  </span></span>
-<span><span class="co">#&gt; # ℹ 3 more variables: loss_treatment &lt;dbl&gt;, loss_reference &lt;dbl&gt;,</span></span>
-<span><span class="co">#&gt; #   skeptical &lt;chr&gt;</span></span></code></pre></div>
+<span><span class="co">#&gt; # ℹ 7 more variables: loss_treatment &lt;dbl&gt;, loss_reference &lt;dbl&gt;,</span></span>
+<span><span class="co">#&gt; #   skeptical &lt;chr&gt;, lower &lt;dbl&gt;, upper &lt;dbl&gt;, rope_distance &lt;dbl&gt;,</span></span>
+<span><span class="co">#&gt; #   at_edge &lt;lgl&gt;</span></span></code></pre></div>
 </div>
 <p>The plans above are the way to look more than once. For a single analysis we sometimes want one more number: how much more likely the data are under an effect than under none. <code><a href="../reference/best_bayes_factor.html">best_bayes_factor()</a></code> gives it, for effects spread as the prior we state before the data:</p>
 <div class="cell">
@@ -659,7 +663,7 @@
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Design</span></span>
 <span><span class="co">#&gt; ✔ ok      A plan was fixed before the data</span></span>
-<span><span class="co">#&gt;           Plan e2a074e1, created 2026-12-22 18:55:18 UTC, with ROPE [-0.25,</span></span>
+<span><span class="co">#&gt;           Plan 5cac2666, created 2026-12-23 07:08:19 UTC, with ROPE [-0.25,</span></span>
 <span><span class="co">#&gt;           0.25] and 4 looks.</span></span>
 <span><span class="co">#&gt; ! warn    Power for effects that matter</span></span>
 <span><span class="co">#&gt;           Ships an effect of -0.5 (twice the ROPE limit) with probability</span></span>
