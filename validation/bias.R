@@ -91,18 +91,27 @@ cells <- rbind(cells, data.frame(
 ))
 cells <- cells[order(cells$bias_sd, cells$rows, cells$method, cells$tests), ]
 
-results <- do.call(rbind, parallel::mclapply(seq_len(nrow(cells)), function(i) {
+# The cell with fits is slow, so its experiments are shared out in pieces.
+fits <- cells$method == "learnt, fits"
+pieces <- data.frame(
+  cell = c(which(!fits), rep(which(fits), each = 20)),
+  size = c(rep(experiments, sum(!fits)), rep(experiments / 40, 20 * sum(fits)))
+)
+runs <- parallel::mclapply(seq_len(nrow(pieces)), function(i) {
   set.seed(5000 + i)
-  if (cells$method[i] == "learnt, fits") experiments <- experiments / 2
-  runs <- t(replicate(experiments, one(cells[i, ])))
+  t(replicate(pieces$size[i], one(cells[pieces$cell[i], ])))
+}, mc.cores = max(1, parallel::detectCores() - 2), mc.preschedule = FALSE)
+
+results <- do.call(rbind, lapply(seq_len(nrow(cells)), function(cell) {
+  runs <- do.call(rbind, runs[pieces$cell == cell])
   coverage <- share_mcse(runs[, "covers"])
   width <- mean_mcse(runs[, "width"])
   data.frame(
-    cells[i, ],
-    experiments = experiments,
+    cells[cell, ],
+    experiments = nrow(runs),
     coverage = coverage[["value"]], coverage_mcse = coverage[["mcse"]],
     width = width[["value"]], width_mcse = width[["mcse"]]
   )
-}, mc.cores = max(1, parallel::detectCores() - 2), mc.preschedule = FALSE))
+}))
 print(results, row.names = FALSE, digits = 3)
 utils::write.csv(results, "inst/validation/bias.csv", row.names = FALSE)
