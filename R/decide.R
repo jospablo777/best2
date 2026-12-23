@@ -72,8 +72,12 @@
 #' expected gain is larger than the cost. Each effect counts for its size, so
 #' an effect on the limit has no jump: either action gives nearly the same, and
 #' the print says it. This rule has no error rate. With a cost of 0 and no
-#' effect it acts half the time, so set the cost of the launch and its upkeep,
-#' and use a prior from past tests ([as_prior()]) for a program of tests.
+#' effect it acts half the time, so set the cost of the launch and its upkeep.
+#' It gains more than the rule of the ROPE when the prior is that of the real
+#' effects ([as_prior()] takes it from past tests). The default prior is almost
+#' flat, and with small tests it acts on luck: in
+#' `validation/expected-value.R`, with 100 rows per arm, it gained less than the
+#' rule of the ROPE. The print warns when that can matter.
 #'
 #' Is the estimate itself right? More rows reduce the sampling error and leave
 #' the bias of the assignment, the logging and the analysis as it was (Schuemie
@@ -321,6 +325,9 @@ best_decide <- function(fit, rope = fit$rope, rule = c("rope", "hdi_rope"),
   attr(out, "threshold") <- unique(threshold)
   attr(out, "mass") <- mass
   attr(out, "cost") <- cost
+  attr(out, "side") <- if (fit$better == "higher") 1 else -1
+  attr(out, "default_prior") <- is.null(fit$priors$effect) ||
+    identical(fit$priors, best_priors())
   attr(out, "bias") <- if (!is.null(bias)) bias_floor(bias)
   attr(out, "looks") <- record_look(fit)
   attr(out, "estimand") <- estimand_of(fit)
@@ -754,6 +761,9 @@ print_value <- function(x) {
   number <- function(v) format(signif(v, 3), trim = TRUE)
   cost <- attr(x, "cost", exact = TRUE)
   width <- x$rope_upper - x$rope_lower
+  default_prior <- isTRUE(attr(x, "default_prior", exact = TRUE))
+  # A gain is a rise or a fall, by the sign that `net_gain` used.
+  side <- attr(x, "side", exact = TRUE) %||% 1
   for (i in which(!is.na(x$action))) {
     cat_wrapped(paste0(
       "Expected value (", x$contrast[i], "): ",
@@ -766,6 +776,14 @@ print_value <- function(x) {
         number(x$expected_regret[i])
       }, " against the best one."
     ), exdent = 2)
+    uncertain <- x$lower[i] < cost * side && x$upper[i] > cost * side
+    if (x$action[i] == "act" && uncertain && default_prior) {
+      cat_wrapped(ui_warn(paste0(
+        "! The default prior expects large effects, so with few rows this ",
+        "rule acts on luck (", x$contrast[i], "). Take the prior from past ",
+        "tests: best_shrink() and as_prior()."
+      )), exdent = 2)
+    }
     if (x$break_even[i]) {
       cat_wrapped(ui_muted(paste0(
         "It barely matters (", x$contrast[i], "): the net gain is within ",

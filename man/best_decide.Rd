@@ -157,8 +157,12 @@ the decision gains the action with the larger expected value: act when the
 expected gain is larger than the cost. Each effect counts for its size, so
 an effect on the limit has no jump: either action gives nearly the same, and
 the print says it. This rule has no error rate. With a cost of 0 and no
-effect it acts half the time, so set the cost of the launch and its upkeep,
-and use a prior from past tests (\code{\link[=as_prior]{as_prior()}}) for a program of tests.
+effect it acts half the time, so set the cost of the launch and its upkeep.
+It gains more than the rule of the ROPE when the prior is that of the real
+effects (\code{\link[=as_prior]{as_prior()}} takes it from past tests). The default prior is almost
+flat, and with small tests it acts on luck: in
+\code{validation/expected-value.R}, with 100 rows per arm, it gained less than the
+rule of the ROPE. The print warns when that can matter.
 
 Is the estimate itself right? More rows reduce the sampling error and leave
 the bias of the assignment, the logging and the analysis as it was (Schuemie

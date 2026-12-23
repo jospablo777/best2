@@ -359,3 +359,19 @@ test_that("a failed sample ratio check leaves no action", {
   expect_true(is.na(out$action))
   expect_output(print(out), "Invalid")
 })
+
+test_that("acting on luck with the default prior is told", {
+  luck <- suppressMessages(best_decide(normal_decision_fit(1.2, 0.5), cost = 1))
+  expect_output(print(luck), "acts\\s+on\\s+luck")
+  fall <- suppressMessages(
+    best_decide(normal_decision_fit(-1.2, 0.5, "lower"), cost = 1)
+  )
+  expect_output(print(fall), "acts\\s+on\\s+luck")
+  sure <- best_decide(normal_decision_fit(3, 0.3), cost = 1)
+  expect_no_match(capture_output(print(sure)), "acts\\s+on\\s+luck")
+  # A prior chosen by the user is not the default one.
+  chosen <- normal_decision_fit(1.2, 0.5)
+  chosen$priors$effect <- prior_normal(0, 0.5)
+  chosen <- suppressMessages(best_decide(chosen, cost = 1))
+  expect_no_match(capture_output(print(chosen)), "acts\\s+on\\s+luck")
+})

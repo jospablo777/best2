@@ -35,8 +35,8 @@ tests, in the units of the difference to decide. \code{best_aa()} can't replace
 them: it splits one data set at random, and a random split has no such bias.
 
 Tests that ran twice work too (\code{repeated = TRUE}). Give the difference
-between the estimates of the two runs and the standard error of that difference. The
-true effect cancels, and the bias of each run stays.
+between the estimates of the two runs and the standard error of that
+difference. The true effect cancels, and the bias of each run stays.
 
 Epidemiology uses the same idea to calibrate observational studies with
 negative controls, exposures that are known to have no effect (Schuemie et
