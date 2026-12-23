@@ -288,3 +288,12 @@ test_that("reports state plans with one look, a Bayes factor or a cap", {
   )
   expect_match(report_text(fit, plan = chosen), "region of practical")
 })
+
+test_that("the report tells the cost and the bias of the decision", {
+  fit <- local_example_fit()
+  decision <- suppressMessages(best_decide(fit, rope = 1, cost = 0.1, bias = 0.05))
+  text <- suppressMessages(best_report(fit, decision = decision))
+  text <- gsub("\\s+", " ", paste(unlist(text), collapse = " "))
+  expect_match(text, "larger expected value")
+  expect_match(text, "a bias that more rows don't remove")
+})

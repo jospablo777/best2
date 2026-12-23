@@ -13,7 +13,9 @@ best_decide(
   cost_ratio = NULL,
   ignore_srm = FALSE,
   history = NULL,
-  planned_n = NULL
+  planned_n = NULL,
+  cost = NULL,
+  bias = NULL
 )
 }
 \arguments{
@@ -54,6 +56,14 @@ before acting, since surprising results need stronger evidence
 holds less than 90\% of it, the decision warns that this is an early
 look, where a rule meant for one analysis at the planned size has no
 error rate (Schultzberg & Frånberg, 2026).}
+
+\item{cost}{Optional. The smallest gain per row that pays for the change, in
+outcome units, as in \code{\link[=best_more_data]{best_more_data()}} and \code{\link[=best_shrink]{best_shrink()}}. The decision
+then gains \code{net_gain}, \code{action} and \code{expected_regret}.}
+
+\item{bias}{Optional. The bias that more rows don't remove: the result of
+\code{\link[=best_bias]{best_bias()}}, or its SD in outcome units. Every probability, interval and
+loss of the decision then includes it.}
 }
 \value{
 A tibble of class \code{best2_decision} with one row per contrast: the
@@ -61,7 +71,14 @@ ROPE, the probability below, inside and above it, the decision
 (\code{"better"}, \code{"worse"}, \code{"equivalent"}, \code{"undecided"} or \code{"invalid"},
 from the side of the treatment, using \code{better} from \code{\link[=best_fit]{best_fit()}}), a
 sentence stating it, the expected loss of choosing each arm in outcome
-units, and \code{skeptical}, the decision under a skeptical prior. The attribute
+units, \code{skeptical}, the decision under a skeptical prior, the limits of
+the highest density interval of the difference (\code{lower}, \code{upper}),
+\code{rope_distance} and \code{at_edge}. With \code{cost}, also the expected gain less
+the cost (\code{net_gain}), the \code{action} with the larger expected value
+(\code{"act"} or \code{"keep"}), \code{expected_regret}, what that action is expected to
+lose against the best one, per row, and \code{break_even}, \code{TRUE} when the whole
+interval of the net gain lies within a tenth of the ROPE's width of zero.
+The attribute
 \code{looks} counts earlier decisions on the same experiment with fewer rows in
 this session.
 }
@@ -122,10 +139,35 @@ winner 45\% of the time and expected-loss stopping 50\%; stopping on a
 Bayes factor with a proper prior kept the rate at 3.9\%. A call of
 \code{best_decide()} on an experiment decided before with fewer rows warns
 about it.
+}
+\section{Large samples}{
+
+With enough rows the posterior sits on one side of every limit, and three
+questions are left.
+
+How far from the limit is the effect? \code{rope_distance} is the distance between
+the interval and the nearer limit of the ROPE, in widths of the ROPE, and 0
+when the interval crosses a limit. \code{at_edge} marks a decision whose whole
+interval lies within a tenth of a width of the limit. The rule is sure
+of it, and the effect is still about as large as the smallest one that you
+said matters.
+
+Does it pay? With \code{cost}, the smallest gain per row that pays for the change,
+the decision gains the action with the larger expected value: act when the
+expected gain is larger than the cost. Each effect counts for its size, so
+an effect on the limit has no jump: either action gives nearly the same, and
+the print says it. This rule has no error rate. With a cost of 0 and no
+effect it acts half the time, so set the cost of the launch and its upkeep,
+and use a prior from past tests (\code{\link[=as_prior]{as_prior()}}) for a program of tests.
+
+Is the estimate itself right? More rows reduce the sampling error and leave
+the bias of the assignment, the logging and the analysis as it was (Schuemie
+et al., 2018). \code{bias} adds it to the uncertainty of the difference.
 
 The probabilities are summaries of the posterior under a stated rule,
 not evidence that an effect is exactly zero (Rouder et al., 2018).
 }
+
 \section{Formulas}{
 
 Write \eqn{\Delta}{Delta} for the difference (treatment minus reference)
@@ -155,6 +197,8 @@ best_decide(fit)
 best_decide(fit, rope = 0.5)
 # A wrong launch costs 4 times as much as waiting: threshold 0.8.
 best_decide(fit, cost_ratio = 4)
+# The drug pays for itself from a gain of 0.8 points per person.
+best_decide(fit, cost = 0.8)
 }
 }
 \references{
@@ -183,6 +227,12 @@ controlled experiments: A taxonomy and rules of thumb for practitioners.
 In \emph{Proceedings of the 25th ACM SIGKDD International Conference on
 Knowledge Discovery & Data Mining} (pp. 2156-2164).
 \doi{10.1145/3292500.3330722}
+
+Schuemie, M. J., Hripcsak, G., Ryan, P. B., Madigan, D., & Suchard, M. A.
+(2018). Empirical confidence interval calibration for population-level effect
+estimation studies in observational healthcare data. \emph{Proceedings of the
+National Academy of Sciences, 115}(11), 2571-2577.
+\doi{10.1073/pnas.1708282114}
 
 Schwaferts, P., & Augustin, T. (2020). \emph{Bayesian decisions using regions of
 practical equivalence (ROPE): Foundations} (Technical Report No. 235).
@@ -215,6 +265,7 @@ incoherent but we can fix it. \emph{Psychological Methods}.
 \seealso{
 Other effects and decisions:
 \code{\link[=best_bayes_factor]{best_bayes_factor()}},
+\code{\link[=best_bias]{best_bias()}},
 \code{\link[=best_decide_metrics]{best_decide_metrics()}},
 \code{\link[=best_effects]{best_effects()}},
 \code{\link[=best_estimate]{best_estimate()}},

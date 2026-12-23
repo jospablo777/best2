@@ -124,6 +124,7 @@ Human Behaviour, 5}, 1282-1291. \doi{10.1038/s41562-021-01177-7}
 }
 \seealso{
 Other effects and decisions:
+\code{\link[=best_bias]{best_bias()}},
 \code{\link[=best_decide]{best_decide()}},
 \code{\link[=best_decide_metrics]{best_decide_metrics()}},
 \code{\link[=best_effects]{best_effects()}},

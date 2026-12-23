@@ -31,6 +31,7 @@ reference:
     contents:
       - best_effects
       - best_decide
+      - best_bias
       - best_decide_metrics
       - best_estimate
       - best_bayes_factor

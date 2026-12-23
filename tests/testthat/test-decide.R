@@ -283,3 +283,79 @@ test_that("a surprise counts the past tests at least as far out", {
   fit <- new_test_fit(difference = -2, rope = c(-0.1, 0.1))
   expect_s3_class(best_decide(fit, history = history), "best2_decision")
 })
+
+# A fit whose posterior is normal, exact to the draws.
+normal_decision_fit <- function(mean, sd, better = "higher") {
+  difference <- withr::with_seed(
+    1, sample(stats::qnorm(stats::ppoints(4000), mean, sd))
+  )
+  new_test_fit(
+    difference = difference, n_draws = 4000, rope = c(-1, 1), better = better
+  )
+}
+
+test_that("rope_distance is the gap to the nearer limit in ROPE widths", {
+  # 95% HDI of N(3, 0.5): 2.02 to 3.98, 1.02 above the limit; the width is 2.
+  far <- best_decide(normal_decision_fit(3, 0.5))
+  expect_equal(far$rope_distance, (3 - 1.96 * 0.5 - 1) / 2, tolerance = 0.02)
+  expect_false(far$at_edge)
+  below <- best_decide(normal_decision_fit(-3, 0.5))
+  expect_equal(below$rope_distance, far$rope_distance, tolerance = 0.02)
+  inside <- best_decide(normal_decision_fit(0.2, 0.1))
+  expect_equal(inside$rope_distance, (1 - 0.2 - 0.196) / 2, tolerance = 0.02)
+  crossing <- suppressMessages(best_decide(normal_decision_fit(1, 0.5)))
+  expect_equal(crossing$rope_distance, 0)
+  expect_output(print(far), "ROPE widths beyond the limit")
+  expect_output(print(inside), "ROPE widths inside the limit")
+})
+
+test_that("a sure decision about a borderline effect says so", {
+  edge <- best_decide(normal_decision_fit(1.1, 0.01))
+  expect_equal(edge$decision, "better")
+  expect_true(edge$at_edge)
+  expect_output(print(edge), "Right at the limit")
+  expect_true(best_decide(normal_decision_fit(0.9, 0.01))$at_edge)
+  # Past a tenth of the width of the ROPE, it is a clear difference.
+  expect_false(best_decide(normal_decision_fit(1.3, 0.01))$at_edge)
+  # A wide interval says nothing about the edge.
+  expect_false(best_decide(normal_decision_fit(1.6, 0.3))$at_edge)
+})
+
+test_that("the expected value follows the normal closed form", {
+  mean <- 1.1
+  sd <- 0.3
+  cost <- 1
+  out <- suppressMessages(
+    best_decide(normal_decision_fit(mean, sd), cost = cost)
+  )
+  z <- (mean - cost) / sd
+  expect_equal(out$net_gain, mean - cost, tolerance = 0.01)
+  expect_equal(out$action, "act")
+  # The unit normal loss integral (Raiffa & Schlaifer, 1961).
+  loss <- sd * (stats::dnorm(z) - z * stats::pnorm(-z))
+  expect_equal(out$expected_regret, loss, tolerance = 0.01)
+  keep <- suppressMessages(best_decide(normal_decision_fit(0.8, sd), cost = 1))
+  expect_equal(keep$action, "keep")
+  # When lower is better, a fall is a gain.
+  lower <- best_decide(normal_decision_fit(-3, 0.3, "lower"), cost = 1)
+  expect_equal(lower$action, "act")
+  expect_equal(lower$net_gain, 2, tolerance = 0.01)
+  expect_false(lower$break_even)
+  expect_output(print(lower), "Expected value")
+})
+
+test_that("near the cost, either choice gives nearly the same", {
+  out <- best_decide(normal_decision_fit(1.05, 0.02), cost = 1)
+  expect_true(out$break_even)
+  expect_output(print(out), "It barely matters")
+  expect_error(best_decide(normal_decision_fit(1, 1), cost = "a"))
+})
+
+test_that("a failed sample ratio check leaves no action", {
+  fit <- normal_decision_fit(3, 0.5)
+  fit$srm_p <- 1e-6
+  out <- best_decide(fit, cost = 1)
+  expect_equal(out$decision, "invalid")
+  expect_true(is.na(out$action))
+  expect_output(print(out), "Invalid")
+})

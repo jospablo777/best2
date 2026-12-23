@@ -13,6 +13,13 @@ defaults <- list(
   # A decision probability within this many Monte Carlo standard errors of
   # its threshold is reported as unstable.
   decision_mcse_band = 2,
+  # A decided difference is "at the edge" when its whole interval lies within
+  # this share of the width of the ROPE from one limit. With a ROPE of +/-1,
+  # effects between 1 and 1.2.
+  decision_edge = 0.1,
+  # Tests that best_bias() needs: Gelman (2006, sec. 7) advises against the
+  # uniform prior on a group SD below 5 groups.
+  bias_tests = 5,
 
   # Weighted points (R/compress.R). With 100 bins the center moves by less than
   # 0.0004 standard errors in nine shapes of up to a million rows; 200 bins cost
@@ -117,6 +124,9 @@ defaults <- list(
 # Liddell, T. M., & Kruschke, J. K. (2018). Analyzing ordinal data with metric
 # models: What could possibly go wrong? Journal of Experimental Social
 # Psychology, 79, 328-348. https://doi.org/10.1016/j.jesp.2018.08.009
+#
+# Gelman, A. (2006). Prior distributions for variance parameters in hierarchical
+# models. Bayesian Analysis, 1(3), 515-534. https://doi.org/10.1214/06-BA117A
 #
 # Lin, W. (2013). Agnostic notes on regression adjustments to experimental
 # data: Reexamining Freedman's critique. The Annals of Applied Statistics,

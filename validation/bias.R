@@ -1,0 +1,84 @@
+# Intervals of tests that have a bias of their own.
+#
+# Aims. Check that best_decide(bias = ) with best_bias() gives intervals that
+#   hold the truth when every test has a bias that more rows don't remove, and
+#   show what happens without it as the rows grow.
+# Data-generating mechanisms. Normal outcomes with an SD of 1. The estimate of a
+#   test is the true effect, 0.1, plus a bias from N(0, sd^2) with sd 0, 0.02 or
+#   0.1, plus sampling error for 1,000, 100,000 or 1,000,000 rows per arm. The
+#   bias is learnt from 5, 10 or 30 A/A tests of 10,000 rows per arm with
+#   biases from the same distribution, or from 10 tests that ran twice.
+# Estimand. The true effect.
+# Methods. The 95% HDI of best_decide() from draws of the normal posterior, which
+#   is what best_fit() gives with these sizes: `ignored`, no bias; `known`, the
+#   true SD in best_decide(bias = ); `learnt`, the result of best_bias();
+#   `repeated`, best_bias(repeated = TRUE).
+# Performance measures. Coverage and mean width of the interval.
+# Number of experiments. 2,000 per cell: the MCSE is 0.5 points for a coverage
+#   of 95%, against a limit of 92.5% (scenario "bias" of
+#   inference-tolerances.csv, committed before the run).
+#
+#   Rscript validation/bias.R [experiments]
+# Results: inst/validation/bias.csv
+#
+# Depends: R/bias.R R/effects.R
+
+pkgload::load_all(quiet = TRUE, debug = FALSE)
+source("validation/ademp.R")
+
+arguments <- commandArgs(trailingOnly = TRUE)
+experiments <- as.integer(c(arguments, 2000)[1])
+effect <- 0.1
+error_of <- function(rows) sqrt(2 / rows)
+past_error <- error_of(10000)
+
+one <- function(cell) {
+  noise <- function(k, runs) {
+    stats::rnorm(k, 0, sqrt(runs * (past_error^2 + cell$bias_sd^2)))
+  }
+  bias <- switch(cell$method,
+    ignored = NULL,
+    known = cell$bias_sd,
+    learnt = best_bias(
+      data.frame(x = noise(cell$tests, 1), se = past_error), x, se
+    ),
+    repeated = best_bias(
+      data.frame(x = noise(cell$tests, 2), se = sqrt(2) * past_error), x, se,
+      repeated = TRUE
+    )
+  )
+  error <- error_of(cell$rows)
+  estimate <- stats::rnorm(1, effect, sqrt(error^2 + cell$bias_sd^2))
+  draws <- stats::rnorm(4000, estimate, error)
+  interval <- compute_interval(add_bias(draws, check_bias(bias)), 0.95, "hdi")
+  c(
+    covers = interval[[1]] <= effect && effect <= interval[[2]],
+    width = interval[[2]] - interval[[1]]
+  )
+}
+
+methods <- rbind(
+  data.frame(method = c("ignored", "known"), tests = NA),
+  data.frame(method = "learnt", tests = c(5, 10, 30)),
+  data.frame(method = "repeated", tests = 10)
+)
+cells <- merge(
+  expand.grid(bias_sd = c(0, 0.02, 0.1), rows = c(1e3, 1e5, 1e6)), methods
+)
+cells <- cells[!(cells$method == "known" & cells$bias_sd == 0), ]
+cells <- cells[order(cells$bias_sd, cells$rows, cells$method, cells$tests), ]
+
+results <- do.call(rbind, parallel::mclapply(seq_len(nrow(cells)), function(i) {
+  set.seed(5000 + i)
+  runs <- t(replicate(experiments, one(cells[i, ])))
+  coverage <- share_mcse(runs[, "covers"])
+  width <- mean_mcse(runs[, "width"])
+  data.frame(
+    cells[i, ],
+    experiments = experiments,
+    coverage = coverage[["value"]], coverage_mcse = coverage[["mcse"]],
+    width = width[["value"]], width_mcse = width[["mcse"]]
+  )
+}, mc.cores = max(1, parallel::detectCores() - 2), mc.preschedule = FALSE))
+print(results, row.names = FALSE, digits = 3)
+utils::write.csv(results, "inst/validation/bias.csv", row.names = FALSE)
