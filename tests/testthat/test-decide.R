@@ -315,6 +315,11 @@ test_that("a sure decision about a borderline effect says so", {
   expect_true(edge$at_edge)
   expect_output(print(edge), "Right at the limit")
   expect_true(best_decide(normal_decision_fit(0.9, 0.01))$at_edge)
+  # Also when the interval touches the limit.
+  touching <- best_decide(normal_decision_fit(1.02, 0.0115))
+  expect_equal(touching$decision, "better")
+  expect_equal(touching$rope_distance, 0)
+  expect_true(touching$at_edge)
   # Past a tenth of the width of the ROPE, it is a clear difference.
   expect_false(best_decide(normal_decision_fit(1.3, 0.01))$at_edge)
   # A wide interval says nothing about the edge.

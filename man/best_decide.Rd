@@ -148,9 +148,9 @@ questions are left.
 How far from the limit is the effect? \code{rope_distance} is the distance between
 the interval and the nearer limit of the ROPE, in widths of the ROPE, and 0
 when the interval crosses a limit. \code{at_edge} marks a decision whose whole
-interval lies within a tenth of a width of the limit. The rule is sure
-of it, and the effect is still about as large as the smallest one that you
-said matters.
+interval lies within a tenth of a width of one limit, on either side. The
+rule is sure of it, and the effect is still about as large as the smallest
+one that you said matters.
 
 Does it pay? With \code{cost}, the smallest gain per row that pays for the change,
 the decision gains the action with the larger expected value: act when the
