@@ -593,6 +593,30 @@ tolerances <- rbind(
     "spread_ratio", "matched_few", 0.9, 2.5,
     "A posterior wider than the estimates is the safe side.",
     "Added with the row above."
+  ),
+  row(
+    "coverage", "bias", 0.925, 1,
+    paste(
+      "The 95% HDI of best_decide(bias = ), with the SD of the bias known or",
+      "learnt from 5 tests or more. Bradley's (1978) lower limit; the uniform",
+      "prior of best_bias() leans towards more bias with few tests, which is",
+      "the safe side (Gelman, 2006, sec. 7)."
+    )
+  ),
+  row(
+    "gain_over_zone", "expected_value", 1, Inf,
+    paste(
+      "Gain of the rule of the expected value with the prior of the effects",
+      "over the gain of the ROPE rule. That rule has the largest expected gain",
+      "of all when its prior is right."
+    )
+  ),
+  row(
+    "regret_ratio", "expected_value", 0.95, 1.05,
+    paste(
+      "Stated over realised regret with the prior of the effects. A calibrated",
+      "posterior gives 1; 5% is above the Monte Carlo error of the ratio."
+    )
   )
 )
 
@@ -611,6 +635,9 @@ print(tolerances[, 1:4], row.names = FALSE)
 # Freedman, D. A. (2008). On regression adjustments to experimental data.
 # Advances in Applied Mathematics, 40(2), 180-193.
 # https://doi.org/10.1016/j.aam.2006.12.003
+#
+# Gelman, A. (2006). Prior distributions for variance parameters in hierarchical
+# models. Bayesian Analysis, 1(3), 515-534. https://doi.org/10.1214/06-BA117A
 #
 # Holm, S. (1979). A simple sequentially rejective multiple test procedure.
 # Scandinavian Journal of Statistics, 6(2), 65-70.
