@@ -100,6 +100,14 @@ pick <- function(name, condition = quote(TRUE)) {
   keep <- rep_len(eval(condition, table), nrow(table))
   table[keep %in% TRUE, ]
 }
+# The rule of the expected value where its prior is right, against the ROPE's.
+value_study <- pick(
+  "expected-value",
+  quote(effects == "population, normal" & rule == "value, prior")
+)
+value_study$gain_over_zone <- value_study$gain / pick(
+  "expected-value", quote(effects == "population, normal" & rule == "zone")
+)$gain
 real <- quote(scenario != "wrong_model")
 smallest_p <- function(table) {
   table <- table[table$quantity != "reported", ]
@@ -286,6 +294,18 @@ rows <- rbind(
     "large-samples", "coverage, the model of BEST with skewed data",
     pick("large-coverage", quote(grepl("^BEST", family))), "coverage",
     "best_model_coverage", "large"
+  ),
+  verdict(
+    "bias", "coverage, the bias counted",
+    pick("bias", quote(method != "ignored")), "coverage", "coverage", "bias"
+  ),
+  verdict(
+    "expected-value", "gain over the ROPE rule, right prior",
+    value_study, "gain_over_zone", "gain_over_zone", "expected_value"
+  ),
+  verdict(
+    "expected-value", "stated over realised regret, right prior",
+    value_study, "regret_ratio", "regret_ratio", "expected_value"
   ),
   verdict(
     "group-sizes", "false alarms, one look",
@@ -650,6 +670,47 @@ move <- stored("stability-limits")
 `stability.R`: 20 data sets with the threshold of 95% placed at a known posterior probability, and 100 seeds each. `best_decide()` gives a message when a probability is within two MCSEs of its threshold, computed from the effective sample size of the indicator [@vehtari2021, sec. 4.3]. `best_monitor()` repeats such a look with ten times the draws.
 
 With the 4,000 draws of the default sampler the limits of a 95% HDI have an MCSE of `r number(move$sd_of_limit[move$interval == "hdi"], 2)` posterior SDs, and those of the equal-tailed interval `r number(move$sd_of_limit[move$interval == "eti"], 2)`. @kruschke2021 [p. 1286] asks for 10,000 effective draws for the limits of an HDI; `best_sampler("precise")` takes 40,000.
+
+Two more edges appear with large samples. The first is an effect next to the limit of the ROPE, where the rule is sure and the effect is about the smallest relevant one. `at_edge` marks the decisions whose whole HDI lies within `r best2:::defaults$decision_edge` widths of the ROPE from the limit. That fraction is our choice and has no error rate behind it.
+
+`cost` replaces the zones by the expected value: act when $E[\Delta \mid y] > c$, with the expected loss of the chosen action, $E[\max(0, \pm(\Delta - c)) \mid y]$, beside it. `expected-value.R` compares both rules over one million tests per cell, with effects from $N(0, 0.1^2)$ and a cost of 0.05 SDs, which is also the ROPE.
+
+```{r}
+ev <- stored("expected-value")
+ev <- ev[ev$effects %in% c("population, normal", "population, t"), ]
+ev <- ev[ev$rows <= 1e4, ]
+rule <- function(name) ev[ev$rule == name, ]
+show(
+  Effects = ifelse(grepl(", t$", rule("zone")$effects), "t, 3 df", "normal"),
+  `Rows per arm` = whole(rule("zone")$rows),
+  `ROPE rule` = percent(rule("zone")$share_of_best),
+  `Value, flat prior` = percent(rule("value, flat")$share_of_best),
+  `Value, normal prior` = percent(rule("value, prior")$share_of_best)
+)
+```
+
+The numbers are the share of the gain of a rule that knows the true effects. With the right prior the expected value is optimal by construction. With a flat prior and small tests it is worse than the ROPE rule, and it loses money with effects of long tails. The default prior of best2 is close to flat at that scale, so the print of `best_decide(cost = )` warns when the decision depends on it. The rule has no control of the errors at zero: with a cost of 0 it adopts half of the changes that do nothing.
+
+The second edge is bias. An A/A test $i$ has $x_i \sim N(0, s_i^2 + \tau^2)$, and `best_bias()` gives the posterior of $\tau$ under a uniform prior [@gelman2006, sec. 7]. `best_decide(bias = )` adds a draw of $N(0, \tau^2)$ to each draw of the difference, so the uncertainty about $\tau$ enters too. It is the calibration with negative controls of @schuemie2018, with the mean of the bias fixed at 0 because the assignment is symmetric.
+
+```{r}
+bias <- stored("bias")
+bias <- bias[bias$bias_sd == 0.1, ]
+at <- function(method, tests = NA) {
+  rows <- bias[bias$method == method & bias$tests %in% tests, ]
+  rate(rows[order(rows$rows), ], "coverage")
+}
+show(
+  `Rows per arm` = whole(sort(unique(bias$rows))),
+  `Bias ignored` = at("ignored"),
+  `Known` = at("known"),
+  `5 A/A tests` = at("learnt", 5),
+  `30 A/A tests` = at("learnt", 30),
+  `10 tests run twice` = at("repeated", 10)
+)
+```
+
+`bias.R`, coverage of the 95% HDI when each test has a bias with an SD of 0.1. The method assumes that the biases of the A/A tests and of the test at hand come from one normal distribution. A bias that appears only with the treatment, such as a redirect that slows one arm, never shows in an A/A test.
 
 ## 9. Many metrics, many arms, many experiments
 

@@ -1,3 +1,47 @@
+# best2 0.3.0
+
+## New
+
+* `best_decide()` tells how far the interval is from the limit of the ROPE, in
+  widths of the ROPE (`rope_distance`), and marks the decisions whose whole
+  interval lies within a tenth of a width of the limit (`at_edge`). A very
+  large test is sure of those, and the effect is about the smallest one that
+  matters.
+* `best_decide(cost = )` adds the action with the larger expected value: act
+  when the expected gain is above the cost per row, with the loss expected from
+  that choice, and whether the two are nearly the same (`break_even`). With the
+  prior of the real effects it gains more than the rule of the ROPE. With a flat
+  prior and 100 rows per arm it gains less, so the print warns when the default
+  prior decides (`validation/expected-value.R`).
+* `best_bias()` measures, from A/A tests or tests that ran twice, the bias that
+  more rows don't remove, and `best_decide(bias = )` counts it (Schuemie et al.,
+  2018). When every test has a bias of 0.1 SDs, the usual 95% interval of a
+  test with a million rows per arm holds the truth in 3% of the tests, and the
+  one that counts the bias in 94% or more (`validation/bias.R`).
+* When the bias alone is wider than the ROPE, `best_decide()` says that no
+  number of rows can show equivalence.
+
+## Documentation
+
+* `vignette("large-samples")` has a section on the three questions that a tiny
+  interval leaves open. It said that `best_aa()` looks at the whole pipeline;
+  that function splits one data set, so it sees the metric and not the
+  assignment or the logs.
+
+## Fixes
+
+* Some columns of a decision, such as `decision[, c("contrast", "action")]`,
+  print as a table. The print stopped with an error of `switch()`.
+
+## Studies
+
+* Two studies are new, `validation/bias.R` and `validation/expected-value.R`.
+  The nine studies that use `best_decide()` were not run again for this version:
+  without the new arguments it gives the same decisions, messages and warnings
+  as 0.2.0 in the 623 cases of `validation/same-decisions.R`.
+  `validation/accepted-changes.csv` keeps that evidence, and the manifest the
+  commit that produced each result.
+
 # best2 0.2.0
 
 ## New

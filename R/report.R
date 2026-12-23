@@ -716,7 +716,24 @@ report_decision <- function(fit, decision, cite) {
   if (nrow(fit$arms) == 1 && !is_paired(fit)) {
     loss <- ""
   }
-  paste(rope_text, rule_text, statements, loss)
+  value <- if ("action" %in% names(decision)) {
+    paste0(
+      "With a cost of ", format_number(attr(decision, "cost"), 2),
+      " per row, the action with the larger expected value was ",
+      paste(ifelse(decision$action == "act", "to adopt", "not to adopt"),
+        fit$contrasts$treatment,
+        collapse = " and "
+      ), "."
+    )
+  }
+  floor <- if (!is.null(attr(decision, "bias"))) {
+    paste0(
+      "The uncertainty of the decision includes a bias that more rows don't ",
+      "remove, with a 95% interval of \u00b1",
+      format_number(attr(decision, "bias"), 2), "."
+    )
+  }
+  paste(c(rope_text, rule_text, statements, loss, value, floor), collapse = " ")
 }
 
 report_sensitivity <- function(sensitivity, cite) {

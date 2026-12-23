@@ -47,3 +47,5 @@ frequentist-agreement.R,,"How far apart are our answer and Yuen's when both are 
 frequentist-agreement-families.R,,"The same for the other families."
 large-samples-best.R,,"What does the original BEST do to the same large samples?"
 "matched-rates.R",,"Do the intervals of rates measured on the same units hold the truth?"
+bias.R,2000,"Do the intervals hold the truth when each test has a bias that more rows do not remove?"
+expected-value.R,,"What does deciding by expected value gain, and does it state its own loss right?"

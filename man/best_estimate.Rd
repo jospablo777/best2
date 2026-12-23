@@ -60,6 +60,7 @@ duals}. Cambridge University Press.
 \seealso{
 Other effects and decisions:
 \code{\link[=best_bayes_factor]{best_bayes_factor()}},
+\code{\link[=best_bias]{best_bias()}},
 \code{\link[=best_decide]{best_decide()}},
 \code{\link[=best_decide_metrics]{best_decide_metrics()}},
 \code{\link[=best_effects]{best_effects()}},

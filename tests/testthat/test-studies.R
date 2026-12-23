@@ -201,3 +201,27 @@ test_that("an independent program gives the same posterior", {
   expect_lt(max(abs(model$z_mean / model$z_mean_mcse)), 4)
   expect_lt(max(model$z_sd), 1.5)
 })
+
+test_that("intervals that count the bias of a test hold the truth", {
+  study <- result("bias")
+  counted <- study[study$method != "ignored", ]
+  expect_inside(counted$coverage, counted$coverage_mcse, "coverage", "bias")
+  # Without it, more rows make the interval worse.
+  ignored <- study[study$method == "ignored" & study$bias_sd == 0.1, ]
+  expect_true(all(diff(ignored$coverage[order(ignored$rows)]) < 0))
+  expect_lt(ignored$coverage[ignored$rows == 1e6], 0.05)
+})
+
+test_that("the expected value gains most when its prior is right", {
+  study <- result("expected-value")
+  right <- study[study$effects == "population, normal", ]
+  value <- right[right$rule == "value, prior", ]
+  zone <- right[right$rule == "zone", ]
+  expect_equal(value$rows, zone$rows)
+  expect_inside(value$gain / zone$gain, 0, "gain_over_zone", "expected_value")
+  expect_inside(value$regret_ratio, 0, "regret_ratio", "expected_value")
+  # The warning of best_decide(cost = ): with an almost flat prior a small test
+  # gains less than with the rule of the ROPE.
+  flat <- right[right$rule == "value, flat" & right$rows == 100, ]
+  expect_lt(flat$gain, zone$gain[zone$rows == 100])
+})

@@ -80,11 +80,33 @@ newer_files <- function(paths, commit) {
     if (is.null(old) || !is.null(attr(old, "status"))) {
       return(TRUE)
     }
+    if (accepted_change(path, commit)) {
+      return(FALSE)
+    }
     !same_code(old, readLines(path), if (path == "R/defaults.R") {
       read_defaults(setdiff(paths, path))
     })
   }, logical(1))
   paths[newer]
+}
+
+# Whether validation/accepted-changes.csv accepts the change of `path` between
+# `commit` and now. A row holds for two exact versions of the file, named by the
+# hashes of git, so the next change of the file ends it.
+accepted_change <- function(path, commit) {
+  accepted <- "validation/accepted-changes.csv"
+  if (!file.exists(accepted)) {
+    return(FALSE)
+  }
+  accepted <- utils::read.csv(accepted, colClasses = "character")
+  hash <- function(...) {
+    suppressWarnings(system2("git", c(...), stdout = TRUE, stderr = FALSE))
+  }
+  any(
+    accepted$file == path &
+      accepted$old == hash("rev-parse", paste0(commit, ":", path)) &
+      accepted$new == hash("hash-object", path)
+  )
 }
 
 # Whether two versions of an R file have the same code. With `read`, the names
@@ -109,7 +131,9 @@ same_code <- function(old, new, read = NULL) {
     !setequal(names(after), "defaults")) {
     return(FALSE)
   }
-  entries <- union(names(before$defaults), names(after$defaults))
+  # An entry that is new can only be read by code that is new too, and that code
+  # is compared on its own.
+  entries <- names(before$defaults)
   changed <- entries[!vapply(entries, function(name) {
     identical(before$defaults[[name]], after$defaults[[name]])
   }, logical(1))]

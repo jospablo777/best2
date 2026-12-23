@@ -56,6 +56,33 @@
 #' `best_decide()` on an experiment decided before with fewer rows warns
 #' about it.
 #'
+#' @section Large samples:
+#' With enough rows the posterior sits on one side of every limit, and three
+#' questions are left.
+#'
+#' How far from the limit is the effect? `rope_distance` is the distance between
+#' the interval and the nearer limit of the ROPE, in widths of the ROPE, and 0
+#' when the interval crosses a limit. `at_edge` marks a decision whose whole
+#' interval lies within a tenth of a width of one limit, on either side. The
+#' rule is sure of it, and the effect is still about as large as the smallest
+#' one that you said matters.
+#'
+#' Does it pay? With `cost`, the smallest gain per row that pays for the change,
+#' the decision gains the action with the larger expected value: act when the
+#' expected gain is larger than the cost. Each effect counts for its size, so
+#' an effect on the limit has no jump: either action gives nearly the same, and
+#' the print says it. This rule has no error rate. With a cost of 0 and no
+#' effect it acts half the time, so set the cost of the launch and its upkeep.
+#' It gains more than the rule of the ROPE when the prior is that of the real
+#' effects ([as_prior()] takes it from past tests). The default prior is almost
+#' flat, and with small tests it acts on luck: in
+#' `validation/expected-value.R`, with 100 rows per arm, it gained less than the
+#' rule of the ROPE. The print warns when that can matter.
+#'
+#' Is the estimate itself right? More rows reduce the sampling error and leave
+#' the bias of the assignment, the logging and the analysis as it was (Schuemie
+#' et al., 2018). `bias` adds it to the uncertainty of the difference.
+#'
 #' The probabilities are summaries of the posterior under a stated rule,
 #' not evidence that an effect is exactly zero (Rouder et al., 2018).
 #'
@@ -108,12 +135,25 @@
 #'   the decision `"invalid"`. A broken assignment biases every estimate, so
 #'   the cause comes first (Fabijan et al., 2019). Set `TRUE` only once the
 #'   cause is known and harmless.
+#' @param cost Optional. The smallest gain per row that pays for the change, in
+#'   outcome units, as in [best_more_data()] and [best_shrink()]. The decision
+#'   then gains `net_gain`, `action` and `expected_regret`.
+#' @param bias Optional. The bias that more rows don't remove: the result of
+#'   [best_bias()], or its SD in outcome units. Every probability, interval and
+#'   loss of the decision then includes it.
 #' @returns A tibble of class `best2_decision` with one row per contrast: the
 #'   ROPE, the probability below, inside and above it, the decision
 #'   (`"better"`, `"worse"`, `"equivalent"`, `"undecided"` or `"invalid"`,
 #'   from the side of the treatment, using `better` from [best_fit()]), a
 #'   sentence stating it, the expected loss of choosing each arm in outcome
-#'   units, and `skeptical`, the decision under a skeptical prior. The attribute
+#'   units, `skeptical`, the decision under a skeptical prior, the limits of
+#'   the highest density interval of the difference (`lower`, `upper`),
+#'   `rope_distance` and `at_edge`. With `cost`, also the expected gain less
+#'   the cost (`net_gain`), the `action` with the larger expected value
+#'   (`"act"` or `"keep"`), `expected_regret`, what that action is expected to
+#'   lose against the best one, per row, and `break_even`, `TRUE` when the whole
+#'   interval of the net gain lies within a tenth of the ROPE's width of zero.
+#'   The attribute
 #'   `looks` counts earlier decisions on the same experiment with fewer rows in
 #'   this session.
 #' @references
@@ -142,6 +182,12 @@
 #' In *Proceedings of the 25th ACM SIGKDD International Conference on
 #' Knowledge Discovery & Data Mining* (pp. 2156-2164).
 #' \doi{10.1145/3292500.3330722}
+#'
+#' Schuemie, M. J., Hripcsak, G., Ryan, P. B., Madigan, D., & Suchard, M. A.
+#' (2018). Empirical confidence interval calibration for population-level effect
+#' estimation studies in observational healthcare data. *Proceedings of the
+#' National Academy of Sciences, 115*(11), 2571-2577.
+#' \doi{10.1073/pnas.1708282114}
 #'
 #' Schwaferts, P., & Augustin, T. (2020). *Bayesian decisions using regions of
 #' practical equivalence (ROPE): Foundations* (Technical Report No. 235).
@@ -179,12 +225,17 @@
 #' best_decide(fit, rope = 0.5)
 #' # A wrong launch costs 4 times as much as waiting: threshold 0.8.
 #' best_decide(fit, cost_ratio = 4)
+#' # The drug pays for itself from a gain of 0.8 points per person.
+#' best_decide(fit, cost = 0.8)
 #' }
 best_decide <- function(fit, rope = fit$rope, rule = c("rope", "hdi_rope"),
                         threshold = defaults$decision_threshold,
                         mass = 0.95, cost_ratio = NULL, ignore_srm = FALSE,
-                        history = NULL, planned_n = NULL) {
+                        history = NULL, planned_n = NULL, cost = NULL,
+                        bias = NULL) {
   check_fit(fit)
+  if (!is.null(cost)) check_number(cost, "cost")
+  bias <- check_bias(bias)
   if (!is.null(cost_ratio)) {
     if (!missing(threshold)) {
       best2_abort(
@@ -227,8 +278,15 @@ best_decide <- function(fit, rope = fit$rope, rule = c("rope", "hdi_rope"),
   check_mass(mass)
   labels <- contrast_labels(fit)
   rows <- lapply(seq_along(labels), function(k) {
-    difference <- contrast_draws(fit, k)$difference
-    decide_contrast(fit, difference, labels[k], k, rope, rule, threshold, mass)
+    difference <- add_bias(contrast_draws(fit, k)$difference, bias, k)
+    decision <- decide_contrast(
+      fit, difference, labels[k], k, rope, rule, threshold, mass, bias
+    )
+    dplyr::bind_cols(
+      decision,
+      edge_of_rope(difference, rope, mass, decision$decision),
+      if (!is.null(cost)) expected_value(fit, difference, cost, rope, mass)
+    )
   })
   out <- dplyr::bind_rows(rows)
   if (!is.null(planned_n)) {
@@ -256,6 +314,8 @@ best_decide <- function(fit, rope = fit$rope, rule = c("rope", "hdi_rope"),
   if (!isTRUE(ignore_srm) && srm_failed(fit)) {
     out$decision <- "invalid"
     out$skeptical <- NA_character_
+    out$at_edge <- FALSE
+    if (!is.null(cost)) out$action <- NA_character_
     out$statement <- paste0(
       "Invalid: the arm sizes don't match the planned allocation (p = ",
       signif(fit$srm_p, 2), "), so the assignment is suspect and no effect ",
@@ -264,10 +324,53 @@ best_decide <- function(fit, rope = fit$rope, rule = c("rope", "hdi_rope"),
   }
   attr(out, "threshold") <- unique(threshold)
   attr(out, "mass") <- mass
+  attr(out, "cost") <- cost
+  attr(out, "side") <- if (fit$better == "higher") 1 else -1
+  attr(out, "default_prior") <- is.null(fit$priors$effect) ||
+    identical(fit$priors, best_priors())
+  attr(out, "bias") <- if (!is.null(bias)) bias_floor(bias)
   attr(out, "looks") <- record_look(fit)
   attr(out, "estimand") <- estimand_of(fit)
   class(out) <- c("best2_decision", class(out))
   out
+}
+
+# Where the interval lies from the nearer limit of the ROPE, in widths of the
+# ROPE: the gap to its closest end, 0 when it crosses a limit. A decision is at
+# the edge when both ends are near one limit, on either side of it.
+edge_of_rope <- function(difference, rope, mass, decision) {
+  interval <- compute_interval(difference, mass, "hdi")
+  width <- diff(rope)
+  gap <- if (interval[1] > rope[2]) {
+    interval[1] - rope[2]
+  } else if (interval[2] < rope[1]) {
+    rope[1] - interval[2]
+  } else {
+    max(0, min(interval[1] - rope[1], rope[2] - interval[2]))
+  }
+  near <- vapply(rope, function(limit) max(abs(interval - limit)), numeric(1))
+  decided <- decision %in% c("better", "worse", "equivalent")
+  tibble::tibble(
+    lower = interval[[1]], upper = interval[[2]],
+    rope_distance = gap / width,
+    at_edge = decided && min(near) <= defaults$decision_edge * width
+  )
+}
+
+# The action with the larger expected value when the change costs `cost` per
+# row, and what it is expected to lose against the best action. `break_even`
+# when the whole interval of the net gain lies within a tenth of the ROPE's
+# width of zero.
+expected_value <- function(fit, difference, cost, rope, mass) {
+  net <- (if (fit$better == "higher") difference else -difference) - cost
+  act <- mean(net) > 0
+  ends <- compute_interval(net, mass, "hdi")
+  tibble::tibble(
+    net_gain = mean(net),
+    action = if (act) "act" else "keep",
+    expected_regret = mean(pmax(0, if (act) -net else net)),
+    break_even = max(abs(ends)) <= defaults$decision_edge * diff(rope)
+  )
 }
 
 # Share of the effects of new tests, as the past tests of `history`
@@ -333,7 +436,7 @@ record_look <- function(fit) {
 }
 
 decide_contrast <- function(fit, difference, label, k, rope, rule, threshold,
-                            mass) {
+                            mass, bias = NULL) {
   p_lower <- mean(difference < rope[1])
   p_inside <- mean(difference >= rope[1] & difference <= rope[2])
   p_higher <- mean(difference > rope[2])
@@ -369,7 +472,7 @@ decide_contrast <- function(fit, difference, label, k, rope, rule, threshold,
     skeptical_probabilities(fit, difference, rope)
   }
   if (decision == "undecided") {
-    inform_unreachable(fit, difference, rope, k, label)
+    inform_unreachable(fit, difference, rope, k, label, bias)
   }
   tibble::tibble(
     contrast = label,
@@ -504,16 +607,31 @@ warn_unstable <- function(difference, rope, probabilities, threshold, label,
 
 # Equivalence needs the 95% credible interval inside the ROPE. Interval width
 # falls with the square root of the sample size (Linde et al., 2023).
-inform_unreachable <- function(fit, difference, rope, k, label) {
+inform_unreachable <- function(fit, difference, rope, k, label, bias = NULL) {
   limits <- posterior_interval(difference)
   half_width <- diff(limits) / 2
   rope_half <- diff(rope) / 2
   if (half_width <= rope_half) {
     return(invisible())
   }
+  # More rows shrink the part of the width that is not bias.
+  floor <- if (is.null(bias)) 0 else bias_floor(bias)
+  if (floor >= rope_half) {
+    best2_inform(
+      c(
+        "For {label}, no number of rows can show practical equivalence.",
+        "i" = "The bias alone gives an interval of \u00b1{signif(floor, 3)},
+               wider than the ROPE. Reduce the bias, or widen the ROPE if
+               smaller differences don't matter."
+      ),
+      class = "best2_message_equivalence_unreachable"
+    )
+    return(invisible())
+  }
+  ratio <- max(1, (half_width^2 - floor^2) / (rope_half^2 - floor^2))
   arms <- fit$arms
   n_now <- if (nrow(arms) == 1) arms$n else arms$n[c(1, k + 1)]
-  needed <- ceiling(equal_arm_size(fit, n_now, k) * (half_width / rope_half)^2)
+  needed <- ceiling(equal_arm_size(fit, n_now, k) * ratio)
   best2_inform(
     c(
       "For {label}, practical equivalence can't be shown with this much data.",
@@ -550,6 +668,16 @@ format_arm_sizes <- function(n_now) {
   paste(n_now, collapse = " and ")
 }
 
+# Some columns of a decision are a plain table: the print needs all of them.
+#' @export
+`[.best2_decision` <- function(x, ...) {
+  out <- NextMethod()
+  if (is.data.frame(out) && !all(names(x) %in% names(out))) {
+    class(out) <- setdiff(class(out), "best2_decision")
+  }
+  out
+}
+
 #' @export
 print.best2_decision <- function(x, ...) {
   marked <- vapply(seq_len(nrow(x)), function(i) {
@@ -563,6 +691,14 @@ print.best2_decision <- function(x, ...) {
     )
   }, character(1))
   cat_wrapped(marked, exdent = 2)
+  print_edge(x)
+  print_value(x)
+  if (!is.null(attr(x, "bias", exact = TRUE))) {
+    cat_wrapped(ui_muted(paste0(
+      "Includes a bias that more rows don't remove, \u00b1",
+      format(signif(attr(x, "bias", exact = TRUE), 3)), " at 95%."
+    )))
+  }
   cat_estimand(x)
   if ("p_as_large" %in% names(x)) {
     rare <- which(x$p_as_large < 0.01)
@@ -600,6 +736,70 @@ print.best2_decision <- function(x, ...) {
   cat("\n")
   print(tibble::as_tibble(unclass(x)[setdiff(names(x), "statement")]), ...)
   invisible(x)
+}
+
+# One line per decided contrast on how far the interval is from the ROPE limit.
+print_edge <- function(x) {
+  if (!"at_edge" %in% names(x)) {
+    return(invisible())
+  }
+  mass <- round(100 * (attr(x, "mass", exact = TRUE) %||% 0.95))
+  for (i in which(x$decision %in% c("better", "worse", "equivalent"))) {
+    if (isTRUE(x$at_edge[i])) {
+      cat_wrapped(ui_warn(paste0(
+        "! Right at the limit (", x$contrast[i], "): the whole ", mass,
+        "% HDI is within ", 100 * defaults$decision_edge, "% of the width of ",
+        "the ROPE from its limit. The effect is about as large as the ",
+        "smallest one that you said matters."
+      )), exdent = 2)
+    } else if (isTRUE(x$rope_distance[i] > 0)) {
+      cat_wrapped(ui_muted(paste0(
+        "The ", mass, "% HDI is ", format(signif(x$rope_distance[i], 2)),
+        " ROPE widths ",
+        if (x$decision[i] == "equivalent") "inside" else "beyond",
+        " the limit (", x$contrast[i], ")."
+      )))
+    }
+  }
+}
+
+print_value <- function(x) {
+  if (!"action" %in% names(x)) {
+    return(invisible())
+  }
+  number <- function(v) format(signif(v, 3), trim = TRUE)
+  cost <- attr(x, "cost", exact = TRUE)
+  width <- x$rope_upper - x$rope_lower
+  default_prior <- isTRUE(attr(x, "default_prior", exact = TRUE))
+  # A gain is a rise or a fall, by the sign that `net_gain` used.
+  side <- attr(x, "side", exact = TRUE) %||% 1
+  for (i in which(!is.na(x$action))) {
+    cat_wrapped(paste0(
+      "Expected value (", x$contrast[i], "): ",
+      if (x$action[i] == "act") "act" else "keep things as they are",
+      ". The expected gain is ", number(x$net_gain[i] + cost), " per row and ",
+      "the cost ", number(cost), "; this choice is expected to lose ",
+      if (x$expected_regret[i] < 0.001 * width[i]) {
+        "almost nothing"
+      } else {
+        number(x$expected_regret[i])
+      }, " against the best one."
+    ), exdent = 2)
+    uncertain <- x$lower[i] < cost * side && x$upper[i] > cost * side
+    if (x$action[i] == "act" && uncertain && default_prior) {
+      cat_wrapped(ui_warn(paste0(
+        "! The default prior expects large effects, so with few rows this ",
+        "rule acts on luck (", x$contrast[i], "). Take the prior from past ",
+        "tests: best_shrink() and as_prior()."
+      )), exdent = 2)
+    }
+    if (x$break_even[i]) {
+      cat_wrapped(ui_muted(paste0(
+        "It barely matters (", x$contrast[i], "): the net gain is within ",
+        100 * defaults$decision_edge, "% of the width of the ROPE from zero."
+      )), exdent = 2)
+    }
+  }
 }
 
 # References ----------------------------------------------------------------
