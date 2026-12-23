@@ -239,7 +239,7 @@ OTMgMTMuNjAyLTU0LjQgMjcuNDM0LTU0LjQgMjcuNDM0eiIvPgo8L3N2Zz4K" x="582" y="88" wid
 <tr><td>Normality ν</td><td>1 + Exponential(mean 29)</td><td>1 + Exponential(mean 29)</td></tr>
 </tbody></table>
 </div>
-<p class="note" style="margin-top:10px">All on the standardized scale. Source: <code>best_priors()</code> and <code>inst/stan/student.stan</code> in best2 0.2.0.</p>
+<p class="note" style="margin-top:10px">All on the standardized scale. Source: <code>best_priors()</code> and <code>inst/stan/student.stan</code> in best2 0.3.0.</p>
 </div>
 </div>
 <figure style="max-width:760px;margin:32px auto 0">
@@ -340,7 +340,7 @@ OTMgMTMuNjAyLTU0LjQgMjcuNDM0LTU0LjQgMjcuNDM0eiIvPgo8L3N2Zz4K" x="582" y="88" wid
 <h2>Reading results every day raises the error under either school</h2>
 <p>A change at the edge of the ROPE should not ship. In best2's monitoring study, with the same 95% rule read once at the end, it shipped in 4.9% of tests. Read every day for 20 days, it shipped in 21.3%. A plan with fixed looks keeps the rate down, and so do the two rules built for daily reading: a Bayes factor and the frequentist mixture sequential test (Johari et al., 2017).</p>
 <div id="b2x-peekbars" style="max-width:980px"></div>
-<p class="note">Share of tests that shipped a change exactly at the ROPE limit (0.1 SD). 1,000 rows per arm over 20 days, 20,000 simulated tests per row; Monte Carlo SE at most 0.3 points. Source: <code>validation/monitoring.R</code>, best2 0.2.0.</p>
+<p class="note">Share of tests that shipped a change exactly at the ROPE limit (0.1 SD). 1,000 rows per arm over 20 days, 20,000 simulated tests per row; Monte Carlo SE at most 0.3 points. Source: <code>validation/monitoring.R</code>, best2 0.3.0.</p>
 </div>
 </div>
 <div class="band foot">
