@@ -109,3 +109,6 @@
 "miss_low","matched_few",0,0.0375,"As coverage: missing less often is the safe side.","Added with the row above."
 "miss_high","matched_few",0,0.0375,"As coverage: missing less often is the safe side.","Added with the row above."
 "spread_ratio","matched_few",0.9,2.5,"A posterior wider than the estimates is the safe side.","Added with the row above."
+"coverage","bias",0.925,1,"The 95% HDI of best_decide(bias = ), with the SD of the bias known or learnt from 5 tests or more. Bradley's (1978) lower limit; the uniform prior of best_bias() leans towards more bias with few tests, which is the safe side (Gelman, 2006, sec. 7).",""
+"gain_over_zone","expected_value",1,Inf,"Gain of the rule of the expected value with the prior of the effects over the gain of the ROPE rule. That rule has the largest expected gain of all when its prior is right.",""
+"regret_ratio","expected_value",0.95,1.05,"Stated over realised regret with the prior of the effects. A calibrated posterior gives 1; 5% is above the Monte Carlo error of the ratio.",""
