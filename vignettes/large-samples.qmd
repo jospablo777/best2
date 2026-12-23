@@ -272,7 +272,9 @@ More rows remove the noise of the sample. The errors of the assignment, of the l
 
 ```{r}
 same_page <- data.frame(
-  difference = c(0.21, -0.35, 0.08, 0.42, -0.15, -0.28, 0.31, 0.05, -0.19, 0.12),
+  difference = c(
+    0.21, -0.35, 0.08, 0.42, -0.15, -0.28, 0.31, 0.05, -0.19, 0.12
+  ),
   error = 0.05
 )
 bias <- best_bias(same_page, difference, error)

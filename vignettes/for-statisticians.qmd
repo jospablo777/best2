@@ -681,7 +681,7 @@ ev <- ev[ev$effects %in% c("population, normal", "population, t"), ]
 ev <- ev[ev$rows <= 1e4, ]
 rule <- function(name) ev[ev$rule == name, ]
 show(
-  Effects = ifelse(rule("zone")$effects == "population, t", "t, 3 df", "normal"),
+  Effects = ifelse(grepl(", t$", rule("zone")$effects), "t, 3 df", "normal"),
   `Rows per arm` = whole(rule("zone")$rows),
   `ROPE rule` = percent(rule("zone")$share_of_best),
   `Value, flat prior` = percent(rule("value, flat")$share_of_best),

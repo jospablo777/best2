@@ -28,6 +28,20 @@
   that function splits one data set, so it sees the metric and not the
   assignment or the logs.
 
+## Fixes
+
+* Some columns of a decision, such as `decision[, c("contrast", "action")]`,
+  print as a table. The print stopped with an error of `switch()`.
+
+## Studies
+
+* Two studies are new, `validation/bias.R` and `validation/expected-value.R`.
+  The nine studies that use `best_decide()` were not run again for this version:
+  without the new arguments it gives the same decisions, messages and warnings
+  as 0.2.0 in the 623 cases of `validation/same-decisions.R`.
+  `validation/accepted-changes.csv` keeps that evidence, and the manifest the
+  commit that produced each result.
+
 # best2 0.2.0
 
 ## New

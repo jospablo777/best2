@@ -291,7 +291,9 @@ test_that("reports state plans with one look, a Bayes factor or a cap", {
 
 test_that("the report tells the cost and the bias of the decision", {
   fit <- local_example_fit()
-  decision <- suppressMessages(best_decide(fit, rope = 1, cost = 0.1, bias = 0.05))
+  decision <- suppressMessages(
+    best_decide(fit, rope = 1, cost = 0.1, bias = 0.05)
+  )
   text <- suppressMessages(best_report(fit, decision = decision))
   text <- gsub("\\s+", " ", paste(unlist(text), collapse = " "))
   expect_match(text, "larger expected value")
