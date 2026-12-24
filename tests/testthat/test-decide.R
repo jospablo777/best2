@@ -261,7 +261,7 @@ test_that("the decision of a skeptical reader uses the prior of the guide", {
     rope = c(-0.5, 0.5)
   )
   fit$priors <- best_priors("classic")
-  reader <- skeptical_reader(fit, fit$draws$difference, c(-0.5, 0.5))
+  reader <- skeptical_reader(fit, fit$draws$difference, c(-0.5, 0.5), 1)
   p <- reader$probabilities
   exact <- stats::pnorm(0.5, 0.9 * 25 / 29, 1 / sqrt(29), lower.tail = FALSE)
   expect_equal(p[["higher"]], exact, tolerance = 0.01)
@@ -394,7 +394,7 @@ test_that("acting on luck with the default prior is told", {
   expect_no_match(capture_output(print(sure)), "acts\\s+on\\s+luck")
   # A prior chosen by the user is not the default one.
   chosen <- normal_decision_fit(1.2, 0.5)
-  chosen$priors$effect <- prior_normal(0, 0.5)
+  chosen$priors$effect <- prior_normal(0, 2)
   chosen <- suppressMessages(best_decide(chosen, cost = 1))
   expect_no_match(capture_output(print(chosen)), "acts\\s+on\\s+luck")
 })
@@ -447,4 +447,36 @@ test_that("a skeptical prior that the data contradict gets its own text", {
   expect_match(text, "The data contradict that prior")
   expect_match(text, "(p < 0.001)", fixed = TRUE)
   expect_no_match(text, "would not say so yet")
+})
+
+test_that("a skeptical reader takes no prior of the fit for data", {
+  skip_on_cran()
+  withr::local_options(best2.peeking = FALSE)
+  # The two arms are the same, and the prior expects an effect. Until 0.3.2
+  # the skeptical reader found the effect too, with p-values of 0.0009 and
+  # 1e-07.
+  same <- data.frame(
+    g = rep(c("a", "b"), each = 300), bought = rep(rep(0:1, c(210, 90)), 2),
+    orders = rep(rep(c(0, 1, 2, 5), c(100, 80, 70, 50)), 2)
+  )
+  reader <- function(...) {
+    fit <- suppressMessages(suppressWarnings(best_fit(
+      same, ...,
+      group = g, reference = "a", seed = 1
+    )))
+    suppressMessages(best_decide(fit))
+  }
+  rates <- reader(
+    outcome = bought, family = "binomial", rope = 0.02,
+    priors = best_priors(effect = prior_normal(0.5, 0.05))
+  )
+  counts <- reader(
+    outcome = orders, family = "count", rope = 0.1,
+    priors = best_priors(effect = prior_normal(0.4, 0.04))
+  )
+  for (decision in list(rates, counts)) {
+    expect_equal(decision$decision, "better")
+    expect_false(decision$skeptical == "better")
+    expect_gt(decision$skeptical_p, 0.5)
+  }
 })

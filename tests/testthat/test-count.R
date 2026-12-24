@@ -558,3 +558,33 @@ test_that("heavy users with uneven sessions widen the interval enough", {
   )))
   expect_gt(share, 0.9)
 })
+
+test_that("counts that vary more than the model leave a prior its width", {
+  skip_on_cran()
+  # One user in ten has fifteen times the events of the others.
+  data <- withr::with_seed(5, {
+    heavy <- stats::runif(400) < 0.1
+    data.frame(
+      g = rep(c("a", "b"), each = 200),
+      y = stats::rnbinom(400, mu = ifelse(heavy, 7.5, 0.5), size = 0.7)
+    )
+  })
+  effect <- function(...) {
+    fit <- suppressMessages(best_fit(data, y, g,
+      reference = "a", family = "count", seed = 1, ...
+    ))
+    expect_gt(max(fit$variance_ratio), 1.2)
+    log(as.numeric(fit$draws$rate_ratio))
+  }
+  own <- function(sd) effect(priors = best_priors(effect = prior_normal(0, sd)))
+  # Until 0.3.2 the draws were widened after the prior had made them narrow,
+  # and they came out wider than the prior.
+  expect_lt(stats::sd(own(0.05)), 0.052)
+  # Precisions add up: the default prior has one of 1.
+  free <- effect()
+  data_alone <- 1 / stats::var(free) - 1
+  expect_equal(
+    1 / stats::var(own(0.2)), data_alone + 1 / 0.2^2,
+    tolerance = 0.1
+  )
+})

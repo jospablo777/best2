@@ -12,8 +12,9 @@
 #'   measured (not ordinal) outcome without large point masses, symmetric
 #'   arms with similar tails (the arms share `nu`), covariates measured before
 #'   assignment, no interference between arms, convergence and a prior that
-#'   the data dominate. Give `data` and `cluster` to test whether the rows
-#'   are independent.
+#'   the data dominate, with the number of rows that it is worth (Morita et
+#'   al., 2008). Give `data` and `cluster` to test whether the rows are
+#'   independent.
 #' * For a plan from [best_plan()]: decisions fixed before the data, a fixed
 #'   maximum size, estimates close to normal at each look (the boundaries come
 #'   from the normal distribution; Pocock, 1977, checked this down to 5 rows
@@ -66,6 +67,10 @@
 #'
 #' Koenker, R., & Gu, J. (2026). *Empirical Bayes: Some tools, rules and
 #' duals*. Cambridge University Press.
+#'
+#' Morita, S., Thall, P. F., & `r "M\u00fcller"`, P. (2008). Determining the
+#' effective sample size of a parametric prior. *Biometrics, 64*(2), 595-602.
+#' \doi{10.1111/j.1541-0420.2007.00888.x}
 #'
 #' Schultzberg, M., & `r "Fr\u00e5nberg"`, M. (2026). Bayesian inference
 #' procedures for A/B testing: An overview. *arXiv*.
@@ -340,14 +345,26 @@ fit_assumptions <- function(fit) {
 # with an SD of 1 SD of the outcome is worth 2 rows: with 5 to 20 rows per arm
 # its 95% interval held a difference of 2 SD in 87% to 93% of the studies
 # (validation/default-prior.R). The default is worth a third of a row.
+#
+# In the other families the rows are worth what the data say of the effect on
+# the scale of its prior, and only a prior that the user chose is judged.
 assumption_prior_weight <- function(fit) {
   if (fit$priors$preset == "classic" || nrow(fit$arms) == 1) {
     return(NULL)
   }
-  scale <- fit$scaling$scale
   prior <- fit_effect_prior(fit)
-  worth <- prior_rows(prior, scale)
   n <- min(fit$arms$n)
+  student <- identical(fit$family %||% "student", "student")
+  if (student) {
+    worth <- prior_rows(prior, fit$scaling$scale)
+  } else if (is.null(fit$priors$effect)) {
+    return(NULL)
+  } else {
+    variance <- vapply(seq_len(nrow(fit$contrasts)), function(k) {
+      effect_of_data(fit, k, prior)$variance
+    }, numeric(1))
+    worth <- n * max(variance) * prior_rows(prior, 1) / 2
+  }
   heavy <- worth > 0.1 * n
   assumption_row(
     "The prior on the difference is light next to the data.",
@@ -355,20 +372,19 @@ assumption_prior_weight <- function(fit) {
     paste0(
       "The prior counts as ", format_rows(worth), " against ",
       count_text(n), " in the smallest arm.",
-      if (heavy) {
+      if (heavy) " It can pull a large difference toward its center",
+      if (heavy && student) {
         paste(
-          " It can pull a large difference toward its center: in the",
-          "package's study, a prior worth 2 rows missed a difference of 2 SD",
-          "in 13.5% of the studies with 5 rows per arm."
+          ": in the package's study, a prior worth 2 rows missed a difference",
+          "of 2 SD in 13.5% of the studies with 5 rows per arm"
         )
-      } else {
-        ""
-      }
+      },
+      if (heavy) "."
     ),
-    "validation/default-prior.R",
-    fix = paste(
-      "If differences that large are possible, compare the result with the",
-      "default prior or best_priors(\"classic\")."
+    if (student) "validation/default-prior.R" else "Morita et al. (2008)",
+    fix = paste0(
+      "If differences that large are possible, compare the result with the ",
+      "default prior", if (student) " or best_priors(\"classic\")", "."
     ),
     see = paste(
       "best_sensitivity(fit, method = \"refit\", data = ) and",
@@ -406,8 +422,25 @@ assumption_allocation <- function(fit) {
   )
 }
 
+# What the checks below need of the raw values of an arm, from its profile. A
+# fit with covariates and many rows stores the adjusted outcome, where nothing
+# repeats, so it carries these numbers with it.
+repeated_values <- function(profile) {
+  few <- profile$n_distinct <= defaults$ordinal_max_levels
+  list(
+    n_distinct = profile$n_distinct,
+    values = if (few) unique(profile$sorted),
+    share = profile$top_count / profile$n,
+    stands_out = stands_out(profile$top_count, neighbor_counts(profile))
+  )
+}
+
 # Distinct values per arm, from the points: exact unless the arm was binned.
 distinct_values <- function(fit) {
+  raw <- fit$covariates$raw
+  if (!is.null(raw)) {
+    return(vapply(raw, `[[`, numeric(1), "n_distinct"))
+  }
   vapply(fit$arms$name, function(a) {
     if (identical(fit$compression[[a]], "bins")) {
       return(Inf)
@@ -418,8 +451,14 @@ distinct_values <- function(fit) {
 
 assumption_metric <- function(fit) {
   k <- max(distinct_values(fit))
+  raw <- fit$covariates$raw
+  values <- if (is.null(raw)) {
+    fit$points$value
+  } else {
+    unlist(lapply(raw, `[[`, "values"))
+  }
   ordinal <- k <= defaults$ordinal_max_levels &&
-    looks_ordinal(unique(fit$points$value), sum(fit$arms$n))
+    looks_ordinal(unique(values), sum(fit$arms$n))
   assumption_row(
     "The outcome is a measurement, not an ordinal rating.",
     if (ordinal) "warning" else "ok",
@@ -438,7 +477,7 @@ assumption_metric <- function(fit) {
 }
 
 assumption_point_mass <- function(fit) {
-  masses <- lapply(fit$arms$name, function(a) {
+  masses <- fit$covariates$raw %||% lapply(fit$arms$name, function(a) {
     p <- fit$points[fit$points$arm == a, ]
     exact <- p$ss == 0
     if (!any(exact)) {
@@ -1675,6 +1714,7 @@ binomial_assumptions <- function(fit) {
       "Larsen et al. (2024)"
     ),
     assumption_convergence(fit),
+    assumption_prior_weight(fit),
     assumption_prior(fit)
   )
 }
@@ -1778,6 +1818,7 @@ count_assumptions <- function(fit) {
       "Larsen et al. (2024)"
     ),
     assumption_convergence(fit),
+    assumption_prior_weight(fit),
     assumption_prior(fit)
   )
 }
@@ -1997,6 +2038,7 @@ skewed_assumptions <- function(fit) {
       "Larsen et al. (2024)"
     ),
     assumption_convergence(fit),
+    assumption_prior_weight(fit),
     assumption_prior(fit)
   )
 }

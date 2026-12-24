@@ -44,11 +44,14 @@ sample mean, and that rate with the total count over the total exposure
 \item \strong{Prior sensitivity.} Power-scaling of the prior and likelihood, with
 \code{priorsense} (Kallioinen et al., 2024). With the default prior, a result
 that depends on it is a warning. With a prior of your own it is something
-to confirm, since it was given to have a say.
+to confirm, since it was given to have a say. Lognormal and hurdle fits
+have their prior on the difference of the logs, which is measured too.
 \item \strong{Prior and data.} With a prior of your own on the effect, how often an
 estimate would fall as far from the middle of that prior as yours did, if
 the prior were right (Box, 1980). Below 1\% the two contradict each other
-and their compromise describes neither.
+and their compromise describes neither. For \code{\link[=prior_mixture]{prior_mixture()}} the check
+gives the weight that the informative part keeps after the data, and warns
+when it lost more than half of it (Schmidli et al., 2014).
 \item \strong{Frequentist agreement.} The posterior median and HDI of each
 difference against the classical answers to the same question from
 \code{\link[=best_frequentist]{best_frequentist()}}. The t model has two: trimmed means, and the t test
@@ -178,6 +181,11 @@ Larsen, N., Stallrich, J., Sengupta, S., Deng, A., Kohavi, R., & Stevens,
 N. T. (2024). Statistical challenges in online controlled experiments: A
 review of A/B testing methodology. \emph{The American Statistician, 78}(2),
 135-149. \doi{10.1080/00031305.2023.2257237}
+
+Schmidli, H., Gsteiger, S., Roychoudhury, S., O'Hagan, A., Spiegelhalter,
+D., & Neuenschwander, B. (2014). Robust meta-analytic-predictive priors in
+clinical trials with historical control information. \emph{Biometrics, 70}(4),
+1023-1032. \doi{10.1111/biom.12242}
 
 Vargha, A., & Delaney, H. D. (2000). A critique and improvement of the CL
 common language effect size statistics of McGraw and Wong. \emph{Journal of

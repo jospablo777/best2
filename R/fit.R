@@ -62,7 +62,10 @@
 #' \eqn{H^{-1}}{H^-1} the covariance of the draws and \eqn{J} that of the
 #' scores of the rows (`r "M\u00fcller"`, 2013), and a message says how much
 #' wider the interval is. The draws are never narrowed, and the classic
-#' priors, made to repeat BEST, are left alone.
+#' priors, made to repeat BEST, are left alone. With a prior on the effect
+#' that you chose, the log likelihood of each arm is multiplied by the ratio
+#' of the two variances of its difference with the reference (Ribatet et al.,
+#' 2009), so the prior meets the data at their real precision.
 #'
 #' `family = "mean"`. The same model and priors with \eqn{\nu =
 #' \infty}{nu = Inf}, a normal distribution with its own SD in each arm, so
@@ -151,9 +154,9 @@
 #'   Categories (text or factors, up to 20 levels) get one for each level
 #'   except the most common. The difference is the effect on the population
 #'   that the units come from, as it is without covariates: the interval
-#'   includes the uncertainty
-#'   about the mean of the covariates in that population, which matters when
-#'   the slopes of the arms differ (Lin, 2013, p. 307).
+#'   includes the uncertainty about the mean of the covariates in that
+#'   population, which matters when the slopes of the arms differ (Lin, 2013,
+#'   p. 307). A prior of your own on the effect acts on that same effect.
 #' @param rope Region of practical equivalence, in outcome units: one positive
 #'   number `w` for the region from `-w` to `w`, or two limits. Differences
 #'   inside it are too small to matter. Set it before looking at the results.
@@ -307,6 +310,10 @@
 #' `r "M\u00fcller"`, U. K. (2013). Risk of Bayesian inference in misspecified
 #' models, and the sandwich covariance matrix. *Econometrica, 81*(5),
 #' 1805-1849. \doi{10.3982/ECTA9097}
+#'
+#' Ribatet, M., Cooley, D., & Davison, A. C. (2009). *Bayesian inference from
+#' composite likelihoods, with an application to spatial extremes*. arXiv.
+#' \doi{10.48550/arXiv.0911.5357}
 #'
 #' Hjort, N. L. (1990). Nonparametric Bayes estimators based on beta
 #' processes in models for life history data. *The Annals of Statistics,
@@ -700,15 +707,18 @@ best_fit <- function(data,
   )
   stan_data <- as_stan_data(prepared, priors, prior_only)
   adjusted <- length(covariate_names) > 0
-  stanfit <- run_sampler(
-    stan_data, sampler, seed,
+  sampled <- sample_student(
+    stan_data, priors, sampler, seed,
     paste0(outcome_name, if (adjusted) " (1 of 2)")
   )
-  draws <- rescale_draws(stanfit, prepared, priors, stan_data)
-  stretch <- attr(draws, "stretch")
+  stanfit <- sampled$stanfit
+  draws <- rescale_draws(stanfit, prepared, priors, sampled$stan_data)
+  stretch <- sampled$stretch %||% attr(draws, "stretch")
   shift <- attr(draws, "shift")
+  moved <- attr(draws, "moved")
   attr(draws, "stretch") <- NULL
   attr(draws, "shift") <- NULL
+  attr(draws, "moved") <- NULL
   diagnostics <- diagnose_fit(draws, stanfit, nrow(prepared$arms))
   unadjusted <- if (adjusted) {
     fit_unadjusted(
@@ -739,6 +749,7 @@ best_fit <- function(data,
   fit$unadjusted <- unadjusted
   # The predictions for a row use its own covariates, so they take this out.
   fit$covariates$shift <- shift
+  fit$covariates$moved <- moved
   if (length(covariate_names) > 0) {
     fit <- store_adjusted_outcome(fit, data)
   }
@@ -824,11 +835,13 @@ fit_unadjusted <- function(data, outcome, group, reference, sampler, priors,
     sampler$max_points,
     scaling = scaling
   )))
-  stan_data <- as_stan_data(prepared, priors, prior_only)
-  stanfit <- run_sampler(
-    stan_data, sampler, seed, paste(outcome, "(2 of 2)")
+  sampled <- sample_student(
+    as_stan_data(prepared, priors, prior_only),
+    priors, sampler, seed, paste(outcome, "(2 of 2)")
   )
-  draws <- rescale_draws(stanfit, prepared, priors, stan_data)
+  draws <- rescale_draws(
+    sampled$stanfit, prepared, priors, sampled$stan_data
+  )
   lapply(variable_names(nrow(prepared$arms))$difference, function(v) {
     draws[[v]]
   })
@@ -953,6 +966,7 @@ prepare_data <- function(data, outcome, group, reference, covariates,
       )
       z <- adjusted$z
       covariate_info$method <- "two_stage"
+      covariate_info$raw <- lapply(profiles, repeated_values)
       covariate_info$slopes <- slopes_to_outcome_units(
         adjusted$slopes, scaling$scale, covariate_info$sd, arms
       )
@@ -1007,6 +1021,16 @@ prepare_data <- function(data, outcome, group, reference, covariates,
     robust <- robust_estimates(residual, index, arms)
     robust$slopes <- unname(squares$slopes)
     points <- build_points(z, index, arms, covariate_info, max_points)
+  }
+  if (ncol(x) > 0) {
+    slopes <- if (covariate_info$method == "model") {
+      robust$slopes
+    } else {
+      adjusted$slopes
+    }
+    covariate_info$population <- population_covariance(
+      slopes * scaling$scale, covariate_info$x_scaled
+    )
   }
   covariate_info$x <- if (covariate_info$method == "model") {
     covariate_info$x_scaled
@@ -1214,7 +1238,8 @@ arm_quantiles <- function(profiles, arms) {
 # With covariates the model describes the outcome at the average covariates:
 # its scales are residual scales. The sample and the quantiles a fit keeps are
 # compared with the model by the charts and the assumption checks, so they
-# hold the adjusted outcome.
+# hold the adjusted outcome, and so do the centers of the rows, which
+# effects_of_rows() reads.
 store_adjusted_outcome <- function(fit, data) {
   values <- adjusted_values(fit, data)
   profiles <- lapply(fit$arms$name, function(a) {
@@ -1224,6 +1249,7 @@ store_adjusted_outcome <- function(fit, data) {
     fit$sample <- sample_values(profiles, fit$arms)
   }
   fit$quantiles <- arm_quantiles(profiles, fit$arms)
+  fit$covariates$centers <- adjusted_centers(fit, values)
   fit
 }
 
@@ -1287,19 +1313,24 @@ parameter_text <- function(fit, variables) {
   names <- variable_names(k)
   arm <- if (k > 1) paste(" of", fit$arms$name) else ""
   difference <- if (k > 2) paste("", contrast_labels(fit)) else ""
+  logs <- log_difference_names(fit)
   known <- c(
     stats::setNames(paste0("mu", arm), names$mu),
     stats::setNames(paste0("sigma", arm), names$sigma),
-    stats::setNames(paste0("the difference", difference), names$difference)
+    stats::setNames(paste0("the difference", difference), names$difference),
+    stats::setNames(
+      paste0("the difference of the logs", difference)[seq_along(logs)], logs
+    )
   )
   unname(ifelse(variables %in% names(known), known[variables], variables))
 }
 
 rescale_draws <- function(stanfit, prepared, priors, stan_data) {
   raw <- posterior::as_draws_df(as.array(stanfit))
-  # Skewed values: see R/center-spread.R.
+  # Skewed values: see R/center-spread.R. A prior chosen by the user needs rows
+  # that weigh less, and not draws that are stretched.
   stretch <- NULL
-  if (takes_stretch(stan_data)) {
+  if (is.null(priors$effect) && takes_stretch(stan_data)) {
     compared <- if (stan_data$K == 1) {
       function(mu) mu
     } else {
@@ -1344,7 +1375,18 @@ rescale_draws <- function(stanfit, prepared, priors, stan_data) {
       }
     }
   }
-  shift <- if (covariates$method != "none" && stan_data$prior_only == 0) {
+  # A prior chosen by the user acts on the effect in the population, so there
+  # the model has the moves, and its differences include them.
+  moved <- if (stan_data$moves == 1) {
+    vapply(seq_len(k_arms), function(k) {
+      scale * raw[[paste0("move[", k, "]")]]
+    }, numeric(length(nu)))
+  }
+  for (k in seq_len(NCOL(moved))) {
+    variables[[names$mu[k]]] <- variables[[names$mu[k]]] + moved[, k]
+  }
+  adjusted <- covariates$method != "none" && stan_data$prior_only == 0
+  shift <- if (adjusted && is.null(moved)) {
     population_shift(
       covariates$covariance, sum(prepared$arms$n), length(nu)
     )
@@ -1359,6 +1401,7 @@ rescale_draws <- function(stanfit, prepared, priors, stan_data) {
   )
   attr(out, "stretch") <- stretch
   attr(out, "shift") <- shift
+  attr(out, "moved") <- moved
   out
 }
 
@@ -1378,12 +1421,24 @@ population_shift <- function(covariance, n, draws) {
   z <- with_package_seed(7, matrix(stats::rnorm(draws * p), draws, p))
   z <- sweep(z, 2, colMeans(z))
   z <- z %*% solve(chol(stats::cov(z)))
-  # An eigenvalue of 0 is a covariate that repeats the others.
-  parts <- eigen(covariance / n, symmetric = TRUE)
-  root <- parts$vectors %*% (sqrt(pmax(parts$values, 0)) * t(parts$vectors))
-  out <- z %*% root
+  out <- z %*% matrix_root(covariance / n)
   colnames(out) <- colnames(covariance)
   out
+}
+
+# The symmetric square root of a covariance. An eigenvalue of 0 comes from a
+# variable that repeats the others.
+matrix_root <- function(covariance) {
+  parts <- eigen(covariance, symmetric = TRUE)
+  parts$vectors %*% (sqrt(pmax(parts$values, 0)) * t(parts$vectors))
+}
+
+# Covariance of the centers of the arms that comes from the sampling of the
+# covariates: B S B' / N, with one row of slopes per arm in B and the
+# covariance S of the covariates over the N units. The effects of the rows
+# (effects_of_rows()) and the model with a prior chosen by the user add it.
+population_covariance <- function(slopes, x) {
+  slopes %*% stats::cov(x) %*% t(slopes) / nrow(x)
 }
 
 # Moves the center of each arm from the sample to the population means of the

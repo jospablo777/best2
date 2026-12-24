@@ -15,6 +15,14 @@
 # directions where the sandwich is wider. They are never narrowed. With data
 # from a normal or a t distribution the two agree and nothing changes; with
 # the data above the coverage is 93% to 96% (validation/stress.R).
+#
+# Stretching afterwards needs a prior that says next to nothing. One chosen by
+# the user meets the data inside the model, which takes them for more precise
+# than they are, and stretched draws can end up wider than the prior. For those
+# fits the log likelihood of each arm is multiplied by the variance of its
+# contrast in the model over the one of the sandwich, the magnitude adjustment
+# of Ribatet et al. (2009, sec. 2.1), and the model is sampled again. The counts
+# of R/family-count.R do the same.
 
 # `raw` holds the draws on the standardized scale. Returns the stretched
 # draws of the centers (one column per arm), or NULL when the sandwich is not
@@ -148,33 +156,148 @@ center_log_lik <- function(raw, mu, stan_data) {
 }
 
 center_log_prior <- function(mu, stan_data) {
-  components <- lapply(seq_len(stan_data$effect_components), function(c) {
-    infinite <- is.infinite(stan_data$effect_df[c])
-    list(
-      dist = if (infinite) "normal" else "student_t",
-      mean = stan_data$effect_mean[c], sd = stan_data$effect_sd[c],
-      df = stan_data$effect_df[c]
-    )
-  })
-  effect <- if (length(components) == 1) {
-    components[[1]]
-  } else {
-    list(
-      dist = "mixture", components = components,
-      weight = stan_data$effect_weight
-    )
-  }
+  effect <- stan_effect_prior(stan_data)
   if (stan_data$K == 1) {
-    return(log(prior_density(effect, mu[, 1])))
+    return(log_prior_density(effect, mu[, 1]))
   }
   out <- stats::dnorm(mu[, 1], stan_data$prior_mu_mean,
     stan_data$prior_mu_sd,
     log = TRUE
   )
   for (j in seq_len(stan_data$K)[-1]) {
-    out <- out + log(prior_density(effect, mu[, j] - mu[, 1]))
+    out <- out + log_prior_density(effect, mu[, j] - mu[, 1])
   }
   out
+}
+
+#' Samples the t model, with rows that weigh less where a prior chosen by the
+#' user needs it
+#'
+#' The rows of an arm weigh by the ratio of its contrast, and those of the
+#' reference by the average of these ratios. With one or two arms the variance
+#' of the contrast is then that of the sandwich.
+#' @returns A list with the `stanfit`, the `stan_data` behind it and, when the
+#'   rows were weighed, `stretch`: how many times wider the interval of each
+#'   contrast is than that of the t model, without the prior.
+#' @noRd
+sample_student <- function(stan_data, priors, sampler, seed, label) {
+  stanfit <- run_sampler(stan_data, sampler, seed, label)
+  out <- list(stanfit = stanfit, stan_data = stan_data)
+  if (is.null(priors$effect) || !takes_stretch(stan_data)) {
+    return(out)
+  }
+  ratio <- contrast_ratios(stanfit, stan_data)
+  if (max(ratio) <= 1.1) {
+    return(out)
+  }
+  ratio <- pmax(ratio, 1)
+  out$stretch <- sqrt(ratio)
+  if (stan_data$K > 1) ratio <- c(mean(ratio), ratio)
+  out$stan_data <- weigh_arms(stan_data, 1 / ratio)
+  out$stanfit <- run_sampler(out$stan_data, sampler, seed, label)
+  out
+}
+
+#' Sandwich variance of each contrast over that of the t model, from the rows
+#'
+#' The work of stretch_centers() for fits whose draws follow a prior on the
+#' effect: the information of the rows replaces the covariance of the draws, at
+#' the center and scale of highest likelihood of each arm. Only nu, which that
+#' prior hardly touches, and the slopes come from the draws. With 500 rows per
+#' arm the spread was within 4% of the one of default fits, for eleven pairs of
+#' shapes and one group of three.
+#' @returns One number per contrast.
+#' @noRd
+contrast_ratios <- function(stanfit, stan_data) {
+  slopes <- if (stan_data$P > 0) "beta"
+  draws <- as.matrix(stanfit, pars = c("nu", slopes))
+  middle <- apply(draws, 2, stats::median)
+  arms <- lapply(seq_len(stan_data$K), function(j) {
+    own <- as.vector(stan_data$arm) == j
+    y <- as.vector(stan_data$y)[own]
+    if (stan_data$P > 0) {
+      beta <- middle[paste0("beta[", j, ",", seq_len(stan_data$P), "]")]
+      y <- y - drop(stan_data$X[own, , drop = FALSE] %*% beta)
+    }
+    center_influence(y, as.vector(stan_data$w)[own], middle[["nu"]],
+      center = stan_data$m_hat[j], scale = stan_data$s_hat[j]
+    )
+  })
+  sampled_nu <- stan_data$nu_type > 0
+  nu_variance <- if (sampled_nu) stats::var(log(draws[, "nu"])) else 0
+  # `add` holds 1 for the arm of the contrast and -1 for the reference.
+  ratio <- function(arms, add) {
+    slope <- sum(add * vapply(arms, `[[`, numeric(1), "slope"))
+    parts <- Map(function(arm, sign) {
+      by_row <- sign * arm$center + slope * nu_variance * arm$nu
+      c(arm$variance, sum(arm$w * by_row^2))
+    }, arms, add)
+    both <- Reduce(`+`, parts)
+    both[2] / (both[1] + slope^2 * nu_variance)
+  }
+  out <- if (stan_data$K == 1) {
+    ratio(arms, 1)
+  } else {
+    vapply(arms[-1], function(arm) ratio(list(arms[[1]], arm), c(-1, 1)), 0)
+  }
+  ifelse(is.finite(out), out, 1)
+}
+
+#' What the rows of one arm say of its center in the t model
+#'
+#' `center` and `scale` start the iterations.
+#' @returns A list with the weights `w`; the change of the center that each row
+#'   brings (`center`) and its `variance` in the model, with nu known; the
+#'   `slope` of the center on the log of nu; and the score of each row for the
+#'   log of nu (`nu`), with the center and the scale following it.
+#' @noRd
+center_influence <- function(y, w, nu, center, scale) {
+  for (i in seq_len(500)) {
+    pull <- w * (nu + 1) / (nu + ((y - center) / scale)^2)
+    last <- c(center, scale)
+    center <- sum(pull * y) / sum(pull)
+    scale <- sqrt(sum(pull * (y - center)^2) / sum(w))
+    if (max(abs(c(center, scale) - last)) < 1e-8 * scale) break
+  }
+  z <- (y - center) / scale
+  q <- nu + z^2
+  # Scores of the center, the log of the scale and the log of nu.
+  score <- cbind((nu + 1) * z / q / scale, (nu + 1) * z^2 / q - 1)
+  constant <- digamma((nu + 1) / 2) - digamma(nu / 2) - 1 / nu
+  of_nu <- nu / 2 * (constant + (nu + 1) * z^2 / (nu * q) - log1p(z^2 / nu))
+  # Minus the second derivatives, summed over the rows.
+  both <- 2 * nu * (nu + 1) * z / q^2 / scale
+  information <- matrix(c(
+    sum(w * (nu + 1) * (nu - z^2) / q^2) / scale^2, sum(w * both),
+    sum(w * both), sum(w * both * z * scale)
+  ), 2)
+  with_nu <- -c(
+    sum(w * nu * (z^2 - 1) * z / q^2) / scale,
+    sum(w * nu * (z^2 - 1) * z^2 / q^2)
+  )
+  inverse <- solve(information)
+  slopes <- -drop(inverse %*% with_nu)
+  list(
+    w = w, center = drop(score %*% inverse[, 1]), variance = inverse[1, 1],
+    slope = slopes[1], nu = of_nu + drop(score %*% slopes)
+  )
+}
+
+# The data of a model whose rows weigh `weight` times as much, one per arm.
+weigh_arms <- function(stan_data, weight) {
+  arm <- rep(seq_len(stan_data$K), stan_data$end - stan_data$start + 1)
+  stan_data$w <- as.array(stan_data$w * weight[arm])
+  if (!is.null(stan_data$ss)) {
+    stan_data$ss <- as.array(stan_data$ss * weight[arm])
+    # The model has a faster form for rows that share one weight.
+    stan_data$weighted <- if (stan_data$weighted == 0) 2L else 1L
+  }
+  if (!is.null(stan_data$table_n)) {
+    stan_data$table_n <- as.array(
+      stan_data$table_n * weight[stan_data$table_arm]
+    )
+  }
+  stan_data
 }
 
 # Whether the fit describes single values with a t, with priors of its own.
@@ -194,12 +317,19 @@ inform_stretch <- function(fit) {
   # The numbers say it better than a definition of center.
   two <- nrow(fit$arms) == 2 && length(fit$names$covariates) == 0
   gap <- if (two) mean_gap(fit, 1)
+  more <- round(100 * (max(stretch) - 1))
   best2_inform(
     c(
-      "The values are skewed, so the t model alone is too sure about the
-       centers. The interval of {.val {names[wide]}} was widened by
-       {round(100 * (max(stretch) - 1))}%, to the spread the data support
-       (M\u00fcller, 2013).",
+      if (is.null(fit$priors$effect)) {
+        "The values are skewed, so the t model alone is too sure about the
+         centers. The interval of {.val {names[wide]}} was widened by
+         {more}%, to the spread the data support (M\u00fcller, 2013)."
+      } else {
+        "The values are skewed, so the t model alone is too sure about the
+         centers. The rows weigh less against your prior: without it, the
+         interval of {.val {names[wide]}} is {more}% wider than in that model
+         (M\u00fcller, 2013)."
+      },
       if (isTRUE(gap$outside)) {
         c("i" = "The centers differ by {signif(gap$center, 2)} and the means by
                  {signif(gap$raw, 2)}.")
@@ -215,3 +345,7 @@ inform_stretch <- function(fit) {
 # Mueller, U. K. (2013). Risk of Bayesian inference in misspecified models, and
 # the sandwich covariance matrix. Econometrica, 81(5), 1805-1849.
 # https://doi.org/10.3982/ECTA9097
+#
+# Ribatet, M., Cooley, D., & Davison, A. C. (2009). Bayesian inference from
+# composite likelihoods, with an application to spatial extremes. arXiv.
+# https://doi.org/10.48550/arXiv.0911.5357

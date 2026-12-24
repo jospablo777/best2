@@ -35,7 +35,8 @@ success, since stopping on it is a look the plan did not count.
 \details{
 The calculation uses the normal approximation of Zaidi et al. (2025,
 sec. 2.4), with the posterior of the difference from the fit and the
-final rule of \code{\link[=best_decide]{best_decide()}} with \code{rule = "rope"} and a weak prior.
+final rule of \code{\link[=best_decide]{best_decide()}} with \code{rule = "rope"} on a fit with the same
+priors.
 The prediction is calibrated, across many tests, when the true effects
 of those tests vary widely next to the interim uncertainty. When they
 cluster near zero, as in programs where most ideas do little, a weak
@@ -65,6 +66,15 @@ z sqrt(v_T) < D_T < U - z sqrt(v_T)}, so for example
   f))).}
 This is the integral of Zaidi et al. (2025, sec. 2.2) evaluated exactly
 under their normal model, which they estimate by simulation.
+
+A prior that you chose does not grow with the rows. With \eqn{v} the
+variance of the estimate of the rows alone, its information is
+\eqn{1/s^2 - 1/v}, and
+\deqn{v_T = \left(\frac{1}{s^2} - \frac{1}{v} + \frac{1}{f v}\right)^{-1},
+  \qquad \hat\Delta_T \sim N(m,\ s^2 - v_T),}{v_T = 1 / (1 / s^2 - 1 / v +
+  1 / (f v)),  D_T ~ N(m, s^2 - v_T),}
+with \eqn{\hat\Delta_T}{D_T} the posterior mean at the end. Without a prior
+\eqn{v = s^2}, and these are the formulas above.
 }
 
 \examples{

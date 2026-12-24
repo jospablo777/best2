@@ -20,7 +20,10 @@ best_pairs(
 \item{rope}{Region of practical equivalence for every difference, as in
 \code{\link[=best_fit]{best_fit()}}. Defaults to the fit's.}
 
-\item{pool}{\code{TRUE} pulls the arms toward each other; needs three or more.}
+\item{pool}{\code{TRUE} pulls the arms toward each other; needs three or more.
+Give it a fit with the default priors: a prior of yours on the effect
+already pulls every arm toward the reference, and the pooling would pull
+them again.}
 
 \item{threshold}{Probability a ROPE zone must exceed for a decision.}
 

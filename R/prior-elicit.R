@@ -260,18 +260,28 @@ prior_parts <- function(prior) {
 }
 
 prior_density <- function(prior, x) {
+  exp(log_prior_density(prior, x))
+}
+
+# The density itself is 0 beyond 38 SDs of a normal prior, and weights that
+# divide by it are undefined there.
+log_prior_density <- function(prior, x) {
   p <- prior_parts(prior)
-  out <- 0
-  for (i in seq_along(p$parts)) {
-    c <- p$parts[[i]]
-    d <- if (c$dist == "student_t") {
-      stats::dt((x - c$mean) / c$sd, c$df) / c$sd
+  logs <- lapply(seq_along(p$parts), function(i) {
+    part <- p$parts[[i]]
+    density <- if (part$dist == "student_t") {
+      stats::dt((x - part$mean) / part$sd, part$df, log = TRUE) - log(part$sd)
     } else {
-      stats::dnorm(x, c$mean, c$sd)
+      stats::dnorm(x, part$mean, part$sd, log = TRUE)
     }
-    out <- out + p$weights[i] * d
+    log(p$weights[i]) + density
+  })
+  if (length(logs) == 1) {
+    return(logs[[1]])
   }
-  out
+  top <- pmax(logs[[1]], logs[[2]])
+  gap <- abs(logs[[1]] - logs[[2]])
+  ifelse(is.finite(top), top + log1p(exp(-gap)), top)
 }
 
 prior_cdf <- function(prior, x) {
@@ -316,7 +326,7 @@ prior_rows <- function(prior, sd) {
     return(0)
   }
   prior <- resolve_prior(prior, sd)
-  log_density <- function(x) log(prior_density(prior, x))
+  log_density <- function(x) log_prior_density(prior, x)
   centre <- if (prior$dist == "mixture") {
     stats::optimize(
       function(x) -log_density(x),

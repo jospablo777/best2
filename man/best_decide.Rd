@@ -118,7 +118,8 @@ skeptical prior of \code{\link[=best_prior_guide]{best_prior_guide()}}. When a t
 under the prior of the fit and this reader would not decide so, the print
 says it: the conclusion then rests on the prior, and Kruschke (2021, p. 1288)
 asks to report it. The skeptical posterior is computed from the normal
-approximation of the likelihood of the difference, with \code{rule = "rope"}.
+approximation of the likelihood of the difference, with \code{rule = "rope"}. A
+prior that you chose for the fit has no part in it.
 
 With a small ROPE that prior is narrow, and the data can contradict it. The
 column \code{skeptical_p} is the prior predictive p-value of Box (1980): how often

@@ -1,7 +1,9 @@
 # best2 0.3.2
 
 We ran the package on 214 comparisons of data sets that come with R, read what
-it said about each one, and fixed what was wrong.
+it said about each one, and fixed what was wrong. Then we did the same with
+priors chosen by the user, and compared the results with integrals, simulations
+and the rows themselves.
 
 ## Fixes
 
@@ -34,8 +36,8 @@ it said about each one, and fixed what was wrong.
 * The same comparison no longer warns about healthy counts with `exposure`. The
   classical answer is a ratio of sums, where each unit weighs as much as its
   exposure, and the model gives the units more even weights. With very different
-  exposures, such as sessions per user, the two answers differ by chance, and 10%
-  to 25% of our healthy fits got a warning, whatever their size. Now both
+  exposures, such as sessions per user, the two answers differ by chance, and
+  10% to 25% of our healthy fits got a warning, whatever their size. Now both
   answers appear without a verdict there, and in very uneven counts of small
   groups. Means with covariates are compared with two standard errors of the
   regression, because in small groups one of them can be twice the other. The
@@ -53,9 +55,9 @@ it said about each one, and fixed what was wrong.
   gives each unit the weight it has in the model. With 200 users per group and
   sessions that differ much between them, the 95% interval of a rate held the
   truth in 89% of our simulations, and now in 94% (#36).
-* Calculations in the arguments of `best_fit()`, such as `sales / visits`, end in
-  an error that says what to write. A quotient used to fit its numerator without
-  a word (#31).
+* Calculations in the arguments of `best_fit()`, such as `sales / visits`, end
+  in an error that says what to write. A quotient used to fit its numerator
+  without a word (#31).
 * The reports of lognormal and hurdle fits name the difference in means and the
   priors on the logs. `best_assumptions()` counts the units that a survival fit
   follows until the horizon (#32).
@@ -67,6 +69,47 @@ it said about each one, and fixed what was wrong.
   groups (#33).
 * A table of results prints as a plain tibble when you choose or add columns.
   `best_pairs(fit)[, 1:3]` used to end in an error (#34).
+
+## Fixes for a prior of your own
+
+These change fits with `best_priors(effect = )`. The numbers of a fit with the
+default priors stay as they were.
+
+* Your prior counts once. The skeptical reader of `best_decide()`,
+  `best_registry_add()`, the Bayes factors of `best_monitor()`,
+  `best_more_data()` and `best_predictive_success()` need what the data say
+  without the prior of the fit. In conversions, counts, lognormal and hurdle
+  fits that prior stayed in and passed for data. A plan with Bayes factors could
+  launch a page that sold exactly as much as the old one, because its prior
+  expected more (#38).
+* With three or more groups, the priors of all the comparisons come out
+  together. The comparisons share the reference, and a prior left in one of them
+  moved the others. In `chickwts`, with a prior of 50 g around no difference,
+  the registry stored -6 g for linseed against horsebean. The chickens of those
+  two groups differ by 59 g (#41).
+* Data that vary more than the model allows, such as skewed values or counts
+  with a few heavy users, weigh less against your prior. We used to correct the
+  spread after the prior had acted, and a narrow prior came out wider than it
+  went in. Covariates with a different slope in each group had the same problem,
+  and now your prior acts on the effect in the population (#42).
+* A prior much narrower than the data no longer makes the fit slow. With a prior
+  of 0.1 g, the weights of `chickwts` took 46 seconds and the chains didn't
+  converge; now they take less than one. Fits with `prior_only = TRUE` improve
+  in the same way (#43).
+* `best_check()` compares your prior with the data on the scale of the prior:
+  the log odds ratio for conversions, the log rate ratio for counts, the
+  difference of the logs for lognormal and hurdle fits. Those last two had no
+  check at all. With several groups, it shows the comparison where a mixture
+  loses most of its weight (#40).
+* With covariates and more than 1,000 rows in a group, the check of the prior
+  and two of the assumptions read an outcome that was adjusted twice. A prior
+  that agreed with the data got the warning that it contradicts them, and
+  ratings passed for measurements (#39).
+* `best_bayes_factor()` is right for conversions with
+  `best_priors("independent")` and for rates measured on the same units
+  (`pair`). Those fits have no prior on the log odds ratio, and it divided one
+  out all the same. When everybody in a group converts, the result had no
+  meaning (#37).
 
 # best2 0.3.1
 

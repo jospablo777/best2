@@ -26,11 +26,14 @@
 #' * **Prior sensitivity.** Power-scaling of the prior and likelihood, with
 #'   `priorsense` (Kallioinen et al., 2024). With the default prior, a result
 #'   that depends on it is a warning. With a prior of your own it is something
-#'   to confirm, since it was given to have a say.
+#'   to confirm, since it was given to have a say. Lognormal and hurdle fits
+#'   have their prior on the difference of the logs, which is measured too.
 #' * **Prior and data.** With a prior of your own on the effect, how often an
 #'   estimate would fall as far from the middle of that prior as yours did, if
 #'   the prior were right (Box, 1980). Below 1% the two contradict each other
-#'   and their compromise describes neither.
+#'   and their compromise describes neither. For [prior_mixture()] the check
+#'   gives the weight that the informative part keeps after the data, and warns
+#'   when it lost more than half of it (Schmidli et al., 2014).
 #' * **Frequentist agreement.** The posterior median and HDI of each
 #'   difference against the classical answers to the same question from
 #'   [best_frequentist()]. The t model has two: trimmed means, and the t test
@@ -154,6 +157,11 @@
 #' N. T. (2024). Statistical challenges in online controlled experiments: A
 #' review of A/B testing methodology. *The American Statistician, 78*(2),
 #' 135-149. \doi{10.1080/00031305.2023.2257237}
+#'
+#' Schmidli, H., Gsteiger, S., Roychoudhury, S., O'Hagan, A., Spiegelhalter,
+#' D., & Neuenschwander, B. (2014). Robust meta-analytic-predictive priors in
+#' clinical trials with historical control information. *Biometrics, 70*(4),
+#' 1023-1032. \doi{10.1111/biom.12242}
 #'
 #' Vargha, A., & Delaney, H. D. (2000). A critique and improvement of the CL
 #' common language effect size statistics of McGraw and Wong. *Journal of
@@ -619,7 +627,8 @@ check_prior_sensitivity <- function(fit) {
     ))
   }
   sensitive <- table$prior >= 0.05
-  primary <- table$variable %in% fit$contrasts$variable
+  primary <- table$variable %in%
+    c(fit$contrasts$variable, log_difference_names(fit))
   ancillary <- table$variable[sensitive & !primary]
   flagged <- table$variable[sensitive & primary]
   # An informative prior is there to move the result. That is for the user to
@@ -654,19 +663,25 @@ check_prior_sensitivity <- function(fit) {
 
 # Weight that a mixture prior keeps on its informative part. The posterior
 # probability of the informative component is the posterior mean of
-# w f1(d) / (w f1(d) + (1 - w) f2(d)) over the draws of the difference d. A
-# large drop from the prior weight means the data disagree with the source
-# of the prior (Schmidli et al., 2014).
+# w f1(d) / (w f1(d) + (1 - w) f2(d)) over the draws of the effect d, on the
+# scale of the prior. A large drop from the prior weight means the data disagree
+# with the source of the prior (Schmidli et al., 2014). With several arms, the
+# contrast `k` where it drops the most.
 mixture_weights <- function(fit) {
   effect <- fit$priors$effect
   if (is.null(effect) || effect$dist != "mixture") {
     return(NULL)
   }
   prior <- fit_effect_prior(fit)
-  d <- contrast_draws(fit, 1)$difference
-  first <- prior$weight * prior_density(prior$components[[1]], d)
-  second <- (1 - prior$weight) * prior_density(prior$components[[2]], d)
-  c(prior = prior$weight, posterior = mean(first / (first + second)))
+  odds <- stats::qlogis(prior$weight)
+  kept <- vapply(seq_along(contrast_labels(fit)), function(k) {
+    d <- effect_draws(fit, k)
+    mean(stats::plogis(
+      odds + log_prior_density(prior$components[[1]], d) -
+        log_prior_density(prior$components[[2]], d)
+    ))
+  }, numeric(1))
+  c(prior = prior$weight, posterior = min(kept), k = which.min(kept))
 }
 
 # Do the data contradict the prior that the user gave? See R/prior-conflict.R.
@@ -702,7 +717,11 @@ check_prior_conflict <- function(fit) {
     paste0(
       "Prior and data: the informative part of the prior had weight ",
       format_percent(weights[["prior"]]), " and keeps ",
-      format_percent(weights[["posterior"]]), " after the data.",
+      format_percent(weights[["posterior"]]), " after the data",
+      if (nrow(fit$contrasts) > 1) {
+        paste0(" for ", contrast_labels(fit)[weights[["k"]]])
+      },
+      ".",
       if (conflict) {
         paste(
           " The data disagree with the source of the prior; the default",

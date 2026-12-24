@@ -86,3 +86,59 @@ test_that("one group and three arms can be stretched", {
   three <- suppressMessages(best_fit(data, y, g, reference = "a", seed = 1))
   expect_named(three$stretch, c("b", "c"))
 })
+
+test_that("a chosen prior meets skewed values at their real precision", {
+  skip_on_cran()
+  data <- skewed_arms()
+  free <- suppressMessages(best_fit(data, y, g, reference = "a", seed = 1))
+  alone <- mean(free$draws$difference)
+  spread <- stats::sd(free$draws$difference)
+  expect_message(
+    own <- best_fit(data, y, g,
+      reference = "a", seed = 1,
+      priors = best_priors(effect = prior_normal(alone + spread, spread))
+    ),
+    class = "best2_message_centers_widened"
+  )
+  # A prior worth as much as the data meets them halfway, with half of the
+  # variance. The t model gave these data twice their weight.
+  halfway <- (mean(own$draws$difference) - alone) / spread
+  expect_gt(halfway, 0.42)
+  expect_lt(halfway, 0.58)
+  expect_equal(
+    stats::sd(own$draws$difference), spread / sqrt(2),
+    tolerance = 0.04
+  )
+  expect_equal(own$stretch, free$stretch, tolerance = 0.05)
+  expect_match(
+    paste(as.character(best_report(own)), collapse = " "),
+    "without the prior on the effect"
+  )
+})
+
+test_that("the rows give the stretch of the draws", {
+  skip_on_cran()
+  data <- skewed_arms(400)
+  data$with_x <- data$y + 0.5 * data$x
+  data$z <- rep(c("c", "a", "b", "b"), 200)
+  narrow <- best_priors(effect = prior_normal(0, 1))
+  pairs <- list(
+    covariate = list(
+      quote(with_x), quote(g),
+      reference = "a", covariates = quote(x)
+    ),
+    three = list(quote(y), quote(z), reference = "a"),
+    one = list(quote(y), reference = 0)
+  )
+  for (name in names(pairs)) {
+    fit <- function(...) {
+      suppressMessages(do.call(
+        best_fit, c(list(data), pairs[[name]], list(seed = 1, ...))
+      ))
+    }
+    expect_equal(
+      fit(priors = narrow)$stretch, fit()$stretch,
+      tolerance = 0.07, label = name
+    )
+  }
+})

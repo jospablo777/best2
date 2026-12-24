@@ -29,6 +29,11 @@ functions {
     }
     return out;
   }
+  // The part of the log density of a t that has no observation in it.
+  real t_constant(real nu, real s) {
+    return lgamma((nu + 1) / 2) - lgamma(nu / 2) - 0.5 * log(nu * pi())
+           - log(s);
+  }
   // Log likelihood of the points of one arm, with one scale. `center` is a
   // number, or one value per point with covariates.
   real arm_log_lik(vector y, vector w, vector ss, vector center, real s,
@@ -39,14 +44,27 @@ functions {
       }
       return student_t_lpdf(y | nu, center, s);
     }
+    if (weighted == 2 && !gaussian) {
+      // The rows share one weight a. The kernel of a t to the power a,
+      // (1 + z^2 / nu)^(-a (nu + 1) / 2), is the kernel of a t with
+      // df = a (nu + 1) - 1 and scale s sqrt(nu / df), and the built-in
+      // density takes a third of the time of the sums below.
+      int n = num_elements(y);
+      real a = w_total / n;
+      real df = a * (nu + 1) - 1;
+      if (df > 0.1) {
+        real wider = s * sqrt(nu / df);
+        return student_t_lpdf(y | df, center, wider)
+               - n * t_constant(df, wider) + w_total * t_constant(nu, s);
+      }
+    }
     vector[num_elements(y)] z2 = square((y - center) / s);
     if (gaussian) {
       return -w_total * (0.5 * log(2 * pi()) + log(s))
              - 0.5 * dot_product(w, z2) - 0.5 * sum(ss) / square(s);
     }
     vector[num_elements(y)] q = 1 + z2 / nu;
-    return w_total * (lgamma((nu + 1) / 2) - lgamma(nu / 2)
-                      - 0.5 * log(nu * pi()) - log(s))
+    return w_total * t_constant(nu, s)
            - 0.5 * (nu + 1) * dot_product(w, log(q))
            - (nu + 1) / (2 * nu * square(s))
              * dot_product(ss, (2 - q) ./ square(q));
@@ -82,7 +100,9 @@ data {
   array[N] int<lower=1, upper=K> arm;
   array[K] int<lower=1, upper=N> start;
   array[K] int<lower=1, upper=N> end;
-  int<lower=0, upper=1> weighted;     // 0 when every point is one observation
+  // 0 when every point is one observation, 2 when it is one with the weight
+  // of its arm, 1 for bins.
+  int<lower=0, upper=2> weighted;
   int<lower=0> P;                     // covariates, centred over all arms
   matrix[N, P] X;
   int<lower=0, upper=1> classic;      // priors of Kruschke (2013)
@@ -109,6 +129,22 @@ data {
   // of a center is the current sigma over the root of the rows: with few rows
   // the spread of mu follows sigma, and a fixed step makes a funnel that the
   // sampler crosses slowly.
+  //
+  // Under a prior on the effect much narrower than the rows, centers sampled
+  // one by one lie on a ridge that turns with the sigmas. For the arms with
+  // tied = 1 the parameter is the distance to the reference (or, with one
+  // group, the center), in steps of gap_step from gap_hat. The prior sets the
+  // spread of that distance, so the step is fixed.
+  array[K] int<lower=0, upper=1> tied;
+  // The covariates are centred at their sample means. With a prior on the
+  // effect chosen by the user and slopes that differ between the arms, the
+  // effect of that prior is the one at the means of the population. The
+  // centers move from the first to the second by move_root times standard
+  // normal draws (moves = 1).
+  int<lower=0, upper=1> moves;
+  matrix[K, K] move_root;
+  vector[K] gap_hat;
+  vector<lower=0>[K] gap_step;
   vector[K] m_hat;
   vector<lower=0>[K] s_hat;
   vector<lower=0>[K] n_arm;
@@ -139,11 +175,22 @@ parameters {
   vector<lower=raw_lower, upper=raw_upper>[K] sigma_raw;
   array[nu_type > 0] real<lower=nu_lower> nu_free;
   matrix[common_slopes ? 1 : K, P] beta_raw;
+  vector[moves ? K : 0] move_raw;
 }
 transformed parameters {
   real nu = nu_type > 0 ? nu_free[1] : nu_value;
   vector[K] sigma = s_hat .* exp(log_sigma_step .* sigma_raw);
   vector[K] mu = m_hat + (prior_only ? mu_raw : sigma ./ root_n .* mu_raw);
+  vector[K] move = rep_vector(0, K);
+  if (moves) {
+    move = move_root * move_raw;
+  }
+  for (k in 1:K) {
+    if (tied[k]) {
+      mu[k] = (K == 1 ? 0 : mu[1]) + gap_hat[k] + gap_step[k] * mu_raw[k]
+              + move[1] - move[k];
+    }
+  }
   matrix[K, P] beta;
   if (common_slopes) {
     // One step for the shared slopes: the SE of a slope pooled over the arms.
@@ -155,6 +202,9 @@ transformed parameters {
   }
   real mu_ref = mu[1];
   vector[K - 1] delta = mu[2:K] - mu[1];
+  if (moves) {
+    delta += move[2:K] - move[1];
+  }
   // Log prior density with constants, for power-scaling sensitivity.
   real lprior = common_slopes ? normal_lpdf(beta[1] | 0, prior_beta_sd)
                               : normal_lpdf(to_vector(beta) | 0, prior_beta_sd);
@@ -183,9 +233,17 @@ transformed parameters {
 model {
   // Jacobian of sigma = s_hat * exp(step * sigma_raw), and of mu and the P
   // slopes, whose steps are proportional to sigma; shared slopes have one
-  // step for all the arms.
+  // step for all the arms, and distances to the reference a fixed one.
   target += lprior + (prior_only ? 1 : 2 + (common_slopes ? 0 : P))
                      * sum(log(sigma));
+  for (k in 1:K) {
+    if (tied[k] && !prior_only) {
+      target += -log(sigma[k]);
+    }
+  }
+  if (moves) {
+    target += std_normal_lpdf(move_raw);
+  }
   if (common_slopes && !prior_only) {
     target += P * log(inv_sqrt(sum(n_arm ./ square(sigma))));
   }

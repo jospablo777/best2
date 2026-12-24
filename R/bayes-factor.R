@@ -19,9 +19,14 @@
 #' The fit's posterior gives the likelihood of the effect under a normal
 #' approximation: a normal prior, the default, is divided out exactly by
 #' subtracting precisions, and other priors by weighting the draws by one
-#' over the prior density.
-#' A warning says when the fit's prior is so narrow next to the data that
-#' the weights are unstable.
+#' over the prior density. A prior that you chose can say more than the data or
+#' lie far from them, and then too little is left to divide. The rows give the
+#' estimate and its variance in such fits.
+#'
+#' Conversion rates with uniform priors (`best_priors("independent")` and rates
+#' measured on the same units) have no prior on the log odds ratio. Their draws
+#' are first weighted to follow the default model, so the Bayes factor is the
+#' one of a fit with the default priors.
 #'
 #' A Bayes factor is not the probability of an effect. That one also needs how
 #' likely an effect was before the data, so Kruschke (2021, p. 1288) asks for
@@ -41,11 +46,37 @@
 #'   tau^2)) / 2 + d^2 tau^2 / (2 v (v + tau^2))},
 #' the ratio of the two normal marginal densities of \eqn{\hat\delta}{d}.
 #' A one-sided `direction` keeps the prior on one side of 0, renormalized.
-#' With posterior draws \eqn{\delta_s}{delta_s} under the fit's prior
-#' \eqn{p_0}{p0}, the weights \eqn{w_s \propto 1/p_0(\delta_s)}{w_s
-#' proportional to 1 / p0(delta_s)} give \eqn{\hat\delta = \sum_s w_s
-#' \delta_s}{d = sum of w_s delta_s} and \eqn{v = \sum_s w_s (\delta_s -
-#' \hat\delta)^2}{v = sum of w_s (delta_s - d)^2}. Under no effect,
+#'
+#' The draws of the fit have mean \eqn{m} and variance \eqn{V}. When the
+#' fit's prior is \eqn{N(m_0, \tau_0^2)}{N(m0, tau0^2)},
+#' \deqn{\frac{1}{v} = \frac{1}{V} - \frac{1}{\tau_0^2}, \qquad \hat\delta =
+#'   v \left(\frac{m}{V} - \frac{m_0}{\tau_0^2}\right).}{1 / v = 1 / V - 1 /
+#'   tau0^2,  d = v (m / V - m0 / tau0^2).}
+#' With another prior \eqn{p_0}{p0}, draws \eqn{\delta_s}{delta_s} and
+#' weights \eqn{w_s \propto 1/p_0(\delta_s)}{w_s proportional to 1 /
+#' p0(delta_s)} give \eqn{\hat\delta = \sum_s w_s \delta_s}{d = sum of w_s
+#' delta_s} and \eqn{v = \sum_s w_s (\delta_s - \hat\delta)^2}{v = sum of w_s
+#' (delta_s - d)^2}. When a prior that you chose has \eqn{V \ge \tau_0^2 /
+#' 2}{V >= tau0^2 / 2}, or the division moves the estimate by more than
+#' \eqn{2 \sqrt{V}}{2 sqrt(V)}, the rows give both: the difference of the 20%
+#' trimmed means with the variance of Yuen (1974) for the t model, the
+#' difference of the means for `family = "mean"`, and the log of the ratio of
+#' the total rates for counts. Conversions take the weights below.
+#'
+#' For rates \eqn{p_r} and \eqn{p_t} with uniform priors, \eqn{\beta}{beta}
+#' the mean of their log odds and \eqn{N(b, 2^2)}{N(b, 2^2)} its default prior,
+#' the draws take the weights
+#' \deqn{w_s \propto \frac{N(\beta_s \mid b, 2^2)\, N(\delta_s \mid 0,
+#'   1)}{p_r (1 - p_r)\, p_t (1 - p_t)}}{w_s proportional to N(beta_s | b, 2^2)
+#'   N(delta_s | 0, 1) / (p_r (1 - p_r) p_t (1 - p_t))}
+#' before \eqn{m} and \eqn{V} are taken, since a uniform prior on \eqn{p} is
+#' the density \eqn{p(1 - p)} on its log odds. Rates of the same units also
+#' take \eqn{\sqrt{\theta_1 \theta_2 \theta_3 \theta_4} / u}{sqrt(theta_1
+#' theta_2 theta_3 theta_4) / u}, with \eqn{\theta}{theta} the shares of units
+#' by their two answers and \eqn{u} the width of the values that the two rates
+#' leave for the share with both. It gives that share a uniform prior.
+#'
+#' Under no effect,
 #' \eqn{\mathrm{BF}_{10}}{BF10} computed as data arrive is a nonnegative
 #' martingale, and Ville's inequality gives
 #' \deqn{P\left(\sup_n \mathrm{BF}_{10,n} \ge 1/\alpha \mid H_0\right) \le
@@ -72,10 +103,10 @@
 #' @returns A tibble of class `best2_bayes_factor` with one row per
 #'   contrast: `contrast`, `direction`, `estimate` and `std_error` (the
 #'   normal approximation of the likelihood), `bf10`, `log_bf10` and
-#'   `log_bf10_mcse`, the Monte Carlo SE of the log Bayes factor,
-#'   `prior_needed`, the prior probability that the favoured hypothesis needs
-#'   for a posterior one of 95%, and `prior`, a description of the prior under
-#'   the alternative.
+#'   `log_bf10_mcse`, the Monte Carlo SE of the log Bayes factor (0 when the
+#'   rows give the estimate), `prior_needed`, the prior probability that the
+#'   favoured hypothesis needs for a posterior one of 95%, and `prior`, a
+#'   description of the prior under the alternative.
 #' @references
 #' Lindley, D. V. (1957). A statistical paradox. *Biometrika, 44*(1-2),
 #' 187-192. \doi{10.1093/biomet/44.1-2.187}
@@ -86,6 +117,9 @@
 #'
 #' Ville, J. (1939). *`r "\u00c9"`tude critique de la notion de
 #' collectif*. Gauthier-Villars.
+#'
+#' Yuen, K. K. (1974). The two-sample trimmed t for unequal population
+#' variances. *Biometrika, 61*(1), 165-170. \doi{10.1093/biomet/61.1.165}
 #'
 #' Kruschke, J. K. (2013). Bayesian estimation supersedes the *t* test.
 #' *Journal of Experimental Psychology: General, 142*(2), 573-603.
@@ -164,8 +198,7 @@ best_bayes_factor <- function(fit,
   )
   labels <- contrast_labels(fit)
   rows <- lapply(seq_along(labels), function(k) {
-    draws <- effect_draws(fit, k)
-    likelihood <- likelihood_from_draws(draws, fitted_prior)
+    likelihood <- effect_likelihood(fit, k, fitted_prior)
     log_bf <- log_bf10(likelihood$estimate, likelihood$variance,
       alternative,
       side = side
@@ -177,7 +210,7 @@ best_bayes_factor <- function(fit,
       std_error = sqrt(likelihood$variance),
       bf10 = exp(log_bf),
       log_bf10 = log_bf,
-      log_bf10_mcse = log_bf_mcse(draws, fitted_prior, alternative, side),
+      log_bf10_mcse = log_bf_mcse(likelihood, alternative, side),
       # Posterior odds of 19 to 1 for the hypothesis that the data favour
       # (Kruschke, 2021, p. 1288, fig. 2).
       prior_needed = 19 / (19 + exp(abs(log_bf))),
@@ -218,11 +251,16 @@ print.best2_bayes_factor <- function(x, ...) {
       better = " in the better direction",
       worse = " in the worse direction"
     )
+    noise <- x$log_bf10_mcse[i]
     cat(ui_strong(paste0(
       x$contrast[i], ": BF10 = ", format_ratio(bf)
     )), ui_muted(paste0(
       " (log BF10 ", format_number(x$log_bf10[i], 2),
-      ", Monte Carlo SE ", signif(x$log_bf10_mcse[i], 2), ")"
+      if (isTRUE(noise == 0)) {
+        ", from the rows)"
+      } else {
+        paste0(", Monte Carlo SE ", signif(noise, 2), ")")
+      }
     )), "\n", sep = "")
     cat(
       "  With effects", side, " spread as ", x$prior[i], " on the ",
@@ -269,38 +307,152 @@ format_ratio <- function(x) {
 }
 
 # Draws of the effect on the scale of its prior: the log odds ratio, the log
-# rate ratio or the difference.
+# rate ratio, the difference in the means of the logs or the difference.
 effect_draws <- function(fit, k) {
+  log_center <- function(arm) {
+    fit$draws[[paste0("log_", variable_names(nrow(fit$arms))$mu[arm])]]
+  }
   switch(fit$family %||% "student",
     binomial = fit$draws[[log_odds_name(nrow(fit$arms), k)]],
     count = log(fit$draws[[rate_ratio_name(nrow(fit$arms), k)]]),
+    lognormal = ,
+    hurdle = log_center(k + 1) - log_center(1),
     contrast_draws(fit, k)$difference
   )
 }
 
+#' What the data say of an effect, for its Bayes factor
+#'
+#' effect_of_data(), except for conversions whose prior can't be divided out:
+#' their counts give exact draws, which hold for an arm without conversions
+#' too.
+#' @returns The list of effect_of_data(), with the `weights` of its draws.
+#' @noRd
+effect_likelihood <- function(fit, k, prior) {
+  if (!identical(fit$priors$preset, "independent")) {
+    data <- effect_of_data(fit, k, prior)
+    if (!is.null(data$draws) || !identical(fit$family, "binomial")) {
+      data$variance <- normal_variance(data$variance, data$df)
+      return(data)
+    }
+  }
+  effect <- weighted_log_odds(fit, k)
+  prior <- resolve_prior(prior_normal(0, 1), 1)
+  c(
+    likelihood_from_draws(effect$draws, prior, effect$weights),
+    effect, list(prior = prior)
+  )
+}
+
+#' Log odds ratio of two rates from the counts, as the default model sees it
+#'
+#' For fits whose prior can't be divided out: `best_priors("independent")` and
+#' rates of the same units have uniform priors of the rates, and none on the log
+#' odds ratio. Exact draws under uniform priors take weights that replace these
+#' with the priors of the default model (Gronau et al., 2021), so their moments
+#' are those of the default fit. Dividing the draws by the density that uniform
+#' rates give to the log odds ratio is the other way: with 20 rows per arm it
+#' misses the log Bayes factor of the default model by 0.22 (root mean square),
+#' against 0.04 for the weights.
+#'
+#' Rates of the same units come from the shares of units by their two answers,
+#' with half a unit of prior in each, as in the fit.
+#' @returns A list with `draws` and `weights`.
+#' @noRd
+weighted_log_odds <- function(fit, k) {
+  log_weight <- 0
+  n <- posterior::ndraws(fit$draws)
+  if (is.null(fit$matched)) {
+    arms <- fit$arms[c(1, k + 1), ]
+    rates <- with_package_seed(fit$seed, lapply(1:2, function(j) {
+      hits <- arms$successes[j]
+      stats::rbeta(n, 1 + hits, 1 + arms$n[j] - hits)
+    }))
+    r <- rates[[1]]
+    t <- rates[[2]]
+  } else {
+    shares <- answer_shares(fit, k, n)
+    r <- shares[, 2] + shares[, 4]
+    t <- shares[, 3] + shares[, 4]
+    room <- pmin(r, t) - pmax(0, r + t - 1)
+    log_weight <- rowSums(log(shares)) / 2 - log(room)
+  }
+  r <- stats::qlogis(r)
+  t <- stats::qlogis(t)
+  center <- binomial_center(fit$arms, fit$priors)
+  log_weight <- log_weight +
+    stats::dnorm((r + t) / 2, center$mean, center$sd, log = TRUE) +
+    stats::dnorm(t - r, 0, 1, log = TRUE) -
+    stats::dlogis(r, log = TRUE) - stats::dlogis(t, log = TRUE)
+  list(draws = t - r, weights = exp(log_weight - max(log_weight)))
+}
+
+# Draws of the shares of units by their answers in the reference and in arm
+# k + 1: neither, the reference only, the treatment only, both.
+answer_shares <- function(fit, k, n) {
+  pattern <- seq_along(fit$matched$patterns) - 1
+  one <- function(j) bitwAnd(pattern, 2^(j - 1)) > 0
+  cell <- factor(1 + one(1) + 2 * one(k + 1), 1:4)
+  units <- as.vector(rowsum(fit$matched$patterns, cell))
+  parts <- with_package_seed(fit$seed, matrix(
+    stats::rgamma(4 * n, rep(units + 0.5, each = n)), n
+  ))
+  parts / rowSums(parts)
+}
+
+draws_moments <- function(draws, weights = NULL) {
+  if (is.null(weights)) {
+    return(list(mean = mean(draws), variance = stats::var(draws)))
+  }
+  weights <- weights / sum(weights)
+  center <- sum(weights * draws)
+  list(mean = center, variance = sum(weights * (draws - center)^2))
+}
+
+# MCSEs of the mean and the variance (Vehtari et al., 2021). Weighted draws are
+# independent of each other.
+moments_mcse <- function(draws, seen, weights = NULL) {
+  if (is.null(weights)) {
+    return(c(
+      posterior::mcse_mean(draws),
+      2 * sqrt(seen$variance) * posterior::mcse_sd(draws)
+    ))
+  }
+  weights <- weights / sum(weights)
+  squares <- (draws - seen$mean)^2
+  sqrt(c(
+    sum(weights^2 * squares), sum(weights^2 * (squares - seen$variance)^2)
+  ))
+}
+
 # Monte Carlo SE of the log Bayes factor. It depends on the draws through
-# their mean and variance, whose MCSEs (Vehtari et al., 2021) pass through
-# numerical derivatives (the delta method). With a normal prior on the
-# difference this is the computation of likelihood_from_draws(); with
-# another prior it is that of the posterior moments, and the importance
-# weights add an error it does not count.
-log_bf_mcse <- function(draws, fitted_prior, alternative, side) {
-  m <- mean(draws)
-  v <- stats::var(draws)
-  m_se <- posterior::mcse_mean(draws)
-  v_se <- 2 * sqrt(v) * posterior::mcse_sd(draws)
+# their mean and variance, whose MCSEs pass through numerical derivatives (the
+# delta method). With a normal prior on the difference this is the computation
+# of likelihood_from_draws(); with another prior it is that of the posterior
+# moments, and the importance weights add an error it does not count. `data` is
+# the result of effect_likelihood(). The rows give an estimate without noise.
+log_bf_mcse <- function(data, alternative, side) {
+  if (is.null(data$draws)) {
+    return(0)
+  }
+  seen <- draws_moments(data$draws, data$weights)
+  error <- moments_mcse(data$draws, seen, data$weights)
+  fitted_prior <- data$prior
+  m <- seen$mean
+  v <- seen$variance
+  m_se <- error[1]
+  v_se <- error[2]
   if (!is.finite(m_se) || !is.finite(v_se) || m_se <= 0 || v_se <= 0) {
     return(NA_real_)
   }
   normal <- !is.null(fitted_prior) && identical(fitted_prior$dist, "normal")
   f <- function(m, v) {
-    estimate <- m
-    variance <- v
-    if (normal && 1 / v > 1 / fitted_prior$sd^2) {
-      variance <- 1 / (1 / v - 1 / fitted_prior$sd^2)
-      estimate <- variance * (m / v - fitted_prior$mean / fitted_prior$sd^2)
+    data <- if (normal) {
+      divide_normal(m, v, fitted_prior)
+    } else {
+      list(estimate = m, variance = v)
     }
-    log_bf10(estimate, variance, alternative, side = side)
+    log_bf10(data$estimate, data$variance, alternative, side = side)
   }
   d_m <- (f(m + m_se, v) - f(m - m_se, v)) / 2
   d_v <- (f(m, v + v_se) - f(m, v - v_se)) / 2
@@ -310,51 +462,108 @@ log_bf_mcse <- function(draws, fitted_prior, alternative, side) {
 #' Normal approximation of the likelihood from posterior draws
 #'
 #' A normal prior is divided out in closed form from the posterior mean and
-#' variance. Other priors are divided out by weighting each draw by one
-#' over the prior density, so the weighted draws follow the likelihood.
-#' With no fitted prior (the classic, nearly flat priors) the draws are
-#' used as they are.
+#' variance: this stays accurate when the prior is as narrow as the posterior,
+#' where weights would rest on a few draws and an arm without conversions gave
+#' a log Bayes factor of 420,004. Other priors are divided out by weighting
+#' each draw by one over the prior density, so the weighted draws follow the
+#' likelihood. With no fitted prior (the classic, nearly flat priors) the draws
+#' are used as they are. `weights` makes the draws follow the posterior under a
+#' normal `fitted_prior` when they were taken under another prior.
 #' @noRd
-likelihood_from_draws <- function(draws, fitted_prior) {
-  # A normal prior is divided out exactly: precisions subtract. This stays
-  # accurate when the prior is as narrow as the posterior, where importance
-  # weights would rest on a few draws.
+likelihood_from_draws <- function(draws, fitted_prior, weights = NULL) {
   if (!is.null(fitted_prior) && identical(fitted_prior$dist, "normal")) {
-    m <- mean(draws)
-    v <- stats::var(draws)
-    precision <- 1 / v - 1 / fitted_prior$sd^2
-    if (precision > 0) {
-      variance <- 1 / precision
-      return(list(
-        estimate = variance * (m / v - fitted_prior$mean / fitted_prior$sd^2),
-        variance = variance
-      ))
-    }
+    seen <- draws_moments(draws, weights)
+    return(divide_normal(seen$mean, seen$variance, fitted_prior))
   }
   weights <- if (is.null(fitted_prior)) {
     rep(1, length(draws))
   } else {
-    log_w <- -log(prior_density(fitted_prior, draws))
+    log_w <- -log_prior_density(fitted_prior, draws)
     exp(log_w - max(log_w))
   }
-  weights <- weights / sum(weights)
-  ess <- 1 / sum(weights^2)
-  if (ess < 0.1 * length(draws)) {
-    best2_warn(
-      c(
-        "The prior of the fit is narrow next to the data, so the likelihood
-         is recovered from {round(ess)} effective draws of
-         {length(draws)}.",
-        "i" = "Refit with a wider effect prior for a stable Bayes factor."
-      ),
-      class = "best2_warning_bf_weights"
-    )
-  }
-  estimate <- sum(weights * draws)
+  seen <- draws_moments(draws, weights)
+  list(estimate = seen$mean, variance = seen$variance)
+}
+
+# The estimate and variance of the data from a posterior mean `m` and variance
+# `v` under a normal prior: precisions subtract. When the data say next to
+# nothing the posterior is as wide as the prior, and the noise of the draws can
+# make it wider. The data then count for a hundredth of the prior, about the
+# noise of the variance of 4,000 draws.
+divide_normal <- function(m, v, prior) {
+  precision <- max(1 / v - 1 / prior$sd^2, 0.01 / prior$sd^2)
   list(
-    estimate = estimate,
-    variance = sum(weights * (draws - estimate)^2)
+    estimate = (m / v - prior$mean / prior$sd^2) / precision,
+    variance = 1 / precision
   )
+}
+
+#' The difference that the data give, without the prior of the fit
+#'
+#' Normal approximation of the likelihood of the difference in outcome units,
+#' for the calculations that bring a prior of their own or none. The prior of
+#' the t model is on the difference and is divided out. In the other families
+#' it is on the log odds ratio, the log rate ratio or the difference in the
+#' means of the logs. A prior that the user chose comes out there
+#' (effects_of_data()), and the difference is computed again from draws of the
+#' effect and of the reference without it.
+#'
+#' The default priors of those families stay in. They pull a log odds ratio by
+#' 2% with 100 conversions per arm.
+#' @param difference Draws of the difference of contrast `k`, which may hold
+#'   the noise of a bias.
+#' @returns A list with `estimate` and `variance`.
+#' @noRd
+difference_of_data <- function(fit, difference, k) {
+  chosen <- !is.null(fit$priors$effect)
+  if (!chosen && !identical(fit$family %||% "student", "student")) {
+    return(likelihood_from_draws(difference, NULL))
+  }
+  prior <- fit_effect_prior(fit)
+  if (!chosen) {
+    return(likelihood_from_draws(difference, prior))
+  }
+  noise <- difference - contrast_draws(fit, k)$difference
+  if (identical(fit$family %||% "student", "student")) {
+    data <- effect_of_data(fit, k, prior)
+    return(list(
+      estimate = data$estimate + mean(noise),
+      variance = normal_variance(data$variance, data$df) + stats::var(noise)
+    ))
+  }
+  # The effect and the center of the reference on the scale of the prior.
+  data <- effects_of_data(fit, prior)
+  pair <- c(k, nrow(fit$arms))
+  old <- effects_draws(fit)[, pair]
+  covariance <- normal_variance(data$covariance[pair, pair], data$df[k])
+  new <- move_draws(old, data$estimate[pair], covariance)
+  from <- cbind(old[, 2], old[, 2] + old[, 1])
+  to <- cbind(new[, 2], new[, 2] + new[, 1])
+  centers <- if (identical(fit$family, "binomial")) {
+    stats::plogis(to)
+  } else {
+    # A center is proportional to the exponential of its log center.
+    names <- variable_names(nrow(fit$arms))$mu[c(1, k + 1)]
+    cbind(fit$draws[[names[1]]], fit$draws[[names[2]]]) * exp(to - from)
+  }
+  likelihood_from_draws(centers[, 2] - centers[, 1] + noise, NULL)
+}
+
+# The error of an estimate from few rows is a t. The normal one that stands for
+# it takes its variance, as the posterior of the model does.
+normal_variance <- function(variance, df) {
+  variance / (1 - 2 / pmax(df, 3))
+}
+
+# Draws of two quantities with another mean and covariance, by a linear map
+# that keeps their place among the draws of the other parameters. The first
+# may hardly vary, as an effect under a narrow prior.
+move_draws <- function(draws, estimate, covariance) {
+  unit <- function(x) (x - mean(x)) / stats::sd(x)
+  first <- unit(draws[, 1])
+  second <- unit(draws[, 2])
+  second <- unit(second - first * stats::cov(first, second))
+  sweep(cbind(first, second) %*% chol(covariance), 2, estimate, "+")
 }
 
 #' Log Bayes factor of an effect with prior `prior` against no effect,
@@ -381,7 +590,7 @@ log_bf10 <- function(estimate, variance, prior, side = 0) {
       length.out = 4001
     )
   )))
-  log_prior <- log(prior_density(prior, grid))
+  log_prior <- log_prior_density(prior, grid)
   if (side != 0) {
     mass <- if (side > 0) 1 - prior_cdf(prior, 0) else prior_cdf(prior, 0)
     log_prior <- log_prior - log(mass)

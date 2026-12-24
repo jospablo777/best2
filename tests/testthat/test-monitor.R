@@ -127,6 +127,29 @@ test_that("Bayes factor plans look at any time and report the factor", {
   )
 })
 
+test_that("the prior of a plan is no evidence for its Bayes factors", {
+  skip_on_cran()
+  # The arms are the same, and the prior of the plan expects more sales.
+  visits <- data.frame(
+    arm = rep(c("old", "new"), each = 300), sold = rep(rep(0:1, c(210, 90)), 2)
+  )
+  evidence <- function(effect) {
+    plan <- suppressMessages(best_plan(sold, arm,
+      reference = "old", family = "binomial", rope = 0.02, n = 600,
+      looks = best_looks(2,
+        type = "bayes_factor", prior = prior_normal(0, 0.1)
+      ),
+      priors = best_priors(effect = effect)
+    ))
+    status <- suppressMessages(suppressWarnings(best_monitor(plan, visits)))
+    log(status$bayes_factor)
+  }
+  alone <- evidence(NULL)
+  # Until 0.3.2 the prior took the log Bayes factor of a launch from -1.5 to
+  # 23.5, and the action was to ship.
+  expect_equal(evidence(prior_normal(0.5, 0.05)), alone, tolerance = 0.2)
+})
+
 test_that("an interim look says how the test is likely to end", {
   skip_on_cran()
   plan <- checkout_plan()

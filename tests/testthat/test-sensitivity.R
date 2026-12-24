@@ -197,3 +197,63 @@ test_that("power-scaling that fails is said to fail", {
     class = "best2_error_unsupported"
   )
 })
+
+test_that("the prior that the user chose is among those compared", {
+  skip_on_cran()
+  data <- withr::with_seed(2, data.frame(
+    g = rep(c("a", "b"), each = 60),
+    y = stats::rnorm(120, rep(c(10, 10.8), each = 60)),
+    bought = stats::rbinom(120, 1, rep(c(0.3, 0.6), each = 60))
+  ))
+  fit <- suppressMessages(suppressWarnings(best_fit(
+    data, y, g,
+    reference = "a", rope = 0.2, seed = 1,
+    priors = best_priors(effect = prior_normal(0, 0.1))
+  )))
+  # The others are wide and agree with each other, so without the first row
+  # the table said that the estimate barely moves.
+  table <- best_sensitivity(fit, data = data, method = "refit")
+  expect_equal(table$prior[1:2], c("yours", "default"))
+  expect_equal(table$median[1], stats::median(fit$draws$difference))
+  expect_gt(table$median[2] - table$median[1], 0.4)
+  expect_output(print(table), "The estimate moves by")
+  rates <- suppressMessages(suppressWarnings(best_fit(
+    data, bought, g,
+    reference = "a", family = "binomial", seed = 1,
+    priors = best_priors(effect = prior_normal(0.5, 0.1))
+  )))
+  others <- alternative_priors(rates, data)
+  expect_named(others, c(
+    "yours", "default", "effect prior half as wide",
+    "effect prior twice as wide", "independent Beta(1, 1)"
+  ))
+  # Half and twice as wide as the default, as the help says.
+  expect_equal(others[["effect prior half as wide"]]$effect$sd, 0.5)
+  expect_equal(others[["effect prior twice as wide"]]$effect$sd, 2)
+  none <- alternative_priors(local_kind_fit("binomial"), data)
+  expect_false("yours" %in% names(none))
+})
+
+test_that("a prior on the logs is measured on the logs", {
+  skip_on_cran()
+  skip_if_not_installed("priorsense")
+  spend <- withr::with_seed(4, data.frame(
+    g = rep(c("a", "b"), each = 100),
+    y = stats::rlnorm(200, rep(c(3, 3.4), each = 100))
+  ))
+  measured <- function(effect) {
+    fit <- suppressMessages(suppressWarnings(best_fit(
+      spend, y, g,
+      reference = "a", family = "lognormal", seed = 1,
+      priors = best_priors(effect = effect)
+    )))
+    list(table = best_sensitivity(fit), check = check_prior_sensitivity(fit))
+  }
+  own <- measured(prior_normal(0, 0.03))
+  # The difference in means hides it behind the spread of each arm.
+  expect_lt(own$table$prior[own$table$variable == "difference"], 0.05)
+  expect_gt(own$table$prior[own$table$variable == "log_difference"], 0.05)
+  expect_equal(own$check$status, "confirm")
+  expect_match(own$check$detail, "the difference of the logs")
+  expect_equal(measured(NULL)$check$status, "ok")
+})

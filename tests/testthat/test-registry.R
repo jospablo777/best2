@@ -83,7 +83,7 @@ test_that("the registry stores the quality score", {
   )
 })
 
-test_that("only the Student-t prior is divided out of the difference", {
+test_that("the default priors of the other families stay in the estimate", {
   path <- withr::local_tempfile(fileext = ".csv")
   fit <- registry_fit(0.2)
   fit$priors <- best_priors()
@@ -128,4 +128,46 @@ test_that("a file that is not a registry is left alone", {
     "doesn't exist",
     class = bad
   )
+})
+
+test_that("a prior chosen for a fit doesn't reach the registry", {
+  skip_on_cran()
+  data <- withr::with_seed(6, {
+    n <- 400
+    g <- rep(c("a", "b"), each = n)
+    spend <- stats::rlnorm(2 * n, ifelse(g == "b", 3.2, 3), 0.8)
+    past <- stats::rnorm(2 * n)
+    data.frame(
+      g, spend, past,
+      bought = stats::rbinom(2 * n, 1, ifelse(g == "b", 0.36, 0.3)),
+      orders = stats::rnbinom(2 * n, mu = ifelse(g == "b", 2.4, 2), size = 1),
+      revenue = spend * stats::rbinom(2 * n, 1, 0.5),
+      time = past + stats::rnorm(2 * n, ifelse(g == "b", 0.2, 0))
+    )
+  })
+  quick <- best_sampler(chains = 2, iter = 2000, warmup = 500)
+  stored <- function(effect, ...) {
+    fit <- suppressMessages(suppressWarnings(best_fit(
+      data, ...,
+      group = g, reference = "a", seed = 1, sampler = quick,
+      priors = best_priors(effect = effect)
+    )))
+    path <- withr::local_tempfile(fileext = ".csv")
+    best_registry_add(path, fit, "one", "metric")
+    best_registry_read(path)
+  }
+  # Priors that say 4 to 20 times as much as the data.
+  compare <- function(sd, ...) {
+    alone <- stored(NULL, ...)
+    pulled <- stored(prior_normal(0, sd), ...)
+    gap <- (pulled$estimate - alone$estimate) / alone$std_error
+    expect_lt(abs(gap), 0.5)
+    expect_equal(pulled$std_error, alone$std_error, tolerance = 0.2)
+  }
+  compare(0.05, outcome = bought, family = "binomial")
+  compare(0.03, outcome = orders, family = "count")
+  compare(0.02, outcome = spend, family = "lognormal")
+  compare(0.02, outcome = revenue, family = "hurdle")
+  compare(0.02, outcome = time)
+  compare(0.02, outcome = time, covariates = past)
 })

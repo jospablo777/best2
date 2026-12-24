@@ -12,8 +12,10 @@
 #' Each row stores the estimate and its standard error with the fit's prior
 #' divided out, the normal approximation of the likelihood that
 #' [best_bayes_factor()] uses, because [best_shrink()] expects estimates that
-#' no prior has pulled yet. A CSV file can be kept under version control and
-#' read by any tool.
+#' no prior has pulled yet. A prior that you chose comes out in every family.
+#' The default priors of conversions and counts stay in, since they pull a log
+#' odds ratio by 2% with 100 conversions per arm. A CSV file can be kept under
+#' version control and read by any tool.
 #'
 #' @param path Path of the CSV file. It is created with a header if it does
 #'   not exist.
@@ -72,14 +74,10 @@ best_registry_add <- function(path,
     }
   }
   family <- fit$family %||% "student"
-  # Only the Student-t family puts its effect prior on the difference
-  # itself; the others place it on another scale (log odds, log rates, log
-  # values), so their draws of the difference are used as they are.
-  fitted <- if (family == "student") fit_effect_prior(fit)
   labels <- contrast_labels(fit)
   rows <- lapply(seq_along(labels), function(k) {
-    draws <- contrast_draws(fit, k)$difference
-    likelihood <- suppressWarnings(likelihood_from_draws(draws, fitted))
+    difference <- contrast_draws(fit, k)$difference
+    likelihood <- difference_of_data(fit, difference, k)
     data.frame(
       experiment = experiment,
       metric = metric,

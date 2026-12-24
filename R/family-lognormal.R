@@ -109,10 +109,25 @@ covariate_factor <- function(log_fit, data, k) {
 # The factors of all the arms for the population that the units come from. The
 # averages over N units vary between samples with the covariance of their terms
 # over N, taken at the median slopes, and the arms share the units.
+#
+# With a prior chosen by the user the draws hold the moves of the centers, which
+# follow that prior. The averages move with them, by the regression of their
+# terms on x' b, and only the rest is noise of its own.
 population_factors <- function(log_fit, data, factors) {
   x <- covariates_for(log_fit, data)
-  terms <- exp(x %*% t(covariate_slopes(log_fit)))
-  noise <- population_shift(
+  lines <- x %*% t(covariate_slopes(log_fit))
+  terms <- exp(lines)
+  moved <- log_fit$covariates$moved
+  noise <- 0
+  if (!is.null(moved)) {
+    with_lines <- stats::lm.fit(cbind(1, lines), terms)
+    # An arm with the slopes of another one has no coefficient.
+    follow <- matrix(with_lines$coefficients, ncol = ncol(terms))[-1, ]
+    follow[is.na(follow)] <- 0
+    noise <- moved %*% follow
+    terms <- matrix(with_lines$residuals, ncol = ncol(terms))
+  }
+  noise <- noise + population_shift(
     stats::cov(terms), nrow(x), length(log_fit$draws$nu)
   )
   lapply(seq_along(factors), function(k) factors[[k]] + noise[, k])
@@ -121,14 +136,8 @@ population_factors <- function(log_fit, data, factors) {
 # Centers at the sample means of the covariates, as the lognormal means need
 # them: population_factors() brings the population in.
 sample_centers <- function(fit, k) {
-  names <- variable_names(nrow(fit$arms))
-  mu <- fit$draws[[names$mu[k]]]
-  shift <- fit$covariates$shift
-  if (is.null(shift)) {
-    return(mu)
-  }
-  at_sample_means <- matrix(0, 1, ncol(shift))
-  mu + drop(covariate_effect(fit, at_sample_means, k, seq_along(mu)))
+  mu <- fit$draws[[variable_names(nrow(fit$arms))$mu[k]]]
+  mu - center_moves(fit)[, k]
 }
 
 # Means and SDs on the outcome scale from the log-scale draws.

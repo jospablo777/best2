@@ -358,8 +358,18 @@ report_model <- function(fit, cite) {
     cite("muller")
     text <- paste0(
       text, " The values are skewed, which makes this model too sure about ",
-      "the centers, so their posterior was given the sandwich covariance of ",
-      "the estimates (M\u00fcller, 2013); ",
+      "the centers, so ",
+      if (is.null(fit$priors$effect)) {
+        paste(
+          "their posterior was given the sandwich covariance of the estimates",
+          "(M\u00fcller, 2013); "
+        )
+      } else {
+        paste(
+          "the rows weigh less, to give the data the sandwich variance of the",
+          "estimates (M\u00fcller, 2013); without the prior on the effect, "
+        )
+      },
       if (length(fit$stretch) == 1) {
         paste0(
           "the spread of the difference is ", sprintf("%.2f", fit$stretch),

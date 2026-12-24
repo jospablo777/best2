@@ -45,10 +45,10 @@
 #' Let \eqn{a} be the posterior mean of the gain, the difference in the better
 #' direction minus `cost`, and \eqn{v} its variance. Deciding now earns
 #' \eqn{\max(a, 0)}{max(a, 0)} per unit. The rows so far, \eqn{N}, give the
-#' difference a standard error \eqn{s}, so \eqn{M} more rows give an
-#' independent estimate with variance \eqn{s_f^2 = s^2 N / M}. Before seeing
-#' them, the new posterior mean is normal around \eqn{a} with standard
-#' deviation
+#' difference a standard error \eqn{s} without the prior, so \eqn{M} more
+#' rows give an independent estimate with variance \eqn{s_f^2 = s^2 N / M}.
+#' Before seeing them, the new posterior mean is normal around \eqn{a} with
+#' standard deviation
 #' \deqn{\omega = \frac{v}{\sqrt{v + s_f^2}},}{w = v / sqrt(v + s_f^2),}
 #' and the value of the extra rows, per unit, is
 #' \deqn{\mathrm{EVSI}(M) = \omega\,\phi(|a|/\omega) - |a|\,\Phi(-|a|/\omega).
@@ -156,7 +156,8 @@ best_more_data <- function(fit,
     gain = mean(sign * difference) - cost,
     variance = stats::var(difference),
     # Variance of the estimate if one row had been collected.
-    row_variance = monitor_likelihood(fit, difference)$variance * sum(n),
+    row_variance = difference_of_data(fit, difference, contrast)$variance *
+      sum(n),
     share = n[2] / sum(n)
   )
   best_rows <- if (!is.null(reach)) {

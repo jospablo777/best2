@@ -24,7 +24,10 @@
 # interval is too narrow: 83% coverage in validation/count-family.R. The
 # draws of each arm's log rate are therefore widened around their mean by
 # sqrt(max(1, observed / model variance)), the sandwich variance of the rate
-# (Mueller, 2013), and never narrowed.
+# (Mueller, 2013), and never narrowed. With a prior on the effect chosen by
+# the user the rows of the arm weigh less instead, by that ratio: the draws of a
+# narrow prior widened afterwards were wider than the prior
+# (R/center-spread.R).
 #
 # Counts with covariates are fitted by best_fit() with the linear model of
 # the count and a slope per arm (Lin, 2013), not here: see count.stan.
@@ -79,10 +82,18 @@ fit_count <- function(data, outcome, group, reference, exposure, rope,
     rate_test <- exposure_rate_test(points, over, arms$name)
     warn_exposure_rate(rate_test, outcome, exposure, group)
   }
-  draws <- count_draws(stanfit, nrow(arms), sqrt(pmax(ratio, 1)),
+  widened <- ratio > 1.1
+  widen <- sqrt(pmax(ratio, 1))
+  if (!is.null(priors$effect)) {
+    widen <- rep(1, nrow(arms))
+    if (any(widened)) {
+      stan_data <- weigh_arms(stan_data, 1 / pmax(ratio, 1))
+      stanfit <- run_count(stan_data, sampler, seed)
+    }
+  }
+  draws <- count_draws(stanfit, nrow(arms), widen,
     points = points, stan_data = stan_data
   )
-  widened <- ratio > 1.1
   if (any(widened)) {
     best2_inform(
       c(
@@ -301,6 +312,11 @@ count_stan_data <- function(points, arms, priors, prior_only) {
     out$over_scale <- as.array(rep(1, k))
     attr(out, "over_start") <- as.array(rep(0, k))
   }
+  distances <- tied_arms(
+    out$eta_hat, if (prior_only) Inf else out$eta_step,
+    if (!is.null(priors$effect)) stan_effect_prior(out)
+  )
+  out[names(distances)] <- distances
   out
 }
 
@@ -528,7 +544,7 @@ count_rate_prior <- function(etas, stan_data) {
     )
   }
   for (j in seq_len(ncol(eta))[-1]) {
-    out <- out + log(prior_density(effect, eta[, j] - eta[, 1]))
+    out <- out + log_prior_density(effect, eta[, j] - eta[, 1])
   }
   out
 }

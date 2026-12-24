@@ -40,7 +40,8 @@
 #' @param priors For `"refit"`, a named list of [best_priors()] objects.
 #'   `NULL` uses the default priors, the classic priors, a normal likelihood,
 #'   a prior on `nu` that keeps the standard deviation finite, and effect
-#'   priors half and twice as wide as the default. Rates measured on the same
+#'   priors half and twice as wide as the default, after the prior of the fit
+#'   (`"yours"`) if you chose one. Rates measured on the same
 #'   units (`best_fit(family = "binomial", pair = )`) take no other priors:
 #'   their refit puts half a unit, 2 units (the default) and 8 units of prior
 #'   on the patterns, and needs no `data`.
@@ -48,7 +49,9 @@
 #'   compare with the reference.
 #' @returns A tibble of class `best2_sensitivity`. For `"powerscale"`: one row
 #'   per parameter with the prior and likelihood sensitivity and the
-#'   diagnosis. For `"refit"`: one row per prior with the median, the 95%
+#'   diagnosis, with the difference of the logs (`log_difference`), where the
+#'   lognormal and hurdle families have their prior. For `"refit"`: one row per
+#'   prior with the median, the 95%
 #'   interval and the ROPE probabilities of the difference. `autoplot()` draws
 #'   the `"refit"` result.
 #' @references
@@ -124,7 +127,7 @@ best_sensitivity <- function(fit, method = c("powerscale", "refit"),
     check_fit_data(fit, data)
     data <- fit_data(fit, data)
     refit_priors(
-      fit, data, priors %||% default_alternatives(fit, data), contrast
+      fit, data, priors %||% alternative_priors(fit, data), contrast
     )
   }
   attr(out, "method") <- method
@@ -135,9 +138,24 @@ best_sensitivity <- function(fit, method = c("powerscale", "refit"),
 
 # Power-scaling ----------------------------------------------------------------
 
+# Lognormal and hurdle fits have their prior on the difference of the logs. The
+# difference in means also holds the spread of each arm, which can hide a prior
+# that decides the difference of the logs.
+log_difference_names <- function(fit) {
+  if (!isTRUE(fit$family %in% c("lognormal", "hurdle"))) {
+    return(character())
+  }
+  k <- nrow(fit$arms) - 1
+  if (k == 1) "log_difference" else paste0("log_difference[", seq_len(k), "]")
+}
+
 powerscale_table <- function(fit) {
   names <- variable_names(nrow(fit$arms))
-  variables <- c(names$mu, names$sigma, names$difference)
+  logs <- log_difference_names(fit)
+  for (k in seq_along(logs)) {
+    fit$draws[[logs[k]]] <- effect_draws(fit, k)
+  }
+  variables <- c(names$mu, names$sigma, names$difference, logs)
   if (identical(fit$family, "survival")) {
     # The comparisons only: the prior is centred at the pooled curve, so it
     # moves the arms toward each other.
@@ -192,6 +210,16 @@ powerscale_table <- function(fit) {
 
 # Refits -----------------------------------------------------------------------
 
+# The prior that the user chose goes first. The others are wide, and agree with
+# each other however far it takes the estimate.
+alternative_priors <- function(fit, data) {
+  chosen <- !is.null(fit$priors$effect) || !is.null(fit$priors$center)
+  c(
+    if (chosen) list("yours" = fit$priors),
+    default_alternatives(fit, data)
+  )
+}
+
 default_alternatives <- function(fit, data) {
   family <- fit$family %||% "student"
   if (family == "survival") {
@@ -205,15 +233,14 @@ default_alternatives <- function(fit, data) {
     )
   }
   if (family %in% c("binomial", "count")) {
-    # The effect prior is on the log odds or log rate ratio, Normal(0, 1).
-    scale <- fit$priors$effect$sd %||% 1
+    # The default prior is on the log odds or log rate ratio, Normal(0, 1).
     out <- list(
       "default" = best_priors(),
       "effect prior half as wide" = best_priors(
-        effect = prior_normal(0, 0.5 * scale)
+        effect = prior_normal(0, 0.5)
       ),
       "effect prior twice as wide" = best_priors(
-        effect = prior_normal(0, 2 * scale)
+        effect = prior_normal(0, 2)
       )
     )
     if (family == "binomial") {
@@ -281,10 +308,14 @@ refit_priors <- function(fit, data, priors, contrast = 1) {
     )
   }
   one <- function(label, sampler) {
-    refit <- suppressMessages(suppressWarnings(refit_with(
-      fit, data,
-      priors[[label]], sampler
-    )))
+    refit <- if (identical(priors[[label]], fit$priors)) {
+      fit
+    } else {
+      suppressMessages(suppressWarnings(refit_with(
+        fit, data,
+        priors[[label]], sampler
+      )))
+    }
     difference <- contrast_draws(refit, contrast)$difference
     limits <- posterior_interval(difference)
     rope <- fit$rope

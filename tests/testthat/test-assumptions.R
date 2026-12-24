@@ -570,3 +570,73 @@ test_that("a table of assumptions without its columns prints as a tibble", {
   )
   expect_output(print(whole[, "status"]), "A tibble: 1 x 1")
 })
+
+test_that("ratings and zeros are found under a covariate, however many rows", {
+  skip_on_cran()
+  # Above 1,000 rows per arm the fit keeps the adjusted outcome, where nothing
+  # repeats, and until 0.3.2 both checks said "ok".
+  quick <- best_sampler(chains = 2, iter = 1000, warmup = 500)
+  data <- withr::with_seed(5, {
+    n <- 1100
+    x <- stats::rnorm(2 * n)
+    noise <- stats::rnorm(2 * n)
+    data.frame(
+      g = rep(c("a", "b"), each = n), x,
+      rating = findInterval(0.5 * x + noise, c(-1.5, -0.5, 0.5, 1.5)) + 1,
+      spend = stats::rbinom(2 * n, 1, 0.7) * exp(2 + 0.4 * x + noise / 2)
+    )
+  })
+  status <- function(pattern, ...) {
+    fit <- suppressMessages(suppressWarnings(best_fit(
+      data, ...,
+      group = g, reference = "a", covariates = x, seed = 1, sampler = quick
+    )))
+    expect_equal(fit$covariates$method, "two_stage")
+    out <- best_assumptions(fit)
+    out$status[grepl(pattern, out$assumption)]
+  }
+  expect_equal(status("ordinal rating", outcome = rating), "warning")
+  expect_equal(status("single value", outcome = spend), "warning")
+  expect_equal(status("ordinal rating", outcome = spend), "ok")
+})
+
+test_that("a heavy prior is told in every family", {
+  skip_on_cran()
+  data <- withr::with_seed(4, {
+    n <- 200
+    spend <- stats::rlnorm(2 * n, 3)
+    data.frame(
+      g = rep(c("a", "b"), each = n), spend,
+      bought = stats::rbinom(2 * n, 1, 0.2),
+      orders = stats::rnbinom(2 * n, mu = 2, size = 1),
+      revenue = spend * stats::rbinom(2 * n, 1, 0.5)
+    )
+  })
+  row <- function(effect, ...) {
+    fit <- suppressMessages(suppressWarnings(best_fit(
+      data, ...,
+      group = g, reference = "a", seed = 1,
+      sampler = best_sampler(chains = 2, iter = 1500, warmup = 500),
+      priors = best_priors(effect = effect)
+    )))
+    out <- best_assumptions(fit)
+    out[grepl("prior on the difference is light", out$assumption), ]
+  }
+  narrow <- prior_normal(0, 0.05)
+  for (heavy in list(
+    row(narrow, outcome = bought, family = "binomial"),
+    row(narrow, outcome = orders, family = "count"),
+    row(narrow, outcome = spend, family = "lognormal"),
+    row(narrow, outcome = revenue, family = "hurdle")
+  )) {
+    expect_equal(heavy$status, "warning")
+    expect_no_match(heavy$detail, "package's study")
+  }
+  # A log rate ratio of 200 users with 2 orders each has a variance of 0.015,
+  # so a prior with an SD of 1 counts as three of them.
+  light <- row(prior_normal(0, 1), outcome = orders, family = "count")
+  expect_equal(light$status, "ok")
+  expect_match(light$detail, "about 3\\.1 rows")
+  # The default priors of these families are not judged.
+  expect_equal(nrow(row(NULL, outcome = orders, family = "count")), 0)
+})

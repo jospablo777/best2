@@ -332,31 +332,51 @@ covariates_for <- function(object, newdata) {
 covariate_effect <- function(object, x, index, rows) {
   info <- object$covariates
   arms <- object$arms
-  # The centers of the draws are at the population means of the covariates
-  # (population_shift() in R/fit.R), and `x` is centered at the sample ones.
-  shift <- info$shift
-  if (is.null(shift)) {
-    shift <- matrix(0, posterior::ndraws(object$draws), length(info$names))
-  }
-  shift <- shift[rows, , drop = FALSE]
+  # The centers of the draws are at the population means of the covariates, and
+  # `x` is centered at the sample ones.
+  moved <- center_moves(object, rows)
   if (info$method == "two_stage") {
-    slopes <- covariate_slopes(object)
-    effect <- rowSums(x * slopes[index, , drop = FALSE])
-    moved <- shift %*% t(slopes)
+    effect <- rowSums(x * covariate_slopes(object)[index, , drop = FALSE])
     return(
       matrix(effect, length(rows), length(index), byrow = TRUE) -
         moved[, index, drop = FALSE]
     )
   }
   suffix <- variable_names(nrow(arms))$suffix
-  out <- matrix(0, length(rows), length(index))
+  out <- -moved[, index, drop = FALSE]
   for (p in seq_along(info$names)) {
     for (k in arms$arm) {
       cols <- which(index == k)
       if (length(cols) == 0) next
       b <- object$draws[[paste0("b_", info$names[p], suffix[k])]][rows]
-      out[, cols] <- out[, cols] + outer(b, x[cols, p]) - b * shift[, p]
+      out[, cols] <- out[, cols] + outer(b, x[cols, p])
     }
   }
   out
+}
+
+# How far the draws in `rows` moved the center of each arm from the sample means
+# of the covariates to those of the population. With the default priors the fit
+# keeps the moves of the covariates (`shift`), and with a prior chosen by the
+# user, those of the centers (`moved`).
+center_moves <- function(fit, rows = seq_len(posterior::ndraws(fit$draws))) {
+  info <- fit$covariates
+  if (!is.null(info$moved)) {
+    return(info$moved[rows, , drop = FALSE])
+  }
+  k_arms <- nrow(fit$arms)
+  if (is.null(info$shift)) {
+    return(matrix(0, length(rows), k_arms))
+  }
+  shift <- info$shift[rows, , drop = FALSE]
+  if (info$method == "two_stage") {
+    return(shift %*% t(covariate_slopes(fit)))
+  }
+  moves <- vapply(variable_names(k_arms)$suffix, function(suffix) {
+    slopes <- vapply(info$names, function(name) {
+      fit$draws[[paste0("b_", name, suffix)]][rows]
+    }, numeric(length(rows)))
+    rowSums(matrix(slopes, length(rows)) * shift)
+  }, numeric(length(rows)))
+  unname(matrix(moves, length(rows)))
 }

@@ -121,6 +121,32 @@ test_that("lognormal fits take covariates and keep the difference in means", {
   expect_null(adjusted$unadjusted)
 })
 
+test_that("lognormal fits keep a prior its width when the slopes differ", {
+  skip_on_cran()
+  n <- 200
+  data <- withr::with_seed(18, {
+    arm <- rep(c("old", "new"), each = n)
+    before <- stats::rnorm(2 * n)
+    slope <- ifelse(arm == "new", 0.9, 0.3)
+    data.frame(
+      arm, before,
+      spend = exp(1 + slope * before + stats::rnorm(2 * n, 0, 0.3))
+    )
+  })
+  fit <- suppressMessages(best_fit(data, spend, arm,
+    reference = "old", family = "lognormal", covariates = before, seed = 1,
+    priors = best_priors(effect = prior_normal(0, 0.005))
+  ))
+  # The standard error of the difference of the logs is about 0.04. Before,
+  # the sampling of the covariate entered after the prior and this SD was 0.03.
+  logs <- log(fit$draws$ratio_medians)
+  expect_equal(stats::sd(logs) / 0.005, 1, tolerance = 0.06)
+  # The ratio of the means also has the noise of the averages of exp(x b).
+  means <- log(fit$draws$mu_treatment / fit$draws$mu_reference)
+  expect_gt(stats::cor(logs, means), 0)
+  expect_gt(stats::sd(means), stats::sd(logs))
+})
+
 test_that("values with zeros and covariates use the linear adjustment", {
   skip_on_cran()
   visits <- spend_data(1500)

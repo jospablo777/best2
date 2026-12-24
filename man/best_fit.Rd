@@ -50,9 +50,9 @@ the draws then keep a column per arm, with equal values.
 Categories (text or factors, up to 20 levels) get one for each level
 except the most common. The difference is the effect on the population
 that the units come from, as it is without covariates: the interval
-includes the uncertainty
-about the mean of the covariates in that population, which matters when
-the slopes of the arms differ (Lin, 2013, p. 307).}
+includes the uncertainty about the mean of the covariates in that
+population, which matters when the slopes of the arms differ (Lin, 2013,
+p. 307). A prior of your own on the effect acts on that same effect.}
 
 \item{rope}{Region of practical equivalence, in outcome units: one positive
 number \code{w} for the region from \code{-w} to \code{w}, or two limits. Differences
@@ -251,7 +251,10 @@ stretched to the covariance \eqn{H^{-1} J H^{-1}}{H^-1 J H^-1}, with
 \eqn{H^{-1}}{H^-1} the covariance of the draws and \eqn{J} that of the
 scores of the rows (Müller, 2013), and a message says how much
 wider the interval is. The draws are never narrowed, and the classic
-priors, made to repeat BEST, are left alone.
+priors, made to repeat BEST, are left alone. With a prior on the effect
+that you chose, the log likelihood of each arm is multiplied by the ratio
+of the two variances of its difference with the reference (Ribatet et al.,
+2009), so the prior meets the data at their real precision.
 
 \code{family = "mean"}. The same model and priors with \eqn{\nu =
 \infty}{nu = Inf}, a normal distribution with its own SD in each arm, so
@@ -380,6 +383,10 @@ of online controlled experiments by utilizing pre-experiment data.
 Müller, U. K. (2013). Risk of Bayesian inference in misspecified
 models, and the sandwich covariance matrix. \emph{Econometrica, 81}(5),
 1805-1849. \doi{10.3982/ECTA9097}
+
+Ribatet, M., Cooley, D., & Davison, A. C. (2009). \emph{Bayesian inference from
+composite likelihoods, with an application to spatial extremes}. arXiv.
+\doi{10.48550/arXiv.0911.5357}
 
 Hjort, N. L. (1990). Nonparametric Bayes estimators based on beta
 processes in models for life history data. \emph{The Annals of Statistics,

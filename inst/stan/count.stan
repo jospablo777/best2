@@ -117,6 +117,12 @@ data {
   int<lower=0, upper=1> prior_only;
   vector[K] eta_hat;
   vector<lower=0>[K] eta_step;
+  // Under a prior on the effect much narrower than the rows, log rates sampled
+  // one by one lie on a ridge. For the arms with tied = 1 the parameter is the
+  // log rate ratio to the reference, in steps of gap_step from gap_hat.
+  array[K] int<lower=0, upper=1> tied;
+  vector[K] gap_hat;
+  vector<lower=0>[K] gap_step;
   vector<lower=0>[K] over_scale;
 }
 transformed data {
@@ -130,6 +136,11 @@ parameters {
 }
 transformed parameters {
   vector[K] eta = eta_hat + eta_step .* eta_raw;
+  for (k in 1:K) {
+    if (tied[k]) {
+      eta[k] = eta[1] + gap_hat[k] + gap_step[k] * eta_raw[k];
+    }
+  }
   vector[K] overdispersion = over_scale .* log1p_exp(over_raw);
   vector[K] phi = inv(overdispersion);
   real alpha = mean(eta);

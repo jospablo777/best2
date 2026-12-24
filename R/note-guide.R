@@ -73,7 +73,7 @@ note_guide <- function() {
     ),
     c(
       "note", "best2_message_centers_widened",
-      "The values are skewed. The t model alone was too sure about the centers, and the interval was widened to what the data support.",
+      "The values are skewed. The t model alone was too sure about the centers, so the fit uses the spread that the data support.",
       "Nothing for the typical value. For the mean or the total use family = \"mean\".",
       article("large-samples")
     ),
@@ -109,7 +109,7 @@ note_guide <- function() {
     ),
     c(
       "note", "best2_message_count_widened",
-      "The counts vary more than the model allows, so the interval uses the spread of the data.",
+      "The counts vary more than the model allows, so the fit uses the spread of the data.",
       "Nothing. If a few users have most of the events, look at them.",
       skewed
     ),
@@ -320,12 +320,6 @@ note_guide <- function() {
       "The quick check of the prior is not reliable for this fit.",
       "Use best_sensitivity(method = \"refit\").",
       "?best_sensitivity"
-    ),
-    c(
-      "warning", "best2_warning_bf_weights",
-      "The prior of the fit is too narrow to compute a stable Bayes factor.",
-      "Refit with a wider effect prior.",
-      "?best_bayes_factor"
     ),
     c(
       "warning", "best2_warning_only_winners",

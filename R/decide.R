@@ -33,7 +33,8 @@
 #' under the prior of the fit and this reader would not decide so, the print
 #' says it: the conclusion then rests on the prior, and Kruschke (2021, p. 1288)
 #' asks to report it. The skeptical posterior is computed from the normal
-#' approximation of the likelihood of the difference, with `rule = "rope"`.
+#' approximation of the likelihood of the difference, with `rule = "rope"`. A
+#' prior that you chose for the fit has no part in it.
 #'
 #' With a small ROPE that prior is narrow, and the data can contradict it. The
 #' column `skeptical_p` is the prior predictive p-value of Box (1980): how often
@@ -485,7 +486,7 @@ decide_contrast <- function(fit, difference, label, k, rope, rule, threshold,
   }
   decision <- name_zone(zone)
   skeptic <- if (rule == "rope") {
-    skeptical_reader(fit, difference, rope)
+    skeptical_reader(fit, difference, rope, k)
   }
   if (decision == "undecided") {
     inform_unreachable(fit, difference, rope, k, label, bias)
@@ -531,13 +532,14 @@ decided_zone <- function(probabilities, threshold) {
 # A reader with a normal prior around 0 whose SD is the limit of the ROPE: the
 # probabilities of the zones, from the normal approximation of the likelihood,
 # and the p-value of the estimate under that prior (Box, 1980). None without a
-# ROPE, or when the draws don't vary.
-skeptical_reader <- function(fit, difference, rope) {
+# ROPE, or when the draws don't vary. The reader takes the data alone: the
+# prior of the fit is not theirs.
+skeptical_reader <- function(fit, difference, rope, k) {
   sd <- max(abs(rope))
   if (sd == 0 || stats::sd(difference) == 0) {
     return(NULL)
   }
-  likelihood <- monitor_likelihood(fit, difference)
+  likelihood <- difference_of_data(fit, difference, k)
   variance <- 1 / (1 / likelihood$variance + 1 / sd^2)
   mean <- variance * likelihood$estimate / likelihood$variance
   below <- stats::pnorm(rope, mean, sqrt(variance))

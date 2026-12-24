@@ -144,3 +144,26 @@ test_that("a regret of almost nothing is said in words", {
   printed <- cli::ansi_strip(utils::capture.output(print(best_more_data(open))))
   expect_match(printed[2], "the most that more data can save", fixed = TRUE)
 })
+
+test_that("the noise of a new row is that of the rows, whatever the prior", {
+  skip_on_cran()
+  rates <- data.frame(g = c("a", "b"), hits = c(60, 72), n = 200)
+  value <- function(effect) {
+    fit <- suppressMessages(suppressWarnings(best_fit(
+      rates, hits, g,
+      reference = "a", trials = n, family = "binomial", seed = 1,
+      priors = best_priors(effect = effect)
+    )))
+    out <- best_more_data(fit, rows = 1000)
+    difference <- fit$draws$difference
+    p <- rates$hits / rates$n
+    state <- list(
+      gain = mean(difference), variance = stats::var(difference),
+      row_variance = sum(p * (1 - p) / rates$n) * 400, share = 0.5
+    )
+    c(out$value, value_of_rows(state, 1000)$value)
+  }
+  # A prior three times as informative as the 400 rows.
+  with_prior <- value(prior_normal(0, 0.12))
+  expect_equal(with_prior[1] / with_prior[2], 1, tolerance = 0.1)
+})

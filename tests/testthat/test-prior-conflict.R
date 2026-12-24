@@ -123,6 +123,30 @@ test_that("the conflict is found in every family and design", {
   )
 })
 
+test_that("the rows count the sampling of the covariates", {
+  skip_on_cran()
+  # Slopes of 0 and 2: the effect in the population has twice the variance of
+  # the one at the sample mean of x (Lin, 2013, p. 307).
+  n <- 100
+  data <- withr::with_seed(7, {
+    x <- stats::rnorm(2 * n)
+    g <- rep(c("a", "b"), each = n)
+    data.frame(g, x, y = (g == "b") * 2 * x + stats::rnorm(2 * n))
+  })
+  fit <- suppressMessages(best_fit(data, y, g,
+    reference = "a", covariates = x, seed = 1, family = "mean"
+  ))
+  # From least squares: a line per arm, and the slopes at the variance of x.
+  lines <- lapply(split(data, data$g), function(d) stats::lm(y ~ x, d))
+  spread <- vapply(lines, stats::sigma, numeric(1))
+  slopes <- vapply(lines, function(l) stats::coef(l)[["x"]], numeric(1))
+  expect_equal(
+    effects_of_rows(fit)$covariance[1],
+    sum(spread^2 / n) + diff(slopes)^2 * stats::var(data$x) / (2 * n),
+    tolerance = 0.02, ignore_attr = TRUE
+  )
+})
+
 test_that("a prior that is right rings in few fits", {
   skip_on_cran()
   # validation/prior-conflict.R measures the rate; here, that it isn't high.
@@ -136,10 +160,139 @@ test_that("a prior that is right rings in few fits", {
       ),
       priors = best_priors(effect = prior_normal(0, sd))
     )
-    rows <- effect_of_rows(fit, 1)
+    rows <- effects_of_rows(fit)
     prior_tail(
-      prior_normal(0, sd), abs(rows$estimate), sqrt(rows$variance), rows$df
+      prior_normal(0, sd), abs(rows$estimate), sqrt(rows$covariance[1]), rows$df
     ) < 0.01
   }, logical(1)))
   expect_lte(sum(rings), 4)
+})
+
+test_that("covariates of many rows are taken out once", {
+  skip_on_cran()
+  # More than 1,000 rows per arm, and arms that differ in the covariate by
+  # chance. The prior is right; until 0.3.2 the fit said that it contradicts
+  # the data, which "say -0.03".
+  data <- withr::with_seed(3, {
+    n <- 1500
+    x <- stats::rnorm(2 * n, rep(c(0, 0.1), each = n))
+    g <- rep(c("a", "b"), each = n)
+    data.frame(
+      g, x,
+      y = 0.9 * x + 0.02 * (g == "b") +
+        stats::rnorm(2 * n, 0, 0.4)
+    )
+  })
+  fit <- function(effect) {
+    best_fit(data, y, g,
+      reference = "a", covariates = x, seed = 1, sampler = quick,
+      priors = best_priors(effect = effect)
+    )
+  }
+  squares <- stats::lm(y ~ g * scale(x), data)
+  right <- summary(squares)$coefficients["gb", 1:2]
+  own <- suppressMessages(fit(prior_normal(0.02, 0.004)))
+  expect_false("best2_warning_prior_conflict" %in% own$notes$class)
+  rows <- effects_of_rows(own)
+  expect_lt(abs(rows$estimate - right[1]), 0.5 * right[2])
+  expect_equal(sqrt(rows$covariance[1]), right[[2]], tolerance = 0.15)
+  expect_warning(
+    suppressMessages(fit(prior_normal(0.3, 0.004))),
+    class = "best2_warning_prior_conflict"
+  )
+})
+
+test_that("a prior on the logs is compared with the logs", {
+  skip_on_cran()
+  data <- withr::with_seed(5, {
+    n <- 300
+    y <- stats::rlnorm(2 * n, rep(c(3, 3.5), each = n))
+    data.frame(
+      g = rep(c("a", "b"), each = n), y,
+      revenue = y * stats::rbinom(2 * n, 1, 0.5)
+    )
+  })
+  narrow <- best_priors(effect = prior_normal(0, 0.03))
+  right <- best_priors(effect = prior_normal(0.5, 0.03))
+  fit <- function(priors, ...) {
+    best_fit(data, ...,
+      group = g, reference = "a", seed = 1, sampler = quick, priors = priors
+    )
+  }
+  expect_warning(
+    spend <- suppressMessages(fit(narrow, outcome = y, family = "lognormal")),
+    "difference of the logs",
+    class = "best2_warning_prior_conflict"
+  )
+  check <- suppressWarnings(best_check(spend))
+  expect_equal(check$status[check$check == "prior_conflict"], "warning")
+  expect_warning(
+    suppressMessages(fit(narrow, outcome = revenue, family = "hurdle")),
+    class = "best2_warning_prior_conflict"
+  )
+  agrees <- suppressMessages(fit(right, outcome = y, family = "lognormal"))
+  expect_false("best2_warning_prior_conflict" %in% agrees$notes$class)
+})
+
+test_that("a mixture is weighed on the scale of its prior", {
+  skip_on_cran()
+  # The history says that such changes do next to nothing, and the data say
+  # 0.44 in log odds. Until 0.3.2 the check read the difference in rates,
+  # 0.05, and the history kept 98% of the weight.
+  history <- best_priors(effect = prior_mixture(
+    prior_normal(0, 0.05), prior_normal(0, 1),
+    weight = 0.8
+  ))
+  rates <- data.frame(
+    g = c("a", "b", "c"), hits = c(400, 400, 600), n = 4000
+  )
+  fit <- suppressMessages(best_fit(rates, hits, g,
+    reference = "a", trials = n, family = "binomial", seed = 1,
+    priors = history
+  ))
+  weights <- mixture_weights(fit)
+  expect_lt(weights[["posterior"]], 0.01)
+  expect_equal(weights[["k"]], 2)
+  row <- check_prior_conflict(fit)
+  expect_equal(row$status, "warning")
+  expect_match(row$detail, "keeps <1% after the data for c - a")
+})
+
+test_that("the priors of the other arms come out too", {
+  skip_on_cran()
+  # The chickens fed with sunflower seeds weigh 5 g more than those fed with
+  # casein. With the six feeds in one fit version 0.3.1 took 84 g for the data,
+  # because the prior of the other feeds had moved the reference.
+  feeds <- suppressWarnings(best_fit(chickwts, weight, feed,
+    reference = "casein", seed = 1, sampler = quick,
+    priors = best_priors(effect = prior_normal(0, 30))
+  ))
+  k <- match("sunflower", feeds$contrasts$treatment)
+  data <- effect_of_data(feeds, k, fit_effect_prior(feeds))
+  means <- tapply(chickwts$weight, chickwts$feed, mean)
+  gap <- means[["sunflower"]] - means[["casein"]]
+  expect_lt(abs(data$estimate - gap), 0.6 * sqrt(data$variance))
+
+  # A prior wide enough to be divided out, whose middle is 3 standard errors
+  # away. Taking out only the prior of each contrast left half of one.
+  arms <- withr::with_seed(8, data.frame(
+    g = rep(letters[1:5], each = 100), y = stats::rnorm(500)
+  ))
+  se <- sqrt(2 / 100)
+  fit <- function(...) {
+    suppressMessages(best_fit(arms, y, g, reference = "a", seed = 1, ...))
+  }
+  own <- fit(priors = best_priors(effect = prior_normal(3 * se, 2.5 * se)))
+  without <- effects_of_data(own)
+  expect_false(without$rows)
+  free <- fit()
+  expect_equal(
+    without$estimate, colMeans(effects_draws(free)),
+    tolerance = 0.15 * se / max(abs(without$estimate))
+  )
+  expect_equal(
+    unname(sqrt(diag(without$covariance))),
+    apply(effects_draws(free), 2, stats::sd),
+    tolerance = 0.06
+  )
 })

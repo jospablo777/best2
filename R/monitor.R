@@ -263,7 +263,7 @@ judge_arm <- function(fit, contrast, look, plan) {
     out$close <- length(unique(actions)) > 1
     return(out)
   }
-  likelihood <- monitor_likelihood(fit, difference)
+  likelihood <- difference_of_data(fit, difference, contrast)
   log_bf <- bf_at_limits(
     likelihood$estimate + moved$estimate, likelihood$variance,
     attr(plan$looks, "prior")$sd, rope, plan$better
@@ -290,18 +290,6 @@ always_valid_interval <- function(estimate, variance, tau, alpha) {
   evidence <- 2 * log(1 / alpha) + log(total / variance)
   half <- sqrt(variance * total / tau^2 * evidence)
   c(lower = estimate - half, upper = estimate + half)
-}
-
-# Normal approximation of the likelihood of the difference from the fit's
-# draws. For the t model the fit's effect prior is divided out; for
-# conversions and counts, whose priors are on the log odds or log rate
-# ratio, the draws are used as they are, which the data dominate at the
-# sizes of A/B tests.
-monitor_likelihood <- function(fit, difference) {
-  fitted <- if (identical(fit$family %||% "student", "student")) {
-    fit_effect_prior(fit)
-  }
-  suppressWarnings(likelihood_from_draws(difference, fitted))
 }
 
 check_plan <- function(plan, call = rlang::caller_env()) {

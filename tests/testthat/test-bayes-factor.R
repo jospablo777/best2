@@ -200,3 +200,164 @@ test_that("the probability needed before the data keeps its digits", {
   expect_equal(needed_text(0.99968), "99.968%")
   expect_equal(needed_text(2.3e-9), "1 in 4.3e+08")
 })
+
+# Log Bayes factor of the default model for `s` conversions of `n`: the
+# binomial likelihood integrated over the mean of the log odds and over the log
+# odds ratio.
+exact_log_bf <- function(s, n) {
+  center <- stats::qlogis((sum(s) + 0.5) / (sum(n) + 1))
+  beta <- seq(center - 12, center + 12, length.out = 601)
+  delta <- seq(-7, 7, length.out = 1001)
+  joint <- outer(beta, delta, function(b, d) {
+    stats::dbinom(s[1], n[1], stats::plogis(b - d / 2), log = TRUE) +
+      stats::dbinom(s[2], n[2], stats::plogis(b + d / 2), log = TRUE)
+  }) + stats::dnorm(beta, center, 2, log = TRUE)
+  marginal <- colSums(exp(joint - max(joint)))
+  log(sum(marginal * stats::dnorm(delta)) * diff(delta[1:2]) / marginal[501])
+}
+
+rates_fit <- function(s, n, ...) {
+  suppressMessages(suppressWarnings(best_fit(
+    data.frame(arm = c("old", "new"), hits = s, n = n), hits, arm,
+    reference = "old", trials = n, family = "binomial", seed = 1, ...
+  )))
+}
+
+test_that("uniform rates give the Bayes factor of the default model", {
+  # An arm without conversions gave a log Bayes factor of 420,004 until 0.3.2.
+  for (case in list(c(20, 30, 40), c(0, 6, 20), c(100, 130, 1000))) {
+    fit <- rates_fit(case[1:2], case[3], priors = best_priors("independent"))
+    bf <- best_bayes_factor(fit)
+    exact <- exact_log_bf(case[1:2], case[c(3, 3)])
+    expect_lt(abs(bf$log_bf10 - exact), 0.1 + 3 * bf$log_bf10_mcse)
+    expect_lt(bf$log_bf10_mcse, 0.15)
+  }
+})
+
+test_that("rates of the same units give the Bayes factor of their pairs", {
+  # Units that bought with neither page, with the old one only, with the new
+  # one only and with both.
+  answers <- function(units) {
+    old <- rep(c(0, 1, 0, 1), units)
+    new <- rep(c(0, 0, 1, 1), units)
+    data.frame(
+      id = rep(seq_along(old), 2), y = c(old, new),
+      page = rep(c("old", "new"), each = length(old))
+    )
+  }
+  log_bf <- function(units) {
+    fit <- suppressMessages(suppressWarnings(best_fit(
+      answers(units), y, page,
+      reference = "old", pair = id, family = "binomial", seed = 1
+    )))
+    best_bayes_factor(fit)$log_bf10
+  }
+  # Exact values: the default priors of the two rates, and a uniform prior on
+  # the share with both between the limits that the rates leave to it.
+  expect_lt(abs(log_bf(c(10, 5, 15, 20)) - 1.452), 0.25)
+  # It was 3,909 until 0.3.2.
+  expect_lt(abs(log_bf(c(16, 0, 4, 0)) - 1.530), 0.35)
+})
+
+test_that("each arm of matched rates has its own Bayes factor", {
+  n <- 200
+  taste <- withr::with_seed(1, stats::rnorm(n))
+  like <- function(shift, seed) {
+    withr::with_seed(seed, as.numeric(taste + shift + stats::rnorm(n) > 0))
+  }
+  data <- data.frame(
+    id = rep(seq_len(n), 3), g = rep(c("a", "b", "c"), each = n),
+    y = c(like(0, 2), like(0.2, 3), like(0.6, 4))
+  )
+  log_bf <- function(data) {
+    fit <- suppressMessages(suppressWarnings(best_fit(
+      data, y, g,
+      reference = "a", pair = id, family = "binomial", seed = 1
+    )))
+    best_bayes_factor(fit)$log_bf10
+  }
+  all <- log_bf(data)
+  expect_equal(all[1], log_bf(data[data$g != "c", ]), tolerance = 0.15)
+  expect_equal(all[2], log_bf(data[data$g != "b", ]), tolerance = 0.15)
+})
+
+test_that("data that say next to nothing have a finite likelihood", {
+  prior <- resolve_prior(prior_normal(0, 1), 1)
+  # The likelihood N(0.4, 0.04) under this prior, and back.
+  v <- 1 / (1 / 0.04 + 1)
+  data <- divide_normal(v * 0.4 / 0.04, v, prior)
+  expect_equal(data$estimate, 0.4)
+  expect_equal(data$variance, 0.04)
+  # A posterior as wide as its prior, or wider by the noise of the draws.
+  for (v in c(1, 1.05)) {
+    none <- divide_normal(0.02, v, prior)
+    expect_equal(none$variance, 100)
+    expect_lt(abs(none$estimate), 0.25 * sqrt(none$variance))
+  }
+})
+
+test_that("a prior that hides the data stays out of the Bayes factor", {
+  skip_on_cran()
+  data <- withr::with_seed(3, data.frame(
+    g = rep(c("a", "b"), each = 100),
+    y = stats::rnorm(200, rep(c(10, 10.5), each = 100))
+  ))
+  under <- function(effect) {
+    fit <- suppressMessages(suppressWarnings(best_fit(
+      data, y, g,
+      reference = "a", seed = 1, priors = best_priors(effect = effect)
+    )))
+    best_bayes_factor(fit, prior = prior_normal(0, 0.5))
+  }
+  wide <- under(NULL)
+  # Narrower than the error of the data, and far from them: dividing these
+  # priors out gave log Bayes factors off by up to 13.
+  for (effect in list(prior_normal(0, 0.02), prior_normal(-3, 0.3))) {
+    own <- under(effect)
+    expect_lt(abs(own$estimate - wide$estimate), 0.4 * wide$std_error)
+    expect_equal(own$std_error, wide$std_error, tolerance = 0.15)
+    expect_equal(own$log_bf10_mcse, 0)
+    expect_output(print(own), "from the rows")
+  }
+  # Conversions take exact draws of their counts.
+  rates <- rates_fit(c(0, 6), 20,
+    priors = best_priors(effect = prior_normal(0, 0.05))
+  )
+  bf <- best_bayes_factor(rates, prior = prior_normal(0, 1))
+  expect_lt(
+    abs(bf$log_bf10 - exact_log_bf(c(0, 6), c(20, 20))),
+    0.1 + 3 * bf$log_bf10_mcse
+  )
+})
+
+test_that("a prior far away comes out of the difference of uneven arms", {
+  skip_on_cran()
+  # On the log scale of the prior the change is a shift. In outcome units it is
+  # not: a line through the draws, which lie near the prior, missed the
+  # difference of these conversions by more than a standard error.
+  taken_out <- function(fit) {
+    difference_of_data(fit, as.numeric(fit$draws$difference), 1)
+  }
+  fit <- function(data, ...) {
+    suppressWarnings(suppressMessages(best_fit(
+      data, ...,
+      reference = "a", seed = 1, sampler = best_sampler(cores = 1),
+      priors = best_priors(effect = prior_normal(1.5, 0.05))
+    )))
+  }
+  sold <- data.frame(g = c("a", "b"), y = c(90, 6), n = c(900, 50))
+  data <- taken_out(fit(sold, y, g, family = "binomial", trials = n))
+  share <- sold$y / sold$n
+  se <- sqrt(sum(share * (1 - share) / sold$n))
+  expect_lt(abs(data$estimate - diff(share)), 0.4 * se)
+  expect_equal(sqrt(data$variance), se, tolerance = 0.15)
+
+  counts <- withr::with_seed(3, data.frame(
+    g = rep(c("a", "b"), c(900, 50)), y = stats::rnbinom(950, mu = 1, size = 1)
+  ))
+  data <- taken_out(fit(counts, y, g, family = "count"))
+  rows <- tapply(counts$y, counts$g, mean)
+  se <- sqrt(sum(tapply(counts$y, counts$g, stats::var) / c(900, 50)))
+  expect_lt(abs(data$estimate - diff(rows)[[1]]), 0.4 * se)
+  expect_equal(sqrt(data$variance), se, tolerance = 0.15)
+})
