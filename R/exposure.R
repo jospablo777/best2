@@ -465,8 +465,8 @@ print.best2_exposure <- function(x, ...) {
   for (i in which(effect$period != "lasting")) {
     row <- effect[i, ]
     cat("  ", format(row$period, width = 12), " days ", row$from, " to ",
-      row$to, ": ", number(row$estimate), ", 95% CI [", number(row$lower),
-      ", ", number(row$upper), "]\n",
+      row$to, ": ", number(row$estimate), ", 95% CI ",
+      brackets(number(row$lower), number(row$upper)), "\n",
       sep = ""
     )
   }
@@ -479,8 +479,8 @@ print.best2_exposure <- function(x, ...) {
   if (nrow(stays) == 1) {
     cat(ui_strong(paste0(
       "  ", format("what stays", width = 12), ": ", number(stays$estimate),
-      ", ", interval_label(), " [", number(stays$lower), ", ",
-      number(stays$upper), "]"
+      ", ", interval_label(), " ",
+      brackets(number(stays$lower), number(stays$upper))
     )), if (moved) {
       ui_muted(paste0(
         "; the first impression halves every ",

@@ -14,7 +14,8 @@
 #' @param format `"tibble"` (default) or `"json"`.
 #' @param mass Probability of the interval. Default 0.95.
 #' @returns A tibble with one row per contrast, or a character string of
-#'   JSON with one object per contrast.
+#'   JSON with one object per contrast. With one group compared with a value
+#'   `n_reference` is `NA`, since no rows stand behind the value.
 #' @family effects and decisions
 #' @export
 #' @examples
@@ -31,6 +32,7 @@ best_summarise <- function(fit, decision = NULL, format = c("tibble", "json"),
   format <- rlang::arg_match(format)
   check_mass(mass)
   labels <- contrast_labels(fit)
+  one_group <- nrow(fit$arms) == 1 && !is_paired(fit)
   rows <- lapply(seq_along(labels), function(k) {
     draws <- contrast_draws(fit, k)
     difference <- draws$difference
@@ -53,7 +55,7 @@ best_summarise <- function(fit, decision = NULL, format = c("tibble", "json"),
       family = fit$family %||% "student",
       # Arms measured on the same units: pairs of rows, or paired rates.
       paired = is_paired(fit) || !is.null(fit$matched),
-      n_reference = fit$arms$n[1],
+      n_reference = if (one_group) NA_integer_ else fit$arms$n[1],
       n_treatment = fit$arms$n[min(k + 1, nrow(fit$arms))],
       median = stats::median(difference),
       lower = interval[1],

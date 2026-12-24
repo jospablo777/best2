@@ -184,9 +184,9 @@ print.best2_effects <- function(x, ...) {
     ifelse(is.na(v), "undefined", format_limit(signif(v, 3)))
   }
   middle <- number(x$median)
-  limits <- ifelse(is.na(x$median), "", paste0(
-    "[", number(x$lower), ", ", number(x$upper), "]"
-  ))
+  limits <- ifelse(
+    is.na(x$median), "", brackets(number(x$lower), number(x$upper))
+  )
   width <- max(nchar(label))
   wide <- max(nchar(middle))
   for (contrast in unique(x$contrast)) {

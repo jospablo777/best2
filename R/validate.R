@@ -457,27 +457,54 @@ is_category <- function(x) is.factor(x) || is.character(x)
 
 # Data checks ------------------------------------------------------------------
 
+# Whether whole numbers could be ratings: few of them, repeated, on a scale up
+# to 10, or up to 100 in steps of 5 or more. Weights in grams, ages and
+# temperatures are whole numbers too, and a handful of rows has few values of
+# anything.
+looks_ordinal <- function(values, rows) {
+  k <- length(values)
+  if (k < 2 || k > defaults$ordinal_max_levels || rows < 2 * k) {
+    return(FALSE)
+  }
+  largest <- max(abs(values))
+  if (any(abs(values - round(values)) > 1e-8 * max(1, largest))) {
+    return(FALSE)
+  }
+  largest <= 10 || (largest <= 100 && common_step(round(values)) >= 5)
+}
+
+# Greatest common divisor of whole numbers.
+common_step <- function(values) {
+  Reduce(function(a, b) {
+    while (b > 0) {
+      rest <- a %% b
+      a <- b
+      b <- rest
+    }
+    a
+  }, abs(values))
+}
+
 check_ordinal <- function(y, outcome, profiles = NULL) {
   if (isTRUE(getOption("best2.linear_adjustment"))) {
-    return(invisible())
-  }
-  many <- !is.null(profiles) && any(vapply(
-    profiles, function(p) p$n_distinct > defaults$ordinal_max_levels,
-    logical(1)
-  ))
-  if (many) {
     return(invisible())
   }
   values <- if (is.null(profiles)) {
     unique(y)
   } else {
+    many <- vapply(profiles, function(p) p$n_distinct, numeric(1))
+    if (any(many > defaults$ordinal_max_levels)) {
+      return(invisible())
+    }
     unique(unlist(lapply(profiles, function(p) p$sorted[p$ends])))
   }
-  if (any(values != round(values))) {
-    return(invisible())
+  rows <- if (is.null(profiles)) {
+    length(y)
+  } else {
+    sum(vapply(profiles, function(p) p$n, numeric(1)))
   }
   k <- length(values)
-  if (k >= 2 && k <= defaults$ordinal_max_levels) {
+  if (looks_ordinal(values, rows)) {
     best2_warn(
       c(
         "{.var {outcome}} looks ordinal: it takes {k} distinct values.",
@@ -510,29 +537,36 @@ check_point_mass <- function(profiles, arms, outcome, nu_lower = 1,
   if (isTRUE(getOption("best2.linear_adjustment"))) {
     return(invisible())
   }
+  limit <- degenerate_share(nu_lower)
+  # With two rows each value holds half of the arm, and nothing repeats.
+  collapses <- vapply(profiles, function(p) {
+    p$top_count / p$n >= limit && p$top_count > 1 && p$n_distinct > 1
+  }, logical(1))
+  if (any(collapses)) {
+    family <- family_with_zeros(profiles)
+    worst <- profiles[[which(collapses)[1]]]
+    value <- format(worst$top_value)
+    best2_abort(
+      c(
+        paste0(
+          name_masses(profiles[collapses], arms$name[collapses]),
+          "; the t model can't describe that."
+        ),
+        "i" = "With so many equal values, the most likely t distribution
+               has a scale of 0 at {value}, and the fit collapses there.",
+        point_mass_hint(worst, value, family)
+      ),
+      class = "best2_error_point_mass",
+      # What to use instead, for code that catches the error.
+      family = family,
+      call = call
+    )
+  }
   reported <- FALSE
   for (k in seq_along(profiles)) {
     p <- profiles[[k]]
     share <- p$top_count / p$n
     value <- format(p$top_value)
-    limit <- degenerate_share(nu_lower)
-    # With two rows each value holds half of the arm, and nothing repeats.
-    if (share >= limit && p$top_count > 1 && p$n_distinct > 1) {
-      family <- family_with_zeros(profiles)
-      best2_abort(
-        c(
-          "{round(100 * share)}% of {.val {arms$name[k]}} is the single value
-           {value}; the t model can't describe that.",
-          "i" = "With so many equal values, the most likely t distribution
-                 has a scale of 0 at {value}, and the fit collapses there.",
-          point_mass_hint(p, value, family)
-        ),
-        class = "best2_error_point_mass",
-        # What to use instead, for code that catches the error.
-        family = family,
-        call = call
-      )
-    }
     if (reported || p$n_distinct <= defaults$ordinal_max_levels) {
       next
     }
@@ -575,6 +609,31 @@ check_point_mass <- function(profiles, arms, outcome, nu_lower = 1,
     }
   }
   invisible()
+}
+
+# "58% of "a" and 75% of "b" is the single value 0", with the three largest
+# shares when there are more. cli reads the text, so braces are doubled.
+name_masses <- function(profiles, names) {
+  share <- vapply(profiles, function(p) p$top_count / p$n, numeric(1))
+  value <- vapply(profiles, function(p) format(p$top_value), character(1))
+  names <- gsub("}", "}}", gsub("{", "{{", names, fixed = TRUE), fixed = TRUE)
+  arm <- paste0(round(100 * share), "% of \"", names, "\"")
+  shown <- utils::head(order(-share), 3)
+  shown <- if (length(share) > 3) shown else seq_along(share)
+  rest <- length(share) - length(shown)
+  if (length(unique(value)) == 1) {
+    groups <- c(arm[shown], if (rest > 0) paste(rest, "more groups"))
+    return(paste(join_words(groups), "is the single value", value[1]))
+  }
+  groups <- paste(arm[shown], "is the single value", value[shown])
+  join_words(c(groups, if (rest > 0) paste(rest, "more groups have one too")))
+}
+
+join_words <- function(x) {
+  if (length(x) < 2) {
+    return(x)
+  }
+  paste(paste(x[-length(x)], collapse = ", "), "and", x[length(x)])
 }
 
 #' Hint for an outcome with a point mass

@@ -128,8 +128,9 @@ print.best2_overlap <- function(x, ...) {
     "): ", signif(x$effect_in_reference, 3), " with ", x$second, " = ",
     arms$second[1], ", ", signif(x$effect_in_treatment, 3), " with ",
     x$second, " = ", arms$second[2], ".\n",
-    "Interaction ", signif(x$interaction, 3), " [", signif(x$lower, 3), ", ",
-    signif(x$upper, 3), "] (", format_p(x$p_value, "p"), ").\n",
+    "Interaction ", number_text(x$interaction), " ",
+    brackets(number_text(x$lower), number_text(x$upper)), " (",
+    format_p(x$p_value, "p"), ").\n",
     sep = ""
   )
   if (x$interacts) {

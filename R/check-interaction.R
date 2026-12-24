@@ -180,8 +180,8 @@ print.best2_interaction <- function(x, ...) {
     )
     for (j in seq_len(nrow(part))) {
       cat("    ", used[["other"]], " = ", part$other_arm[j], ": ",
-        signif(part$estimate[j], 3), " [", signif(part$lower[j], 3), ", ",
-        signif(part$upper[j], 3), "]\n",
+        number_text(part$estimate[j]), " ",
+        brackets(number_text(part$lower[j]), number_text(part$upper[j])), "\n",
         sep = ""
       )
     }

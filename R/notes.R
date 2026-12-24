@@ -68,6 +68,7 @@ no_notes <- tibble::tibble(
 # Two mistakes that no model can see, because they are not in the outcome.
 check_design <- function(fit, data) {
   inform_small_arm(fit)
+  warn_prior_conflict(fit)
   if (nrow(fit$arms) < 2 || is_paired(fit)) {
     return(invisible())
   }
@@ -313,7 +314,7 @@ inform_group_sizes <- function(arms, allocation) {
   if (p >= defaults$srm_p) {
     return(invisible())
   }
-  sizes <- paste(format(n, big.mark = ",", trim = TRUE), collapse = " and ")
+  sizes <- paste(commas(n), collapse = " and ")
   best2_inform(
     c(
       "The groups have {sizes} rows. If you assigned them in equal parts, such

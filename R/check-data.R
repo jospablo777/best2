@@ -249,8 +249,8 @@ srm_row <- function(counts, shares, arms, unit = NULL) {
   )
   detail <- paste0(
     "Sample ratio", if (!is.null(unit)) paste0(" by ", unit), ": ", paste0(
-      arms, " ", format(counts, big.mark = ",", trim = TRUE), " (expected ",
-      format(round(expected), big.mark = ",", trim = TRUE), ")",
+      arms, " ", commas(counts), " (expected ",
+      commas(round(expected)), ")",
       collapse = ", "
     ), "; ", format_p(p, "p"), ".",
     if (bad) {

@@ -258,7 +258,7 @@ print.best2_pairs <- function(x, ...) {
   number <- function(v) mapply(format_number, v, digits)
   pair <- paste(data$arm, "-", data$versus)
   middle <- number(data$median)
-  limits <- paste0("[", number(data$lower), ", ", number(data$upper), "]")
+  limits <- brackets(number(data$lower), number(data$upper))
   cat(ui_muted(paste0(
     "  median, ", interval_label(mass, attr(x, "interval")),
     " and chance that the first is higher"

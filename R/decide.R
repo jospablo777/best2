@@ -295,8 +295,8 @@ best_decide <- function(fit, rope = fit$rope, rule = c("rope", "hdi_rope"),
     if (reached < 0.9 * planned_n) {
       best2_warn(
         c(
-          "This is an early look: {format(reached, big.mark = ',')} rows in
-           the smaller arm of the {format(planned_n, big.mark = ',')}
+          "This is an early look: {count_text(reached)} rows in
+           the smaller arm of the {count_text(planned_n)}
            planned.",
           "i" = "A rule meant for one analysis at the planned size has no
                  error rate before it; plan looks with {.fn best_looks}."
@@ -418,8 +418,8 @@ record_look <- function(fit) {
     best2_warn(
       c(
         "This experiment was decided before with
-         {format(previous, big.mark = ',')} rows; it now has
-         {format(sum(n), big.mark = ',')}.",
+         {count_text(previous)} rows; it now has
+         {count_text(sum(n))}.",
         "i" = "Deciding again as data arrive inflates false positives: under
                a flat prior, P(B > A) > 0.95 checked after every pair of rows
                declared 45% of changes with no effect as wins (Schultzberg &
@@ -632,11 +632,12 @@ inform_unreachable <- function(fit, difference, rope, k, label, bias = NULL) {
   arms <- fit$arms
   n_now <- if (nrow(arms) == 1) arms$n else arms$n[c(1, k + 1)]
   needed <- ceiling(equal_arm_size(fit, n_now, k) * ratio)
+  rows <- if (nrow(arms) == 1) "rows" else "rows per arm"
   best2_inform(
     c(
       "For {label}, practical equivalence can't be shown with this much data.",
       "i" = "The {interval_label()} is wider than the ROPE. It would need about
-             {format(needed, big.mark = ',')} rows per arm at this spread;
+             {count_text(needed)} {rows} at this spread;
              there are {format_arm_sizes(n_now)}."
     ),
     class = "best2_message_equivalence_unreachable"
@@ -661,7 +662,7 @@ equal_arm_size <- function(fit, n_now, k) {
 }
 
 format_arm_sizes <- function(n_now) {
-  n_now <- format(n_now, big.mark = ",", trim = TRUE)
+  n_now <- commas(n_now)
   if (length(n_now) == 1 || n_now[1] == n_now[2]) {
     return(n_now[1])
   }

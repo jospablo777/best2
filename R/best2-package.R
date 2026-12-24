@@ -13,6 +13,9 @@
 #' * `best2.peeking`: `FALSE` turns off the warning of [best_decide()] when an
 #'   experiment is decided again with more rows.
 #'
+#' The prints, reports and charts follow the decimal mark of R. After
+#' `options(OutDec = ",")` an interval reads `[-0,4; 3,4]`.
+#'
 #' @section Platforms:
 #' best2 runs on Linux, macOS and Windows, and R CMD check runs on all three
 #' (Linux on x86-64 and ARM64) on every change. Installing it from source

@@ -251,7 +251,7 @@ format_ratio <- function(x) {
   if (x >= 1e6 || x < 1e-3) {
     return(format(signif(x, 2), scientific = TRUE))
   }
-  format(signif(x, 3), big.mark = ",", scientific = FALSE)
+  format(signif(x, 3), big.mark = thousands_mark(x), scientific = FALSE)
 }
 
 # Draws of the effect on the scale of its prior: the log odds ratio, the log

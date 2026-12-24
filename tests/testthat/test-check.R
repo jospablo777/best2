@@ -160,7 +160,10 @@ test_that("the check of the prior is Box's, and knows whose prior it is", {
     tolerance = 0.01
   )
   expect_equal(check_prior_conflict(fit)$status, "ok")
-  far <- fit_with(2, 0.3)
+  expect_warning(
+    far <- fit_with(2, 0.3),
+    class = "best2_warning_prior_conflict"
+  )
   expect_equal(check_prior_conflict(far)$status, "warning")
   skip_if_not_installed("priorsense")
   # A strong prior of the user is a matter to defend; it isn't an alarm.

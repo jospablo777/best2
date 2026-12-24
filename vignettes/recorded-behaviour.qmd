@@ -306,6 +306,18 @@ show(
 )
 ```
 
+A prior of your own, right or 6 SDs of what it predicts away from the truth. `rows` compares it with the data, and `posterior` is the check up to version 0.3.0, which looks at the posterior alone. The width of the prior is in standard errors of the estimate:
+
+```{r}
+conflict <- stored("prior-conflict")
+show(
+  Data = conflict$design, `Rows per group` = whole(conflict$rows_per_arm),
+  `Width of the prior` = conflict$prior_width, Check = conflict$check,
+  `Rings when the prior is right` = rate(conflict, "alarms"),
+  `Rings when it is wrong` = rate(conflict, "detected")
+)
+```
+
 Rows of the same user, with more or less in common, and two tests that measure if the units affect each other. `Gap` is the distance between the effect by unit and the one by cluster, in standard errors:
 
 ```{r}

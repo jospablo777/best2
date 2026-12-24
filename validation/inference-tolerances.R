@@ -620,6 +620,27 @@ tolerances <- rbind(
   )
 )
 
+# A prior of the user that contradicts the data, validation/prior-conflict.R,
+# written before its first run.
+tolerances <- rbind(
+  tolerances,
+  row(
+    "alarms", "prior_conflict", 0, 0.02,
+    paste(
+      "Share of fits whose prior is right and that get the warning. It is made",
+      "to ring in 1%, and a warning that rings in more than 2 of 100 correct",
+      "priors teaches people to ignore it."
+    )
+  ),
+  row(
+    "detected", "prior_conflict", 0.95, 1,
+    paste(
+      "Share of fits with the warning when the effect lies 6 SDs of the prior",
+      "predictive distribution away, from 20 rows per arm on."
+    )
+  )
+)
+
 utils::write.csv(
   tolerances, "inst/validation/inference-tolerances.csv",
   row.names = FALSE

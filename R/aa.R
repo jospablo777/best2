@@ -300,7 +300,7 @@ print.best2_aa <- function(x, ...) {
   sims <- nrow(x$sims)
   cat(ui_strong(paste0(
     "Simulated A/A tests of ", x$outcome, ": ", sims, " random splits of ",
-    format(x$n, big.mark = ","), " rows"
+    count_text(x$n), " rows"
   )), "\n\n", sep = "")
   expected <- format_percent(x$alpha)
   cat(

@@ -292,6 +292,12 @@ note_guide <- function() {
     ),
     # Priors and past tests
     c(
+      "warning", "best2_warning_prior_conflict",
+      "Your prior and the data contradict each other, and the result is a compromise that neither of them supports. With few rows it can sit on the prior and ignore the data.",
+      "Fit without `effect` in best_priors() to see what the data say. Then look for the mistake: the units of the prior are a common one.",
+      article("priors")
+    ),
+    c(
       "warning", "best2_warning_prior_sensitive",
       "The answer depends on the prior as much as on the data.",
       "Report the result with both priors, or collect more data.",

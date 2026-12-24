@@ -184,8 +184,8 @@ print.best2_bias <- function(x, ...) {
   number <- function(v) format(signif(v, 3), trim = TRUE)
   cat_wrapped(paste0(
     "Bias that more rows don't remove: SD ", number(x$median),
-    ", 95% equal-tailed interval [", number(x$interval[1]), ", ",
-    number(x$interval[2]), "]"
+    ", 95% equal-tailed interval ",
+    brackets(number(x$interval[1]), number(x$interval[2]))
   ))
   cat_wrapped(paste0(
     "From ", x$n, if (x$repeated) {

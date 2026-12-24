@@ -350,7 +350,7 @@ look_rule <- function(plan, counts, previous, call = rlang::caller_env()) {
     if (!final) {
       best2_abort(
         c(
-          "This plan has one look, at {format(plan$n, big.mark = ',')} rows
+          "This plan has one look, at {count_text(plan$n)} rows
            per arm; the smallest arm has {min(counts)}.",
           "i" = "Looking early and stopping on a good result raises false
                  positives. Plan interim looks with {.fn best_looks} to look
@@ -539,7 +539,7 @@ explain_status <- function(status, plan) {
   several <- !is.null(status$arms)
   where <- paste0(
     "Look ", status$look, " at ", round(100 * status$fraction),
-    "% of the planned rows (", format(min(status$n), big.mark = ","),
+    "% of the planned rows (", count_text(min(status$n)),
     " in the smallest arm)."
   )
   rule <- paste0(
@@ -655,7 +655,7 @@ next_look <- function(plan, fraction) {
   }
   paste0(
     " Next planned look at ", round(100 * upcoming[1]), "% (",
-    format(ceiling(upcoming[1] * plan$n), big.mark = ","),
+    count_text(ceiling(upcoming[1] * plan$n)),
     " rows per arm)."
   )
 }
@@ -740,8 +740,8 @@ print.best2_status <- function(x, ...) {
     shown <- data.frame(
       arm = x$arms$arm,
       estimate = paste0(
-        number(x$arms$median), " [", number(x$arms$lower), ", ",
-        number(x$arms$upper), "]"
+        number(x$arms$median), " ",
+        brackets(number(x$arms$lower), number(x$arms$upper))
       ),
       `P(better)` = format_probability(favour),
       alone = vapply(x$arms$action, action_label, character(1)),
@@ -770,8 +770,8 @@ print.best2_status <- function(x, ...) {
       rule = format_threshold(h$threshold),
       estimate = ifelse(is.na(h$median), "",
         paste0(
-          signif(h$median, 3), " [", signif(h$lower, 3),
-          ", ", signif(h$upper, 3), "]"
+          number_text(h$median), " ",
+          brackets(number_text(h$lower), number_text(h$upper))
         )
       ),
       action = vapply(h$action, action_label, character(1))

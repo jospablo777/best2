@@ -217,8 +217,8 @@ print.best2_uptake <- function(x, ...) {
     number <- function(effect) {
       r <- rows[rows$effect == effect, ]
       paste0(
-        signif(r$median, 3), "  ", label, " [", signif(r$lower, 3), ", ",
-        signif(r$upper, 3), "]"
+        number_text(r$median), "  ", label, " ",
+        brackets(number_text(r$lower), number_text(r$upper))
       )
     }
     share <- rows$median[rows$effect == "uptake"]
