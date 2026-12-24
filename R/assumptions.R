@@ -1724,24 +1724,29 @@ count_assumptions <- function(fit) {
       ),
       see = "best_check(fit)"
     )
-    many <- off(shape$zeros_p)
+    many <- any(shape$zeros_p < 0.005)
+    few <- any(shape$zeros_low_p < 0.005)
     zeros <- assumption_row(
       "Zeros are as common as the negative binomial predicts.",
-      if (any(many)) "warning" else "ok",
+      if (many || few) "warning" else "ok",
       paste0(
         "Share of zeros observed against predicted: ",
         paste0(
-          shape$arm, " ", format_percent(shape$zeros_observed), " vs ",
+          shape$arm, " ", format_share(shape$zeros_observed), " vs ",
           format_percent(shape$zeros_expected),
           collapse = ", "
         ), ".",
-        if (any(many)) {
+        if (many) {
           paste(
             " More zeros than the model allows suggest two kinds of units,",
             "such as users who never buy."
           )
-        } else {
-          ""
+        },
+        if (few) {
+          paste(
+            " Fewer zeros than the model allows suggest that the units without",
+            "any event are missing from the data."
+          )
         }
       ),
       "Gelman, Meng & Stern (1996)",

@@ -255,3 +255,45 @@ test_that("prior sensitivity reports a failed estimate and a chosen prior", {
 test_that("a fit without covariate means has no parts to show", {
   expect_equal(nrow(adjustment_parts(local_example_fit(), 1)), 0)
 })
+
+# Until 0.3.2 the observed superiority was compared with the posterior of the
+# parameter, which is never 0 or 1, so arms far apart got a warning (issue 29).
+test_that("arms that don't overlap are no failure of the model", {
+  withr::local_seed(3)
+  n <- 1000
+  around <- function(difference) {
+    fit <- new_test_fit(
+      difference = stats::rnorm(n, difference, 0.15), n_draws = n,
+      sigma = c(1, 1), mu = stats::rnorm(n, 0, 0.1)
+    )
+    fit$names <- list(outcome = "y", group = "g", covariates = character())
+    fit
+  }
+  data <- function(difference, rows = 40) {
+    data.frame(
+      g = rep(c("a", "b"), each = rows),
+      y = c(stats::rnorm(rows), stats::rnorm(rows, difference))
+    )
+  }
+  apart <- check_superiority(around(6), data(6))
+  expect_equal(apart$status, "ok")
+  expect_match(apart$detail, "observed 1 (ties counted half), model >0.999",
+    fixed = TRUE
+  )
+  expect_equal(check_superiority(around(-6), data(-6))$status, "ok")
+  expect_equal(check_superiority(around(0.5), data(0.5))$status, "ok")
+  # The model says 1 SD and the data say 0.
+  expect_equal(check_superiority(around(1), data(0, 400))$status, "warning")
+})
+
+test_that("predictive statistics that tie in every sample are no failure", {
+  # On a grid of 1 with an SD of 0.1, all the samples have the same quantiles.
+  fit <- new_test_fit(
+    difference = 0, sigma = c(0.1, 0.1), mu = 5, n_draws = 200
+  )
+  data <- data.frame(g = rep(c("a", "b"), each = 30), y = 5)
+  rows <- check_predictive(fit, data)
+  quantiles <- rows[rows$check == "predictive_q05", ]
+  expect_equal(quantiles$status, c("ok", "ok"))
+  expect_match(quantiles$detail[1], "100% of simulated data sets are as large")
+})

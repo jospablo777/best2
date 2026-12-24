@@ -72,7 +72,8 @@
 #' Predictive statistics: for a statistic \eqn{T} and 200 data sets
 #' \eqn{y^{\mathrm{rep}}}{y_rep} simulated from posterior draws, \eqn{p =
 #' P(T(y^{\mathrm{rep}}) \ge T(y))}{p = P(T(y_rep) >= T(y))}; a warning
-#' below 0.01 or above 0.99 (Gabry et al., 2019).
+#' when it, or the probability of a value as small or smaller, is below 0.01
+#' (Gabry et al., 2019).
 #'
 #' Frequentist agreement: with \eqn{\hat\Delta_F}{est_F}, \eqn{SE_F} and
 #' width \eqn{W_F} the classical estimate, standard error and interval
@@ -85,7 +86,9 @@
 #'
 #' Empirical superiority: \eqn{A = P(Y_2 > Y_1) + \frac{1}{2} P(Y_2 =
 #' Y_1)}{A = P(Y_2 > Y_1) + P(Y_2 = Y_1) / 2} over all pairs of rows from
-#' the two arms (Vargha & Delaney, 2000).
+#' the two arms (Vargha & Delaney, 2000), against the same number in 200
+#' simulated data sets of up to 2,000 rows per arm, with the limits of the
+#' predictive statistics.
 #'
 #' @param fit An object returned by [best_fit()].
 #' @param data The data used to fit, for the checks that need every row.
@@ -463,7 +466,6 @@ predictive_statistics <- list(
 check_predictive <- function(fit, data, n_replications = 200,
                              max_rows = 2000) {
   arms <- fit$arms
-  names <- variable_names(nrow(arms))
   observed <- observed_values(fit, data)
   if (is.null(observed)) {
     return(check_row(
@@ -491,7 +493,6 @@ check_predictive <- function(fit, data, n_replications = 200,
     if (length(y) > max_rows) {
       y <- with_package_seed(3, sample(y, max_rows))
     }
-    n <- length(y)
     grid <- data_grid(y)
     statistics <- predictive_statistics
     # The share of the most common value checks for a point mass, so it runs
@@ -500,32 +501,25 @@ check_predictive <- function(fit, data, n_replications = 200,
     if (is.na(grid) || top_share(y) < defaults$point_mass_share) {
       statistics$top_share <- NULL
     }
-    mu <- sample_centers(fit, k)[rows_draws]
-    sigma <- draws[[names$sigma[k]]][rows_draws]
-    nu <- draws$nu[rows_draws]
     replicated <- with_package_seed(4, {
-      lapply(seq_along(rows_draws), function(i) {
-        draw <- if (is.infinite(nu[i])) {
-          mu[i] + sigma[i] * stats::rnorm(n)
-        } else {
-          mu[i] + sigma[i] * stats::rt(n, nu[i])
-        }
-        if (is.na(grid)) draw else round(draw / grid) * grid
-      })
+      replicate_arm(fit, k, rows_draws, length(y), grid)
     })
     for (stat in names(statistics)) {
       f <- statistics[[stat]]$f
       t_obs <- f(y)
       t_rep <- vapply(replicated, f, numeric(1))
+      # Ties count on both sides: in data on a grid every simulated set can
+      # give the same value as the sample.
       p <- mean(t_rep >= t_obs)
-      extreme <- p < 0.01 || (p > 0.99 && stat != "top_share")
+      low <- mean(t_rep <= t_obs)
+      extreme <- p < 0.01 || (low < 0.01 && stat != "top_share")
       out[[length(out) + 1]] <- check_row(
         paste0("predictive_", stat),
         if (extreme) "warning" else "ok",
         paste0(
           "Predictive ", statistics[[stat]]$label, " of ",
           arms$name[k], adjusted, ": observed ", signif(t_obs, 3), ", ",
-          format_percent(p), " of simulated data sets are larger.",
+          format_share(p), " of simulated data sets are as large or larger.",
           if (extreme) " The model does not reproduce it." else ""
         ),
         p, arms$name[k]
@@ -533,6 +527,19 @@ check_predictive <- function(fit, data, n_replications = 200,
     }
   }
   dplyr::bind_rows(out)
+}
+
+# One simulated sample of an arm for each of the draws in `rows`, on the grid of
+# the data. For the t and normal models.
+replicate_arm <- function(fit, k, rows, n, grid = NA_real_) {
+  mu <- sample_centers(fit, k)[rows]
+  sigma <- fit$draws[[variable_names(nrow(fit$arms))$sigma[k]]][rows]
+  nu <- fit$draws$nu[rows]
+  lapply(seq_along(rows), function(i) {
+    noise <- if (is.infinite(nu[i])) stats::rnorm(n) else stats::rt(n, nu[i])
+    draw <- mu[i] + sigma[i] * noise
+    if (is.na(grid)) draw else round(draw / grid) * grid
+  })
 }
 
 # The data the model describes, per arm: the outcome, or the outcome adjusted
@@ -723,11 +730,11 @@ check_count_shape <- function(fit) {
       "Count shape: not checked for fits with exposure."
     ))
   }
-  off <- function(p) p < 0.005 | p > 0.995
   rows <- lapply(seq_len(nrow(shape)), function(k) {
     s <- shape[k, ]
-    dispersion <- off(s$dispersion_p)
-    zeros <- off(s$zeros_p)
+    dispersion <- s$dispersion_p < 0.005 || s$dispersion_p > 0.995
+    zeros_p <- min(s$zeros_p, s$zeros_low_p)
+    zeros <- zeros_p < 0.005
     dplyr::bind_rows(
       check_row(
         "count_dispersion", if (dispersion) "warning" else "ok",
@@ -750,11 +757,11 @@ check_count_shape <- function(fit) {
       check_row(
         "count_zeros", if (zeros) "warning" else "ok",
         paste0(
-          "Zeros (", s$arm, "): ", format_percent(s$zeros_observed),
+          "Zeros (", s$arm, "): ", format_share(s$zeros_observed),
           " observed, ", format_percent(s$zeros_expected), " predicted",
-          " (predictive ", format_p(s$zeros_p, "p"), ")."
+          " (predictive ", format_p(zeros_p, "p"), ")."
         ),
-        s$zeros_p,
+        zeros_p,
         arm = s$arm
       )
     )
@@ -827,14 +834,15 @@ check_influence <- function(fit, data) {
 }
 
 # Empirical A = P(X > Y) + 0.5 P(X = Y) from ranks (Vargha & Delaney, 2000,
-# eq. 14), O(N log N), placed in its posterior predictive distribution.
+# eq. 14), O(N log N).
 empirical_superiority <- function(x, y) {
   r <- rank(c(x, y))
   m <- length(x)
   (sum(r[seq_len(m)]) / m - (m + 1) / 2) / length(y)
 }
 
-check_superiority <- function(fit, data) {
+check_superiority <- function(fit, data, n_replications = 200,
+                              max_rows = 2000) {
   if (nrow(fit$arms) != 2) {
     return(check_row(
       "superiority", "skipped",
@@ -852,13 +860,24 @@ check_superiority <- function(fit, data) {
   b <- values$value[values$arm == fit$arms$name[1]]
   observed <- empirical_superiority(a, b)
   model <- compare_groups(contrast_draws(fit, 1))$superiority
-  limits <- stats::quantile(model, c(0.005, 0.995), names = FALSE)
-  outside <- observed < limits[1] || observed > limits[2]
+  # The same number in simulated data sets: when the arms hardly overlap, no
+  # pair of a sample may cross, though the superiority itself is never 0 or 1.
+  rows <- round(seq(1, posterior::ndraws(fit$draws),
+    length.out = n_replications
+  ))
+  replicated <- with_package_seed(5, mapply(
+    empirical_superiority,
+    replicate_arm(fit, 2, rows, min(length(a), max_rows), data_grid(a)),
+    replicate_arm(fit, 1, rows, min(length(b), max_rows), data_grid(b))
+  ))
+  outside <- mean(replicated >= observed) < 0.01 ||
+    mean(replicated <= observed) < 0.01
   check_row(
     "superiority", if (outside) "warning" else "ok",
     paste0(
-      "Superiority: observed ", round(observed, 3),
-      " (ties counted half), model ", round(stats::median(model), 3), ".",
+      "Superiority: observed ",
+      if (observed %in% c(0, 1)) observed else format_unit(observed),
+      " (ties counted half), model ", format_unit(stats::median(model)), ".",
       if (outside) " The model misstates how much the arms overlap." else ""
     ),
     observed

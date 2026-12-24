@@ -371,3 +371,42 @@ test_that("counts with many structural zeros say that they run wide", {
     class = "best2_message_count_too_wide"
   )
 })
+
+# Until 0.3.2 every arm without zeros got a warning, and the text always spoke
+# of more zeros than the model allows (issue 29).
+test_that("the zeros of counts are judged on both sides", {
+  shape_of <- function(zeros, mean = 28, phi = 5, n = 27) {
+    fit <- new_test_fit(difference = 1, mu = mean, n_draws = 400)
+    fit$family <- "count"
+    fit$draws$phi_reference <- phi
+    fit$draws$phi_treatment <- phi
+    fit$arms$n <- c(n, n)
+    fit$arms$zeros <- c(zeros, zeros)
+    fit$arms$variance <- rep(mean + mean^2 / phi, 2)
+    fit
+  }
+  zeros <- function(fit) {
+    rows <- check_count_shape(fit)
+    rows[rows$check == "count_zeros", ]
+  }
+  none <- shape_of(zeros = 0)
+  expect_equal(zeros(none)$status, c("ok", "ok"))
+  expect_match(zeros(none)$detail[1], "0% observed, <1% predicted")
+  row <- function(fit) {
+    # The draws made by hand have no prior to weigh.
+    local_mocked_bindings(assumption_prior = function(fit) NULL)
+    rows <- dplyr::bind_rows(count_assumptions(fit))
+    rows[grepl("Zeros are as common", rows$assumption), ]
+  }
+  expect_equal(row(none)$status, "ok")
+
+  # Half of the units of a mean of 1 should have none.
+  missing <- shape_of(zeros = 0, mean = 1, n = 200)
+  expect_equal(zeros(missing)$status, c("warning", "warning"))
+  expect_match(row(missing)$detail, "Fewer zeros.*missing from the data")
+  expect_no_match(row(missing)$detail, "More zeros")
+  extra <- shape_of(zeros = 150, mean = 5, n = 200)
+  expect_equal(zeros(extra)$status, c("warning", "warning"))
+  expect_match(row(extra)$detail, "More zeros.*two kinds of units")
+  expect_no_match(row(extra)$detail, "Fewer zeros")
+})

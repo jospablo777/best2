@@ -453,14 +453,14 @@ count_row_parameters <- function(object, newdata, ndraws) {
 
 # Posterior predictive checks of the shape of each arm (Gelman, Meng & Stern,
 # 1996), from the summaries kept in the fit. Zeros: the number of zeros is
-# Binomial(n, p0) with p0 = (phi / (m + phi))^phi, and `zeros_p` is
-# P(zeros_rep >= zeros_obs). Dispersion: the sample variance is close to
-# normal with mean k2 and variance (k4 + 2 k2^2) / n, where k2 and k4 are the
-# second and fourth cumulants of the negative binomial (k2 = m + m^2 / phi;
-# tests/testthat/test-count.R checks both against simulation), and
-# `dispersion_p` is P(var_rep >= var_obs). Both average
-# over up to 1,000 draws. Fits with exposure are not checked: their units
-# differ in mean.
+# Binomial(n, p0) with p0 = (phi / (m + phi))^phi, `zeros_p` is
+# P(zeros_rep >= zeros_obs) and `zeros_low_p` is P(zeros_rep <= zeros_obs). Both
+# are 1 when there are no zeros and the model expects none. Dispersion: the
+# sample variance is close to normal with mean k2 and variance (k4 + 2 k2^2) /
+# n, where k2 and k4 are the second and fourth cumulants of the negative
+# binomial (k2 = m + m^2 / phi; tests/testthat/test-count.R checks both against
+# simulation), and `dispersion_p` is P(var_rep >= var_obs). All average over up
+# to 1,000 draws. Fits with exposure are not checked: their units differ in mean.
 count_shape <- function(fit, max_draws = defaults$superiority_draws) {
   arms <- fit$arms
   if (!is.null(fit$names$exposure) || is.null(arms$variance)) {
@@ -478,6 +478,7 @@ count_shape <- function(fit, max_draws = defaults$superiority_draws) {
     zeros_p <- mean(stats::pbinom(arms$zeros[k] - 1, n, p0,
       lower.tail = FALSE
     ))
+    zeros_low_p <- mean(stats::pbinom(arms$zeros[k], n, p0))
     q <- m / (m + phi)
     k2 <- m + m^2 / phi
     k4 <- phi * q * (1 + 4 * q + q^2) / (1 - q)^4
@@ -487,6 +488,7 @@ count_shape <- function(fit, max_draws = defaults$superiority_draws) {
       zeros_observed = arms$zeros[k] / n,
       zeros_expected = mean(p0),
       zeros_p = zeros_p,
+      zeros_low_p = zeros_low_p,
       sd_ratio = sqrt(arms$variance[k] / stats::median(k2)),
       dispersion_p = mean(stats::pnorm(z, lower.tail = FALSE))
     )
