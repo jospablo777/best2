@@ -58,7 +58,8 @@ test_that("checks of a paired fit take the raw data", {
   differences <- reading$score[9:16] - reading$score[1:8]
   classical <- suppressMessages(best_frequentist(fit, reading))
   expected <- stats::t.test(differences)
-  expect_equal(classical$p_value[classical$method == "Welch t"],
+  expect_equal(classical$method, c("Paired t", "Trimmed t"))
+  expect_equal(classical$p_value[classical$method == "Paired t"],
     expected$p.value,
     tolerance = 1e-8
   )

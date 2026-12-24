@@ -297,3 +297,184 @@ test_that("predictive statistics that tie in every sample are no failure", {
   expect_equal(quantiles$status, c("ok", "ok"))
   expect_match(quantiles$detail[1], "100% of simulated data sets are as large")
 })
+
+# The agreement check until 0.3.2 raised false alarms in up to 67% of the
+# healthy fits with few rows (issue 30).
+agreement_of <- function(gap, ratio, excuse = NULL) {
+  # Two classical answers, 0 give or take 1 and 2 give or take 1, for a median
+  # `gap` and an interval `ratio` times as wide as theirs.
+  classical <- tibble::tibble(
+    method = c("Yuen trimmed", "Welch t"), estimate = c(0, 2), se = 1,
+    lower = estimate - 2, upper = estimate + 2
+  )
+  bayes <- tibble::tibble(
+    contrast = "b - a", median = gap, lower = gap - 2 * ratio,
+    upper = gap + 2 * ratio
+  )
+  agreement_row(bayes, classical, excuse)
+}
+
+test_that("ours has to be far from every classical answer for a warning", {
+  expect_equal(agreement_of(1, 1)$status, "ok")
+  expect_equal(agreement_of(-0.9, 1)$status, "ok")
+  expect_equal(agreement_of(2.9, 1)$status, "ok")
+  below <- agreement_of(-1.1, 1)
+  expect_equal(below$status, "warning")
+  expect_equal(below$value, -1.1)
+  expect_equal(agreement_of(3.1, 1)$value, 1.1)
+  expect_equal(agreement_of(3.1, 1)$status, "warning")
+  expect_equal(agreement_of(1, 1.4)$status, "ok")
+  expect_equal(agreement_of(1, 1.6)$status, "warning")
+  expect_equal(agreement_of(1, 0.7)$status, "ok")
+  wrong <- agreement_of(1, 0.6)
+  expect_equal(wrong$status, "warning")
+  expect_match(wrong$detail, "Ours is further from both than in 99%")
+  expect_match(
+    wrong$detail,
+    paste(
+      "Yuen trimmed 0 [-2, 2] (gap 1.00 SE, interval width ratio 0.60),",
+      "Welch t 2 [0, 4] (gap -1.00 SE, interval width ratio 0.60)."
+    ),
+    fixed = TRUE
+  )
+  excused <- agreement_of(9, 9, "with fewer than 8 rows in an arm")
+  expect_equal(excused$status, "skipped")
+  expect_match(excused$detail, "No verdict: with fewer than 8 rows in an arm.")
+  expect_no_match(excused$detail, "gap")
+})
+
+test_that("a classical interval without width gives no verdict", {
+  # 0 of 40 against 0 of 40 has a Wald interval of 0 to 0.
+  classical <- tibble::tibble(
+    method = "Two proportions", estimate = 0, se = 0, lower = 0, upper = 0
+  )
+  bayes <- tibble::tibble(
+    contrast = "b - a", median = 0.001, lower = -0.05, upper = 0.05
+  )
+  row <- agreement_row(bayes, classical)
+  expect_equal(row$status, "skipped")
+  expect_match(row$detail, "the classical interval has no width")
+})
+
+test_that("small samples get both answers without a verdict", {
+  fit <- new_test_fit()
+  with_arms <- function(family = "student", ...) {
+    fit$family <- family
+    for (name in ...names()) fit$arms[[name]] <- ...elt(match(name, ...names()))
+    agreement_excuse(fit, 1)
+  }
+  expect_null(with_arms(n = c(8, 100)))
+  expect_match(with_arms(n = c(7, 100)), "fewer than 8 rows in an arm")
+  expect_null(with_arms("binomial", n = c(50, 50), successes = c(5, 45)))
+  expect_match(
+    with_arms("binomial", n = c(50, 50), successes = c(4, 20)),
+    "fewer than 5 conversions, or units without one, in an arm"
+  )
+  expect_match(
+    with_arms("binomial", n = c(50, 50), successes = c(20, 46)),
+    "fewer than 5 conversions, or units without one, in an arm"
+  )
+  expect_null(with_arms("count", n = c(50, 50), events = c(5, 9)))
+  expect_match(
+    with_arms("count", n = c(50, 50), events = c(4, 90)), "fewer than 5 events"
+  )
+  expect_null(with_arms("survival", n = c(20, 20)))
+  # The t test is exact with one group of normal values.
+  fit$arms <- fit$arms[1, ]
+  fit$arms$n <- 3
+  expect_null(agreement_excuse(fit, 1))
+})
+
+test_that("few units that change between the arms give no verdict", {
+  fit <- new_test_fit()
+  # Patterns 00, 10, 01 and 11 of the two arms.
+  matched <- function(...) {
+    fit$matched <- list(patterns = c(...), units = sum(...))
+    fit$arms$n <- rep(sum(...), 2)
+    agreement_excuse(fit, 1)
+  }
+  expect_null(matched(20, 3, 2, 20))
+  expect_match(matched(20, 3, 1, 20), "fewer than 5 units that change")
+  expect_match(matched(2, 10, 10, 2), "fewer than 5 units that change")
+})
+
+test_that("skewed data get a verdict when Welch's standard error is steady", {
+  fit <- new_test_fit(n_draws = 10)
+  spread <- function(sigma, n, family = "lognormal", rate = 1) {
+    fit$family <- family
+    fit$arms$n <- n
+    fit$draws$log_mu_reference <- 3
+    fit$draws$log_mu_treatment <- 3.5
+    fit$draws$log_sigma_reference <- sigma[1]
+    fit$draws$log_sigma_treatment <- sigma[2]
+    fit$draws$rate_reference <- rate
+    fit$draws$rate_treatment <- rate
+    fit
+  }
+  # The formula against simulated samples, where the errors are small.
+  withr::local_seed(2)
+  n <- c(2000, 1000)
+  errors <- function(keep = 1) {
+    replicate(1500, {
+      a <- stats::rlnorm(n[1], 3, 0.5) * (stats::runif(n[1]) < keep)
+      b <- stats::rlnorm(n[2], 3.5, 0.4) * (stats::runif(n[2]) < keep)
+      welch_two(a, b, 0.95)$se
+    })
+  }
+  se <- errors()
+  expect_equal(
+    welch_error(spread(c(0.5, 0.4), n), 1), stats::sd(se) / mean(se),
+    tolerance = 0.08
+  )
+  se <- errors(0.6)
+  expect_equal(
+    welch_error(spread(c(0.5, 0.4), n, "hurdle", 0.6), 1),
+    stats::sd(se) / mean(se),
+    tolerance = 0.08
+  )
+  expect_null(agreement_excuse(spread(c(0.6, 0.6), c(100, 100)), 1))
+  expect_match(
+    agreement_excuse(spread(c(0.6, 0.6), c(20, 20)), 1),
+    "in data this skewed Welch's standard error changes by [0-9]+% from one"
+  )
+  expect_match(
+    agreement_excuse(spread(c(2, 2), c(20, 20)), 1),
+    "changes by more than its own size from one sample to the next"
+  )
+})
+
+test_that("each family is compared with answers to its own question", {
+  methods <- function(family = "student", arms = 2, ...) {
+    fit <- new_test_fit()
+    fit$family <- family
+    fit$arms <- fit$arms[seq_len(arms), ]
+    fit <- utils::modifyList(fit, list(...))
+    agreement_methods(fit)
+  }
+  expect_equal(methods(), c("Yuen trimmed", "Welch t"))
+  expect_equal(methods(arms = 1), c("Trimmed t", "One-sample t"))
+  expect_equal(methods(arms = 1, pair = "id"), c("Trimmed t", "Paired t"))
+  expect_equal(methods(means_only = TRUE), "Welch t")
+  expect_equal(
+    methods(names = list(covariates = "x")),
+    c("Yuen trimmed, CUPED", "Lin regression (HC2)")
+  )
+  expect_equal(methods("binomial"), "Two proportions")
+  expect_equal(methods("lognormal"), "Welch t")
+  expect_equal(methods("count"), "Welch t")
+  expect_equal(
+    methods("count", names = list(exposure = "days")), "Delta method ratio"
+  )
+  expect_equal(methods("survival"), "Kaplan-Meier RMST")
+})
+
+test_that("the sleep data of Student agree with his test", {
+  skip_on_cran()
+  fit <- suppressMessages(suppressWarnings(best_fit(
+    sleep, extra, group,
+    reference = "1", pair = ID, seed = 1
+  )))
+  row <- check_frequentist(fit, sleep)
+  expect_equal(row$status, "ok")
+  expect_match(row$detail, "Trimmed t 1.33 .*, Paired t 1.58 ")
+})

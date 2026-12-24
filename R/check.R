@@ -26,18 +26,24 @@
 #'   the prior were right (Box, 1980). Below 1% the two contradict each other
 #'   and their compromise describes neither.
 #' * **Frequentist agreement.** The posterior median and HDI of each
-#'   difference against the matching classical estimate and confidence
-#'   interval from [best_frequentist()]: Yuen's trimmed means for the t
-#'   model (on the CUPED-adjusted outcome with covariates), Welch's means for
-#'   the lognormal
-#'   and hurdle families and two proportions for conversions. With weak
-#'   priors and a model that fits, the two stay within 1 standard error of
-#'   the classical estimate and the interval widths within a factor of 1.5;
-#'   in the package's simulations (validation/frequentist-agreement.R) 99% of
-#'   fits stayed within 0.71 standard errors, and 99% had widths 0.76 to 1.45
-#'   times the classical ones. A larger gap points to a prior that dominates,
-#'   a model that misses the data, or a sampler problem. Needs `data`, except
+#'   difference against the classical answers to the same question from
+#'   [best_frequentist()]. The t model has two: trimmed means, and the t test
+#'   (with covariates, the trimmed means of the CUPED-adjusted outcome and the
+#'   regression). Means have the t test or the regression, conversions the
+#'   test of two proportions, and survival the Kaplan-Meier means. The check
+#'   warns when our median lies more than 1 standard error outside the range
+#'   of the classical estimates, or when our interval is over 1.5 times as
+#'   wide, or as narrow, as every classical one. In the package's simulations
+#'   (validation/frequentist-agreement.R) less than 1% of the fits do so when
+#'   the model is right, and a warning points to a prior that dominates, a
+#'   model that misses the data, or a sampler problem. Needs `data`, except
 #'   for conversions.
+#'
+#'   Most classical intervals are approximations for many rows. The check
+#'   shows both answers without a verdict when one of two or more arms has
+#'   fewer than 8 rows, or fewer than 5 conversions, units without one, or
+#'   events, and when lognormal or hurdle data are so skewed that Welch's
+#'   standard error has a relative error above 20%.
 #' * With `data`: **influence** of single rows by Pareto-smoothed
 #'   leave-one-out (`loo`, up to 5,000 rows per arm; Vehtari et al., 2017,
 #'   2024), the **empirical
@@ -76,13 +82,20 @@
 #' (Gabry et al., 2019).
 #'
 #' Frequentist agreement: with \eqn{\hat\Delta_F}{est_F}, \eqn{SE_F} and
-#' width \eqn{W_F} the classical estimate, standard error and interval
-#' width, and \eqn{W_B} the HDI width,
+#' width \eqn{W_F} a classical estimate, its standard error and the width of
+#' its interval, and \eqn{W_B} the HDI width,
 #' \deqn{\mathrm{gap} = \frac{\tilde\Delta - \hat\Delta_F}{SE_F}, \qquad
 #'   \mathrm{ratio} = \frac{W_B}{W_F},}{gap = (med - est_F) / SE_F,
 #'   ratio = W_B / W_F,}
-#' with a warning when \eqn{|\mathrm{gap}| > 1}{|gap| > 1} or the ratio is
-#' outside \eqn{[1/1.5, 1.5]}.
+#' with a warning when the gap is above 1 for every classical answer, or below
+#' -1 for every one, or the ratio is above 1.5 for every one, or below
+#' \eqn{1/1.5}. For lognormal and hurdle fits, with \eqn{\sigma_k^2}{v_k} and
+#' \eqn{\kappa_k}{K_k} the variance and the kurtosis of the model in arm
+#' \eqn{k}, the relative error of Welch's standard error is
+#' \deqn{\frac{1}{2} \, \frac{\sqrt{\sum_k (\sigma_k^2/n_k)^2 \,
+#'   (\kappa_k - (n_k - 3)/(n_k - 1)) / n_k}}{\sum_k \sigma_k^2/n_k}.}{
+#'   sqrt(sum_k (v_k/n_k)^2 (K_k - (n_k - 3)/(n_k - 1)) / n_k) /
+#'   (2 sum_k v_k/n_k).}
 #'
 #' Empirical superiority: \eqn{A = P(Y_2 > Y_1) + \frac{1}{2} P(Y_2 =
 #' Y_1)}{A = P(Y_2 > Y_1) + P(Y_2 = Y_1) / 2} over all pairs of rows from
@@ -977,15 +990,27 @@ adjustment_parts <- function(fit, contrast) {
   )
 }
 
-# Thresholds of the agreement check, set beyond the 99th percentiles in
-# validation/frequentist-agreement.R: |gap| up to 0.71 classical SE and
-# interval width ratios from 0.76 to 1.45 (0.5% and 99.5%) when the model fits.
+# The agreement check --------------------------------------------------------
+
+# Our difference and its interval must lie inside the range of the classical
+# answers to the same question, widened by 1 standard error for the estimate
+# and by a factor of 1.5 for the width of the interval. The false alarms are
+# in validation/frequentist-agreement.R.
 agreement_gap <- 1
-agreement_ratio <- c(1 / 1.5, 1.5)
+agreement_ratio <- 1.5
+
+# Most classical intervals are approximations for many rows. Below these sizes
+# the two answers of a healthy fit can lie further apart than the limits, so
+# the check shows them without a verdict: rows in each of two or more arms,
+# events in each arm (and units without one, for conversions), and the
+# relative error of Welch's standard error in skewed data. With one group the t
+# test is exact for normal values, whatever their number.
+agreement_rows <- 8
+agreement_events <- 5
+agreement_welch <- 0.2
 
 check_frequentist <- function(fit, data) {
-  family <- fit$family %||% "student"
-  if (is.null(data) && family != "binomial") {
+  if (is.null(data) && (fit$family %||% "student") != "binomial") {
     return(check_row(
       "frequentist_agreement", "skipped",
       paste(
@@ -994,64 +1019,189 @@ check_frequentist <- function(fit, data) {
       )
     ))
   }
-  frequentist <- best_frequentist(fit, data)
+  # The rows say when an arm is too small for a verdict.
+  frequentist <- suppressMessages(
+    best_frequentist(fit, data),
+    classes = "best2_message_small_yuen"
+  )
   bayes <- attr(frequentist, "bayesian")
-  method <- if (!is.null(fit$matched)) {
-    "Paired t"
-  } else if (family == "binomial") {
-    "Two proportions"
-  } else if (family == "survival") {
-    "Kaplan-Meier RMST"
-  } else if (family == "count" && !is.null(fit$names$exposure)) {
-    "Delta method ratio"
-  } else if (family %in% c("lognormal", "hurdle", "count")) {
-    "Welch t"
-  } else if (means_only(fit)) {
-    if (length(fit$names$covariates) > 0) {
-      regression_method(fit)
-    } else {
-      "Welch t"
-    }
-  } else if (length(fit$names$covariates) > 0) {
-    "Yuen trimmed, CUPED"
-  } else {
-    "Yuen trimmed"
-  }
+  methods <- agreement_methods(fit)
   rows <- lapply(seq_len(nrow(bayes)), function(k) {
-    b <- bayes[k, ]
-    matches <- frequentist$contrast == b$contrast &
-      frequentist$method == method
-    f <- frequentist[matches, ]
-    gap <- (b$median - f$estimate) / f$se
-    ratio <- (b$upper - b$lower) / (f$upper - f$lower)
-    off <- abs(gap) > agreement_gap || ratio < agreement_ratio[1] ||
-      ratio > agreement_ratio[2]
-    detail <- paste0(
-      "Frequentist agreement (", b$contrast, "): Bayesian ",
-      number_text(b$median), " ",
-      brackets(number_text(b$lower), number_text(b$upper)), ", ", method, " ",
-      number_text(f$estimate), " ",
-      brackets(number_text(f$lower), number_text(f$upper)), "; gap ",
-      sprintf("%.2f", gap), " SE, interval width ratio ",
-      sprintf("%.2f", ratio), ".",
-      if (off) {
-        paste(
-          " They disagree more than in 99% of the package's simulations",
-          "where the model fits: the prior may dominate, the model may miss",
-          "the data, or the sampler may have failed. See the prior",
-          "sensitivity and predictive checks; best_frequentist() gives the",
-          "classical results as a fallback."
-        )
-      } else {
-        ""
-      }
-    )
-    check_row(
-      "frequentist_agreement", if (off) "warning" else "ok", detail,
-      value = gap
+    classical <- frequentist[frequentist$contrast == bayes$contrast[k], ]
+    agreement_row(
+      bayes[k, ], classical[match(methods, classical$method), ],
+      agreement_excuse(fit, k)
     )
   })
   dplyr::bind_rows(rows)
+}
+
+# The classical methods that answer the question of a fit. For the t model
+# there are two. Trimmed means drop the tails, as its centers do; with few rows
+# or many ties their interval changes much from one sample to the next. The t
+# test keeps the tails, and outliers widen its interval. Ours is in doubt when
+# it is far from both.
+agreement_methods <- function(fit) {
+  if (!is.null(fit$matched)) {
+    return("Paired t")
+  }
+  adjusted <- length(fit$names$covariates) > 0
+  means <- if (adjusted) {
+    regression_method(fit)
+  } else if (nrow(fit$arms) == 1) {
+    one_sample_method(fit)
+  } else {
+    "Welch t"
+  }
+  switch(fit$family %||% "student",
+    binomial = "Two proportions",
+    survival = "Kaplan-Meier RMST",
+    count = if (is.null(fit$names$exposure)) means else "Delta method ratio",
+    student = if (means_only(fit)) {
+      means
+    } else if (adjusted) {
+      c("Yuen trimmed, CUPED", means)
+    } else if (nrow(fit$arms) == 1) {
+      c("Trimmed t", means)
+    } else {
+      c("Yuen trimmed", means)
+    },
+    means
+  )
+}
+
+# Why the classical interval can't judge one contrast, or NULL when it can.
+agreement_excuse <- function(fit, contrast) {
+  if (nrow(fit$arms) == 1) {
+    return(NULL)
+  }
+  arms <- fit$arms[c(1, contrast + 1), ]
+  family <- fit$family %||% "student"
+  apart <- "the two can be far apart in fits that work"
+  if (min(arms$n) < agreement_rows) {
+    return(paste(
+      "with fewer than", agreement_rows, "rows in an arm", apart
+    ))
+  }
+  few <- paste("with fewer than", agreement_events)
+  if (!is.null(fit$matched)) {
+    changed <- sum(
+      fit$matched$patterns[matched_changes(fit, contrast) != 0]
+    )
+    if (min(changed, fit$matched$units - changed) < agreement_events) {
+      return(paste(
+        few, "units that change, or that don't, between the arms", apart
+      ))
+    }
+  } else if (family == "binomial") {
+    if (min(arms$successes, arms$n - arms$successes) < agreement_events) {
+      return(paste(
+        few, "conversions, or units without one, in an arm", apart
+      ))
+    }
+  } else if (family == "count") {
+    if (min(arms$events) < agreement_events) {
+      return(paste(few, "events in an arm", apart))
+    }
+  } else if (family %in% c("lognormal", "hurdle")) {
+    error <- welch_error(fit, contrast)
+    if (error > agreement_welch) {
+      return(paste(
+        "in data this skewed Welch's standard error changes by",
+        if (error < 1) format_percent(error) else "more than its own size",
+        "from one sample to the next"
+      ))
+    }
+  }
+  NULL
+}
+
+#' Relative error of Welch's standard error under a lognormal or hurdle fit
+#'
+#' With variance `v`, kurtosis `K` and `n` rows, the variance of a sample
+#' variance is `v^2 (K - (n - 3) / (n - 1)) / n`. The relative error of a
+#' standard error is half that of its square.
+#' @noRd
+welch_error <- function(fit, contrast) {
+  used <- c(1, contrast + 1)
+  suffix <- variable_names(nrow(fit$arms))$suffix[used]
+  middle <- function(name) {
+    vapply(suffix, \(s) stats::median(fit$draws[[paste0(name, s)]]), 0)
+  }
+  n <- fit$arms$n[used]
+  spread <- middle("log_sigma")
+  positive <- if (fit$family == "hurdle") middle("rate") else 1
+  # Moments about zero of a lognormal, over the power of exp(mu).
+  moment <- function(k) positive * exp(k^2 * spread^2 / 2)
+  mean <- moment(1)
+  variance <- moment(2) - mean^2
+  fourth <- moment(4) - 4 * mean * moment(3) + 6 * mean^2 * moment(2) -
+    3 * mean^4
+  kurtosis <- fourth / variance^2
+  # The square of the standard error of each arm, over a common scale.
+  mu <- middle("log_mu")
+  part <- exp(2 * (mu - max(mu))) * variance / n
+  error <- part * sqrt((kurtosis - (n - 3) / (n - 1)) / n)
+  unname(sqrt(sum(error^2)) / sum(part) / 2)
+}
+
+# One row of the check: the two answers, how far apart they are, and a verdict
+# unless there is an excuse.
+agreement_row <- function(bayes, classical, excuse = NULL) {
+  answer <- function(x, middle) {
+    paste(
+      number_text(middle), brackets(number_text(x$lower), number_text(x$upper))
+    )
+  }
+  intro <- paste0(
+    "Frequentist agreement (", bayes$contrast, "): Bayesian ",
+    answer(bayes, bayes$median), ", "
+  )
+  others <- paste(
+    classical$method,
+    vapply(seq_len(nrow(classical)), function(i) {
+      answer(classical[i, ], classical$estimate[i])
+    }, "")
+  )
+  gap <- (bayes$median - classical$estimate) / classical$se
+  ratio <- (bayes$upper - bayes$lower) / (classical$upper - classical$lower)
+  known <- is.finite(gap) & is.finite(ratio)
+  if (is.null(excuse) && !any(known)) {
+    excuse <- "the classical interval has no width"
+  }
+  if (!is.null(excuse)) {
+    return(check_row(
+      "frequentist_agreement", "skipped",
+      paste0(
+        intro, paste(others, collapse = ", "), ". No verdict: ", excuse, "."
+      )
+    ))
+  }
+  others[known] <- paste0(
+    others[known], " (gap ", sprintf("%.2f", gap[known]),
+    " SE, interval width ratio ", sprintf("%.2f", ratio[known]), ")"
+  )
+  gap <- gap[known]
+  ratio <- ratio[known]
+  off <- all(gap > agreement_gap) || all(gap < -agreement_gap) ||
+    all(ratio > agreement_ratio) || all(ratio < 1 / agreement_ratio)
+  check_row(
+    "frequentist_agreement", if (off) "warning" else "ok",
+    paste0(
+      intro, paste(others, collapse = ", "), ".",
+      if (off) {
+        paste(
+          " Ours is further from",
+          if (nrow(classical) > 1) "both" else "it",
+          "than in 99% of the package's simulations where the model fits: the",
+          "prior may dominate, the model may miss the data, or the sampler may",
+          "have failed. See the prior sensitivity and predictive checks;",
+          "best_frequentist() gives the classical results as a fallback."
+        )
+      }
+    ),
+    value = gap[which.min(abs(gap))]
+  )
 }
 
 # References ----------------------------------------------------------------

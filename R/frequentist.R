@@ -18,6 +18,8 @@
 #' * Yuen's test of the difference in 20% trimmed means (Yuen, 1974), the
 #'   closest classical match to the centers of best2's t model, which
 #'   down-weight the tails.
+#' * With one group, or the differences of pairs, Student's t test and the
+#'   trimmed t test of one sample (Tukey & McLaughlin, 1963).
 #' * With a ROPE, the p-value of two one-sided tests (TOST) that the
 #'   difference lies inside it (Schuirmann, 1987; Lakens, 2017). TOST at
 #'   level alpha concludes equivalence exactly when the 1 - 2 alpha
@@ -73,6 +75,18 @@
 #' over all arms; the mean of the two compared arms loses precision and its
 #' usual variance is too small (Zhang et al., 2026, sec. 6).
 #'
+#' The regression has design matrix \eqn{X}, leverages \eqn{h_i} and
+#' \eqn{a_i} the weight of row \eqn{i} in the coefficient of the treatment.
+#' With residuals \eqn{e_i} and \eqn{w_i = a_i^2 / (1 - h_i)}{w_i = a_i^2 /
+#' (1 - h_i)},
+#' \deqn{SE = \sqrt{\sum_i w_i e_i^2}, \quad df = \frac{(\sum_i
+#'   a_i^2)^2}{\sum_i \sum_j w_i w_j M_{ij}^2}, \quad M = I - X (X^\top
+#'   X)^{-1} X^\top}{SE = sqrt(sum_i w_i e_i^2), df = (sum_i a_i^2)^2 /
+#'   (sum_ij w_i w_j M_ij^2), M = I - X (X'X)^-1 X'}
+#' (MacKinnon & White, 1985; Bell & McCaffrey, 2002; Pustejovsky & Tipton,
+#' 2018, eq. 11). With no covariates that is Welch's test, with the degrees
+#' of freedom of equal variances.
+#'
 #' Yuen's t approximation is not adequate for very small samples, such as 5
 #' rows (Yuen, 1974, p. 167, citing Yuen & Dixon, 1973); with fewer than 10
 #' rows in an arm a message says so.
@@ -82,16 +96,17 @@
 #' measured on the same units (`pair`) the paired t test of the units'
 #' differences. For the
 #' lognormal and hurdle families, Welch's test of the means. With
-#' covariates, the regression of Lin (2013), with a slope for each arm and
-#' HC2 robust standard errors, for the difference in means, and Yuen's test
+#' covariates, the regression of Lin (2013), with a slope for each arm, HC2
+#' robust standard errors and the degrees of freedom of Bell and McCaffrey
+#' (2002), which are few when one arm is small, for the difference in means;
+#' and Yuen's test
 #' on the outcome adjusted as in CUPED (Deng et al., 2013), for the
 #' difference in centers that the t model estimates; its standard error adds
 #' the error of the estimated slopes, which CUPED leaves out and which
 #' matters in small arms. When the fit's arms
 #' share the slopes (fewer than 10 rows per covariate in an arm), both use
 #' one slope fitted within the arms, and the regression is named
-#' "Regression, shared slopes (HC2)". With one group, the
-#' one-sample versions.
+#' "Regression, shared slopes (HC2)".
 #'
 #' Compare like with like: the t model estimates centers, as Yuen's test
 #' does, while Welch's test and Lin's regression estimate means. In skewed
@@ -112,6 +127,10 @@
 #'   posterior median, HDI and decision of the fit are in the attribute
 #'   `bayesian`.
 #' @references
+#' Bell, R. M., & McCaffrey, D. F. (2002). Bias reduction in standard errors
+#' for linear regression with multi-stage samples. *Survey Methodology,
+#' 28*(2), 169-181.
+#'
 #' Campbell, H., & Gustafson, P. (2024). The Bayes factor, HDI-ROPE, and
 #' frequentist equivalence tests can all be reverse engineered, almost
 #' exactly, from one another. *Psychological Methods, 29*(3), 613-623.
@@ -135,10 +154,19 @@
 #' data: Reexamining Freedman's critique. *The Annals of Applied Statistics,
 #' 7*(1), 295-318. \doi{10.1214/12-AOAS583}
 #'
+#' Pustejovsky, J. E., & Tipton, E. (2018). Small-sample methods for
+#' cluster-robust variance estimation and hypothesis testing in fixed effects
+#' models. *Journal of Business & Economic Statistics, 36*(4), 672-683.
+#' \doi{10.1080/07350015.2016.1247004}
+#'
 #' Schuirmann, D. J. (1987). A comparison of the two one-sided tests
 #' procedure and the power approach for assessing the equivalence of average
 #' bioavailability. *Journal of Pharmacokinetics and Biopharmaceutics,
 #' 15*(6), 657-680. \doi{10.1007/BF01068419}
+#'
+#' Tukey, J. W., & McLaughlin, D. H. (1963). Less vulnerable confidence and
+#' significance procedures for location based on a single sample:
+#' Trimming/Winsorization 1. *`r "Sankhy\u0101"`, Series A, 25*, 331-352.
 #'
 #' Welch, B. L. (1947). The generalization of "Student's" problem when
 #' several different population variances are involved. *Biometrika,
@@ -310,10 +338,12 @@ frequentist_contrast <- function(fit, data, k, label, rope, trim, mass,
   if (nrow(arms) == 1) {
     reference <- fit$arms$reference_value[1] %||% 0
     return(dplyr::bind_rows(
-      with_tost(welch_one(y, reference, mass), "Welch t", label, rope),
+      with_tost(
+        student_one(y, reference, mass), one_sample_method(fit), label, rope
+      ),
       if (!means_only(fit)) {
         with_tost(
-          yuen_one(y, reference, trim, mass), "Yuen trimmed", label, rope
+          trimmed_one(y, reference, trim, mass), "Trimmed t", label, rope
         )
       }
     ))
@@ -444,7 +474,8 @@ welch_two <- function(x, z, mass) {
   t_summary(mean(z) - mean(x), sqrt(vx + vz), df, mass)
 }
 
-welch_one <- function(y, reference, mass) {
+# Student's t test of one sample, or of the differences of pairs.
+student_one <- function(y, reference, mass) {
   t_summary(
     mean(y) - reference, stats::sd(y) / sqrt(length(y)),
     length(y) - 1, mass
@@ -478,7 +509,9 @@ yuen_two <- function(x, z, trim, mass) {
   t_summary(b$mean - a$mean, sqrt(a$d + b$d), df, mass)
 }
 
-yuen_one <- function(y, reference, trim, mass) {
+# The trimmed t test of one sample (Tukey & McLaughlin, 1963), with the same
+# trimmed mean and winsorized variance as Yuen's test of two.
+trimmed_one <- function(y, reference, trim, mass) {
   a <- trimmed_parts(y, trim)
   t_summary(a$mean - reference, sqrt(a$d), a$h - 1, mass)
 }
@@ -503,14 +536,19 @@ proportion_test <- function(arms, k, label, rope, mass) {
   with_tost(result, "Two proportions", label, rope)
 }
 
+# The difference that each pattern of a unit's 0/1 values gives, -1, 0 or 1.
+matched_changes <- function(fit, k) {
+  pattern <- seq_along(fit$matched$patterns) - 1
+  bit <- function(j) as.numeric(bitwAnd(pattern, 2^(j - 1)) > 0)
+  bit(k + 1) - bit(1)
+}
+
 #' Rates measured on the same units: the paired t test of the differences of
 #' each unit's 0/1 values, -1, 0 or 1, from the counts of the patterns
 #' @noRd
 matched_proportion_test <- function(fit, k, label, rope, mass) {
   counts <- fit$matched$patterns
-  pattern <- seq_along(counts) - 1
-  bit <- function(j) as.numeric(bitwAnd(pattern, 2^(j - 1)) > 0)
-  d <- bit(k + 1) - bit(1)
+  d <- matched_changes(fit, k)
   n <- sum(counts)
   estimate <- sum(counts * d) / n
   variance <- sum(counts * (d - estimate)^2) / (n - 1)
@@ -540,6 +578,12 @@ matched_proportion_test <- function(fit, k, label, rope, mass) {
 #' interactions out, for one slope shared by the arms; the sandwich standard
 #' error is consistent or asymptotically conservative either way (Lin, 2013,
 #' p. 296 and theorem 2, p. 306).
+#'
+#' The degrees of freedom are those of Bell and McCaffrey (2002), a
+#' Satterthwaite approximation for errors of one variance (Pustejovsky &
+#' Tipton, 2018, eq. 11, with one row per cluster). With no covariates they
+#' are Welch's for equal variances, so a small arm gives few of them however
+#' large the other one is.
 #' @noRd
 lin_regression <- function(y, treated, covariates, mass,
                            centre = colMeans(covariates),
@@ -549,11 +593,15 @@ lin_regression <- function(y, treated, covariates, mass,
   fit <- stats::lm.fit(design, y)
   bread <- solve(crossprod(design))
   hat <- rowSums((design %*% bread) * design)
-  meat <- crossprod(design * (fit$residuals / sqrt(1 - hat)))
-  covariance <- bread %*% meat %*% bread
+  # The HC2 variance is the sum of weight times the squared residuals.
+  weight <- drop(design %*% bread[, 2])^2 / (1 - hat)
+  # The sum over all pairs of rows i, j of weight_i weight_j M_ij^2, with
+  # M = I - H, from matrices of the size of the coefficients.
+  product <- crossprod(design * sqrt(weight)) %*% bread
+  pairs <- sum(weight^2 * (1 - 2 * hat)) + sum(product * t(product))
   t_summary(
-    unname(fit$coefficients[2]), sqrt(covariance[2, 2]),
-    length(y) - ncol(design), mass
+    unname(fit$coefficients[2]), sqrt(sum(weight * fit$residuals^2)),
+    sum(weight * (1 - hat))^2 / pairs, mass
   )
 }
 
@@ -645,6 +693,11 @@ regression_method <- function(fit) {
   } else {
     "Lin regression (HC2)"
   }
+}
+
+# The name of the t test of one group, or of the differences of pairs.
+one_sample_method <- function(fit) {
+  if (is_paired(fit)) "Paired t" else "One-sample t"
 }
 
 #' Classical decision on the terms of best_decide()
