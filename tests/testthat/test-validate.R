@@ -183,34 +183,42 @@ test_that("best_fit() and best_assumptions() agree on what is a rating", {
   expect_equal(assumption_metric(fit)$status, "warning")
 })
 
-test_that("point masses are reported", {
-  arms <- tibble::tibble(arm = 1, name = "a")
-  y <- c(rep(0, 10), seq(1, 100, length.out = 90))
-  expect_message(
-    check_point_mass(profiles_of(y), arms, "y"),
-    class = "best2_message_point_mass"
-  )
-  # From a quarter of the rows on it moves the center, so it is a warning.
-  y <- c(rep(0, 40), seq(1, 100, length.out = 60))
-  expect_warning(
-    check_point_mass(profiles_of(y), arms, "y"),
-    class = "best2_warning_large_mass"
-  )
-  expect_silent(check_point_mass(
-    profiles_of(seq(0, 1, length.out = 100)), arms, "y"
-  ))
+test_that("a value that holds a large share of an arm is found", {
+  found <- function(...) {
+    y <- list(...)
+    names <- letters[seq_along(y)]
+    masses <- check_point_mass(
+      lapply(y, \(v) profiles_of(v)[[1]]),
+      tibble::tibble(arm = seq_along(y), name = names)
+    )
+    vapply(masses, \(m) paste(m$name, if (m$large) "large"), "")
+  }
+  with_zeros <- function(zeros) {
+    c(rep(0, zeros), seq(1, 100, length.out = 100 - zeros))
+  }
+  expect_equal(found(with_zeros(10)), "a ")
+  # From a quarter of the rows on it can move the center.
+  expect_equal(found(with_zeros(40)), "a large")
+  # A small one in the first arm used to hide a large one in the second.
+  expect_equal(found(with_zeros(10), with_zeros(40)), c("a ", "b large"))
+  expect_length(found(seq(0, 1, length.out = 100)), 0)
+  # Inside the range it takes a quarter of the rows.
+  middle <- seq(1, 100, length.out = 100)
+  expect_length(found(replace(middle, 40:59, 50.5)), 0)
+  expect_equal(found(replace(middle, 36:65, 50.5)), "a large")
+  # A wide step repeats every value, and the most common one is no exception.
+  steps <- rep(-6:6, c(1, 1, 2, 5, 12, 20, 26, 20, 11, 5, 2, 1, 1))
+  expect_length(found(steps), 0)
 })
 
 test_that("a mass the t model can't describe stops the fit", {
   arms <- tibble::tibble(arm = 1, name = "a")
   y <- c(rep(0, 50), seq(1, 100, length.out = 50))
-  expect_error(check_point_mass(profiles_of(y), arms, "y"),
+  expect_error(check_point_mass(profiles_of(y), arms),
     class = "best2_error_point_mass"
   )
   # A higher lower limit for nu moves the limit up.
-  expect_warning(check_point_mass(profiles_of(y), arms, "y", nu_lower = 2.5),
-    class = "best2_warning_large_mass"
-  )
+  expect_length(check_point_mass(profiles_of(y), arms, nu_lower = 2.5), 1)
   expect_equal(degenerate_share(1), 0.45)
   expect_equal(degenerate_share(Inf), 0.9)
 })
@@ -221,7 +229,7 @@ test_that("the error names every arm with too many equal values", {
   mixed <- c(rep(7, 60), seq(1, 50, length.out = 40))
   message_for <- function(...) {
     error <- expect_error(
-      check_point_mass(lapply(list(...), \(y) profiles_of(y)[[1]]), arms, "y"),
+      check_point_mass(lapply(list(...), \(y) profiles_of(y)[[1]]), arms),
       class = "best2_error_point_mass"
     )
     unwrap_message(conditionMessage(error))

@@ -449,13 +449,10 @@ assumption_point_mass <- function(fit) {
     count <- rowsum(p$weight[exact], p$value[exact], reorder = TRUE)[, 1]
     top <- which.max(count)
     near <- count[setdiff(c(top - 1, top + 1), c(0, length(count) + 1))]
-    # Rounded values repeat too, each about as often as its neighbors,
-    # up to chance (a Poisson count).
-    usual <- 2 * mean(near) + 4 * sqrt(mean(near))
-    unusual <- any(!exact) || max(count) > usual
     list(
       share = max(count) / sum(p$weight),
-      stands_out = max(count) >= 5 && unusual
+      stands_out = max(count) >= 5 &&
+        (any(!exact) || stands_out(max(count), near))
     )
   })
   shares <- vapply(masses, `[[`, numeric(1), "share")

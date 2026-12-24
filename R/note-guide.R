@@ -55,7 +55,7 @@ note_guide <- function() {
     ),
     c(
       "warning", "best2_warning_large_mass",
-      "One value holds a quarter of a group or more. The center sits near it and says little about the other rows.",
+      "One value holds a quarter of a group or more, and the interval of the center misses the center of the other rows.",
       "For revenue or cost per unit use family = \"mean\". Or compare the share at that value and the other rows apart.",
       article("large-samples")
     ),

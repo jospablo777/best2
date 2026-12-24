@@ -382,7 +382,7 @@ Both statements are true. The default model answers about the typical value, bec
 
 ### 5. Many rows with the same value
 
-Revenue per visitor is mostly zeros. With more than half of the rows on one value, the t model collapses: its scale goes to zero and the interval with it. The original `BEST` gives you that interval, very narrow and very wrong. best2 refuses those data, and warns you from a quarter of the rows on. `vignette("large-samples")` tells the story with charts.
+Revenue per visitor is mostly zeros. With more than half of the rows on one value, the t model collapses: its scale goes to zero and the interval with it. The original `BEST` gives you that interval, very narrow and very wrong. best2 refuses those data. From a quarter of the rows on, it warns you when that value pulls the center away from the other rows. `vignette("large-samples")` tells the story with charts.
 
 **Do this:** `family = "mean"` for what each visitor brings, and `family = "binomial"` for how many buy.
 

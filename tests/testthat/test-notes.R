@@ -132,15 +132,76 @@ test_that("arms that don't overlap in a covariate are warned about", {
   ))
 })
 
-test_that("a value with a quarter of the rows is a warning", {
+test_that("a value that pulls the center away from the rows is a warning", {
   data <- withr::with_seed(6, data.frame(
     g = rep(c("a", "b"), each = 500), y = stats::rnorm(1000, 5, 3)
   ))
-  data$y[rep(1:10, 100) <= 3] <- 5
-  expect_warning(
+  many <- rep(1:10, 100) <= 3
+  # Near the center of the others it pulls nothing.
+  data$y[many] <- 5
+  expect_message(
+    expect_no_warning(quick_fit(data, y, g, reference = "a")),
+    class = "best2_message_point_mass"
+  )
+  data$y[many] <- 8
+  warned <- expect_warning(
     quick_fit(data, y, g, reference = "a"),
     class = "best2_warning_large_mass"
   )
+  expect_match(conditionMessage(warned), "\"a\" and 30% of \"b\" is the single")
+  # The numbers of the message: the interval and the center of the others.
+  text <- gsub("\\s+", " ", conditionMessage(warned))
+  text <- sub("The difference.*", "", sub(".*HDI", "", text))
+  shown <- as.numeric(
+    regmatches(text, gregexpr("[0-9]+[.]?[0-9]*", text))[[1]]
+  )
+  expect_length(shown, 3)
+  expect_true(shown[1] > shown[3] && shown[2] > shown[3])
+  # Speeds recorded in steps of 10 km/s: 30% of one experiment is 810.
+  light <- datasets::morley[datasets::morley$Expt %in% c(1, 5), ]
+  expect_no_warning(suppressMessages(
+    quick_fit(light, Speed, Expt, reference = "1")
+  ))
+})
+
+test_that("messages speak of the values that the user gave", {
+  data <- withr::with_seed(7, data.frame(
+    g = rep(c("a", "b"), each = 40), y = stats::rlnorm(80, 3, 0.6),
+    id = rep(1:40, 2)
+  ))
+  some <- data
+  some$y[rep(1:10, 8) <= 3] <- 9.99
+  # The lognormal model compares means, and has its own warning about them.
+  fit <- suppressMessages(suppressWarnings(
+    quick_fit(some, y, g, reference = "a", family = "lognormal")
+  ))
+  expect_no_match(fit$notes$class, "mass")
+  most <- data
+  most$y[1:37] <- 9.99
+  for (family in c("lognormal", "hurdle")) {
+    error <- expect_error(
+      quick_fit(most, y, g, reference = "a", family = family),
+      class = "best2_error_point_mass"
+    )
+    expect_match(conditionMessage(error), "is the single value 9.99")
+    expect_match(gsub("\\s+", " ", conditionMessage(error)), "lognormal model")
+    expect_no_match(conditionMessage(error), "2.30")
+  }
+  constant <- data
+  constant$y[constant$g == "a"] <- 9.99
+  error <- expect_error(
+    quick_fit(constant, y, g, reference = "a", family = "lognormal"),
+    class = "best2_error_constant_group"
+  )
+  expect_match(conditionMessage(error), "values are 9.99")
+  # In pairs the model sees the changes.
+  same <- data
+  same$y[41:80] <- same$y[1:40] + c(rep(0, 24), 3 + 1:16 / 10)
+  error <- expect_error(
+    quick_fit(same, y, g, reference = "a", pair = id),
+    class = "best2_error_point_mass"
+  )
+  expect_match(conditionMessage(error), "60% of the changes in \"y\"")
 })
 
 test_that("the print says when a clear difference is small or uncertain", {

@@ -106,11 +106,14 @@ fit_paired <- function(data, outcome, group, pair, reference, rope, better,
       class = "best2_message_pairs_dropped"
     )
   }
-  fit <- best_fit(
-    paired$data, !!rlang::sym(outcome),
-    reference = 0, rope = rope, better = better, family = family,
-    priors = priors, sampler = sampler, prior_only = prior_only, seed = seed,
-    scaling = scaling
+  fit <- withr::with_options(
+    list(best2.outcome_kind = "changes"),
+    best_fit(
+      paired$data, !!rlang::sym(outcome),
+      reference = 0, rope = rope, better = better, family = family,
+      priors = priors, sampler = sampler, prior_only = prior_only,
+      seed = seed, scaling = scaling
+    )
   )
   fit$pair <- paired$pair
   fit$contrasts$treatment <- paired$pair$treatment

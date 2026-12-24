@@ -338,7 +338,8 @@ test_that("the reports of lognormal and hurdle fits describe their model", {
   for (kind in c("lognormal", "hurdle")) {
     fit <- local_kind_fit(kind)
     report <- suppressMessages(best_report(fit))
-    expect_match(report[["data"]], "the difference in the mean of", label = kind)
+    data <- report[["data"]]
+    expect_match(data, "the difference in the mean of", label = kind)
     priors <- report[["priors"]]
     expect_match(priors, "scaled to the logs of the ", label = kind)
     expect_match(priors, "the difference in the means of the logs Normal\\(0, ")

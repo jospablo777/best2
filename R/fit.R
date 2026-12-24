@@ -267,10 +267,11 @@
 #' * **The design.** Users with several rows that are alike, groups whose sizes
 #'   don't match the plan or an equal split, covariates that differ between the
 #'   groups.
-#' * **The data.** A value that holds a quarter of a group or more, ratings and
-#'   yes/no values in a model for measurements, skewed values whose center and
-#'   mean differ, a small group with a long tail, means that don't match the
-#'   lognormal shape, a horizon that nobody reached.
+#' * **The data.** A value that holds a quarter of a group or more and pulls the
+#'   center away from the other rows, ratings and yes/no values in a model for
+#'   measurements, skewed values whose center and mean differ, a small group
+#'   with a long tail, means that don't match the lognormal shape, a horizon
+#'   that nobody reached.
 #' * **The prior.** A prior of yours that the data contradict. With few rows the
 #'   answer can sit on such a prior and ignore the data.
 #' * **The sampler.** Chains that don't agree.
@@ -747,6 +748,9 @@ best_fit <- function(data,
     )
     inform_stretch(fit)
   }
+  if (!prior_only) {
+    report_masses(fit, data, prepared$masses)
+  }
   warn_diagnostics(fit)
   fit
 }
@@ -902,7 +906,7 @@ prepare_data <- function(data, outcome, group, reference, covariates,
   }
 
   check_ordinal(y, outcome, profiles)
-  check_point_mass(profiles, arms, outcome, nu_lower, call = call)
+  masses <- check_point_mass(profiles, arms, nu_lower, call = call)
   if (nrow(arms) == 2) {
     check_ties(profiles)
   }
@@ -1019,7 +1023,8 @@ prepare_data <- function(data, outcome, group, reference, covariates,
       allocation = allocation,
       srm_p = srm_p,
       sample = sample_values(profiles, arms),
-      quantiles = arm_quantiles(profiles, arms)
+      quantiles = arm_quantiles(profiles, arms),
+      masses = masses
     ),
     class = "best2_data"
   )

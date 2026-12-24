@@ -331,10 +331,11 @@ approximations for large data.
 \item \strong{The design.} Users with several rows that are alike, groups whose sizes
 don't match the plan or an equal split, covariates that differ between the
 groups.
-\item \strong{The data.} A value that holds a quarter of a group or more, ratings and
-yes/no values in a model for measurements, skewed values whose center and
-mean differ, a small group with a long tail, means that don't match the
-lognormal shape, a horizon that nobody reached.
+\item \strong{The data.} A value that holds a quarter of a group or more and pulls the
+center away from the other rows, ratings and yes/no values in a model for
+measurements, skewed values whose center and mean differ, a small group
+with a long tail, means that don't match the lognormal shape, a horizon
+that nobody reached.
 \item \strong{The prior.} A prior of yours that the data contradict. With few rows the
 answer can sit on such a prior and ignore the data.
 \item \strong{The sampler.} Chains that don't agree.

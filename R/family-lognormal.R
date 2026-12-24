@@ -22,7 +22,7 @@ fit_lognormal <- function(data, outcome, group, reference, rope, better,
                           allocation, priors, sampler, prior_only, seed,
                           call, covariates = character(),
                           missing_covariate = "error",
-                          values = "its data") {
+                          values = "its data", kind = "logs") {
   y <- data[[outcome]]
   check_outcome(y, outcome, call = call)
   if (any(y <= 0)) {
@@ -37,9 +37,12 @@ fit_lognormal <- function(data, outcome, group, reference, rope, better,
       call = call
     )
   }
-  log_fit <- fit_log_scale(
-    data, outcome, group, reference, allocation,
-    priors, sampler, prior_only, seed, covariates, missing_covariate
+  log_fit <- withr::with_options(
+    list(best2.outcome_kind = kind),
+    fit_log_scale(
+      data, outcome, group, reference, allocation,
+      priors, sampler, prior_only, seed, covariates, missing_covariate
+    )
   )
   fit <- lognormal_fit(log_fit, rope, better, priors, call, data)
   if (!prior_only) {
@@ -226,7 +229,7 @@ fit_hurdle <- function(data, outcome, group, reference, rope, better,
   size_fit <- fit_lognormal(
     positives, outcome, group, reference, NULL, better, NULL, priors,
     sampler, prior_only, seed, call,
-    values = "its values above zero"
+    values = "its values above zero", kind = "logs above zero"
   )
   k <- nrow(rate_fit$arms)
   names <- variable_names(k)

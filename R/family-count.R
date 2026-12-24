@@ -460,7 +460,8 @@ count_row_parameters <- function(object, newdata, ndraws) {
 # n, where k2 and k4 are the second and fourth cumulants of the negative
 # binomial (k2 = m + m^2 / phi; tests/testthat/test-count.R checks both against
 # simulation), and `dispersion_p` is P(var_rep >= var_obs). All average over up
-# to 1,000 draws. Fits with exposure are not checked: their units differ in mean.
+# to 1,000 draws. Fits with exposure are not checked, since the mean of each
+# unit differs.
 count_shape <- function(fit, max_draws = defaults$superiority_draws) {
   arms <- fit$arms
   if (!is.null(fit$names$exposure) || is.null(arms$variance)) {

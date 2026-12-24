@@ -558,8 +558,9 @@ decision_statement <- function(fit, k, zone, rope, rule, threshold, mass, p) {
     treatment <- paste("The", center_name(fit))
   }
   # Each probability beside the threshold of its zone.
-  shown <- format_beside(p[c("lower", "inside", "higher")], threshold[c(1, 2, 1)])
-  names(shown) <- c("lower", "inside", "higher")
+  zones <- c("lower", "inside", "higher")
+  shown <- format_beside(p[zones], threshold[c(1, 2, 1)])
+  names(shown) <- zones
   how <- if (zone == "undecided") {
     ""
   } else if (rule == "rope") {

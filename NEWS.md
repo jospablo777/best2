@@ -15,6 +15,13 @@ it said about each one, and fixed what was wrong.
 * `best_decide()` says when the data contradict the prior of the skeptical
   reader, in place of asking for more data. The new column `skeptical_p` has the
   p-value of Box (1980) for that prior (#27).
+* `best_fit()` warns about a value that repeats when it pulls the center away
+  from the other rows, and gives the interval of the center and the center of
+  those rows. It used to warn about any value with a quarter of a group, such as
+  one of Michelson's speeds of light, which pulls nothing. A large share of one
+  value in the second group is no longer hidden by a small one in the first, and
+  the lognormal and hurdle families name the value of your data in place of its
+  logarithm (#28).
 * `best_check()` compares statistics that tie, such as the zeros of counts and
   the superiority of groups that don't overlap, on both sides and with simulated
   data. It also tells more zeros than the model allows from fewer (#29).

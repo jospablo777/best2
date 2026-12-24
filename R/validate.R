@@ -217,10 +217,10 @@ check_constant_arms <- function(profiles, arms, outcome,
   constant <- which(vapply(profiles, function(p) p$n_distinct == 1, logical(1)))
   if (length(constant) > 0) {
     k <- constant[1]
-    value <- profiles[[k]]$sorted[1]
+    value <- shown_value(profiles[[k]]$sorted[1])
     best2_abort(
       c(
-        "Can't estimate the scale of {.val {arms$name[k]}}: all
+        "Can't estimate the scale of {arm_label(arms$name[k])}: all
          {arms$n[k]} values are {value}.",
         "i" = "Check that {.var {outcome}} is the right column?"
       ),
@@ -496,7 +496,9 @@ degenerate_share <- function(nu_lower) {
   if (is.infinite(nu_lower)) 0.9 else 0.9 * nu_lower / (1 + nu_lower)
 }
 
-check_point_mass <- function(profiles, arms, outcome, nu_lower = 1,
+# The values that hold a large share of an arm: an error when the model can't
+# describe them, and otherwise what report_masses() needs after the fit.
+check_point_mass <- function(profiles, arms, nu_lower = 1,
                              call = rlang::caller_env()) {
   # The collapse guarded against is the t model's; the normal model of a
   # 0/1 outcome keeps a positive scale.
@@ -511,15 +513,27 @@ check_point_mass <- function(profiles, arms, outcome, nu_lower = 1,
   if (any(collapses)) {
     family <- family_with_zeros(profiles)
     worst <- profiles[[which(collapses)[1]]]
-    value <- format(worst$top_value)
+    value <- shown_value(worst$top_value)
+    model <- if (is.finite(nu_lower)) {
+      "t"
+    } else if (takes_logs()) {
+      "lognormal"
+    } else {
+      "normal"
+    }
     best2_abort(
       c(
         paste0(
           name_masses(profiles[collapses], arms$name[collapses]),
-          "; the t model can't describe that."
+          "; the ", model, " model can't describe that."
         ),
-        "i" = "With so many equal values, the most likely t distribution
-               has a scale of 0 at {value}, and the fit collapses there.",
+        "i" = if (is.finite(nu_lower)) {
+          "With so many equal values, the most likely t distribution
+           has a scale of 0 at {value}, and the fit collapses there."
+        } else {
+          "The spread, and with it the interval, would come from the few
+           rows that differ."
+        },
         point_mass_hint(worst, value, family)
       ),
       class = "best2_error_point_mass",
@@ -528,62 +542,175 @@ check_point_mass <- function(profiles, arms, outcome, nu_lower = 1,
       call = call
     )
   }
-  reported <- FALSE
-  for (k in seq_along(profiles)) {
+  masses <- lapply(seq_along(profiles), function(k) {
     p <- profiles[[k]]
     share <- p$top_count / p$n
-    value <- format(p$top_value)
-    if (reported || p$n_distinct <= defaults$ordinal_max_levels) {
-      next
-    }
     # The 2% rule of Saeilynoja et al. (2025) needs enough rows: a value must
     # also repeat at least 5 times and 3 times as often as a typical value.
-    # Only masses at the edge of the range are reported (zeros in revenue,
-    # capped values), and very common ones; a value that repeats inside the
-    # range, as in integer scores, is not a problem for the model.
+    frequent <- p$n_distinct > defaults$ordinal_max_levels &&
+      p$top_count >= 5 && p$top_count >= 3 * p$median_count
+    # At the edge of the range it is zeros in revenue or a cap. Inside, it takes
+    # a quarter of the rows, half of the way to the limit, to move the center,
+    # and a value that comes up like its neighbors is there by rounding.
     at_edge <- p$top_value %in% p$sorted[c(1, p$n)]
-    frequent <- p$top_count >= 5 && p$top_count >= 3 * p$median_count
-    # From a quarter of the rows, half of the way to the limit, a value pulls
-    # the center wherever it is.
-    pulls <- share >= defaults$large_mass_share
-    is_mass <- frequent &&
-      (pulls || at_edge && share > defaults$point_mass_share)
-    if (is_mass && pulls) {
-      best2_warn(
-        c(
-          "{format_share(share)} of {.val {arms$name[k]}} is the single value
-           {value}, and it pulls the center to it.",
-          "x" = "The difference in centers no longer describes the other
-                 rows, however narrow its interval is.",
-          point_mass_hint(p, value)
-        ),
-        class = "best2_warning_large_mass"
-      )
-      reported <- TRUE
-    } else if (is_mass) {
-      best2_inform(
-        c(
-          "{.var {outcome}} has a point mass at {value}
-           ({format_share(share)} of {.val {arms$name[k]}}).",
-          "i" = "The t model treats {.var {outcome}} as continuous, so its
-                 predictions put no mass at {value}.",
-          point_mass_hint(p, value)
-        ),
-        class = "best2_message_point_mass"
-      )
-      reported <- TRUE
+    large <- share >= defaults$large_mass_share
+    special <- if (at_edge) {
+      share > defaults$point_mass_share
+    } else {
+      large && stands_out(p$top_count, neighbor_counts(p))
+    }
+    if (frequent && special) {
+      list(arm = k, name = arms$name[k], profile = p, large = large)
+    }
+  })
+  invisible(Filter(Negate(is.null), masses))
+}
+
+# Rounded values repeat too, each about as often as its neighbors, up to chance
+# (a Poisson count).
+stands_out <- function(count, near) {
+  count >= 5 && count > 2 * mean(near) + 4 * sqrt(mean(near))
+}
+
+# How often the values next to the most common one come up.
+neighbor_counts <- function(profile) {
+  below <- profile$sorted[profile$sorted < profile$top_value]
+  above <- profile$sorted[profile$sorted > profile$top_value]
+  c(
+    if (length(below) > 0) sum(below == below[length(below)]),
+    if (length(above) > 0) sum(above == above[1])
+  )
+}
+
+# A value that holds a quarter of an arm pulls the center of the t model to it,
+# and near half of the rows the interval shrinks around that value as well. How
+# much depends on where the value is, so the fit itself is judged: does the
+# interval of its center hold the center of the other rows? The normal model
+# estimates means, which every row moves by right.
+report_masses <- function(fit, data, masses) {
+  if (length(masses) == 0) {
+    return(invisible())
+  }
+  outcome <- fit$names$outcome
+  if (!all(is.infinite(fit$draws$nu))) {
+    masses <- lapply(masses, function(m) c(m, pull_of(fit, data, m)))
+    pulled <- Filter(function(m) m$large && m$pulled, masses)
+    if (length(pulled) > 0) {
+      return(warn_large_mass(pulled))
     }
   }
-  invisible()
+  share <- vapply(masses, function(m) {
+    m$profile$top_count / m$profile$n
+  }, numeric(1))
+  largest <- masses[[which.max(share)]]
+  value <- shown_value(largest$profile$top_value)
+  best2_inform(
+    c(
+      "{.var {outcome}} has a point mass at {value}
+       ({format_share(max(share))} of {arm_label(largest$name)}).",
+      "i" = "The model treats {.var {outcome}} as continuous, so its
+             predictions put no mass at {value}.",
+      point_mass_hint(largest$profile, value)
+    ),
+    class = "best2_message_point_mass"
+  )
+}
+
+# The interval of the center of an arm and the center of the rows that don't
+# hold its most common value, both at the average covariates.
+pull_of <- function(fit, data, mass) {
+  y <- as.numeric(data[[fit$names$outcome]])
+  mine <- if (is.null(fit$names$group)) {
+    rep(TRUE, length(y))
+  } else {
+    as.character(data[[fit$names$group]]) == mass$name
+  }
+  value <- if (length(fit$names$covariates) > 0) {
+    adjusted_values(fit, data)$value
+  } else {
+    y
+  }
+  others <- value[mine & y != mass$profile$top_value]
+  rest <- trimmed_center(
+    tibble::tibble(value = others, weight = 1, ss = 0), 0.2
+  )$estimate
+  center <- variable_names(nrow(fit$arms))$mu[mass$arm]
+  interval <- posterior_interval(fit$draws[[center]])
+  list(
+    rest = rest, interval = interval,
+    pulled = rest < interval[[1]] || rest > interval[[2]]
+  )
+}
+
+warn_large_mass <- function(masses) {
+  profiles <- lapply(masses, `[[`, "profile")
+  names <- vapply(masses, `[[`, character(1), "name")
+  values <- vapply(profiles, `[[`, numeric(1), "top_value")
+  effect <- if (length(masses) == 1) {
+    "it pulls the center to it"
+  } else if (length(unique(values)) == 1) {
+    "it pulls the centers to it"
+  } else {
+    "they pull the centers to them"
+  }
+  gap <- vapply(masses, function(m) {
+    max(m$interval[[1]] - m$rest, m$rest - m$interval[[2]])
+  }, numeric(1))
+  worst <- masses[[which.max(gap)]]
+  largest <- profiles[[which.max(gap)]]
+  # With enough digits to see that the center of the others is outside.
+  limits <- range(worst$interval)
+  digits <- 3
+  while (digits < 7 && signif(worst$rest, digits) %in% signif(limits, digits)) {
+    digits <- digits + 1
+  }
+  limits <- number_text(limits, digits)
+  rest <- number_text(worst$rest, digits)
+  value <- shown_value(largest$top_value)
+  best2_warn(
+    c(
+      paste0(name_masses(profiles, names), ", and ", effect, "."),
+      "x" = "The {interval_label()} of the center of {arm_label(worst$name)} is
+             {brackets(limits[1], limits[2])}, and the center of its other rows
+             is {rest}. The difference in centers doesn't describe those rows.",
+      point_mass_hint(largest, value)
+    ),
+    class = "best2_warning_large_mass"
+  )
+}
+
+# What the model takes for the outcome: the logs of the values in the lognormal
+# families, the changes in a paired design. A message speaks of the data that
+# the user gave.
+outcome_kind <- function() {
+  getOption("best2.outcome_kind", "values")
+}
+
+takes_logs <- function() {
+  outcome_kind() %in% c("logs", "logs above zero")
+}
+
+shown_value <- function(x) {
+  format(if (takes_logs()) exp(x) else x)
+}
+
+# "a", or the changes in "y".
+arm_label <- function(name) {
+  before <- switch(outcome_kind(),
+    changes = "the changes in ",
+    "logs above zero" = "the values above zero of ",
+    ""
+  )
+  paste0(before, "\"", name, "\"")
 }
 
 # "58% of "a" and 75% of "b" is the single value 0", with the three largest
 # shares when there are more. cli reads the text, so braces are doubled.
 name_masses <- function(profiles, names) {
   share <- vapply(profiles, function(p) p$top_count / p$n, numeric(1))
-  value <- vapply(profiles, function(p) format(p$top_value), character(1))
+  value <- vapply(profiles, function(p) shown_value(p$top_value), character(1))
   names <- gsub("}", "}}", gsub("{", "{{", names, fixed = TRUE), fixed = TRUE)
-  arm <- paste0(format_share(share), " of \"", names, "\"")
+  arm <- paste(format_share(share), "of", arm_label(names))
   shown <- utils::head(order(-share), 3)
   shown <- if (length(share) > 3) shown else seq_along(share)
   rest <- length(share) - length(shown)
@@ -617,7 +744,8 @@ point_mass_hint <- function(profile, value, family = "mean") {
              of anything, {.code family = \"mean\"}."
     ))
   }
-  zeros_below <- profile$top_value == 0 && profile$sorted[1] >= 0
+  zeros_below <- profile$top_value == 0 && profile$sorted[1] >= 0 &&
+    outcome_kind() != "changes"
   if (zeros_below && family == "hurdle") {
     return(c(
       "i" = "Use {.code family = \"hurdle\"}: the share above zero and the size
