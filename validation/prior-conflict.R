@@ -12,12 +12,15 @@
 #   conversions with a base rate of 0.3 and counts with a mean of 3, with the
 #   effect on the log odds and on the log rate. 5, 20 or 200 rows per arm, and
 #   50 or 500 for conversions and counts. The SD of the prior is 0.1, 1 or 10
-#   standard errors of the estimate. When the prior is right, the effect is
-#   drawn from it. When it is wrong, the effect lies 6 SDs of the prior
-#   predictive distribution away from its middle.
+#   standard errors of the estimate. When the prior is right, it is centred at
+#   0 and the effect is drawn from it. When it is wrong, the effect is 0 and
+#   the middle of the prior lies 6 SDs of the prior predictive distribution
+#   away. (A far effect in place of a far prior would take conversion rates to
+#   0 or 1, where no data can show its size.)
 # Target. Whether best_fit() gives the warning.
 # Methods. best_fit() with that prior: the check of this version, `rows`, and
-#   the one of version 0.3.0 on the same fits, `posterior`.
+#   the one of version 0.3.0 on the same fits, `posterior`. Two chains of 500
+#   draws, since the check reads only their mean and their variance.
 # Performance measures. `alarms`, the share of fits with a right prior that
 #   get the warning, which is made to be 1%; `detected`, the share with a
 #   wrong prior that get it.
@@ -32,7 +35,7 @@
 pkgload::load_all(quiet = TRUE, debug = FALSE)
 source("validation/ademp.R")
 experiments <- as.integer(c(commandArgs(trailingOnly = TRUE), 1000)[1])
-quick <- best_sampler(cores = 1)
+quick <- best_sampler(chains = 2, iter = 1000, warmup = 500, cores = 1)
 quiet <- function(expr) suppressMessages(suppressWarnings(expr))
 
 # Each design draws data with an effect, and knows the standard error of its
@@ -84,15 +87,12 @@ old_check <- function(fit) {
 one <- function(i, design, n, width, right) {
   se <- design$se(n)
   sd <- width * se
-  effect <- if (right) {
-    stats::rnorm(1, 0, sd)
-  } else {
-    6 * sqrt(sd^2 + se^2) * sample(c(-1, 1), 1)
-  }
+  effect <- if (right) stats::rnorm(1, 0, sd) else 0
+  middle <- if (right) 0 else 6 * sqrt(sd^2 + se^2) * sample(c(-1, 1), 1)
   data <- design$draw(n, effect)
   arguments <- list(
     data = data, outcome = quote(y), family = design$family, seed = 1,
-    sampler = quick, priors = best_priors(effect = prior_normal(0, sd))
+    sampler = quick, priors = best_priors(effect = prior_normal(middle, sd))
   )
   if (!is.null(data$g)) {
     arguments <- c(arguments, list(group = quote(g), reference = "a"))
