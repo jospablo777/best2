@@ -460,13 +460,13 @@ best_notes <- function(fit = NULL) {
     out <- dplyr::left_join(fit$notes %||% no_notes, guide[-1], by = "class")
     out <- out[c("type", "class", "message", "means", "do", "read")]
   }
-  class(out) <- c("best2_notes", class(out))
+  out <- result_table(out, "best2_notes")
   out
 }
 
 #' @export
 print.best2_notes <- function(x, ...) {
-  if (!all(c("type", "class", "means", "do", "read") %in% names(x))) {
+  if (!is_whole(x, some_rows = TRUE)) {
     return(NextMethod())
   }
   if (nrow(x) == 0) {

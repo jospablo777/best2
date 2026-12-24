@@ -82,12 +82,15 @@ best_check_interference <- function(unit_fit, cluster_fit, alpha = 0.05) {
     p_value = p,
     interference = p < alpha
   )
-  class(out) <- c("best2_interference", class(out))
+  out <- result_table(out, "best2_interference")
   out
 }
 
 #' @export
 print.best2_interference <- function(x, ...) {
+  if (!is_whole(x)) {
+    return(NextMethod())
+  }
   line <- paste0(
     "Randomized by unit: ", signif(x$unit_estimate, 3),
     "; by cluster: ", signif(x$cluster_estimate, 3), " (gap ",

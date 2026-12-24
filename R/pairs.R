@@ -166,7 +166,7 @@ best_pairs <- function(fit,
   attr(out, "interval") <- interval
   attr(out, "pulled") <- pulled
   attr(out, "estimand") <- estimand_of(fit)
-  class(out) <- c("best2_pairs", class(out))
+  out <- result_table(out, "best2_pairs")
   out
 }
 
@@ -244,6 +244,9 @@ pair_decision <- function(pairs, better, threshold) {
 
 #' @export
 print.best2_pairs <- function(x, ...) {
+  if (!is_whole(x, some_rows = TRUE)) {
+    return(NextMethod())
+  }
   data <- unclass_tibble(x)
   outcome <- attr(x, "outcome")
   mass <- attr(x, "mass")

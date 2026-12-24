@@ -251,12 +251,15 @@ best_frequentist <- function(fit, data = NULL, rope = fit$rope, trim = 0.2,
   }))
   attr(out, "mass") <- mass
   attr(out, "estimand") <- estimand_of(fit)
-  class(out) <- c("best2_frequentist", class(out))
+  out <- result_table(out, "best2_frequentist")
   out
 }
 
 #' @export
 print.best2_frequentist <- function(x, ...) {
+  if (!is_whole(x, some_rows = TRUE)) {
+    return(NextMethod())
+  }
   bayes <- attr(x, "bayesian")
   mass <- attr(x, "mass") %||% 0.95
   cat(ui_strong("Frequentist results next to the Bayesian ones"), "\n",

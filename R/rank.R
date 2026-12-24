@@ -123,12 +123,15 @@ best_rank <- function(fit, rope = fit$rope, fdr = NULL, capacity = NULL) {
   attr(out, "outcome") <- fit$names$outcome
   attr(out, "better") <- fit$better
   attr(out, "matched") <- !is.null(fit$matched)
-  class(out) <- c("best2_rank", class(out))
+  out <- result_table(out, "best2_rank")
   out
 }
 
 #' @export
 print.best2_rank <- function(x, ...) {
+  if (!is_whole(x, some_rows = TRUE)) {
+    return(NextMethod())
+  }
   cat(ui_strong(paste0(
     "Arms ranked by ", attr(x, "outcome"), " (", attr(x, "better"),
     " is better)"

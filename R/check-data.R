@@ -206,7 +206,7 @@ best_check_data <- function(data,
   out <- dplyr::bind_rows(rows)
   attr(out, "counts") <- srm$counts
   attr(out, "segments") <- segment_table
-  class(out) <- c("best2_data_check", class(out))
+  out <- result_table(out, "best2_data_check")
   out
 }
 
@@ -556,6 +556,9 @@ balance_row <- function(data, g, arms, covariates) {
 
 #' @export
 print.best2_data_check <- function(x, ...) {
+  if (!is_whole(x)) {
+    return(NextMethod())
+  }
   n_warn <- sum(x$status == "warning")
   headline <- if (n_warn == 0) {
     "The data pass the checks before analysis."

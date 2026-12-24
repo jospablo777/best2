@@ -203,7 +203,7 @@ best_ratio <- function(data,
   attr(out, "names_used") <- c(numerator, denominator)
   attr(out, "mass") <- mass
   attr(out, "rope") <- rope
-  class(out) <- c("best2_ratio", class(out))
+  out <- result_table(out, "best2_ratio")
   out
 }
 
@@ -228,6 +228,9 @@ ratio_parts <- function(s, n) {
 
 #' @export
 print.best2_ratio <- function(x, ...) {
+  if (!is_whole(x, some_rows = TRUE)) {
+    return(NextMethod())
+  }
   names_used <- attr(x, "names_used")
   mass <- attr(x, "mass")
   cat(ui_strong(paste0(

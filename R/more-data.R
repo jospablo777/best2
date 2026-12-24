@@ -189,7 +189,7 @@ best_more_data <- function(fit,
   attr(out, "n") <- sum(n)
   attr(out, "default_prior") <- is.null(fit$priors$effect) ||
     identical(fit$priors, best_priors())
-  class(out) <- c("best2_more_data", class(out))
+  out <- result_table(out, "best2_more_data")
   out
 }
 
@@ -262,6 +262,9 @@ best_extra_rows <- function(state, reach, cost_per_row) {
 
 #' @export
 print.best2_more_data <- function(x, ...) {
+  if (!is_whole(x)) {
+    return(NextMethod())
+  }
   number <- function(v) format_limit(signif(v, 3))
   ship <- attr(x, "decision") == "ship"
   cat(ui_strong(paste0(

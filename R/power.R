@@ -561,7 +561,7 @@ summarise_power <- function(decisions, results, plan, n) {
     )
   }
   attr(out, "n_sims") <- total
-  class(out) <- c("best2_power", class(out))
+  out <- result_table(out, "best2_power")
   out
 }
 
@@ -584,6 +584,9 @@ beta_hdi <- function(a, b, mass = 0.95) {
 
 #' @export
 print.best2_power <- function(x, ...) {
+  if (!is_whole(x)) {
+    return(NextMethod())
+  }
   cat(ui_strong(paste0(
     "Chance of each decision, from ", attr(x, "n_sims", exact = TRUE),
     " simulated experiments"
@@ -754,7 +757,7 @@ power_arms <- function(n, difference, sd, nu, rope, better, family, rate,
       expected = mean(rows), largest = max(rows), planned = n
     )
   }
-  class(out) <- c("best2_power_arms", class(out))
+  out <- result_table(out, "best2_power_arms")
   out
 }
 
@@ -863,6 +866,9 @@ share_row <- function(name, happened) {
 
 #' @export
 print.best2_power_arms <- function(x, ...) {
+  if (!is_whole(x)) {
+    return(NextMethod())
+  }
   cat(ui_strong(paste0(
     "Chance of each decision with ", length(unique(x$arm)),
     " treatments, from ", attr(x, "n_sims"), " simulated experiments"

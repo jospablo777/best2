@@ -155,12 +155,15 @@ best_calibrate <- function(shrunk, data, followup, followup_se, label,
   attr(out, "level") <- level
   attr(out, "n_followups") <- n
   attr(out, "coverage_before") <- mean(scores <= 0)
-  class(out) <- c("best2_calibration", class(out))
+  out <- result_table(out, "best2_calibration")
   out
 }
 
 #' @export
 print.best2_calibration <- function(x, ...) {
+  if (!is_whole(x)) {
+    return(NextMethod())
+  }
   kappa <- attr(x, "kappa")
   level <- attr(x, "level")
   before <- attr(x, "coverage_before")

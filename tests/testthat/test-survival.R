@@ -326,3 +326,40 @@ test_that("the survival chart draws more than two arms", {
   expect_length(unique(built$data[[1]]$group), 2)
   expect_no_error(ggplot2::ggplot_build(autoplot(fit, "arms")))
 })
+
+# Until 0.3.2 the row counted the events in pieces of a hazard that the model
+# lost in version 0.1.0 (issue 32).
+test_that("the assumptions of a survival fit look at the end of the curves", {
+  withr::local_seed(12)
+  n <- 100
+  time <- stats::rexp(2 * n, 0.05)
+  data <- data.frame(
+    arm = rep(c("a", "b"), each = n), days = pmin(time, 60), left = time < 60
+  )
+  row_at <- function(horizon) {
+    fit <- best_fit(data, days, arm,
+      reference = "a", family = "survival", event = left, horizon = horizon,
+      seed = 1
+    )
+    rows <- best_assumptions(fit)
+    expect_false(any(grepl("hazard", rows$assumption)))
+    rows[grepl("followed until the horizon", rows$assumption), ]
+  }
+  followed <- function(horizon) {
+    last <- max(data$days[data$left & data$days <= horizon])
+    tapply(data$days >= last, data$arm, sum)
+  }
+  early <- row_at(20)
+  expect_equal(early$status, "ok")
+  units <- followed(20)
+  expect_match(early$detail, paste0(
+    "still followed ", units[["a"]], " (a), ", units[["b"]], " (b) units"
+  ), fixed = TRUE)
+  late <- row_at(60)
+  units <- followed(60)
+  expect_lt(min(units), 10)
+  expect_equal(late$status, "warning")
+  expect_match(late$detail, paste0(
+    "half a unit, ", format_percent(0.5 / (0.5 + min(units)))
+  ), fixed = TRUE)
+})

@@ -156,7 +156,7 @@ report_data <- function(fit, cite) {
   rows <- function(k) {
     paste0(arms$name[k], " (", count_text(arms$n[k]), " rows)")
   }
-  what <- if (means_only(fit)) "mean" else "center"
+  what <- center_name(fit)
   text <- if (is_paired(fit)) {
     cite("imbens_rubin")
     paste0(
@@ -403,6 +403,59 @@ report_model <- function(fit, cite) {
   )
 }
 
+# Lognormal fits, and the values above zero of hurdle fits: the model is normal
+# on the scale of the logs, and so are its priors.
+report_log_priors <- function(fit, cite) {
+  priors <- fit$priors
+  hurdle <- identical(fit$family, "hurdle")
+  center <- signif(fit$scaling$center, 3)
+  scale <- signif(fit$scaling$scale, 3)
+  values <- if (hurdle) "values above zero" else "data"
+  scaled <- paste0(
+    "scaled to the logs of the ", values, " (mean ", center, ", SD ", scale, ")"
+  )
+  text <- if (priors$preset == "classic") {
+    cite("kruschke2013")
+    paste0(
+      "The priors were the broad priors of Kruschke (2013), ", scaled,
+      ": each mean of the logs Normal(", center, ", ", signif(1000 * scale, 3),
+      ") and each SD of the logs uniform from ", signif(scale / 1000, 3),
+      " to ", signif(1000 * scale, 3), "."
+    )
+  } else {
+    effect <- fit_effect_prior(fit)
+    limits <- exp(prior_quantile(effect, c(0.025, 0.975)))
+    chosen <- !is.null(priors$effect)
+    paste0(
+      "The priors were ", if (!chosen) "weakly informative and ", scaled,
+      ": the mean of the logs in the reference Normal(", center, ", ", scale,
+      "), the difference in the means of the logs ", format(effect),
+      if (chosen) ", chosen by the analyst", ", and each SD of the logs ",
+      "half-normal with SD ",
+      signif(defaults$sigma_scale * fit$scaling$scale, 3),
+      if (length(fit$names$covariates) > 0) {
+        paste(
+          ", with each slope Normal(0, 1) in SDs of the logs per SD of the",
+          "covariate"
+        )
+      },
+      "; 95% of the prior ratios of medians lie between ",
+      signif(limits[1], 2), " and ", signif(limits[2], 2), "."
+    )
+  }
+  if (!hurdle) {
+    lead <- if (fit$prior_only) {
+      "The fit sampled the prior alone, without the data. "
+    }
+    return(paste0(lead, text))
+  }
+  # The share above zero is a conversion, with the priors of that model.
+  rate <- report_priors(fit$parts$rate, cite)
+  paste0(
+    "For the share of values above zero, t", substring(rate, 2), " ", text
+  )
+}
+
 report_priors <- function(fit, cite) {
   priors <- fit$priors
   if (identical(fit$family, "survival")) {
@@ -452,6 +505,9 @@ report_priors <- function(fit, cite) {
       }, "; 95% of the prior odds ratios lie between ",
       signif(limits[1], 2), " and ", signif(limits[2], 2), "."
     ))
+  }
+  if ((fit$family %||% "student") %in% c("lognormal", "hurdle")) {
+    return(report_log_priors(fit, cite))
   }
   center <- signif(fit$scaling$center, 3)
   scale <- signif(fit$scaling$scale, 3)

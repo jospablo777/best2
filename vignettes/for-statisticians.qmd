@@ -609,7 +609,7 @@ ggplot(one, aes(
 
 `prior-decision.R` has exact values for a normal outcome. A prior of SD 0.1 centred on the hoped effect ships `r percent(with(one, false_ship[prior_mean == 0.4 & prior_sd == 0.1]))` of the changes that sit on the limit. The default, centred on no effect with 2.5 SDs of the outcome, the width that rstanarm gives to coefficients [@gabry2026], ships `r percent(with(one, false_ship[prior_mean == 0 & prior_sd == 2.5]))`.
 
-`best_decide()` gives the answer of a reader with a skeptical prior, normal around zero with the limit of the ROPE as its SD, and says when it differs from the one of the fit, as @kruschke2021 [p. 1288] asks. `best_plan()` and `best_power()` measure the error rates of any prior before the test. `autoplot(type = "prior_predictive")` draws the data that a prior expects.
+`best_decide()` gives the answer of a reader with a skeptical prior, normal around zero with the limit of the ROPE as its SD, and says when it differs from the one of the fit, as @kruschke2021 [p. 1288] asks. With a small ROPE that prior is narrow and the data can contradict it. The column `skeptical_p` measures it with the prior predictive p-value of Box [-@box1980], which @held2019 [sec. 3] uses to judge skeptical priors, and below `r percent(best2:::defaults$prior_conflict_p, 0)` the print says so. `best_plan()` and `best_power()` measure the error rates of any prior before the test. `autoplot(type = "prior_predictive")` draws the data that a prior expects.
 
 ```{r}
 #| include: false

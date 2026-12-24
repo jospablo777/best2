@@ -153,7 +153,7 @@ best_ratings <- function(data, rating, group, reference = NULL, top = NULL,
   attr(out, "top") <- coded$levels[top_index]
   attr(out, "mass") <- mass
   attr(out, "interval") <- interval
-  class(out) <- c("best2_ratings", class(out))
+  out <- result_table(out, "best2_ratings")
   out
 }
 
@@ -215,8 +215,7 @@ code_ratings <- function(y, name, call = rlang::caller_env()) {
 
 #' @export
 print.best2_ratings <- function(x, ...) {
-  needed <- c("contrast", "effect", "median", "lower_limit", "upper_limit")
-  if (!all(needed %in% names(x)) || is.null(attr(x, "levels"))) {
+  if (!is_whole(x, some_rows = TRUE)) {
     return(NextMethod())
   }
   levels <- attr(x, "levels")

@@ -129,7 +129,7 @@ best_sensitivity <- function(fit, method = c("powerscale", "refit"),
   }
   attr(out, "method") <- method
   attr(out, "family") <- fit$family %||% "student"
-  class(out) <- c("best2_sensitivity", class(out))
+  out <- result_table(out, "best2_sensitivity")
   out
 }
 
@@ -379,6 +379,9 @@ refit_with <- function(fit, data, priors, sampler = fit$sampler) {
 
 #' @export
 print.best2_sensitivity <- function(x, ...) {
+  if (!is_whole(x)) {
+    return(NextMethod())
+  }
   if (identical(attr(x, "method"), "powerscale")) {
     cat(ui_strong(paste(
       "Power-scaling sensitivity (Kallioinen et al., 2024).",

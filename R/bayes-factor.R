@@ -190,12 +190,15 @@ best_bayes_factor <- function(fit,
     count = "log rate ratio",
     "difference"
   )
-  class(out) <- c("best2_bayes_factor", class(out))
+  out <- result_table(out, "best2_bayes_factor")
   out
 }
 
 #' @export
 print.best2_bayes_factor <- function(x, ...) {
+  if (!is_whole(x, some_rows = TRUE)) {
+    return(NextMethod())
+  }
   scale <- attr(x, "scale", exact = TRUE) %||% "difference"
   for (i in seq_len(nrow(x))) {
     bf <- x$bf10[i]

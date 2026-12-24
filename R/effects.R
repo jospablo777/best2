@@ -161,12 +161,15 @@ best_effects <- function(fit, mass = 0.95, interval = interval_type(),
   attr(out, "interval") <- interval
   attr(out, "outcome") <- fit$names$outcome
   attr(out, "estimand") <- estimand_of(fit)
-  class(out) <- c("best2_effects", class(out))
+  out <- result_table(out, "best2_effects")
   out
 }
 
 #' @export
 print.best2_effects <- function(x, ...) {
+  if (!is_whole(x, some_rows = TRUE)) {
+    return(NextMethod())
+  }
   needed <- c("contrast", "metric", "median", "lower", "upper")
   known <- c(names(metric_table), "difference_unadjusted")
   whole <- all(needed %in% names(x)) && !is.null(attr(x, "mass"))

@@ -72,7 +72,7 @@ best_quality <- function(plan = NULL, fit = NULL, decision = NULL,
   } else {
     NA_real_
   }
-  class(out) <- c("best2_quality", class(out))
+  out <- result_table(out, "best2_quality")
   out
 }
 
@@ -283,6 +283,9 @@ format_number_plain <- function(x) format(signif(x, 3), drop0trailing = TRUE)
 
 #' @export
 print.best2_quality <- function(x, ...) {
+  if (!is_whole(x)) {
+    return(NextMethod())
+  }
   score <- attr(x, "score", exact = TRUE)
   checkable <- sum(x$status != "confirm")
   headline <- if (is.na(score)) {

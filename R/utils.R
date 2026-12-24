@@ -226,6 +226,33 @@ quiet_capped_ess <- function(expr) {
   })
 }
 
+# Tables of results -----------------------------------------------------------
+
+# A table of results is a tibble whose print method writes a text from its
+# columns. It keeps its shape, so that print() can tell when it was changed.
+result_table <- function(x, class) {
+  attr(x, "shape") <- list(columns = names(x), rows = nrow(x))
+  class(x) <- c(class, class(x))
+  x
+}
+
+# Whether the text of a table still describes it. After select(), mutate(),
+# count() or bind_rows() the table prints as a plain tibble, with the columns
+# that it has. `some_rows = TRUE` is for the texts that speak of each row
+# alone, which hold after filter().
+is_whole <- function(x, some_rows = FALSE) {
+  shape <- attr(x, "shape", exact = TRUE)
+  if (is.null(shape)) {
+    return(TRUE)
+  }
+  rows <- if (some_rows && nrow(x) > 0) {
+    nrow(x) <= shape$rows
+  } else {
+    nrow(x) == shape$rows
+  }
+  rows && setequal(names(x), shape$columns)
+}
+
 # References -------------------------------------------------------------------
 #
 # Bureau International des Poids et Mesures. (2019). The International System of

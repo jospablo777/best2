@@ -77,12 +77,15 @@ best_threshold_sweep <- function(shrink,
   out <- dplyr::bind_rows(rows)
   attr(out, "best") <- out$threshold[which.max(out$gain)]
   attr(out, "tests") <- nrow(e)
-  class(out) <- c("best2_threshold_sweep", class(out))
+  out <- result_table(out, "best2_threshold_sweep")
   out
 }
 
 #' @export
 print.best2_threshold_sweep <- function(x, ...) {
+  if (!is_whole(x)) {
+    return(NextMethod())
+  }
   best <- attr(x, "best")
   row <- x[x$threshold == best, ]
   cat(ui_strong(paste0(

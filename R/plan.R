@@ -119,12 +119,15 @@ best_rope <- function(baseline = NULL,
     meaning = vapply(rows, `[[`, character(1), 2)
   )
   attr(out, "planned_rows") <- n
-  class(out) <- c("best2_rope_candidates", class(out))
+  out <- result_table(out, "best2_rope_candidates")
   out
 }
 
 #' @export
 print.best2_rope_candidates <- function(x, ...) {
+  if (!is_whole(x, some_rows = TRUE)) {
+    return(NextMethod())
+  }
   n <- attr(x, "planned_rows", exact = TRUE)
   cat(ui_strong("Candidate ROPEs"), "\n\n", sep = "")
   for (i in seq_len(nrow(x))) {

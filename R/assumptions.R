@@ -123,13 +123,13 @@ assumption_row <- function(assumption, status, detail, source = "",
 
 new_assumptions <- function(rows) {
   out <- dplyr::bind_rows(rows)
-  class(out) <- c("best2_assumptions", class(out))
+  out <- result_table(out, "best2_assumptions")
   out
 }
 
 #' @export
 print.best2_assumptions <- function(x, ...) {
-  if (!all(c("assumption", "status", "detail", "fix", "see") %in% names(x))) {
+  if (!is_whole(x, some_rows = TRUE)) {
     return(NextMethod())
   }
   n_ok <- sum(x$status == "ok")
@@ -1784,10 +1784,15 @@ count_assumptions <- function(fit) {
 }
 
 # Survival fits: time zero at assignment, censoring unrelated to the
-# outcome, enough events in each piece, and a horizon fixed before the data.
+# outcome, units followed until the horizon, and a horizon fixed before the
+# data.
 survival_assumptions <- function(fit) {
   censoring <- check_censoring(fit)
-  sparse <- fit$pieces$events < 5
+  # At the last event before the horizon each arm knows as many units as it
+  # still follows, plus the prior.
+  followed <- vapply(fit$curve$arms, \(arm) arm$risk[length(arm$risk)], 0)
+  prior <- defaults$survival_weight
+  weight <- prior / (prior + min(followed))
   list(
     assumption_row(
       "Time starts at assignment and each unit appears once.",
@@ -1817,20 +1822,21 @@ survival_assumptions <- function(fit) {
       see = "autoplot(fit, type = \"survival\")"
     ),
     assumption_row(
-      "Each piece of the hazard has enough events.",
-      if (any(sparse)) "warning" else "ok",
+      "Enough units are followed until the horizon.",
+      if (weight > 0.05) "warning" else "ok",
       paste0(
-        "Fewest events in a piece: ", min(fit$pieces$events), " across ",
-        ncol(fit$pieces$events), " pieces per arm.",
-        if (any(sparse)) {
-          " Pieces with fewer than 5 events lean on the prior."
-        } else {
-          ""
-        }
+        "At the last event before the horizon the arms still followed ",
+        paste0(count_text(round(followed)), " (", fit$arms$name, ")",
+          collapse = ", "
+        ),
+        " units. The prior counts as half a unit, ", format_percent(weight),
+        " of what the model knows there", if (nrow(fit$arms) > 1) {
+          " in the smallest arm"
+        }, "."
       ),
       fix = paste(
-        "Wait for more events, or choose a shorter horizon before looking at",
-        "the curves again."
+        "Wait until more units reach the horizon, or choose a shorter horizon",
+        "before looking at the curves again."
       )
     ),
     assumption_row(

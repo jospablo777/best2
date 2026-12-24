@@ -178,7 +178,7 @@ best_uptake <- function(data, outcome, group, took, reference = NULL,
   attr(out, "interval") <- interval
   attr(out, "naive") <- mean(y[w]) - mean(y[!w])
   attr(out, "reference_uptake") <- mean(w[coded$index == 1])
-  class(out) <- c("best2_uptake", class(out))
+  out <- result_table(out, "best2_uptake")
   out
 }
 
@@ -203,7 +203,7 @@ mean_draws <- function(x, draws) {
 
 #' @export
 print.best2_uptake <- function(x, ...) {
-  if (!all(c("effect", "median", "lower", "upper") %in% names(x))) {
+  if (!is_whole(x, some_rows = TRUE)) {
     return(NextMethod())
   }
   names_used <- attr(x, "names_used")

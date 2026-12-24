@@ -176,7 +176,7 @@ best_check <- function(fit, data = NULL) {
       check_frequentist(fit, data)
     )
     out <- dplyr::bind_rows(rows)
-    class(out) <- c("best2_check", class(out))
+    out <- result_table(out, "best2_check")
     return(out)
   }
   rows <- list(
@@ -198,7 +198,7 @@ best_check <- function(fit, data = NULL) {
     ))
   }
   out <- dplyr::bind_rows(rows)
-  class(out) <- c("best2_check", class(out))
+  out <- result_table(out, "best2_check")
   out
 }
 
@@ -212,7 +212,7 @@ check_row <- function(check, status, detail, value = NA_real_,
 
 #' @export
 print.best2_check <- function(x, ...) {
-  if (!all(c("status", "detail") %in% names(x))) {
+  if (!is_whole(x, some_rows = TRUE)) {
     return(NextMethod())
   }
   # The details are wrapped after the mark and its word.

@@ -562,9 +562,8 @@ test_that("shrinkage checks say when there is too little to check", {
 })
 
 test_that("a table of assumptions without its columns prints as a tibble", {
-  other <- structure(
-    tibble::tibble(a = 1),
-    class = c("best2_assumptions", "tbl_df", "tbl", "data.frame")
+  whole <- result_table(
+    tibble::tibble(assumption = "A", status = "ok"), "best2_assumptions"
   )
-  expect_output(print(other), "a")
+  expect_output(print(whole[, "status"]), "A tibble: 1 x 1")
 })

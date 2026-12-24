@@ -148,12 +148,15 @@ best_check_interaction <- function(data, outcome, group, other,
   attr(out, "names_used") <- c(group = group, other = other)
   attr(out, "arms") <- arms
   attr(out, "alpha") <- alpha
-  class(out) <- c("best2_interaction", class(out))
+  out <- result_table(out, "best2_interaction")
   out
 }
 
 #' @export
 print.best2_interaction <- function(x, ...) {
+  if (!is_whole(x)) {
+    return(NextMethod())
+  }
   used <- attr(x, "names_used")
   arms <- attr(x, "arms")
   effects <- attr(x, "effects")

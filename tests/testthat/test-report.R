@@ -330,3 +330,35 @@ test_that("parameters are named by their arms", {
   one <- local_kind_fit("one_group")
   expect_equal(parameter_text(one, c("mu", "sigma")), c("mu", "sigma"))
 })
+
+# Until 0.3.2 these reports spoke of centers, of the mean of the logs as that of
+# the data, and of a nu that the model doesn't have (issue 32).
+test_that("the reports of lognormal and hurdle fits describe their model", {
+  skip_on_cran()
+  for (kind in c("lognormal", "hurdle")) {
+    fit <- local_kind_fit(kind)
+    report <- suppressMessages(best_report(fit))
+    expect_match(report[["data"]], "the difference in the mean of", label = kind)
+    priors <- report[["priors"]]
+    expect_match(priors, "scaled to the logs of the ", label = kind)
+    expect_match(priors, "the difference in the means of the logs Normal\\(0, ")
+    expect_no_match(priors, "\\bnu\\b|center")
+    limits <- exp(prior_quantile(fit_effect_prior(fit), c(0.025, 0.975)))
+    expect_match(priors, paste(
+      "95% of the prior ratios of medians lie between", signif(limits[1], 2),
+      "and", signif(limits[2], 2)
+    ), fixed = TRUE)
+  }
+  expect_match(priors, "For the share of values above zero, the mean log odds")
+  expect_match(priors, "logs of the values above zero", fixed = TRUE)
+
+  fit <- local_kind_fit("lognormal")
+  fit$priors <- best_priors(effect = prior_normal(0, 0.3))
+  chosen <- suppressMessages(best_report(fit))[["priors"]]
+  expect_match(chosen, "Normal(0, 0.3), chosen by the analyst", fixed = TRUE)
+  expect_match(chosen, "lie between 0.56 and 1.8", fixed = TRUE)
+  fit$priors <- best_priors("classic")
+  classic <- suppressMessages(best_report(fit))
+  expect_match(classic[["priors"]], "broad priors of Kruschke")
+  expect_no_match(classic[["priors"]], "\\bnu\\b")
+})

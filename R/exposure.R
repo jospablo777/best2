@@ -246,7 +246,7 @@ best_exposure <- function(data, outcome, group, unit, day, reference = NULL,
   attr(out, "outcome") <- outcome
   attr(out, "arms") <- arms
   attr(out, "units") <- size
-  class(out) <- c("best2_exposure", class(out))
+  out <- result_table(out, "best2_exposure")
   out
 }
 
@@ -432,6 +432,9 @@ complete_p <- function(complete, treated) {
 
 #' @export
 print.best2_exposure <- function(x, ...) {
+  if (!is_whole(x)) {
+    return(NextMethod())
+  }
   arms <- attr(x, "arms")
   effect <- attr(x, "effect")
   settles <- attr(x, "settles")

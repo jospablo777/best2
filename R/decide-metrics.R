@@ -187,12 +187,15 @@ best_decide_metrics <- function(fits,
   attr(out, "decision") <- decision
   attr(out, "power_per_metric") <- 1 - beta / (n_guard + 1)
   attr(out, "alpha") <- alpha
-  class(out) <- c("best2_metric_decision", class(out))
+  out <- result_table(out, "best2_metric_decision")
   out
 }
 
 #' @export
 print.best2_metric_decision <- function(x, ...) {
+  if (!is_whole(x)) {
+    return(NextMethod())
+  }
   decision <- attr(x, "decision")
   headline <- switch(decision,
     ship = paste(

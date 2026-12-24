@@ -35,6 +35,12 @@
 #' asks to report it. The skeptical posterior is computed from the normal
 #' approximation of the likelihood of the difference, with `rule = "rope"`.
 #'
+#' With a small ROPE that prior is narrow, and the data can contradict it. The
+#' column `skeptical_p` is the prior predictive p-value of Box (1980): how often
+#' an estimate would fall as far from 0 as yours if the skeptical prior were
+#' right. Held (2019, sec. 3) judges a skeptical prior with it. Below 0.01 the
+#' print says that the data contradict that reader's prior.
+#'
 #' Neither rule controls the false positive rate when the data are checked
 #' repeatedly; use a plan from `best_looks()` for that. Deciding again each
 #' time new data arrive, and stopping at the first decision, is peeking: a
@@ -146,8 +152,9 @@
 #'   (`"better"`, `"worse"`, `"equivalent"`, `"undecided"` or `"invalid"`,
 #'   from the side of the treatment, using `better` from [best_fit()]), a
 #'   sentence stating it, the expected loss of choosing each arm in outcome
-#'   units, `skeptical`, the decision under a skeptical prior, the limits of
-#'   the highest density interval of the difference (`lower`, `upper`),
+#'   units, `skeptical`, the decision under a skeptical prior, `skeptical_p`,
+#'   the p-value of the data under that prior, the limits of the highest
+#'   density interval of the difference (`lower`, `upper`),
 #'   `rope_distance` and `at_edge`. With `cost`, also the expected gain less
 #'   the cost (`net_gain`), the `action` with the larger expected value
 #'   (`"act"` or `"keep"`), `expected_regret`, what that action is expected to
@@ -157,6 +164,14 @@
 #'   `looks` counts earlier decisions on the same experiment with fewer rows in
 #'   this session.
 #' @references
+#' Box, G. E. P. (1980). Sampling and Bayes' inference in scientific modelling
+#' and robustness. *Journal of the Royal Statistical Society: Series A,
+#' 143*(4), 383-430. \doi{10.2307/2982063}
+#'
+#' Held, L. (2019). The assessment of intrinsic credibility and a new argument
+#' for p < 0.005. *Royal Society Open Science, 6*(3), 181534.
+#' \doi{10.1098/rsos.181534}
+#'
 #' Kruschke, J. K. (2018). Rejecting or accepting parameter values in Bayesian
 #' estimation. *Advances in Methods and Practices in Psychological Science,
 #' 1*(2), 270-280. \doi{10.1177/2515245918771304}
@@ -314,6 +329,7 @@ best_decide <- function(fit, rope = fit$rope, rule = c("rope", "hdi_rope"),
   if (!isTRUE(ignore_srm) && srm_failed(fit)) {
     out$decision <- "invalid"
     out$skeptical <- NA_character_
+    out$skeptical_p <- NA_real_
     out$at_edge <- FALSE
     if (!is.null(cost)) out$action <- NA_character_
     out$statement <- paste0(
@@ -331,7 +347,7 @@ best_decide <- function(fit, rope = fit$rope, rule = c("rope", "hdi_rope"),
   attr(out, "bias") <- if (!is.null(bias)) bias_floor(bias)
   attr(out, "looks") <- record_look(fit)
   attr(out, "estimand") <- estimand_of(fit)
-  class(out) <- c("best2_decision", class(out))
+  out <- result_table(out, "best2_decision")
   out
 }
 
@@ -468,8 +484,8 @@ decide_contrast <- function(fit, difference, label, k, rope, rule, threshold,
     )
   }
   decision <- name_zone(zone)
-  skeptical <- if (rule == "rope") {
-    skeptical_probabilities(fit, difference, rope)
+  skeptic <- if (rule == "rope") {
+    skeptical_reader(fit, difference, rope)
   }
   if (decision == "undecided") {
     inform_unreachable(fit, difference, rope, k, label, bias)
@@ -496,11 +512,12 @@ decide_contrast <- function(fit, difference, label, k, rope, rule, threshold,
     } else {
       -difference
     })),
-    skeptical = if (is.null(skeptical)) {
+    skeptical = if (is.null(skeptic)) {
       NA_character_
     } else {
-      name_zone(decided_zone(skeptical, threshold))
-    }
+      name_zone(decided_zone(skeptic$probabilities, threshold))
+    },
+    skeptical_p = skeptic$p %||% NA_real_
   )
 }
 
@@ -511,10 +528,11 @@ decided_zone <- function(probabilities, threshold) {
   if (length(above) == 1) above else "undecided"
 }
 
-# Probabilities of the zones for a reader with a normal prior around 0 whose SD
-# is the limit of the ROPE, from the normal approximation of the likelihood.
-# None without a ROPE, or when the draws don't vary.
-skeptical_probabilities <- function(fit, difference, rope) {
+# A reader with a normal prior around 0 whose SD is the limit of the ROPE: the
+# probabilities of the zones, from the normal approximation of the likelihood,
+# and the p-value of the estimate under that prior (Box, 1980). None without a
+# ROPE, or when the draws don't vary.
+skeptical_reader <- function(fit, difference, rope) {
   sd <- max(abs(rope))
   if (sd == 0 || stats::sd(difference) == 0) {
     return(NULL)
@@ -523,7 +541,13 @@ skeptical_probabilities <- function(fit, difference, rope) {
   variance <- 1 / (1 / likelihood$variance + 1 / sd^2)
   mean <- variance * likelihood$estimate / likelihood$variance
   below <- stats::pnorm(rope, mean, sqrt(variance))
-  c(lower = below[1], inside = below[2] - below[1], higher = 1 - below[2])
+  away <- abs(likelihood$estimate) / sqrt(likelihood$variance + sd^2)
+  list(
+    probabilities = c(
+      lower = below[1], inside = below[2] - below[1], higher = 1 - below[2]
+    ),
+    p = 2 * stats::pnorm(-away)
+  )
 }
 
 decision_statement <- function(fit, k, zone, rope, rule, threshold, mass, p) {
@@ -688,6 +712,9 @@ format_arm_sizes <- function(n_now) {
 
 #' @export
 print.best2_decision <- function(x, ...) {
+  if (!is_whole(x, some_rows = TRUE)) {
+    return(NextMethod())
+  }
   marked <- vapply(seq_len(nrow(x)), function(i) {
     s <- x$statement[i]
     switch(x$decision[i],
@@ -721,11 +748,19 @@ print.best2_decision <- function(x, ...) {
   decided <- x$decision %in% c("better", "worse")
   moved <- which(decided & x$skeptical != x$decision)
   for (i in moved) {
+    if (x$skeptical_p[i] < defaults$prior_conflict_p) {
+      cat_wrapped(ui_muted(paste0(
+        "With the skeptical prior of best_prior_guide(), around 0 and as wide ",
+        "as the ROPE, the answer for ", x$contrast[i], " is ", x$skeptical[i],
+        ". The data contradict that prior: an estimate this far from 0 is ",
+        "rare under it (", format_p(x$skeptical_p[i], "p"), ")."
+      )))
+      next
+    }
     cat_wrapped(ui_warn(paste0(
       "! A skeptical reader would not say so yet (", x$contrast[i], "). With ",
       "the prior of best_prior_guide() for skeptics, around 0 and as wide as ",
-      "the ROPE, the answer is ",
-      if (x$skeptical[i] == "undecided") "undecided" else x$skeptical[i],
+      "the ROPE, the answer is ", x$skeptical[i],
       ". More data would settle it."
     )), exdent = 2)
   }

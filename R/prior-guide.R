@@ -260,7 +260,7 @@ best_prior_guide <- function(baseline = NULL,
   attr(out, "sd") <- sd
   attr(out, "rope") <- rope
   attr(out, "goal") <- goal
-  class(out) <- c("best2_prior_guide", class(out))
+  out <- result_table(out, "best2_prior_guide")
   out
 }
 
@@ -301,6 +301,9 @@ recommend_option <- function(goal, past, plausible, beliefs, n) {
 
 #' @export
 print.best2_prior_guide <- function(x, ...) {
+  if (!is_whole(x, some_rows = TRUE)) {
+    return(NextMethod())
+  }
   cat(ui_strong(paste0(
     "Prior choices for ", if (attr(x, "goal") == "plan") {
       "a plan"

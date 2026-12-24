@@ -261,15 +261,23 @@ test_that("the decision of a skeptical reader uses the prior of the guide", {
     rope = c(-0.5, 0.5)
   )
   fit$priors <- best_priors("classic")
-  p <- skeptical_probabilities(fit, fit$draws$difference, c(-0.5, 0.5))
+  reader <- skeptical_reader(fit, fit$draws$difference, c(-0.5, 0.5))
+  p <- reader$probabilities
   exact <- stats::pnorm(0.5, 0.9 * 25 / 29, 1 / sqrt(29), lower.tail = FALSE)
   expect_equal(p[["higher"]], exact, tolerance = 0.01)
   decision <- best_decide(fit)
   expect_equal(decision$decision, "better")
   expect_equal(decision$skeptical, "undecided")
-  expect_output(print(decision), "skeptical reader")
+  # The estimate against 0 under that prior: 0.9 with an SD of 0.539.
+  expect_equal(
+    decision$skeptical_p, 2 * stats::pnorm(-0.9 / sqrt(0.2^2 + 0.5^2)),
+    tolerance = 0.02
+  )
+  expect_gt(decision$skeptical_p, 0.01)
+  expect_output(print(decision), "A skeptical reader would not say so yet")
   # The HDI rule has no posterior of a skeptical reader to compare with.
   expect_true(is.na(best_decide(fit, rule = "hdi_rope")$skeptical))
+  expect_true(is.na(best_decide(fit, rule = "hdi_rope")$skeptical_p))
 })
 
 test_that("Kruschke's rule names each zone", {
@@ -420,4 +428,23 @@ test_that("the statement never contradicts itself", {
     rule = "hdi_rope", mass = 0.975
   )
   expect_match(hdi$statement, "the 97.5% HDI crosses", fixed = TRUE)
+})
+
+# Until 0.3.2 the print said that a skeptic would not believe it yet, whatever
+# the size of the difference (issue 27).
+test_that("a skeptical prior that the data contradict gets its own text", {
+  withr::local_seed(8)
+  fit <- new_test_fit(
+    difference = stats::rnorm(4000, 100, 15), n_draws = 4000, rope = 5
+  )
+  fit$priors <- best_priors("classic")
+  withr::local_options(best2.peeking = FALSE)
+  decision <- best_decide(fit)
+  expect_equal(decision$decision, "better")
+  expect_equal(decision$skeptical, "undecided")
+  expect_lt(decision$skeptical_p, 1e-6)
+  text <- paste(utils::capture.output(print(decision)), collapse = " ")
+  expect_match(text, "The data contradict that prior")
+  expect_match(text, "(p < 0.001)", fixed = TRUE)
+  expect_no_match(text, "would not say so yet")
 })

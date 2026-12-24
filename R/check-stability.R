@@ -131,7 +131,7 @@ best_check_stability <- function(data,
   attr(out, "order") <- table$order
   attr(out, "outcome") <- outcome
   attr(out, "arms") <- arms
-  class(out) <- c("best2_stability", class(out))
+  out <- result_table(out, "best2_stability")
   out
 }
 
@@ -278,6 +278,9 @@ stability_checks <- function(table, span, arms) {
 
 #' @export
 print.best2_stability <- function(x, ...) {
+  if (!is_whole(x)) {
+    return(NextMethod())
+  }
   checks <- attr(x, "checks")
   arms <- attr(x, "arms")
   n_warn <- sum(checks$status == "warning")

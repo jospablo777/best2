@@ -185,12 +185,15 @@ best_metric <- function(data,
   out$recommended <- seq_len(nrow(out)) %in% first
   attr(out, "outcome") <- outcome
   attr(out, "n") <- length(y)
-  class(out) <- c("best2_metric", class(out))
+  out <- result_table(out, "best2_metric")
   out
 }
 
 #' @export
 print.best2_metric <- function(x, ...) {
+  if (!is_whole(x, some_rows = TRUE)) {
+    return(NextMethod())
+  }
   cat(ui_strong(paste0(
     "Versions of ", attr(x, "outcome"), " checked with simulated A/A tests (",
     count_text(attr(x, "n")), " rows)"
