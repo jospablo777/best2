@@ -16,7 +16,7 @@
 "inst/validation/expected-value.csv","Rscript validation/expected-value.R","af8794331e","2026-12-22","0","4.6.1","2.39.1","2.39.0","Darwin aarch64","14","d14c10d65b44e4d0423f9e9ed2c3240e"
 "inst/validation/exposure.csv","Rscript validation/exposure.R 2000","187dc19730","2026-12-22","2.4","4.6.1","2.39.1","2.39.0","Darwin aarch64","14","40dcf70e889152dc5bf1ad53ed114bc6"
 "inst/validation/frequentist-agreement-families.csv","Rscript validation/frequentist-agreement-families.R","187dc19730","2026-12-22","5.6","4.6.1","2.39.1","2.39.0","Darwin aarch64","14","e666a9cf84b6948dce8a65e83e092346"
-"inst/validation/frequentist-agreement.csv","Rscript validation/frequentist-agreement.R","187dc19730","2026-12-22","6","4.6.1","2.39.1","2.39.0","Darwin aarch64","14","f708460dc9afccd91ceb2a27299ccff0"
+"inst/validation/frequentist-agreement.csv","Rscript validation/frequentist-agreement.R","fa045880ca","2026-12-24","94.7","4.6.1","2.39.1","2.39.0","Darwin aarch64","14","e986aa909f66cfef6da06d7ff03ff37d"
 "inst/validation/group-sizes.csv","Rscript validation/group-sizes.R","187dc19730","2026-12-22","0.1","4.6.1","2.39.1","2.39.0","Darwin aarch64","14","4e6fcfc3c954da912f2c94de5eb0ce33"
 "inst/validation/impact.csv","Rscript validation/impact.R","187dc19730","2026-12-22","35.5","4.6.1","2.39.1","2.39.0","Darwin aarch64","14","cd6d6a732a7b37065cfba73fc1751df1"
 "inst/validation/inference-answers.csv","Rscript validation/inference.R 2000","187dc19730","2026-12-21","40.4","4.6.1","2.39.1","2.39.0","Darwin aarch64","14","03a3d20702a24af993852e5167ac97da"
