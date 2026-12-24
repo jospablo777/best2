@@ -64,8 +64,9 @@ print.best2_fit <- function(x, ...) {
     "  ", ui_strong(paste0(
       format_number(stats::median(difference), digits), shown$unit
     )),
-    "  ", interval_label(), " [", format_number(limits[1], digits), ", ",
-    format_number(limits[2], digits), "]\n\n",
+    "  ", interval_label(), " ", brackets(
+      format_number(limits[1], digits), format_number(limits[2], digits)
+    ), "\n\n",
     sep = ""
   )
   if (!is.null(x$unadjusted)) {
@@ -73,8 +74,9 @@ print.best2_fit <- function(x, ...) {
     u_limits <- posterior_interval(u)
     cat(
       "  Without covariates: ", format_number(stats::median(u), digits),
-      " [", format_number(u_limits[1], digits), ", ",
-      format_number(u_limits[2], digits), "]\n",
+      " ", brackets(
+        format_number(u_limits[1], digits), format_number(u_limits[2], digits)
+      ), "\n",
       sep = ""
     )
     cat(format_adjustment(x, difference, u), "\n", sep = "")
@@ -190,7 +192,7 @@ format_probabilities <- function(x, difference, digits) {
     region <- if (isTRUE(all.equal(-rope[1], rope[2]))) {
       paste0("+/-", limit(rope[2]), shown$unit)
     } else {
-      paste0("[", limit(rope[1]), ", ", limit(rope[2]), "]", shown$unit)
+      paste0(brackets(limit(rope[1]), limit(rope[2])), shown$unit)
     }
     zones <- c(
       paste0(
@@ -222,8 +224,6 @@ format_probabilities <- function(x, difference, digits) {
   }
   lines
 }
-
-commas <- function(n) format(n, big.mark = ",", trim = TRUE)
 
 format_footer <- function(x) {
   arms <- x$arms
@@ -341,9 +341,8 @@ print_many_arms <- function(x) {
     data.frame(
       arm = arms$name[i + 1],
       difference = format_number(stats::median(draws), digits),
-      interval = paste0(
-        "[", format_number(limits[1], digits), ", ",
-        format_number(limits[2], digits), "]"
+      interval = brackets(
+        format_number(limits[1], digits), format_number(limits[2], digits)
       ),
       p_higher = format_percent(mean(draws > 0))
     )
@@ -388,13 +387,16 @@ width_digits <- function(half_width) {
 format_number <- function(x, digits) {
   # A value that rounds to zero is written 0, not -0.
   x[!is.na(x) & abs(x) < 0.5 * 10^-digits] <- 0
-  formatC(x, format = "f", digits = digits, big.mark = ",")
+  formatC(x, format = "f", digits = digits, big.mark = thousands_mark())
 }
 
 # ROPE limits are printed as the user gave them.
 format_limit <- function(x) {
   vapply(x, function(v) {
-    format(signif(v, 6), drop0trailing = TRUE, big.mark = ",")
+    format(
+      signif(v, 6),
+      drop0trailing = TRUE, big.mark = thousands_mark()
+    )
   }, character(1))
 }
 

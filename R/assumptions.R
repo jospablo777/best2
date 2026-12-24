@@ -354,7 +354,7 @@ assumption_prior_weight <- function(fit) {
     if (heavy) "warning" else "ok",
     paste0(
       "The prior counts as ", format_rows(worth), " against ",
-      format(n, big.mark = ","), " in the smallest arm.",
+      count_text(n), " in the smallest arm.",
       if (heavy) {
         paste(
           " It can pull a large difference toward its center: in the",
@@ -418,11 +418,8 @@ distinct_values <- function(fit) {
 
 assumption_metric <- function(fit) {
   k <- max(distinct_values(fit))
-  # Whole numbers that repeat; a handful of rows has few values of anything.
-  values <- fit$points$value
-  whole <- all(abs(values - round(values)) < 1e-8 * max(1, abs(values)))
-  ordinal <- k <= defaults$ordinal_max_levels && whole &&
-    max(fit$arms$n) >= 2 * k
+  ordinal <- k <= defaults$ordinal_max_levels &&
+    looks_ordinal(unique(fit$points$value), sum(fit$arms$n))
   assumption_row(
     "The outcome is a measurement, not an ordinal rating.",
     if (ordinal) "warning" else "ok",
@@ -432,7 +429,7 @@ assumption_metric <- function(fit) {
         "misstate effects on ordinal data, even their sign."
       )
     } else {
-      "The outcome takes many distinct values."
+      "The outcome takes many values, or values that are no rating scale."
     },
     "Liddell & Kruschke (2018)",
     fix = "Compare ratings with best_ratings(), which uses only their order.",
@@ -529,7 +526,7 @@ assumption_normal_means <- function(fit) {
     statement,
     "confirm",
     paste0(
-      "The smallest arm has ", format(min(fit$arms$n), big.mark = ","),
+      "The smallest arm has ", count_text(min(fit$arms$n)),
       " rows. The difference in means is valid for any outcome in large ",
       "tests; rare events and long tails need more rows. best_aa() on past ",
       "data shows how often a test of this size finds a false difference."
@@ -705,7 +702,7 @@ plan_assumptions <- function(plan) {
       "The largest number of rows is fixed.",
       "ok",
       paste0(
-        format(plan$n, big.mark = ","), " rows per arm. Looks may move or ",
+        count_text(plan$n), " rows per arm. Looks may move or ",
         "be skipped; extending the experiment beyond this size raises the ",
         "error rate."
       ),
@@ -1626,7 +1623,7 @@ matched_assumptions <- function(fit) {
       if (few) "warning" else "ok",
       paste0(
         "Units on which the arms differ: ",
-        paste(format(discordant, big.mark = ","), collapse = ", "), ".",
+        paste(count_text(discordant), collapse = ", "), ".",
         if (few) {
           paste0(
             " Fewer than ", few_discordant, ": the interval leans on the",
@@ -1643,7 +1640,7 @@ matched_assumptions <- function(fit) {
       "The prior weighs little next to the data.",
       if (units >= 20) "ok" else "confirm",
       paste0(
-        "The prior counts as 2 units against ", format(units, big.mark = ","),
+        "The prior counts as 2 units against ", count_text(units),
         "."
       ),
       see = "best_sensitivity(fit, method = \"refit\")"

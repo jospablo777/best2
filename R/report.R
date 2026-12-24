@@ -114,9 +114,9 @@ report_data <- function(fit, cite) {
   if (identical(fit$family, "survival")) {
     horizon <- format(signif(fit$horizon, 4))
     counts <- paste0(
-      arms$name, " (", format(arms$events, big.mark = ",", trim = TRUE),
-      " events in ", format(arms$n, big.mark = ",", trim = TRUE), " units, ",
-      format(arms$censored, big.mark = ",", trim = TRUE),
+      arms$name, " (", commas(arms$events),
+      " events in ", commas(arms$n), " units, ",
+      commas(arms$censored),
       " censored before ", horizon, ")"
     )
     return(paste0(
@@ -128,8 +128,8 @@ report_data <- function(fit, cite) {
   }
   if (identical(fit$family, "binomial")) {
     counts <- paste0(
-      arms$name, " (", format(arms$successes, big.mark = ","), " of ",
-      format(arms$n, big.mark = ","), ")"
+      arms$name, " (", count_text(arms$successes), " of ",
+      count_text(arms$n), ")"
     )
     return(paste0(
       "The analysis estimated the difference in the rate of ", outcome,
@@ -145,8 +145,8 @@ report_data <- function(fit, cite) {
       paste("per unit of", fit$names$exposure)
     }
     counts <- paste0(
-      arms$name, " (", format(arms$events, big.mark = ","), " events in ",
-      format(arms$n, big.mark = ","), " rows)"
+      arms$name, " (", count_text(arms$events), " events in ",
+      count_text(arms$n), " rows)"
     )
     return(paste0(
       "The analysis estimated the difference in the mean count of ",
@@ -155,7 +155,7 @@ report_data <- function(fit, cite) {
     ))
   }
   rows <- function(k) {
-    paste0(arms$name[k], " (", format(arms$n[k], big.mark = ","), " rows)")
+    paste0(arms$name[k], " (", count_text(arms$n[k]), " rows)")
   }
   what <- if (means_only(fit)) "mean" else "center"
   text <- if (is_paired(fit)) {
@@ -163,7 +163,7 @@ report_data <- function(fit, cite) {
     paste0(
       "The analysis estimated the ", what, " of the differences in ", outcome,
       " between ", fit$pair$treatment, " and ", fit$pair$reference,
-      " within ", format(arms$n, big.mark = ","), " pairs (", fit$pair$column,
+      " within ", count_text(arms$n), " pairs (", fit$pair$column,
       "; Imbens & Rubin, 2015, ch. 10)",
       if (fit$pair$dropped > 0) {
         paste0("; ", fit$pair$dropped, " incomplete pairs were left out")
@@ -172,7 +172,7 @@ report_data <- function(fit, cite) {
   } else if (nrow(arms) == 1) {
     paste0(
       "The analysis estimated the difference between the ", what, " of ",
-      outcome, " (", format(arms$n, big.mark = ","), " rows) and the value ",
+      outcome, " (", count_text(arms$n), " rows) and the value ",
       format(arms$reference_value), "."
     )
   } else if (nrow(arms) == 2) {
@@ -380,8 +380,8 @@ report_model <- function(fit, cite) {
   n_points <- nrow(fit$points)
   if (any(methods != "rows")) {
     text <- paste0(
-      text, " The likelihood used ", format(n_points, big.mark = ","),
-      " weighted points in place of ", format(n_rows, big.mark = ","),
+      text, " The likelihood used ", count_text(n_points),
+      " weighted points in place of ", count_text(n_rows),
       " rows: ",
       if ("bins" %in% methods) {
         paste(
@@ -542,7 +542,7 @@ report_computation <- function(fit, cite) {
   exact <- identical(fit$family, "survival") || independent
   if (exact) {
     return(paste0(
-      "The ", format(draws, big.mark = ","), " draws are exact draws from ",
+      "The ", count_text(draws), " draws are exact draws from ",
       "the posterior, which has a closed form, so no sampler was run ",
       "(best2 ", v$best2, " in R ", v$r, ", seed ", fit$seed, ")."
     ))
@@ -551,9 +551,9 @@ report_computation <- function(fit, cite) {
   text <- paste0(
     "Draws came from Stan ", v$stan, " through rstan ", v$rstan, " in R ",
     v$r, ", with best2 ", v$best2, ": ", s$chains, " chains of ",
-    format(s$iter - s$warmup, big.mark = ","), " draws after ",
-    format(s$warmup, big.mark = ","), " warm-up iterations (",
-    format(draws, big.mark = ","), " draws in all), adapt_delta ",
+    count_text(s$iter - s$warmup), " draws after ",
+    count_text(s$warmup), " warm-up iterations (",
+    count_text(draws), " draws in all), adapt_delta ",
     d$adapt_delta %||% s$adapt_delta, ", seed ", fit$seed, ". "
   )
   if (isTRUE(d$converged)) {
@@ -561,7 +561,7 @@ report_computation <- function(fit, cite) {
       text, "Every parameter had R-hat at most ",
       sprintf("%.3f", max(table$rhat)),
       " and bulk and tail effective sample sizes of at least ",
-      format(round(min(table$ess_bulk, table$ess_tail)), big.mark = ","),
+      count_text(round(min(table$ess_bulk, table$ess_tail))),
       ", within the limits of R-hat below ", defaults$rhat_max,
       " and ", defaults$ess_min, " (Vehtari et al., 2021)."
     )
@@ -597,18 +597,18 @@ report_results <- function(fit, mass) {
     digits <- choose_digits(difference, c(row$lower, row$upper))
     text <- paste0(
       contrast_report_label(fit, k), ": median ",
-      format_number(row$median, digits), " [",
-      format_number(row$lower, digits), ", ",
-      format_number(row$upper, digits), "]."
+      format_number(row$median, digits), " ", brackets(
+        format_number(row$lower, digits), format_number(row$upper, digits)
+      ), "."
     )
     if (!is.null(fit$unadjusted)) {
       u <- fit$unadjusted[[k]]
       limits <- posterior_interval(u, mass)
       text <- paste0(
         text, " Without the covariates: median ",
-        format_number(stats::median(u), digits), " [",
-        format_number(limits[1], digits), ", ",
-        format_number(limits[2], digits), "]."
+        format_number(stats::median(u), digits), " ", brackets(
+          format_number(limits[1], digits), format_number(limits[2], digits)
+        ), "."
       )
     }
     text
@@ -648,8 +648,8 @@ report_decision <- function(fit, decision, cite) {
     ))
   }
   rope_text <- paste0(
-    "The region of practical equivalence (ROPE) was [",
-    format_limit(rope[1]), ", ", format_limit(rope[2]), "] in units of ",
+    "The region of practical equivalence (ROPE) was ",
+    brackets(format_limit(rope[1]), format_limit(rope[2])), " in units of ",
     fit$names$outcome, ", given to the analysis as the smallest difference ",
     "that matters."
   )
@@ -767,8 +767,8 @@ report_sensitivity <- function(sensitivity, cite) {
   rows <- vapply(seq_len(nrow(sensitivity)), function(i) {
     r <- sensitivity[i, ]
     paste0(
-      r$prior, ": median ", signif(r$median, 3), " [", signif(r$lower, 3),
-      ", ", signif(r$upper, 3), "]",
+      r$prior, ": median ", number_text(r$median), " ",
+      brackets(number_text(r$lower), number_text(r$upper)),
       if (is.na(r$p_inside)) {
         ""
       } else {
@@ -845,13 +845,13 @@ report_plan <- function(fit, plan, cite) {
   reached <- min(fit$arms$n)
   size <- if (reached >= plan$n) {
     paste0(
-      "The data reached the planned ", format(plan$n, big.mark = ","),
+      "The data reached the planned ", count_text(plan$n),
       " rows per arm."
     )
   } else {
     paste0(
-      "The data hold ", format(reached, big.mark = ","), " rows in the ",
-      "smaller arm of the planned ", format(plan$n, big.mark = ","), "."
+      "The data hold ", count_text(reached), " rows in the ",
+      "smaller arm of the planned ", count_text(plan$n), "."
     )
   }
   operating <- plan$operating
@@ -872,7 +872,7 @@ report_plan <- function(fit, plan, cite) {
     substr(plan$hash, 1, 8), "): a region of practical equivalence from ",
     format_limit(plan$rope[1]), " to ", format_limit(plan$rope[2]),
     if (!is.null(plan$origin)) paste0(" (", plan$origin, ")"), ", ",
-    format(plan$n, big.mark = ","), " rows per arm, and ", looks,
+    count_text(plan$n), " rows per arm, and ", looks,
     if (!is.null(plan$cap)) ", with the outcome capped as planned", ". ",
     size, rates
   )

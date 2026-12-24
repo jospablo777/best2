@@ -137,18 +137,18 @@ print.best2_rope_candidates <- function(x, ...) {
       enough <- !is.null(n) && n >= x$n_needed[i]
       needs <- paste0(
         "Deciding equivalence needs at least ",
-        format(x$n_needed[i], big.mark = ","), " rows per arm"
+        count_text(x$n_needed[i]), " rows per arm"
       )
       line <- if (is.null(n)) {
         ui_muted(paste0(needs, "."))
       } else if (enough) {
         ui_good(paste0(
           cli::symbol$tick, " ", needs, "; the plan has ",
-          format(n, big.mark = ","), "."
+          count_text(n), "."
         ))
       } else {
         ui_warn(paste0(
-          "! ", needs, "; the plan has ", format(n, big.mark = ","),
+          "! ", needs, "; the plan has ", count_text(n),
           ", so only a difference beyond the ROPE can be decided."
         ))
       }
@@ -515,7 +515,7 @@ print.best2_plan <- function(x, ...) {
     }, "\n",
     sep = ""
   )
-  cat("  Rows per arm at the last look: ", format(x$n, big.mark = ","), "\n",
+  cat("  Rows per arm at the last look: ", count_text(x$n), "\n",
     sep = ""
   )
   if ((x$treatments %||% 1) > 1) {
@@ -605,7 +605,7 @@ print.best2_plan <- function(x, ...) {
       harm = percent(o$harm),
       equivalent = percent(o$equivalent),
       undecided = percent(o$undecided),
-      `rows per arm` = format(round(o$expected_n), big.mark = ","),
+      `rows per arm` = count_text(round(o$expected_n)),
       check.names = FALSE
     )
     if ("ship_other" %in% names(o)) {

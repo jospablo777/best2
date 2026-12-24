@@ -622,41 +622,20 @@ mixture_weights <- function(fit) {
   c(prior = prior$weight, posterior = mean(first / (first + second)))
 }
 
-# Do the data contradict the prior that the user gave? The prior predictive
-# check of Box (1980) for the estimate of the difference: the share of
-# estimates, over effects drawn from the prior and their sampling error, at
-# least as far from the middle of the prior as ours (Evans & Moshonov, 2006,
-# study it for conflicts with the prior). A mixture prior gives way by itself,
-# and says so with its weights.
-prior_predictive_p <- function(fit, k) {
-  prior <- fit_effect_prior(fit)
-  likelihood <- likelihood_from_draws(effect_draws(fit, k), prior)
-  middle <- prior_quantile(prior, 0.5)
-  far <- abs(likelihood$estimate - middle)
-  effects <- prior_quantile(prior, stats::ppoints(2000))
-  se <- sqrt(likelihood$variance)
-  mean(
-    stats::pnorm(middle - far, effects, se) +
-      stats::pnorm(middle + far, effects, se, lower.tail = FALSE)
-  )
-}
-
+# Do the data contradict the prior that the user gave? See R/prior-conflict.R.
+# A mixture prior gives way by itself, and says so with its weights.
 check_prior_conflict <- function(fit) {
   weights <- mixture_weights(fit)
-  family <- fit$family %||% "student"
-  transformed <- family %in% c("lognormal", "hurdle", "survival")
-  if (is.null(weights) && !is.null(fit$priors$effect) && !transformed) {
-    contrasts <- max(1, nrow(fit$arms) - 1)
-    p <- vapply(
-      seq_len(contrasts), function(k) prior_predictive_p(fit, k), numeric(1)
-    )
-    p <- min(1, contrasts * min(p))
+  conflict <- prior_conflict(fit)
+  if (!is.null(conflict)) {
+    p <- conflict$p
+    wrong <- p < defaults$prior_conflict_p
     return(check_row(
-      "prior_conflict", if (p < 0.01) "warning" else "ok",
+      "prior_conflict", if (wrong) "warning" else "ok",
       paste0(
         "Prior and data: an estimate this far from your prior has ",
-        "probability ", signif(p, 2), " if the prior is right.",
-        if (p < 0.01) {
+        "probability ", prior_conflict_text(p), " if the prior is right.",
+        if (wrong) {
           paste(
             " One of the two is wrong, and the result is a compromise",
             "between them. Find out which one, and report the fit with the",
@@ -938,9 +917,9 @@ check_adjustment <- function(fit) {
     check_row(
       "adjustment", if (outside) "warning" else "ok",
       paste0(
-        "Adjustment (", contrast_labels(fit)[k], "): ", signif(adjusted, 3),
-        " with covariates, ", signif(stats::median(raw), 3), " [",
-        signif(limits[1], 3), ", ", signif(limits[2], 3), "] without.",
+        "Adjustment (", contrast_labels(fit)[k], "): ", number_text(adjusted),
+        " with covariates, ", number_text(stats::median(raw)), " ",
+        brackets(number_text(limits[1]), number_text(limits[2])), " without.",
         if (outside) {
           paste0(
             " The adjusted estimate lies outside the raw interval",
@@ -1024,9 +1003,10 @@ check_frequentist <- function(fit, data) {
       ratio > agreement_ratio[2]
     detail <- paste0(
       "Frequentist agreement (", b$contrast, "): Bayesian ",
-      signif(b$median, 3), " [", signif(b$lower, 3), ", ",
-      signif(b$upper, 3), "], ", method, " ", signif(f$estimate, 3), " [",
-      signif(f$lower, 3), ", ", signif(f$upper, 3), "]; gap ",
+      number_text(b$median), " ",
+      brackets(number_text(b$lower), number_text(b$upper)), ", ", method, " ",
+      number_text(f$estimate), " ",
+      brackets(number_text(f$lower), number_text(f$upper)), "; gap ",
       sprintf("%.2f", gap), " SE, interval width ratio ",
       sprintf("%.2f", ratio), ".",
       if (off) {

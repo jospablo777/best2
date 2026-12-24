@@ -398,7 +398,7 @@ format_rows <- function(rows) {
   if (rows < 1) {
     return("less than 1 row per arm")
   }
-  paste0("about ", format(signif(rows, 2), big.mark = ","), " rows per arm")
+  paste0("about ", count_text(signif(rows, 2)), " rows per arm")
 }
 
 describe_priors <- function(priors, scale = NULL) {

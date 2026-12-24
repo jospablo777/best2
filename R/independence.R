@@ -80,8 +80,8 @@ assumption_clusters <- function(fit, data, cluster, statement) {
     paste0("Each ", cluster, " has one row.")
   } else {
     paste0(
-      format(worst$rows, big.mark = ","), " rows of ",
-      format(worst$clusters, big.mark = ","), " values of ", cluster,
+      count_text(worst$rows), " rows of ",
+      count_text(worst$clusters), " values of ", cluster,
       ". The variance of the difference is ", signif(worst$effect, 2),
       " times that of independent rows.",
       if (bad) {

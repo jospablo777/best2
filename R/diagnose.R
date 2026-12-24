@@ -173,8 +173,8 @@ sampler_rows <- function(fit, parameters, exact) {
       "enough draws", min(smallest), ess_ok,
       paste0(
         "Smallest effective sample size ",
-        format(round(min(smallest)), big.mark = ","), " of ",
-        format(total, big.mark = ","), " draws (", least$variable, "), limit ",
+        count_text(round(min(smallest))), " of ",
+        count_text(total), " draws (", least$variable, "), limit ",
         defaults$ess_min, ".",
         if (!ess_ok) " Run longer with best_sampler(\"precise\")."
       )
@@ -187,7 +187,7 @@ sampler_rows <- function(fit, parameters, exact) {
       "The sampler followed every path to its end."
     } else {
       paste0(
-        divergences, " of ", format(total, big.mark = ","), " steps diverged, ",
+        divergences, " of ", count_text(total), " steps diverged, ",
         "so a part of the posterior may be missing. Refit with ",
         "best_sampler(adapt_delta = 0.999)."
       )
@@ -254,7 +254,7 @@ print.best2_diagnosis <- function(x, ...) {
     ui_warn(ui_strong("Look at the sampler before using these draws."))
   }, "\n", sep = "")
   cat(ui_muted(paste0(
-    "  ", chains, " chains, ", format(total, big.mark = ","), " draws",
+    "  ", chains, " chains, ", count_text(total), " draws",
     if (!is.null(fit$diagnostics$seconds)) {
       paste0(", ", format(signif(fit$diagnostics$seconds, 2)), " s")
     }
@@ -276,8 +276,8 @@ print.best2_diagnosis <- function(x, ...) {
   table <- data.frame(
     variable = shown$variable,
     `R-hat` = ifelse(is.na(shown$rhat), "none", sprintf("%.3f", shown$rhat)),
-    `bulk ESS` = format(round(shown$ess_bulk), big.mark = ","),
-    `tail ESS` = format(round(shown$ess_tail), big.mark = ","),
+    `bulk ESS` = count_text(round(shown$ess_bulk)),
+    `tail ESS` = count_text(round(shown$ess_tail)),
     `MC error` = ifelse(is.na(shown$mcse_share), "",
       paste0(format(signif(100 * shown$mcse_share, 2)), "% of SD")
     ),
@@ -587,7 +587,7 @@ draw_ess <- function(values, variable, style, points = 15) {
   last <- data[data$draws == max(data$draws), ]
   title <- paste0(
     "Effective sample size of ", variable, ": ",
-    format(round(min(last$ess)), big.mark = ",")
+    count_text(round(min(last$ess)))
   )
   ggplot2::ggplot(
     data, ggplot2::aes(.data$draws, .data$ess, color = .data$kind)
@@ -604,7 +604,7 @@ draw_ess <- function(values, variable, style, points = 15) {
       bulk = style$treatment, tail = style$reference
     ), guide = "none") +
     ggplot2::scale_x_continuous(
-      labels = function(v) format(v, big.mark = ",", trim = TRUE),
+      labels = function(v) commas(v),
       expand = ggplot2::expansion(c(0.03, 0.1))
     ) +
     ggplot2::labs(

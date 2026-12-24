@@ -84,6 +84,44 @@ interval_label <- function(mass = 0.95, interval = interval_type(),
   paste0(format_percent(mass), " ", short)
 }
 
+# Numbers in text --------------------------------------------------------------
+#
+# With a decimal comma, `options(OutDec = ",")`, a comma can't part thousands or
+# the ends of an interval as well: "[-0,4, 3,4]" and "1,375" have two readings.
+# Thousands take a space then (BIPM, 2019, sec. 5.4.4) and intervals a
+# semicolon.
+
+decimal_comma <- function() {
+  identical(getOption("OutDec"), ",")
+}
+
+thousands_mark <- function() {
+  if (decimal_comma()) " " else ","
+}
+
+#' Whole numbers with their thousands apart; `trim` drops the padding that
+#' format() gives a vector
+#' @noRd
+count_text <- function(n, trim = FALSE) {
+  format(n, big.mark = thousands_mark(), trim = trim)
+}
+
+commas <- function(n) count_text(n, trim = TRUE)
+
+#' An interval of numbers that are already text: "[-0.4, 3.4]"
+#' @noRd
+brackets <- function(lower, upper) {
+  paste0("[", lower, if (decimal_comma()) "; " else ", ", upper, "]")
+}
+
+#' A number with `digits` significant figures, as paste() writes it, with the
+#' decimal mark of the session
+#' @noRd
+number_text <- function(x, digits = 3) {
+  text <- as.character(signif(x, digits))
+  if (decimal_comma()) sub(".", ",", text, fixed = TRUE) else text
+}
+
 capitalize <- function(x) {
   paste0(toupper(substr(x, 1, 1)), substr(x, 2, nchar(x)))
 }

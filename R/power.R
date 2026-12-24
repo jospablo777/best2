@@ -532,7 +532,7 @@ inform_power_time <- function(n_sims, plan, sampler_cores = "auto") {
     paste(ceiling(seconds / 60), "minutes")
   }
   best2_inform(
-    "Running up to {format(fits, big.mark = ',')} fits on {cores} core{?s}:
+    "Running up to {count_text(fits)} fits on {cores} core{?s}:
      about {duration}.",
     class = "best2_message_time"
   )
@@ -617,9 +617,9 @@ print.best2_power <- function(x, ...) {
   }
   rows <- attr(x, "rows", exact = TRUE)
   if (!is.null(rows)) {
-    expected <- format(round(rows[["expected"]]), big.mark = ",")
-    largest <- format(rows[["largest"]], big.mark = ",")
-    planned <- format(rows[["planned"]], big.mark = ",")
+    expected <- count_text(round(rows[["expected"]]))
+    largest <- count_text(rows[["largest"]])
+    planned <- count_text(rows[["planned"]])
     cat("\nRows per arm: ", expected, " expected, ", largest, " at most, of ",
       planned, " planned.\n",
       sep = ""
@@ -897,7 +897,7 @@ print.best2_power_arms <- function(x, ...) {
   )), "\n", sep = "")
   rows <- attr(x, "rows", exact = TRUE)
   if (!is.null(rows)) {
-    rows <- format(round(rows), big.mark = ",", trim = TRUE)
+    rows <- commas(round(rows))
     cat("\nRows per arm: ", rows[["expected"]], " expected, ",
       rows[["largest"]], " at most, of ", rows[["planned"]], " planned.\n",
       sep = ""

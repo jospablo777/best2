@@ -249,7 +249,7 @@ prediction_rows <- function(object, newdata, ndraws,
   if (size > 1e8) {
     best2_abort(
       c(
-        "The prediction matrix would have {format(size, big.mark = ',')}
+        "The prediction matrix would have {count_text(size)}
          cells.",
         "i" = "Use fewer draws with {.arg ndraws}, or fewer rows in
                {.arg newdata}?"

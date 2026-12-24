@@ -237,11 +237,12 @@ print.best2_ratio <- function(x, ...) {
     cat(
       "  ", x$contrast[i], ": ", signif(x$treatment_ratio[i], 4), " against ",
       signif(x$reference_ratio[i], 4), ", difference ",
-      signif(x$difference[i], 3), " [", signif(x$lower[i], 3), ", ",
-      signif(x$upper[i], 3), "], lift ",
-      sprintf("%+.1f%%", 100 * x$lift[i]), " [",
-      sprintf("%+.1f%%", 100 * x$lift_lower[i]), ", ",
-      sprintf("%+.1f%%", 100 * x$lift_upper[i]), "]",
+      number_text(x$difference[i]), " ",
+      brackets(number_text(x$lower[i]), number_text(x$upper[i])), ", lift ",
+      sprintf("%+.1f%%", 100 * x$lift[i]), " ", brackets(
+        sprintf("%+.1f%%", 100 * x$lift_lower[i]),
+        sprintf("%+.1f%%", 100 * x$lift_upper[i])
+      ),
       if (!is.na(x$decision[i])) paste0("; ", x$decision[i]), "\n",
       sep = ""
     )

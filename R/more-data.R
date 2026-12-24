@@ -359,7 +359,7 @@ autoplot.best2_more_data <- function(object,
   }
   plot +
     ggplot2::scale_x_log10(
-      labels = function(v) format(v, big.mark = ",", trim = TRUE)
+      labels = function(v) commas(v)
     ) +
     ggplot2::labs(
       title = title, subtitle = wrap_text(subtitle),

@@ -61,6 +61,10 @@ defaults <- list(
   rows_per_covariate = 10,
   # P-value below which group sizes are reported as a sample ratio mismatch.
   srm_p = 0.001,
+  # Probability of the estimate under the prior of the user below which the two
+  # contradict each other: the check rings in 1% of the fits whose prior is
+  # right (validation/prior-conflict.R).
+  prior_conflict_p = 0.01,
 
   # Width of the default prior on a difference, in SDs of the outcome, the
   # default of rstanarm for coefficients (Gabry & Goodrich, 2026). At 1 SD, as

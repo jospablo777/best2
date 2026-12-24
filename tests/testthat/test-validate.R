@@ -135,11 +135,52 @@ test_that("missing covariates can use an indicator", {
 })
 
 test_that("ordinal outcomes are flagged", {
-  expect_warning(check_ordinal(c(1, 2, 3, 2, 5), "y"),
+  expect_warning(check_ordinal(rep(c(1, 2, 3, 2, 5), 2), "y"),
     class = "best2_warning_ordinal"
   )
-  expect_no_warning(check_ordinal(c(1.5, 2, 3), "y"))
+  expect_no_warning(check_ordinal(rep(c(1.5, 2, 3), 4), "y"))
   expect_no_warning(check_ordinal(1:50, "y"))
+})
+
+test_that("only what could be a rating looks ordinal", {
+  ratings <- list(
+    stars = 1:5, promoters = 0:10, agreement = -3:3, two = c(0, 1),
+    pain = c(0, 25, 50, 75, 100), tens = seq(0, 100, by = 10)
+  )
+  for (values in ratings) {
+    expect_true(looks_ordinal(values, 40))
+  }
+  measurements <- list(
+    weights = c(3900, 4200, 4450, 4700, 4750, 5000), ages = 20:29,
+    temperatures = 15:24, amounts = c(0, 100, 200, 500), halves = c(1.5, 2, 3)
+  )
+  for (values in measurements) {
+    expect_false(looks_ordinal(values, 1000))
+  }
+  # A handful of rows has few values of anything.
+  expect_false(looks_ordinal(1:5, 9))
+  expect_true(looks_ordinal(1:5, 10))
+  expect_false(looks_ordinal(3, 100))
+})
+
+test_that("best_fit() and best_assumptions() agree on what is a rating", {
+  skip_on_cran()
+  quick <- best_sampler(chains = 2, iter = 500, warmup = 250, cores = 1)
+  # Ten penguins, in grams (Gorman, Williams & Fraser, 2014).
+  weights <- data.frame(
+    y = c(5000, 4750, 5950, 4950, 5050, 4200, 4450, 5000, 4750, 4700)
+  )
+  expect_no_warning(
+    fit <- best_fit(weights, y, seed = 1, sampler = quick),
+    class = "best2_warning_ordinal"
+  )
+  expect_equal(assumption_metric(fit)$status, "ok")
+  stars <- data.frame(y = rep(1:5, 8))
+  expect_warning(
+    fit <- best_fit(stars, y, seed = 1, sampler = quick),
+    class = "best2_warning_ordinal"
+  )
+  expect_equal(assumption_metric(fit)$status, "warning")
 })
 
 test_that("point masses are reported", {
@@ -172,6 +213,39 @@ test_that("a mass the t model can't describe stops the fit", {
   )
   expect_equal(degenerate_share(1), 0.45)
   expect_equal(degenerate_share(Inf), 0.9)
+})
+
+test_that("the error names every arm with too many equal values", {
+  arms <- tibble::tibble(arm = 1:3, name = c("Ushuaia", "Buenos {Aires}", "c"))
+  dry <- function(zeros) c(rep(0, zeros), seq(1, 50, length.out = 100 - zeros))
+  mixed <- c(rep(7, 60), seq(1, 50, length.out = 40))
+  message_for <- function(...) {
+    error <- expect_error(
+      check_point_mass(lapply(list(...), \(y) profiles_of(y)[[1]]), arms, "y"),
+      class = "best2_error_point_mass"
+    )
+    unwrap_message(conditionMessage(error))
+  }
+  expect_match(
+    message_for(dry(58), dry(75), dry(10)), fixed = TRUE,
+    "58% of \"Ushuaia\" and 75% of \"Buenos {Aires}\" is the single value 0;"
+  )
+  expect_match(
+    message_for(dry(10), dry(75), dry(10)), fixed = TRUE,
+    "75% of \"Buenos {Aires}\" is the single value 0; the t model"
+  )
+  expect_match(
+    message_for(dry(58), dry(10), mixed), fixed = TRUE,
+    "is the single value 0 and 60% of \"c\" is the single value 7;"
+  )
+  many <- lapply(seq(50, 90, by = 10), \(zeros) profiles_of(dry(zeros))[[1]])
+  expect_equal(
+    name_masses(many, letters[1:5]),
+    paste(
+      "90% of \"e\", 80% of \"d\", 70% of \"c\" and 2 more groups is the",
+      "single value 0"
+    )
+  )
 })
 
 test_that("tie share is computed from frequencies", {

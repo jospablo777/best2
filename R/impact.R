@@ -251,7 +251,7 @@ best_impact.best2_fit <- function(x,
 # Three digits, never in scientific notation: totals are read by everyone.
 big_number <- function(v) {
   format(signif(v, 3),
-    big.mark = ",", scientific = FALSE, trim = TRUE,
+    big.mark = thousands_mark(), scientific = FALSE, trim = TRUE,
     drop0trailing = TRUE
   )
 }
@@ -529,8 +529,8 @@ print.best2_impact <- function(x, ...) {
   number <- big_number
   line <- function(row, unit = "") {
     paste0(
-      number(row$median), unit, ", ", name, " [", number(row$lower), ", ",
-      number(row$upper), "]", unit
+      number(row$median), unit, ", ", name, " ",
+      brackets(number(row$lower), number(row$upper)), unit
     )
   }
   row <- function(quantity) s[s$quantity == quantity, ]
@@ -717,7 +717,7 @@ draw_test_impact <- function(object, quantity, style) {
       color = style$ink, stroke = 1
     ) +
     ggplot2::scale_x_continuous(
-      labels = function(v) format(v, big.mark = ",", trim = TRUE)
+      labels = function(v) commas(v)
     ) +
     ggplot2::scale_y_continuous(breaks = NULL) +
     ggplot2::labs(

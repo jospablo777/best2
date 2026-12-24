@@ -337,7 +337,7 @@ draw_shared_control <- function(ctx) {
   across <- ggplot2::scale_x_continuous(
     breaks = seq_len(k),
     labels = paste0(
-      short_name(arms), "\nn = ", format(fit$arms$n, big.mark = ",")
+      short_name(arms), "\nn = ", count_text(fit$arms$n)
     ),
     limits = c(0.5, k + 0.5)
   )

@@ -202,7 +202,7 @@ best_metric <- function(data,
 print.best2_metric <- function(x, ...) {
   cat(ui_strong(paste0(
     "Versions of ", attr(x, "outcome"), " checked with simulated A/A tests (",
-    format(attr(x, "n"), big.mark = ","), " rows)"
+    count_text(attr(x, "n")), " rows)"
   )), "\n\n", sep = "")
   for (i in seq_len(nrow(x))) {
     gain <- if (is.na(x$rows_relative[i]) || x$candidate[i] == "raw") {

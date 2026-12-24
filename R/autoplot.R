@@ -624,7 +624,11 @@ short_name <- function(x, width = 15) {
 reference_marks <- function(ctx,
                             line = paste(ink_name(ctx$style), "line"),
                             band = "grey band") {
-  what <- if (ctx$one_group) "the comparison value" else "no difference"
+  what <- if (ctx$one_group) {
+    paste("no difference from", ctx$reference)
+  } else {
+    "no difference"
+  }
   text <- paste0(line, ": ", what, " (", format(ctx$comparison), ").")
   if (!is.null(ctx$rope)) {
     text <- paste0(

@@ -268,7 +268,7 @@ print.best2_switchback <- function(x, ...) {
   zoned <- "region" %in% names(x)
   cat(ui_strong(paste0(
     "Switchback between ", arms[1], " and ", arms[2], ": ",
-    format(nrow(x), big.mark = ","), " blocks of ", attr(x, "hours"),
+    count_text(nrow(x)), " blocks of ", attr(x, "hours"),
     if (attr(x, "hours") == 1) " hour" else " hours",
     if (zoned) paste0(" in ", length(unique(x$region)), " regions")
   )), "\n", sep = "")

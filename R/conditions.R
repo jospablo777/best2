@@ -69,6 +69,7 @@ condition_classes <- c(
   best2_warning_lognormal_mean = "best2_warning_data",
   best2_warning_mean_skewness = "best2_warning_data",
   best2_warning_prior_sensitive = "best2_warning_data",
+  best2_warning_prior_conflict = "best2_warning_data",
   # Warnings about the sampler
   best2_warning_not_converged = "best2_warning_convergence",
   best2_warning_divergences = "best2_warning_convergence",

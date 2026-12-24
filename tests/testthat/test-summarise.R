@@ -42,3 +42,21 @@ test_that("the summary gives the numbers of best_effects()", {
   # 12 is 20% above 10.
   expect_equal(best_summarise(one)$lift_pct, 20, tolerance = 0.15)
 })
+
+test_that("one group has no reference rows and no arms in the texts", {
+  skip_on_cran()
+  one <- suppressMessages(suppressWarnings(best_fit(
+    smart_drug[smart_drug$group == "drug", ], iq,
+    reference = 102, rope = 0.1, seed = 1,
+    sampler = best_sampler(chains = 2, iter = 500, warmup = 250)
+  )))
+  row <- best_summarise(one)
+  expect_true(is.na(row$n_reference))
+  expect_equal(row$n_treatment, sum(smart_drug$group == "drug"))
+  expect_match(autoplot(one)$labels$subtitle, "no\\s+difference from 102 \\(0\\)")
+  message <- expect_message(
+    suppressWarnings(best_decide(one)),
+    class = "best2_message_equivalence_unreachable"
+  )
+  expect_match(conditionMessage(message), "rows at\\s+this spread")
+})

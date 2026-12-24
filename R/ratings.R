@@ -227,8 +227,10 @@ print.best2_ratings <- function(x, ...) {
   points <- function(r) {
     sprintf("%+.0f points, ", 100 * r$median) |>
       paste0(
-        label, " [", sprintf("%+.0f", 100 * r$lower_limit), ", ",
-        sprintf("%+.0f", 100 * r$upper_limit), "]"
+        label, " ", brackets(
+          sprintf("%+.0f", 100 * r$lower_limit),
+          sprintf("%+.0f", 100 * r$upper_limit)
+        )
       )
   }
   for (contrast in unique(x$contrast)) {

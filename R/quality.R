@@ -94,8 +94,9 @@ quality_design <- function(plan, power) {
     "design", "A plan was fixed before the data", "ok",
     paste0(
       "Plan ", substr(plan$hash, 1, 8), ", created ", plan$created,
-      ", with ROPE [", format_number_plain(plan$rope[1]), ", ",
-      format_number_plain(plan$rope[2]), "] and ", nrow(plan$rule),
+      ", with ROPE ", brackets(
+        format_number_plain(plan$rope[1]), format_number_plain(plan$rope[2])
+      ), " and ", nrow(plan$rule),
       if (nrow(plan$rule) == 1) " look." else " looks."
     )
   ))
@@ -184,8 +185,8 @@ quality_execution <- function(plan, fit) {
       "execution", "Planned size reached",
       if (reached) "ok" else "confirm",
       paste0(
-        "Smallest arm ", format(min(fit$arms$n), big.mark = ","), " of ",
-        format(plan$n, big.mark = ","), " planned rows.",
+        "Smallest arm ", count_text(min(fit$arms$n)), " of ",
+        count_text(plan$n), " planned rows.",
         if (reached) {
           ""
         } else {

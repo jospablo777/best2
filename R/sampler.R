@@ -105,7 +105,7 @@ print.best2_sampler <- function(x, ...) {
   cat("<best2_sampler> ", x$preset, "\n", sep = "")
   cat(
     "  ", x$chains, " chains of ", x$iter - x$warmup, " draws after ",
-    x$warmup, " warmup (", format(draws, big.mark = ","), " draws), ",
+    x$warmup, " warmup (", count_text(draws), " draws), ",
     "cores: ", x$cores, "\n",
     sep = ""
   )
