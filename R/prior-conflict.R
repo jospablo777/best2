@@ -38,14 +38,17 @@ prior_conflict <- function(fit) {
 #' by the user comes out of all the contrasts of the fit at once
 #' (effects_of_data()).
 #' @returns A list with the `estimate`, its `variance` and its degrees of
-#'   freedom, with the `draws` and the `prior` when they give it, and with the
-#'   `error` when a second fit does (free_effects()).
+#'   freedom, with the `draws`, the `prior` and the `noise` of the stretch
+#'   (stretch_noise()) when they give it, and with the `error` when a second fit
+#'   does (free_effects()).
 #' @noRd
 effect_of_data <- function(fit, k, prior) {
   draws <- effect_draws(fit, k)
   if (is.null(fit$priors$effect)) {
     data <- likelihood_from_draws(draws, prior)
-    return(c(data, list(df = Inf, draws = draws, prior = prior)))
+    return(c(data, list(
+      df = Inf, draws = draws, prior = prior, noise = fit$stretch_noise[k]
+    )))
   }
   data <- effects_of_data(fit, prior)
   c(
@@ -183,7 +186,8 @@ effects_without_prior <- function(free) {
     difference = field(differences, "estimate"),
     difference_variance = field(differences, "variance"),
     error = lapply(effects, function(data) {
-      moments_mcse(data$draws, draws_moments(data$draws))
+      seen <- draws_moments(data$draws)
+      moments_mcse(data$draws, seen, noise = data$noise)
     })
   )
 }

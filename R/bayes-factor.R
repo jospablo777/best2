@@ -104,11 +104,15 @@
 #'   direction, as set by `better` in [best_fit()].
 #' @returns A tibble of class `best2_bayes_factor` with one row per
 #'   contrast: `contrast`, `direction`, `estimate` and `std_error` (the
-#'   normal approximation of the likelihood), `bf10`, `log_bf10` and
-#'   `log_bf10_mcse`, the Monte Carlo SE of the log Bayes factor (0 when the
-#'   rows give the estimate), `prior_needed`, the prior probability that the
-#'   favoured hypothesis needs for a posterior one of 95%, and `prior`, a
-#'   description of the prior under the alternative.
+#'   normal approximation of the likelihood), `bf10`, `log_bf10`,
+#'   `log_bf10_mcse`, `prior_needed` and `prior`.
+#'   `log_bf10_mcse` is the Monte Carlo SE of the log Bayes factor (0 when the
+#'   rows give the estimate). It leaves out one source: [best_fit()] widens the
+#'   posterior for skewed values only beyond a limit of 10% in the variance,
+#'   and near that limit one seed can widen it and another one not.
+#'   `prior_needed` is the prior probability that the favoured hypothesis needs
+#'   for a posterior one of 95%, and `prior` describes the prior under the
+#'   alternative.
 #' @references
 #' Lindley, D. V. (1957). A statistical paradox. *Biometrika, 44*(1-2),
 #' 187-192. \doi{10.1093/biomet/44.1-2.187}
@@ -408,22 +412,6 @@ draws_moments <- function(draws, weights = NULL) {
   list(mean = center, variance = sum(weights * (draws - center)^2))
 }
 
-# MCSEs of the mean and the variance (Vehtari et al., 2021). Weighted draws are
-# independent of each other.
-moments_mcse <- function(draws, seen, weights = NULL) {
-  if (is.null(weights)) {
-    return(c(
-      posterior::mcse_mean(draws),
-      2 * sqrt(seen$variance) * posterior::mcse_sd(draws)
-    ))
-  }
-  weights <- weights / sum(weights)
-  squares <- (draws - seen$mean)^2
-  sqrt(c(
-    sum(weights^2 * squares), sum(weights^2 * (squares - seen$variance)^2)
-  ))
-}
-
 # Monte Carlo SE of the log Bayes factor. It depends on the draws through
 # their mean and variance, whose MCSEs pass through numerical derivatives (the
 # delta method). With a normal prior on the difference this is the computation
@@ -434,21 +422,17 @@ moments_mcse <- function(draws, seen, weights = NULL) {
 log_bf_mcse <- function(data, alternative, side) {
   if (!is.null(data$draws)) {
     seen <- draws_moments(data$draws, data$weights)
-    error <- moments_mcse(data$draws, seen, data$weights)
+    error <- moments_mcse(data$draws, seen, data$weights, data$noise)
   } else if (!is.null(data$error)) {
     seen <- list(mean = data$estimate, variance = data$variance)
     error <- data$error
   } else {
     return(0)
   }
-  fitted_prior <- data$prior
-  m <- seen$mean
-  v <- seen$variance
-  m_se <- error[1]
-  v_se <- error[2]
-  if (!is.finite(m_se) || !is.finite(v_se) || m_se <= 0 || v_se <= 0) {
+  if (!all(is.finite(error)) || any(error <= 0)) {
     return(NA_real_)
   }
+  fitted_prior <- data$prior
   normal <- !is.null(fitted_prior) && identical(fitted_prior$dist, "normal")
   f <- function(m, v) {
     data <- if (normal) {
@@ -458,9 +442,7 @@ log_bf_mcse <- function(data, alternative, side) {
     }
     log_bf10(data$estimate, data$variance, alternative, side = side)
   }
-  d_m <- (f(m + m_se, v) - f(m - m_se, v)) / 2
-  d_v <- (f(m, v + v_se) - f(m, v - v_se)) / 2
-  sqrt(d_m^2 + d_v^2)
+  delta_mcse(f, seen$mean, seen$variance, error)
 }
 
 #' Normal approximation of the likelihood from posterior draws
@@ -668,10 +650,3 @@ log_bf10_normal <- function(estimate, variance, tau, side = 0) {
   two_sided + log(2) +
     stats::pnorm(side * shrunk_mean / shrunk_sd, log.p = TRUE)
 }
-
-# References -------------------------------------------------------------------
-#
-# Vehtari, A., Gelman, A., Simpson, D., Carpenter, B., & Burkner, P.-C. (2021).
-# Rank-normalization, folding, and localization: An improved R-hat for
-# assessing convergence of MCMC. Bayesian Analysis, 16(2), 667-718.
-# https://doi.org/10.1214/20-BA1221

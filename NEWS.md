@@ -103,6 +103,11 @@ and the rows themselves.
   that widens an interval by more than 10%. The prints of lognormal, hurdle and
   count fits say whose the priors are. A metric without a value, such as a lift
   over a negative reference, is told once and not once per group (#55).
+* The Monte Carlo error of a Bayes factor, the note of a decision near its
+  threshold and the close looks of `best_monitor()` count the noise of the
+  widening for skewed values. In `MASS::anorexia` the log Bayes factor varied by
+  0.036 between seeds and the error said 0.023; now it says 0.033. The looks of
+  a plan with Bayes factors also count the error of the variance (#57).
 * The package asks for ggplot2 3.5.2 or later. With 3.4.4, the version of Ubuntu
   24.04, the effect chart and the overview failed when they were saved.
 * When the effect size by SD is undefined, `best_effects()` points to the

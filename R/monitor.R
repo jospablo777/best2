@@ -45,8 +45,9 @@
 #' @param at Time of the look, recorded in the status.
 #' @param sampler Sampler settings for this look. `NULL` uses the plan's, and
 #'   repeats the look by itself with `best_sampler("precise")` when the first
-#'   fit did not converge, or when a probability is so close to the rule that
-#'   another run of the sampler could give another action. If that is still so
+#'   fit did not converge, or when a probability or a Bayes factor is so close
+#'   to the rule that another run of the sampler could give another action. If
+#'   that is still so
 #'   with 40,000 draws, the action is `"retry"` before the last look. At the
 #'   last look the rule decides, and `close_call` is `TRUE`. The sampler changes
 #'   only the precision of the fit and leaves the plan as it is.
@@ -234,13 +235,13 @@ judge_arm <- function(fit, contrast, look, plan) {
   below <- mean(difference < rope[1])
   # Where another run of the sampler could leave the numbers of the rule. The
   # first row is what this run gave.
-  move <- function(x) {
-    defaults$decision_mcse_band * chain_mcse(fit, x) * c(0, -1, 1)
+  move <- function(mcse) defaults$decision_mcse_band * mcse * c(0, -1, 1)
+  of_zone <- function(inside) {
+    move(zone_mcse(fit, contrast, difference, inside))
   }
-  moved <- expand.grid(
-    above = above + move(difference > rope[2]),
-    below = below + move(difference < rope[1]),
-    estimate = move(difference)
+  moved <- list(
+    above = above + of_zone(function(x) x > rope[2]),
+    below = below + of_zone(function(x) x < rope[1])
   )
   limits <- posterior_interval(difference)
   inner50 <- posterior_interval(difference, 0.5)
@@ -255,6 +256,7 @@ judge_arm <- function(fit, contrast, look, plan) {
     )
   )
   if (is.null(look$bayes_factor)) {
+    moved <- expand.grid(moved)
     actions <- look_action(
       moved$above, moved$below, look$threshold, look$sided, plan$better,
       final = look$final, equivalence = diff(rope) > 0
@@ -264,17 +266,30 @@ judge_arm <- function(fit, contrast, look, plan) {
     return(out)
   }
   likelihood <- difference_of_data(fit, difference, contrast)
-  log_bf <- bf_at_limits(
-    likelihood$estimate + moved$estimate, likelihood$variance,
-    attr(plan$looks, "prior")$sd, rope, plan$better
+  seen <- draws_moments(difference)
+  error <- moments_mcse(
+    difference, seen,
+    noise = fit$stretch_noise[contrast]
   )
+  # The prior of the fit can make the posterior narrower than the likelihood.
+  wider <- likelihood$variance / seen$variance
+  log_bf <- lapply(c(ship = "ship", harm = "harm"), function(name) {
+    f <- function(estimate, variance) {
+      prior_sd <- attr(plan$looks, "prior")$sd
+      bf_at_limits(estimate, variance, prior_sd, rope, plan$better)[[name]]
+    }
+    f(likelihood$estimate, likelihood$variance) + move(delta_mcse(
+      f, likelihood$estimate, likelihood$variance, error * c(sqrt(wider), wider)
+    ))
+  })
   out$always_valid <- always_valid_interval(
     likelihood$estimate, likelihood$variance, attr(plan$looks, "prior")$sd,
     attr(plan$looks, "alpha")
   )
   out$bayes_factor <- c(ship = exp(log_bf$ship[1]), harm = exp(log_bf$harm[1]))
+  moved <- expand.grid(c(moved, log_bf))
   actions <- look_action_bf(
-    log_bf, look$bayes_factor, look$sided, moved$above, moved$below,
+    moved, look$bayes_factor, look$sided, moved$above, moved$below,
     look$threshold,
     final = look$final, equivalence = diff(rope) > 0
   )
@@ -441,14 +456,6 @@ information_fraction <- function(counts, plan, call = rlang::caller_env()) {
   min(1, min(information) / (plan$n / 2))
 }
 
-# Monte Carlo standard error of the mean of `x` over the draws, with the chains
-# apart (Vehtari et al., 2021). Zero when `x` never changes.
-chain_mcse <- function(fit, x) {
-  chains <- posterior::nchains(fit$draws)
-  mcse <- posterior::mcse_mean(matrix(as.numeric(x), ncol = chains))
-  if (is.finite(mcse)) mcse else 0
-}
-
 check_guardrails <- function(plan, data, threshold) {
   if (length(plan$guardrails) == 0) {
     return(tibble::tibble(
@@ -565,8 +572,10 @@ explain_status <- function(status, plan) {
     ),
     retry = if (isTRUE(status$close_call)) {
       paste(
-        "No decision yet: the probability is on the edge of the rule, closer",
-        "than the sampler can tell. Look again when more rows arrive."
+        "No decision yet: the",
+        if (is.null(status$bayes_factor)) "probability" else "Bayes factor",
+        "is on the edge of the rule, closer than the sampler can tell. Look",
+        "again when more rows arrive."
       )
     } else {
       paste(
@@ -806,11 +815,6 @@ print.best2_status <- function(x, ...) {
 # Why it matters, and what to do about it. In Proceedings of the 23rd ACM SIGKDD
 # International Conference on Knowledge Discovery and Data Mining (pp.
 # 1517-1525). https://doi.org/10.1145/3097983.3097992
-#
-# Vehtari, A., Gelman, A., Simpson, D., Carpenter, B., & Buerkner, P.-C.
-# (2021). Rank-normalization, folding, and localization: An improved R-hat for
-# assessing convergence of MCMC. Bayesian Analysis, 16(2), 667-718.
-# https://doi.org/10.1214/20-BA1221
 #
 # Zaidi, A., Friedberg, R., Khan, S., Leow, Y.-Y., Soneji, M., Nassif, H., &
 # Mudd, R. (2025). Bayesian predictive probabilities for online

@@ -460,8 +460,7 @@ decide_contrast <- function(fit, difference, label, k, rope, rule, threshold,
   probabilities <- c(lower = p_lower, inside = p_inside, higher = p_higher)
   zone <- if (rule == "rope") {
     warn_unstable(
-      difference, rope, probabilities, threshold[c(1, 2, 1)], label,
-      posterior::nchains(fit$draws)
+      fit, k, difference, rope, probabilities, threshold[c(1, 2, 1)], label
     )
     decided_zone(probabilities, threshold)
   } else {
@@ -607,25 +606,19 @@ decision_statement <- function(fit, k, zone, rope, rule, threshold, mass, p) {
 }
 
 # A probability within two Monte Carlo standard errors of the threshold could
-# fall on the other side with another seed (Vehtari et al., 2021).
-warn_unstable <- function(difference, rope, probabilities, threshold, label,
-                          n_chains = 1) {
-  indicators <- list(
-    lower = difference < rope[1],
-    inside = difference >= rope[1] & difference <= rope[2],
-    higher = difference > rope[2]
+# fall on the other side with another seed.
+warn_unstable <- function(fit, k, difference, rope, probabilities, threshold,
+                          label) {
+  zones <- list(
+    lower = function(x) x < rope[1],
+    inside = function(x) x >= rope[1] & x <= rope[2],
+    higher = function(x) x > rope[2]
   )
   for (zone in names(probabilities)) {
     p <- probabilities[[zone]]
     limit <- threshold[[match(zone, names(probabilities))]]
-    # Chains as columns, so the standard error accounts for each chain.
-    values <- as.numeric(indicators[[zone]])
-    if (n_chains > 1 && length(values) %% n_chains == 0) {
-      values <- matrix(values, ncol = n_chains)
-    }
-    mcse <- posterior::mcse_mean(values)
-    near <- abs(p - limit) < defaults$decision_mcse_band * mcse
-    if (is.finite(mcse) && mcse > 0 && near) {
+    mcse <- zone_mcse(fit, k, difference, zones[[zone]])
+    if (abs(p - limit) < defaults$decision_mcse_band * mcse) {
       many <- length(difference) >= 4e4
       best2_inform(
         c(
@@ -860,8 +853,3 @@ print_value <- function(x) {
 # Ravenzwaaij, D. (2023). Decisions about equivalence: A comparison of TOST,
 # HDI-ROPE, and the Bayes factor. Psychological Methods, 28(3), 740-755.
 # https://doi.org/10.1037/met0000402
-#
-# Vehtari, A., Gelman, A., Simpson, D., Carpenter, B., & Buerkner, P.-C.
-# (2021). Rank-normalization, folding, and localization: An improved R-hat for
-# assessing convergence of MCMC. Bayesian Analysis, 16(2), 667-718.
-# https://doi.org/10.1214/20-BA1221

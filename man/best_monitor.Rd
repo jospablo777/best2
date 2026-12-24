@@ -18,8 +18,9 @@ guardrail columns.}
 
 \item{sampler}{Sampler settings for this look. \code{NULL} uses the plan's, and
 repeats the look by itself with \code{best_sampler("precise")} when the first
-fit did not converge, or when a probability is so close to the rule that
-another run of the sampler could give another action. If that is still so
+fit did not converge, or when a probability or a Bayes factor is so close
+to the rule that another run of the sampler could give another action. If
+that is still so
 with 40,000 draws, the action is \code{"retry"} before the last look. At the
 last look the rule decides, and \code{close_call} is \code{TRUE}. The sampler changes
 only the precision of the fit and leaves the plan as it is.}

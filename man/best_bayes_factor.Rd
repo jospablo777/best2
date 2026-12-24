@@ -32,11 +32,15 @@ direction, as set by \code{better} in \code{\link[=best_fit]{best_fit()}}.}
 \value{
 A tibble of class \code{best2_bayes_factor} with one row per
 contrast: \code{contrast}, \code{direction}, \code{estimate} and \code{std_error} (the
-normal approximation of the likelihood), \code{bf10}, \code{log_bf10} and
-\code{log_bf10_mcse}, the Monte Carlo SE of the log Bayes factor (0 when the
-rows give the estimate), \code{prior_needed}, the prior probability that the
-favoured hypothesis needs for a posterior one of 95\%, and \code{prior}, a
-description of the prior under the alternative.
+normal approximation of the likelihood), \code{bf10}, \code{log_bf10},
+\code{log_bf10_mcse}, \code{prior_needed} and \code{prior}.
+\code{log_bf10_mcse} is the Monte Carlo SE of the log Bayes factor (0 when the
+rows give the estimate). It leaves out one source: \code{\link[=best_fit]{best_fit()}} widens the
+posterior for skewed values only beyond a limit of 10\% in the variance,
+and near that limit one seed can widen it and another one not.
+\code{prior_needed} is the prior probability that the favoured hypothesis needs
+for a posterior one of 95\%, and \code{prior} describes the prior under the
+alternative.
 }
 \description{
 How much more likely the data are if there is an effect, with sizes

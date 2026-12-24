@@ -28,79 +28,144 @@
 # with one outlier, the interval came out 2.5 times as wide with the default
 # prior typed by hand.
 
-# `raw` holds the draws on the standardized scale. Returns the stretched
-# draws of the centers (one column per arm), or NULL when the sandwich is not
-# wider than the posterior by more than 10% in any direction.
+#' The draws of the centers with the covariance of the sandwich
+#'
+#' @param raw The draws on the standardized scale.
+#' @param threshold How many times the variance of the posterior the sandwich
+#'   must have, in some direction, for a stretch.
+#' @returns `NULL` when the sandwich is no wider than that. Otherwise a list
+#'   with the `old` and the `new` draws of the centers, one column per arm, the
+#'   `stretch` of the SD of each difference from the reference (of the center,
+#'   with one arm), and the Monte Carlo errors of stretch_noise().
+#' @noRd
 stretch_centers <- function(raw, stan_data, threshold = 1.1) {
   k <- stan_data$K
-  column <- function(name) raw[[name]]
-  arms <- seq_len(k)
-  mu <- vapply(
-    arms, function(j) column(paste0("mu[", j, "]")),
-    numeric(nrow(raw))
+  draws <- parameter_draws(raw, stan_data)
+  products <- score_products(apply(draws, 2, stats::median), stan_data)
+  map_of <- function(covariance) {
+    stretch_map(covariance, products, seq_len(k), threshold)
+  }
+  map <- map_of(stats::cov(draws))
+  if (is.null(map)) {
+    return(NULL)
+  }
+  old <- draws[, seq_len(k), drop = FALSE]
+  middle <- colMeans(old)
+  new <- sweep(sweep(old, 2, middle) %*% t(map), 2, middle, "+")
+  compared <- if (k == 1) matrix(1) else cbind(-1, diag(k - 1))
+  spread <- function(centers) apply(centers %*% t(compared), 2, stats::sd)
+  list(
+    old = old, new = new, stretch = spread(new) / spread(old),
+    noise = stretch_noise(draws, map_of, compared)
   )
-  log_sigma <- vapply(arms, function(j) {
-    log(column(paste0("sigma[", j, "]")))
-  }, numeric(nrow(raw)))
-  free_nu <- stan_data$nu_type > 0
-  nu <- if (free_nu) column("nu") else rep(stan_data$nu_value, nrow(raw))
-  p <- stan_data$P
-  slopes <- lapply(seq_len(p), function(l) {
-    vapply(
-      arms, function(j) column(paste0("beta[", j, ",", l, "]")),
-      numeric(nrow(raw))
-    )
+}
+
+# The draws of the centers, of the logs of the scales, of log(nu) unless it is
+# fixed and of the slopes, in this order.
+parameter_draws <- function(raw, stan_data) {
+  of_arms <- function(before, after = "]") {
+    names <- paste0(before, seq_len(stan_data$K), after)
+    do.call(cbind, lapply(names, function(name) raw[[name]]))
+  }
+  slopes <- lapply(seq_len(stan_data$P), function(p) {
+    of_arms("beta[", paste0(",", p, "]"))
   })
-  draws <- do.call(cbind, c(
-    list(mu, log_sigma), if (free_nu) list(log(nu)), slopes
+  do.call(cbind, c(
+    list(of_arms("mu["), log(of_arms("sigma["))),
+    if (stan_data$nu_type > 0) list(log(raw[["nu"]])),
+    slopes
   ))
-  covariance <- stats::cov(draws)
-  middle <- apply(draws, 2, stats::median)
+}
 
-  # Scores of each row, projected on the directions of the centers.
-  arm <- as.vector(stan_data$arm)
-  y <- as.vector(stan_data$y)
-  v <- stats::median(nu)
-  sigma <- exp(middle[k + arm])
-  center <- middle[arm]
-  first_slope <- 2 * k + free_nu
-  for (l in seq_len(p)) {
-    slope <- middle[first_slope + (l - 1) * k + arm]
-    center <- center + stan_data$X[, l] * slope
+# The sum over the rows of the products of their scores, with the parameters at
+# `middle`. A row has scores for the center, the log of the scale and the slopes
+# of its own arm, and for log(nu).
+score_products <- function(middle, stan_data) {
+  k <- stan_data$K
+  slopes <- seq_len(stan_data$P)
+  of_nu <- if (stan_data$nu_type > 0) 2 * k + 1
+  nu <- if (is.null(of_nu)) stan_data$nu_value else exp(middle[of_nu])
+  constant <- digamma((nu + 1) / 2) - digamma(nu / 2) - 1 / nu
+  out <- matrix(0, length(middle), length(middle))
+  for (j in seq_len(k)) {
+    rows <- as.vector(stan_data$arm) == j
+    x <- stan_data$X[rows, slopes, drop = FALSE]
+    of_slopes <- 2 * k + length(of_nu) + (slopes - 1) * k + j
+    sigma <- exp(middle[k + j])
+    center <- middle[j] + drop(x %*% middle[of_slopes])
+    z <- (as.vector(stan_data$y)[rows] - center) / sigma
+    pull <- (nu + 1) * z / (nu + z^2)
+    scores <- cbind(
+      pull / sigma, pull * z - 1,
+      if (!is.null(of_nu)) {
+        nu / 2 * (constant + pull * z / nu - log1p(z^2 / nu))
+      },
+      pull / sigma * x
+    )
+    here <- c(j, k + j, of_nu, of_slopes)
+    out[here, here] <- out[here, here] +
+      crossprod(scores * sqrt(as.vector(stan_data$w)[rows]))
   }
-  z <- (y - center) / sigma
-  pull <- (v + 1) * z / (v + z^2)
+  out
+}
+
+# The linear map that gives the centers the covariance of the sandwich in the
+# directions where it is wider than their own. `NULL` when it is not wider by
+# more than `threshold` in any direction.
+stretch_map <- function(covariance, products, arms, threshold) {
   to_center <- covariance[, arms, drop = FALSE]
-  score <- pull / sigma * to_center[arm, , drop = FALSE] +
-    (pull * z - 1) * to_center[k + arm, , drop = FALSE]
-  if (free_nu) {
-    constant <- digamma((v + 1) / 2) - digamma(v / 2) - 1 / v
-    by_row <- (v + 1) * z^2 / (v * (v + z^2)) - log1p(z^2 / v)
-    of_nu <- v / 2 * (constant + by_row)
-    score <- score + outer(of_nu, to_center[2 * k + 1, ])
-  }
-  for (l in seq_len(p)) {
-    score <- score + pull / sigma * stan_data$X[, l] *
-      to_center[first_slope + (l - 1) * k + arm, , drop = FALSE]
-  }
-  sandwich <- crossprod(score * sqrt(as.vector(stan_data$w)))
-
-  # Compare the two in the directions where they differ the most.
+  sandwich <- crossprod(to_center, products %*% to_center)
   posterior_mu <- covariance[arms, arms, drop = FALSE]
   if (!all(is.finite(sandwich)) || any(diag(posterior_mu) <= 0)) {
     return(NULL)
   }
+  # Compare the two in the directions where they differ the most.
   root <- t(chol(posterior_mu))
   inverse <- solve(root)
   ratio <- eigen(inverse %*% sandwich %*% t(inverse), symmetric = TRUE)
   if (max(ratio$values) <= threshold) {
     return(NULL)
   }
-  stretch <- root %*% ratio$vectors %*%
+  root %*% ratio$vectors %*%
     (sqrt(pmax(ratio$values, 1)) * t(ratio$vectors)) %*% inverse
-  middle_mu <- colMeans(mu)
-  out <- sweep(sweep(mu, 2, middle_mu) %*% t(stretch), 2, middle_mu, "+")
-  list(old = mu, new = out)
+}
+
+#' The Monte Carlo error of the stretch
+#'
+#' The stretch comes from the covariance of the draws, so the noise of that
+#' covariance reaches the variance of a stretched difference about twice: in the
+#' draws and in their stretch. The errors that the stretched draws show count it
+#' once. Between 40 seeds the variance changed 1.4 to 2.2 times as much as they
+#' said. The jackknife over blocks of draws gives the rest.
+#' @param map_of Gives the map from the covariance of the draws.
+#' @param compared The differences, one per row, as weights of the centers.
+#' @returns A list with two Monte Carlo standard errors of the variance of each
+#'   difference: `draws`, what the stretch adds to the error that the stretched
+#'   draws show, and `extra`, that of the variance it gives to a second run
+#'   (sample_student()).
+#' @noRd
+stretch_noise <- function(draws, map_of, compared, blocks = 20) {
+  arms <- seq_len(ncol(compared))
+  variances <- function(covariance) {
+    rowSums((compared %*% covariance) * compared)
+  }
+  block <- ceiling(blocks * seq_len(nrow(draws)) / nrow(draws))
+  each <- vapply(seq_len(blocks), function(b) {
+    covariance <- stats::cov(draws[block != b, , drop = FALSE])
+    map <- map_of(covariance) %||% diag(length(arms))
+    old <- covariance[arms, arms, drop = FALSE]
+    c(variances(old), variances(map %*% old %*% t(map)))
+  }, numeric(2 * nrow(compared)))
+  old <- each[seq_len(nrow(compared)), , drop = FALSE]
+  new <- each[-seq_len(nrow(compared)), , drop = FALSE]
+  squared_error <- function(x) {
+    (blocks - 1) / blocks * rowSums((x - rowMeans(x))^2)
+  }
+  added <- squared_error(log(new)) - squared_error(log(old))
+  list(
+    draws = rowMeans(new) * sqrt(pmax(0, added)),
+    extra = sqrt(squared_error(new - old))
+  )
 }
 
 # The stretched draws with the log likelihood and the log prior that belong to

@@ -726,9 +726,12 @@ best_fit <- function(data,
   stanfit <- sampled$stanfit
   draws <- sampled$draws
   stretch <- attr(sampled$free %||% draws, "stretch")
+  noise <- attr(sampled$free %||% draws, "noise")
   shift <- attr(draws, "shift")
   moved <- attr(draws, "moved")
-  for (name in c("stretch", "extra", "population", "shift", "moved")) {
+  for (name in c(
+    "stretch", "noise", "extra", "population", "shift", "moved"
+  )) {
     attr(draws, name) <- NULL
   }
   diagnostics <- diagnose_fit(draws, stanfit, nrow(prepared$arms))
@@ -770,6 +773,7 @@ best_fit <- function(data,
     free <- fit
     free$priors["effect"] <- list(NULL)
     free$draws <- sampled$free
+    free$stretch_noise <- noise$draws
     fit$without_prior <- effects_without_prior(free)
   }
   if (!is.null(stretch)) {
@@ -777,6 +781,8 @@ best_fit <- function(data,
     fit$stretch <- stats::setNames(
       stretch, if (nrow(fit$arms) == 1) fit$arms$name else fit$arms$name[-1]
     )
+    # For the Monte Carlo errors (R/mcse.R).
+    fit$stretch_noise <- if (is.null(sampled$free)) noise$draws else noise$extra
     inform_stretch(fit)
   }
   if (!prior_only) {
@@ -1351,23 +1357,16 @@ rescale_draws <- function(stanfit, prepared, priors, stan_data) {
   raw <- posterior::as_draws_df(as.array(stanfit))
   # Skewed values: see R/center-spread.R. With a prior chosen by the user the
   # model has the extra error of the centers.
-  stretch <- NULL
+  stretched <- NULL
   extra <- NULL
   skewed <- takes_stretch(priors, stan_data$prior_only == 1)
   if (skewed && is.null(priors$effect)) {
-    compared <- if (stan_data$K == 1) {
-      function(mu) mu
-    } else {
-      function(mu) mu[, -1, drop = FALSE] - mu[, 1]
-    }
     stretched <- stretch_centers(raw, stan_data)
-    if (!is.null(stretched)) {
-      raw <- apply_stretch(raw, stretched, stan_data)
-      stretch <- apply(compared(stretched$new), 2, stats::sd) /
-        apply(compared(stretched$old), 2, stats::sd)
-      extra <- prepared$scaling$scale^2 *
-        (stats::cov(stretched$new) - stats::cov(stretched$old))
-    }
+  }
+  if (!is.null(stretched)) {
+    raw <- apply_stretch(raw, stretched, stan_data)
+    extra <- prepared$scaling$scale^2 *
+      (stats::cov(stretched$new) - stats::cov(stretched$old))
   }
   k_arms <- nrow(prepared$arms)
   names <- variable_names(k_arms)
@@ -1453,7 +1452,8 @@ rescale_draws <- function(stanfit, prepared, priors, stan_data) {
   out <- rlang::inject(
     posterior::draws_df(!!!variables, .nchains = posterior::nchains(raw))
   )
-  attr(out, "stretch") <- stretch
+  attr(out, "stretch") <- stretched$stretch
+  attr(out, "noise") <- lapply(stretched$noise, `*`, scale^2)
   attr(out, "extra") <- extra
   attr(out, "population") <- population
   attr(out, "shift") <- shift
