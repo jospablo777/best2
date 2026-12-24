@@ -27,8 +27,9 @@
 #   can show its size.)
 # Target. Whether best_fit() gives the warning.
 # Methods. best_fit() with that prior: the check of this version, `rows`, and
-#   the one of version 0.3.0 on the same fits, `posterior`. Two chains of 500
-#   draws, since the check reads only their mean and their variance.
+#   the one of version 0.3.0 on the same fits, `posterior`, which lognormal and
+#   hurdle fits did not have. Two chains of 500 draws, since the check reads
+#   only their mean and their variance.
 # Performance measures. `alarms`, the share of fits with a right prior that
 #   get the warning, which is made to be 1%; `detected`, the share with a
 #   wrong prior that get it.
@@ -116,11 +117,26 @@ designs <- list(
 )
 
 # The check of version 0.3.0: the prior divided out of the posterior, whatever
-# is left.
+# is left. Precisions subtract, and when the draws are wider than the prior each
+# one weighs the inverse of its prior density.
 old_check <- function(fit) {
+  if (isTRUE(fit$family %in% c("lognormal", "hurdle"))) {
+    return(NA)
+  }
   prior <- fit_effect_prior(fit)
-  data <- quiet(likelihood_from_draws(effect_draws(fit, 1), prior))
-  z <- (data$estimate - prior$mean) / sqrt(data$variance + prior$sd^2)
+  draws <- effect_draws(fit, 1)
+  precision <- 1 / stats::var(draws) - 1 / prior$sd^2
+  if (precision > 0) {
+    from_data <- mean(draws) / stats::var(draws) - prior$mean / prior$sd^2
+    estimate <- from_data / precision
+    variance <- 1 / precision
+  } else {
+    log_weight <- ((draws - prior$mean) / prior$sd)^2 / 2
+    weight <- exp(log_weight - max(log_weight))
+    estimate <- stats::weighted.mean(draws, weight)
+    variance <- stats::weighted.mean((draws - estimate)^2, weight)
+  }
+  z <- (estimate - prior$mean) / sqrt(variance + prior$sd^2)
   2 * stats::pnorm(-abs(z)) < 0.01
 }
 
@@ -189,6 +205,7 @@ results <- do.call(rbind, lapply(seq_len(nrow(cells)), function(i) {
     row.names = NULL
   )
 }))
+results <- results[!is.na(results$alarms), ]
 utils::write.csv(results, "inst/validation/prior-conflict.csv", row.names = FALSE)
 
 rows <- results[results$check == "rows", ]
