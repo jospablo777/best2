@@ -53,7 +53,9 @@ test_that("one group has no reference rows and no arms in the texts", {
   row <- best_summarise(one)
   expect_true(is.na(row$n_reference))
   expect_equal(row$n_treatment, sum(smart_drug$group == "drug"))
-  expect_match(autoplot(one)$labels$subtitle, "no\\s+difference from 102 \\(0\\)")
+  expect_match(
+    autoplot(one)$labels$subtitle, "no\\s+difference from 102 \\(0\\)"
+  )
   message <- expect_message(
     suppressWarnings(best_decide(one)),
     class = "best2_message_equivalence_unreachable"

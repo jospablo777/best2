@@ -1,3 +1,35 @@
+# best2 0.3.1
+
+Five errors that we found while preparing a talk with real data.
+
+## Fixes
+
+* `best_check()` finds a prior of yours that contradicts the data however narrow
+  it is, and `best_fit()` warns about it. With a prior of 0 give or take 50 g,
+  ten penguins of 4.9 kg weighed 9 g and the check said "ok": the posterior
+  repeated the prior, and the check looked at the posterior alone. Now it
+  compares the prior with the rows (`validation/prior-conflict.R`). The
+  probability it reports is also right far from the prior (#19).
+* Ages, temperatures, weights in grams and small samples of any whole number
+  are no longer called ordinal. `best_fit()` and `best_assumptions()` share one
+  rule: few whole numbers that repeat, on a scale up to 10, or up to 100 in
+  steps of 5 or more (#20).
+* With a decimal comma, `options(OutDec = ",")`, prints, reports and chart
+  titles give no warnings, and an interval reads `[-0,4; 3,4]` in place of
+  `[-0,4, 3,4]` (#21).
+* When most rows of several groups are one value, the error names all of them
+  with their shares (#22).
+* With one group compared with a value, the chart names that value,
+  `best_decide()` counts rows in place of rows per arm, and `best_summarise()`
+  leaves `n_reference` empty (#23).
+
+## Studies
+
+* `validation/prior-conflict.R` is new. The other studies were not run again for
+  this version: `validation/same-answers.R` compares the draws, effects,
+  decisions, checks and refusals of 35 data sets between 0.3.0 and 0.3.1, and
+  they differ only in the texts and warnings above.
+
 # best2 0.3.0
 
 ## New

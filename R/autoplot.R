@@ -459,7 +459,8 @@ chart_title <- function(ctx) {
   )
   unit <- if (ctx$metric == "lift_pct") "%" else ""
   paste0(
-    what, ": ", number(ctx$median), unit, ", ", interval_label(), " ",
+    what, ": ", number(ctx$median), unit,
+    if (decimal_comma()) "; " else ", ", interval_label(), " ",
     number(ctx$limits[1]), unit, " to ", number(ctx$limits[2]), unit
   )
 }

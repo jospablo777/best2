@@ -17,7 +17,8 @@ best_summarise(fit, decision = NULL, format = c("tibble", "json"), mass = 0.95)
 }
 \value{
 A tibble with one row per contrast, or a character string of
-JSON with one object per contrast.
+JSON with one object per contrast. With one group compared with a value
+\code{n_reference} is \code{NA}, since no rows stand behind the value.
 }
 \description{
 An analysis that runs every day, or feeds a dashboard, needs its result

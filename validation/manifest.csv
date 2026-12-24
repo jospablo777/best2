@@ -41,6 +41,7 @@
 "inst/validation/pooling.csv","Rscript validation/pooling.R","187dc19730","2026-12-22","0.1","4.6.1","2.39.1","2.39.0","Darwin aarch64","14","74c9193a1a1748123226f6fc87edc3d6"
 "inst/validation/population.csv","Rscript validation/population.R 2000","187dc19730","2026-12-21","72.2","4.6.1","2.39.1","2.39.0","Darwin aarch64","14","3241b151ec57545c7c1ec5efbe5bab72"
 "inst/validation/price-tests.csv","Rscript validation/price-tests.R","187dc19730","2026-12-22","0.1","4.6.1","2.39.1","2.39.0","Darwin aarch64","14","4e7ee0c77006b94c981855a0aabcfb6c"
+"inst/validation/prior-conflict.csv","Rscript validation/prior-conflict.R","9d3ff0f8c2","2026-12-24","17.6","4.6.1","2.39.1","2.39.0","Darwin aarch64","14","c1ba4ae1658529df999479b8dcb5c08d"
 "inst/validation/prior-decision.csv","Rscript validation/prior-decision.R","187dc19730","2026-12-22","0","4.6.1","2.39.1","2.39.0","Darwin aarch64","14","1765edf009bf628ec1d7754499a2b2cd"
 "inst/validation/published.csv","Rscript validation/published.R","187dc19730","2026-12-21","0.1","4.6.1","2.39.1","2.39.0","Darwin aarch64","14","0ecd0d240faf36c840d009fe596eec0a"
 "inst/validation/rope-examples.csv","Rscript validation/rope.R","187dc19730","2026-12-22","13.3","4.6.1","2.39.1","2.39.0","Darwin aarch64","14","437b76a38fd80278208f15a512a2a365"

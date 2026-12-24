@@ -225,3 +225,16 @@ test_that("the expected value gains most when its prior is right", {
   flat <- right[right$rule == "value, flat" & right$rows == 100, ]
   expect_lt(flat$gain, zone$gain[zone$rows == 100])
 })
+
+test_that("a prior that contradicts the data is found, a right one is not", {
+  study <- result("prior-conflict")
+  ours <- study[study$check == "rows", ]
+  expect_inside(ours$alarms, ours$alarms_mcse, "alarms", "prior_conflict")
+  enough <- ours[ours$rows_per_arm >= 20, ]
+  expect_inside(
+    enough$detected, enough$detected_mcse, "detected", "prior_conflict"
+  )
+  # The check up to 0.3.0 is the negative control: narrow priors pass it.
+  narrow <- study$check == "posterior" & study$prior_width == 0.1
+  expect_lt(mean(study$detected[narrow]), 0.5)
+})

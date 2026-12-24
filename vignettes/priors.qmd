@@ -127,6 +127,31 @@ The prior predictive chart draws data sets the priors expect before seeing any d
 autoplot(fit, type = "prior_predictive")
 ```
 
+A prior of your own can also be plainly wrong, and the usual reason is the units. Ten Gentoo penguins of Palmer Station weigh about 4,900 grams (Gorman et al., 2014). Here we write a prior for them as if a difference of 50 were a lot:
+
+```{r}
+#| warning: true
+gentoo <- data.frame(
+  grams = c(5000, 4750, 5950, 4950, 5050, 4200, 4450, 5000, 4750, 4700)
+)
+wrong <- best_fit(gentoo, grams,
+  seed = 1, priors = best_priors(effect = prior_normal(0, 50))
+)
+wrong
+```
+
+```{r}
+#| include: false
+conflict <- utils::read.csv(system.file(
+  "validation", "prior-conflict.csv",
+  package = "best2"
+))
+conflict <- conflict[conflict$check == "rows", ]
+enough <- conflict[conflict$rows_per_arm >= 20, ]
+```
+
+The model says that a penguin weighs `r round(stats::median(wrong$draws$difference))` grams. It doesn't know the spread of the weights, so it prefers a spread of thousands of grams to an average that the prior forbids. `best_fit()` compares your prior with the rows themselves and warns (Box, 1980). In our simulations the warning comes in `r round(100 * mean(conflict$alarms), 1)`% of the fits whose prior is right, and from 20 rows per group on in at least `r round(100 * min(enough$detected))`% of those whose prior is far away, however narrow it is.
+
 With a robust prior from past experiments, `best_check()` adds one more line: the weight the past experiments kept after the data. A weight that collapses means this test disagrees with the past; report both estimates.
 
 And `best_assumptions()` checks the prior along with the other assumptions; for a plan it warns when the prior is strong next to the data at the first look, or centred away from no difference.
@@ -176,7 +201,11 @@ Why would an interval that is right 95% of the time miss some differences more o
 
 ## References
 
+Box, G. E. P. (1980). Sampling and Bayes' inference in scientific modelling and robustness. *Journal of the Royal Statistical Society: Series A, 143*(4), 383-430. https://doi.org/10.2307/2982063
+
 Gabry, J., & Goodrich, B. (2026). *Prior distributions for rstanarm models*. https://mc-stan.org/rstanarm/articles/priors.html
+
+Gorman, K. B., Williams, T. D., & Fraser, W. R. (2014). Ecological sexual dimorphism and environmental variability within a community of Antarctic penguins (genus *Pygoscelis*). *PLoS ONE, 9*(3), e90081. https://doi.org/10.1371/journal.pone.0090081
 
 Koenker, R., & Gu, J. (2026). *Empirical Bayes: Some tools, rules and duals*. Cambridge University Press.
 

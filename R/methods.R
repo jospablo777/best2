@@ -387,7 +387,7 @@ width_digits <- function(half_width) {
 format_number <- function(x, digits) {
   # A value that rounds to zero is written 0, not -0.
   x[!is.na(x) & abs(x) < 0.5 * 10^-digits] <- 0
-  formatC(x, format = "f", digits = digits, big.mark = thousands_mark())
+  formatC(x, format = "f", digits = digits, big.mark = thousands_mark(x))
 }
 
 # ROPE limits are printed as the user gave them.
@@ -395,7 +395,7 @@ format_limit <- function(x) {
   vapply(x, function(v) {
     format(
       signif(v, 6),
-      drop0trailing = TRUE, big.mark = thousands_mark()
+      drop0trailing = TRUE, big.mark = thousands_mark(v)
     )
   }, character(1))
 }

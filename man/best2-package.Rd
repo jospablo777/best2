@@ -26,6 +26,9 @@ errors stay, and \code{\link[=best_notes]{best_notes()}} still has the messages 
 \item \code{best2.peeking}: \code{FALSE} turns off the warning of \code{\link[=best_decide]{best_decide()}} when an
 experiment is decided again with more rows.
 }
+
+The prints, reports and charts follow the decimal mark of R. After
+\code{options(OutDec = ",")} an interval reads \verb{[-0,4; 3,4]}.
 }
 
 \section{Platforms}{

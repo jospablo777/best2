@@ -63,13 +63,15 @@ run. The minutes of each study are in the manifest.
 
 A change that only adds something doesn't need every study again when we can
 show that the rest is the same. `same-decisions.R` compares the decisions of two
-installed versions on the same fits, and `accepted-changes.csv` keeps the change
-of file that we accepted, with its evidence. A row holds for two exact versions
-of the file, so the next change ends it. The manifest keeps the commit that
-really produced each result.
+installed versions on the same fits, and `same-answers.R` the draws, effects,
+checks and refusals of fits of every kind. `accepted-changes.csv` keeps the
+change of file that we accepted, with its evidence. A row holds for two exact
+versions of the file, so the next change ends it. The manifest keeps the commit
+that really produced each result.
 
 ```sh
 Rscript validation/same-decisions.R <library of old> <library of new>
+Rscript validation/same-answers.R <library of old> <library of new>
 ```
 
 `tools.R` needs the package brms. When it is in another library, name its folder

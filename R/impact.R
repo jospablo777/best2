@@ -251,7 +251,7 @@ best_impact.best2_fit <- function(x,
 # Three digits, never in scientific notation: totals are read by everyone.
 big_number <- function(v) {
   format(signif(v, 3),
-    big.mark = thousands_mark(), scientific = FALSE, trim = TRUE,
+    big.mark = thousands_mark(v), scientific = FALSE, trim = TRUE,
     drop0trailing = TRUE
   )
 }
