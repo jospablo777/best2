@@ -276,6 +276,41 @@ test_that("labels of the exceedance marks never overlap", {
   }
 })
 
+# Until 0.3.2 the labels sat on the curve, and those of a curve that starts near
+# 0% fell under the panel.
+test_that("labels of the exceedance marks keep clear of the curve", {
+  x <- seq(-2, 2.6, length.out = 400)
+  for (height in c(1, 1.7)) {
+    for (width in c(3.5, 7)) {
+      for (rising in c(TRUE, FALSE)) {
+        side <- function(v) stats::pnorm(v, 1, 0.43, lower.tail = rising)
+        at <- if (rising) c(-2, 0) else c(0, 2)
+        marks <- tibble::tibble(x = at, y = side(at), label = "99% above 0")
+        m <- exceedance_labels(marks, rising, c(-2, 2.6), width)
+        m <- clear_labels(
+          m, tibble::tibble(x = x, y = side(x)), c(-2, 2.6), 0, width, height
+        )
+        w <- width - 0.6
+        across <- function(v) (v + 2 + 0.23) / 5.06 * w
+        up <- function(v) (v + 0.0525) / 1.155 * height
+        lines <- strsplit(m$label, "\n", fixed = TRUE)
+        wide <- 0.07 * vapply(lines, function(l) max(nchar(l)), numeric(1))
+        high <- 0.15 * lengths(lines)
+        left <- across(m$x) - m$hjust * wide
+        bottom <- up(m$y) - m$vjust * high
+        expect_true(all(left >= 0 & left + wide <= w))
+        expect_true(all(bottom >= 0 & bottom + high <= height))
+        for (i in 1:2) {
+          expect_false(any(
+            across(x) > left[i] & across(x) < left[i] + wide[i] &
+              up(side(x)) > bottom[i] & up(side(x)) < bottom[i] + high[i]
+          ))
+        }
+      }
+    }
+  }
+})
+
 test_that("dots shrink with the width of the chart", {
   skip_on_cran()
   fit <- local_example_fit()

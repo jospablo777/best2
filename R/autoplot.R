@@ -368,7 +368,8 @@ chart_context <- function(fit, metric, rope, contrast, style) {
     best2_abort(
       c(
         "Can't draw {.field {metric}}: it is undefined for this fit.",
-        "i" = "{reason}."
+        "i" = "{reason}.",
+        "i" = attr(value, "instead")
       ),
       class = "best2_error_unsupported"
     )

@@ -28,10 +28,14 @@ more than 1\% of the draws have a reference center of zero or less. A
 message says when the center is below 5\% of the spread of the outcome,
 where a small change in the center moves the lift by many points.
 \item \code{d_scale}: difference divided by the root mean square of the two t scales
-(Kruschke, 2013, p. 579). The \code{BEST} package called this effect size.
+(Kruschke, 2013, p. 579). The \code{BEST} package called this effect size. The
+scale of a t distribution is smaller than its standard deviation, so
+\code{d_scale} is farther from 0 than Cohen's d, and the usual words for a small
+or a large d don't apply to it. With heavy tails the two are far apart: in
+\link{smart_drug} \code{d_scale} is 0.63 and Cohen's d of the rows is 0.33.
 \item \code{d_sd}: difference divided by the root mean square of the two standard
 deviations. \code{NA} when more than 1\% of the draws have \code{nu} of 2 or less,
-where the standard deviation is infinite.
+where the standard deviation is infinite. \code{superiority} has a value there.
 \item \code{scale_ratio}: treatment scale divided by reference scale.
 \item \code{superiority}: probability that a random treatment value is larger than a
 random reference value, the common language effect size of McGraw and

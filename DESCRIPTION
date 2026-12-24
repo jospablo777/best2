@@ -42,7 +42,7 @@ Imports:
     cli,
     dplyr (>= 1.1.0),
     generics,
-    ggplot2,
+    ggplot2 (>= 3.5.2),
     posterior,
     rlang,
     tibble,

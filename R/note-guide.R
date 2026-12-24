@@ -263,7 +263,7 @@ note_guide <- function() {
     c(
       "note", "best2_message_infinite_sd",
       "The tails are so heavy that the SD has no finite value.",
-      "Use the effect size by scale, d_scale.",
+      "Read the probability of superiority. d_scale isn't comparable to Cohen's d.",
       "?best_effects"
     ),
     c(

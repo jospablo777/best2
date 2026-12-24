@@ -50,9 +50,13 @@ test_that("superiority and overlap match numerical integration", {
 
 test_that("d_sd is missing when the SD is infinite", {
   fit <- new_test_fit(nu = 1.5)
-  expect_message(effects <- best_effects(fit),
+  told <- expect_message(effects <- best_effects(fit),
     class = "best2_message_infinite_sd"
   )
+  # Its neighbour in the table has a value, which is no Cohen's d.
+  expect_match(cli::ansi_strip(conditionMessage(told)), "superiority")
+  expect_match(cli::ansi_strip(conditionMessage(told)), "Cohen's d")
+  expect_error(autoplot(fit, metric = "d_sd"), "superiority")
   expect_true(is.na(effects$median[effects$metric == "d_sd"]))
 })
 

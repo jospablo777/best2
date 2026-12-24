@@ -49,10 +49,14 @@
 #'   message says when the center is below 5% of the spread of the outcome,
 #'   where a small change in the center moves the lift by many points.
 #' * `d_scale`: difference divided by the root mean square of the two t scales
-#'   (Kruschke, 2013, p. 579). The `BEST` package called this effect size.
+#'   (Kruschke, 2013, p. 579). The `BEST` package called this effect size. The
+#'   scale of a t distribution is smaller than its standard deviation, so
+#'   `d_scale` is farther from 0 than Cohen's d, and the usual words for a small
+#'   or a large d don't apply to it. With heavy tails the two are far apart: in
+#'   [smart_drug] `d_scale` is 0.63 and Cohen's d of the rows is 0.33.
 #' * `d_sd`: difference divided by the root mean square of the two standard
 #'   deviations. `NA` when more than 1% of the draws have `nu` of 2 or less,
-#'   where the standard deviation is infinite.
+#'   where the standard deviation is infinite. `superiority` has a value there.
 #' * `scale_ratio`: treatment scale divided by reference scale.
 #' * `superiority`: probability that a random treatment value is larger than a
 #'   random reference value, the common language effect size of McGraw and
@@ -257,7 +261,8 @@ report_undefined <- function(value, metric, contrasts = NULL) {
   best2_inform(
     c(
       paste0("{.field {metric}} is {.code NA}", where, "."),
-      "i" = "{capitalize(reason)}."
+      "i" = "{capitalize(reason)}.",
+      "i" = attr(value, "instead")
     ),
     class = attr(value, "message_class") %||% "best2_message_infinite_sd"
   )
