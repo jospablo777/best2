@@ -18,7 +18,7 @@ prior_conflict <- function(fit) {
   effect <- fit$priors$effect
   family <- fit$family %||% "student"
   if (is.null(effect) || identical(effect$dist, "mixture") ||
-        family %in% c("lognormal", "hurdle", "survival")) {
+    family %in% c("lognormal", "hurdle", "survival")) {
     return(NULL)
   }
   prior <- fit_effect_prior(fit)
@@ -183,7 +183,9 @@ warn_prior_conflict <- function(fit) {
     return(invisible())
   }
   scale <- switch(fit$family %||% "student",
-    binomial = " in log odds", count = " in the log of the rate ratio", ""
+    binomial = " in log odds",
+    count = " in the log of the rate ratio",
+    ""
   )
   label <- contrast_labels(fit)[conflict$k]
   prior <- conflict$prior

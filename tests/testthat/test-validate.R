@@ -227,15 +227,18 @@ test_that("the error names every arm with too many equal values", {
     unwrap_message(conditionMessage(error))
   }
   expect_match(
-    message_for(dry(58), dry(75), dry(10)), fixed = TRUE,
+    message_for(dry(58), dry(75), dry(10)),
+    fixed = TRUE,
     "58% of \"Ushuaia\" and 75% of \"Buenos {Aires}\" is the single value 0;"
   )
   expect_match(
-    message_for(dry(10), dry(75), dry(10)), fixed = TRUE,
+    message_for(dry(10), dry(75), dry(10)),
+    fixed = TRUE,
     "75% of \"Buenos {Aires}\" is the single value 0; the t model"
   )
   expect_match(
-    message_for(dry(58), dry(10), mixed), fixed = TRUE,
+    message_for(dry(58), dry(10), mixed),
+    fixed = TRUE,
     "is the single value 0 and 60% of \"c\" is the single value 7;"
   )
   many <- lapply(seq(50, 90, by = 10), \(zeros) profiles_of(dry(zeros))[[1]])
