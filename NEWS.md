@@ -1,3 +1,43 @@
+# best2 0.3.2
+
+We ran the package on 214 comparisons of data sets that come with R, read what
+it said about each one, and fixed what was wrong.
+
+## Fixes
+
+* A percentage beside a limit is written so that it doesn't contradict it. A
+  probability of 0.9496 next to a limit of 95% reads "94.96%", and one row is
+  "1 row" (#25).
+* The advice to refit with more draws changes once you follow it, with more
+  warmup, `adapt_delta` or a simpler model. The last look of `best_monitor()`
+  always gives an answer: with 40,000 draws and chains that agree it decides,
+  and says when the call is close (#26).
+* `best_decide()` says when the data contradict the prior of the skeptical
+  reader, in place of asking for more data. The new column `skeptical_p` has the
+  p-value of Box (1980) for that prior (#27).
+* `best_check()` compares statistics that tie, such as the zeros of counts and
+  the superiority of groups that don't overlap, on both sides and with simulated
+  data. It also tells more zeros than the model allows from fewer (#29).
+* The comparison with classical results in `best_check()` warns when our answer
+  is far from every classical one. It used to look at the trimmed means alone,
+  and with 5 rows per group it warned about half of the fits or more with
+  nothing wrong. Where the classical interval can't judge (few rows or events,
+  very skewed data) both answers appear without a verdict (#30).
+* Calculations in the arguments of `best_fit()`, such as `sales / visits`, end in
+  an error that says what to write. A quotient used to fit its numerator without
+  a word (#31).
+* The reports of lognormal and hurdle fits name the difference in means and the
+  priors on the logs. `best_assumptions()` counts the units that a survival fit
+  follows until the horizon (#32).
+* The interval of the regression in `best_frequentist()` has the degrees of
+  freedom of Bell and McCaffrey (2002). With 10 rows in one group and 100 in the
+  other, the 95% interval held the truth in 92% of our simulations, and now in
+  95%. The tests of one group are called "One-sample t", "Paired t" and "Trimmed
+  t"; they were called "Welch t" and "Yuen trimmed", the names of tests of two
+  groups (#33).
+* A table of results prints as a plain tibble when you choose or add columns.
+  `best_pairs(fit)[, 1:3]` used to end in an error (#34).
+
 # best2 0.3.1
 
 Five errors that we found while preparing a talk with real data.

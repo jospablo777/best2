@@ -71,8 +71,9 @@ ROPE, the probability below, inside and above it, the decision
 (\code{"better"}, \code{"worse"}, \code{"equivalent"}, \code{"undecided"} or \code{"invalid"},
 from the side of the treatment, using \code{better} from \code{\link[=best_fit]{best_fit()}}), a
 sentence stating it, the expected loss of choosing each arm in outcome
-units, \code{skeptical}, the decision under a skeptical prior, the limits of
-the highest density interval of the difference (\code{lower}, \code{upper}),
+units, \code{skeptical}, the decision under a skeptical prior, \code{skeptical_p},
+the p-value of the data under that prior, the limits of the highest
+density interval of the difference (\code{lower}, \code{upper}),
 \code{rope_distance} and \code{at_edge}. With \code{cost}, also the expected gain less
 the cost (\code{net_gain}), the \code{action} with the larger expected value
 (\code{"act"} or \code{"keep"}), \code{expected_regret}, what that action is expected to
@@ -118,6 +119,12 @@ under the prior of the fit and this reader would not decide so, the print
 says it: the conclusion then rests on the prior, and Kruschke (2021, p. 1288)
 asks to report it. The skeptical posterior is computed from the normal
 approximation of the likelihood of the difference, with \code{rule = "rope"}.
+
+With a small ROPE that prior is narrow, and the data can contradict it. The
+column \code{skeptical_p} is the prior predictive p-value of Box (1980): how often
+an estimate would fall as far from 0 as yours if the skeptical prior were
+right. Held (2019, sec. 3) judges a skeptical prior with it. Below 0.01 the
+print says that the data contradict that reader's prior.
 
 Neither rule controls the false positive rate when the data are checked
 repeatedly; use a plan from \code{best_looks()} for that. Deciding again each
@@ -206,6 +213,14 @@ best_decide(fit, cost = 0.8)
 }
 }
 \references{
+Box, G. E. P. (1980). Sampling and Bayes' inference in scientific modelling
+and robustness. \emph{Journal of the Royal Statistical Society: Series A,
+143}(4), 383-430. \doi{10.2307/2982063}
+
+Held, L. (2019). The assessment of intrinsic credibility and a new argument
+for p < 0.005. \emph{Royal Society Open Science, 6}(3), 181534.
+\doi{10.1098/rsos.181534}
+
 Kruschke, J. K. (2018). Rejecting or accepting parameter values in Bayesian
 estimation. \emph{Advances in Methods and Practices in Psychological Science,
 1}(2), 270-280. \doi{10.1177/2515245918771304}

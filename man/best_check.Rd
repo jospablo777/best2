@@ -44,18 +44,24 @@ estimate would fall as far from the middle of that prior as yours did, if
 the prior were right (Box, 1980). Below 1\% the two contradict each other
 and their compromise describes neither.
 \item \strong{Frequentist agreement.} The posterior median and HDI of each
-difference against the matching classical estimate and confidence
-interval from \code{\link[=best_frequentist]{best_frequentist()}}: Yuen's trimmed means for the t
-model (on the CUPED-adjusted outcome with covariates), Welch's means for
-the lognormal
-and hurdle families and two proportions for conversions. With weak
-priors and a model that fits, the two stay within 1 standard error of
-the classical estimate and the interval widths within a factor of 1.5;
-in the package's simulations (validation/frequentist-agreement.R) 99\% of
-fits stayed within 0.71 standard errors, and 99\% had widths 0.76 to 1.45
-times the classical ones. A larger gap points to a prior that dominates,
-a model that misses the data, or a sampler problem. Needs \code{data}, except
+difference against the classical answers to the same question from
+\code{\link[=best_frequentist]{best_frequentist()}}. The t model has two: trimmed means, and the t test
+(with covariates, the trimmed means of the CUPED-adjusted outcome and the
+regression). Means have the t test or the regression, conversions the
+test of two proportions, and survival the Kaplan-Meier means. The check
+warns when our median lies more than 1 standard error outside the range
+of the classical estimates, or when our interval is over 1.5 times as
+wide, or as narrow, as every classical one. In the package's simulations
+(validation/frequentist-agreement.R) less than 1\% of the fits do so when
+the model is right, and a warning points to a prior that dominates, a
+model that misses the data, or a sampler problem. Needs \code{data}, except
 for conversions.
+
+Most classical intervals are approximations for many rows. The check
+shows both answers without a verdict when one of two or more arms has
+fewer than 8 rows, or fewer than 5 conversions, units without one, or
+events, and when lognormal or hurdle data are so skewed that Welch's
+standard error has a relative error above 20\%.
 \item With \code{data}: \strong{influence} of single rows by Pareto-smoothed
 leave-one-out (\code{loo}, up to 5,000 rows per arm; Vehtari et al., 2017,
 2024), the \strong{empirical
@@ -92,20 +98,30 @@ freedom, with a warning below p = 0.001.
 Predictive statistics: for a statistic \eqn{T} and 200 data sets
 \eqn{y^{\mathrm{rep}}}{y_rep} simulated from posterior draws, \eqn{p =
 P(T(y^{\mathrm{rep}}) \ge T(y))}{p = P(T(y_rep) >= T(y))}; a warning
-below 0.01 or above 0.99 (Gabry et al., 2019).
+when it, or the probability of a value as small or smaller, is below 0.01
+(Gabry et al., 2019).
 
 Frequentist agreement: with \eqn{\hat\Delta_F}{est_F}, \eqn{SE_F} and
-width \eqn{W_F} the classical estimate, standard error and interval
-width, and \eqn{W_B} the HDI width,
+width \eqn{W_F} a classical estimate, its standard error and the width of
+its interval, and \eqn{W_B} the HDI width,
 \deqn{\mathrm{gap} = \frac{\tilde\Delta - \hat\Delta_F}{SE_F}, \qquad
   \mathrm{ratio} = \frac{W_B}{W_F},}{gap = (med - est_F) / SE_F,
   ratio = W_B / W_F,}
-with a warning when \eqn{|\mathrm{gap}| > 1}{|gap| > 1} or the ratio is
-outside \eqn{[1/1.5, 1.5]}.
+with a warning when the gap is above 1 for every classical answer, or below
+-1 for every one, or the ratio is above 1.5 for every one, or below
+\eqn{1/1.5}. For lognormal and hurdle fits, with \eqn{\sigma_k^2}{v_k} and
+\eqn{\kappa_k}{K_k} the variance and the kurtosis of the model in arm
+\eqn{k}, the relative error of Welch's standard error is
+\deqn{\frac{1}{2} \, \frac{\sqrt{\sum_k (\sigma_k^2/n_k)^2 \,
+  (\kappa_k - (n_k - 3)/(n_k - 1)) / n_k}}{\sum_k \sigma_k^2/n_k}.}{
+  sqrt(sum_k (v_k/n_k)^2 (K_k - (n_k - 3)/(n_k - 1)) / n_k) /
+  (2 sum_k v_k/n_k).}
 
 Empirical superiority: \eqn{A = P(Y_2 > Y_1) + \frac{1}{2} P(Y_2 =
 Y_1)}{A = P(Y_2 > Y_1) + P(Y_2 = Y_1) / 2} over all pairs of rows from
-the two arms (Vargha & Delaney, 2000).
+the two arms (Vargha & Delaney, 2000), against the same number in 200
+simulated data sets of up to 2,000 rows per arm, with the limits of the
+predictive statistics.
 }
 
 \examples{

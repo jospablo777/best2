@@ -47,6 +47,8 @@ For each contrast the result has:
 \item Yuen's test of the difference in 20\% trimmed means (Yuen, 1974), the
 closest classical match to the centers of best2's t model, which
 down-weight the tails.
+\item With one group, or the differences of pairs, Student's t test and the
+trimmed t test of one sample (Tukey & McLaughlin, 1963).
 \item With a ROPE, the p-value of two one-sided tests (TOST) that the
 difference lies inside it (Schuirmann, 1987; Lakens, 2017). TOST at
 level alpha concludes equivalence exactly when the 1 - 2 alpha
@@ -104,6 +106,18 @@ of the rows in one arm or a covariate tied to the treatment effect (Lin,
 over all arms; the mean of the two compared arms loses precision and its
 usual variance is too small (Zhang et al., 2026, sec. 6).
 
+The regression has design matrix \eqn{X}, leverages \eqn{h_i} and
+\eqn{a_i} the weight of row \eqn{i} in the coefficient of the treatment.
+With residuals \eqn{e_i} and \eqn{w_i = a_i^2 / (1 - h_i)}{w_i = a_i^2 /
+(1 - h_i)},
+\deqn{SE = \sqrt{\sum_i w_i e_i^2}, \quad df = \frac{(\sum_i
+  a_i^2)^2}{\sum_i \sum_j w_i w_j M_{ij}^2}, \quad M = I - X (X^\top
+  X)^{-1} X^\top}{SE = sqrt(sum_i w_i e_i^2), df = (sum_i a_i^2)^2 /
+  (sum_ij w_i w_j M_ij^2), M = I - X (X'X)^-1 X'}
+(MacKinnon & White, 1985; Bell & McCaffrey, 2002; Pustejovsky & Tipton,
+2018, eq. 11). With no covariates that is Welch's test, with the degrees
+of freedom of equal variances.
+
 Yuen's t approximation is not adequate for very small samples, such as 5
 rows (Yuen, 1974, p. 167, citing Yuen & Dixon, 1973); with fewer than 10
 rows in an arm a message says so.
@@ -113,16 +127,17 @@ proportions with a Wald interval and the chi-squared test, and for rates
 measured on the same units (\code{pair}) the paired t test of the units'
 differences. For the
 lognormal and hurdle families, Welch's test of the means. With
-covariates, the regression of Lin (2013), with a slope for each arm and
-HC2 robust standard errors, for the difference in means, and Yuen's test
+covariates, the regression of Lin (2013), with a slope for each arm, HC2
+robust standard errors and the degrees of freedom of Bell and McCaffrey
+(2002), which are few when one arm is small, for the difference in means;
+and Yuen's test
 on the outcome adjusted as in CUPED (Deng et al., 2013), for the
 difference in centers that the t model estimates; its standard error adds
 the error of the estimated slopes, which CUPED leaves out and which
 matters in small arms. When the fit's arms
 share the slopes (fewer than 10 rows per covariate in an arm), both use
 one slope fitted within the arms, and the regression is named
-"Regression, shared slopes (HC2)". With one group, the
-one-sample versions.
+"Regression, shared slopes (HC2)".
 
 Compare like with like: the t model estimates centers, as Yuen's test
 does, while Welch's test and Lin's regression estimate means. In skewed
@@ -137,6 +152,10 @@ best_frequentist(fit, smart_drug)
 }
 }
 \references{
+Bell, R. M., & McCaffrey, D. F. (2002). Bias reduction in standard errors
+for linear regression with multi-stage samples. \emph{Survey Methodology,
+28}(2), 169-181.
+
 Campbell, H., & Gustafson, P. (2024). The Bayes factor, HDI-ROPE, and
 frequentist equivalence tests can all be reverse engineered, almost
 exactly, from one another. \emph{Psychological Methods, 29}(3), 613-623.
@@ -160,10 +179,19 @@ Lin, W. (2013). Agnostic notes on regression adjustments to experimental
 data: Reexamining Freedman's critique. \emph{The Annals of Applied Statistics,
 7}(1), 295-318. \doi{10.1214/12-AOAS583}
 
+Pustejovsky, J. E., & Tipton, E. (2018). Small-sample methods for
+cluster-robust variance estimation and hypothesis testing in fixed effects
+models. \emph{Journal of Business & Economic Statistics, 36}(4), 672-683.
+\doi{10.1080/07350015.2016.1247004}
+
 Schuirmann, D. J. (1987). A comparison of the two one-sided tests
 procedure and the power approach for assessing the equivalence of average
 bioavailability. \emph{Journal of Pharmacokinetics and Biopharmaceutics,
 15}(6), 657-680. \doi{10.1007/BF01068419}
+
+Tukey, J. W., & McLaughlin, D. H. (1963). Less vulnerable confidence and
+significance procedures for location based on a single sample:
+Trimming/Winsorization 1. \emph{Sankhyā, Series A, 25}, 331-352.
 
 Welch, B. L. (1947). The generalization of "Student's" problem when
 several different population variances are involved. \emph{Biometrika,
