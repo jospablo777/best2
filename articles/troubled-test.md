@@ -63,7 +63,8 @@ The new page shows more spend.
 
 best_fit(visits, spend, page, reference = "old")
 #> Error in `best_fit()`:
-#> ! 91% of "old" is the single value 0; the t model can't describe that.
+#> ! 91% of "old" and 90% of "new" is the single value 0; the t model can't
+#>   describe that.
 #> ℹ With so many equal values, the most likely t distribution has a scale of 0 at
 #>   0, and the fit collapses there.
 #> ℹ Use `family = "mean"`: it compares the means per row, zeros included.

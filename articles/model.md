@@ -112,7 +112,9 @@ fit <- best_fit(smart_drug, iq, group, rope = 2, seed = 1)
 autoplot(fit, type = "prior_predictive")
 ```
 
-![](model_files/figure-html/unnamed-chunk-3-1.png)
+![Observed values of iq and ten data sets simulated from the priors.
+\<1% of simulated values lie beyond 10 times the observed
+range.](model_files/figure-html/unnamed-chunk-3-1.png)
 
 ``` r
 
@@ -123,7 +125,9 @@ classic <- best_fit(
 autoplot(classic, type = "prior_predictive")
 ```
 
-![](model_files/figure-html/unnamed-chunk-4-1.png)
+![Observed values of iq and ten data sets simulated from the priors. 98%
+of simulated values lie beyond 10 times the observed
+range.](model_files/figure-html/unnamed-chunk-4-1.png)
 
 The classic priors put most simulated values hundreds of points from any
 IQ score. With these data the two sets give the same estimate, and

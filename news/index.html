@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -61,6 +61,24 @@
       <small>Source: <a href="https://github.com/jospablo777/best2/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.3.1" id="best2-031">best2 0.3.1<a class="anchor" aria-label="anchor" href="#best2-031"></a></h2>
+<p>Five errors that we found while preparing a talk with real data.</p>
+<div class="section level3">
+<h3 id="fixes-0-3-1">Fixes<a class="anchor" aria-label="anchor" href="#fixes-0-3-1"></a></h3>
+<ul><li>
+<code><a href="../reference/best_check.html">best_check()</a></code> finds a prior of yours that contradicts the data however narrow it is, and <code><a href="../reference/best_fit.html">best_fit()</a></code> warns about it. With a prior of 0 give or take 50 g, ten penguins of 4.9 kg weighed 9 g and the check said “ok”: the posterior repeated the prior, and the check looked at the posterior alone. Now it compares the prior with the rows (<code>validation/prior-conflict.R</code>). The probability it reports is also right far from the prior (<a href="https://github.com/jospablo777/best2/issues/19" class="external-link">#19</a>).</li>
+<li>Ages, temperatures, weights in grams and small samples of any whole number are no longer called ordinal. <code><a href="../reference/best_fit.html">best_fit()</a></code> and <code><a href="../reference/best_assumptions.html">best_assumptions()</a></code> share one rule: few whole numbers that repeat, on a scale up to 10, or up to 100 in steps of 5 or more (<a href="https://github.com/jospablo777/best2/issues/20" class="external-link">#20</a>).</li>
+<li>With a decimal comma, <code>options(OutDec = ",")</code>, prints, reports and chart titles give no warnings, and an interval reads <code>[-0,4; 3,4]</code> in place of <code>[-0,4, 3,4]</code> (<a href="https://github.com/jospablo777/best2/issues/21" class="external-link">#21</a>).</li>
+<li>When most rows of several groups are one value, the error names all of them with their shares (<a href="https://github.com/jospablo777/best2/issues/22" class="external-link">#22</a>).</li>
+<li>With one group compared with a value, the chart names that value, <code><a href="../reference/best_decide.html">best_decide()</a></code> counts rows in place of rows per arm, and <code><a href="../reference/best_summarise.html">best_summarise()</a></code> leaves <code>n_reference</code> empty (<a href="https://github.com/jospablo777/best2/issues/23" class="external-link">#23</a>).</li>
+</ul></div>
+<div class="section level3">
+<h3 id="studies-0-3-1">Studies<a class="anchor" aria-label="anchor" href="#studies-0-3-1"></a></h3>
+<ul><li>
+<code>validation/prior-conflict.R</code> is new. The other studies were not run again for this version: <code>validation/same-answers.R</code> compares the draws, effects, decisions, checks and refusals of 35 data sets between 0.3.0 and 0.3.1, and they differ only in the texts and warnings above.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.3.0" id="best2-030">best2 0.3.0<a class="anchor" aria-label="anchor" href="#best2-030"></a></h2>
 <div class="section level3">

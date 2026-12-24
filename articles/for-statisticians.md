@@ -61,6 +61,8 @@ has the claims of every function.
 | `large-samples.R` | error of the bins, in SEs | -0.0000587 | 0.000101 | -0.01 to 0.01 | yes |
 | `large-samples.R` | coverage, the model of BEST with skewed data | 0.82 | 0.83 | 0 to 0.925 | yes |
 | `bias.R` | coverage, the bias counted | 0.934 | 1 | 0.925 to 1 | yes |
+| `prior-conflict.R` | false alarms, the prior is right | 0 | 0.019 | 0 to 0.02 | yes |
+| `prior-conflict.R` | a wrong prior found, 20 rows or more | 0.985 | 1 | 0.95 to 1 | yes |
 | `expected-value.R` | gain over the ROPE rule, right prior | 1 | 1.75 | 1 to Inf | yes |
 | `expected-value.R` | stated over realised regret, right prior | 0.985 | 1 | 0.95 to 1.05 | yes |
 | `group-sizes.R` | false alarms, one look | 0.00084 | 0.00108 | 0 to 0.0015 | yes |
@@ -350,6 +352,28 @@ and
 measure the error rates of any prior before the test.
 `autoplot(type = "prior_predictive")` draws the data that a prior
 expects.
+
+[`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
+compares a prior given by the user with the data by the prior predictive
+check of Box ([1980](#ref-box1980)): the probability, over the prior and
+the error of the estimate, of an estimate at least as far from the
+middle of the prior as the one at hand ([Evans and Moshonov
+2006](#ref-evans2006)). Below 1% it warns. When the posterior variance
+is below half of the prior variance, the estimate is the posterior with
+the prior divided out. Otherwise the rows give it: 20% trimmed means
+with the variance of Yuen ([1974](#ref-yuen1974)) for the t model, means
+for the normal one, log odds for conversions and log rates for counts.
+Up to version 0.3.0 the check only divided. The model estimates the
+spread of the data, so a narrow prior far from them makes that spread
+large, the posterior repeats the prior, and nothing is left to divide.
+
+`prior-conflict.R` measures both checks. The present one rings in 0.0%
+to 1.9% of the fits whose prior is right, over designs, sizes and
+widths. When the middle of the prior lies 6 SDs of its predictive
+distribution away, it rings in 98.5% to 100.0% of the fits from 20 rows
+per arm on, and in 29.0% to 100.0% with 5. The one of 0.3.0 found 22% of
+the priors with a tenth of the standard error of the estimate, on
+average over the designs.
 
 ## 7. The ROPE and the rule
 
@@ -703,7 +727,7 @@ Student-t model gives extreme values less weight and its interval is
 
 ## 17. Limits fixed in advance, and what changed
 
-`inference-tolerances.csv` has 113 limits, each with its reason. 12 were
+`inference-tolerances.csv` has 115 limits, each with its reason. 12 were
 written or changed after a result was seen. 5 of them, in the scenario
 `small`, became stricter: they were written for the pull of a default
 prior of 1 SD, which is now 2.5 SDs. The others keep the value of the
@@ -747,6 +771,10 @@ of effects (section 4).
 
 ## References
 
+Box, George E. P. 1980. ‘Sampling and Bayes’ Inference in Scientific
+Modelling and Robustness’. *Journal of the Royal Statistical Society:
+Series A* 143 (4): 383–430. <https://doi.org/10.2307/2982063>.
+
 Bradley, James V. 1978. ‘Robustness?’ *British Journal of Mathematical
 and Statistical Psychology* 31 (2): 144–52.
 <https://doi.org/10.1111/j.2044-8317.1978.tb00581.x>.
@@ -760,6 +788,10 @@ Sensitivity of Online Controlled Experiments by Utilizing Pre-Experiment
 Data’. *Proceedings of the Sixth ACM International Conference on Web
 Search and Data Mining*, 123–32.
 <https://doi.org/10.1145/2433396.2433413>.
+
+Evans, Michael, and Hadas Moshonov. 2006. ‘Checking for Prior-Data
+Conflict’. *Bayesian Analysis* 1 (4): 893–914.
+<https://doi.org/10.1214/06-BA129>.
 
 Freedman, David A. 2008. ‘On Regression Adjustments to Experimental
 Data’. *Advances in Applied Mathematics* 40 (2): 180–93.

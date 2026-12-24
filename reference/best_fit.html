@@ -13,7 +13,7 @@ minus reference, in the units of the outcome."><meta property="og:image" content
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -426,6 +426,8 @@ groups.</p></li>
 yes/no values in a model for measurements, skewed values whose center and
 mean differ, a small group with a long tail, means that don't match the
 lognormal shape, a horizon that nobody reached.</p></li>
+<li><p><strong>The prior.</strong> A prior of yours that the data contradict. With few rows the
+answer can sit on such a prior and ignore the data.</p></li>
 <li><p><strong>The sampler.</strong> Chains that don't agree.</p></li>
 </ul><p>It refuses data that would give a wrong answer without any sign of it, such
 as those with nearly half of a group on one value. The fit keeps all the

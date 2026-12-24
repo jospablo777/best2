@@ -90,7 +90,10 @@ chart, table and decision uses it.
 autoplot(fit, type = "overview", style = "kruschke")
 ```
 
-![](migrating-from-best_files/figure-html/unnamed-chunk-4-1.png)
+![Overview in the style of Kruschke (2013): posterior histograms of the
+centers, scales, normality, differences and effect size, with the data
+of each group. drug minus placebo: 1.03, 95% HDI 0.12 to
+1.90](migrating-from-best_files/figure-html/unnamed-chunk-4-1.png)
 
 The Kruschke style follows the figures of the 2013 paper, with two
 changes: the scale parameters are labelled as scales (the SD of a t

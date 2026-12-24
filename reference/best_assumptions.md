@@ -163,7 +163,7 @@ best_assumptions(plan)
 #> 4 hold, 0 need attention, 3 for you to confirm
 #> 
 #> ? confirm The plan, the ROPE and the rules were fixed before the data.
-#>           Plan created 2026-12-23 07:06:55 UTC. Changing them after seeing
+#>           Plan created 2026-12-24 08:19:37 UTC. Changing them after seeing
 #>           results voids the error rates.
 #> ? confirm Arms keep their planned shares at every look.
 #>           No allocation in the plan, so looks don't test the arm sizes.
@@ -216,7 +216,7 @@ best_assumptions(fit, data = sessions, cluster = user)
 #>           Shared resources, markets or social contact between arms bias the
 #>           difference (interference).
 #> ✔ ok      The outcome is a measurement, not an ordinal rating.
-#>           The outcome takes many distinct values.
+#>           The outcome takes many values, or values that are no rating scale.
 #> ✔ ok      No single value holds a large share of an arm.
 #>           The most common value holds <1% of old.
 #> ✔ ok      Each arm is symmetric around its center.

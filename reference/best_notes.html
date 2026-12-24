@@ -15,7 +15,7 @@ of warnings and notes of the package."><meta property="og:image" content="https:
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -231,6 +231,15 @@ still keeps them.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     Do: Look at the timeline. best_exposure() separates a first</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       impression from what stays.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     Read: vignette("ab-testing")</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #D78700;">!</span> <span style="font-weight: bold;">best2_warning_prior_conflict</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Means: Your prior and the data contradict each other, and the</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       result is a compromise that neither of them supports. With few</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       rows it can sit on the prior and ignore the data.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Do: Fit without `effect` in best_priors() to see what the data say.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       Then look for the mistake: the units of the prior are a common</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       one.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Read: vignette("priors")</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #D78700;">!</span> <span style="font-weight: bold;">best2_warning_prior_sensitive</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     Means: The answer depends on the prior as much as on the data.</span>

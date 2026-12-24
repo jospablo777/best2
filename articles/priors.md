@@ -51,7 +51,9 @@ matters, so it doesn’t move the estimate:
 autoplot(best_priors(), baseline = baseline, rope = 0.25)
 ```
 
-![](priors_files/figure-html/unnamed-chunk-3-1.png)
+![Prior densities of the difference for 1 options; the default prior
+puts 95% between -12 and
+12.](priors_files/figure-html/unnamed-chunk-3-1.png)
 
 The other priors are on the spread of each arm (a half-normal on the
 scale of the outcome) and on `nu`, which says how heavy the tails are.
@@ -119,7 +121,9 @@ guide
 autoplot(guide)
 ```
 
-![](priors_files/figure-html/unnamed-chunk-5-1.png)
+![Prior densities of the difference for 3 options; the default prior
+puts 95% between -12 and
+12.](priors_files/figure-html/unnamed-chunk-5-1.png)
 
 The column `worth` holds each option’s rows per arm, and the line after
 the options says why the recommended one was chosen.
@@ -267,7 +271,50 @@ observed:
 autoplot(fit, type = "prior_predictive")
 ```
 
-![](priors_files/figure-html/unnamed-chunk-12-1.png)
+![Observed values of minutes and ten data sets simulated from the
+priors. \<1% of simulated values lie beyond 10 times the observed
+range.](priors_files/figure-html/unnamed-chunk-12-1.png)
+
+A prior of your own can also be plainly wrong, and the usual reason is
+the units. Ten Gentoo penguins of Palmer Station weigh about 4,900 grams
+(Gorman et al., 2014). Here we write a prior for them as if a difference
+of 50 were a lot:
+
+``` r
+
+gentoo <- data.frame(
+  grams = c(5000, 4750, 5950, 4950, 5050, 4200, 4450, 5000, 4750, 4700)
+)
+wrong <- best_fit(gentoo, grams,
+  seed = 1, priors = best_priors(effect = prior_normal(0, 50))
+)
+#> Warning: Your prior and the data contradict each other.
+#> ✖ For grams - 0 the prior expects 0, give or take 50. The data alone say 4860.
+#> ✖ An estimate that far has probability less than 0.0001 if the prior is right.
+#>   The result is a compromise that neither of them supports.
+#> ℹ Fit without `effect` in `best_priors()` to see what the data say, and look
+#>   for the mistake: the units of the prior are a common one.
+wrong
+#> grams: center minus 0
+#> Estimates the center minus 0.
+#> 
+#>   10  95% HDI [-89, 100]
+#> 
+#>   Center above 0 with probability 58%
+#> 
+#> 10 rows. Student-t model, your own priors.
+#> 
+#> ! 1 warning about this fit: best_notes(fit)
+```
+
+The model says that a penguin weighs 10 grams. It doesn’t know the
+spread of the weights, so it prefers a spread of thousands of grams to
+an average that the prior forbids.
+[`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
+compares your prior with the rows themselves and warns (Box, 1980). In
+our simulations the warning comes in 0.9% of the fits whose prior is
+right, and from 20 rows per group on in at least 98% of those whose
+prior is far away, however narrow it is.
 
 With a robust prior from past experiments,
 [`best_check()`](https://jospablo777.github.io/best2/reference/best_check.md)
@@ -322,7 +369,7 @@ ggplot(two, aes(factor(difference), coverage, color = prior, group = prior)) +
 ```
 
 ![Coverage of the 95% interval by true difference for two
-priors](priors_files/figure-html/unnamed-chunk-13-1.png)
+priors](priors_files/figure-html/unnamed-chunk-15-1.png)
 
 When the true difference was large, the narrow prior pulled the estimate
 toward zero, and the interval missed the truth in up to 14% of the
@@ -359,8 +406,17 @@ to compare.
 
 ## References
 
+Box, G. E. P. (1980). Sampling and Bayes’ inference in scientific
+modelling and robustness. *Journal of the Royal Statistical Society:
+Series A, 143*(4), 383-430. https://doi.org/10.2307/2982063
+
 Gabry, J., & Goodrich, B. (2026). *Prior distributions for rstanarm
 models*. https://mc-stan.org/rstanarm/articles/priors.html
+
+Gorman, K. B., Williams, T. D., & Fraser, W. R. (2014). Ecological
+sexual dimorphism and environmental variability within a community of
+Antarctic penguins (genus *Pygoscelis*). *PLoS ONE, 9*(3), e90081.
+https://doi.org/10.1371/journal.pone.0090081
 
 Koenker, R., & Gu, J. (2026). *Empirical Bayes: Some tools, rules and
 duals*. Cambridge University Press.

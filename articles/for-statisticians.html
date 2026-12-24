@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -388,6 +388,22 @@
 <td style="text-align: right;">0.934</td>
 <td style="text-align: right;">1</td>
 <td style="text-align: right;">0.925 to 1</td>
+<td style="text-align: left;">yes</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>prior-conflict.R</code></td>
+<td style="text-align: left;">false alarms, the prior is right</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0.019</td>
+<td style="text-align: right;">0 to 0.02</td>
+<td style="text-align: left;">yes</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>prior-conflict.R</code></td>
+<td style="text-align: left;">a wrong prior found, 20 rows or more</td>
+<td style="text-align: right;">0.985</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">0.95 to 1</td>
 <td style="text-align: left;">yes</td>
 </tr>
 <tr class="even">
@@ -1118,6 +1134,8 @@ Figure 2: Probability that a difference exactly on the limit of the ROPE ships,
 </div>
 <p><code>prior-decision.R</code> has exact values for a normal outcome. A prior of SD 0.1 centred on the hoped effect ships 27.4% of the changes that sit on the limit. The default, centred on no effect with 2.5 SDs of the outcome, the width that rstanarm gives to coefficients <span class="citation" data-cites="gabry2026">(<a href="#ref-gabry2026" role="doc-biblioref">Gabry and Goodrich 2026</a>)</span>, ships 5.0%.</p>
 <p><code><a href="../reference/best_decide.html">best_decide()</a></code> gives the answer of a reader with a skeptical prior, normal around zero with the limit of the ROPE as its SD, and says when it differs from the one of the fit, as <span class="citation" data-cites="kruschke2021">Kruschke (<a href="#ref-kruschke2021" role="doc-biblioref">2021, 1288</a>)</span> asks. <code><a href="../reference/best_plan.html">best_plan()</a></code> and <code><a href="../reference/best_power.html">best_power()</a></code> measure the error rates of any prior before the test. <code>autoplot(type = "prior_predictive")</code> draws the data that a prior expects.</p>
+<p><code><a href="../reference/best_fit.html">best_fit()</a></code> compares a prior given by the user with the data by the prior predictive check of Box <span class="citation" data-cites="box1980">(<a href="#ref-box1980" role="doc-biblioref">1980</a>)</span>: the probability, over the prior and the error of the estimate, of an estimate at least as far from the middle of the prior as the one at hand <span class="citation" data-cites="evans2006">(<a href="#ref-evans2006" role="doc-biblioref">Evans and Moshonov 2006</a>)</span>. Below 1% it warns. When the posterior variance is below half of the prior variance, the estimate is the posterior with the prior divided out. Otherwise the rows give it: 20% trimmed means with the variance of Yuen <span class="citation" data-cites="yuen1974">(<a href="#ref-yuen1974" role="doc-biblioref">1974</a>)</span> for the t model, means for the normal one, log odds for conversions and log rates for counts. Up to version 0.3.0 the check only divided. The model estimates the spread of the data, so a narrow prior far from them makes that spread large, the posterior repeats the prior, and nothing is left to divide.</p>
+<p><code>prior-conflict.R</code> measures both checks. The present one rings in 0.0% to 1.9% of the fits whose prior is right, over designs, sizes and widths. When the middle of the prior lies 6 SDs of its predictive distribution away, it rings in 98.5% to 100.0% of the fits from 20 rows per arm on, and in 29.0% to 100.0% with 5. The one of 0.3.0 found 22% of the priors with a tenth of the standard error of the estimate, on average over the designs.</p>
 </section><section class="level2"><h2 id="the-rope-and-the-rule">7. The ROPE and the rule<a class="anchor" aria-label="anchor" href="#the-rope-and-the-rule"></a>
 </h2>
 <p>The default rule decides when the posterior gives a zone more than 95%. <span class="citation" data-cites="schwaferts2020">Schwaferts and Augustin (<a href="#ref-schwaferts2020" role="doc-biblioref">2020</a>)</span> derive it from a loss with constant costs inside and outside the region, where 95% stands for a range of cost ratios from 1/19 to 19, and criticize that range as arbitrary (p. 16). <code>cost_ratio</code> takes the ratio of the real decision, or one for a wrong difference and another for a wrong equivalence.</p>
@@ -2236,7 +2254,7 @@ Figure 3: Posterior probability of each zone as the ROPE widens, for the data s
 <p><code>tools.R</code>: Welch’s t-test, CUPED with one pooled slope <span class="citation" data-cites="deng2013">(<a href="#ref-deng2013" role="doc-biblioref">Deng et al. 2013</a>)</span> for the covariate, and the test of two proportions for conversions. The answers agree except with heavy tails, where the Student-t model gives extreme values less weight and its interval is 0.74 times as wide.</p>
 </section><section class="level2"><h2 id="limits-fixed-in-advance-and-what-changed">17. Limits fixed in advance, and what changed<a class="anchor" aria-label="anchor" href="#limits-fixed-in-advance-and-what-changed"></a>
 </h2>
-<p><code>inference-tolerances.csv</code> has 113 limits, each with its reason. 12 were written or changed after a result was seen. 5 of them, in the scenario <code>small</code>, became stricter: they were written for the pull of a default prior of 1 SD, which is now 2.5 SDs. The others keep the value of the general rule. The limit of <code>sbc</code> gained the repetition of section 3, the one of <code>adjustment</code> is read where <code><a href="../reference/best_fit.html">best_fit()</a></code> gives no warning (section 11), and the one of <code>one_group</code> was written when another study gave too low a coverage with 5 rows (section 4).</p>
+<p><code>inference-tolerances.csv</code> has 115 limits, each with its reason. 12 were written or changed after a result was seen. 5 of them, in the scenario <code>small</code>, became stricter: they were written for the pull of a default prior of 1 SD, which is now 2.5 SDs. The others keep the value of the general rule. The limit of <code>sbc</code> gained the repetition of section 3, the one of <code>adjustment</code> is read where <code><a href="../reference/best_fit.html">best_fit()</a></code> gives no warning (section 11), and the one of <code>one_group</code> was written when another study gave too low a coverage with 5 rows (section 4).</p>
 <p><code>default-prior.R</code> chose the width of 2.5 SDs, so it is no independent evidence for it. The evidence is in sections 2, 4 and 5.</p>
 </section><section class="level2"><h2 id="known-limitations">Known limitations<a class="anchor" aria-label="anchor" href="#known-limitations"></a>
 </h2>
@@ -2320,6 +2338,9 @@ Figure 3: Posterior probability of each zone as the ROPE widens, for the data s
 </section><section class="level2 unnumbered"><h2 class="unnumbered" id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>
 <div id="refs" class="references csl-bib-body hanging-indent" role="list">
+<div id="ref-box1980" class="csl-entry" role="listitem">
+Box, George E. P. 1980. <span>‘Sampling and <span>Bayes’</span> Inference in Scientific Modelling and Robustness’</span>. <em>Journal of the Royal Statistical Society: Series A</em> 143 (4): 383–430. <a href="https://doi.org/10.2307/2982063" class="external-link">https://doi.org/10.2307/2982063</a>.
+</div>
 <div id="ref-bradley1978" class="csl-entry" role="listitem">
 Bradley, James V. 1978. <span>‘Robustness?’</span> <em>British Journal of Mathematical and Statistical Psychology</em> 31 (2): 144–52. <a href="https://doi.org/10.1111/j.2044-8317.1978.tb00581.x" class="external-link">https://doi.org/10.1111/j.2044-8317.1978.tb00581.x</a>.
 </div>
@@ -2328,6 +2349,9 @@ Bürkner, Paul-Christian. 2017. <span>‘Brms: An <span>R</span> Package for <sp
 </div>
 <div id="ref-deng2013" class="csl-entry" role="listitem">
 Deng, Alex, Ya Xu, Ron Kohavi, and Toby Walker. 2013. <span>‘Improving the Sensitivity of Online Controlled Experiments by Utilizing Pre-Experiment Data’</span>. <em>Proceedings of the Sixth ACM International Conference on Web Search and Data Mining</em>, 123–32. <a href="https://doi.org/10.1145/2433396.2433413" class="external-link">https://doi.org/10.1145/2433396.2433413</a>.
+</div>
+<div id="ref-evans2006" class="csl-entry" role="listitem">
+Evans, Michael, and Hadas Moshonov. 2006. <span>‘Checking for Prior-Data Conflict’</span>. <em>Bayesian Analysis</em> 1 (4): 893–914. <a href="https://doi.org/10.1214/06-BA129" class="external-link">https://doi.org/10.1214/06-BA129</a>.
 </div>
 <div id="ref-freedman2008" class="csl-entry" role="listitem">
 Freedman, David A. 2008. <span>‘On Regression Adjustments to Experimental Data’</span>. <em>Advances in Applied Mathematics</em> 40 (2): 180–93. <a href="https://doi.org/10.1016/j.aam.2006.12.003" class="external-link">https://doi.org/10.1016/j.aam.2006.12.003</a>.

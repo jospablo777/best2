@@ -488,7 +488,7 @@ best_assumptions(by_sex, data = adelie, cluster = nest)
 #>           Shared resources, markets or social contact between arms bias the
 #>           difference (interference).
 #> ✔ ok      The outcome is a measurement, not an ordinal rating.
-#>           The outcome takes many distinct values.
+#>           The outcome takes many values, or values that are no rating scale.
 #> ✔ ok      No single value holds a large share of an arm.
 #>           The most common value holds 10% of male.
 #> ✔ ok      Each arm is symmetric around its center.

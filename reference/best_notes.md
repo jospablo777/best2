@@ -166,6 +166,15 @@ best_notes()
 #>       impression from what stays.
 #>     Read: vignette("ab-testing")
 #> 
+#> ! best2_warning_prior_conflict
+#>     Means: Your prior and the data contradict each other, and the
+#>       result is a compromise that neither of them supports. With few
+#>       rows it can sit on the prior and ignore the data.
+#>     Do: Fit without `effect` in best_priors() to see what the data say.
+#>       Then look for the mistake: the units of the prior are a common
+#>       one.
+#>     Read: vignette("priors")
+#> 
 #> ! best2_warning_prior_sensitive
 #>     Means: The answer depends on the prior as much as on the data.
 #>     Do: Report the result with both priors, or collect more data.

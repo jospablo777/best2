@@ -273,6 +273,7 @@ the whole list, with the smaller notes too:
 | The same test was decided before with fewer rows. Deciding again and again finds winners where there are none. | Plan the looks with best_plan() and follow them with best_monitor(). |
 | The test has not reached its planned size. | Wait, or plan early looks with best_looks(). |
 | The effect is not the same at each look. | Look at the timeline. best_exposure() separates a first impression from what stays. |
+| Your prior and the data contradict each other, and the result is a compromise that neither of them supports. With few rows it can sit on the prior and ignore the data. | Fit without `effect` in best_priors() to see what the data say. Then look for the mistake: the units of the prior are a common one. |
 | The answer depends on the prior as much as on the data. | Report the result with both priors, or collect more data. |
 | The prior of the fit is too narrow to compute a stable Bayes factor. | Refit with a wider effect prior. |
 | The record has only significant results. The lost ones are what teaches how often a change does nothing. | Add every finished test to the record. |

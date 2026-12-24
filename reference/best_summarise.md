@@ -39,7 +39,8 @@ best_summarise(fit, decision = NULL, format = c("tibble", "json"), mass = 0.95)
 ## Value
 
 A tibble with one row per contrast, or a character string of JSON with
-one object per contrast.
+one object per contrast. With one group compared with a value
+`n_reference` is `NA`, since no rows stand behind the value.
 
 ## See also
 

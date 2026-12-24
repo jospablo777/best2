@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -130,7 +130,8 @@
 <div class="sourceCode cell-code" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/best_fit.html">best_fit</a></span><span class="op">(</span><span class="va">visits</span>, <span class="va">spend</span>, <span class="va">page</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Error in `best_fit()`:</span></span>
-<span><span class="co">#&gt; ! 70% of "old" is the single value 0; the t model can't describe that.</span></span>
+<span><span class="co">#&gt; ! 70% of "old" and 66% of "new" is the single value 0; the t model can't</span></span>
+<span><span class="co">#&gt;   describe that.</span></span>
 <span><span class="co">#&gt; ℹ With so many equal values, the most likely t distribution has a scale of 0 at</span></span>
 <span><span class="co">#&gt;   0, and the fit collapses there.</span></span>
 <span><span class="co">#&gt; ℹ Use `family = "mean"`: it compares the means per row, zeros included.</span></span>
@@ -247,7 +248,7 @@
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">fit</span>, type <span class="op">=</span> <span class="st">"shift"</span>, data <span class="op">=</span> <span class="va">buyers</span><span class="op">)</span></span></code></pre></div>
 <div class="cell-output-display">
 <div>
-<figure><p><img src="skewed-outcomes_files/figure-html/unnamed-chunk-9-1.png" width="672"></p>
+<figure><p><img src="skewed-outcomes_files/figure-html/unnamed-chunk-9-1.png" alt="Difference between new and old at 9 deciles, with the difference the t model implies. The deciles agree with the model within their uncertainty" width="672"></p>
 </figure>
 </div>
 </div>

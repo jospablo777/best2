@@ -38,6 +38,9 @@ script or in your `.Rprofile`:
   [`best_decide()`](https://jospablo777.github.io/best2/reference/best_decide.md)
   when an experiment is decided again with more rows.
 
+The prints, reports and charts follow the decimal mark of R. After
+`options(OutDec = ",")` an interval reads `[-0,4; 3,4]`.
+
 ## Platforms
 
 best2 runs on Linux, macOS and Windows, and R CMD check runs on all

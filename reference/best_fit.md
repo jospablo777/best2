@@ -374,6 +374,9 @@ data.
   center and mean differ, a small group with a long tail, means that
   don't match the lognormal shape, a horizon that nobody reached.
 
+- **The prior.** A prior of yours that the data contradict. With few
+  rows the answer can sit on such a prior and ignore the data.
+
 - **The sampler.** Chains that don't agree.
 
 It refuses data that would give a wrong answer without any sign of it,

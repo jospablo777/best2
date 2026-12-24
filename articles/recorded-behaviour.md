@@ -485,6 +485,128 @@ should stay quiet with the first and ring with the second.
 | Counts like a negative binomial | half of the units always at zero | 2,000 | 1,000 | 0.0% (0.0) | 100.0% (0.0) |
 | Censoring unrelated to the arm | one arm loses units twice as fast | 1,000 | 1,000 | 0.1% (0.1) | 100.0% (0.0) |
 
+A prior of your own, right or 6 SDs of what it predicts away from the
+truth. `rows` compares it with the data, and `posterior` is the check up
+to version 0.3.0, which looks at the posterior alone. The width of the
+prior is in standard errors of the estimate:
+
+| Data | Rows per group | Width of the prior | Check | Rings when the prior is right | Rings when it is wrong |
+|:---|---:|---:|:---|---:|---:|
+| normal | 5 | 0.1 | rows | 0.5% (0.2) | 49.5% (3.5) |
+| normal | 5 | 0.1 | posterior | 0.6% (0.2) | 1.0% (0.7) |
+| normal | 5 | 1.0 | rows | 0.3% (0.2) | 70.5% (3.2) |
+| normal | 5 | 1.0 | posterior | 1.8% (0.4) | 74.5% (3.1) |
+| normal | 5 | 10.0 | rows | 1.6% (0.4) | 100.0% (0.0) |
+| normal | 5 | 10.0 | posterior | 1.6% (0.4) | 99.5% (0.5) |
+| normal | 20 | 0.1 | rows | 0.6% (0.2) | 100.0% (0.0) |
+| normal | 20 | 0.1 | posterior | 1.5% (0.4) | 7.5% (1.9) |
+| normal | 20 | 1.0 | rows | 0.9% (0.3) | 100.0% (0.0) |
+| normal | 20 | 1.0 | posterior | 1.5% (0.4) | 100.0% (0.0) |
+| normal | 20 | 10.0 | rows | 0.7% (0.3) | 100.0% (0.0) |
+| normal | 20 | 10.0 | posterior | 0.7% (0.3) | 100.0% (0.0) |
+| normal | 200 | 0.1 | rows | 1.0% (0.3) | 99.5% (0.5) |
+| normal | 200 | 0.1 | posterior | 1.4% (0.4) | 30.5% (3.3) |
+| normal | 200 | 1.0 | rows | 0.6% (0.2) | 100.0% (0.0) |
+| normal | 200 | 1.0 | posterior | 0.8% (0.3) | 100.0% (0.0) |
+| normal | 200 | 10.0 | rows | 0.8% (0.3) | 100.0% (0.0) |
+| normal | 200 | 10.0 | posterior | 0.8% (0.3) | 100.0% (0.0) |
+| t3 | 5 | 0.1 | rows | 0.4% (0.2) | 79.5% (2.9) |
+| t3 | 5 | 0.1 | posterior | 1.0% (0.3) | 2.5% (1.1) |
+| t3 | 5 | 1.0 | rows | 0.8% (0.3) | 91.5% (2.0) |
+| t3 | 5 | 1.0 | posterior | 2.5% (0.5) | 86.0% (2.5) |
+| t3 | 5 | 10.0 | rows | 1.0% (0.3) | 100.0% (0.0) |
+| t3 | 5 | 10.0 | posterior | 1.0% (0.3) | 100.0% (0.0) |
+| t3 | 20 | 0.1 | rows | 0.6% (0.2) | 100.0% (0.0) |
+| t3 | 20 | 0.1 | posterior | 1.3% (0.4) | 9.0% (2.0) |
+| t3 | 20 | 1.0 | rows | 0.6% (0.2) | 100.0% (0.0) |
+| t3 | 20 | 1.0 | posterior | 0.8% (0.3) | 100.0% (0.0) |
+| t3 | 20 | 10.0 | rows | 1.2% (0.3) | 100.0% (0.0) |
+| t3 | 20 | 10.0 | posterior | 1.2% (0.3) | 100.0% (0.0) |
+| t3 | 200 | 0.1 | rows | 1.5% (0.4) | 100.0% (0.0) |
+| t3 | 200 | 0.1 | posterior | 2.0% (0.4) | 73.5% (3.1) |
+| t3 | 200 | 1.0 | rows | 1.2% (0.3) | 100.0% (0.0) |
+| t3 | 200 | 1.0 | posterior | 1.2% (0.3) | 100.0% (0.0) |
+| t3 | 200 | 10.0 | rows | 0.4% (0.2) | 100.0% (0.0) |
+| t3 | 200 | 10.0 | posterior | 0.4% (0.2) | 100.0% (0.0) |
+| lognormal | 5 | 0.1 | rows | 0.5% (0.2) | 82.0% (2.7) |
+| lognormal | 5 | 0.1 | posterior | 2.1% (0.5) | 4.5% (1.5) |
+| lognormal | 5 | 1.0 | rows | 0.3% (0.2) | 89.5% (2.2) |
+| lognormal | 5 | 1.0 | posterior | 2.4% (0.5) | 89.5% (2.2) |
+| lognormal | 5 | 10.0 | rows | 0.9% (0.3) | 100.0% (0.0) |
+| lognormal | 5 | 10.0 | posterior | 1.0% (0.3) | 99.0% (0.7) |
+| lognormal | 20 | 0.1 | rows | 0.5% (0.2) | 100.0% (0.0) |
+| lognormal | 20 | 0.1 | posterior | 4.0% (0.6) | 10.5% (2.2) |
+| lognormal | 20 | 1.0 | rows | 1.4% (0.4) | 100.0% (0.0) |
+| lognormal | 20 | 1.0 | posterior | 3.5% (0.6) | 100.0% (0.0) |
+| lognormal | 20 | 10.0 | rows | 1.2% (0.3) | 100.0% (0.0) |
+| lognormal | 20 | 10.0 | posterior | 1.2% (0.3) | 100.0% (0.0) |
+| lognormal | 200 | 0.1 | rows | 1.1% (0.3) | 100.0% (0.0) |
+| lognormal | 200 | 0.1 | posterior | 6.6% (0.8) | 100.0% (0.0) |
+| lognormal | 200 | 1.0 | rows | 1.9% (0.4) | 100.0% (0.0) |
+| lognormal | 200 | 1.0 | posterior | 1.9% (0.4) | 100.0% (0.0) |
+| lognormal | 200 | 10.0 | rows | 1.5% (0.4) | 100.0% (0.0) |
+| lognormal | 200 | 10.0 | posterior | 1.5% (0.4) | 100.0% (0.0) |
+| means | 5 | 0.1 | rows | 0.7% (0.3) | 97.0% (1.2) |
+| means | 5 | 0.1 | posterior | 0.7% (0.3) | 2.0% (1.0) |
+| means | 5 | 1.0 | rows | 0.6% (0.2) | 100.0% (0.0) |
+| means | 5 | 1.0 | posterior | 1.8% (0.4) | 74.5% (3.1) |
+| means | 5 | 10.0 | rows | 1.0% (0.3) | 100.0% (0.0) |
+| means | 5 | 10.0 | posterior | 1.0% (0.3) | 100.0% (0.0) |
+| means | 20 | 0.1 | rows | 1.0% (0.3) | 100.0% (0.0) |
+| means | 20 | 0.1 | posterior | 1.1% (0.3) | 6.5% (1.7) |
+| means | 20 | 1.0 | rows | 0.9% (0.3) | 100.0% (0.0) |
+| means | 20 | 1.0 | posterior | 1.2% (0.3) | 100.0% (0.0) |
+| means | 20 | 10.0 | rows | 1.0% (0.3) | 100.0% (0.0) |
+| means | 20 | 10.0 | posterior | 1.0% (0.3) | 100.0% (0.0) |
+| means | 200 | 0.1 | rows | 0.8% (0.3) | 100.0% (0.0) |
+| means | 200 | 0.1 | posterior | 1.8% (0.4) | 29.5% (3.2) |
+| means | 200 | 1.0 | rows | 0.7% (0.3) | 100.0% (0.0) |
+| means | 200 | 1.0 | posterior | 0.8% (0.3) | 100.0% (0.0) |
+| means | 200 | 10.0 | rows | 1.4% (0.4) | 100.0% (0.0) |
+| means | 200 | 10.0 | posterior | 1.4% (0.4) | 100.0% (0.0) |
+| one_group | 5 | 0.1 | rows | 1.0% (0.3) | 29.0% (3.2) |
+| one_group | 5 | 0.1 | posterior | 0.6% (0.2) | 1.0% (0.7) |
+| one_group | 5 | 1.0 | rows | 0.5% (0.2) | 50.5% (3.5) |
+| one_group | 5 | 1.0 | posterior | 3.4% (0.6) | 48.5% (3.5) |
+| one_group | 5 | 10.0 | rows | 1.3% (0.4) | 100.0% (0.0) |
+| one_group | 5 | 10.0 | posterior | 1.3% (0.4) | 94.0% (1.7) |
+| one_group | 20 | 0.1 | rows | 1.0% (0.3) | 98.5% (0.9) |
+| one_group | 20 | 0.1 | posterior | 1.3% (0.4) | 4.5% (1.5) |
+| one_group | 20 | 1.0 | rows | 0.8% (0.3) | 100.0% (0.0) |
+| one_group | 20 | 1.0 | posterior | 1.2% (0.3) | 100.0% (0.0) |
+| one_group | 20 | 10.0 | rows | 0.8% (0.3) | 100.0% (0.0) |
+| one_group | 20 | 10.0 | posterior | 0.8% (0.3) | 100.0% (0.0) |
+| one_group | 200 | 0.1 | rows | 1.3% (0.4) | 100.0% (0.0) |
+| one_group | 200 | 0.1 | posterior | 0.7% (0.3) | 27.0% (3.1) |
+| one_group | 200 | 1.0 | rows | 0.8% (0.3) | 100.0% (0.0) |
+| one_group | 200 | 1.0 | posterior | 1.4% (0.4) | 100.0% (0.0) |
+| one_group | 200 | 10.0 | rows | 0.8% (0.3) | 100.0% (0.0) |
+| one_group | 200 | 10.0 | posterior | 0.8% (0.3) | 100.0% (0.0) |
+| conversions | 50 | 0.1 | rows | 0.4% (0.2) | 100.0% (0.0) |
+| conversions | 50 | 0.1 | posterior | 1.0% (0.3) | 24.5% (3.0) |
+| conversions | 50 | 1.0 | rows | 1.2% (0.3) | 100.0% (0.0) |
+| conversions | 50 | 1.0 | posterior | 1.8% (0.4) | 100.0% (0.0) |
+| conversions | 50 | 10.0 | rows | 0.0% (0.0) | 100.0% (0.0) |
+| conversions | 50 | 10.0 | posterior | 0.0% (0.0) | 100.0% (0.0) |
+| conversions | 500 | 0.1 | rows | 1.4% (0.4) | 100.0% (0.0) |
+| conversions | 500 | 0.1 | posterior | 1.3% (0.4) | 38.5% (3.4) |
+| conversions | 500 | 1.0 | rows | 0.8% (0.3) | 100.0% (0.0) |
+| conversions | 500 | 1.0 | posterior | 0.8% (0.3) | 100.0% (0.0) |
+| conversions | 500 | 10.0 | rows | 1.0% (0.3) | 100.0% (0.0) |
+| conversions | 500 | 10.0 | posterior | 1.0% (0.3) | 100.0% (0.0) |
+| counts | 50 | 0.1 | rows | 1.1% (0.3) | 100.0% (0.0) |
+| counts | 50 | 0.1 | posterior | 1.6% (0.4) | 18.0% (2.7) |
+| counts | 50 | 1.0 | rows | 0.8% (0.3) | 100.0% (0.0) |
+| counts | 50 | 1.0 | posterior | 0.9% (0.3) | 100.0% (0.0) |
+| counts | 50 | 10.0 | rows | 0.7% (0.3) | 100.0% (0.0) |
+| counts | 50 | 10.0 | posterior | 0.7% (0.3) | 100.0% (0.0) |
+| counts | 500 | 0.1 | rows | 0.7% (0.3) | 100.0% (0.0) |
+| counts | 500 | 0.1 | posterior | 2.0% (0.4) | 28.0% (3.2) |
+| counts | 500 | 1.0 | rows | 0.8% (0.3) | 100.0% (0.0) |
+| counts | 500 | 1.0 | posterior | 0.9% (0.3) | 100.0% (0.0) |
+| counts | 500 | 10.0 | rows | 1.2% (0.3) | 100.0% (0.0) |
+| counts | 500 | 10.0 | posterior | 1.2% (0.3) | 100.0% (0.0) |
+
 Rows of the same user, with more or less in common, and two tests that
 measure if the units affect each other. `Gap` is the distance between
 the effect by unit and the one by cluster, in standard errors:
@@ -2567,6 +2689,7 @@ gives in the console:
 | note | The number is a lower limit of the true one. | Read it as “at least”. | [`?best_effects`](https://jospablo777.github.io/best2/reference/best_effects.md) |
 | note | More people bought at a higher price than at a lower one. | Check how the prices were assigned. | [`?best_price`](https://jospablo777.github.io/best2/reference/best_price.md) |
 | note | Some blocks of the switchback had no events. | Use longer blocks if there are many of them. | [`?best_switchback`](https://jospablo777.github.io/best2/reference/best_switchback.md) |
+| warning | Your prior and the data contradict each other, and the result is a compromise that neither of them supports. With few rows it can sit on the prior and ignore the data. | Fit without `effect` in best_priors() to see what the data say. Then look for the mistake: the units of the prior are a common one. | [`vignette("priors")`](https://jospablo777.github.io/best2/articles/priors.md) |
 | warning | The answer depends on the prior as much as on the data. | Report the result with both priors, or collect more data. | [`vignette("priors")`](https://jospablo777.github.io/best2/articles/priors.md) |
 | note | This check can’t see the effect of a flat prior. | Use best_sensitivity(method = “refit”). | [`?best_sensitivity`](https://jospablo777.github.io/best2/reference/best_sensitivity.md) |
 | note | The quick check of the prior is not reliable for this fit. | Use best_sensitivity(method = “refit”). | [`?best_sensitivity`](https://jospablo777.github.io/best2/reference/best_sensitivity.md) |

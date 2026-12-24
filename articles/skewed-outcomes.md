@@ -49,7 +49,8 @@ This is what happens if we fit the default model anyway:
 
 best_fit(visits, spend, page)
 #> Error in `best_fit()`:
-#> ! 70% of "old" is the single value 0; the t model can't describe that.
+#> ! 70% of "old" and 66% of "new" is the single value 0; the t model can't
+#>   describe that.
 #> ℹ With so many equal values, the most likely t distribution has a scale of 0 at
 #>   0, and the fit collapses there.
 #> ℹ Use `family = "mean"`: it compares the means per row, zeros included.
@@ -207,7 +208,9 @@ the t model implies:
 autoplot(fit, type = "shift", data = buyers)
 ```
 
-![](skewed-outcomes_files/figure-html/unnamed-chunk-9-1.png)
+![Difference between new and old at 9 deciles, with the difference the t
+model implies. The deciles agree with the model within their
+uncertainty](skewed-outcomes_files/figure-html/unnamed-chunk-9-1.png)
 
 A model that only moves and stretches a symmetric shape implies a band
 that changes slowly across the deciles. When the points leave the band,

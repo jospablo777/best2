@@ -152,7 +152,7 @@ plan
 #>   Rows per arm at the last look: 800
 #>   4 looks (O'Brien-Fleming spending, two-sided, alpha 0.05): rules 0.9999+, 0.9985, 0.9908, 0.9780
 #>   Prior on the difference: 95% of the prior lies between -12 and 12, centred on no difference. It counts as less than 1 row per arm of data.
-#>   Seed 1, plan 5cac2666
+#>   Seed 1, plan 80daaaaf
 #> 
 #> What the plan does, from 20,000 simulated experiments:
 #>  difference  ship  harm equivalent undecided rows per arm
@@ -175,7 +175,8 @@ overwhelming evidence, and the last is close to a test without looks.
 autoplot(plan)
 ```
 
-![](ab-testing_files/figure-html/unnamed-chunk-8-1.png)
+![Rule at each of 4 looks, from \>99.99% to
+97.80%.](ab-testing_files/figure-html/unnamed-chunk-8-1.png)
 
 The table under the plan comes from 20,000 simulated tests under the
 normal approximation. For each true difference it gives how often the
@@ -211,7 +212,7 @@ anytime
 #>   Rows per arm at the last look: 800
 #>   Bayes factor looks, two-sided, alpha 0.05: ship when the Bayes factor of an effect beyond the ROPE limit against one at it passes 40 (excess beyond the limit: half of Normal(0, 0.5)); 10 looks planned, more allowed
 #>   Prior on the difference: 95% of the prior lies between -12 and 12, centred on no difference. It counts as less than 1 row per arm of data.
-#>   Seed 1, plan 41eb58cd
+#>   Seed 1, plan 3c44292c
 #> 
 #> What the plan does, from 20,000 simulated experiments:
 #>  difference  ship  harm equivalent undecided rows per arm
@@ -239,7 +240,7 @@ best_assumptions(plan)
 #> 5 hold, 0 need attention, 2 for you to confirm
 #> 
 #> ? confirm The plan, the ROPE and the rules were fixed before the data.
-#>           Plan created 2026-12-23 07:08:19 UTC. Changing them after seeing
+#>           Plan created 2026-12-24 08:21:05 UTC. Changing them after seeing
 #>           results voids the error rates.
 #> ? confirm Every row adds the same information: the outcome's spread and the effect stay the same over the experiment.
 #>           Novelty or learning effects change the effect with time. From the
@@ -333,7 +334,8 @@ status
 autoplot(status)
 ```
 
-![](ab-testing_files/figure-html/unnamed-chunk-13-1.png)
+![Estimate of the difference at 3 looks. The last look gave:
+continue.](ab-testing_files/figure-html/unnamed-chunk-13-1.png)
 
 The timeline shows the estimate at each look. The estimates of the looks
 share their data, so they wander a little even when nothing changes. To
@@ -776,7 +778,8 @@ shrunk
 autoplot(shrunk)
 ```
 
-![](ab-testing_files/figure-html/unnamed-chunk-27-1.png)
+![Raw and shrunken estimates of 40 experiments; 9 clear the launch cost
+of 0.1.](ab-testing_files/figure-html/unnamed-chunk-27-1.png)
 
 Noisy estimates near the typical effect move most. The launch rule keeps
 the tests whose shrunken estimate exceeds the cost of a launch.
@@ -823,7 +826,7 @@ quality
 #> 
 #> Design
 #> ✔ ok      A plan was fixed before the data
-#>           Plan 5cac2666, created 2026-12-23 07:08:19 UTC, with ROPE [-0.25,
+#>           Plan 80daaaaf, created 2026-12-24 08:21:05 UTC, with ROPE [-0.25,
 #>           0.25] and 4 looks.
 #> ! warn    Power for effects that matter
 #>           Ships an effect of -0.5 (twice the ROPE limit) with probability
