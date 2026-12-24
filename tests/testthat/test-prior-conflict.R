@@ -353,15 +353,22 @@ test_that("a fit with two peaks is sent to its prior", {
     ),
     walls = rep(c("before", "after"), c(26, 30))
   )
-  fit <- suppressWarnings(best_fit(weeks, gas, walls,
-    reference = "before", covariates = temperature, seed = 1,
-    priors = best_priors(effect = prior_normal(0, 0.01))
-  ))
-  notes <- best_notes(fit)
-  peaks <- notes$message[notes$class == "best2_warning_not_converged"]
+  # The four chains fall in different peaks with about half of the seeds: 196 of
+  # 360. The warning about the prior comes with all of them.
+  for (seed in 1:12) {
+    fit <- suppressWarnings(best_fit(weeks, gas, walls,
+      reference = "before", covariates = temperature, seed = seed,
+      priors = best_priors(effect = prior_normal(0, 0.01))
+    ))
+    notes <- best_notes(fit)
+    expect_true("best2_warning_prior_conflict" %in% notes$class)
+    peaks <- notes$message[notes$class == "best2_warning_not_converged"]
+    if (length(peaks) > 0) {
+      break
+    }
+  }
   expect_length(peaks, 1)
   expect_match(peaks, "conflict between your prior and the data")
-  expect_true("best2_warning_prior_conflict" %in% notes$class)
 })
 
 # Ozone in New York in May and in July, adjusted for the temperature, which was
