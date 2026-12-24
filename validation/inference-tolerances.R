@@ -641,6 +641,28 @@ tolerances <- rbind(
   )
 )
 
+# The agreement check of best_check(), validation/frequentist-agreement.R and
+# validation/frequentist-agreement-families.R, written before their first runs
+# with the rule of version 0.3.2.
+tolerances <- rbind(
+  tolerances,
+  row(
+    "alarms", "agreement", 0, 0.02,
+    paste(
+      "Share of fits whose model is right and that get the warning. Its text",
+      "says that 99% of them lie closer. The MCSE of a share of 1% in 400",
+      "experiments is 0.5 points, and 2% lies two of them above."
+    )
+  ),
+  row(
+    "detected", "agreement", 0.95, 1,
+    paste(
+      "Share of fits with the warning when the prior of the effect says -1",
+      "give or take 0.1 and the effect is 0.3, from 8 rows per arm on."
+    )
+  )
+)
+
 utils::write.csv(
   tolerances, "inst/validation/inference-tolerances.csv",
   row.names = FALSE
