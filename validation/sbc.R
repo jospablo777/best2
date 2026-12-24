@@ -10,10 +10,15 @@
 #   5, 20 and 200 rows per arm, without and with one covariate, and the normal
 #   model on the log scale (lognormal), the hurdle, binomial, count and survival
 #   families with 20. Covariates with the other families are analysed with the
-#   normal linear model of the design "lognormal, covariate". When a family
-#   cannot be fitted to the data (an arm without two positive values, counts
-#   without events) the true values and the data are drawn again, which keeps
-#   the ranks uniform because the rule looks at the data only.
+#   normal linear model of the design "lognormal, covariate". Priors on the
+#   effect chosen by the user have designs of their own, with 20 rows: a prior
+#   several times narrower than what the rows say, which the model samples in
+#   other parameters; a mixture of two; and priors that meet centers with an
+#   error that the likelihood leaves out (left_out_errors()), where the rows
+#   come from centers displaced by that error ("errors"). When a family cannot
+#   be fitted to the data (an arm without two positive values, counts without
+#   events) the true values and the data are drawn again, which keeps the ranks
+#   uniform because the rule looks at the data only.
 # Target. For the exact posterior the rank of the true value among L draws is
 #   uniform on 0 to L (Talts et al., 2018, theorem 1, p. 5).
 # Methods. The raw draws of each model with the default sampler. The stretch that
@@ -43,8 +48,8 @@
 #   A design passes when no corrected p-value is below 0.05. The chi-square test
 #   over 16 bins is kept to compare with earlier versions; Talts et al. (2018,
 #   p. 15) find it weak.
-# Repetition. With 12 correct designs at 5%, one or more fall below in up to 46%
-#   of the runs (1 - 0.95^12). A design below 0.05 is simulated again with ten
+# Repetition. With 18 correct designs at 5%, one or more fall below in up to 60%
+#   of the runs (1 - 0.95^18). A design below 0.05 is simulated again with ten
 #   times as many experiments and other seeds, and the repetition decides: a
 #   correct design fails both in 0.25% of the runs, and the larger size finds
 #   smaller errors. The controls are not repeated.
@@ -68,14 +73,52 @@ quiet <- function(expr) suppressMessages(suppressWarnings(expr))
 experiments <- as.integer(c(commandArgs(trailingOnly = TRUE), 1000)[1])
 n_ranks <- 127
 
+# Priors on the effect chosen by the user --------------------------------------
+
+# Their draws and their density are written here again, so an error of the
+# package in either one shows.
+normal_effect <- function(sd) {
+  force(sd)
+  list(
+    prior = prior_normal(0, sd), draw = function() stats::rnorm(1, 0, sd),
+    log_density = function(x) stats::dnorm(x, 0, sd, log = TRUE)
+  )
+}
+mixture_effect <- function(mean, sd, weight) {
+  force(list(mean, sd, weight))
+  list(
+    prior = prior_mixture(prior_normal(mean, sd), weight, prior_normal(0, 1)),
+    draw = function() {
+      if (stats::runif(1) < weight) {
+        stats::rnorm(1, mean, sd)
+      } else {
+        stats::rnorm(1)
+      }
+    },
+    log_density = function(x) {
+      log(weight * stats::dnorm(x, mean, sd) + (1 - weight) * stats::dnorm(x))
+    }
+  )
+}
+# Log density of the errors of the centers, up to a constant.
+log_errors <- function(moves, covariance) {
+  -0.5 * rowSums((moves %*% solve(covariance)) * moves)
+}
+
 # Student-t and normal models --------------------------------------------------
 
-# `fitted` are the scales of the priors that the model uses; `drawn` those that
-# the true values come from.
+# With `widen` the true values come from priors that many times as wide as those
+# of the model. `effect` is a prior on the effect, and `errors` the covariance
+# of the errors of the two centers that the rows leave out. The rows see the
+# center of an arm without its error, and the difference has both errors in it.
 student <- function(n, covariate = FALSE, gaussian = FALSE, widen = 1,
-                    ignore = 0) {
-  force(list(n, covariate, gaussian, widen, ignore))
-  priors <- if (gaussian) best_priors(nu = prior_fixed(Inf)) else best_priors()
+                    ignore = 0, effect = NULL, errors = NULL) {
+  force(list(n, covariate, gaussian, widen, ignore, effect, errors))
+  priors <- if (gaussian) {
+    best_priors(nu = prior_fixed(Inf))
+  } else {
+    best_priors(effect = effect$prior)
+  }
   # Below defaults$rows_per_covariate rows per covariate the arms share one
   # slope, so the truth has one; run() checks that best_fit() agrees.
   common <- covariate && n < defaults$rows_per_covariate
@@ -83,7 +126,11 @@ student <- function(n, covariate = FALSE, gaussian = FALSE, widen = 1,
     c(
       list(
         mu_reference = stats::rnorm(1, 0, widen),
-        difference = stats::rnorm(1, 0, widen * defaults$effect_scale),
+        difference = if (is.null(effect)) {
+          stats::rnorm(1, 0, widen * defaults$effect_scale)
+        } else {
+          effect$draw()
+        },
         sigma_reference = abs(stats::rnorm(1, 0, widen * defaults$sigma_scale)),
         sigma_treatment = abs(stats::rnorm(1, 0, widen * defaults$sigma_scale)),
         nu = if (gaussian) Inf else 1 + stats::rexp(1, 1 / (widen * 29))
@@ -96,8 +143,20 @@ student <- function(n, covariate = FALSE, gaussian = FALSE, widen = 1,
           b_reference = stats::rnorm(1, 0, widen),
           b_treatment = stats::rnorm(1, 0, widen)
         )
+      },
+      if (!is.null(errors)) {
+        moves <- drop(t(chol(errors)) %*% stats::rnorm(2))
+        list(move_reference = moves[1], move_treatment = moves[2])
       }
     )
+  }
+  # The center of the second arm that the rows see.
+  center_treatment <- function(p) {
+    center <- p$mu_reference + p$difference
+    if (is.null(errors)) {
+      return(center)
+    }
+    center + p$move_reference - p$move_treatment
   }
   noise <- function(nu) if (gaussian) stats::rnorm(n) else stats::rt(n, nu)
   draw_data <- function(p) {
@@ -108,7 +167,7 @@ student <- function(n, covariate = FALSE, gaussian = FALSE, widen = 1,
       g = rep(c("a", "b"), each = n), x = x,
       y = c(
         p$mu_reference + slope[1] * x[1:n] + p$sigma_reference * noise(p$nu),
-        p$mu_reference + p$difference + slope[2] * x[n + 1:n] +
+        center_treatment(p) + slope[2] * x[n + 1:n] +
           p$sigma_treatment * noise(p$nu)
       )
     )
@@ -121,6 +180,15 @@ student <- function(n, covariate = FALSE, gaussian = FALSE, widen = 1,
       scaling = list(center = 0, scale = 1), nu_lower = nu_lower_limit(priors)
     ))
     stopifnot(isTRUE(prepared$covariates$common) == common)
+    if (!is.null(errors)) {
+      # Known here. best_fit() estimates them, from the covariates or from
+      # skewed values, and each design uses one of the two ways.
+      if (covariate) {
+        prepared$covariates$population <- errors
+      } else {
+        prepared$extra <- errors
+      }
+    }
     stan_data <- as_stan_data(prepared, priors, FALSE)
     stanfit <- run_sampler(stan_data, sampler, seed)
     raw <- posterior::as_draws_df(as.array(stanfit))
@@ -133,7 +201,11 @@ student <- function(n, covariate = FALSE, gaussian = FALSE, widen = 1,
       draws$b_reference <- raw[["beta[1,1]"]]
       draws$b_treatment <- raw[[if (common) "beta[1,1]" else "beta[2,1]"]]
     }
-    if (!covariate && !gaussian) {
+    if (!is.null(errors)) {
+      draws$move_reference <- raw[["move[1]"]]
+      draws$move_treatment <- raw[["move[2]"]]
+    }
+    if (!covariate && !gaussian && is.null(effect)) {
       draws$reported <- quiet(
         rescale_draws(stanfit, prepared, priors, stan_data)
       )$difference
@@ -147,7 +219,7 @@ student <- function(n, covariate = FALSE, gaussian = FALSE, widen = 1,
     row_density <- function(i) {
       treated <- data$g[i] == "b"
       sigma <- if (treated) p$sigma_treatment else p$sigma_reference
-      center <- p$mu_reference + treated * p$difference
+      center <- if (treated) center_treatment(p) else p$mu_reference
       if (covariate) {
         center <- center + data$x[i] *
           (if (treated) p$b_treatment else p$b_reference)
@@ -158,8 +230,14 @@ student <- function(n, covariate = FALSE, gaussian = FALSE, widen = 1,
     }
     each <- vapply(seq_len(nrow(data)), row_density, numeric(nrow(p)))
     each <- matrix(each, nrow(p))
+    of_errors <- if (is.null(errors)) {
+      0
+    } else {
+      log_errors(cbind(p$move_reference, p$move_treatment), errors)
+    }
+    of_effect <- effect %||% normal_effect(defaults$effect_scale)
     log_prior <- stats::dnorm(p$mu_reference, log = TRUE) +
-      stats::dnorm(p$difference, 0, defaults$effect_scale, log = TRUE) +
+      of_effect$log_density(p$difference) +
       stats::dnorm(p$sigma_reference, 0, defaults$sigma_scale, log = TRUE) +
       stats::dnorm(p$sigma_treatment, 0, defaults$sigma_scale, log = TRUE) +
       2 * log(2)
@@ -176,7 +254,7 @@ student <- function(n, covariate = FALSE, gaussian = FALSE, widen = 1,
       effect_size = p$difference /
         sqrt((p$sigma_reference^2 + p$sigma_treatment^2) / 2),
       log_scale_ratio = log(p$sigma_treatment / p$sigma_reference),
-      log_likelihood = rowSums(each), log_prior = log_prior,
+      log_likelihood = rowSums(each) + of_errors, log_prior = log_prior,
       log_likelihood_treatment = rowSums(each[, data$g == "b", drop = FALSE])
     )
     if (gaussian) {
@@ -196,6 +274,54 @@ student <- function(n, covariate = FALSE, gaussian = FALSE, widen = 1,
 log_t <- function(z, nu) {
   lgamma((nu + 1) / 2) - lgamma(nu / 2) - 0.5 * log(nu * pi) -
     (nu + 1) / 2 * log1p(z^2 / nu)
+}
+
+# One group against the value 0. The prior on the effect is that on its center,
+# with the error in it.
+one_group_model <- function(n, effect, error) {
+  force(list(n, effect, error))
+  priors <- best_priors(effect = effect$prior)
+  list(
+    truth = function() {
+      list(
+        center = effect$draw(),
+        sigma = abs(stats::rnorm(1, 0, defaults$sigma_scale)),
+        nu = 1 + stats::rexp(1, 1 / 29), move = stats::rnorm(1, 0, sqrt(error))
+      )
+    },
+    data = function(p) {
+      data.frame(y = p$center - p$move + p$sigma * stats::rt(n, p$nu))
+    },
+    run = function(data, sampler, seed) {
+      prepared <- quiet(prepare_data(
+        data, "y", NULL, 0, character(), "error", NULL, 500,
+        scaling = list(center = 0, scale = 1), nu_lower = nu_lower_limit(priors)
+      ))
+      prepared$extra <- matrix(error)
+      raw <- posterior::as_draws_df(as.array(
+        run_sampler(as_stan_data(prepared, priors, FALSE), sampler, seed)
+      ))
+      list(
+        center = raw[["mu[1]"]] + raw[["move[1]"]], sigma = raw[["sigma[1]"]],
+        nu = raw$nu, move = raw[["move[1]"]], stan_log_prior = raw$lprior,
+        stan_log_lik = raw$log_lik
+      )
+    },
+    quantities = function(p, data) {
+      each <- vapply(data$y, function(y) {
+        log_t((y - p$center + p$move) / p$sigma, p$nu) - log(p$sigma)
+      }, numeric(nrow(p)))
+      data.frame(
+        effect_size = p$center / p$sigma,
+        log_likelihood = rowSums(matrix(each, nrow(p))) +
+          log_errors(matrix(p$move), matrix(error)),
+        log_prior = effect$log_density(p$center) +
+          stats::dnorm(p$sigma, 0, defaults$sigma_scale, log = TRUE) + log(2) +
+          stats::dexp(p$nu - 1, 1 / 29, log = TRUE)
+      )
+    },
+    checked = TRUE
+  )
 }
 
 # Conversions ------------------------------------------------------------------
@@ -291,15 +417,17 @@ hurdle_model <- function(n) {
 
 # Counts -----------------------------------------------------------------------
 
-count_model <- function(n) {
-  force(n)
+count_model <- function(n, effect = NULL) {
+  force(list(n, effect))
   shape <- defaults$count_phi_prior[["shape"]]
   scale <- defaults$count_phi_prior[["scale"]]
-  priors <- best_priors(center = prior_normal(1, 1))
+  priors <- best_priors(effect = effect$prior, center = prior_normal(1, 1))
+  of_effect <- effect %||% normal_effect(1)
   list(
     truth = function() {
       list(
-        mean_log_rate = stats::rnorm(1, 1, 1), log_rate_ratio = stats::rnorm(1),
+        mean_log_rate = stats::rnorm(1, 1, 1),
+        log_rate_ratio = of_effect$draw(),
         overdispersion_reference = stats::rgamma(1, shape, scale),
         overdispersion_treatment = stats::rgamma(1, shape, scale)
       )
@@ -350,7 +478,7 @@ count_model <- function(n) {
         difference = rates[, 2] - rates[, 1],
         log_likelihood = arm(1) + arm(2),
         log_prior = stats::dnorm(p$mean_log_rate, 1, 1, log = TRUE) +
-          stats::dnorm(p$log_rate_ratio, log = TRUE) +
+          of_effect$log_density(p$log_rate_ratio) +
           rowSums(gamma_prior(phi)),
         log_likelihood_treatment = arm(2)
       )
@@ -428,6 +556,11 @@ survival_model_check <- function(n, p = 0.2, steps = 5) {
   )
 }
 
+# The errors of the two centers, about as large as the standard errors that 20
+# rows leave when sigma is 1.5, and correlated as those of the covariates are.
+errors <- matrix(c(0.09, 0.04, 0.04, 0.16), 2)
+
+# The position of a design sets its seeds, so new ones go last.
 designs <- list(
   "Student-t, 5 rows" = student(5),
   "Student-t, 20 rows" = student(20),
@@ -443,7 +576,19 @@ designs <- list(
   "count, 20 rows" = count_model(20),
   "survival, 20 rows" = survival_model_check(20),
   "control: wrong prior" = student(20, widen = 2),
-  "control: ignored rows" = student(20, ignore = 5)
+  "control: ignored rows" = student(20, ignore = 5),
+  "Student-t, 20 rows, narrow prior" = student(20, effect = normal_effect(0.1)),
+  "Student-t, 20 rows, mixture prior" =
+    student(20, effect = mixture_effect(0.5, 0.05, weight = 0.5)),
+  "Student-t, 20 rows, narrow prior and errors" =
+    student(20, effect = normal_effect(0.1), errors = errors),
+  "Student-t, 20 rows, covariate and errors" = student(
+    20,
+    covariate = TRUE, effect = normal_effect(0.5), errors = errors
+  ),
+  "one group, 20 rows, narrow prior and error" =
+    one_group_model(20, normal_effect(0.1), error = 0.09),
+  "count, 20 rows, narrow prior" = count_model(20, normal_effect(0.1))
 )
 
 # Runs -------------------------------------------------------------------------
