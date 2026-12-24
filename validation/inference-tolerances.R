@@ -701,6 +701,42 @@ tolerances <- rbind(
   )
 )
 
+# A prior chosen by the user and the data, validation/prior-removed.R, written
+# before its first run.
+tolerances <- rbind(
+  tolerances,
+  row(
+    "log_bf_error", "prior_removed", 0, 0.3,
+    paste(
+      "A factor of 1.35 in the Bayes factor. The grades of Jeffreys (3.16, 10,",
+      "31.6 and 100; Kruschke, 2018) are a factor of 3.16 apart, so an error of",
+      "this size moves a number by a quarter of a grade."
+    )
+  ),
+  row(
+    "coverage", "prior_removed", 0.925, 0.975,
+    paste(
+      "Bradley's (1978) lower limit, and as far above 95%: an interval that is",
+      "too wide gives the prior or the data less weight than they have."
+    )
+  ),
+  row(
+    "bias_ratio", "prior_removed", -0.1, 0.1,
+    paste(
+      "Bias toward the middle of the prior, over the spread of the estimates.",
+      "A tenth of a standard error lowers the coverage of a 95% interval by",
+      "0.1 points."
+    )
+  ),
+  row(
+    "gap", "prior_removed", -0.03, 0.03,
+    paste(
+      "The promised chance of ending in \"better\" less the share of tests that",
+      "do. Three points don't change whether a test is worth its last weeks."
+    )
+  )
+)
+
 utils::write.csv(
   tolerances, "inst/validation/inference-tolerances.csv",
   row.names = FALSE
@@ -730,6 +766,10 @@ print(tolerances[, 1:4], row.names = FALSE)
 #
 # Koenker, R., & Gu, J. (2026). Empirical Bayes: Some tools, rules and duals.
 # Cambridge University Press.
+#
+# Kruschke, J. K. (2018). Rejecting or accepting parameter values in Bayesian
+# estimation. Advances in Methods and Practices in Psychological Science, 1(2),
+# 270-280. https://doi.org/10.1177/2515245918771304
 #
 # Lan, K. K. G., & DeMets, D. L. (1983). Discrete sequential boundaries for
 # clinical trials. Biometrika, 70(3), 659-663.

@@ -51,3 +51,4 @@ large-samples-best.R,,"What does the original BEST do to the same large samples?
 bias.R,2000,"Do the intervals hold the truth when each test has a bias that more rows do not remove?"
 expected-value.R,,"What does deciding by expected value gain, and does it state its own loss right?"
 prior-conflict.R,1000,"Does the warning about a prior that contradicts the data ring when it must, and only then?"
+prior-removed.R,,"Do a prior chosen by the user and the data each have their own weight?"
