@@ -181,18 +181,14 @@ test_that("the check of the prior is Box's, and knows whose prior it is", {
 
 test_that("the print counts the checks that need attention", {
   rows <- function(status) {
-    structure(
+    result_table(
       tibble::tibble(check = "a", status = status, detail = "d", value = 1),
-      class = c("best2_check", "tbl_df", "tbl", "data.frame")
+      "best2_check"
     )
   }
   expect_output(print(rows("ok")), "No problems found")
   expect_output(print(rows(c("warning", "warning"))), "2 checks need")
-  other <- structure(
-    tibble::tibble(a = 1),
-    class = c("best2_check", "tbl_df", "tbl", "data.frame")
-  )
-  expect_output(print(other), "a")
+  expect_output(print(rows("ok")[, "status"]), "A tibble: 1 x 1")
 })
 
 test_that("each check of a fit can fail", {
