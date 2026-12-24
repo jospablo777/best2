@@ -16,9 +16,9 @@
 #' @noRd
 prior_conflict <- function(fit) {
   effect <- fit$priors$effect
-  family <- fit$family %||% "student"
-  if (is.null(effect) || identical(effect$dist, "mixture") ||
-    family %in% c("lognormal", "hurdle", "survival")) {
+  mixture <- identical(effect$dist, "mixture")
+  other_scale <- fit$family %in% c("lognormal", "hurdle", "survival")
+  if (is.null(effect) || mixture || isTRUE(other_scale)) {
     return(NULL)
   }
   prior <- fit_effect_prior(fit)
