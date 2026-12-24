@@ -35,6 +35,12 @@ arm, and for data with a point mass the share of the most common value,
 compared with their distribution in data simulated from the posterior.
 The t model does not fit these features directly, so they can reveal what
 it misses (Gabry et al., 2019).
+\item \strong{Means and rates of the model.} Lognormal and hurdle fits compute each
+mean from the shape of the model, and count fits with \code{exposure} take one
+rate for all the units of an arm. The check compares that mean with the
+sample mean, and that rate with the total count over the total exposure
+(Hausman, 1978). It warns when they differ by more than 2\% at p below
+0.01.
 \item \strong{Prior sensitivity.} Power-scaling of the prior and likelihood, with
 \code{priorsense} (Kallioinen et al., 2024). With the default prior, a result
 that depends on it is a warning. With a prior of your own it is something

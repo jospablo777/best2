@@ -876,7 +876,7 @@ best_assumptions.best2_status <- function(x, ...) {
       if (bad) "warning" else "ok",
       paste0(
         describe_drift(drift), ". The slope over the ", drift$looks,
-        " looks has p = ", signif(drift$p, 2), "."
+        " looks has ", format_p(drift$p, "p"), "."
       ),
       "Larsen et al. (2024)",
       fix = paste(
@@ -1128,7 +1128,7 @@ shrink_program_row <- function(x, program) {
     if (differ) "warning" else "ok",
     paste0(
       "Likelihood ratio of a distribution per program (", length(groups),
-      ") against one: p = ", signif(p, 2), ".",
+      ") against one: ", format_p(p, "p"), ".",
       if (differ) {
         paste(
           " The programs differ; one prior pulls each toward the wrong",
@@ -1169,7 +1169,7 @@ shrink_drift_row <- function(x, time) {
     if (drifted) "warning" else "ok",
     paste0(
       "Mean effect of the earlier half ", signif(a$m, 3), ", of the later ",
-      "half ", signif(b$m, 3), " (p = ", signif(p, 2), ").",
+      "half ", signif(b$m, 3), " (", format_p(p, "p"), ").",
       if (drifted) {
         " A prior from the whole period misjudges the next experiments."
       } else {
@@ -1224,8 +1224,8 @@ shrink_independence_row <- function(x) {
     if (related) "warning" else "ok",
     paste0(
       "Kendall's tau between estimates and standard errors: ",
-      format_number(test$estimate[[1]], 2), " (p = ",
-      signif(test$p.value, 2), ").",
+      format_number(test$estimate[[1]], 2), " (",
+      format_p(test$p.value, "p"), ").",
       if (related) {
         paste(
           " Experiments with noisier estimates have systematically",
@@ -1331,8 +1331,8 @@ shrink_shape_row <- function(x) {
     "The true effects follow a normal distribution.",
     if (odd) "warning" else "ok",
     paste0(
-      "Shapiro-Wilk test of the standardized estimates: p = ",
-      signif(test$p.value, 2), ".",
+      "Shapiro-Wilk test of the standardized estimates: ",
+      format_p(test$p.value, "p"), ".",
       if (odd) {
         paste(
           " A normal distribution pulls every estimate by the same share",
@@ -1765,6 +1765,7 @@ count_assumptions <- function(fit) {
       )
     ),
     assumption_allocation(fit),
+    assumption_exposure_rate(fit),
     dispersion,
     zeros,
     assumption_row(
@@ -1861,18 +1862,51 @@ survival_assumptions <- function(fit) {
 
 # The means of a lognormal fit against those of the data.
 assumption_lognormal_mean <- function(fit) {
-  test <- fit$mean_test
-  if (is.null(test)) {
+  if (is.null(fit$mean_test)) {
     return(NULL)
   }
-  bad <- nrow(wrong_lognormal_means(test)) > 0
+  assumption_gap(
+    "The lognormal shape gives the right means.",
+    fit$mean_test, wrong_lognormal_means(fit$mean_test),
+    function(arm) {
+      paste0(
+        "The mean of ", arm$arm, " is ", signif(arm$model, 3),
+        " in the model and ", signif(arm$mean, 3), " in the data"
+      )
+    },
+    fix = "Refit with family = \"mean\", which needs no shape."
+  )
+}
+
+# The rates of a count fit with exposure against the totals of the data.
+assumption_exposure_rate <- function(fit) {
+  if (is.null(fit$rate_test)) {
+    return(NULL)
+  }
+  assumption_gap(
+    "The rate is the same at every exposure.",
+    fit$rate_test, wrong_exposure_rates(fit$rate_test),
+    function(arm) {
+      paste0(
+        "The rate of ", arm$arm, " is ", signif(arm$model, 3),
+        " in the model and ", signif(arm$rate, 3),
+        " for its total count over its total exposure"
+      )
+    },
+    fix = "Compare the totals with best_ratio()."
+  )
+}
+
+# The arm where a number of the model and the same number of the data differ
+# most: among the arms of `wrong` when there are any, or else among all.
+assumption_gap <- function(claim, test, wrong, text, fix) {
+  bad <- nrow(wrong) > 0
+  if (bad) test <- wrong
   worst <- test[which.max(abs(log(test$ratio))), ]
   assumption_row(
-    "The lognormal shape gives the right means.",
-    if (bad) "warning" else "ok",
+    claim, if (bad) "warning" else "ok",
     paste0(
-      "The mean of ", worst$arm, " is ", signif(worst$model, 3),
-      " in the model and ", signif(worst$mean, 3), " in the data, ",
+      text(worst), ", ",
       if (bad) {
         "which chance doesn't explain"
       } else if (worst$p < 0.01) {
@@ -1880,11 +1914,10 @@ assumption_lognormal_mean <- function(fit) {
       } else {
         "a gap that chance explains"
       },
-      " (p = ", signif(worst$p, 2), ")."
+      " (", format_p(worst$p, "p"), ")."
     ),
     "Hausman (1978)",
-    fix = "Refit with family = \"mean\", which needs no shape.",
-    see = "vignette(\"skewed-outcomes\")"
+    fix = fix, see = "vignette(\"skewed-outcomes\")"
   )
 }
 

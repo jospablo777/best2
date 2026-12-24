@@ -141,7 +141,17 @@ Rows with the same arm, count and exposure merge into one point with a weight. T
 
 Sampling works on $\eta_k$, measured from the log of the arm's rate in steps of its quasi-Poisson standard error, and on the overdispersion $1/\phi_k = s_k \log(1 + e^{z_k})$, with $s_k = \sqrt{2/\sum_i m_i^2}$ the standard error of $1/\phi$ near Poisson. With a log map of $\phi$ and the plain forms above, most fits to Poisson data had divergent transitions; with this map and the forms above, 40 such fits had none.
 
-With one rate per arm, the score of $\eta_k$ is zero where $e^{\eta_k}$ equals the arm's count per unit of exposure, so the posterior of each rate is centred on the arm's raw rate whatever the shape of the counts. The shape sets the width: $\operatorname{Var}(\bar y) = m(1 + m/\phi)/n$. When the counts vary more than that, for example with a few heavy users, the interval is too narrow, so the draws of each arm's log rate are widened around their mean by $\sqrt{\max(1, r_k)}$, with $r_k = \sum_i (y_i - \hat r e_i)^2 / \sum_i (\hat r e_i + (\hat r e_i)^2 \bar\alpha_k)$ the ratio of the observed to the model variance and $\bar\alpha_k$ the posterior mean of $1/\phi_k$. For one rate this is the sandwich variance of the mean (Müller, 2013). The interval is never narrowed, so counts with fewer large values than the model expects (many structural zeros) keep a conservative interval. `best_check()` compares each arm's sample variance with the model's, using the normal approximation to the sample variance with mean $\kappa_2 = m + m^2/\phi$ and variance $(\kappa_4 + 2\kappa_2^2)/n$, and its number of zeros with $\text{Binomial}(n, (\phi/(m + \phi))^\phi)$, both averaged over the posterior (Gelman et al., 1996).
+The score of $\eta_k$ is $\sum_i w_i (y_i - m_i)$ with the weights $w_i = 1/(1 + m_i/\phi_k)$. When all the units of the arm have the same exposure the weights are equal, and the posterior of the rate is centred on the total count over the total exposure, whatever the shape of the counts. When the exposures differ, the rate lies between that ratio, which it gives for Poisson counts ($\phi_k \to \infty$), and the mean of the units' own rates $y_i/e_i$ ($\phi_k \to 0$).
+
+All of them estimate the same number if the rate is the same at every exposure. If people with many sessions buy less in each one, they don't, and the rate of the model is above the total count over the total exposure. `best_fit()` compares the two with a test in the sense of Hausman (1978). Their gap is $\sum_i k_i (y_i - \hat r e_i)$, with $\hat r$ the ratio of the totals and $k_i = w_i / \sum_j w_j e_j - 1 / \sum_j e_j$. Its standard error is the larger of $\big(\sum_i k_i^2 v_i\big)^{1/2}$, with $v_i = \hat r e_i + (\hat r e_i)^2/\phi_k$ the variance of the model, and $\big(\sum_i k_i^2 (y_i - \hat r e_i)^2\big)^{1/2}$, from the data. There is a warning when the gap is above 2% of the rate with p below 0.01, and `best_ratio()` compares the totals without this assumption.
+
+The shape sets the width: the variance of $\eta_k$ is close to $1 / \sum_i w_i m_i$, which is $(1/m + 1/\phi_k)/n$ with equal exposures. When the counts vary more than that, for example with a few heavy users, the interval is too narrow, so the draws of each arm's log rate are widened around their mean by $\sqrt{\max(1, r_k)}$, with
+
+$$
+r_k = \frac{\sum_i w_i^2 (y_i - m_i)^2}{\sum_i w_i m_i}
+$$
+
+the ratio of the sandwich variance to the one of the model (Müller, 2013), at the rate of highest likelihood and the posterior mean of $1/\phi_k$. The interval is never narrowed, so counts with fewer large values than the model expects (many structural zeros) keep a conservative interval. `best_check()` compares each arm's sample variance with the model's, using the normal approximation to the sample variance with mean $\kappa_2 = m + m^2/\phi$ and variance $(\kappa_4 + 2\kappa_2^2)/n$, and its number of zeros with $\text{Binomial}(n, (\phi/(m + \phi))^\phi)$, both averaged over the posterior (Gelman et al., 1996).
 
 Covariates are not part of this model. A negative binomial regression averaged over the covariates matches the arm means only when its mean model holds, because its score weights residuals by $1/(1 + m_i/\phi)$; a Poisson regression would match them, but ignores the extra spread. Counts with covariates are fitted with the linear model of the previous sections with $\nu = \infty$, whose difference estimates the difference in mean counts for any distribution of the counts (Lin, 2013).
 
@@ -365,6 +375,8 @@ Gabry, J., Simpson, D., Vehtari, A., Betancourt, M., & Gelman, A. (2019). Visual
 Gelman, A., Meng, X.-L., & Stern, H. (1996). Posterior predictive assessment of model fitness via realized discrepancies. *Statistica Sinica, 6*(4), 733-807.
 
 Gronau, Q. F., Raj K. N., A., & Wagenmakers, E.-J. (2021). Informed Bayesian inference for the A/B test. *Journal of Statistical Software, 100*(17), 1-39. https://doi.org/10.18637/jss.v100.i17
+
+Hausman, J. A. (1978). Specification tests in econometrics. *Econometrica, 46*(6), 1251-1271. https://doi.org/10.2307/1913827
 
 Hjort, N. L. (1990). Nonparametric Bayes estimators based on beta processes in models for life history data. *The Annals of Statistics, 18*(3), 1259-1294. https://doi.org/10.1214/aos/1176347749
 

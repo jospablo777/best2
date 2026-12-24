@@ -739,7 +739,7 @@ warn_trend <- function(history, plan) {
   text <- describe_drift(drift)
   best2_warn(
     c(
-      "The effect changes with time (p = {signif(drift$p, 2)}). {text}.",
+      "The effect changes with time ({format_p(drift$p, 'p')}). {text}.",
       "i" = "Novelty or learning effects do this, and so do events on one
              day. Check the timeline with {.code autoplot(status)} before
              acting."

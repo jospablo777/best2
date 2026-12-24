@@ -42,6 +42,17 @@ it said about each one, and fixed what was wrong.
   interval of the ratio in `best_frequentist()` has Welch's degrees of freedom:
   with 10 rows per group it held the truth in 88% to 93% of our simulations, and
   now in 91% to 96% (#35).
+* Counts with `exposure` warn when the rate changes with the exposure. The model
+  takes one rate for all the units of a group. If people with many sessions buy
+  less in each one, that rate is not the total of orders over the total of
+  sessions, and nothing said so. In the insurance claims of `MASS::Insurance`
+  the fit found 5.4 more claims per 100 policyholders with large engines, and
+  the totals give 4.6. `best_check()` and `best_assumptions()` show both rates,
+  and `best_ratio()` compares the totals (#36).
+* In counts with `exposure` and a few heavy users, the widening of the interval
+  gives each unit the weight it has in the model. With 200 users per group and
+  sessions that differ much between them, the 95% interval of a rate held the
+  truth in 89% of our simulations, and now in 94% (#36).
 * Calculations in the arguments of `best_fit()`, such as `sales / visits`, end in
   an error that says what to write. A quotient used to fit its numerator without
   a word (#31).

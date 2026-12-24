@@ -17,6 +17,12 @@
 #'   compared with their distribution in data simulated from the posterior.
 #'   The t model does not fit these features directly, so they can reveal what
 #'   it misses (Gabry et al., 2019).
+#' * **Means and rates of the model.** Lognormal and hurdle fits compute each
+#'   mean from the shape of the model, and count fits with `exposure` take one
+#'   rate for all the units of an arm. The check compares that mean with the
+#'   sample mean, and that rate with the total count over the total exposure
+#'   (Hausman, 1978). It warns when they differ by more than 2% at p below
+#'   0.01.
 #' * **Prior sensitivity.** Power-scaling of the prior and likelihood, with
 #'   `priorsense` (Kallioinen et al., 2024). With the default prior, a result
 #'   that depends on it is a warning. With a prior of your own it is something
@@ -189,6 +195,7 @@ best_check <- function(fit, data = NULL) {
       check_sample_ratio(fit),
       check_lognormal_mean(fit),
       if (identical(fit$family, "count")) check_count_shape(fit),
+      check_exposure_rate(fit),
       if (identical(fit$family, "survival")) check_censoring(fit),
       check_prior_sensitivity(fit),
       check_prior_conflict(fit),
@@ -267,8 +274,8 @@ check_lognormal_mean <- function(fit) {
       "lognormal_mean", if (bad) "warning" else "ok",
       paste0(
         "Lognormal mean of ", one$arm, ": ", signif(one$model, 3),
-        " in the model, ", signif(one$mean, 3), " in the data (p = ",
-        signif(one$p, 2), ").",
+        " in the model, ", signif(one$mean, 3), " in the data (",
+        format_p(one$p, "p"), ").",
         if (bad) {
           paste(
             " The shape doesn't fit, so the difference in means can be",
@@ -450,7 +457,7 @@ check_sample_ratio <- function(fit) {
     paste0(
       "Sample ratio: arm sizes ",
       if (bad) "don't match" else "match",
-      " the planned allocation (p = ", signif(p, 2), ").",
+      " the planned allocation (", format_p(p, "p"), ").",
       if (bad) " A broken assignment can bias every estimate." else ""
     ),
     p
@@ -750,6 +757,37 @@ check_censoring <- function(fit) {
     ),
     p
   )
+}
+
+# The rate of each arm of a count fit against its total count over its total
+# exposure (exposure_rate_test()).
+check_exposure_rate <- function(fit) {
+  test <- fit$rate_test
+  if (is.null(test)) {
+    return(NULL)
+  }
+  rows <- lapply(seq_len(nrow(test)), function(k) {
+    one <- test[k, ]
+    bad <- nrow(wrong_exposure_rates(one)) > 0
+    check_row(
+      "exposure_rate", if (bad) "warning" else "ok",
+      paste0(
+        "Rate of ", one$arm, ": ", signif(one$model, 3), " in the model and ",
+        signif(one$rate, 3), " for its total count over its total exposure ",
+        "(", format_p(one$p, "p"), ").",
+        if (bad) {
+          paste(
+            " The rate changes with the exposure, so the difference in rates",
+            "can be wrong; best_ratio() compares the totals."
+          )
+        } else {
+          ""
+        }
+      ),
+      value = one$ratio, arm = one$arm
+    )
+  })
+  dplyr::bind_rows(rows)
 }
 
 # Dispersion and zeros of each arm of a count fit against the negative
@@ -1144,6 +1182,12 @@ agreement_excuse <- function(fit, contrast, data = NULL) {
   } else if (family == "count") {
     if (min(arms$events) < agreement_events) {
       return(paste(few, "events in an arm", apart))
+    }
+    if (any(wrong_exposure_rates(fit$rate_test)$arm %in% arms$name)) {
+      return(paste(
+        "the rate changes with the exposure, so the rate of the model and the",
+        "ratio of sums are two different numbers"
+      ))
     }
     noise <- count_noise(fit, contrast, data)
     if (noise$apart > agreement_apart) {

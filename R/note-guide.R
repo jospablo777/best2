@@ -114,6 +114,12 @@ note_guide <- function() {
       skewed
     ),
     c(
+      "warning", "best2_warning_exposure_rate",
+      "The units with more exposure have another rate, and the model takes one rate for all of them. Its rate is then different from the total count over the total exposure.",
+      "Compare the totals with best_ratio().",
+      skewed
+    ),
+    c(
       "note", "best2_message_count_too_wide",
       "The counts vary less than the model says, and the interval is wider than it needs to be.",
       "Use family = \"mean\" for a narrower one.",

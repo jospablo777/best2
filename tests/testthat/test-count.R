@@ -410,3 +410,151 @@ test_that("the zeros of counts are judged on both sides", {
   expect_match(row(extra)$detail, "More zeros.*two kinds of units")
   expect_no_match(row(extra)$detail, "Fewer zeros")
 })
+
+# Until 0.3.2 nothing told that the rate of the model was another number than
+# the total count over the total exposure (issue 36).
+test_that("a rate that changes with the exposure is told", {
+  skip_on_cran()
+  # Claims and holders of 64 groups of insured drivers, from MASS::Insurance
+  # (Venables & Ripley, 2002). The largest groups have the lowest rates.
+  insured <- data.frame(
+    engine = rep(rep(c("small", "large"), each = 8), 4),
+    claims = c(
+      38, 35, 20, 156, 63, 84, 89, 400, 19, 52, 74, 233, 4, 18, 19, 77,
+      22, 19, 22, 87, 25, 51, 49, 290, 14, 46, 39, 143, 4, 15, 12, 53,
+      5, 11, 10, 67, 10, 24, 37, 187, 8, 19, 24, 101, 3, 2, 8, 37,
+      2, 5, 4, 36, 7, 10, 22, 102, 5, 7, 16, 63, 0, 6, 8, 33
+    ),
+    holders = c(
+      197, 264, 246, 1680, 284, 536, 696, 3582, 133, 286, 355, 1640, 24, 71,
+      99, 452, 85, 139, 151, 931, 149, 313, 419, 2443, 66, 175, 221, 1110, 9,
+      48, 72, 322, 35, 73, 89, 648, 53, 155, 240, 1635, 24, 78, 121, 692, 7,
+      29, 43, 245, 20, 33, 40, 316, 31, 81, 122, 724, 18, 39, 68, 344, 3, 16,
+      25, 114
+    )
+  )
+  expect_warning(
+    fit <- best_fit(insured, claims, engine,
+      reference = "small", family = "count", exposure = holders, seed = 1
+    ),
+    class = "best2_warning_exposure_rate"
+  )
+  totals <- rowsum(insured[c("claims", "holders")], insured$engine)
+  totals <- totals[c("small", "large"), ]
+  expect_equal(fit$rate_test$rate, totals$claims / totals$holders)
+  expect_equal(
+    fit$rate_test$model,
+    c(mean(fit$draws$mu_reference), mean(fit$draws$mu_treatment)),
+    tolerance = 0.02
+  )
+  expect_true(all(fit$rate_test$ratio > 1.1))
+  note <- best_notes(fit)$message
+  expect_match(note, "0.19[0-9]* in the model and 0.167 for the total of")
+  expect_match(note, "best_ratio(data, claims, holders, engine)", fixed = TRUE)
+
+  checks <- best_check(fit, insured)
+  rows <- checks[checks$check == "exposure_rate", ]
+  expect_equal(rows$arm, c("small", "large"))
+  expect_equal(rows$status, c("ok", "warning"))
+  expect_match(rows$detail[2], "best_ratio\\(\\) compares the totals")
+  expect_match(
+    checks$detail[checks$check == "frequentist_agreement"],
+    "No verdict: the rate changes with the exposure"
+  )
+  rows <- best_assumptions(fit)
+  row <- rows[grepl("same at every exposure", rows$assumption), ]
+  expect_equal(row$status, "warning")
+  expect_match(row$detail, "large is 0.19.* chance doesn't explain")
+
+  # The arm that chance explains has the wider gap: the text is about the
+  # other one.
+  fit$rate_test$ratio <- c(1.4, 1.1)
+  expect_match(assumption_exposure_rate(fit)$detail, "^The rate of large")
+  fit$mean_test <- data.frame(
+    arm = c("a", "b"), mean = 1, model = c(1.4, 1.1), ratio = c(1.4, 1.1),
+    p = c(0.3, 0.0001)
+  )
+  expect_match(assumption_lognormal_mean(fit)$detail, "^The mean of b")
+})
+
+# Counts of `n` units with sessions that differ much, at `rate` events per
+# session that falls as sessions^-fall, or with one heavy user in ten.
+session_points <- function(n, fall = 0, heavy = FALSE) {
+  sessions <- ceiling(stats::rlnorm(n, 1.5, 1))
+  rate <- 0.5 * (sessions / mean(sessions))^-fall
+  if (heavy) rate <- rate * ifelse(stats::runif(n) < 0.1, 15, 1) / 2.4
+  size <- if (heavy) 1.5 else 0.5
+  count_points(
+    rep(1L, n), stats::rnbinom(n, mu = rate * sessions, size = size),
+    log(sessions)
+  )
+}
+
+test_that("the rate of the model weighs units by exposure and dispersion", {
+  points <- withr::with_seed(1, session_points(50))
+  e <- exp(points$log_exposure)
+  total <- sum(points$w * points$y) / sum(points$w * e)
+  # Poisson counts give the total, and a huge dispersion the mean of the
+  # units' own rates.
+  expect_equal(count_rate(points, 0), total)
+  own <- stats::weighted.mean(points$y / e, points$w)
+  expect_equal(count_rate(points, 1e9), own, tolerance = 1e-6)
+  # The maximum of the likelihood, by a general search.
+  likelihood <- function(log_rate, over) {
+    mean <- exp(log_rate) * e
+    sum(points$w * stats::dnbinom(points$y, 1 / over, mu = mean, log = TRUE))
+  }
+  for (over in c(0.1, 2)) {
+    found <- stats::optimize(likelihood, log(total) + c(-3, 3),
+      over = over, maximum = TRUE, tol = 1e-8
+    )
+    expect_equal(count_rate(points, over), exp(found$maximum),
+      tolerance = 1e-5
+    )
+  }
+  expect_equal(exposure_rate_test(points, 0, "a")$p, 1)
+  # Equal exposures give the total whatever the dispersion.
+  points$log_exposure <- log(3)
+  expect_equal(
+    count_rate(points, 2),
+    sum(points$w * points$y) / (3 * sum(points$w))
+  )
+  expect_null(exposure_rate_test(points, 2, "a"))
+})
+
+test_that("the test of the rate and the exposure is right at its level", {
+  share <- function(fall) {
+    mean(withr::with_seed(5, replicate(1000, {
+      test <- exposure_rate_test(session_points(300, fall), 2, "a")
+      nrow(wrong_exposure_rates(test)) > 0
+    })))
+  }
+  # Three standard errors above the level of 1%.
+  expect_lt(share(0), 0.01 + 3 * sqrt(0.01 * 0.99 / 1000))
+  expect_gt(share(0.5), 0.9)
+  fit <- local_count_fit()
+  expect_null(fit$rate_test)
+  expect_false("exposure_rate" %in% best_check(fit)$check)
+})
+
+test_that("heavy users with uneven sessions widen the interval enough", {
+  # The interval of the log rate, exp(+-1.96 / sqrt(information)), widened by
+  # the ratio of the sandwich variance to the one of the model. With the
+  # ratio of the plain sums of squares these data give 84% (issue 36).
+  covered <- function(points) {
+    e <- exp(points$log_exposure)
+    total <- sum(points$w * points$y) / sum(points$w * e)
+    over <- 1 / raw_dispersion(
+      rep(points$y, points$w), rep(total * e, points$w)
+    )
+    m <- count_rate(points, over) * e
+    information <- sum(points$w * m / (1 + m * over))
+    widen <- sqrt(max(1, count_variance_ratio(points, over)))
+    abs(log(count_rate(points, over) / 0.5)) <
+      1.96 * widen / sqrt(information)
+  }
+  share <- mean(withr::with_seed(9, replicate(
+    400, covered(session_points(200, heavy = TRUE))
+  )))
+  expect_gt(share, 0.9)
+})

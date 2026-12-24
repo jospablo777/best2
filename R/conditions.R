@@ -67,6 +67,7 @@ condition_classes <- c(
   best2_warning_influential = "best2_warning_data",
   best2_warning_horizon = "best2_warning_data",
   best2_warning_lognormal_mean = "best2_warning_data",
+  best2_warning_exposure_rate = "best2_warning_data",
   best2_warning_mean_skewness = "best2_warning_data",
   best2_warning_prior_sensitive = "best2_warning_data",
   best2_warning_prior_conflict = "best2_warning_data",

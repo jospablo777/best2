@@ -842,7 +842,7 @@ check_srm <- function(arms, allocation) {
       c(
         "The arm sizes don't match the planned allocation.",
         "x" = "Planned {planned}; observed {observed} rows
-               (p = {signif(p, 2)}).",
+               ({format_p(p, 'p')}).",
         "i" = "A broken assignment can bias every estimate. Check it before
                reading the effect?"
       ),

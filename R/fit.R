@@ -98,25 +98,25 @@
 #' `family = "count"`. For row \eqn{i} in arm \eqn{k} with exposure
 #' \eqn{e_i},
 #' \deqn{y_i \sim \mathrm{NegBinomial}(m_i, \phi_k), \quad m_i = e_i
-#'   \exp(\eta_k + x_i^\top \beta_k), \quad \mathrm{Var}(y_i) = m_i (1 +
-#'   m_i / \phi_k),}{y_i ~ NegBinomial(m_i, phi_k), m_i = e_i exp(eta_k +
-#'   x_i' beta_k), Var(y_i) = m_i (1 + m_i / phi_k),}
+#'   e^{\eta_k}, \quad \mathrm{Var}(y_i) = m_i (1 + m_i / \phi_k),}{y_i ~
+#'   NegBinomial(m_i, phi_k), m_i = e_i exp(eta_k), Var(y_i) = m_i (1 + m_i /
+#'   phi_k),}
 #' with \eqn{\eta_k = \alpha + \psi_k - \bar\psi}{eta_k = alpha + psi_k -
 #' mean(psi)} and \eqn{\psi_1 = 0}{psi_1 = 0}, so \eqn{\psi_k}{psi_k} is
 #' the log rate ratio, as the log odds ratio is for conversions. The priors
 #' are \eqn{\alpha \sim N(\log \bar y, 2)}{alpha ~ N(log mean(y), 2)}, with
 #' \eqn{\bar y}{mean(y)} the pooled count per unit of exposure,
-#' \eqn{\psi_k \sim N(0, 1)}{psi_k ~ N(0, 1)}, \eqn{\beta_k \sim N(0,
-#' 1)}{beta_k ~ N(0, 1)} per SD of the covariate, and
+#' \eqn{\psi_k \sim N(0, 1)}{psi_k ~ N(0, 1)}, and
 #' \eqn{\phi_k \sim \mathrm{InvGamma}(0.4, 0.3)}{phi_k ~ InvGamma(0.4,
 #' 0.3)}, close to the penalized complexity prior of Simpson et al. (2017)
-#' for the dispersion. The mean of arm \eqn{k} averages over all units,
-#' \deqn{\mu_k = e^{\eta_k} \sum_i e_i e^{x_i^\top \beta_k} / \sum_i
-#'   e_i,}{mu_k = exp(eta_k) sum_i e_i exp(x_i' beta_k) / sum_i e_i,}
-#' and the difference is \eqn{\mu_k - \mu_1}{mu_k - mu_1}. When an arm's
-#' counts vary more than the model allows, the spread of its log rate is
-#' widened to the observed variance, the sandwich variance of the mean
-#' (`r "M\u00fcller"`, 2013); it is never narrowed.
+#' for the dispersion. The difference is \eqn{e^{\eta_k} -
+#' e^{\eta_1}}{exp(eta_k) - exp(eta_1)}. Row \eqn{i} weighs \eqn{1 / (1 +
+#' m_i / \phi_k)}{1 / (1 + m_i / phi_k)} in the rate of its arm, which is the
+#' total count over the total exposure when all the exposures are equal. When
+#' an arm's counts vary more than the model allows, the spread of its log rate
+#' is widened to the observed variance, the sandwich variance of the rate
+#' (`r "M\u00fcller"`, 2013); it is never narrowed. With `covariates` the
+#' count is the outcome of the normal model of `family = "mean"`.
 #'
 #' `family = "survival"`. No shape is assumed for the survival curve. At
 #' each event time \eqn{t_j} the curve of arm \eqn{k} falls by a share
@@ -215,8 +215,10 @@
 #'   in each row, when `outcome` counts successes. One row per arm is enough.
 #' @param exposure For `family = "count"`, a column with the time or number
 #'   of chances each unit had to produce events, such as sessions or days.
-#'   Means are then per unit of exposure. `NULL` gives every unit an
-#'   exposure of 1.
+#'   Means are then per unit of exposure. The model takes one rate for all the
+#'   units of an arm; `best_fit()` warns when the rate changes with the
+#'   exposure, and [best_ratio()] compares the totals in that case. `NULL`
+#'   gives every unit an exposure of 1.
 #' @param event For `family = "survival"`, a column that is 1 (or `TRUE`)
 #'   when the unit's event happened at the time in `outcome`, and 0 (or
 #'   `FALSE`) when the unit was still waiting then. `NULL` treats every time
