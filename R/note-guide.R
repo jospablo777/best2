@@ -116,7 +116,7 @@ note_guide <- function() {
     c(
       "note", "best2_message_count_widened",
       "The counts vary more than the model allows, so the fit uses the spread of the data.",
-      "Nothing. If a few users have most of the events, look at them.",
+      "If a few units have most of the events, look at them. With fewer than 200 units per arm the interval can still be too narrow.",
       skewed
     ),
     c(

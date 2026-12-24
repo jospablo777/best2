@@ -27,7 +27,7 @@
 #' }
 best_summarise <- function(fit, decision = NULL, format = c("tibble", "json"),
                            mass = 0.95) {
-  check_fit(fit)
+  check_result(fit)
   check_class(decision, "best2_decision", "best_decide")
   format <- rlang::arg_match(format)
   check_mass(mass)

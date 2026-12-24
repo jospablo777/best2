@@ -75,7 +75,7 @@
 #' best_predictive_success(fit, n = 800)
 #' }
 best_predictive_success <- function(fit, n, threshold = 0.95, rope = fit$rope) {
-  check_fit(fit)
+  check_result(fit)
   check_count(n, "n")
   check_mass(threshold, "threshold")
   rope <- check_rope(rope)

@@ -57,7 +57,10 @@ best_report <- function(fit, decision = NULL, sensitivity = NULL,
     data = report_data(fit, cite),
     plan = report_plan(fit, plan, cite),
     model = report_model(fit, cite),
-    priors = report_priors(fit, cite),
+    priors = paste0(
+      if (fit$prior_only) "The fit sampled the prior alone, without the data. ",
+      report_priors(fit, cite)
+    ),
     computation = report_computation(fit, cite),
     results = report_results(fit, mass),
     decision = report_decision(fit, decision, cite),
@@ -65,6 +68,10 @@ best_report <- function(fit, decision = NULL, sensitivity = NULL,
     check = report_check(check),
     warnings = report_warnings(fit)
   )
+  if (fit$prior_only) {
+    drawn <- c("results", "decision")
+    paragraphs[drawn] <- gsub("Posterior", "Prior", paragraphs[drawn])
+  }
   paragraphs <- paragraphs[nzchar(paragraphs)]
   keys <- intersect(names(report_references), ls(cited))
   paragraphs <- c(
@@ -455,10 +462,7 @@ report_log_priors <- function(fit, cite) {
     )
   }
   if (!hurdle) {
-    lead <- if (fit$prior_only) {
-      "The fit sampled the prior alone, without the data. "
-    }
-    return(paste0(lead, text))
+    return(text)
   }
   # The share above zero is a conversion, with the priors of that model.
   rate <- report_priors(fit$parts$rate, cite)
@@ -485,8 +489,10 @@ report_priors <- function(fit, cite) {
     return(paste0(
       "The mean log rate had prior ", format(center),
       if (is.null(priors$center)) " (centred at the pooled rate)" else "",
-      ", each log rate ratio ", format(effect), "; 95% of the prior rate ",
-      "ratios lie between ", signif(limits[1], 2), " and ",
+      ", each log rate ratio ", format(effect),
+      if (!is.null(priors$effect)) ", chosen by the analyst",
+      "; 95% of the prior rate ratios lie between ", signif(limits[1], 2),
+      " and ",
       signif(limits[2], 2), ". Each dispersion had the inverse gamma ",
       "prior (0.4, 0.3), close to the penalized complexity prior of ",
       "Simpson et al. (2017)."
@@ -527,15 +533,9 @@ report_priors <- function(fit, cite) {
   } else {
     paste0("nu followed ", format(priors$nu))
   }
-  if (fit$prior_only) {
-    lead <- "The fit sampled the prior alone, without the data. "
-  } else {
-    lead <- ""
-  }
   if (priors$preset == "classic") {
     cite("kruschke2013")
     return(paste0(
-      lead,
       "The priors were the broad priors of Kruschke (2013), scaled to the ",
       "data (mean ", center, ", SD ", scale, "): each center Normal(",
       center, ", ", signif(1000 * scale, 3), "), each scale uniform from ",
@@ -561,7 +561,6 @@ report_priors <- function(fit, cite) {
   }
   chosen <- !is.null(priors$effect)
   paste0(
-    lead,
     if (chosen) {
       "The priors were scaled to the data (mean "
     } else {
@@ -584,8 +583,8 @@ report_priors <- function(fit, cite) {
       paste0(
         ". The prior on the difference was chosen by the analyst; ",
         sub("^Difference: 95%", "95%", describe_effect(
-          priors,
-          fit$scaling$scale, identity
+          priors, fit$scaling$scale, identity,
+          per_arm = nrow(fit$arms) > 1
         ))
       )
     } else {
@@ -744,11 +743,20 @@ report_decision <- function(fit, decision, cite) {
     ))
   }
   rule <- decision$rule[1]
-  threshold <- attr(decision, "threshold")[1] %||% defaults$decision_threshold
-  rule_text <- if (rule == "rope") {
+  threshold <- unique(
+    attr(decision, "threshold") %||% defaults$decision_threshold
+  )
+  rule_text <- if (rule == "rope" && length(threshold) == 1) {
     paste0(
       "The decision rule picks the zone that holds more than ",
       format_level(threshold), " of the posterior."
+    )
+  } else if (rule == "rope") {
+    paste0(
+      "The decision rule picks a difference when more than ",
+      format_level(threshold[1]), " of the posterior lies on one side of the ",
+      "ROPE, and equivalence when more than ", format_level(threshold[2]),
+      " lies inside it."
     )
   } else {
     cite("kruschke2018")
@@ -815,11 +823,11 @@ report_sensitivity <- function(sensitivity, cite, fit) {
       } else {
         paste0(
           "; the prior matters for ",
-          paste(parameter_text(fit, flagged), collapse = ", "), " (",
-          paste(unique(sensitivity$diagnosis[sensitivity$prior >= 0.05]),
-            collapse = "; "
-          ),
-          ")."
+          paste(parameter_text(fit, flagged), collapse = ", "),
+          if (is.null(fit$priors$effect)) {
+            paste0(" (", diagnosis_text(sensitivity), ")")
+          },
+          "."
         )
       }
     ))
@@ -866,16 +874,21 @@ report_check <- function(check) {
     return("")
   }
   ran <- check[check$status != "skipped", ]
-  flagged <- ran$detail[ran$status == "warning"]
-  paste0(
-    "Model checks (best_check()): ", sum(ran$status == "ok"), " of ",
-    nrow(ran), " passed.",
-    if (length(flagged) > 0) {
-      paste0(" Flagged:\n", paste0("- ", flagged, collapse = "\n"))
-    } else {
-      ""
+  # What only the analyst can confirm is part of the report too.
+  listed <- c(warning = "Flagged", confirm = "To confirm")
+  found <- lapply(names(listed), function(status) {
+    details <- ran$detail[ran$status == status]
+    if (length(details) > 0) {
+      c(paste0(listed[[status]], ":"), paste0("- ", details))
     }
-  )
+  })
+  paste(c(
+    paste0(
+      "Model checks (best_check()): ", sum(ran$status == "ok"), " of ",
+      nrow(ran), " passed."
+    ),
+    unlist(found)
+  ), collapse = "\n")
 }
 
 report_plan <- function(fit, plan, cite) {

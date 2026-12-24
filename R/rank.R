@@ -64,7 +64,7 @@
 #' autoplot(ranks)
 #' }
 best_rank <- function(fit, rope = fit$rope, fdr = NULL, capacity = NULL) {
-  check_fit(fit)
+  check_result(fit)
   arms <- fit$arms
   if (nrow(arms) < 2) {
     best2_abort(

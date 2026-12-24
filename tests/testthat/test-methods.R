@@ -97,7 +97,8 @@ test_that("prints cover failed sampling, priors and other models", {
   stuck <- local_example_fit()
   stuck$diagnostics$converged <- FALSE
   expect_output(print(stuck), "converge")
-  expect_output(print(local_extra_fit("prior_only")), "prior only")
+  expect_output(print(local_extra_fit("prior_only")), "b minus a, prior only")
+  expect_output(print(local_extra_fit("prior_only")), "nothing about the")
   one <- local_kind_fit("one_group")
   one$better <- "lower"
   expect_output(print(one), "below")
@@ -117,4 +118,59 @@ test_that("numbers that round to zero lose their sign", {
     format_number(c(-0.0004, 0.0004, -0.06), 1),
     c("0.0", "0.0", "-0.1")
   )
+})
+
+# Until 0.3.2 the header of three arms or more left out both (issues 52 and 55).
+test_that("the header of several arms names the covariates and the prior", {
+  fit <- local_extra_fit("three")
+  expect_equal(
+    format_header(fit), "body_mass: 3 arms against Adelie (reference)"
+  )
+  fit$prior_only <- TRUE
+  fit$names$covariates <- c("sex", "island")
+  expect_equal(format_header(fit), paste(
+    "body_mass: 3 arms against Adelie (reference), prior only, adjusted for",
+    "sex, island"
+  ))
+  expect_output(print(local_extra_fit("three")), "3 arms against Adelie")
+})
+
+# Until 0.3.2 three families said nothing about the prior (issue 55).
+test_that("the footer of each family says whose the priors are", {
+  skip_on_cran()
+  for (fit in list(
+    local_kind_fit("lognormal"), local_kind_fit("hurdle"),
+    local_extra_fit("exposure")
+  )) {
+    expect_match(format_footer(fit), "model, default priors")
+    fit$priors <- best_priors(effect = prior_normal(0, 0.2))
+    expect_match(format_footer(fit), "model, your own priors")
+  }
+})
+
+# Until 0.3.2 it said "default" of any prior on the effect, and described the
+# priors of the t model for every family (issue 53).
+test_that("prior_summary() describes the priors of the fit", {
+  skip_on_cran()
+  own <- prior_summary(local_extra_fit("chosen"))
+  expect_output(print(own), "Priors of the fit, your own")
+  expect_output(print(own), "difference in centers Normal\\(0, 0.5\\)")
+  expect_output(print(own), "prior_predictive")
+  default <- prior_summary(local_example_fit())
+  expect_output(print(default), "Priors of the fit: default")
+  rates <- prior_summary(local_extra_fit("rates_chosen"))
+  expect_output(print(rates), "log odds ratio Normal\\(0, 0.5\\)")
+  expect_output(print(rates), "chosen by the analyst")
+  expect_no_match(paste(attr(rates, "text"), collapse = " "), "nu |predictive")
+  counts <- prior_summary(local_extra_fit("exposure"))
+  expect_output(print(counts), "log rate ratio")
+  # They fit again as they are, and leave nothing behind.
+  expect_equal(plain_priors(own), local_extra_fit("chosen")$priors)
+  again <- suppressMessages(suppressWarnings(best_fit(
+    fit_cache[["data_chosen"]], y, g,
+    reference = "a", rope = 0.1, seed = 1, priors = own,
+    sampler = best_sampler(chains = 2, iter = 1000, warmup = 500)
+  )))
+  expect_identical(again$priors, local_extra_fit("chosen")$priors)
+  expect_equal(again$draws, local_extra_fit("chosen")$draws)
 })

@@ -206,7 +206,7 @@
 #' }
 best_frequentist <- function(fit, data = NULL, rope = fit$rope, trim = 0.2,
                              mass = 0.95) {
-  check_fit(fit)
+  check_result(fit)
   check_mass(mass)
   check_number(trim, "trim", min = 0)
   if (trim >= 0.5) {

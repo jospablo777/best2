@@ -85,6 +85,17 @@ and the rows themselves.
   values in a covariate (#47).
 * When the chains don't agree and your prior contradicts the data, the advice is
   to settle that conflict. It used to be a longer run, which doesn't help (#48).
+* A fit with `prior_only = TRUE` says so in its print, its report and its charts,
+  also with three groups or more. The functions that need a result, such as
+  `best_decide()`, `best_rank()` and `best_registry_add()`, refuse it. They used
+  to read the draws of the prior as the result of a test, and `best_check()`
+  compared them with your rows (#52).
+* An undecided comparison among several says which one it is, and the print of
+  three groups or more names the covariates. The report gives both thresholds of
+  a decision and lists what is left for you to confirm. The prints of lognormal,
+  hurdle and count fits say whose the priors are. A metric without a value, such
+  as a lift over a negative reference, is told once and not once per group
+  (#55).
 
 ## Fixes for a prior of your own
 
@@ -140,6 +151,21 @@ default priors stay as they were.
   (`pair`). Those fits have no prior on the log odds ratio, and it divided one
   out all the same. When everybody in a group converts, the result had no
   meaning (#37).
+* `best_check()` takes your prior out before it compares the centers with the
+  means. The pull of a narrow prior used to count as skewness: the weights of
+  `chickwts`, with a prior of 100 g less for casein, got the advice to use
+  `family = "mean"`, also in a fit that had it. `best_impact()` makes the same
+  comparison (#50).
+* The comparison with the classical results judges the answer without your prior,
+  shows it, and says when the prior is what sets yours apart. It used to warn
+  about nearly every narrow prior, right or wrong, and ask whether the sampler
+  had failed. In `best_assumptions()` the weight of your prior is for you to
+  confirm, and no longer a warning (#51).
+* `prior_summary()` describes the priors of the model that you fitted, and says
+  whose they are. It wrote "default" for any prior on the effect, and described
+  the spread and the `nu` of the t model for conversions and counts (#53).
+* The report counts a prior for one group, or for pairs, as the rows it is
+  worth. It gave twice that number (#54).
 
 # best2 0.3.1
 

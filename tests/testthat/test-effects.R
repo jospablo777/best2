@@ -56,6 +56,44 @@ test_that("d_sd is missing when the SD is infinite", {
   expect_true(is.na(effects$median[effects$metric == "d_sd"]))
 })
 
+test_that("the effects of a prior say that they hold no data", {
+  fit <- local_example_fit()
+  expect_no_match(capture_output(print(best_effects(fit))), "prior alone")
+  fit$prior_only <- TRUE
+  shown <- capture_output(print(best_effects(fit)))
+  expect_match(shown, "sampled the prior alone, without the data")
+})
+
+test_that("a metric without a value is told once, with its comparisons", {
+  fit <- local_extra_fit("three")
+  told <- function(fit) {
+    said <- character()
+    withCallingHandlers(
+      best_effects(fit, metrics = "lift_pct", interval = "eti"),
+      message = function(m) {
+        said <<- c(said, conditionMessage(m))
+        invokeRestart("muffleMessage")
+      }
+    )
+    gsub("\\s+", " ", cli::ansi_strip(said))
+  }
+  # Without a positive reference no comparison has a lift.
+  for (name in grep("^mu", names(fit$draws), value = TRUE)) {
+    fit$draws[[name]] <- -abs(fit$draws[[name]])
+  }
+  said <- told(fit)
+  expect_length(said, 1)
+  expect_match(said, "lift_pct is `?NA`?\\.")
+  expect_match(said, "The reference center is not clearly above zero\\.")
+
+  # The message names the comparisons when others have a value.
+  value <- undefined("the reference is negative")
+  expect_message(
+    report_undefined(value, "lift_pct", c("b - a", "c - a")),
+    "for \"b - a\" and \"c - a\""
+  )
+})
+
 test_that("effects have one row per metric with stable columns", {
   fit <- new_test_fit(difference = rnorm(400), n_draws = 400)
   effects <- best_effects(fit)

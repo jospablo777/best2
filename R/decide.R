@@ -249,7 +249,7 @@ best_decide <- function(fit, rope = fit$rope, rule = c("rope", "hdi_rope"),
                         mass = 0.95, cost_ratio = NULL, ignore_srm = FALSE,
                         history = NULL, planned_n = NULL, cost = NULL,
                         bias = NULL) {
-  check_fit(fit)
+  check_result(fit)
   if (!is.null(cost)) check_number(cost, "cost")
   bias <- check_bias(bias)
   if (!is.null(cost_ratio)) {
@@ -563,6 +563,12 @@ decision_statement <- function(fit, k, zone, rope, rule, threshold, mass, p) {
   zones <- c("lower", "inside", "higher")
   shown <- format_beside(p[zones], threshold[c(1, 2, 1)])
   names(shown) <- zones
+  # The other sentences name the arms.
+  undecided <- if (nrow(arms) > 2) {
+    paste0("Undecided for ", contrast_labels(fit)[k], ": ")
+  } else {
+    "Undecided: "
+  }
   how <- if (zone == "undecided") {
     ""
   } else if (rule == "rope") {
@@ -586,14 +592,14 @@ decision_statement <- function(fit, k, zone, rope, rule, threshold, mass, p) {
     ),
     undecided = if (rule == "rope") {
       paste0(
-        "Undecided: no zone holds more than ",
+        undecided, "no zone holds more than ",
         paste0(format_level(unique(threshold)), collapse = " or "),
         " (below ", shown[["lower"]], ", inside ", shown[["inside"]],
         ", above ", shown[["higher"]], ")."
       )
     } else {
       paste0(
-        "Undecided: the ", format_level(mass),
+        undecided, "the ", format_level(mass),
         " HDI crosses a limit of the ROPE."
       )
     }

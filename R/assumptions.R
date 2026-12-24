@@ -173,6 +173,7 @@ print.best2_assumptions <- function(x, ...) {
 #' @export
 best_assumptions.best2_fit <- function(x, data = NULL, cluster = NULL, ...) {
   rlang::check_dots_empty()
+  check_result(x)
   rows <- new_assumptions(fit_assumptions(x))
   cluster <- rlang::enquo(cluster)
   by_cluster <- !rlang::quo_is_null(cluster)
@@ -366,6 +367,24 @@ assumption_prior_weight <- function(fit) {
     worth <- n * max(variance) * prior_rows(prior, 1) / 2
   }
   heavy <- worth > 0.1 * n
+  if (heavy && !is.null(fit$priors$effect)) {
+    # It was given to have a say, which is for the user to defend.
+    return(assumption_row(
+      "The prior on the difference is light next to the data.",
+      "confirm",
+      paste0(
+        "Your prior counts as ", format_rows(worth), " against ",
+        count_text(n), " in the smallest arm, so it has a large say in the ",
+        "result. Say where it comes from, and show the result with the ",
+        "default prior too."
+      ),
+      if (student) "validation/default-prior.R" else "Morita et al. (2008)",
+      see = paste(
+        "best_sensitivity(fit, method = \"refit\", data = ) and",
+        "best_prior_guide()"
+      )
+    ))
+  }
   assumption_row(
     "The prior on the difference is light next to the data.",
     if (heavy) "warning" else "ok",
@@ -1463,7 +1482,6 @@ shrink_convergence_row <- function(x) {
 #' @export
 best_assumptions.best2_decision <- function(x, ...) {
   rlang::check_dots_empty()
-  threshold <- attr(x, "threshold")[1] %||% defaults$decision_threshold
   new_assumptions(list(
     assumption_row(
       "The ROPE and the costs were fixed before the data.",
@@ -1478,10 +1496,10 @@ best_assumptions.best2_decision <- function(x, ...) {
     assumption_row(
       "The evidence a decision needs matches the stakes.",
       "confirm",
-      paste0(
-        "Each decision needs a posterior probability of more than ",
-        format_level(threshold), ". When a wrong launch costs k times as ",
-        "much as a missed one, the probability to ask for is k / (1 + k)."
+      paste(
+        evidence_asked(x),
+        "When a wrong launch costs k times as much as a missed one, the",
+        "probability to ask for is k / (1 + k)."
       ),
       "Koenker & Gu (2026, sec. 7.1)",
       see = "best_decide(threshold = )"
@@ -1494,6 +1512,31 @@ best_assumptions.best2_decision <- function(x, ...) {
       see = "best_assumptions(fit)"
     )
   ))
+}
+
+# What the rule of a decision asks before it names a zone.
+evidence_asked <- function(decision) {
+  if (identical(decision$rule[1], "hdi_rope")) {
+    return(paste0(
+      "A decision needs the whole ",
+      format_level(attr(decision, "mass") %||% 0.95),
+      " HDI on one side of the ROPE, or inside it."
+    ))
+  }
+  threshold <- unique(
+    attr(decision, "threshold") %||% defaults$decision_threshold
+  )
+  if (length(threshold) == 1) {
+    return(paste0(
+      "Each decision needs a posterior probability of more than ",
+      format_level(threshold), "."
+    ))
+  }
+  paste0(
+    "To say that the arms differ, the decision needs a posterior probability ",
+    "of more than ", format_level(threshold[1]), ", and to say that they are ",
+    "equivalent, more than ", format_level(threshold[2]), "."
+  )
 }
 
 # Power ------------------------------------------------------------------------

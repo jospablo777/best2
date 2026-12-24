@@ -363,3 +363,57 @@ test_that("the reports of lognormal and hurdle fits describe their model", {
   expect_match(classic[["priors"]], "broad priors of Kruschke")
   expect_no_match(classic[["priors"]], "\\bnu\\b")
 })
+
+# Until 0.3.2 the report gave the threshold of a difference alone (issue 55).
+test_that("the report states both thresholds of the rule", {
+  fit <- local_example_fit()
+  text <- function(...) report_text(fit, decision = best_decide(fit, ...))
+  expect_match(text(), "picks the zone that holds more than 95% of the")
+  two <- text(threshold = c(0.975, 0.9))
+  expect_match(two, "a difference when more than 97.5% of the posterior lies")
+  expect_match(two, "equivalence when more than 90% lies inside it")
+})
+
+test_that("the report lists what the analyst has to confirm", {
+  check <- structure(
+    tibble::tibble(
+      check = c("a", "b", "c", "d"), arm = NA_character_, value = NA_real_,
+      status = c("ok", "warning", "confirm", "skipped"),
+      detail = c("One.", "Two.", "Three.", "Four.")
+    ),
+    class = c("best2_check", "tbl_df", "tbl", "data.frame")
+  )
+  expect_equal(report_check(check), paste(c(
+    "Model checks (best_check()): 1 of 3 passed.",
+    "Flagged:", "- Two.", "To confirm:", "- Three."
+  ), collapse = "\n"))
+  expect_equal(
+    report_check(check[1, ]), "Model checks (best_check()): 1 of 1 passed."
+  )
+})
+
+test_that("the report of counts says who chose the prior", {
+  skip_on_cran()
+  fit <- local_extra_fit("exposure")
+  expect_no_match(report_text(fit), "chosen by the analyst")
+  fit$priors <- best_priors(effect = prior_normal(0, 0.2))
+  expect_match(
+    report_text(fit), "log rate ratio Normal(0, 0.2), chosen by the analyst",
+    fixed = TRUE
+  )
+})
+
+# Until 0.3.2 the prior of one group, or of pairs, counted twice (issue 54).
+test_that("the prior of one group is weighed against rows, without arms", {
+  one <- local_kind_fit("one_group")
+  one$scaling$scale <- 2
+  one$priors <- best_priors(effect = prior_normal(1, 0.5))
+  # The mean of n rows has variance 4 / n, and this prior 0.25.
+  expect_match(report_text(one), "It counts as about 16 rows of data.",
+    fixed = TRUE
+  )
+  two <- local_example_fit()
+  two$scaling$scale <- 2
+  two$priors <- one$priors
+  expect_match(report_text(two), "about 32 rows per arm of data.", fixed = TRUE)
+})

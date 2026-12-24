@@ -168,6 +168,7 @@ best_impact.best2_fit <- function(x,
                                   seed = 1,
                                   ...) {
   rlang::check_dots_empty()
+  check_result(x)
   arms <- x$arms
   if (nrow(arms) < 2) {
     best2_abort(
@@ -214,7 +215,7 @@ best_impact.best2_fit <- function(x,
         c(
           "A total is a sum, so it needs the difference in means, and this fit
            estimates the difference in centers.",
-          "x" = "The centers differ by {signif(gap$center, 3)} and the raw
+          "x" = "{gap$lead} differ by {signif(gap$center, 3)} and the raw
                  means by {signif(gap$raw, 3)}: {.var {x$names$outcome}} is
                  skewed.",
           "i" = "Refit with {.code family = \"mean\"}? See

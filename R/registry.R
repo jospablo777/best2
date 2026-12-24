@@ -56,7 +56,7 @@ best_registry_add <- function(path,
                               decision = NULL,
                               date = Sys.Date(),
                               quality = NULL) {
-  check_fit(fit)
+  check_result(fit)
   check_class(decision, "best2_decision", "best_decide")
   check_class(quality, "best2_quality", "best_quality")
   ok <- is.character(path) && length(path) == 1 && nzchar(path)

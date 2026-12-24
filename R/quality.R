@@ -42,7 +42,7 @@
 best_quality <- function(plan = NULL, fit = NULL, decision = NULL,
                          power = 0.8) {
   if (!is.null(plan)) check_class(plan, "best2_plan", "best_plan")
-  if (!is.null(fit)) check_fit(fit)
+  if (!is.null(fit)) check_result(fit)
   if (!is.null(decision)) {
     check_class(decision, "best2_decision", "best_decide")
   }

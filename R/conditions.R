@@ -29,6 +29,7 @@ condition_classes <- c(
   best2_error_bad_fit = "best2_error_input",
   best2_error_worker = "best2_error_input",
   best2_error_old_fit = "best2_error_input",
+  best2_error_prior_only = "best2_error_input",
   best2_error_two_arms_only = "best2_error_input",
   best2_error_no_rope = "best2_error_input",
   best2_error_bad_dots = "best2_error_input",

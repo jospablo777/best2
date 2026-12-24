@@ -78,7 +78,9 @@ test_that("the agreement check is skipped without data", {
   expect_equal(row$status, "skipped")
 })
 
-test_that("a dominating prior shows up as a disagreement", {
+# Until 0.3.2 the check warned about nearly every narrow prior, right or wrong,
+# and asked whether the sampler had failed (issue 51).
+test_that("the agreement check leaves out a prior that the user chose", {
   skip_on_cran()
   withr::local_seed(3)
   d <- data.frame(
@@ -90,8 +92,124 @@ test_that("a dominating prior shows up as a disagreement", {
     best_fit(d, y, g, reference = "a", priors = wrong_prior, seed = 1)
   ))
   row <- check_frequentist(fit, d)
-  expect_equal(row$status, "warning")
-  expect_match(row$detail, "fallback")
+  expect_equal(row$status, "ok")
+  expect_match(row$detail, "Bayesian -0.9", fixed = TRUE)
+  expect_match(row$detail, "without your prior ", fixed = TRUE)
+  expect_match(row$detail, "Your prior is what sets our answer apart from both")
+  # The gap is that of the answer without the prior.
+  free <- answer_without_prior(fit, 1)
+  welch <- best_frequentist(fit, d)[1, ]
+  expect_lt(abs(free$median - welch$estimate) / welch$se, 0.5)
+  expect_lt(abs(row$value), 0.5)
+  # The data contradict this prior, and another check says so.
+  expect_equal(check_prior_conflict(fit)$status, "warning")
+  expect_null(answer_without_prior(local_example_fit(), 1))
+})
+
+test_that("a model that misses the data is found under a chosen prior too", {
+  row <- function(free, own = c(1, 0.5, 1.5)) {
+    answer <- function(x) list(median = x[1], lower = x[2], upper = x[3])
+    agreement_row(
+      c(list(contrast = "b - a"), answer(own)),
+      data.frame(
+        method = c("One", "Two"), estimate = c(2, 2.2), se = 0.5,
+        lower = c(1, 1.2), upper = c(3, 3.2)
+      ),
+      free = answer(free)
+    )
+  }
+  # The answer without the prior agrees, with it and without it.
+  apart <- row(c(2.1, 1.1, 3.1))
+  expect_equal(apart$status, "ok")
+  expect_match(apart$detail, "Your prior is what sets")
+  close <- row(c(2.1, 1.1, 3.1), own = c(2, 1.1, 2.9))
+  expect_equal(close$status, "ok")
+  expect_no_match(close$detail, "Your prior is")
+  # It doesn't, so the prior is not the reason.
+  off <- row(c(4, 3, 5))
+  expect_equal(off$status, "warning")
+  expect_match(off$detail, "Without your prior ours is still further")
+  expect_no_match(off$detail, "the prior may dominate")
+})
+
+# Until 0.3.2 the difference in centers kept the pull of a chosen prior, and
+# symmetric values got "the outcome is skewed: use family = \"mean\"", also in a
+# fit with that family (issue 50).
+test_that("the pull of a chosen prior is not taken for skewness", {
+  skip_on_cran()
+  chickens <- droplevels(subset(chickwts, feed %in% c("horsebean", "casein")))
+  fit <- function(...) {
+    suppressMessages(suppressWarnings(best_fit(
+      chickens, weight, feed,
+      reference = "horsebean", seed = 1, ...,
+      priors = best_priors(effect = prior_normal(-100, 5))
+    )))
+  }
+  means <- tapply(chickens$weight, chickens$feed, mean)
+  raw <- means[["casein"]] - means[["horsebean"]]
+  for (one in list(fit(), fit(family = "mean"))) {
+    expect_lt(stats::median(one$draws$difference), 0)
+    gap <- mean_gap(one, 1)
+    expect_equal(gap$raw, raw)
+    expect_lt(abs(gap$center - raw), 10)
+    expect_no_warning(row <- check_centers(one, NULL))
+    expect_equal(row$status, "ok")
+    expect_match(row$detail, "difference in centers without your prior 16")
+  }
+  expect_no_warning(best_impact(fit(), reach = 10))
+  # Skewed values keep the warning, which says what it compares.
+  skewed <- withr::with_seed(2, data.frame(
+    arm = rep(c("a", "b"), each = 800),
+    y = c(stats::rlnorm(800, 0, 1.2), stats::rlnorm(800, 0.1, 1.5))
+  ))
+  long <- suppressMessages(suppressWarnings(best_fit(
+    skewed, y, arm,
+    reference = "a", seed = 1,
+    sampler = best_sampler(chains = 2, iter = 2000, warmup = 1000),
+    priors = best_priors(effect = prior_normal(0, 0.1))
+  )))
+  expect_warning(check_centers(long, NULL), "Without your prior, the centers",
+    class = "best2_warning_skew"
+  )
+  expect_warning(best_impact(long, reach = 10), "Without your prior",
+    class = "best2_warning_skew"
+  )
+})
+
+# Until 0.3.2 the checks compared a fit of the prior alone with the data, and
+# blamed the rows (issue 52).
+test_that("a fit of the prior alone gets the check of its sampler only", {
+  skip_on_cran()
+  fit <- local_extra_fit("prior_only")
+  expect_no_warning(check <- best_check(fit, fit_cache[["data_prior_only"]]))
+  expect_equal(check$check, c("convergence", "data"))
+  expect_equal(check$status[2], "skipped")
+  expect_match(check$detail[2], "sampled the prior alone")
+  expect_match(check$detail[2], "prior_predictive")
+  rates <- fit
+  rates$family <- "binomial"
+  expect_no_match(best_check(rates)$detail[2], "prior_predictive")
+})
+
+test_that("the label of a conflict is left to the check of the conflict", {
+  skip_if_not_installed("priorsense")
+  table <- tibble::tibble(
+    variable = c("difference", "nu"), prior = c(0.2, 0.3),
+    likelihood = c(0.3, 0.01),
+    diagnosis = c("prior-data conflict", "weak data: the prior dominates")
+  )
+  local_mocked_bindings(powerscale_table = function(fit) table)
+  fit <- local_example_fit()
+  default <- check_prior_sensitivity(fit)
+  expect_equal(default$status, "warning")
+  expect_match(default$detail, "the difference (possible prior-data conflict)",
+    fixed = TRUE
+  )
+  fit$priors <- best_priors(effect = prior_normal(0, 1))
+  own <- check_prior_sensitivity(fit)
+  expect_equal(own$status, "confirm")
+  expect_match(own$detail, "the difference. The prior is yours", fixed = TRUE)
+  expect_no_match(own$detail, "conflict")
 })
 
 test_that("checks with data report the balance of each covariate", {
@@ -464,7 +582,9 @@ test_that("a wrong prior doesn't silence the check in skewed data", {
     stats::median(fit$draws$log_sigma_treatment),
     2 * stats::sd(log(data$y[data$g == "b"]))
   )
-  expect_equal(check_frequentist(fit, data)$status, "warning")
+  row <- check_frequentist(fit, data)
+  expect_equal(row$status, "ok")
+  expect_match(row$detail, "Your prior is what sets our answer apart from it")
 })
 
 # Until 0.3.2 up to 15% of the healthy fits of uneven counts, and 4% to 10% of

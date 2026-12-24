@@ -317,6 +317,11 @@ test_that("every metric gets an axis, a title and a subtitle", {
   # A difference far from zero: the axis points to zero with an arrow.
   three <- local_extra_fit("three")
   expect_no_error(ggplot2::ggplot_build(autoplot(three, contrast = 2)))
+  # With several comparisons the chart of the ROPE names its own.
+  rope <- autoplot(three, type = "rope", contrast = 2)
+  expect_match(rope$labels$subtitle, paste(
+    three$contrasts$treatment[2], "minus", three$contrasts$reference[2]
+  ), fixed = TRUE)
   withr::local_pdf(NULL)
   expect_invisible(plot(fit))
 })

@@ -2,8 +2,8 @@
 #
 # Aims. Measure the false alarms of the check where the model is not the plain t
 #   model, see that the limits of R/check.R give a verdict only where the
-#   classical interval can judge, and see that a wrong prior still gets the
-#   warning there.
+#   classical interval can judge, and see that the check names a prior of the
+#   user when that is what sets our answer apart.
 # Data-generating mechanisms. In each kind of data the model is right. Means of
 #   normal values; a covariate that explains half of the variance, with the t
 #   model and with means; lognormal data with a log SD of 0.3, 0.6 and 1, and
@@ -20,19 +20,23 @@
 #   from 8 rows on, and lognormal values with a log SD of 1, from 20 rows on.
 #   With fewer, one large value makes the spread of a small arm many times that
 #   of the other, which a normal model doesn't expect.
-#   The kinds whose arms of 200 rows get a verdict are also fitted with a wrong
-#   prior of the user, an effect of -1 give or take 0.1 on the scale of the
-#   model, where the effect is 0.1 to 0.3.
+#   The kinds whose arms of 200 rows get a verdict are also fitted with two
+#   priors of the user on the scale of the model: a right one, the true effect
+#   give or take 0.1, and a wrong one, -1 give or take 0.1. The effect is 0.1 to
+#   0.3, and 0.02 for the conversions with a covariate, whose model compares
+#   rates.
 # Target. The verdict of the check.
 # Methods. best_fit() with the model of the data, against the classical answer
 #   that best_check() uses for it.
-# Performance measures. `alarms`, the share of healthy fits with the warning;
-#   `detected`, the share with it when the prior is wrong; `verdicts`, the share
-#   with a verdict; `beyond`, the share outside the limits whatever the size;
-#   the median and the 99% quantile of the gap to the nearest classical
-#   estimate, in standard errors.
-# Number of experiments. 400 per cell, and 200 with the wrong prior: a share of
-#   1% has an MCSE of 0.5 points, and one of 95% of 1.5 points.
+# Performance measures. `alarms`, the share of fits with the warning, which is
+#   about the model and the sampler, and both are right here; `explained`, the
+#   share where the check says that the prior of the user sets our answer apart;
+#   `verdicts`, the share with a verdict; `beyond`, the share outside the limits
+#   whatever the size; the median and the 99% quantile of the gap to the nearest
+#   classical estimate, in standard errors. With a prior of the user, `alarms`,
+#   `beyond` and the gap are those of the answer without it.
+# Number of experiments. 400 per cell: a share of 1% has an MCSE of 0.5 points,
+#   and one of 95% of 1.1 points.
 #
 #   Rscript validation/frequentist-agreement-families.R
 # Results: inst/validation/frequentist-agreement-families.csv, one row per cell.
@@ -43,19 +47,18 @@ pkgload::load_all(quiet = TRUE, debug = FALSE)
 source("validation/ademp.R")
 quiet <- function(expr) suppressMessages(suppressWarnings(expr))
 sampler <- best_sampler(cores = 1)
-priors <- list(
-  default = best_priors(), wrong = best_priors(effect = prior_normal(-1, 0.1))
-)
 
 # The verdict of the check, and what its limits alone would say.
 judge <- function(fit, data) {
   row <- check_frequentist(fit, data)
   classical <- quiet(best_frequentist(fit, data))
   bare <- agreement_row(
-    attr(classical, "bayesian"), agreement_answers(fit, 1, data, classical)
+    attr(classical, "bayesian"), agreement_answers(fit, 1, data, classical),
+    free = answer_without_prior(fit, 1)
   )
   data.frame(
     verdict = row$status != "skipped", warned = row$status == "warning",
+    explained = grepl("Your prior is what sets", row$detail, fixed = TRUE),
     beyond = bare$status == "warning", gap = abs(bare$value)
   )
 }
@@ -158,6 +161,36 @@ kinds <- list(
   )
 )
 
+# The effect of each kind on the scale of its prior: the difference for means,
+# the difference of the logs, the log odds ratio or the log rate ratio. With a
+# covariate, conversions and counts have the normal model of the outcome, so
+# there it is the difference of the means over the covariate.
+over_x <- function(difference) {
+  stats::integrate(function(x) difference(x) * stats::dnorm(x), -8, 8)$value
+}
+effects <- c(
+  means = 0.3, covariate = 0.3, `covariate, means` = 0.3,
+  `lognormal, log SD 0.3` = 0.1, `lognormal, log SD 0.6` = 0.1,
+  `hurdle, log SD 0.6` = 0.1,
+  `conversions, 10%` = stats::qlogis(0.11) - stats::qlogis(0.1),
+  `conversions, 50%` = stats::qlogis(0.55),
+  `counts, mean 0.3` = log(1.1), `counts, mean 2` = log(1.1),
+  `counts, uneven` = log(1.1), `counts per day` = log(1.1),
+  `covariate, conversions` = over_x(function(x) {
+    stats::plogis(-1.3 + 0.8 * x) - stats::plogis(-1.4 + 0.8 * x)
+  }),
+  `covariate, counts` = over_x(function(x) {
+    2 * exp(0.4 * x) * (exp(0.1) - 1)
+  })
+)
+priors_of <- function(prior, kind) {
+  switch(prior,
+    default = best_priors(),
+    right = best_priors(effect = prior_normal(effects[[kind]], 0.1)),
+    wrong = best_priors(effect = prior_normal(-1, 0.1))
+  )
+}
+
 one <- function(i) {
   s <- settings[i, ]
   kind <- kinds[[s$kind]]
@@ -180,7 +213,7 @@ one <- function(i) {
     quiet(do.call(best_fit, c(
       list(
         data = data, outcome = quote(y), group = quote(g), reference = "a",
-        priors = priors[[s$prior]], seed = i, sampler = sampler
+        priors = priors_of(s$prior, s$kind), seed = i, sampler = sampler
       ),
       kind$arguments
     ))),
@@ -212,24 +245,22 @@ left_out <- c(
   "lognormal, log SD 1", "hurdle, log SD 1", "counts per session, uneven",
   skewed_means
 )
-dominated <- cells(setdiff(names(kinds), left_out), 200, prior = "wrong")
-settings <- rbind(
-  healthy[rep(seq_len(nrow(healthy)), 400), ],
-  dominated[rep(seq_len(nrow(dominated)), 200), ]
-)
+stopifnot(setequal(names(effects), setdiff(names(kinds), left_out)))
+own <- cells(names(effects), 200, prior = c("right", "wrong"))
+all <- rbind(healthy, own)
+settings <- all[rep(seq_len(nrow(all)), 400), ]
 runs <- do.call(rbind, run_experiments(nrow(settings), one, 52))
 
 results <- do.call(rbind, lapply(
   split(runs, runs[c("n", "times", "kind", "prior")], drop = TRUE),
   function(x) {
-    share <- share_mcse(x$warned)
     none <- c(value = NA, mcse = NA)
-    healthy <- x$prior[1] == "default"
+    own <- x$prior[1] != "default"
     data.frame(
       kind = x$kind[1], n = x$n[1], times = x$times[1], prior = x$prior[1],
       experiments = nrow(x), verdicts = mean(x$verdict),
-      measure("alarms", if (healthy) share else none),
-      measure("detected", if (healthy) none else share),
+      measure("alarms", share_mcse(x$warned)),
+      measure("explained", if (own) share_mcse(x$explained) else none),
       beyond = mean(x$beyond),
       gap_median = stats::median(x$gap, na.rm = TRUE),
       gap_99 = stats::quantile(x$gap, 0.99, na.rm = TRUE, names = FALSE)

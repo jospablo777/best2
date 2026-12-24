@@ -100,7 +100,9 @@ difference of means with \eqn{n} rows per arm carries (Morita et al.,
 2008). For a normal prior with SD \eqn{\tau}{tau} it is
 \eqn{2\sigma^2/\tau^2}{2 sigma^2 / tau^2}, so the default
 (\eqn{\tau = 2.5\sigma}{tau = 2.5 sigma}) counts as a third of a row. The
-prior from past experiments is the mixture
+mean of one group, or of the differences of pairs, has the information
+\eqn{n/\sigma^2}{n / sigma^2}, and there the prior counts as half as many
+rows. The prior from past experiments is the mixture
 \deqn{p(\delta) = 0.8\, g(\delta) + 0.2\, N(\delta \mid 0,
   2.5\sigma),}{p(delta) = 0.8 g(delta) + 0.2 N(delta | 0, 2.5 sigma),}
 with \eqn{g} the predictive distribution of a new effect from

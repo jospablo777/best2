@@ -17,8 +17,8 @@ A tibble of class \code{best2_check} with columns \code{check}, \code{arm},
 }
 \description{
 Runs the checks that tell whether the fit can be trusted and whether the
-model describes the data. Each check reports a status (\code{"ok"}, \code{"warning"}
-or \code{"skipped"}) and one sentence.
+model describes the data. Each check reports a status (\code{"ok"}, \code{"warning"},
+\code{"confirm"} for what only you can judge, or \code{"skipped"}) and one sentence.
 }
 \details{
 \itemize{
@@ -27,7 +27,8 @@ sizes of at least 400 for every parameter (Vehtari et al., 2021), and no
 divergent transitions.
 \item \strong{Centers and means.} The model estimates the center of each arm. In
 skewed data the difference in centers is not the difference in means. The
-check flags a gap between the two beyond the uncertainty of both (99\%).
+check flags a gap between the two beyond the uncertainty of both (99\%). A
+prior of your own on the effect moves the centers too, so it is taken out.
 \item \strong{Sample ratio.} With \code{allocation} in \code{\link[=best_fit]{best_fit()}}, a chi-square test of
 the arm sizes against the planned shares (Larsen et al., 2024).
 \item \strong{Predictive statistics.} Skewness and the 5\% and 95\% quantiles of each
@@ -69,6 +70,11 @@ so when the model is right, and a warning points to a prior that
 dominates, a model that misses the data, or a sampler problem. Needs
 \code{data}, except for conversions.
 
+A prior of your own on the effect is there to move the answer, and the
+classical results don't have it. With one, the check shows and judges the
+answer without that prior too, and says when the prior is what sets yours
+apart from the classical ones.
+
 Most classical intervals are approximations for many rows. The check
 shows both answers without a verdict in three cases: when one of two or
 more arms has fewer than 8 rows, or fewer than 5 conversions, units
@@ -88,7 +94,8 @@ and not tell another story (Eppo, 2026, gives the same advice). Draw
 }
 
 Without \code{data}, the predictive statistics use the up to 500 values per arm
-stored in the fit.
+stored in the fit. A fit with \code{prior_only = TRUE} gets the check of the
+sampler and no other.
 }
 \section{Formulas}{
 
@@ -117,7 +124,9 @@ when it, or the probability of a value as small or smaller, is below 0.01
 
 Frequentist agreement: with \eqn{\hat\Delta_F}{est_F}, \eqn{SE_F} and
 width \eqn{W_F} a classical estimate, its standard error and the width of
-its interval, and \eqn{W_B} the HDI width,
+its interval, and \eqn{W_B} the HDI width (with a prior of your own,
+\eqn{\tilde\Delta}{med} and \eqn{W_B} are those of the normal approximation
+of what the data say without it),
 \deqn{\mathrm{gap} = \frac{\tilde\Delta - \hat\Delta_F}{SE_F}, \qquad
   \mathrm{ratio} = \frac{W_B}{W_F},}{gap = (med - est_F) / SE_F,
   ratio = W_B / W_F,}

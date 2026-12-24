@@ -249,7 +249,7 @@ inform_stretch <- function(fit) {
          (M\u00fcller, 2013)."
       },
       if (isTRUE(gap$outside)) {
-        c("i" = "The centers differ by {signif(gap$center, 2)} and the means by
+        c("i" = "{gap$lead} differ by {signif(gap$center, 2)} and the means by
                  {signif(gap$raw, 2)}.")
       },
       "i" = "For means or totals, use {.code family = \"mean\"}."

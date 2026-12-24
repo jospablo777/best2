@@ -257,8 +257,10 @@
 #'   column (Deng et al., 2013).
 #' @param priors Priors made with [best_priors()].
 #' @param sampler Sampler settings made with [best_sampler()].
-#' @param prior_only If `TRUE`, sample from the prior. The outcome still sets
-#'   the scale of the default priors.
+#' @param prior_only If `TRUE`, sample from the prior, to see what it expects
+#'   before any data. The outcome still sets the scale of the default priors.
+#'   The functions that need a result, such as [best_decide()], refuse a fit of
+#'   the prior alone.
 #' @param seed Integer seed. `NULL` draws one from the session and stores it in
 #'   the result, so the fit can be repeated.
 #' @param weights Optional column of whole-number counts: how many units
@@ -400,6 +402,7 @@ best_fit <- function(data,
       class = "best2_error_bad_argument"
     )
   }
+  priors <- plain_priors(priors)
   if (!inherits(sampler, "best2_sampler")) {
     best2_abort(
       "{.arg sampler} must be created with {.fn best_sampler}.",
@@ -1741,6 +1744,23 @@ validate_best2_fit <- function(fit, call = rlang::caller_env()) {
 # Short alias used by functions that take a fit.
 check_fit <- function(fit, call = rlang::caller_env()) {
   validate_best2_fit(fit, call = call)
+}
+
+# For functions that read the fit as the result of a test. The draws of a fit of
+# the prior alone look like any others, and they hold nothing of the data.
+check_result <- function(fit, call = rlang::caller_env()) {
+  check_fit(fit, call = call)
+  if (fit$prior_only) {
+    best2_abort(
+      c(
+        "This fit sampled the prior alone, so it holds no result of the data.",
+        "i" = "Fit again without {.code prior_only = TRUE}?"
+      ),
+      class = "best2_error_prior_only",
+      call = call
+    )
+  }
+  invisible(fit)
 }
 
 check_two_arms <- function(fit, call = rlang::caller_env()) {

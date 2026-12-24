@@ -18,7 +18,8 @@
 #' @param ndraws Number of posterior draws to use. `NULL` uses all of them.
 #' @param ... Unused.
 #' @returns A matrix with one row per draw and one column per row of data.
-#'   `prior_summary()` returns the priors of the fit.
+#'   `prior_summary()` returns the priors of the fit, to print or to give to
+#'   [best_fit()] again.
 #' @family fitting
 #' @examples
 #' \donttest{
@@ -189,7 +190,28 @@ standard_log_density <- function(z, nu) {
 #' @rdname best2_fit-predictions
 #' @export
 prior_summary.best2_fit <- function(object, ...) {
-  object$priors
+  priors <- object$priors
+  # best_priors() knows neither the family nor the scale of the data, which say
+  # what a prior is about and how wide it is.
+  attr(priors, "text") <- c(
+    report_priors(object, cite = function(key) NULL),
+    prior_chart_hint(object)
+  )
+  class(priors) <- c("best2_fit_priors", "best2_priors")
+  priors
+}
+
+#' @export
+print.best2_fit_priors <- function(x, ...) {
+  own <- !is.null(x$effect) || !is.null(x$center)
+  cat(ui_strong(if (own) {
+    "Priors of the fit, your own"
+  } else {
+    paste0("Priors of the fit: ", x$preset)
+  }), "\n", sep = "")
+  for (text in attr(x, "text")) cat_wrapped(text)
+  cat_wrapped(ui_muted("best_prior_guide() has other choices."))
+  invisible(x)
 }
 
 # The draws to use, the arm of each row and its centred covariates, for the

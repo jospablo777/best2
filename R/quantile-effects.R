@@ -72,7 +72,7 @@
 #' best_quantile_effects(fit, checkout)
 #' }
 best_quantile_effects <- function(fit, data = NULL, contrast = 1) {
-  check_fit(fit)
+  check_result(fit)
   unsupported <- !identical(fit$family %||% "student", "student") ||
     nrow(fit$arms) < 2 || length(fit$names$covariates) > 0 ||
     means_only(fit)

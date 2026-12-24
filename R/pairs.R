@@ -89,7 +89,7 @@ best_pairs <- function(fit,
                        mass = 0.95,
                        interval = interval_type(),
                        seed = 1) {
-  check_fit(fit)
+  check_result(fit)
   arms <- fit$arms
   k <- nrow(arms)
   if (k < 2) {

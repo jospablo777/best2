@@ -59,8 +59,8 @@
 #' best_check_interference(unit_fit, cluster_fit)
 #' }
 best_check_interference <- function(unit_fit, cluster_fit, alpha = 0.05) {
-  check_fit(unit_fit)
-  check_fit(cluster_fit)
+  check_result(unit_fit)
+  check_result(cluster_fit)
   check_mass(alpha, "alpha")
   if (nrow(unit_fit$arms) != 2 || nrow(cluster_fit$arms) != 2) {
     best2_abort(

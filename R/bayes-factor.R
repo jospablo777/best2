@@ -138,7 +138,7 @@
 best_bayes_factor <- function(fit,
                               prior = NULL,
                               direction = c("two_sided", "better", "worse")) {
-  check_fit(fit)
+  check_result(fit)
   direction <- rlang::arg_match(direction)
   family <- fit$family %||% "student"
   if (family %in% c("lognormal", "hurdle", "survival")) {

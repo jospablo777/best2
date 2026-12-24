@@ -364,7 +364,10 @@ inform_moved_covariates <- function(fit, data) {
 # What a reader should know before quoting the number. At most one line of each.
 format_hints <- function(x) {
   if (x$prior_only) {
-    return(character())
+    return(paste(
+      "This fit sampled the prior alone: the numbers above say what the prior",
+      "expects, and nothing about the data."
+    ))
   }
   c(if (nrow(x$arms) <= 2) hints_of_size(x), hint_of_notes(x$notes))
 }

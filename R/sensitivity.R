@@ -75,7 +75,7 @@
 #' }
 best_sensitivity <- function(fit, method = c("powerscale", "refit"),
                              data = NULL, priors = NULL, contrast = 1) {
-  check_fit(fit)
+  check_result(fit)
   method <- rlang::arg_match(method)
   if (!contrast %in% seq_len(max(1, nrow(fit$arms) - 1))) {
     best2_abort(

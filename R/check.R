@@ -1,15 +1,16 @@
 #' Check a fit
 #'
 #' Runs the checks that tell whether the fit can be trusted and whether the
-#' model describes the data. Each check reports a status (`"ok"`, `"warning"`
-#' or `"skipped"`) and one sentence.
+#' model describes the data. Each check reports a status (`"ok"`, `"warning"`,
+#' `"confirm"` for what only you can judge, or `"skipped"`) and one sentence.
 #'
 #' * **Convergence.** R-hat below 1.01 and bulk and tail effective sample
 #'   sizes of at least 400 for every parameter (Vehtari et al., 2021), and no
 #'   divergent transitions.
 #' * **Centers and means.** The model estimates the center of each arm. In
 #'   skewed data the difference in centers is not the difference in means. The
-#'   check flags a gap between the two beyond the uncertainty of both (99%).
+#'   check flags a gap between the two beyond the uncertainty of both (99%). A
+#'   prior of your own on the effect moves the centers too, so it is taken out.
 #' * **Sample ratio.** With `allocation` in [best_fit()], a chi-square test of
 #'   the arm sizes against the planned shares (Larsen et al., 2024).
 #' * **Predictive statistics.** Skewness and the 5% and 95% quantiles of each
@@ -51,6 +52,11 @@
 #'   dominates, a model that misses the data, or a sampler problem. Needs
 #'   `data`, except for conversions.
 #'
+#'   A prior of your own on the effect is there to move the answer, and the
+#'   classical results don't have it. With one, the check shows and judges the
+#'   answer without that prior too, and says when the prior is what sets yours
+#'   apart from the classical ones.
+#'
 #'   Most classical intervals are approximations for many rows. The check
 #'   shows both answers without a verdict in three cases: when one of two or
 #'   more arms has fewer than 8 rows, or fewer than 5 conversions, units
@@ -69,7 +75,8 @@
 #'   `autoplot(fit, type = "adjustment")` to see which covariate moved it.
 #'
 #' Without `data`, the predictive statistics use the up to 500 values per arm
-#' stored in the fit.
+#' stored in the fit. A fit with `prior_only = TRUE` gets the check of the
+#' sampler and no other.
 #'
 #' @section Formulas:
 #' Write \eqn{\Delta}{Delta} for the difference and \eqn{\bar y_k}{ybar_k},
@@ -97,7 +104,9 @@
 #'
 #' Frequentist agreement: with \eqn{\hat\Delta_F}{est_F}, \eqn{SE_F} and
 #' width \eqn{W_F} a classical estimate, its standard error and the width of
-#' its interval, and \eqn{W_B} the HDI width,
+#' its interval, and \eqn{W_B} the HDI width (with a prior of your own,
+#' \eqn{\tilde\Delta}{med} and \eqn{W_B} are those of the normal approximation
+#' of what the data say without it),
 #' \deqn{\mathrm{gap} = \frac{\tilde\Delta - \hat\Delta_F}{SE_F}, \qquad
 #'   \mathrm{ratio} = \frac{W_B}{W_F},}{gap = (med - est_F) / SE_F,
 #'   ratio = W_B / W_F,}
@@ -193,6 +202,19 @@ best_check <- function(fit, data = NULL) {
   if (!is.null(data)) {
     check_fit_data(fit, data)
     data <- fit_data(fit, data)
+  }
+  if (fit$prior_only) {
+    out <- dplyr::bind_rows(
+      check_convergence(fit),
+      check_row(
+        "data", "skipped",
+        paste(c(
+          "Prior and data: this fit sampled the prior alone, so there is",
+          "nothing else to check.", prior_chart_hint(fit)
+        ), collapse = " ")
+      )
+    )
+    return(result_table(out, "best2_check"))
   }
   derived <- c("binomial", "lognormal", "hurdle", "count", "survival")
   if ((fit$family %||% "student") %in% derived) {
@@ -377,18 +399,25 @@ arm_moments <- function(fit) {
 
 # Difference of the raw means next to the difference of the centers. The raw
 # means are noisy under heavy tails, so the gap is judged against the
-# uncertainty of both estimates.
+# uncertainty of both estimates. A prior that the user chose moves the centers
+# too, and that says nothing about the shape of the data, so it is taken out.
 mean_gap <- function(fit, contrast,
                      difference = contrast_draws(fit, contrast)$difference) {
   moments <- arm_moments(fit)[c(1, contrast + 1), ]
   raw <- moments[[2, "mean"]] - moments[[1, "mean"]]
-  center <- stats::median(difference)
-  se <- sqrt(
-    stats::var(difference) + sum(moments[, "variance"] / moments[, "n"])
-  )
+  own <- !is.null(fit$priors$effect)
+  centers <- if (own) {
+    difference_of_data(fit, difference, contrast)
+  } else {
+    list(
+      estimate = stats::median(difference), variance = stats::var(difference)
+    )
+  }
+  se <- sqrt(centers$variance + sum(moments[, "variance"] / moments[, "n"]))
   list(
-    raw = raw, center = center,
-    outside = abs(raw - center) > stats::qnorm(0.995) * se
+    raw = raw, center = centers$estimate,
+    outside = abs(raw - centers$estimate) > stats::qnorm(0.995) * se,
+    lead = if (own) "Without your prior, the centers" else "The centers"
   )
 }
 
@@ -413,6 +442,7 @@ check_centers <- function(fit, data) {
     digits <- choose_digits(difference, limits)
     detail <- paste0(
       "Centers and means (", label, "): difference in centers ",
+      if (!is.null(fit$priors$effect)) "without your prior ",
       format_number(center, digits),
       ", difference in raw means ", format_number(raw, digits), ".",
       if (outside) {
@@ -428,7 +458,7 @@ check_centers <- function(fit, data) {
     if (outside) {
       best2_warn(
         c(
-          "The centers differ by {format_number(center, digits)} and the
+          "{gap$lead} differ by {format_number(center, digits)} and the
            means by {format_number(raw, digits)}.",
           "i" = "{.var {fit$names$outcome}} is skewed, so the difference in
                  centers is not the difference in means.",
@@ -638,9 +668,8 @@ check_prior_sensitivity <- function(fit) {
   detail <- if (length(flagged) > 0) {
     paste0(
       "Prior sensitivity: the result depends on the prior for ",
-      paste(parameter_text(fit, flagged), collapse = ", "), " (",
-      paste(unique(table$diagnosis[sensitive & primary]), collapse = "; "),
-      "). ",
+      paste(parameter_text(fit, flagged), collapse = ", "),
+      if (!own) paste0(" (", diagnosis_text(difference), ")"), ". ",
       if (own) "The prior is yours: say where it comes from. ",
       "See best_sensitivity()."
     )
@@ -658,6 +687,17 @@ check_prior_sensitivity <- function(fit) {
     "prior_sensitivity",
     if (length(flagged) == 0) "ok" else if (own) "confirm" else "warning",
     detail, max(difference$prior, na.rm = TRUE)
+  )
+}
+
+# What power-scaling says about the rows that depend on the prior. A result
+# that moves with the prior and with the likelihood can come from a conflict,
+# or from a prior and data that agree and weigh about the same.
+diagnosis_text <- function(table) {
+  found <- unique(table$diagnosis[table$prior >= 0.05])
+  paste(
+    sub("prior-data conflict", "possible prior-data conflict", found),
+    collapse = "; "
   )
 }
 
@@ -1106,10 +1146,25 @@ check_frequentist <- function(fit, data) {
   rows <- lapply(seq_len(nrow(bayes)), function(k) {
     agreement_row(
       bayes[k, ], agreement_answers(fit, k, data, frequentist),
-      agreement_excuse(fit, k, data)
+      agreement_excuse(fit, k, data), answer_without_prior(fit, k)
     )
   })
   dplyr::bind_rows(rows)
+}
+
+# The estimate and the 95% interval that the data give without a prior that the
+# user chose, or NULL with a default prior.
+answer_without_prior <- function(fit, contrast) {
+  if (is.null(fit$priors$effect)) {
+    return(NULL)
+  }
+  difference <- contrast_draws(fit, contrast)$difference
+  data <- difference_of_data(fit, difference, contrast)
+  half <- stats::qnorm(0.975) * sqrt(data$variance)
+  list(
+    median = data$estimate, lower = data$estimate - half,
+    upper = data$estimate + half
+  )
 }
 
 # The classical answers to the question of one contrast. The regression has two
@@ -1342,9 +1397,29 @@ arm_values <- function(fit, contrast, data) {
   })
 }
 
+# How far an answer lies from each classical one, in standard errors and in the
+# width of the interval, and whether that is beyond the limits for all of them.
+agreement_distance <- function(answer, classical) {
+  gap <- (answer$median - classical$estimate) / classical$se
+  ratio <- (answer$upper - answer$lower) / (classical$upper - classical$lower)
+  known <- is.finite(gap) & is.finite(ratio)
+  g <- gap[known]
+  r <- ratio[known]
+  list(
+    gap = gap, ratio = ratio, known = known,
+    off = any(known) && (
+      all(g > agreement_gap) || all(g < -agreement_gap) ||
+        all(r > agreement_ratio) || all(r < 1 / agreement_ratio)
+    )
+  )
+}
+
 # One row of the check: the two answers, how far apart they are, and a verdict
-# unless there is an excuse.
-agreement_row <- function(bayes, classical, excuse = NULL) {
+# unless there is an excuse. A prior that the user chose is there to move the
+# answer, and the classical ones don't have it. So the verdict is about `free`,
+# the answer without that prior, and the row says if the prior is what sets ours
+# apart. Whether the data contradict the prior is for check_prior_conflict().
+agreement_row <- function(bayes, classical, excuse = NULL, free = NULL) {
   answer <- function(x, middle) {
     paste(
       number_text(middle), brackets(number_text(x$lower), number_text(x$upper))
@@ -1352,7 +1427,10 @@ agreement_row <- function(bayes, classical, excuse = NULL) {
   }
   intro <- paste0(
     "Frequentist agreement (", bayes$contrast, "): Bayesian ",
-    answer(bayes, bayes$median), ", "
+    answer(bayes, bayes$median), ", ",
+    if (!is.null(free)) {
+      paste0("without your prior ", answer(free, free$median), ", ")
+    }
   )
   others <- paste(
     classical$method,
@@ -1360,9 +1438,8 @@ agreement_row <- function(bayes, classical, excuse = NULL) {
       answer(classical[i, ], classical$estimate[i])
     }, "")
   )
-  gap <- (bayes$median - classical$estimate) / classical$se
-  ratio <- (bayes$upper - bayes$lower) / (classical$upper - classical$lower)
-  known <- is.finite(gap) & is.finite(ratio)
+  distance <- agreement_distance(free %||% bayes, classical)
+  known <- distance$known
   if (is.null(excuse) && !any(known)) {
     excuse <- "the classical interval has no width"
   }
@@ -1374,29 +1451,36 @@ agreement_row <- function(bayes, classical, excuse = NULL) {
       )
     ))
   }
+  gap <- distance$gap[known]
   others[known] <- paste0(
-    others[known], " (gap ", format_number(gap[known], 2),
-    " SE, interval width ratio ", format_number(ratio[known], 2), ")"
+    others[known], " (gap ", format_number(gap, 2),
+    " SE, interval width ratio ", format_number(distance$ratio[known], 2), ")"
   )
-  gap <- gap[known]
-  ratio <- ratio[known]
-  off <- all(gap > agreement_gap) || all(gap < -agreement_gap) ||
-    all(ratio > agreement_ratio) || all(ratio < 1 / agreement_ratio)
+  them <- if (nrow(classical) > 1) "both" else "it"
+  more <- if (distance$off && is.null(free)) {
+    paste(
+      " Ours is further from", them,
+      "than in 99% of the package's simulations where the model fits: the",
+      "prior may dominate, the model may miss the data, or the sampler may",
+      "have failed. See the prior sensitivity and predictive checks;",
+      "best_frequentist() gives the classical results as a fallback."
+    )
+  } else if (distance$off) {
+    paste(
+      " Without your prior ours is still further from", them,
+      "than in 99% of the package's simulations where the model fits: the",
+      "model may miss the data, or the sampler may have failed. See the",
+      "predictive checks; best_frequentist() gives the classical results as a",
+      "fallback."
+    )
+  } else if (!is.null(free) && agreement_distance(bayes, classical)$off) {
+    paste(
+      " Your prior is what sets our answer apart from", paste0(them, ".")
+    )
+  }
   check_row(
-    "frequentist_agreement", if (off) "warning" else "ok",
-    paste0(
-      intro, paste(others, collapse = ", "), ".",
-      if (off) {
-        paste(
-          " Ours is further from",
-          if (nrow(classical) > 1) "both" else "it",
-          "than in 99% of the package's simulations where the model fits: the",
-          "prior may dominate, the model may miss the data, or the sampler may",
-          "have failed. See the prior sensitivity and predictive checks;",
-          "best_frequentist() gives the classical results as a fallback."
-        )
-      }
-    ),
+    "frequentist_agreement", if (distance$off) "warning" else "ok",
+    paste0(intro, paste(others, collapse = ", "), ".", more),
     value = gap[which.min(abs(gap))]
   )
 }

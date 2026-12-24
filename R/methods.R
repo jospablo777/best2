@@ -141,11 +141,16 @@ format_header <- function(x) {
       x$names$outcome, ": ", center_name(x), " minus ",
       format(arms$reference_value)
     )
-  } else {
+  } else if (nrow(arms) == 2) {
     paste0(x$names$outcome, ": ", arms$name[2], " minus ", arms$name[1])
+  } else {
+    paste0(
+      x$names$outcome, ": ", nrow(arms), " arms against ", arms$name[1],
+      " (reference)"
+    )
   }
   if (x$prior_only) {
-    header <- paste(header, "(prior only)")
+    header <- paste0(header, ", prior only")
   }
   if (length(x$names$covariates) > 0) {
     header <- paste0(
@@ -253,8 +258,8 @@ format_footer <- function(x) {
       collapse = "; "
     )
     return(paste0(
-      sizes, ". Hurdle model: share above zero times the lognormal mean of",
-      " the positive values; means per row compared."
+      sizes, ". Hurdle model, ", priors_label(x$priors), ": share above zero ",
+      "times the lognormal mean of the positive values; means per row compared."
     ))
   }
   if (identical(x$family, "survival")) {
@@ -279,14 +284,17 @@ format_footer <- function(x) {
       collapse = ", "
     )
     return(paste0(
-      sizes, ". Negative binomial model; mean counts ", per, " compared."
+      sizes, ". Negative binomial model, ", priors_label(x$priors),
+      "; mean counts ", per, " compared."
     ))
   }
   if (identical(x$family, "lognormal")) {
     sizes <- paste0(arms$name, ": ", commas(arms$n), " rows",
       collapse = ", "
     )
-    return(paste0(sizes, ". Lognormal model; means compared."))
+    return(paste0(
+      sizes, ". Lognormal model, ", priors_label(x$priors), "; means compared."
+    ))
   }
   sizes <- if (is_paired(x)) {
     paste0(commas(arms$n), " pairs")
@@ -321,10 +329,7 @@ display_scale <- function(x) {
 
 print_many_arms <- function(x) {
   arms <- x$arms
-  cat(x$names$outcome, ": ", nrow(arms), " arms against ", arms$name[1],
-    " (reference)\n",
-    sep = ""
-  )
+  cat_wrapped(format_header(x))
   cat_estimand(x)
   cat("\n")
   if (!x$diagnostics$converged) {

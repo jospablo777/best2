@@ -159,8 +159,10 @@ column (Deng et al., 2013).}
 
 \item{sampler}{Sampler settings made with \code{\link[=best_sampler]{best_sampler()}}.}
 
-\item{prior_only}{If \code{TRUE}, sample from the prior. The outcome still sets
-the scale of the default priors.}
+\item{prior_only}{If \code{TRUE}, sample from the prior, to see what it expects
+before any data. The outcome still sets the scale of the default priors.
+The functions that need a result, such as \code{\link[=best_decide]{best_decide()}}, refuse a fit of
+the prior alone.}
 
 \item{seed}{Integer seed. \code{NULL} draws one from the session and stores it in
 the result, so the fit can be repeated.}

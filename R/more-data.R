@@ -116,7 +116,7 @@ best_more_data <- function(fit,
                            cost_per_row = 0,
                            rows = NULL,
                            contrast = 1) {
-  check_fit(fit)
+  check_result(fit)
   arms <- fit$arms
   if (nrow(arms) < 2) {
     best2_abort(

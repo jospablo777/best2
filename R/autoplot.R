@@ -346,6 +346,14 @@ value_charts <- c(
   "groups", "predictive", "prior_predictive", "shift", "pit"
 )
 
+# Names the chart of what the priors expect, for the fits that have it.
+prior_chart_hint <- function(fit) {
+  if (!identical(fit$family %||% "student", "student") || means_only(fit)) {
+    return(NULL)
+  }
+  "autoplot(fit, type = \"prior_predictive\") draws what the priors expect."
+}
+
 all_families <- c(
   "student", "binomial", "lognormal", "hurdle", "count", "survival"
 )
@@ -356,10 +364,11 @@ chart_context <- function(fit, metric, rope, contrast, style) {
   x <- contrast_draws(fit, contrast)
   value <- metric_table[[metric]]$compute(x)
   if (anyNA(value)) {
+    reason <- capitalize(attr(value, "reason") %||% "the draws are missing")
     best2_abort(
       c(
         "Can't draw {.field {metric}}: it is undefined for this fit.",
-        "i" = "{attr(value, 'reason') %||% 'The draws are missing.'}."
+        "i" = "{reason}."
       ),
       class = "best2_error_unsupported"
     )
@@ -565,8 +574,15 @@ alt_text <- function(ctx, kind) {
 }
 
 finish_chart <- function(plot, ctx) {
-  if (!isTRUE(ctx$fit$diagnostics$converged)) {
-    caption <- "Convergence checks failed: refit before reading this chart."
+  caption <- paste(c(
+    if (!isTRUE(ctx$fit$diagnostics$converged)) {
+      "Convergence checks failed: refit before reading this chart."
+    },
+    if (ctx$fit$prior_only) {
+      "The fit sampled the prior alone, without the data."
+    }
+  ), collapse = " ")
+  if (nzchar(caption)) {
     if (inherits(plot, "patchwork")) {
       plot <- plot + patchwork::plot_annotation(caption = caption)
     } else {

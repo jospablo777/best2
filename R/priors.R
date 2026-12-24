@@ -222,8 +222,8 @@ check_effect_prior <- function(effect, preset, call = rlang::caller_env()) {
     effect$dist %in% c("normal", "student_t", "mixture")
   if (!ok) {
     best2_abort(
-      "{.arg effect} must be created with {.fn prior_normal} or
-       {.fn prior_student_t}.",
+      "{.arg effect} must be created with {.fn prior_normal},
+       {.fn prior_student_t} or {.fn prior_mixture}.",
       class = "best2_error_bad_argument",
       call = call
     )
@@ -268,9 +268,26 @@ check_nu_prior <- function(nu, call = rlang::caller_env()) {
   }
 }
 
+# Priors without the text that prior_summary() gives them for its print.
+plain_priors <- function(priors) {
+  attr(priors, "text") <- NULL
+  class(priors) <- "best2_priors"
+  priors
+}
+
 #' @export
 print.best2_priors <- function(x, scale = NULL, ...) {
-  cat(ui_strong(paste0("Priors: ", x$preset)), "\n", sep = "")
+  own <- c(
+    if (!is.null(x$effect)) "the difference",
+    if (!is.null(x$center)) "the center",
+    if (!identical(x$nu, best_priors(x$preset)$nu)) "nu"
+  )
+  cat(ui_strong(paste0(
+    "Priors: ", x$preset,
+    if (length(own) > 0) {
+      paste0(", with your own for ", cli::ansi_collapse(own))
+    }
+  )), "\n", sep = "")
   lines <- describe_priors(x, scale)
   for (name in names(lines)) {
     text <- strwrap(lines[[name]], width = getOption("width") - 16)

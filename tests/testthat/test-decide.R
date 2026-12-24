@@ -480,3 +480,20 @@ test_that("a skeptical reader takes no prior of the fit for data", {
     expect_gt(decision$skeptical_p, 0.5)
   }
 })
+
+# Until 0.3.2 the sentences of several arms were the same, "Undecided: no zone
+# holds more than 95%", without saying of what (issue 55).
+test_that("an undecided comparison among several is named", {
+  fit <- local_extra_fit("three")
+  difference <- fit$draws[["difference[2]"]]
+  rope <- abs(stats::median(difference)) + 1
+  decision <- suppressMessages(best_decide(fit, rope = rope, threshold = 0.99))
+  undecided <- decision$decision == "undecided"
+  expect_true(any(undecided))
+  expect_match(
+    decision$statement[undecided],
+    paste0("^Undecided for ", decision$contrast[undecided], ": no zone")
+  )
+  hdi <- suppressMessages(best_decide(fit, rope = rope, rule = "hdi_rope"))
+  expect_match(hdi$statement[1], "^Undecided for [A-Za-z]+ - Adelie: the 95%")
+})

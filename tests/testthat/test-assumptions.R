@@ -133,6 +133,15 @@ test_that("decisions, power results and priors list their assumptions", {
   fit <- local_example_fit()
   decision <- best_decide(fit, rope = 1)
   expect_s3_class(best_assumptions(decision), "best2_assumptions")
+  # The evidence is the one that the rule of this decision asks for.
+  evidence <- function(...) {
+    asked <- best_assumptions(best_decide(fit, rope = 1, ...))
+    asked$detail[grepl("evidence", asked$assumption)]
+  }
+  expect_match(evidence(), "probability of more than 95%.", fixed = TRUE)
+  two <- evidence(cost_ratio = c(19, 4))
+  expect_match(two, "differ, .* more than 95%, .* equivalent, more than 80%\\.")
+  expect_match(evidence(rule = "hdi_rope"), "the whole 95% HDI")
   power <- structure(
     tibble::tibble(
       decision = "better", probability = 0.5, lower = 0.3, upper = 0.7
@@ -629,7 +638,10 @@ test_that("a heavy prior is told in every family", {
     row(narrow, outcome = spend, family = "lognormal"),
     row(narrow, outcome = revenue, family = "hurdle")
   )) {
-    expect_equal(heavy$status, "warning")
+    # Until 0.3.2 this was a warning. The prior was chosen to have a say, so
+    # it is something to confirm (issue 51).
+    expect_equal(heavy$status, "confirm")
+    expect_match(heavy$detail, "^Your prior counts as about")
     expect_no_match(heavy$detail, "package's study")
   }
   # A log rate ratio of 200 users with 2 orders each has a variance of 0.015,
