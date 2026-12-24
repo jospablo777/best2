@@ -454,3 +454,57 @@ test_that("guardrails print, and a capped plan caps the data", {
   arms <- suppressMessages(best_monitor(lower, arms_data(c(-0.2, 0, 0))))
   expect_output(print(arms), "Treatments:")
 })
+
+# Until 0.3.2 a look was repeated for probabilities that could not change the
+# action, and the last look of a plan could end in "retry" (issue 26).
+test_that("the last look decides, and says when it was close", {
+  close_fit <- function(p, n) {
+    draws <- withr::with_seed(
+      1, sample(rep(c(1, 0), round(n * c(p, 1 - p))))
+    )
+    fit <- new_test_fit(draws, n_draws = n, rope = c(-0.5, 0.5))
+    fit$sampler <- best_sampler("precise")
+    fit
+  }
+  plan <- suppressMessages(best_plan(y, g,
+    reference = "a", rope = 0.5, n = 50, looks = best_looks(2)
+  ))
+  data <- function(n) data.frame(g = rep(c("a", "b"), each = n), y = 0)
+  look <- function(p, n, draws = 40000) {
+    local_mocked_bindings(best_fit = function(...) close_fit(p, draws))
+    best_monitor(plan, data(n), sampler = best_sampler("precise"))
+  }
+  limit <- look(0.5, 50)$threshold
+  last <- look(limit + 2e-4, 50)
+  expect_equal(last$action, "ship")
+  expect_true(last$close_call)
+  expect_match(last$explanation, "A close call")
+  expect_equal(look(limit - 2e-4, 50)$action, "stop_undecided")
+  clear <- look(0.999, 50)
+  expect_false(clear$close_call)
+  expect_no_match(clear$explanation, "close call")
+  # Before the last look there is time to wait.
+  early <- look(look(0.5, 25)$threshold - 1e-4, 25)
+  expect_equal(early$action, "retry")
+  expect_match(early$explanation, "on the edge of the rule")
+})
+
+test_that("only a probability that could change the action makes it close", {
+  plan <- list(rope = c(-0.5, 0.5), better = "higher")
+  look <- list(threshold = 0.975, sided = "two", final = TRUE)
+  judge <- function(p_below, p_inside, p_above) {
+    draws <- rep(c(-1, 0, 1), round(4000 * c(p_below, p_inside, p_above)))
+    fit <- new_test_fit(withr::with_seed(1, sample(draws)), n_draws = 4000)
+    judge_arm(fit, 1, look, plan)
+  }
+  # P(difference >= -0.5) is 0.976, next to the rule, but only an equivalence
+  # needs it and P(difference <= 0.5) is far from one.
+  far <- judge(0.024, 0.2535, 0.7225)
+  expect_equal(far$action, "stop_undecided")
+  expect_false(far$close)
+  near <- judge(0.001, 0.025, 0.974)
+  expect_true(near$close)
+  both <- judge(0.024, 0.953, 0.023)
+  expect_equal(both$action, "stop_equivalent")
+  expect_true(both$close)
+})

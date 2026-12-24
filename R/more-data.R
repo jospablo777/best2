@@ -176,6 +176,8 @@ best_more_data <- function(fit,
   }
   attr(out, "decision") <- if (state$gain > 0) "ship" else "keep"
   attr(out, "regret") <- regret
+  # Regrets far below the uncertainty of the effect, such as 1e-19.
+  attr(out, "settled") <- regret < 1e-3 * sqrt(state$variance)
   attr(out, "best_rows") <- best_rows
   attr(out, "best_gain") <- if (!is.null(best_rows)) {
     net_gain(state, best_rows, reach, cost_per_row)
@@ -265,14 +267,24 @@ print.best2_more_data <- function(x, ...) {
   cat(ui_strong(paste0(
     "Today: ", if (ship) "ship " else "don't ship ", attr(x, "treatment")
   )), "\n", sep = "")
-  cat("  expected regret ", number(attr(x, "regret")), " ",
-    attr(x, "outcome"), " per unit, the most that more data can save\n",
-    sep = ""
-  )
   double <- which.min(abs(x$rows - attr(x, "n")))
-  cat("  ", number(x$rows[double]), " more rows would save ",
-    number(x$value[double]), " of it and change the decision with ",
-    "probability ", format_percent(x$p_change[double]), "\n",
+  if (isTRUE(attr(x, "settled"))) {
+    cat("  expected regret below 0.1% of the posterior SD of the effect: more ",
+      "data would\n  save almost nothing\n",
+      sep = ""
+    )
+  } else {
+    cat("  expected regret ", number(attr(x, "regret")), " ",
+      attr(x, "outcome"), " per unit, the most that more data can save\n",
+      sep = ""
+    )
+  }
+  cat("  ", number(x$rows[double]), " more rows would ",
+    if (!isTRUE(attr(x, "settled"))) {
+      paste0("save ", number(x$value[double]), " of it and ")
+    },
+    "change the decision with probability ", format_percent(x$p_change[double]),
+    "\n",
     sep = ""
   )
   best <- attr(x, "best_rows")

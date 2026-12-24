@@ -120,16 +120,7 @@ best_aa <- function(data,
                     seed = NULL) {
   check_data_frame(data)
   method <- rlang::arg_match(method)
-  outcome <- names(tidyselect::eval_select(
-    rlang::enquo(outcome), data,
-    allow_rename = FALSE
-  ))
-  if (length(outcome) != 1) {
-    best2_abort(
-      "{.arg outcome} must select one column.",
-      class = "best2_error_bad_argument"
-    )
-  }
+  outcome <- select_column(data, rlang::enquo(outcome), "outcome")
   y <- data[[outcome]]
   check_outcome(y, outcome)
   y <- as.numeric(y)
@@ -302,12 +293,12 @@ print.best2_aa <- function(x, ...) {
     "Simulated A/A tests of ", x$outcome, ": ", sims, " random splits of ",
     count_text(x$n), " rows"
   )), "\n\n", sep = "")
-  expected <- format_percent(x$alpha)
+  limits <- format_beside(x$interval, x$alpha)
   cat(
     "  Significant at ", x$alpha, ": ",
-    format_percent(x$false_positive_rate), " (95% HDI ",
-    format_percent(x$interval[1]), " to ", format_percent(x$interval[2]),
-    "), expected ", expected, "; binomial test p = ",
+    format_share(x$false_positive_rate, x$alpha), " (95% HDI ",
+    limits[1], " to ", limits[2],
+    "), expected ", format_level(x$alpha), "; binomial test p = ",
     signif(x$binomial_p, 2), "\n",
     sep = ""
   )
@@ -319,7 +310,7 @@ print.best2_aa <- function(x, ...) {
   if ("decision" %in% names(x$sims)) {
     decided <- mean(x$sims$decision %in% c("better", "worse"))
     cat(
-      "  best_decide() declared a difference in ", format_percent(decided),
+      "  best_decide() declared a difference in ", format_share(decided),
       " of the splits\n",
       sep = ""
     )
@@ -375,7 +366,7 @@ autoplot.best2_aa <- function(object,
     ggplot2::labs(
       title = paste0(
         "Simulated A/A tests of ", object$outcome, ": ",
-        format_percent(object$false_positive_rate), " significant at ",
+        format_share(object$false_positive_rate), " significant at ",
         object$alpha
       ),
       subtitle = wrap_text(paste0(

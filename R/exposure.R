@@ -502,8 +502,8 @@ print.best2_exposure <- function(x, ...) {
   share <- attr(x, "complete")
   uneven <- attr(x, "p_complete") < 0.01
   line <- paste0(
-    "  Seen on every day: ", format_percent(share[["reference"]]), " of ",
-    arms[1], " and ", format_percent(share[["treatment"]]), " of ", arms[2],
+    "  Seen on every day: ", format_share(share[["reference"]]), " of ",
+    arms[1], " and ", format_share(share[["treatment"]]), " of ", arms[2],
     if (uneven) ". The change may make units leave, which biases every day."
   )
   cat(if (uneven) ui_bad(line) else ui_muted(line), "\n", sep = "")

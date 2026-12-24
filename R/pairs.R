@@ -287,7 +287,7 @@ print.best2_pairs <- function(x, ...) {
   cat(ui_muted(paste0(
     "  ", sum(clear), " of ", nrow(data),
     if (sum(clear) == 1) " differs" else " differ",
-    " from zero when all are judged at once (", format_percent(mass),
+    " from zero when all are judged at once (", format_level(mass),
     " band)."
   )), "\n", sep = "")
   if (!is.null(attr(x, "pulled"))) {
@@ -359,9 +359,9 @@ autoplot.best2_pairs <- function(object,
       title = title,
       subtitle = wrap_text(paste0(
         "Circle: median of the difference. Thick line: ",
-        format_percent(mass), " ",
+        format_level(mass), " ",
         interval_label(mass, attr(object, "interval"), long = TRUE),
-        " of one pair. Thin line: ", format_percent(mass), " band for all ",
+        " of one pair. Thin line: ", format_level(mass), " band for all ",
         "the pairs at once; both in color when the band leaves out zero.",
         if (!is.null(rope)) " Grey band: the ROPE.",
         if (!is.null(attr(object, "pulled"))) {

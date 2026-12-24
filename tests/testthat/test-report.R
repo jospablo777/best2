@@ -299,3 +299,34 @@ test_that("the report tells the cost and the bias of the decision", {
   expect_match(text, "larger expected value")
   expect_match(text, "a bias that more rows don't remove")
 })
+
+# Issue 25: levels to whole percents and counts padded to the same width.
+test_that("the report writes levels as given and counts without padding", {
+  fit <- local_kind_fit("binomial")
+  fit$arms$successes <- c(5L, 120L)
+  text <- suppressMessages(best_report(
+    fit,
+    decision = best_decide(fit, rope = 0.2, threshold = 0.975), mass = 0.975
+  ))
+  expect_match(text[["data"]], "old (5 of 400)", fixed = TRUE)
+  whole <- paste(unlist(text), collapse = " ")
+  expect_match(whole, "holds more than 97.5% of the posterior", fixed = TRUE)
+  expect_match(whole, "Posterior median and 97.5% highest", fixed = TRUE)
+  expect_no_match(whole, "98%", fixed = TRUE)
+})
+
+test_that("parameters are named by their arms", {
+  two <- local_example_fit()
+  expect_equal(
+    parameter_text(two, c("sigma_treatment", "difference", "nu")),
+    c("sigma of drug", "the difference", "nu")
+  )
+  three <- local_extra_fit("three")
+  labels <- contrast_labels(three)
+  expect_equal(
+    parameter_text(three, c("mu[1]", "difference[3]")),
+    c(paste("mu of", three$arms$name[1]), paste("the difference", labels[2]))
+  )
+  one <- local_kind_fit("one_group")
+  expect_equal(parameter_text(one, c("mu", "sigma")), c("mu", "sigma"))
+})

@@ -253,3 +253,14 @@ test_that("shrinkage prints its other cases", {
     "best2_shrink"
   )
 })
+
+test_that("the advice of best_shrink() changes once it was followed", {
+  tried <- best_sampler("precise", adapt_delta = 0.999)
+  expect_match(shrink_advice(best_sampler(adapt_delta = 0.99), "t"), "precise")
+  expect_match(shrink_advice(tried, "t"), "effects = \"normal\"",
+    fixed = TRUE
+  )
+  expect_match(shrink_advice(tried, "normal"), "effects = \"nonparametric\"",
+    fixed = TRUE
+  )
+})

@@ -468,7 +468,7 @@ assumption_point_mass <- function(fit) {
     "No single value holds a large share of an arm.",
     if (mass) "warning" else "ok",
     paste0(
-      "The most common value holds ", format_percent(worst), " of ",
+      "The most common value holds ", format_share(worst), " of ",
       names(shares)[which.max(shares)], ".",
       if (mass) " The t model puts no mass on single values." else ""
     ),
@@ -567,7 +567,7 @@ assumption_symmetry <- function(fit) {
     statement,
     if (skewed) "warning" else "ok",
     paste0(
-      "Quantile skewness (0 when symmetric) is at most ",
+      "The largest quantile skewness (0 when symmetric) is ",
       sprintf("%.2f", skew[worst]), ", in ", names(skew)[worst], ".",
       if (skewed) " The center is then not the mean." else ""
     ),
@@ -638,10 +638,7 @@ assumption_convergence <- function(fit) {
       "Some parameters have R-hat of 1.01 or more, or too few effective draws."
     },
     "Vehtari et al. (2021)",
-    fix = paste(
-      "Refit with sampler = best_sampler(\"precise\") before reading the",
-      "result."
-    ),
+    fix = paste(refit_advice(fit, mark = ""), "before reading the result."),
     see = "best_check(fit)"
   )
 }
@@ -1093,7 +1090,7 @@ shrink_shipped_row <- function(shipped) {
     "The corpus holds experiments that did not ship.",
     if (share > 0.9) "warning" else "ok",
     paste0(
-      format_percent(share), " of the experiments shipped.",
+      format_share(share), " of the experiments shipped.",
       if (share > 0.9) {
         paste(
           " Winners only: their estimates are too large, and a prior fitted",
@@ -1420,9 +1417,7 @@ shrink_convergence_row <- function(x) {
       "R-hat or the bulk ESS of the distribution missed its limit."
     },
     "Vehtari et al. (2021)",
-    fix = paste(
-      "Refit with sampler = best_sampler(\"precise\", adapt_delta = 0.999)."
-    )
+    fix = paste0(shrink_advice(x$sampler, x$effects, mark = ""), ".")
   )
 }
 
@@ -1447,8 +1442,8 @@ best_assumptions.best2_decision <- function(x, ...) {
       "The evidence a decision needs matches the stakes.",
       "confirm",
       paste0(
-        "Each decision needs a posterior probability of ",
-        format_percent(threshold), ". When a wrong launch costs k times as ",
+        "Each decision needs a posterior probability of more than ",
+        format_level(threshold), ". When a wrong launch costs k times as ",
         "much as a missed one, the probability to ask for is k / (1 + k)."
       ),
       "Koenker & Gu (2026, sec. 7.1)",
@@ -1623,7 +1618,7 @@ matched_assumptions <- function(fit) {
       if (few) "warning" else "ok",
       paste0(
         "Units on which the arms differ: ",
-        paste(count_text(discordant), collapse = ", "), ".",
+        paste(commas(discordant), collapse = ", "), ".",
         if (few) {
           paste0(
             " Fewer than ", few_discordant, ": the interval leans on the",

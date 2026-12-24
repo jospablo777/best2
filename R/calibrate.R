@@ -167,17 +167,18 @@ print.best2_calibration <- function(x, ...) {
   n <- attr(x, "n_followups")
   cat(ui_strong(paste0(
     "Predictive intervals calibrated with ", n, " follow-ups (",
-    format_percent(level), " level)"
+    format_level(level), " level)"
   )), "\n", sep = "")
+  held <- format_share(before, level)
   verdict <- if (before < level) {
     paste0(
-      "The shrinkage intervals held ", format_percent(before),
-      " of the follow-ups, fewer than ", format_percent(level),
+      "The shrinkage intervals held ", held,
+      " of the follow-ups, fewer than ", format_level(level),
       ": each interval is widened by ", signif(kappa, 3), "."
     )
   } else {
     paste0(
-      "The shrinkage intervals held ", format_percent(before),
+      "The shrinkage intervals held ", held,
       " of the follow-ups: each interval ",
       if (kappa < 0) "is narrowed by " else "changes by ",
       signif(abs(kappa), 3), "."

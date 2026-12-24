@@ -395,11 +395,10 @@ best_fit <- function(data,
   # The selection is evaluated, not inspected: a caller that passes
   # `covariates = if (none) NULL else all_of(names)` must count as having
   # covariates only when the selection holds columns.
-  covariate_names <- names(tidyselect::eval_select(
-    rlang::enquo(covariates),
-    data,
-    error_call = rlang::current_env()
-  ))
+  covariate_names <- columns_of(
+    data, rlang::enquo(covariates), "covariates",
+    several = TRUE, call = rlang::current_env()
+  )
   has_covariates <- length(covariate_names) > 0
   pair_quo <- rlang::enquo(pair)
   if (!rlang::quo_is_null(pair_quo)) {
@@ -1274,6 +1273,21 @@ variable_names <- function(k_arms) {
   }
 }
 
+#' Parameters with the names of their arms, for messages: "sigma of B"
+#' @noRd
+parameter_text <- function(fit, variables) {
+  k <- nrow(fit$arms)
+  names <- variable_names(k)
+  arm <- if (k > 1) paste(" of", fit$arms$name) else ""
+  difference <- if (k > 2) paste("", contrast_labels(fit)) else ""
+  known <- c(
+    stats::setNames(paste0("mu", arm), names$mu),
+    stats::setNames(paste0("sigma", arm), names$sigma),
+    stats::setNames(paste0("the difference", difference), names$difference)
+  )
+  unname(ifelse(variables %in% names(known), known[variables], variables))
+}
+
 rescale_draws <- function(stanfit, prepared, priors, stan_data) {
   raw <- posterior::as_draws_df(as.array(stanfit))
   # Skewed values: see R/center-spread.R.
@@ -1487,23 +1501,25 @@ warn_diagnostics <- function(fit) {
       }
     )
     others <- setdiff(failed$variable, worst$variable)
+    advice <- refit_advice(fit)
     best2_warn(
       c(
         "The sampler did not converge for {.field {worst$variable}}.",
         bullets,
         if (length(others) > 0) c("i" = "Also failed: {.field {others}}."),
-        "i" = "Refit with {.code sampler = best_sampler(\"precise\")}?"
+        "i" = "{advice}?"
       ),
       class = "best2_warning_not_converged"
     )
   }
   if (diagnostics$divergences > 0) {
     total <- fit$sampler$chains * (fit$sampler$iter - fit$sampler$warmup)
+    advice <- refit_advice(fit, "divergences")
     best2_warn(
       c(
         "{diagnostics$divergences} of {total} transitions diverged.",
         "i" = "Estimates may be biased where the sampler failed.",
-        "i" = "Refit with {.code sampler = best_sampler(adapt_delta = 0.999)}?"
+        "i" = "{advice}?"
       ),
       class = "best2_warning_divergences"
     )
@@ -1665,14 +1681,7 @@ expand_weights <- function(data, quo, call = rlang::caller_env()) {
   if (rlang::quo_is_null(quo)) {
     return(data)
   }
-  column <- names(tidyselect::eval_select(quo, data))
-  if (length(column) != 1) {
-    best2_abort(
-      "{.arg weights} must select one column.",
-      class = "best2_error_bad_argument",
-      call = call
-    )
-  }
+  column <- select_column(data, quo, "weights", call = call)
   w <- data[[column]]
   ok <- is.numeric(w) && !anyNA(w) && all(w >= 0) &&
     all(abs(w - round(w)) < 1e-8)

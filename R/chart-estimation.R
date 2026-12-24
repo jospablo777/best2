@@ -50,7 +50,7 @@ draw_estimation <- function(ctx) {
   )
   labels <- paste0(
     short_name(fit$arms$name), "\nn = ",
-    count_text(fit$arms$n)
+    commas(fit$arms$n)
   )
   left <- ggplot2::ggplot(
     data$observed,

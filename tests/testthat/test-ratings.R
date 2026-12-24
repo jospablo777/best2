@@ -90,3 +90,8 @@ test_that("ratings need values and more than one of them", {
   same$r <- 3
   expect_error(best_ratings(same, r, g), class = "best2_error_outcome_type")
 })
+
+test_that("a difference of zero points has no sign", {
+  expect_equal(signed_points(c(-0.004, 0, 0.004)), c("0", "0", "0"))
+  expect_equal(signed_points(c(-0.05, 0.104)), c("-5", "+10"))
+})

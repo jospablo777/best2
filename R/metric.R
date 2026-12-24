@@ -90,16 +90,7 @@ best_metric <- function(data,
                         n = NULL,
                         power = 0.8) {
   check_data_frame(data)
-  outcome <- names(tidyselect::eval_select(
-    rlang::enquo(outcome), data,
-    allow_rename = FALSE
-  ))
-  if (length(outcome) != 1) {
-    best2_abort(
-      "{.arg outcome} must select one column.",
-      class = "best2_error_bad_argument"
-    )
-  }
+  outcome <- select_column(data, rlang::enquo(outcome), "outcome")
   y <- data[[outcome]]
   check_outcome(y, outcome)
   y <- as.numeric(y)
@@ -226,7 +217,7 @@ print.best2_metric <- function(x, ...) {
       )
     }
     line <- paste0(
-      x$candidate[i], ": ", format_percent(x$false_positive_rate[i]),
+      x$candidate[i], ": ", format_share(x$false_positive_rate[i]),
       " false positives", gain, detects
     )
     mark <- if (x$passes[i]) {

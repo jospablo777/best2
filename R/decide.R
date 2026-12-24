@@ -533,12 +533,15 @@ decision_statement <- function(fit, k, zone, rope, rule, threshold, mass, p) {
   if (nrow(arms) == 1 && !is_paired(fit)) {
     treatment <- paste("The", center_name(fit))
   }
+  # Each probability beside the threshold of its zone.
+  shown <- format_beside(p[c("lower", "inside", "higher")], threshold[c(1, 2, 1)])
+  names(shown) <- c("lower", "inside", "higher")
   how <- if (zone == "undecided") {
     ""
   } else if (rule == "rope") {
-    paste0("probability ", format_percent(p[[zone]]))
+    paste0("probability ", shown[[zone]])
   } else {
-    paste0(round(100 * mass), "% HDI")
+    paste0(format_level(mass), " HDI")
   }
   switch(zone,
     higher = paste0(
@@ -556,17 +559,15 @@ decision_statement <- function(fit, k, zone, rope, rule, threshold, mass, p) {
     ),
     undecided = if (rule == "rope") {
       paste0(
-        "Undecided: no zone reaches ",
-        paste0(round(100 * unique(threshold)), "%", collapse = " or "),
-        " (below ",
-        format_percent(p[["lower"]]), ", inside ",
-        format_percent(p[["inside"]]),
-        ", above ", format_percent(p[["higher"]]), ")."
+        "Undecided: no zone holds more than ",
+        paste0(format_level(unique(threshold)), collapse = " or "),
+        " (below ", shown[["lower"]], ", inside ", shown[["inside"]],
+        ", above ", shown[["higher"]], ")."
       )
     } else {
       paste0(
-        "Undecided: the ", round(100 * mass),
-        "% HDI crosses a limit of the ROPE."
+        "Undecided: the ", format_level(mass),
+        " HDI crosses a limit of the ROPE."
       )
     }
   )
@@ -592,12 +593,18 @@ warn_unstable <- function(difference, rope, probabilities, threshold, label,
     mcse <- posterior::mcse_mean(values)
     near <- abs(p - limit) < defaults$decision_mcse_band * mcse
     if (is.finite(mcse) && mcse > 0 && near) {
+      many <- length(difference) >= 4e4
       best2_inform(
         c(
           "For {label}, P({zone}) is {round(p, 3)}, within Monte Carlo error
            of the {signif(limit, 3)} threshold (MCSE {signif(mcse, 2)}).",
-          "i" = "Refit with {.code sampler = best_sampler(\"precise\")} before
-                 deciding?"
+          "i" = if (many) {
+            "The fit has {commas(length(difference))} draws already, so this
+             is a close call: report the probability next to the decision."
+          } else {
+            "Refit with {.code sampler = best_sampler(\"precise\")} before
+             deciding?"
+          }
         ),
         class = "best2_message_decision_unstable"
       )
@@ -744,18 +751,18 @@ print_edge <- function(x) {
   if (!"at_edge" %in% names(x)) {
     return(invisible())
   }
-  mass <- round(100 * (attr(x, "mass", exact = TRUE) %||% 0.95))
+  mass <- format_level(attr(x, "mass", exact = TRUE) %||% 0.95)
   for (i in which(x$decision %in% c("better", "worse", "equivalent"))) {
     if (isTRUE(x$at_edge[i])) {
       cat_wrapped(ui_warn(paste0(
         "! Right at the limit (", x$contrast[i], "): the whole ", mass,
-        "% HDI is within ", 100 * defaults$decision_edge, "% of the width of ",
+        " HDI is within ", 100 * defaults$decision_edge, "% of the width of ",
         "the ROPE from its limit. The effect is about as large as the ",
         "smallest one that you said matters."
       )), exdent = 2)
     } else if (isTRUE(x$rope_distance[i] > 0)) {
       cat_wrapped(ui_muted(paste0(
-        "The ", mass, "% HDI is ", format(signif(x$rope_distance[i], 2)),
+        "The ", mass, " HDI is ", format(signif(x$rope_distance[i], 2)),
         " ROPE widths ",
         if (x$decision[i] == "equivalent") "inside" else "beyond",
         " the limit (", x$contrast[i], ")."

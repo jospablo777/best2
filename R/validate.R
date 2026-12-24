@@ -82,40 +82,6 @@ check_fit_data <- function(fit, data, call = rlang::caller_env()) {
   }
 }
 
-select_column <- function(data, column, arg, call = rlang::caller_env()) {
-  if (rlang::quo_is_missing(column)) {
-    best2_abort(
-      "{.arg {arg}} is missing, with no default.",
-      class = "best2_error_bad_argument",
-      call = call
-    )
-  }
-  name <- tryCatch(
-    names(tidyselect::eval_select(column, data, error_call = call)),
-    vctrs_error_subscript_oob = function(cnd) {
-      best2_abort(
-        c(
-          "Column {.var {rlang::as_label(column)}} doesn't exist.",
-          "i" = "Columns in {.arg data}: {.var {names(data)}}."
-        ),
-        class = "best2_error_missing_column",
-        call = call
-      )
-    }
-  )
-  if (length(name) != 1) {
-    best2_abort(
-      c(
-        "{.arg {arg}} must select one column.",
-        "x" = "It selects {length(name)}."
-      ),
-      class = "best2_error_bad_argument",
-      call = call
-    )
-  }
-  name
-}
-
 check_outcome <- function(x, name, call = rlang::caller_env()) {
   if (is.logical(x)) {
     best2_abort(
@@ -585,7 +551,7 @@ check_point_mass <- function(profiles, arms, outcome, nu_lower = 1,
     if (is_mass && pulls) {
       best2_warn(
         c(
-          "{round(100 * share)}% of {.val {arms$name[k]}} is the single value
+          "{format_share(share)} of {.val {arms$name[k]}} is the single value
            {value}, and it pulls the center to it.",
           "x" = "The difference in centers no longer describes the other
                  rows, however narrow its interval is.",
@@ -598,7 +564,7 @@ check_point_mass <- function(profiles, arms, outcome, nu_lower = 1,
       best2_inform(
         c(
           "{.var {outcome}} has a point mass at {value}
-           ({round(100 * share)}% of {.val {arms$name[k]}}).",
+           ({format_share(share)} of {.val {arms$name[k]}}).",
           "i" = "The t model treats {.var {outcome}} as continuous, so its
                  predictions put no mass at {value}.",
           point_mass_hint(p, value)
@@ -617,7 +583,7 @@ name_masses <- function(profiles, names) {
   share <- vapply(profiles, function(p) p$top_count / p$n, numeric(1))
   value <- vapply(profiles, function(p) format(p$top_value), character(1))
   names <- gsub("}", "}}", gsub("{", "{{", names, fixed = TRUE), fixed = TRUE)
-  arm <- paste0(round(100 * share), "% of \"", names, "\"")
+  arm <- paste0(format_share(share), " of \"", names, "\"")
   shown <- utils::head(order(-share), 3)
   shown <- if (length(share) > 3) shown else seq_along(share)
   rest <- length(share) - length(shown)
@@ -721,7 +687,7 @@ check_ties <- function(profiles) {
   if (share > defaults$tie_share) {
     best2_inform(
       c(
-        "{round(100 * share)}% of pairs across the arms are tied.",
+        "{format_share(share)} of pairs across the arms are tied.",
         "i" = "Superiority from the model treats the outcome as continuous;
                {.fn best_check} reports the empirical value with ties."
       ),
@@ -742,7 +708,7 @@ check_srm <- function(arms, allocation) {
   }
   p <- srm_test(arms$n, allocation)
   if (p < defaults$srm_p) {
-    planned <- paste0(round(100 * allocation), "%", collapse = " / ")
+    planned <- paste(format_level(allocation), collapse = " / ")
     observed <- paste(arms$n, collapse = " / ")
     best2_warn(
       c(

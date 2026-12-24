@@ -259,7 +259,7 @@ print.best2_frequentist <- function(x, ...) {
       r <- rows[i, ]
       cat(sprintf(
         "  %-30s %9s  [%s, %s]  %s%s\n",
-        paste0(r$method, ", ", format_percent(mass), " CI"),
+        paste0(r$method, ", ", format_level(mass), " CI"),
         format_number(r$estimate, digits), format_number(r$lower, digits),
         format_number(r$upper, digits), format_p(r$p_value, "p"),
         if (is.na(r$p_equivalence)) {
@@ -277,7 +277,7 @@ print.best2_frequentist <- function(x, ...) {
   if (any(!is.na(x$p_equivalence))) {
     cat(ui_muted(paste0(
       "TOST p below ", format(1 - mass), " means the ",
-      format_percent(1 - 2 * (1 - mass)), " CI lies inside the ROPE ",
+      format_level(1 - 2 * (1 - mass)), " CI lies inside the ROPE ",
       "(Schuirmann, 1987).\n"
     )))
   }

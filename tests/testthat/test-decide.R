@@ -69,7 +69,17 @@ test_that("decisions within Monte Carlo error are reported as unstable", {
     difference = difference, n_draws = 4000,
     rope = c(-0.5, 0.5)
   )
-  expect_message(best_decide(fit), class = "best2_message_decision_unstable")
+  expect_message(best_decide(fit), "best_sampler\\(\"precise\"\\)",
+    class = "best2_message_decision_unstable"
+  )
+  # The advice is of no use to a fit that has the draws (issue 26).
+  many <- new_test_fit(
+    difference = ifelse(runif(40000) < 0.9505, 1, 0), n_draws = 40000,
+    rope = c(-0.5, 0.5)
+  )
+  expect_message(best_decide(many), "40,000 draws already.*close call",
+    class = "best2_message_decision_unstable"
+  )
 })
 
 test_that("unreachable equivalence is explained (Linde et al., 2023)", {
@@ -388,4 +398,26 @@ test_that("some columns of a decision print as a table", {
   expect_output(print(some), "act")
   expect_s3_class(decision[1, ], "best2_decision")
   expect_output(print(decision[1, ]), "Expected value")
+})
+
+# Until 0.3.2 a probability of 0.946 was printed as "no zone reaches 95%
+# (above 95%)", and a threshold of 0.975 as 98% (issue 25).
+test_that("the statement never contradicts itself", {
+  near <- best_decide(constructed_fit(0.017, 0.037, 0.946)) |>
+    suppressMessages()
+  expect_equal(near$statement, paste(
+    "Undecided: no zone holds more than 95% (below 2%, inside 4%, above",
+    "94.6%)."
+  ))
+  strict <- best_decide(constructed_fit(0, 0.04, 0.96), threshold = 0.975)
+  expect_match(strict$statement, "no zone holds more than 97.5%", fixed = TRUE)
+  two <- best_decide(constructed_fit(0.2, 0.4, 0.4), threshold = c(0.975, 0.9))
+  expect_match(two$statement, "97.5% or 90%", fixed = TRUE)
+  just <- best_decide(constructed_fit(0, 0.049, 0.951, n = 2000)) |>
+    suppressMessages()
+  expect_match(just$statement, "probability 95.1%", fixed = TRUE)
+  hdi <- best_decide(constructed_fit(0.2, 0.4, 0.4),
+    rule = "hdi_rope", mass = 0.975
+  )
+  expect_match(hdi$statement, "the 97.5% HDI crosses", fixed = TRUE)
 })

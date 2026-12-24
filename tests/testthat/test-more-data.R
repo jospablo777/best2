@@ -132,3 +132,15 @@ test_that("the value of more data prints and draws either way", {
     expect_no_error(ggplot2::ggplot_build(autoplot(value)))
   }
 })
+
+# Regrets such as 9.58e-10, until 0.3.2 (issue 25).
+test_that("a regret of almost nothing is said in words", {
+  withr::local_seed(1)
+  sure <- new_test_fit(rnorm(4000, 10, 0.5), n_draws = 4000)
+  printed <- cli::ansi_strip(utils::capture.output(print(best_more_data(sure))))
+  expect_match(printed[2], "below 0.1% of the posterior SD", fixed = TRUE)
+  expect_no_match(printed[2:4], "e-[0-9]")
+  open <- new_test_fit(rnorm(4000, 0.3, 0.5), n_draws = 4000)
+  printed <- cli::ansi_strip(utils::capture.output(print(best_more_data(open))))
+  expect_match(printed[2], "the most that more data can save", fixed = TRUE)
+})

@@ -81,7 +81,7 @@ interval_label <- function(mass = 0.95, interval = interval_type(),
       "equal-tailed interval (ETI)"
     })
   }
-  paste0(format_percent(mass), " ", short)
+  paste0(format_level(mass), " ", short)
 }
 
 # Numbers in text --------------------------------------------------------------
@@ -123,6 +123,84 @@ brackets <- function(lower, upper) {
 number_text <- function(x, digits = 3) {
   text <- as.character(signif(x, digits))
   if (decimal_comma()) sub(".", ",", text, fixed = TRUE) else text
+}
+
+format_percent <- function(p) {
+  ifelse(
+    p < 0.01, "<1%",
+    ifelse(p > 0.99, ">99%", paste0(round(100 * p), "%"))
+  )
+}
+
+#' A level that somebody chose, such as 95%, 97.5% or 99.99%, as it was given
+#'
+#' Three significant figures of its distance to 0% or 100%, whichever is
+#' nearer, so that no level is printed as another one.
+#' @noRd
+format_level <- function(p) {
+  vapply(p, function(one) {
+    side <- signif(100 * min(one, 1 - one), 3)
+    shown <- if (one > 0.5) 100 - side else side
+    paste0(format(round(shown, 10), digits = 12), "%")
+  }, character(1))
+}
+
+#' A probability next to the limit that judges it
+#'
+#' It takes as many digits as it needs to fall on its side of the limit: 0.946
+#' is 94.6% when a zone needs 95%, and 95% anywhere else.
+#' @noRd
+format_beside <- function(p, limit) {
+  one <- function(p, limit) {
+    if (is.na(p)) {
+      return("NA")
+    }
+    side <- sign(round(p - limit, 10))
+    # Beyond 1% and 99% with the limit there too, "<1%" says nothing.
+    digits <- if (max(p, limit) < 0.01 || min(p, limit) > 0.99) 1 else 0
+    while (digits < 8 && sign(round(100 * p, digits) - 100 * limit) != side) {
+      digits <- digits + 1
+    }
+    if (digits == 0) {
+      return(format_percent(p))
+    }
+    end <- 10^-digits
+    if (100 * p < end / 2) {
+      return(paste0("<", number_text(end), "%"))
+    }
+    if (100 * p > 100 - end / 2) {
+      return(paste0(">", format(100 - end), "%"))
+    }
+    paste0(formatC(100 * p, format = "f", digits = digits), "%")
+  }
+  unlist(Map(one, p, limit), use.names = FALSE)
+}
+
+#' A share that was counted, where none and all are exact, next to its limit if
+#' it has one
+#' @noRd
+format_share <- function(p, limit = NULL) {
+  shown <- if (is.null(limit)) format_percent(p) else format_beside(p, limit)
+  ifelse(p == 0, "0%", ifelse(p == 1, "100%", shown))
+}
+
+#' A probability on the scale from 0 to 1, for metrics that never reach the ends
+#' @noRd
+format_unit <- function(p, digits = 3) {
+  end <- 10^-digits
+  ifelse(
+    p < end, paste0("<", number_text(end)),
+    ifelse(
+      p > 1 - end, paste0(">", number_text(1 - end)),
+      number_text(p, digits)
+    )
+  )
+}
+
+#' The singular or the plural of a word for a count
+#' @noRd
+plural <- function(n, one, many = paste0(one, "s")) {
+  if (n == 1) one else many
 }
 
 capitalize <- function(x) {

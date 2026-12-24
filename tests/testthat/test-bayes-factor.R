@@ -192,3 +192,11 @@ test_that("the Monte Carlo SE of the log Bayes factor matches its spread", {
   expect_lt(out$log_bf10_mcse, 2.5 * stats::sd(log_bf))
   expect_output(print(out), "Monte Carlo SE")
 })
+
+test_that("the probability needed before the data keeps its digits", {
+  # "a probability of at least <1%", until 0.3.2.
+  expect_equal(needed_text(1 / 4321), "1 in 4,300")
+  expect_equal(needed_text(0.34), "34%")
+  expect_equal(needed_text(0.99968), "99.968%")
+  expect_equal(needed_text(2.3e-9), "1 in 4.3e+08")
+})

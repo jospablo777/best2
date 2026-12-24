@@ -225,13 +225,10 @@ print.best2_ratings <- function(x, ...) {
     "  ratings from ", levels[1], " to ", levels[length(levels)]
   )), "\n", sep = "")
   points <- function(r) {
-    sprintf("%+.0f points, ", 100 * r$median) |>
-      paste0(
-        label, " ", brackets(
-          sprintf("%+.0f", 100 * r$lower_limit),
-          sprintf("%+.0f", 100 * r$upper_limit)
-        )
-      )
+    paste0(
+      signed_points(r$median), " points, ", label, " ",
+      brackets(signed_points(r$lower_limit), signed_points(r$upper_limit))
+    )
   }
   for (contrast in unique(x$contrast)) {
     rows <- x[x$contrast == contrast, ]
@@ -254,6 +251,12 @@ print.best2_ratings <- function(x, ...) {
     )
   }
   invisible(x)
+}
+
+# A difference of shares in whole points with its sign; a zero has none.
+signed_points <- function(share) {
+  points <- round(100 * share)
+  ifelse(points == 0, "0", sprintf("%+.0f", points))
 }
 
 #' Plot the ratings of each arm
@@ -286,10 +289,10 @@ autoplot.best2_ratings <- function(object,
   first <- net[1, ]
   title <- paste0(
     sub(" - ", " against ", first$contrast, fixed = TRUE), ": net ",
-    sprintf("%+.0f", 100 * first$median), " points, ",
+    signed_points(first$median), " points, ",
     interval_label(attr(object, "mass"), attr(object, "interval")), " ",
-    sprintf("%+.0f", 100 * first$lower_limit), " to ",
-    sprintf("%+.0f", 100 * first$upper_limit)
+    signed_points(first$lower_limit), " to ",
+    signed_points(first$upper_limit)
   )
   dodge <- ggplot2::position_dodge(width = 0.78)
   ggplot2::ggplot(
@@ -310,7 +313,7 @@ autoplot.best2_ratings <- function(object,
       title = title,
       subtitle = wrap_text(paste0(
         "Bars: share of each rating in the arm (posterior median). Lines: ",
-        round(100 * attr(object, "mass")), "% ",
+        format_level(attr(object, "mass")), " ",
         interval_label(long = TRUE, interval = attr(object, "interval")),
         ". The net share is the chance that a random rating is higher minus ",
         "the chance that it is lower."

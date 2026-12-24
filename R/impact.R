@@ -695,7 +695,7 @@ draw_test_impact <- function(object, quantity, style) {
     )
   )
   name <- paste0(
-    format_percent(object$mass), " ",
+    format_level(object$mass), " ",
     interval_label(object$mass, object$interval, long = TRUE)
   )
   ggplot2::ggplot(data, ggplot2::aes(.data$x, .data$y)) +
@@ -753,7 +753,7 @@ draw_program_impact <- function(object, style) {
   number <- big_number
   last <- data[nrow(data), ]
   name <- paste0(
-    format_percent(object$mass), " ",
+    format_level(object$mass), " ",
     interval_label(object$mass, object$interval, long = TRUE)
   )
   title <- paste0(

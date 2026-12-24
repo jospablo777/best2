@@ -206,7 +206,7 @@ stability_checks <- function(table, span, arms) {
     paste0(
       "Periods ", if (differ) "disagree" else "agree", ": Q = ",
       sprintf("%.1f", q), " on ", df, " degrees of freedom (p = ",
-      signif(q_p, 2), "), I^2 = ", format_percent(i2), ".",
+      signif(q_p, 2), "), I^2 = ", format_share(i2), ".",
       if (differ) {
         " The effect changed during the test, so its average may not last."
       } else {

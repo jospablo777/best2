@@ -288,8 +288,8 @@ check_convergence <- function(fit) {
   } else {
     paste0(
       "Sampler did not converge for ",
-      paste(d$failed$variable, collapse = ", "),
-      ". Refit with sampler = best_sampler(\"precise\")."
+      paste(d$failed$variable, collapse = ", "), ". ",
+      refit_advice(fit, mark = ""), "."
     )
   }
   rows <- list(check_row(
@@ -300,8 +300,8 @@ check_convergence <- function(fit) {
     rows[[2]] <- check_row(
       "divergences", "warning",
       paste0(
-        d$divergences, " divergent transitions. Refit with ",
-        "sampler = best_sampler(adapt_delta = 0.999)."
+        d$divergences, " divergent ", plural(d$divergences, "transition"),
+        ". ", refit_advice(fit, "divergences", mark = ""), "."
       ),
       d$divergences
     )
@@ -583,7 +583,7 @@ check_prior_sensitivity <- function(fit) {
   detail <- if (length(flagged) > 0) {
     paste0(
       "Prior sensitivity: the result depends on the prior for ",
-      paste(flagged, collapse = ", "), " (",
+      paste(parameter_text(fit, flagged), collapse = ", "), " (",
       paste(unique(table$diagnosis[sensitive & primary]), collapse = "; "),
       "). ",
       if (own) "The prior is yours: say where it comes from. ",
@@ -592,8 +592,9 @@ check_prior_sensitivity <- function(fit) {
   } else if (length(ancillary) > 0) {
     paste0(
       "Prior sensitivity: the data dominate the prior for the difference; ",
-      "the prior matters for ", paste(ancillary, collapse = ", "),
-      ", which are ancillary."
+      "the prior matters for ",
+      paste(parameter_text(fit, ancillary), collapse = ", "), ", which ",
+      if (length(ancillary) == 1) "is" else "are", " ancillary."
     )
   } else {
     "Prior sensitivity: the data dominate the prior for every parameter."
@@ -696,7 +697,7 @@ check_censoring <- function(fit) {
     "censoring", if (bad) "warning" else "ok",
     paste0(
       "Censored before the horizon: ",
-      paste0(arms$name, " ", format_percent(share), collapse = ", "),
+      paste0(arms$name, " ", format_share(share), collapse = ", "),
       "; censoring hazards compared piece by piece (",
       format_p(p, "chi-square p"), ").",
       if (bad) {
@@ -800,8 +801,11 @@ check_influence <- function(fit, data) {
     best2_warn(
       c(
         "{length(bad)} row{?s} ha{?s/ve} a strong influence on the fit.",
-        "x" = "Rows {shown} (values {signif(outcome[shown], 4)}).",
-        "i" = "Check these values of {.var {fit$names$outcome}}?"
+        "x" = "{cli::qty(length(shown))}Row{?s} {shown}
+               ({cli::qty(length(shown))}value{?s}
+               {signif(outcome[shown], 4)}).",
+        "i" = "Check {cli::qty(length(shown))}{?this value/these values} of
+               {.var {fit$names$outcome}}?"
       ),
       class = "best2_warning_influential"
     )
@@ -810,8 +814,10 @@ check_influence <- function(fit, data) {
     "influence", if (length(bad) > 0) "warning" else "ok",
     if (length(bad) > 0) {
       paste0(
-        "Influence: ", length(bad), " rows have Pareto k above 0.7 (",
-        "rows ", paste(utils::head(bad, 5), collapse = ", "), ")."
+        "Influence: ", length(bad), " ",
+        if (length(bad) == 1) "row has" else "rows have",
+        " Pareto k above 0.7 (", if (length(bad) == 1) "row " else "rows ",
+        paste(utils::head(bad, 5), collapse = ", "), ")."
       )
     } else {
       "Influence: no single row dominates the fit (all Pareto k below 0.7)."

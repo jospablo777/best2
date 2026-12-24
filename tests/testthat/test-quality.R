@@ -128,3 +128,16 @@ test_that("quality judges the execution of a fit against its plan", {
   other$names$outcome <- "score"
   expect_s3_class(best_quality(plan, other), "best2_quality")
 })
+
+test_that("the power is shown on its side of the limit, and 100% is 100%", {
+  plan <- quality_plan()
+  target <- which.min(abs(plan$operating$difference - 4))
+  plan$operating$ship[target] <- 0.796
+  quality <- best_quality(plan)
+  detail <- quality$detail[quality$check == "Power for effects that matter"]
+  expect_match(detail, "probability 79.6%, below 80%", fixed = TRUE)
+  quality$status[quality$status == "warning"] <- "ok"
+  attr(quality, "score") <- 1
+  printed <- cli::ansi_strip(utils::capture.output(print(quality)))
+  expect_match(printed[1], "Quality score 100%", fixed = TRUE)
+})

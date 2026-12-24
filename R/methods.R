@@ -52,8 +52,8 @@ print.best2_fit <- function(x, ...) {
   cat("\n")
   if (!x$diagnostics$converged) {
     cli::cat_line(ui_warn(paste0(
-      "  ! The sampler did not converge. Refit with ",
-      "`sampler = best_sampler(\"precise\")` before reading these numbers.\n"
+      "  ! The sampler did not converge. ", refit_advice(x),
+      " before reading these numbers.\n"
     )))
   }
   shown <- display_scale(x)
@@ -329,8 +329,8 @@ print_many_arms <- function(x) {
   cat("\n")
   if (!x$diagnostics$converged) {
     cli::cat_line(ui_warn(paste0(
-      "! The sampler did not converge. Refit with ",
-      "`sampler = best_sampler(\"precise\")` before reading these numbers.\n"
+      "! The sampler did not converge. ", refit_advice(x),
+      " before reading these numbers.\n"
     )))
   }
   shown <- display_scale(x)
@@ -398,13 +398,6 @@ format_limit <- function(x) {
       drop0trailing = TRUE, big.mark = thousands_mark(v)
     )
   }, character(1))
-}
-
-format_percent <- function(p) {
-  ifelse(
-    p < 0.01, "<1%",
-    ifelse(p > 0.99, ">99%", paste0(round(100 * p), "%"))
-  )
 }
 
 # A ratio that can pass 100%, such as a variance after adjustment that the

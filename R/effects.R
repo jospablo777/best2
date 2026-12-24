@@ -180,8 +180,12 @@ print.best2_effects <- function(x, ...) {
       metric_table[[m]]$label
     }
   }, character(1))
+  # The two probabilities lie strictly between 0 and 1.
+  probability <- x$metric %in% c("superiority", "overlap")
   number <- function(v) {
-    ifelse(is.na(v), "undefined", format_limit(signif(v, 3)))
+    shown <- format_limit(signif(v, 3))
+    shown[probability] <- format_unit(v[probability])
+    ifelse(is.na(v), "undefined", shown)
   }
   middle <- number(x$median)
   limits <- ifelse(

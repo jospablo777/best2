@@ -68,7 +68,9 @@ best_check_interaction <- function(data, outcome, group, other,
   call <- rlang::current_env()
   check_data_frame(data)
   check_mass(alpha, "alpha")
-  outcomes <- names(tidyselect::eval_select(rlang::enquo(outcome), data))
+  outcomes <- columns_of(data, rlang::enquo(outcome), "outcome",
+    several = TRUE
+  )
   if (length(outcomes) == 0) {
     best2_abort("{.arg outcome} must select a column.",
       class = "best2_error_bad_argument"

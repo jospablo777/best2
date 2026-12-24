@@ -134,3 +134,19 @@ test_that("lift from a reference center near zero comes with a message", {
     class = "best2_message_small_reference"
   )
 })
+
+# "Probability of superiority 1 [1, 1]" and "Overlap 9.32e-40", until 0.3.2
+# (issue 25).
+test_that("probabilities print strictly between 0 and 1", {
+  withr::local_seed(1)
+  apart <- new_test_fit(stats::rnorm(1000, 30, 0.5), n_draws = 1000)
+  out <- suppressMessages(best_effects(apart))
+  printed <- cli::ansi_strip(utils::capture.output(print(out)))
+  line <- function(name) grep(name, printed, value = TRUE, fixed = TRUE)
+  expect_match(line("Probability of superiority"), ">0.999  [>0.999, >0.999]",
+    fixed = TRUE
+  )
+  expect_match(line("Overlap"), "<0.001  [<0.001, <0.001]", fixed = TRUE)
+  # The table keeps the numbers.
+  expect_lt(out$median[out$metric == "overlap"], 1e-20)
+})

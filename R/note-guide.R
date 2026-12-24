@@ -202,7 +202,7 @@ note_guide <- function() {
     c(
       "note", "best2_message_decision_unstable",
       "The probability is so close to the limit that another run of the sampler could change the decision.",
-      "Refit with best_sampler(\"precise\").",
+      "Refit with best_sampler(\"precise\"). If the note comes back it is a close call: report the probability next to the decision.",
       "?best_decide"
     ),
     c(
@@ -349,13 +349,13 @@ note_guide <- function() {
     c(
       "warning", "best2_warning_not_converged",
       "The chains don't agree yet, so the numbers can change with another run.",
-      "Refit with sampler = best_sampler(\"precise\"). Don't use this fit.",
+      "Refit with sampler = best_sampler(\"precise\"), and don't use this fit. If the warning comes back, leave out the covariates or use the normal model.",
       "?best_diagnose"
     ),
     c(
       "warning", "best2_warning_divergences",
       "The sampler failed in some corner of the model, and the interval can be wrong there.",
-      "Refit with sampler = best_sampler(adapt_delta = 0.999).",
+      "Refit with sampler = best_sampler(adapt_delta = 0.999). If the warning comes back, leave out the covariates or use the normal model.",
       "?best_diagnose"
     ),
     c(

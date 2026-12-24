@@ -24,6 +24,14 @@ test_that("skewed arms are flagged", {
   fit$arms$n <- c(500L, 500L)
   a <- best_assumptions(fit)
   expect_equal(a$status[grepl("symmetric", a$assumption)], "warning")
+  # The value has a sign: "at most -0.68" until 0.3.2 (issue 25).
+  fit$quantiles$value <- -stats::qlnorm(rev(fit$quantiles$prob))
+  a <- best_assumptions(fit)
+  expect_match(
+    a$detail[grepl("symmetric", a$assumption)],
+    "The largest quantile skewness (0 when symmetric) is -0.",
+    fixed = TRUE
+  )
 })
 
 test_that("a plan flags a prior that is strong at the first look", {

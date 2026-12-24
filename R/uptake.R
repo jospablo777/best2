@@ -138,8 +138,8 @@ best_uptake <- function(data, outcome, group, took, reference = NULL,
       best2_abort(
         c(
           "The offer hardly changed who took the treatment in
-           {.val {arms[k]}}: {format_percent(mean(w[coded$index == k]))} took
-           it, and {format_percent(mean(w[coded$index == 1]))} in
+           {.val {arms[k]}}: {format_share(mean(w[coded$index == k]))} took
+           it, and {format_share(mean(w[coded$index == 1]))} in
            {.val {arms[1]}}.",
           "i" = "The effect on the takers can't be estimated. Check that
                  {.var {took}} marks who took it and not who was offered it."

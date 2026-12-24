@@ -248,7 +248,7 @@ print.best2_ratio <- function(x, ...) {
     )
   }
   cat(ui_muted(paste0(
-    "\nIntervals: ", round(100 * mass), "% under a flat prior, equal to the ",
+    "\nIntervals: ", format_level(mass), " under a flat prior, equal to the ",
     "confidence intervals of the delta method."
   )), "\n", sep = "")
   invisible(x)

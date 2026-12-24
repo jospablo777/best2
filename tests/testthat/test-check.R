@@ -117,10 +117,14 @@ test_that("an extreme row under a normal model is flagged as influential", {
   ))
   expect_warning(
     row <- check_influence(fit, data),
+    "Row 80 \\(value 25\\)",
     class = "best2_warning_influential"
   )
   expect_equal(row$status, "warning")
-  expect_match(row$detail, "row")
+  # "1 rows have Pareto k" until 0.3.2 (issue 25).
+  expect_match(row$detail, "1 row has Pareto k above 0.7 (row 80)",
+    fixed = TRUE
+  )
 })
 
 test_that("influence is skipped above 5,000 rows per arm", {

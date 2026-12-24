@@ -125,8 +125,12 @@ best_check_data <- function(data,
       class = "best2_error_bad_argument"
     )
   }
-  segments <- names(tidyselect::eval_select(rlang::enquo(segments), data))
-  covariates <- names(tidyselect::eval_select(rlang::enquo(covariates), data))
+  segments <- columns_of(data, rlang::enquo(segments), "segments",
+    several = TRUE
+  )
+  covariates <- columns_of(data, rlang::enquo(covariates), "covariates",
+    several = TRUE
+  )
   g <- data[[group]]
   if (anyNA(g)) {
     best2_abort(
@@ -204,22 +208,6 @@ best_check_data <- function(data,
   attr(out, "segments") <- segment_table
   class(out) <- c("best2_data_check", class(out))
   out
-}
-
-one_column <- function(data, quo, name, optional = FALSE,
-                       call = rlang::caller_env()) {
-  if (optional && rlang::quo_is_null(quo)) {
-    return(NULL)
-  }
-  selected <- names(tidyselect::eval_select(quo, data))
-  if (length(selected) != 1) {
-    best2_abort(
-      "{.arg {name}} must select one column.",
-      class = "best2_error_bad_argument",
-      call = call
-    )
-  }
-  selected
 }
 
 data_check_row <- function(check, status, detail, value = NA_real_) {
@@ -389,7 +377,7 @@ trigger_rows <- function(triggered, g, arms, shares, name, units = NULL,
   rate_row <- data_check_row(
     "trigger_rate", if (differ) "warning" else "ok",
     paste0(
-      "Triggered: ", paste0(arms, " ", format_percent(rates), collapse = ", "),
+      "Triggered: ", paste0(arms, " ", format_share(rates), collapse = ", "),
       " (", format_p(p_rate, "p"), ").",
       if (differ) {
         paste(
@@ -495,7 +483,7 @@ unit_rows <- function(units, g, unit_name) {
         paste0(
           length(crossing), " ", unit_name, " value",
           if (length(crossing) > 1) "s are" else " is",
-          " in more than one arm (", format_percent(share), "), for ",
+          " in more than one arm (", format_share(share), "), for ",
           "example ", paste(utils::head(crossing, 5), collapse = ", "),
           ". The assignment changed for them; drop them, or find why."
         )

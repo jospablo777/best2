@@ -303,10 +303,10 @@ best_plan <- function(outcome,
                       seed = 1,
                       cap = NULL,
                       treatments = 1) {
-  outcome <- rlang::as_name(rlang::ensym(outcome))
+  outcome <- planned_column(rlang::enquo(outcome), "outcome")
   cap <- check_cap(cap)
   check_count(treatments, "treatments")
-  group <- rlang::as_name(rlang::ensym(group))
+  group <- planned_column(rlang::enquo(group), "group")
   better <- rlang::arg_match(better)
   family <- rlang::arg_match(family)
   origin <- NULL
@@ -470,7 +470,7 @@ split_alpha <- function(looks, treatments) {
 #' best_guardrail(errors, harm = 0.5, better = "lower")
 best_guardrail <- function(outcome, harm, better = c("higher", "lower"),
                            family = NULL) {
-  outcome <- rlang::as_name(rlang::ensym(outcome))
+  outcome <- planned_column(rlang::enquo(outcome), "outcome")
   check_number(harm, "harm", min = 0)
   better <- rlang::arg_match(better)
   if (!is.null(family)) {

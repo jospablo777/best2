@@ -61,7 +61,7 @@ best_report <- function(fit, decision = NULL, sensitivity = NULL,
     computation = report_computation(fit, cite),
     results = report_results(fit, mass),
     decision = report_decision(fit, decision, cite),
-    sensitivity = report_sensitivity(sensitivity, cite),
+    sensitivity = report_sensitivity(sensitivity, cite, fit),
     check = report_check(check),
     warnings = report_warnings(fit)
   )
@@ -128,8 +128,7 @@ report_data <- function(fit, cite) {
   }
   if (identical(fit$family, "binomial")) {
     counts <- paste0(
-      arms$name, " (", count_text(arms$successes), " of ",
-      count_text(arms$n), ")"
+      arms$name, " (", commas(arms$successes), " of ", commas(arms$n), ")"
     )
     return(paste0(
       "The analysis estimated the difference in the rate of ", outcome,
@@ -145,8 +144,8 @@ report_data <- function(fit, cite) {
       paste("per unit of", fit$names$exposure)
     }
     counts <- paste0(
-      arms$name, " (", count_text(arms$events), " events in ",
-      count_text(arms$n), " rows)"
+      arms$name, " (", commas(arms$events), " events in ", commas(arms$n),
+      " rows)"
     )
     return(paste0(
       "The analysis estimated the difference in the mean count of ",
@@ -586,7 +585,7 @@ report_computation <- function(fit, cite) {
 }
 
 report_results <- function(fit, mass) {
-  percent <- paste0(round(100 * mass), "%")
+  percent <- format_level(mass)
   effects <- best_effects(fit, mass = mass, metrics = "difference")
   units <- paste0(" (in units of ", fit$names$outcome, ")")
   lines <- vapply(seq_len(nrow(fit$contrasts)), function(k) {
@@ -653,12 +652,6 @@ report_decision <- function(fit, decision, cite) {
     fit$names$outcome, ", given to the analysis as the smallest difference ",
     "that matters."
   )
-  zones <- function(p_lower, p_inside, p_higher) {
-    paste0(
-      "below ", format_percent(p_lower), ", inside ",
-      format_percent(p_inside), ", above ", format_percent(p_higher)
-    )
-  }
   if (is.null(decision)) {
     best2_inform(
       c(
@@ -671,11 +664,10 @@ report_decision <- function(fit, decision, cite) {
     probabilities <- vapply(seq_len(nrow(fit$contrasts)), function(k) {
       d <- contrast_draws(fit, k)$difference
       paste0(
-        contrast_report_label(fit, k), ": ",
-        zones(
-          mean(d < rope[1]), mean(d >= rope[1] & d <= rope[2]),
-          mean(d > rope[2])
-        )
+        contrast_report_label(fit, k), ": below ",
+        format_percent(mean(d < rope[1])), ", inside ",
+        format_percent(mean(d >= rope[1] & d <= rope[2])), ", above ",
+        format_percent(mean(d > rope[2]))
       )
     }, character(1))
     return(paste0(
@@ -689,14 +681,14 @@ report_decision <- function(fit, decision, cite) {
   rule_text <- if (rule == "rope") {
     paste0(
       "The decision rule picks the zone that holds more than ",
-      round(100 * threshold), "% of the posterior."
+      format_level(threshold), " of the posterior."
     )
   } else {
     cite("kruschke2018")
     paste0(
       "The decision rule compares the ",
-      round(100 * (attr(decision, "mass") %||% 0.95)),
-      "% highest density interval with the ROPE (Kruschke, 2018)."
+      format_level(attr(decision, "mass") %||% 0.95),
+      " highest density interval with the ROPE (Kruschke, 2018)."
     )
   }
   statements <- paste(decision$statement, collapse = " ")
@@ -736,7 +728,7 @@ report_decision <- function(fit, decision, cite) {
   paste(c(rope_text, rule_text, statements, loss, value, floor), collapse = " ")
 }
 
-report_sensitivity <- function(sensitivity, cite) {
+report_sensitivity <- function(sensitivity, cite, fit) {
   if (is.null(sensitivity)) {
     return(paste(
       "Sensitivity to the prior was not assessed (see",
@@ -755,7 +747,8 @@ report_sensitivity <- function(sensitivity, cite) {
         "; the data dominate the prior for every parameter."
       } else {
         paste0(
-          "; the prior matters for ", paste(flagged, collapse = ", "), " (",
+          "; the prior matters for ",
+          paste(parameter_text(fit, flagged), collapse = ", "), " (",
           paste(unique(sensitivity$diagnosis[sensitivity$prior >= 0.05]),
             collapse = "; "
           ),

@@ -230,7 +230,7 @@ print.best2_bayes_factor <- function(x, ...) {
       cat_wrapped(paste0(
         "  To be 95% sure of ", if (bf >= 1) "an effect" else "no effect",
         " you had to give it a probability of at least ",
-        format_percent(x$prior_needed[i]), " before the data."
+        needed_text(x$prior_needed[i]), " before the data."
       ), exdent = 2)
     }
   }
@@ -241,6 +241,17 @@ print.best2_bayes_factor <- function(x, ...) {
   )), "\n\n", sep = "")
   print(tibble::as_tibble(unclass(x)), ...)
   invisible(x)
+}
+
+# A lower limit for a probability needs its digits at both ends.
+needed_text <- function(p) {
+  if (p < 0.01) {
+    paste("1 in", format_ratio(signif(1 / p, 2)))
+  } else if (p > 0.99) {
+    format_level(p)
+  } else {
+    format_percent(p)
+  }
 }
 
 # Ratios with three significant digits, written in full below a million.
