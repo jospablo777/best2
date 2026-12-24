@@ -3,10 +3,10 @@
 #
 # Aims. Check the intervals of family = "count" when the shape is right and
 #   when it is wrong, and that best_check() notices the second case.
-# Data-generating mechanisms. Six scenarios, two arms each: negative
+# Data-generating mechanisms. Seven scenarios, two arms each: negative
 #   binomial with 30 and with 2,000 units per arm, Poisson (500), 40% of
 #   extra zeros (1,000), one unit in ten with fifteen times the mean
-#   (1,000), and counts over 1 to 14 days of exposure (800).
+#   (1,000), and counts over 1 to 14 days of exposure (800 and 10).
 # Estimand. The difference in mean counts, or in events per day with
 #   exposure.
 # Methods. best_fit() with defaults; the Welch interval, or the delta method
@@ -59,6 +59,10 @@ scenarios <- list(
   ),
   exposure = list(
     n = 800, m = c(0.1, 0.11), truth = 0.01, exposure = TRUE,
+    draw = function(n, m) NULL
+  ),
+  exposure_small = list(
+    n = 10, m = c(0.5, 0.55), truth = 0.05, exposure = TRUE,
     draw = function(n, m) NULL
   )
 )
