@@ -33,6 +33,7 @@
 # Results: inst/validation/monitoring.csv
 #
 # Depends: fit R/looks.R R/plan.R R/decide.R R/bayes-factor.R R/monitor.R
+# Depends: R/mcse.R
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
 source("validation/ademp.R")

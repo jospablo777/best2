@@ -87,6 +87,35 @@ test_that("an accepted change holds for two exact versions of a file", {
   expect_equal(anyDuplicated(accepted[c("file", "old", "new")]), 0)
 })
 
+test_that("a file that is new can be accepted, until it changes", {
+  skip_if(Sys.which("git") == "", "git is not available")
+  withr::local_dir(withr::local_tempdir())
+  git <- function(...) {
+    system2("git", c(
+      "-c user.name=a", "-c user.email=a@example.com",
+      "-c commit.gpgsign=false", ...
+    ), stdout = TRUE)
+  }
+  commit <- function(path, code, day) {
+    writeLines(code, path)
+    git("add", path)
+    withr::local_envvar(GIT_COMMITTER_DATE = paste0("2026-01-0", day, "T12:00"))
+    git("commit -q -m x")
+    git("rev-parse HEAD")
+  }
+  git("init -q")
+  first <- commit("a.R", "f <- 1", 1)
+  commit("b.R", "g <- 1", 2)
+  expect_equal(unname(newer_files(c("a.R", "b.R"), first)), "b.R")
+  dir.create("validation")
+  utils::write.csv(data.frame(
+    file = "b.R", old = strrep("0", 40), new = git("hash-object b.R")
+  ), "validation/accepted-changes.csv", row.names = FALSE)
+  expect_equal(unname(newer_files(c("a.R", "b.R"), first)), character())
+  commit("b.R", "g <- 2", 3)
+  expect_equal(unname(newer_files(c("a.R", "b.R"), first)), "b.R")
+})
+
 # The scenario of the tolerances that judge each result.
 judges <- list(
   "inference.csv" = c(

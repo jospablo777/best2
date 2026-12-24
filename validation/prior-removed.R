@@ -52,7 +52,7 @@
 # Results: inst/validation/prior-removed.csv
 #
 # Depends: fit binomial count lognormal R/bayes-factor.R R/prior-conflict.R
-# Depends: R/predictive.R R/sensitivity.R
+# Depends: R/mcse.R R/predictive.R R/sensitivity.R
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
 source("validation/ademp.R")

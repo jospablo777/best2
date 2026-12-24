@@ -42,7 +42,7 @@
 # Results: inst/validation/prior-conflict.csv
 #
 # Depends: fit binomial count lognormal R/prior-conflict.R R/bayes-factor.R
-# Depends: R/notes.R
+# Depends: R/mcse.R R/notes.R
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
 source("validation/ademp.R")

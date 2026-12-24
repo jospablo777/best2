@@ -27,7 +27,7 @@
 #   Rscript validation/decision-guards.R
 # Results: inst/validation/decision-guards.csv
 #
-# Depends: fit R/bayes-factor.R R/false-positive-risk.R R/decide.R
+# Depends: fit R/bayes-factor.R R/false-positive-risk.R R/decide.R R/mcse.R
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
 source("validation/ademp.R")

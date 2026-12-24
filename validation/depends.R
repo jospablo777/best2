@@ -77,11 +77,11 @@ newer_files <- function(paths, commit) {
         stdout = TRUE, stderr = FALSE
       ))
     }
-    if (is.null(old) || !is.null(attr(old, "status"))) {
-      return(TRUE)
-    }
     if (accepted_change(path, commit)) {
       return(FALSE)
+    }
+    if (is.null(old) || !is.null(attr(old, "status"))) {
+      return(TRUE)
     }
     !same_code(old, readLines(path), if (path == "R/defaults.R") {
       read_defaults(setdiff(paths, path))
@@ -92,7 +92,8 @@ newer_files <- function(paths, commit) {
 
 # Whether validation/accepted-changes.csv accepts the change of `path` between
 # `commit` and now. A row holds for two exact versions of the file, named by the
-# hashes of git, so the next change of the file ends it.
+# hashes of git, so the next change of the file ends it. A file that did not
+# exist at `commit` has the hash of zeros, as in the output of git.
 accepted_change <- function(path, commit) {
   accepted <- "validation/accepted-changes.csv"
   if (!file.exists(accepted)) {
@@ -100,7 +101,10 @@ accepted_change <- function(path, commit) {
   }
   accepted <- utils::read.csv(accepted, colClasses = "character")
   hash <- function(...) {
-    suppressWarnings(system2("git", c(...), stdout = TRUE, stderr = FALSE))
+    found <- suppressWarnings(
+      system2("git", c(...), stdout = TRUE, stderr = FALSE)
+    )
+    if (is.null(attr(found, "status"))) found else strrep("0", 40)
   }
   any(
     accepted$file == path &
