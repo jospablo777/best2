@@ -32,9 +32,10 @@ defaults <- list(
   # A value holding more than this share of a group is a point mass
   # (Saeilynoja et al., 2025, p. 10).
   point_mass_share = 0.02,
-  # From this share on, a value pulls the center of the t model by a quarter
-  # of the distance between them or more (tests/testthat/test-validate.R).
-  # best_fit() warns when the interval of the center misses the other rows.
+  # From this share on, a value a few SDs away can pull the center of the t
+  # model by a quarter of the distance between them
+  # (tests/testthat/test-validate.R). best_fit() warns when the interval of the
+  # center misses the center of the other rows.
   large_mass_share = 0.25,
   # Rows in an arm below which best_fit() says that the answer leans on the
   # prior: the smallest size from which the 95% interval held every difference

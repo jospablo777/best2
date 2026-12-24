@@ -143,6 +143,9 @@ test_that("a value that pulls the center away from the rows is a warning", {
     expect_no_warning(quick_fit(data, y, g, reference = "a")),
     class = "best2_message_point_mass"
   )
+  # And 30 SDs away it is an outlier, which the t model leaves aside.
+  data$y[many] <- 100
+  expect_no_warning(suppressMessages(quick_fit(data, y, g, reference = "a")))
   data$y[many] <- 8
   warned <- expect_warning(
     quick_fit(data, y, g, reference = "a"),
