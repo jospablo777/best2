@@ -670,6 +670,37 @@ tolerances <- rbind(
   )
 )
 
+# Counts with different exposures, validation/count-exposure.R, written before
+# its first run.
+tolerances <- rbind(
+  tolerances,
+  row(
+    "coverage", "count_exposure", 0.925, 0.975,
+    paste(
+      "Bradley's (1978) liberal criterion for a 95% interval, when the rate is",
+      "the same at every exposure. With one heavy user in ten it holds from",
+      "1,000 units per arm on: the spread of a few heavy users is not in the",
+      "smaller samples, as in the scenario heavy_mixture of count-family.R."
+    )
+  ),
+  row(
+    "alarms", "count_exposure", 0, 0.05,
+    paste(
+      "Share of arms with the warning when the rate is the same at every",
+      "exposure. The test works at the 1% level with many units. With heavy",
+      "users a few units decide both rates, and one arm in twenty is the most",
+      "that we accept: the advice, to compare the totals, is right there too."
+    )
+  ),
+  row(
+    "detected", "count_exposure", 0.9, 1,
+    paste(
+      "Share of arms with the warning when the rate falls as the inverse of",
+      "the square root of the exposure, with 1,000 units per arm."
+    )
+  )
+)
+
 utils::write.csv(
   tolerances, "inst/validation/inference-tolerances.csv",
   row.names = FALSE

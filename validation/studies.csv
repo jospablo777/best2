@@ -30,6 +30,7 @@ count-regression.R,,"Why are counts with covariates not fitted with a count regr
 covariates.R,,"Is the adjustment right with unequal arms?"
 lognormal-spread.R,,"How far do lognormal means drift when the spread depends on the covariate?"
 count-family.R,,"Do the intervals of counts hold the truth for other shapes?"
+count-exposure.R,,"What do different exposures do to the rate of counts, and does the fit warn when the rate changes with them?"
 survival-family.R,,"Do the intervals of times to an event hold the truth for any hazard?"
 mean-shape.R,4000,"When does the mean of skewed data need family = ""mean""?"
 mean-tail.R,10000,"On which side does the interval of a mean miss when a treatment changes long tails?"

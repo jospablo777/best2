@@ -110,7 +110,8 @@ judges <- list(
   "bias.csv" = "bias", "expected-value.csv" = "expected_value",
   "prior-conflict.csv" = "prior_conflict",
   "frequentist-agreement.csv" = "agreement",
-  "frequentist-agreement-families.csv" = c("agreement", "agreement_families")
+  "frequentist-agreement-families.csv" = c("agreement", "agreement_families"),
+  "count-exposure.csv" = "count_exposure"
 )
 
 test_that("the tolerances were written before the results they judge", {
