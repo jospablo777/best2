@@ -54,6 +54,7 @@ condition_classes <- c(
   best2_message_linear_count = "best2_message_info",
   best2_message_centers_widened = "best2_message_info",
   best2_message_small_arm = "best2_message_info",
+  best2_message_lognormal_rows = "best2_message_info",
   best2_message_long_tail = "best2_message_info",
   best2_message_pairs_dropped = "best2_message_info",
   best2_message_few_discordant = "best2_message_info",

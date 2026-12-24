@@ -156,6 +156,12 @@ took_many_draws <- function(sampler) {
 #' The advice in words, without its final mark
 #' @noRd
 refit_advice <- function(fit, problem = "chains", mark = "`") {
+  conflict <- if (!isTRUE(fit$prior_only)) prior_conflict(fit)
+  if (!is.null(conflict) && conflict$p < defaults$prior_conflict_p) {
+    # A prior that keeps two groups together against their data leaves a peak
+    # for each group that can give way, and a longer run doesn't join them.
+    return("Settle the conflict between your prior and the data")
+  }
   code <- next_sampler(fit, problem)
   if (!is.null(code)) {
     return(paste0("Refit with ", mark, "sampler = ", code, mark))

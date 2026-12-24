@@ -737,6 +737,19 @@ tolerances <- rbind(
   )
 )
 
+# Many rows and covariates that differ between the groups,
+# validation/large-covariates.R, written before its first run.
+tolerances <- rbind(
+  tolerances,
+  row(
+    "coverage", "large_covariates", 0.925, 0.975,
+    paste(
+      "Bradley's (1978) liberal criterion for the effect on the population of",
+      "the rows, however far apart the covariates of the groups are."
+    )
+  )
+)
+
 utils::write.csv(
   tolerances, "inst/validation/inference-tolerances.csv",
   row.names = FALSE

@@ -335,24 +335,27 @@ covariate_effect <- function(object, x, index, rows) {
   # The centers of the draws are at the population means of the covariates, and
   # `x` is centered at the sample ones.
   moved <- center_moves(object, rows)
-  if (info$method == "two_stage") {
-    effect <- rowSums(x * covariate_slopes(object)[index, , drop = FALSE])
-    return(
-      matrix(effect, length(rows), length(index), byrow = TRUE) -
-        moved[, index, drop = FALSE]
-    )
-  }
-  suffix <- variable_names(nrow(arms))$suffix
   out <- -moved[, index, drop = FALSE]
-  for (p in seq_along(info$names)) {
-    for (k in arms$arm) {
-      cols <- which(index == k)
-      if (length(cols) == 0) next
-      b <- object$draws[[paste0("b_", info$names[p], suffix[k])]][rows]
-      out[, cols] <- out[, cols] + outer(b, x[cols, p])
-    }
+  for (k in arms$arm) {
+    cols <- which(index == k)
+    if (length(cols) == 0) next
+    out[, cols] <- out[, cols] +
+      arm_slopes(object, k, rows) %*% t(x[cols, , drop = FALSE])
   }
   out
+}
+
+# Draws of the slopes of arm `k`, one column per covariate. Fits of many rows
+# saved by versions before 0.3.2 have the estimates only.
+arm_slopes <- function(fit, k, rows = seq_len(posterior::ndraws(fit$draws))) {
+  suffix <- variable_names(nrow(fit$arms))$suffix[k]
+  columns <- paste0("b_", fit$covariates$names, suffix)
+  slopes <- if (all(columns %in% names(fit$draws))) {
+    vapply(columns, function(b) fit$draws[[b]][rows], numeric(length(rows)))
+  } else {
+    rep(covariate_slopes(fit)[k, ], each = length(rows))
+  }
+  matrix(slopes, length(rows))
 }
 
 # How far the draws in `rows` moved the center of each arm from the sample means
@@ -369,14 +372,8 @@ center_moves <- function(fit, rows = seq_len(posterior::ndraws(fit$draws))) {
     return(matrix(0, length(rows), k_arms))
   }
   shift <- info$shift[rows, , drop = FALSE]
-  if (info$method == "two_stage") {
-    return(shift %*% t(covariate_slopes(fit)))
-  }
-  moves <- vapply(variable_names(k_arms)$suffix, function(suffix) {
-    slopes <- vapply(info$names, function(name) {
-      fit$draws[[paste0("b_", name, suffix)]][rows]
-    }, numeric(length(rows)))
-    rowSums(matrix(slopes, length(rows)) * shift)
+  moves <- vapply(seq_len(k_arms), function(k) {
+    rowSums(arm_slopes(fit, k, rows) * shift)
   }, numeric(length(rows)))
-  unname(matrix(moves, length(rows)))
+  matrix(moves, length(rows))
 }

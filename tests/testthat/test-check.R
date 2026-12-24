@@ -160,7 +160,7 @@ test_that("the check of the prior is Box's, and knows whose prior it is", {
   )
   z <- likelihood$estimate / sqrt(likelihood$variance + 0.3^2)
   expect_equal(
-    prior_predictive_p(fit, 1), 2 * stats::pnorm(-abs(z)),
+    prior_conflict(fit)$p, 2 * stats::pnorm(-abs(z)),
     tolerance = 0.01
   )
   expect_equal(check_prior_conflict(fit)$status, "ok")

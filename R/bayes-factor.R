@@ -430,13 +430,18 @@ moments_mcse <- function(draws, seen, weights = NULL) {
 # delta method). With a normal prior on the difference this is the computation
 # of likelihood_from_draws(); with another prior it is that of the posterior
 # moments, and the importance weights add an error it does not count. `data` is
-# the result of effect_likelihood(). The rows give an estimate without noise.
+# the result of effect_likelihood(). The rows give an estimate without noise,
+# and a second fit one whose prior is out already.
 log_bf_mcse <- function(data, alternative, side) {
-  if (is.null(data$draws)) {
+  if (!is.null(data$draws)) {
+    seen <- draws_moments(data$draws, data$weights)
+    error <- moments_mcse(data$draws, seen, data$weights)
+  } else if (!is.null(data$error)) {
+    seen <- list(mean = data$estimate, variance = data$variance)
+    error <- data$error
+  } else {
     return(0)
   }
-  seen <- draws_moments(data$draws, data$weights)
-  error <- moments_mcse(data$draws, seen, data$weights)
   fitted_prior <- data$prior
   m <- seen$mean
   v <- seen$variance
@@ -498,6 +503,25 @@ divide_normal <- function(m, v, prior) {
   )
 }
 
+# How much half the variance of the logs changes when their centers move from
+# the draws `from` to the draws `to`: a mean of lognormal values is
+# exp(mu + sigma^2 / 2). A prior far from the rows holds the centers away from
+# them, and the variance grows to reach the rows. Given the center, it is
+# proportional to the sum of the squares around it.
+spread_moves <- function(fit, k, from, to) {
+  if (!isTRUE(fit$family %in% c("lognormal", "hurdle"))) {
+    return(0)
+  }
+  arms <- c(1, k + 1)
+  rows <- row_centers(fit)[arms, ]
+  squares <- function(mu) {
+    t((t(mu) - rows$estimate)^2 + rows$variance * rows$df)
+  }
+  names <- paste0("log_", variable_names(nrow(fit$arms))$sigma[arms])
+  sigma <- cbind(fit$draws[[names[1]]], fit$draws[[names[2]]])
+  sigma^2 / 2 * (squares(to) / squares(from) - 1)
+}
+
 #' The difference that the data give, without the prior of the fit
 #'
 #' Normal approximation of the likelihood of the difference in outcome units,
@@ -506,7 +530,7 @@ divide_normal <- function(m, v, prior) {
 #' it is on the log odds ratio, the log rate ratio or the difference in the
 #' means of the logs. A prior that the user chose comes out there
 #' (effects_of_data()), and the difference is computed again from draws of the
-#' effect and of the reference without it.
+#' effect, of the reference and of the spread of the logs without it.
 #'
 #' The default priors of those families stay in. They pull a log odds ratio by
 #' 2% with 100 conversions per arm.
@@ -517,13 +541,20 @@ divide_normal <- function(m, v, prior) {
 difference_of_data <- function(fit, difference, k) {
   chosen <- !is.null(fit$priors$effect)
   if (!chosen && !identical(fit$family %||% "student", "student")) {
-    return(likelihood_from_draws(difference, NULL))
+    return(likelihood_from_draws(hold_tails(difference, fit), NULL))
   }
   prior <- fit_effect_prior(fit)
   if (!chosen) {
     return(likelihood_from_draws(difference, prior))
   }
   noise <- difference - contrast_draws(fit, k)$difference
+  free <- fit$without_prior
+  if (!is.null(free)) {
+    return(list(
+      estimate = free$difference[k] + mean(noise),
+      variance = free$difference_variance[k] + stats::var(noise)
+    ))
+  }
   if (identical(fit$family %||% "student", "student")) {
     data <- effect_of_data(fit, k, prior)
     return(list(
@@ -544,9 +575,27 @@ difference_of_data <- function(fit, difference, k) {
   } else {
     # A center is proportional to the exponential of its log center.
     names <- variable_names(nrow(fit$arms))$mu[c(1, k + 1)]
-    cbind(fit$draws[[names[1]]], fit$draws[[names[2]]]) * exp(to - from)
+    cbind(fit$draws[[names[1]]], fit$draws[[names[2]]]) *
+      exp(to - from + spread_moves(fit, k, from, to))
   }
-  likelihood_from_draws(centers[, 2] - centers[, 1] + noise, NULL)
+  difference <- centers[, 2] - centers[, 1] + noise
+  likelihood_from_draws(hold_tails(difference, fit), NULL)
+}
+
+# Bounds the draws of a difference between means of lognormal values, before
+# their mean and variance. Such a mean is exp(mu + sigma^2 / 2), and few rows
+# leave room for a large sigma: a few draws then decide, and the posterior has
+# no variance to estimate. With 10 rows per arm the SD of the draws was 11 times
+# the one that their 95% interval has, in the middle one of 60 fits, and up to
+# 3,000 times. Draws count as far as 5 of these SDs from the median, which gave
+# 0.9 to 1.1 of them. From 50 rows on it bounds 1 in 1,000 draws or fewer.
+hold_tails <- function(draws, fit) {
+  if (!isTRUE(fit$family %in% c("lognormal", "hurdle"))) {
+    return(draws)
+  }
+  limits <- stats::quantile(draws, c(0.025, 0.5, 0.975), names = FALSE)
+  far <- 5 * (limits[3] - limits[1]) / (2 * stats::qnorm(0.975))
+  pmin(pmax(draws, limits[2] - far), limits[2] + far)
 }
 
 # The error of an estimate from few rows is a t. The normal one that stands for

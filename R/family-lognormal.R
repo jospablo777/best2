@@ -22,7 +22,7 @@ fit_lognormal <- function(data, outcome, group, reference, rope, better,
                           allocation, priors, sampler, prior_only, seed,
                           call, covariates = character(),
                           missing_covariate = "error",
-                          values = "its data", kind = "logs") {
+                          values = "its data", rows = "rows", kind = "logs") {
   y <- data[[outcome]]
   check_outcome(y, outcome, call = call)
   if (any(y <= 0)) {
@@ -48,8 +48,35 @@ fit_lognormal <- function(data, outcome, group, reference, rope, better,
   if (!prior_only) {
     fit$mean_test <- lognormal_mean_test(log_fit, data, outcome, group)
     warn_lognormal_mean(fit$mean_test, values)
+    inform_lognormal_rows(fit, rows)
   }
   fit
+}
+
+# A mean of lognormal values is exp(mu + sigma^2 / 2), so the draws with a large
+# sigma have a mean that no row is near. With few rows there are many of them.
+inform_lognormal_rows <- function(fit, rows) {
+  names <- paste0("log_", variable_names(nrow(fit$arms))$sigma)
+  room <- vapply(names, function(name) {
+    half <- fit$draws[[name]]^2 / 2
+    exp(stats::quantile(half, 0.975, names = FALSE) - stats::median(half))
+  }, numeric(1))
+  worst <- which.max(room)
+  if (room[worst] < defaults$log_spread_room) {
+    return(invisible())
+  }
+  times <- if (room[worst] > 100) "over 100" else signif(room[[worst]], 2)
+  best2_inform(
+    c(
+      "The mean of {.val {fit$arms$name[worst]}} could be {times} times as
+       large, only because {fit$arms$n[worst]} {rows} say little about the
+       spread of its logs.",
+      "i" = "The mean of lognormal values depends on that spread and the median
+             doesn't. Compare the medians, with {.field ratio_medians} in the
+             draws, or collect more rows?"
+    ),
+    class = "best2_message_lognormal_rows"
+  )
 }
 
 # The normal model on log(y), through the Student-t family with nu fixed.
@@ -94,16 +121,7 @@ covariate_factor <- function(log_fit, data, k) {
     rows <- with_package_seed(5, sample.int(nrow(x), 2000))
     x <- x[rows, , drop = FALSE]
   }
-  suffix <- variable_names(nrow(log_fit$arms))$suffix[k]
-  if (identical(info$method, "two_stage")) {
-    slopes <- info$slopes$slope[info$slopes$arm == log_fit$arms$name[k]]
-    return(mean(exp(drop(x %*% slopes))))
-  }
-  b <- vapply(info$names, function(p) {
-    log_fit$draws[[paste0("b_", p, suffix)]]
-  }, numeric(posterior::ndraws(log_fit$draws)))
-  b <- matrix(b, ncol = length(info$names))
-  rowMeans(exp(b %*% t(x)))
+  rowMeans(exp(arm_slopes(log_fit, k) %*% t(x)))
 }
 
 # The factors of all the arms for the population that the units come from. The
@@ -238,7 +256,8 @@ fit_hurdle <- function(data, outcome, group, reference, rope, better,
   size_fit <- fit_lognormal(
     positives, outcome, group, reference, NULL, better, NULL, priors,
     sampler, prior_only, seed, call,
-    values = "its values above zero", kind = "logs above zero"
+    values = "its values above zero", rows = "values above zero",
+    kind = "logs above zero"
   )
   k <- nrow(rate_fit$arms)
   names <- variable_names(k)

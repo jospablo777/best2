@@ -10,7 +10,7 @@ dependency_groups <- list(
   fit = c(
     "R/defaults.R", "R/priors.R", "R/prior-elicit.R", "R/fit.R", "R/stan.R",
     "R/sampler.R", "R/compress.R", "R/validate.R", "R/center-spread.R",
-    "R/mean-shape.R", "R/effects.R", "inst/stan"
+    "R/slope-errors.R", "R/mean-shape.R", "R/effects.R", "inst/stan"
   ),
   binomial = "R/family-binomial.R",
   count = "R/family-count.R",

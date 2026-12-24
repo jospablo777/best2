@@ -108,6 +108,12 @@ note_guide <- function() {
       "vignette(\"for-statisticians\")"
     ),
     c(
+      "note", "best2_message_lognormal_rows",
+      "The mean of lognormal values depends on the spread of their logs, and so few rows leave room for a very large one. The interval can reach values that no row is near.",
+      "Compare the medians (ratio_medians in the draws), or collect more rows.",
+      skewed
+    ),
+    c(
       "note", "best2_message_count_widened",
       "The counts vary more than the model allows, so the fit uses the spread of the data.",
       "Nothing. If a few users have most of the events, look at them.",
@@ -165,7 +171,7 @@ note_guide <- function() {
     c(
       "note", "best2_message_two_stage",
       "With many rows the slopes are estimated first and the groups after.",
-      "Nothing. The result changes by about 2% of its SD.",
+      "Nothing. The error of the slopes is in the result.",
       article("model")
     ),
     c(

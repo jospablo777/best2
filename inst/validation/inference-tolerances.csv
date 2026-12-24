@@ -124,3 +124,4 @@
 "coverage","prior_removed",0.925,0.975,"Bradley's (1978) lower limit, and as far above 95%: an interval that is too wide gives the prior or the data less weight than they have.",""
 "bias_ratio","prior_removed",-0.1,0.1,"Bias toward the middle of the prior, over the spread of the estimates. A tenth of a standard error lowers the coverage of a 95% interval by 0.1 points.",""
 "gap","prior_removed",-0.03,0.03,"The promised chance of ending in ""better"" less the share of tests that do. Three points don't change whether a test is worth its last weeks.",""
+"coverage","large_covariates",0.925,0.975,"Bradley's (1978) liberal criterion for the effect on the population of the rows, however far apart the covariates of the groups are.",""

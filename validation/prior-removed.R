@@ -14,12 +14,13 @@
 #     that the Bayes factor compares. The arms are separate, or the same units
 #     answer twice and 20% or 70% of the possible agreement is there.
 #   "difference". Two arms of normal, t3 or skewed values (gamma with shape
-#     1/2, lognormal), of values that a covariate explains by 64% or with
-#     slopes of 0 and 2, of conversions (10%), counts with and without heavy
-#     users, and values with 60% of zeros; also ten times more units in one
-#     arm, and five arms. The prior of the effect is 0.1, 1 or 3 standard errors
-#     of the estimate wide. Its middle is the true effect, or lies 3 standard
-#     errors away from it on either side.
+#     1/2, lognormal), of values that a covariate explains by 64%, with the
+#     same mean of the covariate in both arms or 1 SD apart, or with slopes of 0
+#     and 2, of conversions (10%), counts with and without heavy users, and
+#     values with 60% of zeros; lognormal values with slopes of 0.3 and 0.8;
+#     also ten times more units in one arm, and five arms. The prior of the
+#     effect is 0.1, 1 or 3 standard errors of the estimate wide. Its middle is
+#     the true effect, or lies 3 standard errors away from it on either side.
 #   "posterior". Seven of those designs, with a prior that is right: the effect
 #     comes from it. It is 0.1 or 1 standard errors wide.
 #   "prediction". Tests whose true difference comes from the prior of the
@@ -51,7 +52,7 @@
 # Results: inst/validation/prior-removed.csv
 #
 # Depends: fit binomial count lognormal R/bayes-factor.R R/prior-conflict.R
-# Depends: R/predictive.R
+# Depends: R/predictive.R R/sensitivity.R
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
 source("validation/ademp.R")
@@ -244,6 +245,13 @@ designs <- list(
     },
     truth = identity, slopes = c(0.8, 0.8)
   ),
+  "a covariate that differs between the arms" = list(
+    sizes = c(100, 100), effect = 0.2, se = 0.6 * sqrt(2 * 1.25 / 100),
+    draw = function(treated, e) {
+      0.6 * stats::rnorm(length(treated)) + e * treated
+    },
+    truth = identity, slopes = c(0.8, 0.8), gap = 1
+  ),
   "a covariate, slopes that differ" = list(
     sizes = c(100, 100), effect = 0.2, se = sqrt(2 / 100 + 2^2 / 200),
     draw = function(treated, e) stats::rnorm(length(treated)) + e * treated,
@@ -286,6 +294,15 @@ designs <- list(
     draw = function(treated, e) exp(logs(treated, e)),
     truth = gap_of_logs, arguments = list(family = "lognormal")
   ),
+  "lognormal values, slopes that differ" = list(
+    sizes = c(200, 200), effect = 0.1,
+    se = sqrt(2 * 0.8^2 / 200 + 0.5^2 / 400),
+    draw = logs, truth = function(e) {
+      exp(2.32 + e + 0.8^2 / 2) - exp(2.32 + 0.3^2 / 2)
+    },
+    slopes = c(0.3, 0.8), arguments = list(family = "lognormal"),
+    logs = TRUE
+  ),
   "values with zeros" = list(
     sizes = c(500, 500), effect = 0.1, se = 0.8 * sqrt(2 / 200),
     draw = function(treated, e) {
@@ -303,8 +320,10 @@ fit_design <- function(design, effect, middle, width) {
   data <- data.frame(g, y = design$draw(treated, effect))
   covariates <- NULL
   if (!is.null(design$slopes)) {
-    data$x <- stats::rnorm(nrow(data))
+    gap <- if (is.null(design$gap)) 0 else design$gap
+    data$x <- stats::rnorm(nrow(data), gap * treated)
     data$y <- data$y + design$slopes[treated + 1] * data$x
+    if (isTRUE(design$logs)) data$y <- exp(data$y)
     covariates <- list(covariates = quote(x))
   }
   prior <- best_priors(effect = prior_normal(middle, width * design$se))

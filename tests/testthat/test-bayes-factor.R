@@ -330,6 +330,39 @@ test_that("a prior that hides the data stays out of the Bayes factor", {
   )
 })
 
+test_that("a prior far away comes out of the spread of the logs", {
+  skip_on_cran()
+  # Two of Michelson's experiments of 1879. The means of lognormal values rise
+  # with the spread of the logs, which grows when a prior holds the centers away
+  # from the rows.
+  speed <- datasets::morley
+  speed <- data.frame(
+    y = speed$Speed, g = paste0("e", speed$Expt)
+  )[speed$Expt %in% c(3, 5), ]
+  fit <- function(effect) {
+    suppressWarnings(suppressMessages(best_fit(
+      speed, y, g,
+      reference = "e3", family = "lognormal", seed = 1,
+      sampler = best_sampler(cores = 1), priors = best_priors(effect = effect)
+    )))
+  }
+  taken_out <- function(fit) {
+    difference_of_data(fit, as.numeric(fit$draws$difference), 1)
+  }
+  free <- fit(NULL)
+  logs <- tapply(log(speed$y), speed$g, mean)
+  se <- sqrt(sum(tapply(log(speed$y), speed$g, stats::var) / 20))
+  own <- fit(prior_normal(diff(logs)[[1]] + 10 * se, 0.5 * se))
+  spread <- function(fit) mean(fit$draws$log_sigma_reference)
+  expect_gt(spread(own) / spread(free), 1.8)
+  before <- taken_out(free)
+  after <- taken_out(own)
+  expect_lt(
+    abs(after$estimate - before$estimate), 0.1 * sqrt(before$variance)
+  )
+  expect_equal(after$variance, before$variance, tolerance = 0.12)
+})
+
 test_that("a prior far away comes out of the difference of uneven arms", {
   skip_on_cran()
   # On the log scale of the prior the change is a shift. In outcome units it is

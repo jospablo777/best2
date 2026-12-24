@@ -20,7 +20,9 @@
 #' centers compare arms at the same covariate values and adjustment cannot
 #' lose precision against no adjustment (Lin, 2013). When an arm has more than
 #' 1,000 rows, the slopes are estimated first by least squares and the
-#' adjusted outcome is fitted, as in CUPED (Deng et al., 2013).
+#' adjusted outcome is fitted, as in CUPED (Deng et al., 2013). The error of
+#' those slopes enters the draws. It counts when the arms differ in their
+#' covariates, as groups that nobody assigned at random do.
 #'
 #' @section What the difference estimates:
 #' Every print says it in one line. The difference is in
@@ -184,7 +186,8 @@
 #'   `"lognormal"` for positive, right-skewed outcomes such as spend per
 #'   buyer or time on task: log(y) is normal in each arm, and the difference
 #'   is the difference in means, exp(mu + sigma^2 / 2), in outcome units. The
-#'   ratio of medians is in the draws as `ratio_medians`. With `covariates`,
+#'   ratio of medians is in the draws as `ratio_medians`; it needs fewer rows,
+#'   because it doesn't depend on the spread of the logs. With `covariates`,
 #'   the slopes are on the log scale, and each arm's mean is averaged over
 #'   the covariates of all units, so the difference stays a difference in
 #'   means over the population of the test.
@@ -275,8 +278,8 @@
 #' * **The data.** A value that holds a quarter of a group or more and pulls the
 #'   center away from the other rows, ratings and yes/no values in a model for
 #'   measurements, skewed values whose center and mean differ, a small group
-#'   with a long tail, means that don't match the lognormal shape, a horizon
-#'   that nobody reached.
+#'   with a long tail, means that don't match the lognormal shape or have too
+#'   few rows for it, a horizon that nobody reached.
 #' * **The prior.** A prior of yours that the data contradict. With few rows the
 #'   answer can sit on such a prior and ignore the data.
 #' * **The sampler.** Chains that don't agree.
@@ -379,7 +382,7 @@ best_fit <- function(data,
         sampler = sampler, prior_only = prior_only, seed = seed,
         scaling = scaling, weights = {{ weights }}
       ),
-      data, call
+      data, call, rlang::enquo(weights)
     ))
   }
   check_data_frame(data)
@@ -720,7 +723,7 @@ best_fit <- function(data,
   attr(draws, "shift") <- NULL
   attr(draws, "moved") <- NULL
   diagnostics <- diagnose_fit(draws, stanfit, nrow(prepared$arms))
-  unadjusted <- if (adjusted) {
+  unadjusted <- if (adjusted && !fitting_again()) {
     fit_unadjusted(
       data, outcome_name, group_name, reference,
       sampler, priors, prior_only, seed,
@@ -764,7 +767,10 @@ best_fit <- function(data,
   if (!prior_only) {
     report_masses(fit, data, prepared$masses)
   }
-  warn_diagnostics(fit)
+  # With a second fit keep_notes() warns, once it knows what the data say.
+  if (!needs_free_fit(fit)) {
+    warn_diagnostics(fit)
+  }
   fit
 }
 
@@ -970,13 +976,16 @@ prepare_data <- function(data, outcome, group, reference, covariates,
       covariate_info$slopes <- slopes_to_outcome_units(
         adjusted$slopes, scaling$scale, covariate_info$sd, arms
       )
+      covariate_info$slope_errors <- slope_covariance(
+        z * scaling$scale, x_centered, index, arms,
+        common = covariate_info$common
+      )
       best2_inform(
         c(
           "Covariates: slopes estimated first by least squares in each arm,
            then the adjusted outcome is fitted.",
-          "i" = "The slopes' own uncertainty is left out. With more than
-                 {defaults$max_rows_exact} rows in an arm it changed the SD of
-                 the difference by about 2% in the package's checks."
+          "i" = "It is faster with more than {defaults$max_rows_exact} rows in
+                 an arm. The error of the slopes enters the result afterwards."
         ),
         class = "best2_message_two_stage"
       )
@@ -1031,6 +1040,10 @@ prepare_data <- function(data, outcome, group, reference, covariates,
     covariate_info$population <- population_covariance(
       slopes * scaling$scale, covariate_info$x_scaled
     )
+    if (large) {
+      covariate_info$population <- covariate_info$population +
+        lean_covariance(covariate_info)
+    }
   }
   covariate_info$x <- if (covariate_info$method == "model") {
     covariate_info$x_scaled
@@ -1238,8 +1251,7 @@ arm_quantiles <- function(profiles, arms) {
 # With covariates the model describes the outcome at the average covariates:
 # its scales are residual scales. The sample and the quantiles a fit keeps are
 # compared with the model by the charts and the assumption checks, so they
-# hold the adjusted outcome, and so do the centers of the rows, which
-# effects_of_rows() reads.
+# hold the adjusted outcome.
 store_adjusted_outcome <- function(fit, data) {
   values <- adjusted_values(fit, data)
   profiles <- lapply(fit$arms$name, function(a) {
@@ -1249,7 +1261,6 @@ store_adjusted_outcome <- function(fit, data) {
     fit$sample <- sample_values(profiles, fit$arms)
   }
   fit$quantiles <- arm_quantiles(profiles, fit$arms)
-  fit$covariates$centers <- adjusted_centers(fit, values)
   fit
 }
 
@@ -1386,6 +1397,17 @@ rescale_draws <- function(stanfit, prepared, priors, stan_data) {
     variables[[names$mu[k]]] <- variables[[names$mu[k]]] + moved[, k]
   }
   adjusted <- covariates$method != "none" && stan_data$prior_only == 0
+  if (adjusted && covariates$method == "two_stage") {
+    errors <- slope_error_draws(covariates, length(nu), moved)
+    variables <- c(variables, slope_draws(covariates, names, errors))
+    leans <- lean_draws(covariates, errors)
+    if (is.null(moved)) {
+      variables <- move_centers(variables, names, leans)
+    } else {
+      # What is left are the moves from the sample to the population.
+      moved <- moved - leans
+    }
+  }
   shift <- if (adjusted && is.null(moved)) {
     population_shift(
       covariates$covariance, sum(prepared$arms$n), length(nu)
@@ -1413,15 +1435,20 @@ rescale_draws <- function(stanfit, prepared, priors, stan_data) {
 # part out. With slopes of 0 and 2 the 95% interval held the population effect
 # in 82% of 300 tests.
 #
-# Draws of the population means around the sample ones: normal with covariance
-# S_x / N. Their sample mean and covariance are made exact, so they add no Monte
-# Carlo error of their own.
+# Draws of the population means around the sample ones: normal, with the
+# covariance of the covariates divided by the number of units.
 population_shift <- function(covariance, n, draws) {
+  exact_draws(covariance / n, draws, seed = 7)
+}
+
+# Normal draws around 0. Their sample mean and covariance are made exact, so
+# they add no Monte Carlo error of their own.
+exact_draws <- function(covariance, draws, seed) {
   p <- ncol(covariance)
-  z <- with_package_seed(7, matrix(stats::rnorm(draws * p), draws, p))
+  z <- with_package_seed(seed, matrix(stats::rnorm(draws * p), draws, p))
   z <- sweep(z, 2, colMeans(z))
   z <- z %*% solve(chol(stats::cov(z)))
-  out <- z %*% matrix_root(covariance / n)
+  out <- z %*% matrix_root(covariance)
   colnames(out) <- colnames(covariance)
   out
 }
@@ -1445,23 +1472,22 @@ population_covariance <- function(slopes, x) {
 # covariates, along the slopes of the arm.
 move_to_population <- function(variables, covariates, names, shift) {
   moved <- lapply(seq_along(names$mu), function(k) {
-    slopes <- if (covariates$method == "two_stage") {
-      arms <- unique(covariates$slopes$arm)
-      own <- covariates$slopes$slope[covariates$slopes$arm == arms[k]]
-      matrix(own, nrow(shift), ncol(shift), byrow = TRUE)
-    } else {
-      vapply(covariates$names, function(name) {
-        variables[[paste0("b_", name, names$suffix[k])]]
-      }, numeric(nrow(shift)))
-    }
+    slopes <- vapply(covariates$names, function(name) {
+      variables[[paste0("b_", name, names$suffix[k])]]
+    }, numeric(nrow(shift)))
     rowSums(slopes * shift)
   })
+  move_centers(variables, names, do.call(cbind, moved))
+}
+
+# Adds `moves`, one column of draws per arm, to the centers and differences.
+move_centers <- function(variables, names, moves) {
   for (k in seq_along(names$mu)) {
-    variables[[names$mu[k]]] <- variables[[names$mu[k]]] + moved[[k]]
+    variables[[names$mu[k]]] <- variables[[names$mu[k]]] + moves[, k]
   }
   for (k in seq_along(names$difference)) {
     variables[[names$difference[k]]] <- variables[[names$difference[k]]] +
-      moved[[k + 1]] - moved[[1]]
+      moves[, k + 1] - moves[, 1]
   }
   variables
 }

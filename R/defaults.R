@@ -44,6 +44,12 @@ defaults <- list(
   # in 92%; with the default every cell held them in 95% or more from 3 rows,
   # the smallest size of the study. best_fit() takes no fewer than 2.
   small_arm = 3,
+  # How many times larger the mean of an arm could be for the spread of its logs
+  # alone, from which best_fit() says that a lognormal fit has too few rows. It
+  # is 2 for 8 rows whose logs have an SD of 0.7, for 16 with one of 1 and for
+  # 43 with 1.5. The interval of the difference is there 1.5 to 2.4 times as
+  # wide as the standard error of large samples makes it.
+  log_spread_room = 2,
   # Share of an arm's sum of squares in one value from which best_fit()
   # recommends the hurdle family for values with zeros (validation/zeros.R).
   tail_share = 0.1,
@@ -67,6 +73,11 @@ defaults <- list(
   # contradict each other: the check rings in 1% of the fits whose prior is
   # right (validation/prior-conflict.R).
   prior_conflict_p = 0.01,
+  # Rows per arm from which that check reads the trimmed means alone. Of 5 rows
+  # the trimming leaves 3, and with one group the check found 36% of the narrow
+  # priors 6 SDs away, against 60% with 4 rows, where nothing is trimmed. With
+  # the means too it finds 72%. From 20 rows on they add nothing.
+  conflict_rows = 20,
 
   # Width of the default prior on a difference, in SDs of the outcome, the
   # default of rstanarm for coefficients (Gabry & Goodrich, 2026). At 1 SD, as

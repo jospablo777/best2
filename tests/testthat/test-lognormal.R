@@ -188,3 +188,48 @@ test_that("large lognormal fits with covariates use the two-stage slopes", {
   draws <- fit$draws$difference
   expect_lt(abs(stats::median(draws) - truth), 3 * stats::sd(draws))
 })
+
+test_that("few rows are told that they can't give a lognormal mean", {
+  skip_on_cran()
+  # Pregnanetriol in 6 patients with an adenoma and 5 with a carcinoma
+  # (MASS::Cushings, types a and c). Their means are 2.4 and 5.5, and the 95%
+  # interval of the difference goes from -19,000 to 1,900.
+  steroid <- data.frame(
+    y = c(11.7, 1.3, 0.1, 0.04, 1.1, 0.4, 6.4, 7.9, 3.1, 2.5, 7.6),
+    g = rep(c("a", "c"), c(6, 5))
+  )
+  fit <- function(data, ...) {
+    best_fit(data, y, g,
+      reference = "a", seed = 1,
+      sampler = best_sampler(cores = 1), ...
+    )
+  }
+  expect_message(
+    few <- fit(steroid, family = "lognormal"),
+    class = "best2_message_lognormal_rows"
+  )
+  # A few draws decided the mean and the SD: -1.8e17, with an error of 1.1e19.
+  stored <- difference_of_data(few, few$draws$difference, 1)
+  limits <- stats::quantile(few$draws$difference, c(0.025, 0.975))
+  expect_equal(
+    sqrt(stored$variance), diff(limits)[[1]] / (2 * stats::qnorm(0.975)),
+    tolerance = 0.2
+  )
+  zeros <- rbind(steroid, data.frame(y = 0, g = rep(c("a", "c"), 5)))
+  expect_message(
+    fit(zeros, family = "hurdle"), "values above zero",
+    class = "best2_message_lognormal_rows"
+  )
+  # Enough rows: no note, and the moments of the draws as they are.
+  many <- withr::with_seed(2, data.frame(
+    y = stats::rlnorm(400), g = rep(c("a", "c"), each = 200)
+  ))
+  expect_no_message(
+    enough <- fit(many, family = "lognormal"),
+    class = "best2_message_lognormal_rows"
+  )
+  draws <- enough$draws$difference
+  stored <- difference_of_data(enough, draws, 1)
+  expect_equal(stored$estimate, mean(draws), tolerance = 0.01)
+  expect_equal(stored$variance, stats::var(draws), tolerance = 0.01)
+})

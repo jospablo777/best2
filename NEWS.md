@@ -69,6 +69,22 @@ and the rows themselves.
   groups (#33).
 * A table of results prints as a plain tibble when you choose or add columns.
   `best_pairs(fit)[, 1:3]` used to end in an error (#34).
+* With covariates and more than 1,000 rows in a group, the interval counts the
+  error of the slopes. We took the slopes as known. That is right when the groups
+  were assigned at random, and too sure when they differ in the covariate. The
+  difference in price between fair and ideal diamonds, adjusted for weight, had
+  an SD of 47 dollars; it has one of 55 now, and a regression per group gives 54
+  (#45).
+* A lognormal or hurdle fit says when it has too few rows for its means, which
+  depend on the spread of the logs, and points to the medians. In those fits
+  `best_registry_add()` stored the mean and the SD of draws that can be
+  enormous: for 11 patients of `MASS::Cushings`, -2e17 with a standard error of
+  1e19. What it stores now agrees with the interval (#46).
+* `best_sensitivity(method = "refit")` keeps all the settings of the fit. It lost
+  the scale of a plan, and stopped with an error for lognormal fits with missing
+  values in a covariate (#47).
+* When the chains don't agree and your prior contradicts the data, the advice is
+  to settle that conflict. It used to be a longer run, which doesn't help (#48).
 
 ## Fixes for a prior of your own
 
@@ -105,6 +121,18 @@ default priors stay as they were.
   and two of the assumptions read an outcome that was adjusted twice. A prior
   that agreed with the data got the warning that it contradicts them, and
   ratings passed for measurements (#39).
+* With few rows, `best_fit()` finds more of the priors that contradict the data.
+  We gave 30 comparisons with 5 to 20 rows per group priors that lay 3 to 5
+  standard deviations away. It warned in 152 of the 180 fits, and now it warns in
+  173 (#44).
+* With covariates, what the data say no longer depends on your prior. A prior far
+  from the data moves the slopes as well, and taking it out left a wrong answer.
+  For the ozone of July against May at the same temperature, with a prior of 80
+  give or take 5, the registry stored 45.6 with a standard error of 0.9. The data
+  say -15.7 with one of 11.1. When the prior contradicts the data or says more
+  than they do, `best_fit()` runs the model again with the default prior and
+  keeps that answer. The second run takes as long as a fit with the default
+  priors (#49).
 * `best_bayes_factor()` is right for conversions with
   `best_priors("independent")` and for rates measured on the same units
   (`pair`). Those fits have no prior on the log odds ratio, and it divided one

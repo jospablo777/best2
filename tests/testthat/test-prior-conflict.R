@@ -106,7 +106,7 @@ test_that("the conflict is found in every family and design", {
       )),
       class = "best2_warning_prior_conflict"
     )
-    unname(prior_conflict(fit)$data$estimate)
+    unname(prior_conflict(fit)$estimate)
   }
   sample <- function(column) unname(tapply(data[[column]], data$g, mean))
   expect_equal(conflicts(y, g, family = "mean"), 4, tolerance = 0.3)
@@ -126,8 +126,9 @@ test_that("the conflict is found in every family and design", {
 test_that("the rows count the sampling of the covariates", {
   skip_on_cran()
   # Slopes of 0 and 2: the effect in the population has twice the variance of
-  # the one at the sample mean of x (Lin, 2013, p. 307).
-  n <- 100
+  # the one at the sample mean of x (Lin, 2013, p. 307). With more than 1,000
+  # rows the slopes come before the model.
+  n <- 1100
   data <- withr::with_seed(7, {
     x <- stats::rnorm(2 * n)
     g <- rep(c("a", "b"), each = n)
@@ -295,4 +296,139 @@ test_that("the priors of the other arms come out too", {
     apply(effects_draws(free), 2, stats::sd),
     tolerance = 0.06
   )
+})
+
+test_that("few rows are compared with the prior by their means too", {
+  # Of five rows the trimming leaves three. These have a mean of 1 with a
+  # standard error of 0.1, and a t of 9 against the prior; their trimmed mean
+  # has one of 4.4 with 2 degrees of freedom.
+  fit_of <- function(y) {
+    list(
+      arms = tibble::tibble(name = "a", n = length(y), reference_value = 0),
+      points = tibble::tibble(arm = "a", value = y, weight = 1, ss = 0),
+      priors = best_priors(effect = prior_normal(0, 0.001)),
+      scaling = list(center = mean(y), scale = stats::sd(y)),
+      draws = posterior::draws_df(mu = y, sigma = 1, nu = 30, difference = y)
+    )
+  }
+  five <- fit_of(c(0.65, 0.85, 1.05, 1.2, 1.25))
+  conflict <- prior_conflict(five)
+  t <- mean(five$points$value) / (stats::sd(five$points$value) / sqrt(5))
+  # Two comparisons.
+  expect_equal(conflict$p, 2 * 2 * stats::pt(-t, 4), tolerance = 0.01)
+  expect_equal(conflict$estimate, 1)
+  trimmed <- effects_of_rows(five)
+  se <- sqrt(trimmed$covariance[1])
+  expect_gt(
+    prior_tail(prior_normal(0, 0.001), trimmed$estimate, se, trimmed$df),
+    defaults$prior_conflict_p
+  )
+  # From 20 rows on the trimmed means are enough: their estimate is compared.
+  many <- fit_of(c(0.65, 0.85, 1.05, 1.2, 1.25, seq(0.7, 1.4, length.out = 15)))
+  expect_equal(
+    prior_conflict(many)$estimate, mean(many$points$value, trim = 0.2)
+  )
+})
+
+test_that("a fit with two peaks is sent to its prior", {
+  skip_on_cran()
+  # Gas used in one house before and after the insulation of its walls, by the
+  # temperature outside: 56 weeks (MASS::whiteside).
+  weeks <- data.frame(
+    gas = c(
+      7.2, 6.9, 6.4, 6.0, 5.8, 5.8, 5.6, 4.7, 5.8, 5.2, 4.9, 4.9, 4.3, 4.4,
+      4.5, 4.6, 3.7, 3.9, 4.2, 4.0, 3.9, 3.5, 4.0, 3.6, 3.1, 2.6,
+      4.8, 4.6, 4.7, 4.0, 4.2, 4.2, 4.1, 4.0, 3.5, 3.2, 3.9, 3.5, 3.7, 3.5,
+      3.5, 3.7, 3.5, 3.4, 3.7, 4.0, 3.6, 3.7, 2.8, 3.0, 2.8, 2.6, 2.7, 2.8,
+      1.3, 1.5
+    ),
+    temperature = c(
+      -0.8, -0.7, 0.4, 2.5, 2.9, 3.2, 3.6, 3.9, 4.2, 4.3, 5.4, 6.0, 6.0, 6.0,
+      6.2, 6.3, 6.9, 7.0, 7.4, 7.5, 7.5, 7.6, 8.0, 8.5, 9.1, 10.2,
+      -0.7, 0.8, 1.0, 1.4, 1.5, 1.6, 2.3, 2.5, 2.5, 3.1, 3.9, 4.0, 4.0, 4.2,
+      4.3, 4.6, 4.7, 4.9, 4.9, 4.9, 5.0, 5.3, 6.2, 7.1, 7.2, 7.5, 8.0, 8.7,
+      8.8, 9.7
+    ),
+    walls = rep(c("before", "after"), c(26, 30))
+  )
+  fit <- suppressWarnings(best_fit(weeks, gas, walls,
+    reference = "before", covariates = temperature, seed = 1,
+    priors = best_priors(effect = prior_normal(0, 0.01))
+  ))
+  notes <- best_notes(fit)
+  peaks <- notes$message[notes$class == "best2_warning_not_converged"]
+  expect_length(peaks, 1)
+  expect_match(peaks, "conflict between your prior and the data")
+  expect_true("best2_warning_prior_conflict" %in% notes$class)
+})
+
+# Ozone in New York in May and in July, adjusted for the temperature, which was
+# 18 degrees higher in July.
+ozone <- function() {
+  days <- datasets::airquality
+  days <- days[days$Month %in% c(5, 7) & !is.na(days$Ozone), ]
+  data.frame(
+    ozone = days$Ozone, month = ifelse(days$Month == 5, "May", "July"),
+    temperature = days$Temp
+  )
+}
+
+test_that("with covariates a second fit says what the data do", {
+  skip_on_cran()
+  fit <- function(effect, ...) {
+    suppressMessages(suppressWarnings(best_fit(
+      ozone(), ozone, month,
+      reference = "May", covariates = temperature, seed = 1, sampler = quick,
+      priors = best_priors(effect = effect), ...
+    )))
+  }
+  for (family in c("student", "lognormal")) {
+    free <- fit(NULL, family = family)
+    expect_null(free$without_prior)
+    middle <- mean(effect_draws(free, 1))
+    se <- stats::sd(effect_draws(free, 1))
+    # The slope followed the center: with the rows adjusted by the slope of
+    # this fit, the data "said" another 7 standard errors.
+    own <- fit(prior_normal(middle + 10 * se, 0.5 * se), family = family)
+    expect_false(is.null(own$without_prior))
+    data <- effect_of_data(own, 1, fit_effect_prior(own))
+    right <- effect_of_data(free, 1, fit_effect_prior(free))
+    expect_equal(data$estimate, right$estimate)
+    expect_equal(normal_variance(data$variance, data$df), right$variance)
+    said <- function(fit) {
+      difference_of_data(fit, contrast_draws(fit, 1)$difference, 1)
+    }
+    expect_equal(said(own), said(free), tolerance = 1e-8)
+    expect_lt(prior_conflict(own)$p, 1e-6)
+    # A prior with room for the data comes out of the draws.
+    wide <- fit(prior_normal(middle, 3 * se), family = family)
+    expect_null(wide$without_prior)
+  }
+  # Fits of older versions don't have it: each contrast leaves out its prior.
+  own$without_prior <- NULL
+  expect_false(effects_of_data(own)$rows)
+})
+
+test_that("the second fit has the rows and the error of the first", {
+  skip_on_cran()
+  days <- ozone()
+  days$ozone <- round(days$ozone, -1)
+  days$temperature <- round(days$temperature / 5) * 5
+  table <- dplyr::count(days, ozone, month, temperature, name = "times")
+  fit <- function(data, ...) {
+    suppressMessages(suppressWarnings(best_fit(
+      data, ozone, month, ...,
+      reference = "May", covariates = temperature, seed = 1, sampler = quick,
+      priors = best_priors(effect = prior_normal(0, 0.1)), family = "mean"
+    )))
+  }
+  rows <- fit(days[order(days$ozone, days$month, days$temperature), ])
+  sums <- fit(dplyr::arrange(table, ozone, month, temperature), weights = times)
+  expect_equal(
+    sums$without_prior$estimate, rows$without_prior$estimate,
+    tolerance = 0.05
+  )
+  bf <- best_bayes_factor(rows, prior = prior_normal(0, 30))
+  expect_gt(bf$log_bf10_mcse, 0)
+  expect_lt(bf$log_bf10_mcse, 0.2)
 })

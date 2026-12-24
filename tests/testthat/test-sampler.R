@@ -36,6 +36,25 @@ test_that("the advice changes once it was followed", {
   expect_match(refit_advice(used_up), "leave out the covariates")
 })
 
+test_that("a prior against the data is the first thing to look at", {
+  skip_on_cran()
+  # A prior that holds together two groups 22 units apart leaves two peaks, one
+  # for each group that can widen, and more iterations don't join them.
+  groups <- data.frame(
+    y = c(7.2, 6.9, 6.4, 6.0, 5.8, -15.2, -15.4, -16.3, -15.2, -15.8),
+    g = rep(c("a", "b"), each = 5)
+  )
+  few <- best_sampler(chains = 2, iter = 1000, warmup = 500, cores = 1)
+  prior <- best_priors(effect = prior_normal(0, 0.01))
+  fit <- suppressMessages(suppressWarnings(best_fit(
+    groups, y, g,
+    reference = "a", seed = 1, sampler = few, priors = prior
+  )))
+  expect_match(refit_advice(fit), "between your prior and the data")
+  fit$prior_only <- TRUE
+  expect_match(refit_advice(fit), "best_sampler")
+})
+
 test_that("no output repeats advice that was followed", {
   fit <- local_example_fit()
   fit$diagnostics$converged <- FALSE

@@ -341,8 +341,10 @@ refit_priors <- function(fit, data, priors, contrast = 1) {
   dplyr::bind_rows(rows)
 }
 
-# Fits the same question with other priors.
+# Fits the same question with other priors, and with the scale of the first fit
+# for the default ones.
 refit_with <- function(fit, data, priors, sampler = fit$sampler) {
+  withr::local_options(best2.fitting_again = TRUE)
   settings <- fit$settings
   group <- fit$names$group
   covariates <- fit$names$covariates
@@ -351,6 +353,7 @@ refit_with <- function(fit, data, priors, sampler = fit$sampler) {
       data, !!rlang::sym(fit$names$outcome), !!rlang::sym(group),
       reference = fit$arms$name[1], family = fit$family,
       covariates = tidyselect::all_of(covariates),
+      missing_covariate = settings$missing_covariate %||% "error",
       rope = fit$rope, better = fit$better,
       priors = priors, sampler = sampler, seed = fit$seed
     ))
@@ -394,7 +397,8 @@ refit_with <- function(fit, data, priors, sampler = fit$sampler) {
       data, !!rlang::sym(fit$names$outcome),
       reference = fit$arms$reference_value, family = family,
       rope = fit$rope, better = fit$better,
-      priors = priors, sampler = sampler, seed = fit$seed
+      priors = priors, sampler = sampler, seed = fit$seed,
+      scaling = fit$scaling
     )
   } else {
     best_fit(
@@ -403,7 +407,8 @@ refit_with <- function(fit, data, priors, sampler = fit$sampler) {
       covariates = tidyselect::all_of(covariates),
       rope = fit$rope, better = fit$better,
       missing_covariate = settings$missing_covariate %||% "error",
-      priors = priors, sampler = sampler, seed = fit$seed
+      priors = priors, sampler = sampler, seed = fit$seed,
+      scaling = fit$scaling
     )
   }
 }

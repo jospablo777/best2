@@ -88,12 +88,12 @@ test_that("refits keep the family of the fit and its settings", {
     n <- 400
     page <- factor(rep(c("old", "new"), each = n), levels = c("old", "new"))
     spend <- stats::rlnorm(2 * n, 3, 0.7)
+    days <- sample(1:10, 2 * n, replace = TRUE)
     data.frame(
-      page, spend,
+      page, spend, days,
       revenue = spend * (stats::runif(2 * n) < 0.4),
       bought = stats::runif(2 * n) < 0.4,
-      orders = stats::rnbinom(2 * n, mu = 1.2, size = 1),
-      days = sample(1:10, 2 * n, replace = TRUE)
+      orders = stats::rnbinom(2 * n, mu = 0.3 * days, size = 1)
     )
   })
   quick <- best_sampler(iter = 1500, warmup = 1000)
@@ -118,6 +118,41 @@ test_that("refits keep the family of the fit and its settings", {
   expect_equal(again$names$exposure, "days")
   # The same priors, data and seed give the same draws.
   expect_equal(again$draws$difference, count$draws$difference)
+})
+
+test_that("refits keep what the fit did with missing covariates", {
+  skip_on_cran()
+  # Ozone in May and August, and the solar radiation, which misses in five days.
+  days <- datasets::airquality
+  days <- days[days$Month %in% c(5, 8) & !is.na(days$Ozone), ]
+  days$month <- ifelse(days$Month == 5, "May", "August")
+  quick <- best_sampler(chains = 2, iter = 1500, warmup = 500, cores = 1)
+  for (family in c("student", "lognormal")) {
+    fit <- suppressMessages(suppressWarnings(best_fit(
+      days, Ozone, month,
+      reference = "May", covariates = Solar.R, family = family,
+      missing_covariate = "indicator", seed = 1, sampler = quick
+    )))
+    again <- suppressMessages(suppressWarnings(
+      refit_with(fit, days, fit$priors)
+    ))
+    expect_equal(again$draws$difference, fit$draws$difference)
+  }
+})
+
+test_that("refits keep the scale of the plan", {
+  skip_on_cran()
+  data <- withr::with_seed(3, data.frame(
+    g = rep(c("a", "b"), each = 20), y = stats::rnorm(40, 10)
+  ))
+  quick <- best_sampler(chains = 2, iter = 1500, warmup = 500, cores = 1)
+  fit <- suppressMessages(best_fit(data, y, g,
+    reference = "a", seed = 1, sampler = quick,
+    scaling = list(center = 9, scale = 3)
+  ))
+  again <- suppressMessages(refit_with(fit, data, best_priors()))
+  expect_equal(again$scaling, fit$scaling)
+  expect_equal(again$draws$difference, fit$draws$difference)
 })
 
 test_that("refits of every family compare priors on their own scale", {

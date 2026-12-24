@@ -83,7 +83,8 @@ predictions or charts of them.
 \code{"lognormal"} for positive, right-skewed outcomes such as spend per
 buyer or time on task: log(y) is normal in each arm, and the difference
 is the difference in means, exp(mu + sigma^2 / 2), in outcome units. The
-ratio of medians is in the draws as \code{ratio_medians}. With \code{covariates},
+ratio of medians is in the draws as \code{ratio_medians}; it needs fewer rows,
+because it doesn't depend on the spread of the logs. With \code{covariates},
 the slopes are on the log scale, and each arm's mean is averaged over
 the covariates of all units, so the difference stays a difference in
 means over the population of the test.
@@ -204,7 +205,9 @@ own slopes, with covariates centred at their mean over all arms, so the
 centers compare arms at the same covariate values and adjustment cannot
 lose precision against no adjustment (Lin, 2013). When an arm has more than
 1,000 rows, the slopes are estimated first by least squares and the
-adjusted outcome is fitted, as in CUPED (Deng et al., 2013).
+adjusted outcome is fitted, as in CUPED (Deng et al., 2013). The error of
+those slopes enters the draws. It counts when the arms differ in their
+covariates, as groups that nobody assigned at random do.
 }
 
 \section{What the difference estimates}{
@@ -339,8 +342,8 @@ groups.
 \item \strong{The data.} A value that holds a quarter of a group or more and pulls the
 center away from the other rows, ratings and yes/no values in a model for
 measurements, skewed values whose center and mean differ, a small group
-with a long tail, means that don't match the lognormal shape, a horizon
-that nobody reached.
+with a long tail, means that don't match the lognormal shape or have too
+few rows for it, a horizon that nobody reached.
 \item \strong{The prior.} A prior of yours that the data contradict. With few rows the
 answer can sit on such a prior and ignore the data.
 \item \strong{The sampler.} Chains that don't agree.

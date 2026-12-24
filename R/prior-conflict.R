@@ -9,9 +9,12 @@
 
 #' The smallest of these probabilities over the contrasts of a fit
 #'
-#' `NULL` for the default priors, which are scaled to the data.
+#' `NULL` for the default priors, which are scaled to the data. With few rows
+#' the trimmed means of effects_of_rows() leave out too many of them, so the
+#' means are compared with the prior too. The probability pays for all the
+#' comparisons.
 #' @return A list with the Bonferroni probability `p`, the contrast `k` that
-#'   gives it, and what the prior and the data say of it.
+#'   gives it, the `prior` and the `estimate` of the data.
 #' @noRd
 prior_conflict <- function(fit) {
   effect <- fit$priors$effect
@@ -19,21 +22,28 @@ prior_conflict <- function(fit) {
     return(NULL)
   }
   prior <- fit_effect_prior(fit)
+  looks <- list(effects_of_data(fit, prior))
+  # The trimming leaves out a row from 5 rows on.
+  few <- fit$arms$n >= 5 & fit$arms$n < defaults$conflict_rows
+  trimmed <- looks[[1]]$rows && !has_slopes(fit) && row_trim(fit) > 0
+  if (trimmed && any(few)) {
+    looks <- c(looks, list(effects_of_rows(fit, trim = 0)))
+  }
   contrasts <- seq_len(max(1, nrow(fit$arms) - 1))
-  p <- vapply(
-    contrasts, function(k) prior_predictive_p(fit, k, prior), numeric(1)
-  )
-  k <- which.min(p)
+  tails <- lapply(looks, function(data) {
+    vapply(contrasts, function(k) {
+      far <- abs(data$estimate[k] - prior$mean)
+      prior_tail(prior, far, sqrt(data$covariance[k, k]), data$df[k])
+    }, numeric(1))
+  })
+  p <- unlist(tails)
+  smallest <- which.min(p)
+  k <- (smallest - 1) %% length(contrasts) + 1
+  look <- looks[[ceiling(smallest / length(contrasts))]]
   list(
-    p = min(1, length(contrasts) * p[k]), k = k, prior = prior,
-    data = effect_of_data(fit, k, prior)
+    p = min(1, length(p) * p[smallest]), k = k, prior = prior,
+    estimate = look$estimate[k]
   )
-}
-
-prior_predictive_p <- function(fit, k, prior = fit_effect_prior(fit)) {
-  data <- effect_of_data(fit, k, prior)
-  far <- abs(data$estimate - prior$mean)
-  prior_tail(prior, far, sqrt(data$variance), data$df)
 }
 
 #' The effect without its prior
@@ -42,7 +52,8 @@ prior_predictive_p <- function(fit, k, prior = fit_effect_prior(fit)) {
 #' by the user comes out of all the contrasts of the fit at once
 #' (effects_of_data()).
 #' @returns A list with the `estimate`, its `variance` and its degrees of
-#'   freedom, and with the `draws` and the `prior` when they give it.
+#'   freedom, with the `draws` and the `prior` when they give it, and with the
+#'   `error` when a second fit does (free_effects()).
 #' @noRd
 effect_of_data <- function(fit, k, prior) {
   draws <- effect_draws(fit, k)
@@ -54,7 +65,7 @@ effect_of_data <- function(fit, k, prior) {
   c(
     list(
       estimate = data$estimate[k], variance = data$covariance[k, k],
-      df = data$df[k]
+      df = data$df[k], error = data$error[[k]]
     ),
     if (!data$rows) list(draws = draws, prior = prior)
   )
@@ -67,9 +78,39 @@ effect_of_data <- function(fit, k, prior) {
 #' wide whose middle lies 3 of them away from the data, taking out only the
 #' prior of one contrast leaves its estimate 1.4 standard errors off.
 #'
-#' The priors are divided out of the joint posterior. A prior chosen by the user
-#' can leave too little to divide, and the rows themselves give the effects
-#' then:
+#' The priors are divided out of the joint posterior (divide_prior()). A prior
+#' chosen by the user can leave too little to divide, and the rows themselves
+#' give the effects then (effects_of_rows()), or, with covariates, a second fit
+#' (free_effects()).
+#' @returns A list with the `estimate` of the columns of effects_draws(), their
+#'   `covariance`, their degrees of freedom `df` and whether the `rows` gave
+#'   them.
+#' @noRd
+effects_of_data <- function(fit, prior = fit_effect_prior(fit)) {
+  data <- fit$without_prior %||% divide_prior(fit, prior)
+  if (is.null(data) && has_slopes(fit)) {
+    # Fits of versions before 0.3.2 lack the second fit. Each contrast leaves
+    # out its own prior, as it did there.
+    each <- apply(effects_draws(fit), 2, likelihood_from_draws, prior)
+    variance <- vapply(each, `[[`, numeric(1), "variance")
+    data <- list(
+      estimate = vapply(each, `[[`, numeric(1), "estimate"),
+      covariance = diag(variance, length(each)),
+      df = rep(Inf, length(each)), rows = FALSE
+    )
+  }
+  data %||% effects_of_rows(fit)
+}
+
+# Did the model estimate slopes together with the centers? Fits of many rows
+# take the slopes from least squares, and no prior moves those.
+has_slopes <- function(fit) {
+  identical(fit$covariates$method, "model")
+}
+
+#' The effects without their priors, from the posterior
+#'
+#' `NULL` when a prior chosen by the user leaves too little to divide:
 #'
 #' * It says more than the data: in some direction the contrasts have half of
 #'   the variance of the prior or more (of the narrowest part of a mixture).
@@ -78,11 +119,9 @@ effect_of_data <- function(fit, k, prior) {
 #'   errors of the one of the default prior, in 540 fits of five kinds of data;
 #'   beyond, a model that estimates the spread of the data makes it large to
 #'   reach the prior, and the result was off by up to hundreds of them.
-#' @returns A list with the `estimate` of the columns of effects_draws(), their
-#'   `covariance`, their degrees of freedom `df` and whether the `rows` gave
-#'   them.
+#' @returns The list of effects_of_data(), or `NULL`.
 #' @noRd
-effects_of_data <- function(fit, prior = fit_effect_prior(fit)) {
+divide_prior <- function(fit, prior = fit_effect_prior(fit)) {
   draws <- effects_draws(fit)
   contrast <- seq_len(ncol(draws)) < max(2, nrow(fit$arms))
   middle <- colMeans(draws)
@@ -91,7 +130,7 @@ effects_of_data <- function(fit, prior = fit_effect_prior(fit)) {
   parts <- prior_parts(prior)$parts
   narrowest <- min(vapply(parts, `[[`, numeric(1), "sd"))
   if (widest >= 0.5 * narrowest^2) {
-    return(effects_of_rows(fit))
+    return(NULL)
   }
   data <- if (identical(prior$dist, "normal")) {
     # Precisions subtract. The reference has no prior of the effect.
@@ -107,12 +146,79 @@ effects_of_data <- function(fit, prior = fit_effect_prior(fit)) {
   }
   moved <- abs(data$center - middle)[contrast]
   if (any(moved > 2 * sqrt(diag(spread)[contrast]))) {
-    return(effects_of_rows(fit))
+    return(NULL)
   }
   list(
     estimate = unname(data$center), covariance = unname(data$cov),
     df = rep(Inf, length(contrast)), rows = FALSE
   )
+}
+
+#' What the model says without the prior of the user, from a second fit
+#'
+#' The slopes of the covariates follow the centers, so a prior far from the data
+#' moves both. With the rows adjusted by the slopes of such a fit, a prior 10
+#' standard errors away moved the effect by up to 7 of them in 28 comparisons of
+#' real data, and with least squares slopes it was up to 2.5 of them away from
+#' the t model. So best_fit() runs the model again with the default prior of the
+#' effect, and the fit keeps the result.
+#' @param data The data of the fit, with one row per unit.
+#' @returns The list of effects_of_data() for the contrasts, with their
+#'   `difference` in outcome units and its `difference_variance`, and the
+#'   Monte Carlo `error` of the mean and the variance of the effects.
+#' @noRd
+free_effects <- function(fit, data) {
+  priors <- fit$priors
+  priors["effect"] <- list(NULL)
+  free <- suppressMessages(suppressWarnings(refit_with(fit, data, priors)))
+  contrasts <- seq_along(contrast_labels(free))
+  prior <- fit_effect_prior(free)
+  effects <- lapply(contrasts, function(k) effect_of_data(free, k, prior))
+  differences <- lapply(contrasts, function(k) {
+    difference_of_data(free, contrast_draws(free, k)$difference, k)
+  })
+  field <- function(x, name) vapply(x, `[[`, numeric(1), name)
+  # The variance of a t is larger than the square of its scale.
+  df <- contrast_df(free)
+  variance <- field(effects, "variance") / normal_variance(1, df)
+  list(
+    estimate = field(effects, "estimate"),
+    covariance = diag(variance, length(contrasts)), df = df, rows = TRUE,
+    difference = field(differences, "estimate"),
+    difference_variance = field(differences, "variance"),
+    error = lapply(effects, function(data) {
+      moments_mcse(data$draws, draws_moments(data$draws))
+    })
+  )
+}
+
+needs_free_fit <- function(fit) {
+  !fit$prior_only && !is.null(fit$priors$effect) && has_slopes(fit) &&
+    !fitting_again() && is.null(divide_prior(fit))
+}
+
+# Is refit_with() running? Its callers read the draws of the difference only, so
+# best_fit() leaves out the fit without covariates and the second fit.
+fitting_again <- function() {
+  isTRUE(getOption("best2.fitting_again"))
+}
+
+# Satterthwaite's degrees of freedom of the contrasts of a fit with covariates.
+# The slopes take theirs from their arm, or, when the arms share them, from all
+# in proportion to the rows.
+contrast_df <- function(fit) {
+  n <- fit$arms$n
+  slopes <- length(fit$covariates$names)
+  if (isTRUE(fit$covariates$common)) {
+    slopes <- slopes * n / sum(n)
+  }
+  df <- pmax(1, n - 1 - slopes)
+  centers <- variable_names(length(n))$mu
+  if (identical(fit$family, "lognormal")) {
+    centers <- paste0("log_", centers)
+  }
+  v <- vapply(centers, function(name) stats::var(fit$draws[[name]]), numeric(1))
+  unname((v[1] + v[-1])^2 / (v[1]^2 / df[1] + v[-1]^2 / df[-1]))
 }
 
 # Draws of the effect of each contrast on the scale of its prior. When the
@@ -132,8 +238,9 @@ effects_draws <- function(fit) {
   ))
 }
 
-# effects_of_data() from the rows, without the model.
-effects_of_rows <- function(fit) {
+# effects_of_data() from the rows, without the model. `trim` is the share that
+# row_centers() leaves out.
+effects_of_rows <- function(fit, trim = row_trim(fit)) {
   arms <- fit$arms
   family <- fit$family %||% "student"
   each <- switch(family,
@@ -152,7 +259,7 @@ effects_of_rows <- function(fit) {
       variance = arms$n * arms$variance / (arms$events + 0.5)^2,
       df = arms$n - 1
     ),
-    row_centers(fit)
+    row_centers(fit, trim)
   )
   # One row per effect and one column per arm: each arm less the reference.
   sides <- if (nrow(arms) == 1) 1 else cbind(-1, diag(nrow(arms) - 1))
@@ -161,13 +268,13 @@ effects_of_rows <- function(fit) {
   if (nrow(arms) == 1) {
     estimate <- estimate - arms$reference_value
   }
-  # With covariates the arms share the sampling of their means, which moves
-  # each center along its slopes.
+  # With covariates the error of the slopes and the sampling of the means of
+  # the covariates move the centers.
   shared <- fit$covariates$population %||% matrix(0, nrow(arms), nrow(arms))
   covariance <- sides %*% (diag(each$variance, nrow(arms)) + shared) %*%
     t(sides)
   list(
-    estimate = estimate, covariance = covariance,
+    estimate = unname(estimate), covariance = covariance,
     # Satterthwaite's degrees of freedom, as in the test of Welch (1947).
     df = diag(covariance)^2 / drop(sides^4 %*% (each$variance^2 / each$df)),
     rows = TRUE
@@ -175,34 +282,21 @@ effects_of_rows <- function(fit) {
 }
 
 # Centers of the arms, their variances and degrees of freedom: the mean trimmed
-# by 20% on each side with the variance of Yuen (1974) for the t model, and the
-# mean for the normal one, that of the logs included. Fits with covariates carry
-# those of the adjusted outcome.
-row_centers <- function(fit, points = fit$points) {
-  if (!is.null(fit$covariates$centers)) {
-    return(fit$covariates$centers)
-  }
-  normal <- identical(fit$priors$nu$dist, "fixed") &&
-    is.infinite(fit$priors$nu$value)
-  normal <- normal || isTRUE(fit$family %in% c("lognormal", "hurdle"))
+# by `trim` on each side with the variance of Yuen (1974). The points of a fit
+# of many rows with covariates hold the adjusted outcome.
+row_centers <- function(fit, trim = row_trim(fit)) {
+  points <- fit$points
   dplyr::bind_rows(lapply(fit$arms$name, function(a) {
-    trimmed_center(points[points$arm == a, ], if (normal) 0 else 0.2)
+    trimmed_center(points[points$arm == a, ], trim)
   }))
 }
 
-# The same of the adjusted values of each row. The slopes take degrees of
-# freedom from their arm, or, when the arms share them, from all in proportion
-# to the rows.
-adjusted_centers <- function(fit, values) {
-  centers <- row_centers(fit, tibble::add_column(values, weight = 1, ss = 0))
-  n <- fit$arms$n
-  slopes <- length(fit$covariates$names)
-  if (isTRUE(fit$covariates$common)) {
-    slopes <- slopes * n / sum(n)
-  }
-  centers$variance <- centers$variance * (n - 1) / pmax(1, n - 1 - slopes)
-  centers$df <- pmax(1, centers$df - slopes)
-  centers
+# 20% for the t model, and nothing for the normal one, that of the logs
+# included.
+row_trim <- function(fit) {
+  normal <- identical(fit$priors$nu$dist, "fixed") &&
+    is.infinite(fit$priors$nu$value)
+  if (normal || isTRUE(fit$family %in% c("lognormal", "hurdle"))) 0 else 0.2
 }
 
 # `points` has a value, its count and the sum of squares within its bin.
@@ -284,7 +378,7 @@ warn_prior_conflict <- function(fit) {
       "Your prior and the data contradict each other.",
       "x" = "For {label} the prior expects {number_text(prior$mean)}, give or
              take {number_text(prior$sd)}{scale}. The data alone say
-             {number_text(conflict$data$estimate)}.",
+             {number_text(conflict$estimate)}.",
       "x" = "An estimate that far has probability
              {prior_conflict_text(conflict$p)} if the prior is right. The
              result is a compromise that neither of them supports.",
