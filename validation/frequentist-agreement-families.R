@@ -131,7 +131,7 @@ one <- function(i) {
       ),
       kind$arguments
     ))),
-    best2_error = function(e) NULL
+    best2_error_input = function(e) NULL
   )
   if (is.null(fit)) {
     return(one(i))
