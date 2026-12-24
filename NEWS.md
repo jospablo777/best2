@@ -22,9 +22,10 @@ it said about each one, and fixed what was wrong.
   value in the second group is no longer hidden by a small one in the first, and
   the lognormal and hurdle families name the value of your data in place of its
   logarithm (#28).
-* `best_check()` compares statistics that tie, such as the zeros of counts and
-  the superiority of groups that don't overlap, on both sides and with simulated
-  data. It also tells more zeros than the model allows from fewer (#29).
+* `best_check()` no longer warns about counts without zeros when the model
+  expects none, or about groups because they hardly overlap. It compares both
+  with simulated data, and says whether there are more zeros than the model
+  allows or fewer (#29).
 * The comparison with classical results in `best_check()` warns when our answer
   is far from every classical one. It used to look at the trimmed means alone,
   and with 5 rows per group it warned about half of the fits or more with
