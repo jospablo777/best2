@@ -660,6 +660,13 @@ tolerances <- rbind(
       "Share of fits with the warning when the prior of the effect says -1",
       "give or take 0.1 and the effect is 0.3, from 8 rows per arm on."
     )
+  ),
+  row(
+    "detected", "agreement_families", 0.95, 1,
+    paste(
+      "The same in the designs of validation/frequentist-agreement-families.R,",
+      "with 200 rows per arm and an effect of 0.1 to 0.3."
+    )
   )
 )
 
