@@ -76,13 +76,16 @@ lean_draws <- function(covariates, errors) {
 #' Draws of the errors of the slopes
 #'
 #' @param moved The moves of the centers, for a fit with a prior on the effect.
-#'   Its model samples them, and they join these errors with the sampling of
-#'   the covariates. The errors then follow the moves: independent draws are
-#'   corrected by the regression of the errors on the moves.
+#'   Its model samples them, and they join these errors with others, such as
+#'   the sampling of the covariates. The errors then follow the moves:
+#'   independent draws are corrected by the regression of the errors on the
+#'   moves.
+#' @param together The covariance of these moves.
 #' @returns A list of matrices as those of slope_covariance(), with one row per
 #'   draw and one column per covariate.
 #' @noRd
-slope_error_draws <- function(covariates, draws, moved = NULL) {
+slope_error_draws <- function(covariates, draws, moved = NULL,
+                              together = NULL) {
   covariances <- covariates$slope_errors
   arms <- seq_along(covariances)
   errors <- lapply(arms, function(k) {
@@ -91,19 +94,33 @@ slope_error_draws <- function(covariates, draws, moved = NULL) {
   if (is.null(moved)) {
     return(errors)
   }
-  both <- covariates$population
-  sampling <- exact_draws(both - lean_covariance(covariates), draws, seed = 10)
-  gap <- moved - sampling - lean_draws(covariates, errors)
-  parts <- eigen(both, symmetric = TRUE)
-  real <- parts$values > 1e-10 * max(parts$values)
-  vectors <- parts$vectors[, real, drop = FALSE]
-  gap <- gap %*% vectors %*% (t(vectors) / parts$values[real])
+  others <- exact_draws(
+    together - lean_covariance(covariates), draws,
+    seed = 10
+  )
+  gap <- moved - others - lean_draws(covariates, errors)
+  gap <- gap %*% pseudo_inverse(together)
   away <- arm_distances(covariates)
   lapply(arms, function(k) {
     own <- if (length(arms) == 1) seq_len(nrow(away)) else k
     moves <- gap[, own, drop = FALSE] %*% away[own, , drop = FALSE]
     errors[[k]] - moves %*% covariances[[k]]
   })
+}
+
+# Draws of one part of normal moves whose sum is known: the regression of the
+# part on the sum, and the variation left around it.
+part_of_moves <- function(sum, part, whole) {
+  by_sum <- pseudo_inverse(whole) %*% part
+  sum %*% by_sum + exact_draws(part - part %*% by_sum, nrow(sum), seed = 8)
+}
+
+# Inverse of a covariance in the directions that have some variance.
+pseudo_inverse <- function(covariance) {
+  parts <- eigen(covariance, symmetric = TRUE)
+  real <- parts$values > 1e-10 * max(parts$values)
+  vectors <- parts$vectors[, real, drop = FALSE]
+  vectors %*% (t(vectors) / parts$values[real])
 }
 
 # Draws of the slopes, with the names that they have in the other fits.

@@ -19,9 +19,11 @@
 #' The fit's posterior gives the likelihood of the effect under a normal
 #' approximation: a normal prior, the default, is divided out exactly by
 #' subtracting precisions, and other priors by weighting the draws by one
-#' over the prior density. A prior that you chose can say more than the data or
-#' lie far from them, and then too little is left to divide. The rows give the
-#' estimate and its variance in such fits.
+#' over the prior density. With a prior that you chose, the t model runs with
+#' the default one too, and that run gives the likelihood. In the other models
+#' such a prior can say more than the data or lie far from them, and then too
+#' little is left to divide. The rows give the estimate and its variance in
+#' those fits, or a run with the default prior when there are covariates.
 #'
 #' Conversion rates with uniform priors (`best_priors("independent")` and rates
 #' measured on the same units) have no prior on the log odds ratio. Their draws
@@ -56,12 +58,12 @@
 #' weights \eqn{w_s \propto 1/p_0(\delta_s)}{w_s proportional to 1 /
 #' p0(delta_s)} give \eqn{\hat\delta = \sum_s w_s \delta_s}{d = sum of w_s
 #' delta_s} and \eqn{v = \sum_s w_s (\delta_s - \hat\delta)^2}{v = sum of w_s
-#' (delta_s - d)^2}. When a prior that you chose has \eqn{V \ge \tau_0^2 /
-#' 2}{V >= tau0^2 / 2}, or the division moves the estimate by more than
-#' \eqn{2 \sqrt{V}}{2 sqrt(V)}, the rows give both: the difference of the 20%
-#' trimmed means with the variance of Yuen (1974) for the t model, the
-#' difference of the means for `family = "mean"`, and the log of the ratio of
-#' the total rates for counts. Conversions take the weights below.
+#' (delta_s - d)^2}. For the t model with a prior that you chose, the draws are
+#' those of the run with the default prior. In the other models, when such a
+#' prior has \eqn{V \ge \tau_0^2 / 2}{V >= tau0^2 / 2}, or the division moves
+#' the estimate by more than \eqn{2 \sqrt{V}}{2 sqrt(V)}, the rows give both:
+#' the difference of the means for `family = "mean"`, and the log of the ratio
+#' of the total rates for counts. Conversions take the weights below.
 #'
 #' For rates \eqn{p_r} and \eqn{p_t} with uniform priors, \eqn{\beta}{beta}
 #' the mean of their log odds and \eqn{N(b, 2^2)}{N(b, 2^2)} its default prior,
@@ -117,9 +119,6 @@
 #'
 #' Ville, J. (1939). *`r "\u00c9"`tude critique de la notion de
 #' collectif*. Gauthier-Villars.
-#'
-#' Yuen, K. K. (1974). The two-sample trimmed t for unequal population
-#' variances. *Biometrika, 61*(1), 165-170. \doi{10.1093/biomet/61.1.165}
 #'
 #' Kruschke, J. K. (2013). Bayesian estimation supersedes the *t* test.
 #' *Journal of Experimental Psychology: General, 142*(2), 573-603.
@@ -431,7 +430,7 @@ moments_mcse <- function(draws, seen, weights = NULL) {
 # of likelihood_from_draws(); with another prior it is that of the posterior
 # moments, and the importance weights add an error it does not count. `data` is
 # the result of effect_likelihood(). The rows give an estimate without noise,
-# and a second fit one whose prior is out already.
+# and a run with the default prior one whose prior is out already.
 log_bf_mcse <- function(data, alternative, side) {
   if (!is.null(data$draws)) {
     seen <- draws_moments(data$draws, data$weights)

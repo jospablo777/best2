@@ -104,10 +104,13 @@ default priors stay as they were.
   the registry stored -6 g for linseed against horsebean. The chickens of those
   two groups differ by 59 g (#41).
 * Data that vary more than the model allows, such as skewed values or counts
-  with a few heavy users, weigh less against your prior. We used to correct the
-  spread after the prior had acted, and a narrow prior came out wider than it
+  with a few heavy users, count for less against your prior. We used to correct
+  the spread after the prior had acted, and a narrow prior came out wider than it
   went in. Covariates with a different slope in each group had the same problem,
   and now your prior acts on the effect in the population (#42).
+* With a prior of yours the t model runs twice, first with the default prior. It
+  takes about twice as long: 0.3 seconds with 20 rows per group and 1.1 with
+  500,000. The first run says what the data say without your prior.
 * A prior much narrower than the data no longer makes the fit slow. With a prior
   of 0.1 g, the weights of `chickwts` took 46 seconds and the chains didn't
   converge; now they take less than one. Fits with `prior_only = TRUE` improve
@@ -124,15 +127,14 @@ default priors stay as they were.
 * With few rows, `best_fit()` finds more of the priors that contradict the data.
   We gave 30 comparisons with 5 to 20 rows per group priors that lay 3 to 5
   standard deviations away. It warned in 152 of the 180 fits, and now it warns in
-  173 (#44).
+  175 (#44).
 * With covariates, what the data say no longer depends on your prior. A prior far
   from the data moves the slopes as well, and taking it out left a wrong answer.
   For the ozone of July against May at the same temperature, with a prior of 80
   give or take 5, the registry stored 45.6 with a standard error of 0.9. The data
-  say -15.7 with one of 11.1. When the prior contradicts the data or says more
-  than they do, `best_fit()` runs the model again with the default prior and
-  keeps that answer. The second run takes as long as a fit with the default
-  priors (#49).
+  say -15.7 with one of 11.1. Now the run with the default prior answers. The
+  other families have that run when your prior contradicts the data or says more
+  than they do (#49).
 * `best_bayes_factor()` is right for conversions with
   `best_priors("independent")` and for rates measured on the same units
   (`pair`). Those fits have no prior on the log odds ratio, and it divided one

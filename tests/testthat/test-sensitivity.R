@@ -155,6 +155,43 @@ test_that("refits keep the scale of the plan", {
   expect_equal(again$draws$difference, fit$draws$difference)
 })
 
+test_that("the likelihood counts every error of the centers", {
+  skip_on_cran()
+  # Skewed values and the sampling of the covariates move the centers beyond
+  # what the likelihood of the rows says. A prior of the user meets those errors
+  # in the model, and their density is a part of the likelihood that
+  # power-scaling weakens. The expected log likelihood given the difference d is
+  # then -(d - estimate)^2 / (2 v), with v the variance without the prior. The
+  # likelihood of the rows alone has a bit more than half of that curvature.
+  skewed <- withr::with_seed(1, data.frame(
+    g = rep(c("a", "b"), each = 300),
+    y = stats::rgamma(600, 0.5) + rep(c(0, 0.3), each = 300)
+  ))
+  slopes <- withr::with_seed(3, {
+    x <- stats::rnorm(400)
+    g <- rep(c("a", "b"), each = 200)
+    data.frame(g, x, y = (g == "b") * 2 * x + stats::rnorm(400))
+  })
+  curvature <- function(data, ...) {
+    fit <- function(effect) {
+      suppressMessages(suppressWarnings(best_fit(
+        data, y, g, ...,
+        reference = "a", seed = 1, priors = best_priors(effect = effect),
+        sampler = best_sampler(iter = 6000, warmup = 1000)
+      )))
+    }
+    free <- fit(NULL)$draws$difference
+    own <- fit(prior_normal(mean(free), stats::sd(free)))
+    away <- own$draws$difference - mean(own$draws$difference)
+    square <- away^2
+    line <- stats::lm(own$draws$log_lik ~ away + square)
+    -2 * stats::var(free) * stats::coef(line)[["square"]]
+  }
+  # The standard error of this ratio is 0.04.
+  expect_lt(abs(curvature(skewed) - 1), 0.2)
+  expect_lt(abs(curvature(slopes, covariates = x) - 1), 0.2)
+})
+
 test_that("refits of every family compare priors on their own scale", {
   skip_on_cran()
   visits <- withr::with_seed(9, data.frame(

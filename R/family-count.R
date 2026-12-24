@@ -25,9 +25,9 @@
 # draws of each arm's log rate are therefore widened around their mean by
 # sqrt(max(1, observed / model variance)), the sandwich variance of the rate
 # (Mueller, 2013), and never narrowed. With a prior on the effect chosen by
-# the user the rows of the arm weigh less instead, by that ratio: the draws of a
-# narrow prior widened afterwards were wider than the prior
-# (R/center-spread.R).
+# the user the rows of the arm weigh less instead, by that ratio, which is the
+# magnitude adjustment of Ribatet et al. (2009, sec. 2.1): the draws of a narrow
+# prior widened afterwards were wider than the prior (R/center-spread.R).
 #
 # Counts with covariates are fitted by best_fit() with the linear model of
 # the count and a slope per arm (Lin, 2013), not here: see count.stan.
@@ -615,6 +615,17 @@ count_shape <- function(fit, max_draws = defaults$superiority_draws) {
   dplyr::bind_rows(out)
 }
 
+# The data of the model with rows that weigh `weight` times as much, one weight
+# per arm.
+weigh_arms <- function(stan_data, weight) {
+  arm <- rep(seq_len(stan_data$K), stan_data$end - stan_data$start + 1)
+  stan_data$w <- as.array(stan_data$w * weight[arm])
+  stan_data$table_n <- as.array(
+    stan_data$table_n * weight[stan_data$table_arm]
+  )
+  stan_data
+}
+
 # References ----------------------------------------------------------------
 #
 # Lin, W. (2013). Agnostic notes on regression adjustments to experimental
@@ -624,3 +635,7 @@ count_shape <- function(fit, max_draws = defaults$superiority_draws) {
 # Mueller, U. K. (2013). Risk of Bayesian inference in misspecified models,
 # and the sandwich covariance matrix. Econometrica, 81(5), 1805-1849.
 # https://doi.org/10.3982/ECTA9097
+#
+# Ribatet, M., Cooley, D., & Davison, A. C. (2009). Bayesian inference from
+# composite likelihoods, with an application to spatial extremes. arXiv.
+# https://doi.org/10.48550/arXiv.0911.5357

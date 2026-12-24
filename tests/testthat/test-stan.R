@@ -6,14 +6,16 @@ short_run <- function() {
   best_sampler(chains = 1, iter = 20, warmup = 10, cores = 1)
 }
 
-student_data <- function(data, effect, covariates = character()) {
+student_data <- function(data, effect, covariates = character(), group = "g",
+                         reference = "a", extra = NULL) {
   priors <- best_priors(effect = effect)
   prepared <- prepare_data(
     data,
-    outcome = "y", group = "g", reference = "a", covariates = covariates,
-    missing_covariate = "drop", allocation = NULL, max_points = Inf,
-    nu_lower = nu_lower_limit(priors)
+    outcome = "y", group = group, reference = reference,
+    covariates = covariates, missing_covariate = "drop", allocation = NULL,
+    max_points = Inf, nu_lower = nu_lower_limit(priors)
   )
+  prepared$extra <- extra
   as_stan_data(prepared, priors, prior_only = FALSE)
 }
 
@@ -96,28 +98,33 @@ test_that("log rate ratios leave the posterior of the rates as it is", {
   expect_lt(gap, 1e-8)
 })
 
-test_that("rows that share one weight have the density of the weighted sums", {
+test_that("a center with its own error leaves the posterior as it is", {
   skip_on_cran()
-  data <- withr::with_seed(1, data.frame(
-    g = rep(c("a", "b"), c(40, 60)), x = stats::rnorm(100),
-    y = stats::rexp(100)
-  ))
-  stan_data <- student_data(data, prior_normal(0, 0.5), "x")
-  # With a weight of 0.3 a nu near 1 has no t of the built-in kind.
-  weighed <- weigh_arms(stan_data, c(0.3, 0.8))
-  expect_equal(weighed$weighted, 2)
-  sums <- weighed
-  sums$weighted <- 1L
+  # One group of skewed values: the prior holds the center plus an error that
+  # the rows don't show. The parameter is the sum of the two or the center.
+  data <- withr::with_seed(1, data.frame(y = stats::rexp(40)))
+  stan_data <- student_data(
+    data, prior_normal(0.2, 0.01),
+    group = NULL, reference = 0, extra = matrix(0.03)
+  )
+  expect_equal(as.vector(stan_data$tied), 1)
+  expect_equal(stan_data$moves, 1)
+  apart <- stan_data
+  apart$tied[1] <- 0L
   suppressWarnings({
-    fast <- run_sampler(weighed, short_run(), 1)
-    slow <- run_sampler(sums, short_run(), 1)
+    by_sum <- run_sampler(stan_data, short_run(), 1)
+    by_center <- run_sampler(apart, short_run(), 1)
   })
-  gap <- density_gap(fast, slow, function(at) {
+  step <- stan_data$s_hat / sqrt(stan_data$n_arm)
+  gap <- density_gap(by_sum, by_center, function(at) {
+    unit <- step * at$sigma / stan_data$s_hat
     list(
-      parameters = at[
-        c("mu_raw", "sigma_raw", "nu_free", "beta_raw", "move_raw")
-      ],
-      jacobian = 0
+      parameters = list(
+        mu_raw = as.array((at$mu - stan_data$m_hat) / unit),
+        sigma_raw = as.array(at$sigma_raw), nu_free = as.array(at$nu_free),
+        beta_raw = at$beta_raw, move_raw = as.array(at$move_raw)
+      ),
+      jacobian = -log(at$sigma[1])
     )
   })
   expect_lt(gap, 1e-8)

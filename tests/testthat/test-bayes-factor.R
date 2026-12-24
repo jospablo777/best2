@@ -302,22 +302,31 @@ test_that("a prior that hides the data stays out of the Bayes factor", {
     g = rep(c("a", "b"), each = 100),
     y = stats::rnorm(200, rep(c(10, 10.5), each = 100))
   ))
-  under <- function(effect) {
+  under <- function(effect, family) {
     fit <- suppressMessages(suppressWarnings(best_fit(
       data, y, g,
-      reference = "a", seed = 1, priors = best_priors(effect = effect)
+      reference = "a", seed = 1, family = family,
+      priors = best_priors(effect = effect)
     )))
     best_bayes_factor(fit, prior = prior_normal(0, 0.5))
   }
-  wide <- under(NULL)
   # Narrower than the error of the data, and far from them: dividing these
   # priors out gave log Bayes factors off by up to 13.
-  for (effect in list(prior_normal(0, 0.02), prior_normal(-3, 0.3))) {
-    own <- under(effect)
+  narrow <- list(prior_normal(0, 0.02), prior_normal(-3, 0.3))
+  wide <- under(NULL, "mean")
+  for (effect in narrow) {
+    own <- under(effect, "mean")
     expect_lt(abs(own$estimate - wide$estimate), 0.4 * wide$std_error)
     expect_equal(own$std_error, wide$std_error, tolerance = 0.15)
     expect_equal(own$log_bf10_mcse, 0)
     expect_output(print(own), "from the rows")
+  }
+  # The t model runs with the default prior first, and that run answers.
+  wide <- under(NULL, "student")
+  for (effect in narrow) {
+    own <- under(effect, "student")
+    columns <- c("estimate", "std_error", "log_bf10", "log_bf10_mcse")
+    expect_equal(own[columns], wide[columns], tolerance = 0.001)
   }
   # Conversions take exact draws of their counts.
   rates <- rates_fit(c(0, 6), 20,

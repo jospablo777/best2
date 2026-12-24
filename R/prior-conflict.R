@@ -9,10 +9,8 @@
 
 #' The smallest of these probabilities over the contrasts of a fit
 #'
-#' `NULL` for the default priors, which are scaled to the data. With few rows
-#' the trimmed means of effects_of_rows() leave out too many of them, so the
-#' means are compared with the prior too. The probability pays for all the
-#' comparisons.
+#' `NULL` for the default priors, which are scaled to the data. The probability
+#' pays for all the comparisons.
 #' @return A list with the Bonferroni probability `p`, the contrast `k` that
 #'   gives it, the `prior` and the `estimate` of the data.
 #' @noRd
@@ -22,27 +20,15 @@ prior_conflict <- function(fit) {
     return(NULL)
   }
   prior <- fit_effect_prior(fit)
-  looks <- list(effects_of_data(fit, prior))
-  # The trimming leaves out a row from 5 rows on.
-  few <- fit$arms$n >= 5 & fit$arms$n < defaults$conflict_rows
-  trimmed <- looks[[1]]$rows && !has_slopes(fit) && row_trim(fit) > 0
-  if (trimmed && any(few)) {
-    looks <- c(looks, list(effects_of_rows(fit, trim = 0)))
-  }
-  contrasts <- seq_len(max(1, nrow(fit$arms) - 1))
-  tails <- lapply(looks, function(data) {
-    vapply(contrasts, function(k) {
-      far <- abs(data$estimate[k] - prior$mean)
-      prior_tail(prior, far, sqrt(data$covariance[k, k]), data$df[k])
-    }, numeric(1))
-  })
-  p <- unlist(tails)
-  smallest <- which.min(p)
-  k <- (smallest - 1) %% length(contrasts) + 1
-  look <- looks[[ceiling(smallest / length(contrasts))]]
+  data <- effects_of_data(fit, prior)
+  p <- vapply(seq_len(max(1, nrow(fit$arms) - 1)), function(k) {
+    far <- abs(data$estimate[k] - prior$mean)
+    prior_tail(prior, far, sqrt(data$covariance[k, k]), data$df[k])
+  }, numeric(1))
+  k <- which.min(p)
   list(
-    p = min(1, length(p) * p[smallest]), k = k, prior = prior,
-    estimate = look$estimate[k]
+    p = min(1, length(p) * p[k]), k = k, prior = prior,
+    estimate = data$estimate[k]
   )
 }
 
@@ -78,10 +64,11 @@ effect_of_data <- function(fit, k, prior) {
 #' wide whose middle lies 3 of them away from the data, taking out only the
 #' prior of one contrast leaves its estimate 1.4 standard errors off.
 #'
-#' The priors are divided out of the joint posterior (divide_prior()). A prior
-#' chosen by the user can leave too little to divide, and the rows themselves
-#' give the effects then (effects_of_rows()), or, with covariates, a second fit
-#' (free_effects()).
+#' With a prior chosen by the user the t model runs with the default one too
+#' (sample_student()), and that run gives the effects. In the other models the
+#' priors are divided out of the joint posterior (divide_prior()). Where they
+#' leave too little to divide, the rows themselves give the effects
+#' (effects_of_rows()), or, with covariates, a second fit (free_effects()).
 #' @returns A list with the `estimate` of the columns of effects_draws(), their
 #'   `covariance`, their degrees of freedom `df` and whether the `rows` gave
 #'   them.
@@ -89,8 +76,8 @@ effect_of_data <- function(fit, k, prior) {
 effects_of_data <- function(fit, prior = fit_effect_prior(fit)) {
   data <- fit$without_prior %||% divide_prior(fit, prior)
   if (is.null(data) && has_slopes(fit)) {
-    # Fits of versions before 0.3.2 lack the second fit. Each contrast leaves
-    # out its own prior, as it did there.
+    # Fits of versions before 0.3.2 lack the run without the prior. Each
+    # contrast leaves out its own, as it did there.
     each <- apply(effects_draws(fit), 2, likelihood_from_draws, prior)
     variance <- vapply(each, `[[`, numeric(1), "variance")
     data <- list(
@@ -163,14 +150,23 @@ divide_prior <- function(fit, prior = fit_effect_prior(fit)) {
 #' the t model. So best_fit() runs the model again with the default prior of the
 #' effect, and the fit keeps the result.
 #' @param data The data of the fit, with one row per unit.
-#' @returns The list of effects_of_data() for the contrasts, with their
-#'   `difference` in outcome units and its `difference_variance`, and the
-#'   Monte Carlo `error` of the mean and the variance of the effects.
+#' @returns The list of effects_without_prior().
 #' @noRd
 free_effects <- function(fit, data) {
   priors <- fit$priors
   priors["effect"] <- list(NULL)
-  free <- suppressMessages(suppressWarnings(refit_with(fit, data, priors)))
+  effects_without_prior(
+    suppressMessages(suppressWarnings(refit_with(fit, data, priors)))
+  )
+}
+
+#' The effects of a fit with the default prior, without that prior
+#'
+#' @returns The list of effects_of_data() for the contrasts, with their
+#'   `difference` in outcome units and its `difference_variance`, and the
+#'   Monte Carlo `error` of the mean and the variance of the effects.
+#' @noRd
+effects_without_prior <- function(free) {
   contrasts <- seq_along(contrast_labels(free))
   prior <- fit_effect_prior(free)
   effects <- lapply(contrasts, function(k) effect_of_data(free, k, prior))
@@ -194,7 +190,8 @@ free_effects <- function(fit, data) {
 
 needs_free_fit <- function(fit) {
   !fit$prior_only && !is.null(fit$priors$effect) && has_slopes(fit) &&
-    !fitting_again() && is.null(divide_prior(fit))
+    is.null(fit$without_prior) && !fitting_again() &&
+    is.null(divide_prior(fit))
 }
 
 # Is refit_with() running? Its callers read the draws of the difference only, so
@@ -203,9 +200,9 @@ fitting_again <- function() {
   isTRUE(getOption("best2.fitting_again"))
 }
 
-# Satterthwaite's degrees of freedom of the contrasts of a fit with covariates.
-# The slopes take theirs from their arm, or, when the arms share them, from all
-# in proportion to the rows.
+# Satterthwaite's degrees of freedom of the contrasts of a fit. The slopes take
+# theirs from their arm, or, when the arms share them, from all in proportion to
+# the rows.
 contrast_df <- function(fit) {
   n <- fit$arms$n
   slopes <- length(fit$covariates$names)
@@ -213,6 +210,9 @@ contrast_df <- function(fit) {
     slopes <- slopes * n / sum(n)
   }
   df <- pmax(1, n - 1 - slopes)
+  if (length(n) == 1) {
+    return(df)
+  }
   centers <- variable_names(length(n))$mu
   if (identical(fit$family, "lognormal")) {
     centers <- paste0("log_", centers)
@@ -238,9 +238,8 @@ effects_draws <- function(fit) {
   ))
 }
 
-# effects_of_data() from the rows, without the model. `trim` is the share that
-# row_centers() leaves out.
-effects_of_rows <- function(fit, trim = row_trim(fit)) {
+# effects_of_data() from the rows, without the model.
+effects_of_rows <- function(fit) {
   arms <- fit$arms
   family <- fit$family %||% "student"
   each <- switch(family,
@@ -259,7 +258,7 @@ effects_of_rows <- function(fit, trim = row_trim(fit)) {
       variance = arms$n * arms$variance / (arms$events + 0.5)^2,
       df = arms$n - 1
     ),
-    row_centers(fit, trim)
+    row_centers(fit)
   )
   # One row per effect and one column per arm: each arm less the reference.
   sides <- if (nrow(arms) == 1) 1 else cbind(-1, diag(nrow(arms) - 1))
@@ -281,22 +280,17 @@ effects_of_rows <- function(fit, trim = row_trim(fit)) {
   )
 }
 
-# Centers of the arms, their variances and degrees of freedom: the mean trimmed
-# by `trim` on each side with the variance of Yuen (1974). The points of a fit
-# of many rows with covariates hold the adjusted outcome.
-row_centers <- function(fit, trim = row_trim(fit)) {
+# Centers of the arms, their variances and degrees of freedom: the means, or
+# those of the logs. The points of a fit of many rows with covariates hold the
+# adjusted outcome. Fits of the t model from before 0.3.2 have no run without
+# the prior, and take the means trimmed by 20% with the variance of Yuen (1974).
+row_centers <- function(fit) {
+  normal <- identical(fit$priors$nu$value, Inf) ||
+    isTRUE(fit$family %in% c("lognormal", "hurdle"))
   points <- fit$points
   dplyr::bind_rows(lapply(fit$arms$name, function(a) {
-    trimmed_center(points[points$arm == a, ], trim)
+    trimmed_center(points[points$arm == a, ], if (normal) 0 else 0.2)
   }))
-}
-
-# 20% for the t model, and nothing for the normal one, that of the logs
-# included.
-row_trim <- function(fit) {
-  normal <- identical(fit$priors$nu$dist, "fixed") &&
-    is.infinite(fit$priors$nu$value)
-  if (normal || isTRUE(fit$family %in% c("lognormal", "hurdle"))) 0 else 0.2
 }
 
 # `points` has a value, its count and the sum of squares within its bin.

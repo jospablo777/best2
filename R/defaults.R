@@ -73,11 +73,6 @@ defaults <- list(
   # contradict each other: the check rings in 1% of the fits whose prior is
   # right (validation/prior-conflict.R).
   prior_conflict_p = 0.01,
-  # Rows per arm from which that check reads the trimmed means alone. Of 5 rows
-  # the trimming leaves 3, and with one group the check found 36% of the narrow
-  # priors 6 SDs away, against 60% with 4 rows, where nothing is trimmed. With
-  # the means too it finds 72%. From 20 rows on they add nothing.
-  conflict_rows = 20,
 
   # Width of the default prior on a difference, in SDs of the outcome, the
   # default of rstanarm for coefficients (Gabry & Goodrich, 2026). At 1 SD, as

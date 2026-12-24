@@ -28,8 +28,10 @@
 # Target. Whether best_fit() gives the warning.
 # Methods. best_fit() with that prior: the check of this version, `rows`, and
 #   the one of version 0.3.0 on the same fits, `posterior`, which lognormal and
-#   hurdle fits did not have. Two chains of 500 draws, since the check reads
-#   only their mean and their variance.
+#   hurdle fits did not have. `rows` compares the prior with the rows or, for
+#   the t model and with covariates, with a run that has the default prior. Two
+#   chains of 500 draws, since the check reads only their mean and their
+#   variance.
 # Performance measures. `alarms`, the share of fits with a right prior that
 #   get the warning, which is made to be 1%; `detected`, the share with a
 #   wrong prior that get it.

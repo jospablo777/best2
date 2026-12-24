@@ -65,9 +65,11 @@
 #' scores of the rows (`r "M\u00fcller"`, 2013), and a message says how much
 #' wider the interval is. The draws are never narrowed, and the classic
 #' priors, made to repeat BEST, are left alone. With a prior on the effect
-#' that you chose, the log likelihood of each arm is multiplied by the ratio
-#' of the two variances of its difference with the reference (Ribatet et al.,
-#' 2009), so the prior meets the data at their real precision.
+#' that you chose the model runs twice. The first run has the default prior.
+#' The covariance that the stretch adds to its centers is a normal error of the
+#' centers in the second one, so your prior meets the data at their real
+#' precision. The fit keeps the answer of the first run as what the data say
+#' without your prior.
 #'
 #' `family = "mean"`. The same model and priors with \eqn{\nu =
 #' \infty}{nu = Inf}, a normal distribution with its own SD in each arm, so
@@ -120,8 +122,11 @@
 #' total count over the total exposure when all the exposures are equal. When
 #' an arm's counts vary more than the model allows, the spread of its log rate
 #' is widened to the observed variance, the sandwich variance of the rate
-#' (`r "M\u00fcller"`, 2013); it is never narrowed. With `covariates` the
-#' count is the outcome of the normal model of `family = "mean"`.
+#' (`r "M\u00fcller"`, 2013); it is never narrowed. With a prior on the effect
+#' that you chose, the log likelihood of the arm is divided by the ratio of the
+#' two variances and the draws stay as they are (Ribatet et al., 2009). With
+#' `covariates` the count is the outcome of the normal model of
+#' `family = "mean"`.
 #'
 #' `family = "survival"`. No shape is assumed for the survival curve. At
 #' each event time \eqn{t_j} the curve of arm \eqn{k} falls by a share
@@ -708,26 +713,27 @@ best_fit <- function(data,
     scaling = scaling,
     nu_lower = nu_lower_limit(priors)
   )
-  stan_data <- as_stan_data(prepared, priors, prior_only)
   adjusted <- length(covariate_names) > 0
+  compared <- adjusted && !fitting_again()
+  runs <- student_runs(priors, prior_only)
+  labels <- run_labels(outcome_name, runs * (1 + compared))
   sampled <- sample_student(
-    stan_data, priors, sampler, seed,
-    paste0(outcome_name, if (adjusted) " (1 of 2)")
+    prepared, priors, prior_only, sampler, seed, labels
   )
   stanfit <- sampled$stanfit
-  draws <- rescale_draws(stanfit, prepared, priors, sampled$stan_data)
-  stretch <- sampled$stretch %||% attr(draws, "stretch")
+  draws <- sampled$draws
+  stretch <- attr(sampled$free %||% draws, "stretch")
   shift <- attr(draws, "shift")
   moved <- attr(draws, "moved")
-  attr(draws, "stretch") <- NULL
-  attr(draws, "shift") <- NULL
-  attr(draws, "moved") <- NULL
+  for (name in c("stretch", "extra", "population", "shift", "moved")) {
+    attr(draws, name) <- NULL
+  }
   diagnostics <- diagnose_fit(draws, stanfit, nrow(prepared$arms))
-  unadjusted <- if (adjusted && !fitting_again()) {
+  unadjusted <- if (compared) {
     fit_unadjusted(
       data, outcome_name, group_name, reference,
       sampler, priors, prior_only, seed,
-      scaling = prepared$scaling
+      labels = labels[-seq_len(runs)], scaling = prepared$scaling
     )
   }
 
@@ -757,6 +763,12 @@ best_fit <- function(data,
     fit <- store_adjusted_outcome(fit, data)
   }
   fit$settings <- list(missing_covariate = missing_covariate)
+  if (!is.null(sampled$free)) {
+    free <- fit
+    free$priors["effect"] <- list(NULL)
+    free$draws <- sampled$free
+    fit$without_prior <- effects_without_prior(free)
+  }
   if (!is.null(stretch)) {
     # How many times wider the intervals are than those of the t model alone.
     fit$stretch <- stats::setNames(
@@ -835,19 +847,15 @@ means_only <- function(fit) {
 # differences can be shown together (Freedman, 2008). Returns the draws of the
 # difference of each contrast.
 fit_unadjusted <- function(data, outcome, group, reference, sampler, priors,
-                           prior_only, seed, scaling = NULL) {
+                           prior_only, seed, labels, scaling = NULL) {
   prepared <- suppressMessages(suppressWarnings(prepare_data(
     data, outcome, group, reference, character(), "error", NULL,
     sampler$max_points,
     scaling = scaling
   )))
-  sampled <- sample_student(
-    as_stan_data(prepared, priors, prior_only),
-    priors, sampler, seed, paste(outcome, "(2 of 2)")
-  )
-  draws <- rescale_draws(
-    sampled$stanfit, prepared, priors, sampled$stan_data
-  )
+  draws <- sample_student(
+    prepared, priors, prior_only, sampler, seed, labels
+  )$draws
   lapply(variable_names(nrow(prepared$arms))$difference, function(v) {
     draws[[v]]
   })
@@ -1338,10 +1346,12 @@ parameter_text <- function(fit, variables) {
 
 rescale_draws <- function(stanfit, prepared, priors, stan_data) {
   raw <- posterior::as_draws_df(as.array(stanfit))
-  # Skewed values: see R/center-spread.R. A prior chosen by the user needs rows
-  # that weigh less, and not draws that are stretched.
+  # Skewed values: see R/center-spread.R. With a prior chosen by the user the
+  # model has the extra error of the centers.
   stretch <- NULL
-  if (is.null(priors$effect) && takes_stretch(stan_data)) {
+  extra <- NULL
+  skewed <- takes_stretch(priors, stan_data$prior_only == 1)
+  if (skewed && is.null(priors$effect)) {
     compared <- if (stan_data$K == 1) {
       function(mu) mu
     } else {
@@ -1352,6 +1362,8 @@ rescale_draws <- function(stanfit, prepared, priors, stan_data) {
       raw <- apply_stretch(raw, stretched, stan_data)
       stretch <- apply(compared(stretched$new), 2, stats::sd) /
         apply(compared(stretched$old), 2, stats::sd)
+      extra <- prepared$scaling$scale^2 *
+        (stats::cov(stretched$new) - stats::cov(stretched$old))
     }
   }
   k_arms <- nrow(prepared$arms)
@@ -1369,7 +1381,7 @@ rescale_draws <- function(stanfit, prepared, priors, stan_data) {
     variables[[names$difference[k]]] <- scale * raw[[paste0("delta[", k, "]")]]
   }
   if (k_arms == 1) {
-    variables$difference <- variables$mu - prepared$arms$reference_value
+    variables$difference <- numeric(nrow(raw))
   }
   nu <- raw[["nu"]]
   if (identical(priors$nu$value, Inf)) {
@@ -1386,7 +1398,7 @@ rescale_draws <- function(stanfit, prepared, priors, stan_data) {
       }
     }
   }
-  # A prior chosen by the user acts on the effect in the population, so there
+  # A prior chosen by the user acts on the effect with all its errors, so there
   # the model has the moves, and its differences include them.
   moved <- if (stan_data$moves == 1) {
     vapply(seq_len(k_arms), function(k) {
@@ -1396,25 +1408,42 @@ rescale_draws <- function(stanfit, prepared, priors, stan_data) {
   for (k in seq_len(NCOL(moved))) {
     variables[[names$mu[k]]] <- variables[[names$mu[k]]] + moved[, k]
   }
+  if (k_arms == 1) {
+    variables$difference <- variables$mu - prepared$arms$reference_value
+  }
   adjusted <- covariates$method != "none" && stan_data$prior_only == 0
+  to_population <- covariates$population
   if (adjusted && covariates$method == "two_stage") {
-    errors <- slope_error_draws(covariates, length(nu), moved)
+    errors <- slope_error_draws(
+      covariates, length(nu), moved, left_out_errors(prepared)
+    )
     variables <- c(variables, slope_draws(covariates, names, errors))
     leans <- lean_draws(covariates, errors)
     if (is.null(moved)) {
       variables <- move_centers(variables, names, leans)
     } else {
-      # What is left are the moves from the sample to the population.
       moved <- moved - leans
+      to_population <- to_population - lean_covariance(covariates)
     }
+  }
+  # The predictions take the moves to the population out of the centers.
+  if (!adjusted) {
+    moved <- NULL
+  } else if (!is.null(moved) && !is.null(prepared$extra)) {
+    moved <- part_of_moves(
+      moved, to_population, to_population + prepared$extra
+    )
   }
   shift <- if (adjusted && is.null(moved)) {
     population_shift(
       covariates$covariance, sum(prepared$arms$n), length(nu)
     )
   }
+  population <- NULL
   if (!is.null(shift)) {
-    variables <- move_to_population(variables, covariates, names, shift)
+    moves <- population_moves(variables, covariates, names, shift)
+    population <- stats::cov(moves)
+    variables <- move_centers(variables, names, moves)
   }
   variables$lprior <- raw[["lprior"]]
   variables$log_lik <- raw[["log_lik"]]
@@ -1422,6 +1451,8 @@ rescale_draws <- function(stanfit, prepared, priors, stan_data) {
     posterior::draws_df(!!!variables, .nchains = posterior::nchains(raw))
   )
   attr(out, "stretch") <- stretch
+  attr(out, "extra") <- extra
+  attr(out, "population") <- population
   attr(out, "shift") <- shift
   attr(out, "moved") <- moved
   out
@@ -1468,16 +1499,16 @@ population_covariance <- function(slopes, x) {
   slopes %*% stats::cov(x) %*% t(slopes) / nrow(x)
 }
 
-# Moves the center of each arm from the sample to the population means of the
-# covariates, along the slopes of the arm.
-move_to_population <- function(variables, covariates, names, shift) {
-  moved <- lapply(seq_along(names$mu), function(k) {
+# The moves of the centers from the sample to the population means of the
+# covariates, along the slopes of each arm: one column per arm.
+population_moves <- function(variables, covariates, names, shift) {
+  moves <- lapply(seq_along(names$mu), function(k) {
     slopes <- vapply(covariates$names, function(name) {
       variables[[paste0("b_", name, names$suffix[k])]]
     }, numeric(nrow(shift)))
     rowSums(slopes * shift)
   })
-  move_centers(variables, names, do.call(cbind, moved))
+  do.call(cbind, moves)
 }
 
 # Adds `moves`, one column of draws per arm, to the centers and differences.

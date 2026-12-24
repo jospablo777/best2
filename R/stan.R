@@ -41,16 +41,30 @@ as_stan_data <- function(prepared, priors, prior_only) {
     as_stan_priors(priors, scale, prepared)
   )
   chosen <- !is.null(priors$effect)
-  # Units of the outcome, squared.
-  sampled <- if (chosen && !prior_only) prepared$covariates$population
-  moves <- (sampled %||% matrix(0, out$K, out$K)) / scale^2
-  out$moves <- as.integer(!is.null(sampled))
+  errors <- if (chosen && !prior_only) left_out_errors(prepared)
+  moves <- (errors %||% matrix(0, out$K, out$K)) / scale^2
+  out$moves <- as.integer(!is.null(errors))
   out$move_root <- matrix_root(moves)
   c(out, tied_arms(
     out$m_hat, if (prior_only) Inf else out$s_hat / sqrt(out$n_arm),
     if (chosen) stan_effect_prior(out),
-    moves = diag(moves) + moves[1, 1] - 2 * moves[1, ]
+    moves = if (out$K == 1) {
+      diag(moves)
+    } else {
+      diag(moves) + moves[1, 1] - 2 * moves[1, ]
+    }
   ))
+}
+
+# Covariance of the errors of the centers that the likelihood leaves out, in
+# units of the outcome squared: the sampling of the covariates and the `extra`
+# of sample_student() for skewed values. `NULL` without them.
+left_out_errors <- function(prepared) {
+  population <- prepared$covariates$population
+  if (is.null(prepared$extra)) {
+    return(population)
+  }
+  prepared$extra + (population %||% 0)
 }
 
 #' The distances of the arms to the reference, for a prior much narrower than
@@ -70,8 +84,8 @@ as_stan_data <- function(prepared, priors, prior_only) {
 #'   without data.
 #' @param prior The prior on the effect on that scale, or `NULL` to keep the
 #'   centers as parameters.
-#' @param moves What the sampling of the covariates adds to the variance of each
-#'   distance.
+#' @param moves What the errors that the likelihood leaves out add to the
+#'   variance of each distance.
 #' @returns A list with `tied`, `gap_hat` and `gap_step`, one of each per arm,
 #'   for the Stan model.
 #' @noRd
@@ -91,7 +105,7 @@ tied_arms <- function(center, step, prior, moves = rep(0, length(center))) {
   by_prior <- unlist(lapply(parts, function(p) p$mean + p$sd * at))
   for (j in min(2, k):k) {
     gap <- if (k == 1) center[1] else center[j] - center[1]
-    se <- if (k == 1) step[1] else sqrt(step[1]^2 + step[j]^2 + moves[j])
+    se <- sqrt(step[j]^2 + moves[j] + if (k == 1) 0 else step[1]^2)
     x <- c(if (is.finite(se)) gap + se * at, by_prior)
     x <- sort(unique(c(x, seq(min(x), max(x), length.out = 500))))
     log_p <- log_prior_density(prior, x)

@@ -44,20 +44,6 @@ functions {
       }
       return student_t_lpdf(y | nu, center, s);
     }
-    if (weighted == 2 && !gaussian) {
-      // The rows share one weight a. The kernel of a t to the power a,
-      // (1 + z^2 / nu)^(-a (nu + 1) / 2), is the kernel of a t with
-      // df = a (nu + 1) - 1 and scale s sqrt(nu / df), and the built-in
-      // density takes a third of the time of the sums below.
-      int n = num_elements(y);
-      real a = w_total / n;
-      real df = a * (nu + 1) - 1;
-      if (df > 0.1) {
-        real wider = s * sqrt(nu / df);
-        return student_t_lpdf(y | df, center, wider)
-               - n * t_constant(df, wider) + w_total * t_constant(nu, s);
-      }
-    }
     vector[num_elements(y)] z2 = square((y - center) / s);
     if (gaussian) {
       return -w_total * (0.5 * log(2 * pi()) + log(s))
@@ -100,9 +86,7 @@ data {
   array[N] int<lower=1, upper=K> arm;
   array[K] int<lower=1, upper=N> start;
   array[K] int<lower=1, upper=N> end;
-  // 0 when every point is one observation, 2 when it is one with the weight
-  // of its arm, 1 for bins.
-  int<lower=0, upper=2> weighted;
+  int<lower=0, upper=1> weighted;     // 0 when every point is one observation
   int<lower=0> P;                     // covariates, centred over all arms
   matrix[N, P] X;
   int<lower=0, upper=1> classic;      // priors of Kruschke (2013)
@@ -136,11 +120,12 @@ data {
   // group, the center), in steps of gap_step from gap_hat. The prior sets the
   // spread of that distance, so the step is fixed.
   array[K] int<lower=0, upper=1> tied;
-  // The covariates are centred at their sample means. With a prior on the
-  // effect chosen by the user and slopes that differ between the arms, the
-  // effect of that prior is the one at the means of the population. The
-  // centers move from the first to the second by move_root times standard
-  // normal draws (moves = 1).
+  // A prior on the effect chosen by the user meets the data in the model, so
+  // the model needs the errors of the centers that the likelihood leaves out:
+  // from the sample means of the covariates to those of the population, and,
+  // for skewed values, from the posterior of the t model to the sandwich. The
+  // effect of that prior is the one after the centers move by move_root times
+  // standard normal draws (moves = 1).
   int<lower=0, upper=1> moves;
   matrix[K, K] move_root;
   vector[K] gap_hat;
@@ -187,8 +172,8 @@ transformed parameters {
   }
   for (k in 1:K) {
     if (tied[k]) {
-      mu[k] = (K == 1 ? 0 : mu[1]) + gap_hat[k] + gap_step[k] * mu_raw[k]
-              + move[1] - move[k];
+      mu[k] = gap_hat[k] + gap_step[k] * mu_raw[k] - move[k]
+              + (K == 1 ? 0 : mu[1] + move[1]);
     }
   }
   matrix[K, P] beta;
@@ -213,9 +198,8 @@ transformed parameters {
     lprior += uniform_lpdf(sigma | 0.001, 1000);
   } else {
     if (K == 1) {
-      lprior += effect_lpdf(rep_vector(mu_ref, 1) | effect_components,
-                            effect_mean, effect_sd, effect_df,
-                            effect_weight);
+      lprior += effect_lpdf(mu + move | effect_components, effect_mean,
+                            effect_sd, effect_df, effect_weight);
     } else {
       lprior += normal_lpdf(mu_ref | prior_mu_mean, prior_mu_sd);
       lprior += effect_lpdf(delta | effect_components, effect_mean,
@@ -253,7 +237,9 @@ model {
   }
 }
 generated quantities {
-  // Total log likelihood, for power-scaling sensitivity.
+  // Total log likelihood, for power-scaling sensitivity. The moves are errors
+  // of the data, so their density belongs to it.
   real log_lik = points_log_lik(y, w, ss, X, mu, beta, sigma, nu, weighted,
-                                gaussian, start, end, w_arm);
+                                gaussian, start, end, w_arm)
+                 + (moves ? std_normal_lpdf(move_raw) : 0);
 }

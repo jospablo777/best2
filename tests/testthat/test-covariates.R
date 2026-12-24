@@ -217,11 +217,9 @@ test_that("a prior of the user acts on the effect in the population", {
         stats::sd(fit$draws$difference) * sqrt(precision), 1,
         tolerance = 0.06
       )
-      expect_equal(
-        mean(fit$draws$difference) * sqrt(precision),
-        estimate / rows / sqrt(precision),
-        tolerance = 0.1
-      )
+      # In posterior SDs, where a mean of the draws has an error of 0.02.
+      gap <- mean(fit$draws$difference) - estimate / rows / precision
+      expect_lt(abs(gap) * sqrt(precision), 0.1)
       expect_equal(
         fit$draws$mu_treatment - fit$draws$mu_reference, fit$draws$difference
       )
@@ -249,6 +247,41 @@ test_that("predictions of a fit with a prior use the covariates of the row", {
   at_means$covariates$moved <- NULL
   expect_equal(posterior_epred(fit, data), posterior_epred(at_means, data))
   expect_equal(log_lik(fit, data), log_lik(at_means, data))
+})
+
+test_that("the default prior typed by hand gives the same predictions", {
+  skip_on_cran()
+  # With skewed values the moves of the centers in the model hold two errors,
+  # and the predictions take only the one of the covariates out. Fits of many
+  # rows have the errors of the slopes in them too.
+  for (n in c(150, 1100)) {
+    data <- withr::with_seed(5, {
+      x <- stats::rnorm(2 * n)
+      g <- rep(c("a", "b"), each = n)
+      data.frame(g, x, y = (g == "b") * x + stats::rgamma(2 * n, 0.5))
+    })
+    fit <- function(effect) {
+      suppressMessages(suppressWarnings(best_fit(
+        data, y, g,
+        reference = "a", covariates = x, seed = 1,
+        priors = best_priors(effect = effect)
+      )))
+    }
+    free <- fit(NULL)
+    expect_gt(free$stretch, 1.1)
+    prior <- fit_effect_prior(free)
+    typed <- fit(prior_normal(prior$mean, prior$sd))
+    new <- data.frame(g = rep(c("a", "b"), each = 3), x = c(-2, 0, 3))
+    a <- posterior_epred(free, new)
+    b <- posterior_epred(typed, new)
+    spread <- apply(a, 2, stats::sd)
+    expect_equal(apply(b, 2, stats::sd) / spread, rep(1, 6), tolerance = 0.08)
+    expect_lt(max(abs(colMeans(a) - colMeans(b)) / spread), 0.15)
+    joint <- function(fit) {
+      stats::cor(fit$draws$mu_treatment, fit$draws$b_x_treatment)
+    }
+    expect_lt(abs(joint(typed) - joint(free)), 0.1)
+  }
 })
 
 test_that("the population shift has the covariance of a sample mean", {

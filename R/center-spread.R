@@ -19,10 +19,14 @@
 # Stretching afterwards needs a prior that says next to nothing. One chosen by
 # the user meets the data inside the model, which takes them for more precise
 # than they are, and stretched draws can end up wider than the prior. For those
-# fits the log likelihood of each arm is multiplied by the variance of its
-# contrast in the model over the one of the sandwich, the magnitude adjustment
-# of Ribatet et al. (2009, sec. 2.1), and the model is sampled again. The counts
-# of R/family-count.R do the same.
+# fits the t model runs twice (sample_student()). The first run has the default
+# prior. The covariance that the stretch adds to its centers becomes an error of
+# the centers in the second one, and the prior acts on the effect with that
+# error. Rows that weigh less, the magnitude adjustment of Ribatet et al. (2009,
+# sec. 2.1), are another way. With few rows they leave too little for nu and
+# the scales: for the 8 and 8 rows of treatments C and D of `OrchardSprays`,
+# with one outlier, the interval came out 2.5 times as wide with the default
+# prior typed by hand.
 
 # `raw` holds the draws on the standardized scale. Returns the stretched
 # draws of the centers (one column per arm), or NULL when the sandwich is not
@@ -170,141 +174,55 @@ center_log_prior <- function(mu, stan_data) {
   out
 }
 
-#' Samples the t model, with rows that weigh less where a prior chosen by the
-#' user needs it
+#' Samples the t model
 #'
-#' The rows of an arm weigh by the ratio of its contrast, and those of the
-#' reference by the average of these ratios. With one or two arms the variance
-#' of the contrast is then that of the sandwich.
-#' @returns A list with the `stanfit`, the `stan_data` behind it and, when the
-#'   rows were weighed, `stretch`: how many times wider the interval of each
-#'   contrast is than that of the t model, without the prior.
+#' Once with the default priors. A prior on the effect chosen by the user needs
+#' a first run with the default one: it says what the data say without that
+#' prior, and how much error the centers have beyond the posterior.
+#' @param labels A name for each run, for the bars of their progress
+#'   (run_labels()).
+#' @returns A list with the `stanfit`, its `draws` in units of the outcome and,
+#'   for a prior chosen by the user, the draws of the first run (`free`).
 #' @noRd
-sample_student <- function(stan_data, priors, sampler, seed, label) {
-  stanfit <- run_sampler(stan_data, sampler, seed, label)
-  out <- list(stanfit = stanfit, stan_data = stan_data)
-  if (is.null(priors$effect) || !takes_stretch(stan_data)) {
-    return(out)
+sample_student <- function(prepared, priors, prior_only, sampler, seed,
+                           labels) {
+  run <- function(prepared, priors, label) {
+    stan_data <- as_stan_data(prepared, priors, prior_only)
+    stanfit <- run_sampler(stan_data, sampler, seed, label)
+    draws <- rescale_draws(stanfit, prepared, priors, stan_data)
+    list(stanfit = stanfit, draws = draws)
   }
-  ratio <- contrast_ratios(stanfit, stan_data)
-  if (max(ratio) <= 1.1) {
-    return(out)
+  if (student_runs(priors, prior_only) == 1) {
+    return(run(prepared, priors, labels[1]))
   }
-  ratio <- pmax(ratio, 1)
-  out$stretch <- sqrt(ratio)
-  if (stan_data$K > 1) ratio <- c(mean(ratio), ratio)
-  out$stan_data <- weigh_arms(stan_data, 1 / ratio)
-  out$stanfit <- run_sampler(out$stan_data, sampler, seed, label)
-  out
+  default <- priors
+  default["effect"] <- list(NULL)
+  free <- run(prepared, default, labels[1])$draws
+  prepared$extra <- attr(free, "extra")
+  if (prepared$covariates$method == "model") {
+    # From the slopes of the t model. Outliers pull those of least squares.
+    prepared$covariates$population <- attr(free, "population")
+  }
+  c(run(prepared, priors, labels[2]), list(free = free))
 }
 
-#' Sandwich variance of each contrast over that of the t model, from the rows
-#'
-#' The work of stretch_centers() for fits whose draws follow a prior on the
-#' effect: the information of the rows replaces the covariance of the draws, at
-#' the center and scale of highest likelihood of each arm. Only nu, which that
-#' prior hardly touches, and the slopes come from the draws. With 500 rows per
-#' arm the spread was within 4% of the one of default fits, for eleven pairs of
-#' shapes and one group of three.
-#' @returns One number per contrast.
-#' @noRd
-contrast_ratios <- function(stanfit, stan_data) {
-  slopes <- if (stan_data$P > 0) "beta"
-  draws <- as.matrix(stanfit, pars = c("nu", slopes))
-  middle <- apply(draws, 2, stats::median)
-  arms <- lapply(seq_len(stan_data$K), function(j) {
-    own <- as.vector(stan_data$arm) == j
-    y <- as.vector(stan_data$y)[own]
-    if (stan_data$P > 0) {
-      beta <- middle[paste0("beta[", j, ",", seq_len(stan_data$P), "]")]
-      y <- y - drop(stan_data$X[own, , drop = FALSE] %*% beta)
-    }
-    center_influence(y, as.vector(stan_data$w)[own], middle[["nu"]],
-      center = stan_data$m_hat[j], scale = stan_data$s_hat[j]
-    )
-  })
-  sampled_nu <- stan_data$nu_type > 0
-  nu_variance <- if (sampled_nu) stats::var(log(draws[, "nu"])) else 0
-  # `add` holds 1 for the arm of the contrast and -1 for the reference.
-  ratio <- function(arms, add) {
-    slope <- sum(add * vapply(arms, `[[`, numeric(1), "slope"))
-    parts <- Map(function(arm, sign) {
-      by_row <- sign * arm$center + slope * nu_variance * arm$nu
-      c(arm$variance, sum(arm$w * by_row^2))
-    }, arms, add)
-    both <- Reduce(`+`, parts)
-    both[2] / (both[1] + slope^2 * nu_variance)
-  }
-  out <- if (stan_data$K == 1) {
-    ratio(arms, 1)
-  } else {
-    vapply(arms[-1], function(arm) ratio(list(arms[[1]], arm), c(-1, 1)), 0)
-  }
-  ifelse(is.finite(out), out, 1)
+student_runs <- function(priors, prior_only) {
+  if (!is.null(priors$effect) && takes_stretch(priors, prior_only)) 2 else 1
 }
 
-#' What the rows of one arm say of its center in the t model
-#'
-#' `center` and `scale` start the iterations.
-#' @returns A list with the weights `w`; the change of the center that each row
-#'   brings (`center`) and its `variance` in the model, with nu known; the
-#'   `slope` of the center on the log of nu; and the score of each row for the
-#'   log of nu (`nu`), with the center and the scale following it.
-#' @noRd
-center_influence <- function(y, w, nu, center, scale) {
-  for (i in seq_len(500)) {
-    pull <- w * (nu + 1) / (nu + ((y - center) / scale)^2)
-    last <- c(center, scale)
-    center <- sum(pull * y) / sum(pull)
-    scale <- sqrt(sum(pull * (y - center)^2) / sum(w))
-    if (max(abs(c(center, scale) - last)) < 1e-8 * scale) break
+# "sales", or "sales (1 of 4)" and so on when a fit takes several runs.
+run_labels <- function(name, runs) {
+  if (runs == 1) {
+    return(name)
   }
-  z <- (y - center) / scale
-  q <- nu + z^2
-  # Scores of the center, the log of the scale and the log of nu.
-  score <- cbind((nu + 1) * z / q / scale, (nu + 1) * z^2 / q - 1)
-  constant <- digamma((nu + 1) / 2) - digamma(nu / 2) - 1 / nu
-  of_nu <- nu / 2 * (constant + (nu + 1) * z^2 / (nu * q) - log1p(z^2 / nu))
-  # Minus the second derivatives, summed over the rows.
-  both <- 2 * nu * (nu + 1) * z / q^2 / scale
-  information <- matrix(c(
-    sum(w * (nu + 1) * (nu - z^2) / q^2) / scale^2, sum(w * both),
-    sum(w * both), sum(w * both * z * scale)
-  ), 2)
-  with_nu <- -c(
-    sum(w * nu * (z^2 - 1) * z / q^2) / scale,
-    sum(w * nu * (z^2 - 1) * z^2 / q^2)
-  )
-  inverse <- solve(information)
-  slopes <- -drop(inverse %*% with_nu)
-  list(
-    w = w, center = drop(score %*% inverse[, 1]), variance = inverse[1, 1],
-    slope = slopes[1], nu = of_nu + drop(score %*% slopes)
-  )
-}
-
-# The data of a model whose rows weigh `weight` times as much, one per arm.
-weigh_arms <- function(stan_data, weight) {
-  arm <- rep(seq_len(stan_data$K), stan_data$end - stan_data$start + 1)
-  stan_data$w <- as.array(stan_data$w * weight[arm])
-  if (!is.null(stan_data$ss)) {
-    stan_data$ss <- as.array(stan_data$ss * weight[arm])
-    # The model has a faster form for rows that share one weight.
-    stan_data$weighted <- if (stan_data$weighted == 0) 2L else 1L
-  }
-  if (!is.null(stan_data$table_n)) {
-    stan_data$table_n <- as.array(
-      stan_data$table_n * weight[stan_data$table_arm]
-    )
-  }
-  stan_data
+  paste0(name, " (", seq_len(runs), " of ", runs, ")")
 }
 
 # Whether the fit describes single values with a t, with priors of its own.
 # The classic priors reproduce BEST, so they keep its posterior.
-takes_stretch <- function(stan_data) {
-  stan_data$gaussian == 0 && stan_data$prior_only == 0 &&
-    stan_data$classic == 0
+takes_stretch <- function(priors, prior_only) {
+  !prior_only && !identical(priors$nu$value, Inf) &&
+    priors$preset != "classic"
 }
 
 inform_stretch <- function(fit) {
@@ -326,7 +244,7 @@ inform_stretch <- function(fit) {
          {more}%, to the spread the data support (M\u00fcller, 2013)."
       } else {
         "The values are skewed, so the t model alone is too sure about the
-         centers. The rows weigh less against your prior: without it, the
+         centers. The data count for less against your prior: without it, the
          interval of {.val {names[wide]}} is {more}% wider than in that model
          (M\u00fcller, 2013)."
       },

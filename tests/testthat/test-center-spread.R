@@ -116,29 +116,95 @@ test_that("a chosen prior meets skewed values at their real precision", {
   )
 })
 
-test_that("the rows give the stretch of the draws", {
-  skip_on_cran()
-  data <- skewed_arms(400)
+# Fits of four designs of skewed or outlying values, as functions of the prior.
+skewed_designs <- function() {
+  data <- skewed_arms(100)
   data$with_x <- data$y + 0.5 * data$x
-  data$z <- rep(c("c", "a", "b", "b"), 200)
-  narrow <- best_priors(effect = prior_normal(0, 1))
-  pairs <- list(
-    covariate = list(
-      quote(with_x), quote(g),
-      reference = "a", covariates = quote(x)
-    ),
-    three = list(quote(y), quote(z), reference = "a"),
-    one = list(quote(y), reference = 0)
-  )
-  for (name in names(pairs)) {
-    fit <- function(...) {
-      suppressMessages(do.call(
-        best_fit, c(list(data), pairs[[name]], list(seed = 1, ...))
-      ))
+  data$z <- rep(c("c", "a", "b", "b"), 50)
+  # Two treatments of datasets::OrchardSprays, with 8 rows each and one outlier.
+  sprays <- datasets::OrchardSprays
+  sprays <- sprays[sprays$treatment %in% c("C", "D"), ]
+  fit <- function(data, ...) {
+    function(effect) {
+      suppressMessages(suppressWarnings(best_fit(
+        data, ...,
+        seed = 1, priors = best_priors(effect = effect)
+      )))
     }
+  }
+  list(
+    `eight rows` = fit(sprays, decrease, treatment, reference = "C"),
+    covariate = fit(data, with_x, g, reference = "a", covariates = x),
+    `three arms` = fit(data, y, z, reference = "a"),
+    `one group` = fit(data[1:60, ], y, reference = 0)
+  )
+}
+
+test_that("the default prior gives the default answer when it is typed", {
+  skip_on_cran()
+  # Rows that weigh less against a chosen prior leave too little for nu and the
+  # scales: with the eight rows the interval was 2.5 times as wide.
+  designs <- skewed_designs()
+  for (name in names(designs)) {
+    free <- designs[[name]](NULL)
+    prior <- fit_effect_prior(free)
+    typed <- designs[[name]](prior_normal(prior$mean, prior$sd))
+    expect_false(is.null(free$stretch))
+    expect_equal(typed$stretch, free$stretch)
+    for (k in seq_len(ncol(effects_draws(free)))) {
+      a <- effects_draws(free)[, k]
+      b <- effects_draws(typed)[, k]
+      expect_equal(
+        diff(posterior_interval(b, interval = "eti")),
+        diff(posterior_interval(a, interval = "eti")),
+        tolerance = 0.08, label = paste("the width of", name)
+      )
+      expect_lt(abs(mean(b) - mean(a)) / stats::sd(a), 0.12)
+    }
+  }
+})
+
+test_that("a prior narrower than the data keeps its width", {
+  skip_on_cran()
+  # The draws were stretched after the prior had acted, up to 1.6 times.
+  designs <- skewed_designs()
+  for (name in names(designs)) {
+    free <- effects_draws(designs[[name]](NULL))[, 1]
+    width <- 0.2 * stats::sd(free)
+    own <- designs[[name]](prior_normal(mean(free), width))
     expect_equal(
-      fit(priors = narrow)$stretch, fit()$stretch,
-      tolerance = 0.07, label = name
+      stats::sd(effects_draws(own)[, 1]) * sqrt(1 + 0.2^2) / width, 1,
+      tolerance = 0.06, label = paste("the width of", name)
     )
   }
+})
+
+test_that("a chosen prior tells the run without it", {
+  skip_on_cran()
+  data <- skewed_arms(100)
+  expect_warning(
+    own <- suppressMessages(best_fit(data, y, g,
+      reference = "a", seed = 1,
+      priors = best_priors(effect = prior_normal(0, 0.05))
+    )),
+    class = "best2_warning_prior_conflict"
+  )
+  free <- suppressMessages(best_fit(data, y, g, reference = "a", seed = 1))
+  without <- effect_of_data(own, 1, fit_effect_prior(own))
+  right <- effect_of_data(free, 1, fit_effect_prior(free))
+  expect_equal(without$estimate, right$estimate)
+  expect_equal(normal_variance(without$variance, without$df), right$variance)
+  expect_null(free$without_prior)
+})
+
+test_that("the bars of progress count the runs of a fit", {
+  expect_equal(run_labels("sales", 1), "sales")
+  expect_equal(run_labels("sales", 2), c("sales (1 of 2)", "sales (2 of 2)"))
+  own <- best_priors(effect = prior_normal(0, 1))
+  expect_equal(student_runs(best_priors(), FALSE), 1)
+  expect_equal(student_runs(own, FALSE), 2)
+  # The prior alone, and the normal model, which has nothing to stretch.
+  expect_equal(student_runs(own, TRUE), 1)
+  means <- best_priors(effect = prior_normal(0, 1), nu = prior_fixed(Inf))
+  expect_equal(student_runs(means, FALSE), 1)
 })

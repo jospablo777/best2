@@ -150,7 +150,8 @@ test_that("the rows count the sampling of the covariates", {
 
 test_that("a prior that is right rings in few fits", {
   skip_on_cran()
-  # validation/prior-conflict.R measures the rate; here, that it isn't high.
+  # validation/prior-conflict.R measures the rate; here, that it isn't high for
+  # the trimmed means, which fits of the t model saved before 0.3.2 need.
   rings <- withr::with_seed(4, vapply(1:60, function(i) {
     sd <- 10^stats::runif(1, -1.5, 0.5)
     y <- c(stats::rnorm(8), stats::rnorm(8, stats::rnorm(1, 0, sd)))
@@ -194,9 +195,10 @@ test_that("covariates of many rows are taken out once", {
   right <- summary(squares)$coefficients["gb", 1:2]
   own <- suppressMessages(fit(prior_normal(0.02, 0.004)))
   expect_false("best2_warning_prior_conflict" %in% own$notes$class)
-  rows <- effects_of_rows(own)
-  expect_lt(abs(rows$estimate - right[1]), 0.5 * right[2])
-  expect_equal(sqrt(rows$covariance[1]), right[[2]], tolerance = 0.15)
+  for (without in list(effects_of_data(own), effects_of_rows(own))) {
+    expect_lt(abs(without$estimate - right[1]), 0.5 * right[2])
+    expect_equal(sqrt(without$covariance[1]), right[[2]], tolerance = 0.15)
+  }
   expect_warning(
     suppressMessages(fit(prior_normal(0.3, 0.004))),
     class = "best2_warning_prior_conflict"
@@ -281,7 +283,9 @@ test_that("the priors of the other arms come out too", {
   ))
   se <- sqrt(2 / 100)
   fit <- function(...) {
-    suppressMessages(best_fit(arms, y, g, reference = "a", seed = 1, ...))
+    suppressMessages(best_fit(arms, y, g,
+      reference = "a", seed = 1, family = "mean", ...
+    ))
   }
   own <- fit(priors = best_priors(effect = prior_normal(3 * se, 2.5 * se)))
   without <- effects_of_data(own)
@@ -298,36 +302,34 @@ test_that("the priors of the other arms come out too", {
   )
 })
 
-test_that("few rows are compared with the prior by their means too", {
-  # Of five rows the trimming leaves three. These have a mean of 1 with a
-  # standard error of 0.1, and a t of 9 against the prior; their trimmed mean
-  # has one of 4.4 with 2 degrees of freedom.
-  fit_of <- function(y) {
-    list(
-      arms = tibble::tibble(name = "a", n = length(y), reference_value = 0),
-      points = tibble::tibble(arm = "a", value = y, weight = 1, ss = 0),
-      priors = best_priors(effect = prior_normal(0, 0.001)),
-      scaling = list(center = mean(y), scale = stats::sd(y)),
-      draws = posterior::draws_df(mu = y, sigma = 1, nu = 30, difference = y)
-    )
+test_that("few rows can contradict a prior", {
+  skip_on_cran()
+  # The trimmed means kept 3 of every 5 rows, and with so few degrees of freedom
+  # hardly any prior looked far. The check now reads the fit without the prior.
+  conflict <- function(...) {
+    fit <- suppressMessages(suppressWarnings(best_fit(
+      ...,
+      seed = 1, sampler = quick
+    )))
+    expect_true("best2_warning_prior_conflict" %in% fit$notes$class)
+    prior_conflict(fit)
   }
-  five <- fit_of(c(0.65, 0.85, 1.05, 1.2, 1.25))
-  conflict <- prior_conflict(five)
-  t <- mean(five$points$value) / (stats::sd(five$points$value) / sqrt(5))
-  # Two comparisons.
-  expect_equal(conflict$p, 2 * 2 * stats::pt(-t, 4), tolerance = 0.01)
-  expect_equal(conflict$estimate, 1)
-  trimmed <- effects_of_rows(five)
-  se <- sqrt(trimmed$covariance[1])
-  expect_gt(
-    prior_tail(prior_normal(0, 0.001), trimmed$estimate, se, trimmed$df),
-    defaults$prior_conflict_p
+  # A mean of 1 with a standard error of 0.1.
+  five <- data.frame(y = c(0.65, 0.85, 1.05, 1.2, 1.25))
+  one <- conflict(five, y,
+    reference = 0, priors = best_priors(effect = prior_normal(0, 0.05))
   )
-  # From 20 rows on the trimmed means are enough: their estimate is compared.
-  many <- fit_of(c(0.65, 0.85, 1.05, 1.2, 1.25, seq(0.7, 1.4, length.out = 15)))
-  expect_equal(
-    prior_conflict(many)$estimate, mean(many$points$value, trim = 0.2)
+  expect_lt(abs(one$estimate - 1), 0.05)
+  # Cars with 5 gears do 3 miles per gallon less than those with 4. Somebody
+  # expects 17 more.
+  cars <- datasets::mtcars
+  cars <- data.frame(
+    miles = cars$mpg, gears = paste(cars$gear, "gears")
+  )[cars$gear > 3, ]
+  two <- conflict(cars, miles, gears,
+    reference = "4 gears", priors = best_priors(effect = prior_normal(17, 2))
   )
+  expect_lt(two$estimate, 0)
 })
 
 test_that("a fit with two peaks is sent to its prior", {
@@ -400,9 +402,10 @@ test_that("with covariates a second fit says what the data do", {
     }
     expect_equal(said(own), said(free), tolerance = 1e-8)
     expect_lt(prior_conflict(own)$p, 1e-6)
-    # A prior with room for the data comes out of the draws.
+    # A prior with room for the data comes out of the draws. The t model runs
+    # without it in any case.
     wide <- fit(prior_normal(middle, 3 * se), family = family)
-    expect_null(wide$without_prior)
+    expect_equal(is.null(wide$without_prior), family == "lognormal")
   }
   # Fits of older versions don't have it: each contrast leaves out its prior.
   own$without_prior <- NULL

@@ -255,9 +255,11 @@ stretched to the covariance \eqn{H^{-1} J H^{-1}}{H^-1 J H^-1}, with
 scores of the rows (Müller, 2013), and a message says how much
 wider the interval is. The draws are never narrowed, and the classic
 priors, made to repeat BEST, are left alone. With a prior on the effect
-that you chose, the log likelihood of each arm is multiplied by the ratio
-of the two variances of its difference with the reference (Ribatet et al.,
-2009), so the prior meets the data at their real precision.
+that you chose the model runs twice. The first run has the default prior.
+The covariance that the stretch adds to its centers is a normal error of the
+centers in the second one, so your prior meets the data at their real
+precision. The fit keeps the answer of the first run as what the data say
+without your prior.
 
 \code{family = "mean"}. The same model and priors with \eqn{\nu =
 \infty}{nu = Inf}, a normal distribution with its own SD in each arm, so
@@ -310,8 +312,11 @@ m_i / \phi_k)}{1 / (1 + m_i / phi_k)} in the rate of its arm, which is the
 total count over the total exposure when all the exposures are equal. When
 an arm's counts vary more than the model allows, the spread of its log rate
 is widened to the observed variance, the sandwich variance of the rate
-(Müller, 2013); it is never narrowed. With \code{covariates} the
-count is the outcome of the normal model of \code{family = "mean"}.
+(Müller, 2013); it is never narrowed. With a prior on the effect
+that you chose, the log likelihood of the arm is divided by the ratio of the
+two variances and the draws stay as they are (Ribatet et al., 2009). With
+\code{covariates} the count is the outcome of the normal model of
+\code{family = "mean"}.
 
 \code{family = "survival"}. No shape is assumed for the survival curve. At
 each event time \eqn{t_j} the curve of arm \eqn{k} falls by a share

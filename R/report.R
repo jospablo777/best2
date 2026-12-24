@@ -366,8 +366,9 @@ report_model <- function(fit, cite) {
         )
       } else {
         paste(
-          "the rows weigh less, to give the data the sandwich variance of the",
-          "estimates (M\u00fcller, 2013); without the prior on the effect, "
+          "they have an additional normal error, which gives the data the",
+          "sandwich covariance of the estimates (M\u00fcller, 2013); without",
+          "the prior on the effect, "
         )
       },
       if (length(fit$stretch) == 1) {
