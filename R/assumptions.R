@@ -506,7 +506,7 @@ assumption_normal_means <- function(fit) {
       if (bad) "warning" else "ok",
       paste0(
         "The standardized difference in means has a skewness of ",
-        sprintf("%.2f", worst), " (0 when normal, at most ",
+        format_number(worst, 2), " (0 when normal, at most ",
         mean_skewness_limit, "). It is 0 with arms of equal size, whatever ",
         "the shape of the values, and grows when one arm is small and the ",
         "values have a long tail."
@@ -565,7 +565,7 @@ assumption_symmetry <- function(fit) {
     if (skewed) "warning" else "ok",
     paste0(
       "The largest quantile skewness (0 when symmetric) is ",
-      sprintf("%.2f", skew[worst]), ", in ", names(skew)[worst], ".",
+      format_number(skew[[worst]], 2), ", in ", names(skew)[worst], ".",
       if (skewed) " The center is then not the mean." else ""
     ),
     "Rousselet et al. (2017)",
@@ -1224,7 +1224,8 @@ shrink_independence_row <- function(x) {
     if (related) "warning" else "ok",
     paste0(
       "Kendall's tau between estimates and standard errors: ",
-      sprintf("%.2f", test$estimate), " (p = ", signif(test$p.value, 2), ").",
+      format_number(test$estimate[[1]], 2), " (p = ",
+      signif(test$p.value, 2), ").",
       if (related) {
         paste(
           " Experiments with noisier estimates have systematically",

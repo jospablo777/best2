@@ -47,21 +47,26 @@ and their compromise describes neither.
 difference against the classical answers to the same question from
 \code{\link[=best_frequentist]{best_frequentist()}}. The t model has two: trimmed means, and the t test
 (with covariates, the trimmed means of the CUPED-adjusted outcome and the
-regression). Means have the t test or the regression, conversions the
-test of two proportions, and survival the Kaplan-Meier means. The check
-warns when our median lies more than 1 standard error outside the range
-of the classical estimates, or when our interval is over 1.5 times as
-wide, or as narrow, as every classical one. In the package's simulations
-(validation/frequentist-agreement.R) less than 1\% of the fits do so when
-the model is right, and a warning points to a prior that dominates, a
-model that misses the data, or a sampler problem. Needs \code{data}, except
-for conversions.
+regression). Means have the t test, or with covariates the regression
+with two standard errors, HC2 and one with a spread for each arm.
+Conversions have the test of two proportions, counts the t test or, with
+exposure, the ratio of sums, and survival the Kaplan-Meier means. The
+check warns when our median lies more than 1 standard error outside the
+range of the classical estimates, or when our interval is over 1.5 times
+as wide, or as narrow, as every classical one. In the package's
+simulations (validation/frequentist-agreement.R and
+validation/frequentist-agreement-families.R) less than 1\% of the fits do
+so when the model is right, and a warning points to a prior that
+dominates, a model that misses the data, or a sampler problem. Needs
+\code{data}, except for conversions.
 
 Most classical intervals are approximations for many rows. The check
-shows both answers without a verdict when one of two or more arms has
-fewer than 8 rows, or fewer than 5 conversions, units without one, or
-events, and when lognormal or hurdle data are so skewed that Welch's
-standard error has a relative error above 20\%.
+shows both answers without a verdict in three cases: when one of two or
+more arms has fewer than 8 rows, or fewer than 5 conversions, units
+without one, or events; when lognormal, hurdle or count data are so skewed
+that the classical standard error has a relative error above 20\%; and when
+the units of the counts have very different exposures, which the model and
+the ratio of sums weigh in different ways.
 \item With \code{data}: \strong{influence} of single rows by Pareto-smoothed
 leave-one-out (\code{loo}, up to 5,000 rows per arm; Vehtari et al., 2017,
 2024), the \strong{empirical
@@ -110,12 +115,23 @@ its interval, and \eqn{W_B} the HDI width,
 with a warning when the gap is above 1 for every classical answer, or below
 -1 for every one, or the ratio is above 1.5 for every one, or below
 \eqn{1/1.5}. For lognormal and hurdle fits, with \eqn{\sigma_k^2}{v_k} and
-\eqn{\kappa_k}{K_k} the variance and the kurtosis of the model in arm
-\eqn{k}, the relative error of Welch's standard error is
+\eqn{\kappa_k}{K_k} the variance and the kurtosis of the family in arm
+\eqn{k}, at the spread of the data, the relative error of Welch's standard
+error is
 \deqn{\frac{1}{2} \, \frac{\sqrt{\sum_k (\sigma_k^2/n_k)^2 \,
   (\kappa_k - (n_k - 3)/(n_k - 1)) / n_k}}{\sum_k \sigma_k^2/n_k}.}{
   sqrt(sum_k (v_k/n_k)^2 (K_k - (n_k - 3)/(n_k - 1)) / n_k) /
   (2 sum_k v_k/n_k).}
+Counts have the same error, with the variance \eqn{v_i = m_i +
+m_i^2/\phi_k}{v_i = m_i + m_i^2 / phi_k} and the kurtosis
+\eqn{3 + 6/\phi_k + 1/v_i}{3 + 6 / phi_k + 1 / v_i} of a unit with
+exposure \eqn{e_i} and mean \eqn{m_i = r_k e_i}{m_i = r_k e_i} at the rate
+of its arm. The ratio of sums has variance \eqn{V_k = \sum_i v_i /
+(\sum_i e_i)^2}{V_k = sum_i v_i / (sum_i e_i)^2} and the rate of the model
+\eqn{U_k = 1 / \sum_i (e_i^2 / v_i)}{U_k = 1 / sum_i (e_i^2 / v_i)}. When
+the model is right the gap between the two has an SD of
+\eqn{\sqrt{1 - \sum_k U_k / \sum_k V_k}}{sqrt(1 - sum_k U_k / sum_k V_k)}
+standard errors (Hausman, 1978), and there is no verdict above a third.
 
 Empirical superiority: \eqn{A = P(Y_2 > Y_1) + \frac{1}{2} P(Y_2 =
 Y_1)}{A = P(Y_2 > Y_1) + P(Y_2 = Y_1) / 2} over all pairs of rows from
@@ -142,6 +158,9 @@ from \url{https://docs.geteppo.com/statistics/cuped/}
 Gabry, J., Simpson, D., Vehtari, A., Betancourt, M., & Gelman, A. (2019).
 Visualization in Bayesian workflow. \emph{Journal of the Royal Statistical
 Society: Series A, 182}(2), 389-402. \doi{10.1111/rssa.12378}
+
+Hausman, J. A. (1978). Specification tests in econometrics. \emph{Econometrica,
+46}(6), 1251-1271. \doi{10.2307/1913827}
 
 Kallioinen, N., Paananen, T., Bürkner, P.-C., & Vehtari, A.
 (2024).

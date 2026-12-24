@@ -32,6 +32,9 @@ test_that("skewed arms are flagged", {
     "The largest quantile skewness (0 when symmetric) is -0.",
     fixed = TRUE
   )
+  # One that rounds to zero has none.
+  local_mocked_bindings(quantile_skewness = function(q) -0.001)
+  expect_match(assumption_symmetry(fit)$detail, "is 0.00, in", fixed = TRUE)
 })
 
 test_that("a plan flags a prior that is strong at the first look", {

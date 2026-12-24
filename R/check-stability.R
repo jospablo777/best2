@@ -226,7 +226,7 @@ stability_checks <- function(table, span, arms) {
       "trend", if (moving) "warning" else "ok",
       paste0(
         "Trend over the periods: Kendall's tau ",
-        sprintf("%.2f", test$estimate),
+        format_number(test$estimate[[1]], 2),
         " (p = ", signif(trend, 2), ").",
         if (moving) {
           paste0(

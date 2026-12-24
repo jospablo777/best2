@@ -29,21 +29,26 @@
 #'   difference against the classical answers to the same question from
 #'   [best_frequentist()]. The t model has two: trimmed means, and the t test
 #'   (with covariates, the trimmed means of the CUPED-adjusted outcome and the
-#'   regression). Means have the t test or the regression, conversions the
-#'   test of two proportions, and survival the Kaplan-Meier means. The check
-#'   warns when our median lies more than 1 standard error outside the range
-#'   of the classical estimates, or when our interval is over 1.5 times as
-#'   wide, or as narrow, as every classical one. In the package's simulations
-#'   (validation/frequentist-agreement.R) less than 1% of the fits do so when
-#'   the model is right, and a warning points to a prior that dominates, a
-#'   model that misses the data, or a sampler problem. Needs `data`, except
-#'   for conversions.
+#'   regression). Means have the t test, or with covariates the regression
+#'   with two standard errors, HC2 and one with a spread for each arm.
+#'   Conversions have the test of two proportions, counts the t test or, with
+#'   exposure, the ratio of sums, and survival the Kaplan-Meier means. The
+#'   check warns when our median lies more than 1 standard error outside the
+#'   range of the classical estimates, or when our interval is over 1.5 times
+#'   as wide, or as narrow, as every classical one. In the package's
+#'   simulations (validation/frequentist-agreement.R and
+#'   validation/frequentist-agreement-families.R) less than 1% of the fits do
+#'   so when the model is right, and a warning points to a prior that
+#'   dominates, a model that misses the data, or a sampler problem. Needs
+#'   `data`, except for conversions.
 #'
 #'   Most classical intervals are approximations for many rows. The check
-#'   shows both answers without a verdict when one of two or more arms has
-#'   fewer than 8 rows, or fewer than 5 conversions, units without one, or
-#'   events, and when lognormal or hurdle data are so skewed that Welch's
-#'   standard error has a relative error above 20%.
+#'   shows both answers without a verdict in three cases: when one of two or
+#'   more arms has fewer than 8 rows, or fewer than 5 conversions, units
+#'   without one, or events; when lognormal, hurdle or count data are so skewed
+#'   that the classical standard error has a relative error above 20%; and when
+#'   the units of the counts have very different exposures, which the model and
+#'   the ratio of sums weigh in different ways.
 #' * With `data`: **influence** of single rows by Pareto-smoothed
 #'   leave-one-out (`loo`, up to 5,000 rows per arm; Vehtari et al., 2017,
 #'   2024), the **empirical
@@ -90,12 +95,23 @@
 #' with a warning when the gap is above 1 for every classical answer, or below
 #' -1 for every one, or the ratio is above 1.5 for every one, or below
 #' \eqn{1/1.5}. For lognormal and hurdle fits, with \eqn{\sigma_k^2}{v_k} and
-#' \eqn{\kappa_k}{K_k} the variance and the kurtosis of the model in arm
-#' \eqn{k}, the relative error of Welch's standard error is
+#' \eqn{\kappa_k}{K_k} the variance and the kurtosis of the family in arm
+#' \eqn{k}, at the spread of the data, the relative error of Welch's standard
+#' error is
 #' \deqn{\frac{1}{2} \, \frac{\sqrt{\sum_k (\sigma_k^2/n_k)^2 \,
 #'   (\kappa_k - (n_k - 3)/(n_k - 1)) / n_k}}{\sum_k \sigma_k^2/n_k}.}{
 #'   sqrt(sum_k (v_k/n_k)^2 (K_k - (n_k - 3)/(n_k - 1)) / n_k) /
 #'   (2 sum_k v_k/n_k).}
+#' Counts have the same error, with the variance \eqn{v_i = m_i +
+#' m_i^2/\phi_k}{v_i = m_i + m_i^2 / phi_k} and the kurtosis
+#' \eqn{3 + 6/\phi_k + 1/v_i}{3 + 6 / phi_k + 1 / v_i} of a unit with
+#' exposure \eqn{e_i} and mean \eqn{m_i = r_k e_i}{m_i = r_k e_i} at the rate
+#' of its arm. The ratio of sums has variance \eqn{V_k = \sum_i v_i /
+#' (\sum_i e_i)^2}{V_k = sum_i v_i / (sum_i e_i)^2} and the rate of the model
+#' \eqn{U_k = 1 / \sum_i (e_i^2 / v_i)}{U_k = 1 / sum_i (e_i^2 / v_i)}. When
+#' the model is right the gap between the two has an SD of
+#' \eqn{\sqrt{1 - \sum_k U_k / \sum_k V_k}}{sqrt(1 - sum_k U_k / sum_k V_k)}
+#' standard errors (Hausman, 1978), and there is no verdict above a third.
 #'
 #' Empirical superiority: \eqn{A = P(Y_2 > Y_1) + \frac{1}{2} P(Y_2 =
 #' Y_1)}{A = P(Y_2 > Y_1) + P(Y_2 = Y_1) / 2} over all pairs of rows from
@@ -118,6 +134,9 @@
 #' Gabry, J., Simpson, D., Vehtari, A., Betancourt, M., & Gelman, A. (2019).
 #' Visualization in Bayesian workflow. *Journal of the Royal Statistical
 #' Society: Series A, 182*(2), 389-402. \doi{10.1111/rssa.12378}
+#'
+#' Hausman, J. A. (1978). Specification tests in econometrics. *Econometrica,
+#' 46*(6), 1251-1271. \doi{10.2307/1913827}
 #'
 #' Kallioinen, N., Paananen, T., `r "B\u00fcrkner"`, P.-C., & Vehtari, A.
 #' (2024).
@@ -275,7 +294,7 @@ check_mean_skewness <- function(fit) {
   check_row(
     "mean_skewness", if (bad) "warning" else "ok",
     paste0(
-      "Skewness of the difference in means: ", sprintf("%.2f", worst),
+      "Skewness of the difference in means: ", format_number(worst, 2),
       if (bad) {
         paste0(
           ", above ", mean_skewness_limit, ". The small arm is too small for ",
@@ -999,15 +1018,17 @@ adjustment_parts <- function(fit, contrast) {
 agreement_gap <- 1
 agreement_ratio <- 1.5
 
-# Most classical intervals are approximations for many rows. Below these sizes
-# the two answers of a healthy fit can lie further apart than the limits, so
-# the check shows them without a verdict: rows in each of two or more arms,
-# events in each arm (and units without one, for conversions), and the
-# relative error of Welch's standard error in skewed data. With one group the t
-# test is exact for normal values, whatever their number.
+# Most classical intervals are approximations for many rows. Beyond these
+# limits the two answers of a healthy fit can lie further apart than that, so
+# the check shows them without a verdict: rows in each of two or more arms;
+# events in each arm (and units without one, for conversions); the relative
+# error of the classical standard error in skewed data; and, for counts with
+# exposure, the SD of the gap between the two estimates, in standard errors.
+# With one group the t test is exact for normal values, whatever their number.
 agreement_rows <- 8
 agreement_events <- 5
-agreement_welch <- 0.2
+agreement_error <- 0.2
+agreement_apart <- 1 / 3
 
 check_frequentist <- function(fit, data) {
   if (is.null(data) && (fit$family %||% "student") != "binomial") {
@@ -1025,15 +1046,36 @@ check_frequentist <- function(fit, data) {
     classes = "best2_message_small_yuen"
   )
   bayes <- attr(frequentist, "bayesian")
-  methods <- agreement_methods(fit)
   rows <- lapply(seq_len(nrow(bayes)), function(k) {
-    classical <- frequentist[frequentist$contrast == bayes$contrast[k], ]
     agreement_row(
-      bayes[k, ], classical[match(methods, classical$method), ],
-      agreement_excuse(fit, k)
+      bayes[k, ], agreement_answers(fit, k, data, frequentist),
+      agreement_excuse(fit, k, data)
     )
   })
   dplyr::bind_rows(rows)
+}
+
+# The classical answers to the question of one contrast. The regression has two
+# standard errors: HC2, where each row has a spread of its own, and one with a
+# spread for each arm, as in our model. In small arms the first rests on the
+# few rows that are far from the others in the covariates, and it can be half
+# or twice the second with nothing wrong
+# (validation/frequentist-agreement-families.R).
+agreement_answers <- function(fit, contrast, data, frequentist) {
+  label <- contrast_labels(fit)[contrast]
+  rows <- frequentist[frequentist$contrast == label, ]
+  rows <- rows[match(agreement_methods(fit), rows$method), ]
+  if (!means_only(fit) || length(fit$names$covariates) == 0) {
+    return(rows)
+  }
+  used <- regression_rows(fit, data, contrast)
+  second <- lin_regression(
+    used$y, used$treated, used$x, attr(frequentist, "mass"), used$centre,
+    interactions = !used$common, arm_spread = TRUE
+  )
+  dplyr::bind_rows(
+    rows, with_tost(second, "with a spread for each arm", label, NULL)
+  )
 }
 
 # The classical methods that answer the question of a fit. For the t model
@@ -1071,7 +1113,7 @@ agreement_methods <- function(fit) {
 }
 
 # Why the classical interval can't judge one contrast, or NULL when it can.
-agreement_excuse <- function(fit, contrast) {
+agreement_excuse <- function(fit, contrast, data = NULL) {
   if (nrow(fit$arms) == 1) {
     return(NULL)
   }
@@ -1103,46 +1145,138 @@ agreement_excuse <- function(fit, contrast) {
     if (min(arms$events) < agreement_events) {
       return(paste(few, "events in an arm", apart))
     }
-  } else if (family %in% c("lognormal", "hurdle")) {
-    error <- welch_error(fit, contrast)
-    if (error > agreement_welch) {
+    noise <- count_noise(fit, contrast, data)
+    if (noise$apart > agreement_apart) {
       return(paste(
-        "in data this skewed Welch's standard error changes by",
-        if (error < 1) format_percent(error) else "more than its own size",
-        "from one sample to the next"
+        "with exposures this different the ratio of sums gives each unit",
+        "another weight than the model, and", apart
       ))
+    }
+    if (noise$error > agreement_error) {
+      return(unsteady("counts this uneven", noise$error))
+    }
+  } else if (family %in% c("lognormal", "hurdle")) {
+    error <- welch_error(fit, contrast, data)
+    if (error > agreement_error) {
+      return(unsteady("data this skewed", error))
     }
   }
   NULL
 }
 
-#' Relative error of Welch's standard error under a lognormal or hurdle fit
+unsteady <- function(place, error) {
+  paste(
+    "in", place, "the classical standard error changes by",
+    if (error < 1) format_percent(error) else "more than its own size",
+    "from one sample to the next"
+  )
+}
+
+# The relative error of the standard error of a difference, half that of its
+# square, from the variances of the two estimates and the SDs of the sample
+# versions of those variances.
+relative_error <- function(variance, sd) {
+  sqrt(sum(sd^2)) / sum(variance) / 2
+}
+
+# The noise of the classical answers is measured with the shape of the family's
+# model and the spread of the data. The spread of the fit would not do: when a
+# prior on the effect contradicts the data, the centers move away from the rows
+# and the spread grows to reach them, which would silence the check.
+
+#' Relative error of Welch's standard error in lognormal or hurdle data
 #'
 #' With variance `v`, kurtosis `K` and `n` rows, the variance of a sample
-#' variance is `v^2 (K - (n - 3) / (n - 1)) / n`. The relative error of a
-#' standard error is half that of its square.
+#' variance is `v^2 (K - (n - 3) / (n - 1)) / n`. `v` and `K` are those of a
+#' lognormal with a share of zeros.
 #' @noRd
-welch_error <- function(fit, contrast) {
-  used <- c(1, contrast + 1)
-  suffix <- variable_names(nrow(fit$arms))$suffix[used]
-  middle <- function(name) {
-    vapply(suffix, \(s) stats::median(fit$draws[[paste0(name, s)]]), 0)
+welch_error <- function(fit, contrast, data) {
+  arm <- vapply(arm_values(fit, contrast, data), function(rows) {
+    logs <- log(rows$y[rows$y > 0])
+    c(
+      n = length(rows$y), positive = length(logs) / length(rows$y),
+      center = mean(logs), spread = stats::sd(logs)
+    )
+  }, numeric(4))
+  # Moments about zero, over the power of exp(center).
+  moment <- function(k) {
+    arm["positive", ] * exp(k^2 * arm["spread", ]^2 / 2)
   }
-  n <- fit$arms$n[used]
-  spread <- middle("log_sigma")
-  positive <- if (fit$family == "hurdle") middle("rate") else 1
-  # Moments about zero of a lognormal, over the power of exp(mu).
-  moment <- function(k) positive * exp(k^2 * spread^2 / 2)
   mean <- moment(1)
   variance <- moment(2) - mean^2
   fourth <- moment(4) - 4 * mean * moment(3) + 6 * mean^2 * moment(2) -
     3 * mean^4
   kurtosis <- fourth / variance^2
+  n <- arm["n", ]
   # The square of the standard error of each arm, over a common scale.
-  mu <- middle("log_mu")
-  part <- exp(2 * (mu - max(mu))) * variance / n
-  error <- part * sqrt((kurtosis - (n - 3) / (n - 1)) / n)
-  unname(sqrt(sum(error^2)) / sum(part) / 2)
+  scale <- exp(arm["center", ] - max(arm["center", ]))
+  part <- scale^2 * variance / n
+  error <- relative_error(
+    part, part * sqrt((kurtosis - (n - 3) / (n - 1)) / n)
+  )
+  # The fourth moment overflows when the SD of the logs is above 9.
+  if (is.na(error)) Inf else error
+}
+
+#' How far the classical comparison of counts strays by chance
+#'
+#' A unit with exposure `e` has a negative binomial count with mean `m = r e`,
+#' variance `v = m + m^2 / phi` and kurtosis `3 + 6 / phi + 1 / v`. The ratio
+#' of the sums of an arm has variance `sum(v) / sum(e)^2`. The rate of the
+#' model has variance `1 / sum(e^2 / v)`, less when the exposures differ,
+#' because it gives less weight to the units whose counts vary more. When the
+#' model is right, the variance of the difference between the two estimates is
+#' the difference between their variances (Hausman, 1978).
+#' @returns A list with `error`, the relative error of the classical standard
+#'   error, and `apart`, the SD of the gap between the two estimates, in
+#'   classical standard errors.
+#' @noRd
+count_noise <- function(fit, contrast, data) {
+  parts <- vapply(arm_values(fit, contrast, data), function(rows) {
+    e <- rows$exposure
+    n <- length(e)
+    m <- sum(rows$y) / sum(e) * e
+    phi <- raw_dispersion(rows$y, m)
+    v <- m + m^2 / phi
+    c(
+      ratio = sum(v) / sum(e)^2, rate = 1 / sum(e^2 / v),
+      sd = sqrt(sum(v^2 * (2 * n / (n - 1) + 6 / phi) + v)) / sum(e)^2
+    )
+  }, numeric(3))
+  list(
+    error = relative_error(parts["ratio", ], parts["sd", ]),
+    apart = sqrt(max(0, 1 - sum(parts["rate", ]) / sum(parts["ratio", ])))
+  )
+}
+
+# The median of the posterior of the dispersion phi of the counts `y` around
+# their means `m`, with the prior of the model, on a grid of its logarithm. A
+# sample of the rows is enough in large arms.
+raw_dispersion <- function(y, m, rows = 2000) {
+  used <- unique(round(seq(1, length(y), length.out = min(rows, length(y)))))
+  log_phi <- seq(log(0.01), log(1e5), length.out = 150)
+  prior <- defaults$count_phi_prior
+  density <- vapply(exp(log_phi), function(phi) {
+    sum(stats::dnbinom(y[used], mu = m[used], size = phi, log = TRUE)) -
+      prior[["shape"]] * log(phi) - prior[["scale"]] / phi
+  }, numeric(1))
+  density <- exp(density - max(density))
+  below <- (cumsum(density) - density / 2) / sum(density)
+  exp(stats::approx(below, log_phi, 0.5, ties = "ordered")$y)
+}
+
+# The outcome and the exposure (1 without one) of the two arms of a contrast.
+arm_values <- function(fit, contrast, data) {
+  g <- as.character(data[[fit$names$group]])
+  y <- as.numeric(data[[fit$names$outcome]])
+  exposure <- if (is.null(fit$names$exposure)) {
+    rep(1, length(y))
+  } else {
+    as.numeric(data[[fit$names$exposure]])
+  }
+  lapply(fit$arms$name[c(1, contrast + 1)], function(arm) {
+    list(y = y[g == arm], exposure = exposure[g == arm])
+  })
 }
 
 # One row of the check: the two answers, how far apart they are, and a verdict
@@ -1178,8 +1312,8 @@ agreement_row <- function(bayes, classical, excuse = NULL) {
     ))
   }
   others[known] <- paste0(
-    others[known], " (gap ", sprintf("%.2f", gap[known]),
-    " SE, interval width ratio ", sprintf("%.2f", ratio[known]), ")"
+    others[known], " (gap ", format_number(gap[known], 2),
+    " SE, interval width ratio ", format_number(ratio[known], 2), ")"
   )
   gap <- gap[known]
   ratio <- ratio[known]

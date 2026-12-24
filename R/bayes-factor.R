@@ -221,7 +221,7 @@ print.best2_bayes_factor <- function(x, ...) {
     cat(ui_strong(paste0(
       x$contrast[i], ": BF10 = ", format_ratio(bf)
     )), ui_muted(paste0(
-      " (log BF10 ", sprintf("%.2f", x$log_bf10[i]),
+      " (log BF10 ", format_number(x$log_bf10[i], 2),
       ", Monte Carlo SE ", signif(x$log_bf10_mcse[i], 2), ")"
     )), "\n", sep = "")
     cat(

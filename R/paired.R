@@ -140,7 +140,7 @@ format_pairs <- function(fit) {
   ratio <- fit$pair$variance_ratio
   paste0(
     "  The two values of a pair correlate ",
-    sprintf("%.2f", fit$pair$correlation), ": ",
+    format_number(fit$pair$correlation, 2), ": ",
     if (ratio < 1) {
       paste0(
         "the pairs are worth ", sprintf("%.1f", 1 / ratio),

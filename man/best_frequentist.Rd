@@ -125,19 +125,24 @@ rows in an arm a message says so.
 For conversions (\code{family = "binomial"}) it is the difference of two
 proportions with a Wald interval and the chi-squared test, and for rates
 measured on the same units (\code{pair}) the paired t test of the units'
-differences. For the
-lognormal and hurdle families, Welch's test of the means. With
-covariates, the regression of Lin (2013), with a slope for each arm, HC2
-robust standard errors and the degrees of freedom of Bell and McCaffrey
-(2002), which are few when one arm is small, for the difference in means;
-and Yuen's test
-on the outcome adjusted as in CUPED (Deng et al., 2013), for the
-difference in centers that the t model estimates; its standard error adds
-the error of the estimated slopes, which CUPED leaves out and which
-matters in small arms. When the fit's arms
-share the slopes (fewer than 10 rows per covariate in an arm), both use
-one slope fitted within the arms, and the regression is named
-"Regression, shared slopes (HC2)".
+differences. For the lognormal and hurdle families, and for counts, it is
+Welch's test of the means. Counts with \code{exposure} are the difference
+between two ratios of sums, the events of each arm over its exposure, with
+the variance of the delta method (Deng et al., 2018, eq. 6; its formula is
+in \code{\link[=best_ratio]{best_ratio()}}) and Welch's degrees of freedom. Survival is the
+difference between two Kaplan-Meier restricted means (Royston & Parmar,
+2013), with jackknife standard errors.
+
+With covariates there are two. The regression of Lin (2013), with a slope
+for each arm, HC2 robust standard errors and the degrees of freedom of Bell
+and McCaffrey (2002), which are few when one arm is small, gives the
+difference in means. Yuen's test on the outcome adjusted as in CUPED (Deng
+et al., 2013) gives the difference in centers that the t model estimates;
+its standard error adds the error of the estimated slopes, which CUPED
+leaves out and which matters in small arms. When the fit's arms share the
+slopes (fewer than 10 rows per covariate in an arm), both use one slope
+fitted within the arms, and the regression is named "Regression, shared
+slopes (HC2)".
 
 Compare like with like: the t model estimates centers, as Yuen's test
 does, while Welch's test and Lin's regression estimate means. In skewed
@@ -161,6 +166,11 @@ frequentist equivalence tests can all be reverse engineered, almost
 exactly, from one another. \emph{Psychological Methods, 29}(3), 613-623.
 \doi{10.1037/met0000507}
 
+Deng, A., Knoblich, U., & Lu, J. (2018). Applying the delta method in
+metric analytics: A practical guide with novel ideas. In \emph{Proceedings of
+the 24th ACM SIGKDD International Conference on Knowledge Discovery &
+Data Mining} (pp. 233-242). \doi{10.1145/3219819.3219919}
+
 Deng, A., Xu, Y., Kohavi, R., & Walker, T. (2013). Improving the
 sensitivity of online controlled experiments by utilizing pre-experiment
 data. In \emph{Proceedings of the Sixth ACM International Conference on Web
@@ -183,6 +193,11 @@ Pustejovsky, J. E., & Tipton, E. (2018). Small-sample methods for
 cluster-robust variance estimation and hypothesis testing in fixed effects
 models. \emph{Journal of Business & Economic Statistics, 36}(4), 672-683.
 \doi{10.1080/07350015.2016.1247004}
+
+Royston, P., & Parmar, M. K. B. (2013). Restricted mean survival time: An
+alternative to the hazard ratio for the design and analysis of randomized
+trials with a time-to-event outcome. \emph{BMC Medical Research Methodology,
+13}, 152. \doi{10.1186/1471-2288-13-152}
 
 Schuirmann, D. J. (1987). A comparison of the two one-sided tests
 procedure and the power approach for assessing the equivalence of average

@@ -21,6 +21,30 @@ test_that("Welch's test matches t.test()", {
   expect_equal(one$p_value, ref_one$p.value)
 })
 
+# The interval used the normal quantile until 0.3.2, too narrow in small arms.
+test_that("a ratio of sums has Welch's degrees of freedom", {
+  fit <- new_test_fit()
+  fit$family <- "count"
+  fit$names$exposure <- "days"
+  data <- data.frame(
+    g = rep(c("a", "b"), c(6, 9)), days = 1,
+    y = c(0, 2, 1, 1, 4, 0, 3, 5, 0, 2, 7, 1, 1, 4, 2)
+  )
+  ratio <- function(data) {
+    frequentist_contrast(fit, data, 1, "b - a", NULL, 0.2, 0.95, "count")
+  }
+  # One day for each unit makes it Welch's test.
+  row <- ratio(data)
+  welch <- stats::t.test(data$y[data$g == "b"], data$y[data$g == "a"])
+  expect_equal(c(row$lower, row$upper), as.numeric(welch$conf.int))
+  expect_equal(row$df, unname(welch$parameter))
+  expect_equal(row$p_value, welch$p.value)
+  # Two days for each, with the same counts, halve the rate and its error.
+  data$days <- 2
+  expect_equal(ratio(data)$upper, row$upper / 2)
+  expect_equal(ratio(data)$df, row$df)
+})
+
 test_that("Yuen's test matches WRS2::yuen()", {
   # WRS2 1.1-7, yuen(y ~ g, data, tr = 0.2) on these data, with the sign of
   # the difference turned to b - a.
@@ -352,6 +376,29 @@ test_that("very small arms bring a note about Yuen's approximation", {
 
 # Until 0.3.2 the interval of the regression used the residual degrees of
 # freedom, and with 10 rows against 100 it covered 92% (issue 33).
+test_that("a spread for each arm is that of two regressions apart", {
+  withr::local_seed(4)
+  treated <- rep(c(FALSE, TRUE), c(9, 30))
+  x <- matrix(stats::rnorm(78), 39)
+  y <- x[, 1] - x[, 2] + stats::rnorm(39, sd = ifelse(treated, 3, 1))
+  ours <- lin_regression(y, treated, x, 0.95, arm_spread = TRUE)
+  # The mean of each arm where the covariates have their overall means.
+  centred <- data.frame(y, x = I(sweep(x, 2, colMeans(x))))
+  middle <- data.frame(x = I(matrix(0, 1, 2)))
+  arms <- lapply(c(FALSE, TRUE), function(arm) {
+    stats::predict(stats::lm(y ~ x, centred[treated == arm, ]), middle,
+      se.fit = TRUE
+    )
+  })
+  variance <- vapply(arms, \(a) a$se.fit^2, numeric(1))
+  expect_equal(ours$estimate, unname(arms[[2]]$fit - arms[[1]]$fit))
+  expect_equal(ours$se, sqrt(sum(variance)))
+  expect_equal(ours$df, sum(variance)^2 / sum(variance^2 / c(6, 27)))
+  # Without covariates it is Welch's test.
+  none <- lin_regression(y, treated, x[, 0], 0.95, arm_spread = TRUE)
+  expect_equal(none, welch_two(y[!treated], y[treated], 0.95))
+})
+
 test_that("a small arm leaves the regression few degrees of freedom", {
   withr::local_seed(6)
   n <- c(7, 70)

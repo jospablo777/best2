@@ -6,8 +6,8 @@ it said about each one, and fixed what was wrong.
 ## Fixes
 
 * A percentage beside a limit is written so that it doesn't contradict it. A
-  probability of 0.9496 next to a limit of 95% reads "94.96%", and one row is
-  "1 row" (#25).
+  probability of 0.9496 next to a limit of 95% reads "94.96%", one row is
+  "1 row", and a number that rounds to zero has no minus sign (#25).
 * The advice to refit with more draws changes once you follow it, with more
   warmup, `adapt_delta` or a simpler model. The last look of `best_monitor()`
   always gives an answer: with 40,000 draws and chains that agree it decides,
@@ -31,6 +31,17 @@ it said about each one, and fixed what was wrong.
   and with 5 rows per group it warned about half of the fits or more with
   nothing wrong. Where the classical interval can't judge (few rows or events,
   very skewed data) both answers appear without a verdict (#30).
+* The same comparison no longer warns about healthy counts with `exposure`. The
+  classical answer is a ratio of sums, where each unit weighs as much as its
+  exposure, and the model gives the units more even weights. With very different
+  exposures, such as sessions per user, the two answers differ by chance, and 10%
+  to 25% of our healthy fits got a warning, whatever their size. Now both
+  answers appear without a verdict there, and in very uneven counts of small
+  groups. Means with covariates are compared with two standard errors of the
+  regression, because in small groups one of them can be twice the other. The
+  interval of the ratio in `best_frequentist()` has Welch's degrees of freedom:
+  with 10 rows per group it held the truth in 88% to 93% of our simulations, and
+  now in 91% to 96% (#35).
 * Calculations in the arguments of `best_fit()`, such as `sales / visits`, end in
   an error that says what to write. A quotient used to fit its numerator without
   a word (#31).

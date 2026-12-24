@@ -333,6 +333,10 @@ test_that("ours has to be far from every classical answer for a warning", {
     ),
     fixed = TRUE
   )
+  # A gap that rounds to zero has no sign; it was "-0.00" until 0.3.2.
+  expect_match(agreement_of(-0.001, 1)$detail, "0 [-2, 2] (gap 0.00 SE",
+    fixed = TRUE
+  )
   excused <- agreement_of(9, 9, "with fewer than 8 rows in an arm")
   expect_equal(excused$status, "skipped")
   expect_match(excused$detail, "No verdict: with fewer than 8 rows in an arm.")
@@ -370,7 +374,6 @@ test_that("small samples get both answers without a verdict", {
     with_arms("binomial", n = c(50, 50), successes = c(20, 46)),
     "fewer than 5 conversions, or units without one, in an arm"
   )
-  expect_null(with_arms("count", n = c(50, 50), events = c(5, 9)))
   expect_match(
     with_arms("count", n = c(50, 50), events = c(4, 90)), "fewer than 5 events"
   )
@@ -395,17 +398,16 @@ test_that("few units that change between the arms give no verdict", {
 })
 
 test_that("skewed data get a verdict when Welch's standard error is steady", {
-  fit <- new_test_fit(n_draws = 10)
-  spread <- function(sigma, n, family = "lognormal", rate = 1) {
-    fit$family <- family
-    fit$arms$n <- n
-    fit$draws$log_mu_reference <- 3
-    fit$draws$log_mu_treatment <- 3.5
-    fit$draws$log_sigma_reference <- sigma[1]
-    fit$draws$log_sigma_treatment <- sigma[2]
-    fit$draws$rate_reference <- rate
-    fit$draws$rate_treatment <- rate
-    fit
+  fit <- new_test_fit()
+  fit$family <- "lognormal"
+  # Values whose logs have these means and SDs.
+  sample_of <- function(center, spread, n, zeros = 0) {
+    logs <- drop(scale(stats::qnorm(stats::ppoints(n - zeros))))
+    c(rep(0, zeros), exp(center + spread * logs))
+  }
+  two <- function(...) {
+    values <- list(...)
+    data.frame(g = rep(c("a", "b"), lengths(values)), y = unlist(values))
   }
   # The formula against simulated samples, where the errors are small.
   withr::local_seed(2)
@@ -418,25 +420,186 @@ test_that("skewed data get a verdict when Welch's standard error is steady", {
     })
   }
   se <- errors()
-  expect_equal(
-    welch_error(spread(c(0.5, 0.4), n), 1), stats::sd(se) / mean(se),
+  all_positive <- two(sample_of(3, 0.5, n[1]), sample_of(3.5, 0.4, n[2]))
+  expect_equal(welch_error(fit, 1, all_positive), stats::sd(se) / mean(se),
     tolerance = 0.08
   )
   se <- errors(0.6)
-  expect_equal(
-    welch_error(spread(c(0.5, 0.4), n, "hurdle", 0.6), 1),
-    stats::sd(se) / mean(se),
+  some_zeros <- two(
+    sample_of(3, 0.5, n[1], 800), sample_of(3.5, 0.4, n[2], 400)
+  )
+  expect_equal(welch_error(fit, 1, some_zeros), stats::sd(se) / mean(se),
     tolerance = 0.08
   )
-  expect_null(agreement_excuse(spread(c(0.6, 0.6), c(100, 100)), 1))
+  excuse <- function(spread, n) {
+    agreement_excuse(
+      fit, 1, two(sample_of(3, spread, n), sample_of(3.5, spread, n))
+    )
+  }
+  expect_null(excuse(0.6, 100))
   expect_match(
-    agreement_excuse(spread(c(0.6, 0.6), c(20, 20)), 1),
-    "in data this skewed Welch's standard error changes by [0-9]+% from one"
+    excuse(0.6, 20),
+    "in data this skewed the classical standard error changes by [0-9]+% from"
   )
   expect_match(
-    agreement_excuse(spread(c(2, 2), c(20, 20)), 1),
-    "changes by more than its own size from one sample to the next"
+    excuse(2, 20), "changes by more than its own size from one sample to the"
   )
+  expect_match(excuse(12, 20), "changes by more than its own size")
+})
+
+test_that("a wrong prior doesn't silence the check in skewed data", {
+  skip_on_cran()
+  # The prior says that the values fall to a third. The fit moves the center of
+  # the second arm away from its rows, and widens the spread to reach them.
+  data <- withr::with_seed(12, data.frame(
+    g = rep(c("a", "b"), each = 20),
+    y = stats::rlnorm(40, rep(c(3, 3.1), each = 20), 0.3)
+  ))
+  fit <- suppressWarnings(best_fit(data, y, g,
+    reference = "a", family = "lognormal", seed = 1,
+    priors = best_priors(effect = prior_normal(-1, 0.1)),
+    sampler = best_sampler(cores = 1)
+  ))
+  expect_gt(
+    stats::median(fit$draws$log_sigma_treatment),
+    2 * stats::sd(log(data$y[data$g == "b"]))
+  )
+  expect_equal(check_frequentist(fit, data)$status, "warning")
+})
+
+# Until 0.3.2 up to 15% of the healthy fits of uneven counts, and 4% to 10% of
+# those of counts with exposure, got a warning with 8 to 10 rows (issue 35).
+test_that("counts get a verdict when neither answer strays by chance", {
+  fit <- new_test_fit()
+  fit$family <- "count"
+  fit$names$exposure <- "days"
+  # Counts at exactly these rates per day.
+  units <- function(days, rate = c(1, 1)) {
+    data <- data.frame(g = rep(c("a", "b"), lengths(days)), days = unlist(days))
+    data$y <- data$days * rep(rate, lengths(days))
+    data
+  }
+  # The formulas against simulated samples.
+  withr::local_seed(5)
+  days <- list(rep(1:10, 60), rep(c(1, 4, 28), 100))
+  rate <- c(0.5, 0.7)
+  phi <- c(1, 2)
+  runs <- replicate(1500, {
+    parts <- vapply(1:2, function(k) {
+      e <- days[[k]]
+      y <- stats::rnbinom(length(e), mu = rate[k] * e, size = phi[k])
+      sums <- ratio_parts(y, e)
+      # The estimate of highest likelihood when phi is known.
+      best <- sums$ratio
+      for (i in 1:30) {
+        weight <- 1 / (1 + best * e / phi[k])
+        best <- sum(weight * y) / sum(weight * e)
+      }
+      c(sums$variance, best - sums$ratio)
+    }, numeric(2))
+    se <- sqrt(sum(parts[1, ]))
+    c(se = se, gap = diff(parts[2, ]) / se)
+  })
+  local_mocked_bindings(raw_dispersion = function(y, m) {
+    if (length(y) == 600) phi[1] else phi[2]
+  })
+  noise <- count_noise(fit, 1, units(days, rate))
+  # Four Monte Carlo standard errors of an SD from 1,500 samples are 7%.
+  expect_equal(noise$error, stats::sd(runs["se", ]) / mean(runs["se", ]),
+    tolerance = 0.08
+  )
+  expect_equal(noise$apart, stats::sd(runs["gap", ]), tolerance = 0.08)
+
+  excuse <- function(n, dispersion, days = 1) {
+    local_mocked_bindings(raw_dispersion = function(y, m) dispersion)
+    fit$arms$events <- c(100, 100)
+    data <- units(list(rep_len(days, n), rep(1, n)), c(2, 2))
+    agreement_excuse(fit, 1, data)
+  }
+  expect_null(excuse(50, 2))
+  expect_match(
+    excuse(12, 0.5), "in counts this uneven the classical standard error"
+  )
+  expect_match(
+    excuse(200, 2, c(1, 1, 1, 60)),
+    "with exposures this different the ratio of sums gives each unit another"
+  )
+  # Without exposure each row weighs the same in both answers.
+  fit$names$exposure <- NULL
+  expect_equal(count_noise(fit, 1, units(days, rate))$apart, 0)
+})
+
+test_that("the dispersion of counts comes from their distance to the rate", {
+  withr::local_seed(9)
+  # 2,000 of 40,000 rows are enough: the SD of the estimate is 0.04.
+  y <- stats::rnbinom(40000, mu = 3, size = 1)
+  expect_equal(raw_dispersion(y, rep(3, 40000)), 1, tolerance = 0.16)
+  # The posterior of a small arm, integrated in another way.
+  y <- c(0, 2, 1, 7, 0, 3, 12, 1)
+  m <- rep(mean(y), 8)
+  prior <- defaults$count_phi_prior
+  density <- function(log_phi) {
+    vapply(exp(log_phi), function(phi) {
+      likelihood <- sum(stats::dnbinom(y, mu = m, size = phi, log = TRUE))
+      shape <- prior[["shape"]] * log(phi) + prior[["scale"]] / phi
+      exp(likelihood - shape + 20)
+    }, numeric(1))
+  }
+  below <- function(limit) stats::integrate(density, log(0.01), limit)$value
+  middle <- log(raw_dispersion(y, m))
+  expect_equal(below(middle) / below(log(1e5)), 0.5, tolerance = 0.01)
+})
+
+test_that("claims of insured drivers get no false alarm", {
+  skip_on_cran()
+  # Claims and holders of 16 groups of drivers under 25 and 16 over 35, from
+  # MASS::Insurance (Venables & Ripley, 2002). The check called the two answers
+  # a disagreement. The group with 3,582 holders weighs 21% in the ratio of
+  # sums and 7% in the model.
+  claims <- data.frame(
+    age = rep(c("under 25", "over 35"), each = 16),
+    claims = c(
+      38, 63, 19, 4, 22, 25, 14, 4, 5, 10, 8, 3, 2, 7, 5, 0,
+      156, 400, 233, 77, 87, 290, 143, 53, 67, 187, 101, 37, 36, 102, 63, 33
+    ),
+    holders = c(
+      197, 284, 133, 24, 85, 149, 66, 9, 35, 53, 24, 7, 20, 31, 18, 3,
+      1680, 3582, 1640, 452, 931, 2443, 1110, 322, 648, 1635, 692, 245, 316,
+      724, 344, 114
+    )
+  )
+  fit <- best_fit(claims, claims, age,
+    reference = "under 25", family = "count", exposure = holders, seed = 1,
+    sampler = best_sampler(cores = 1)
+  )
+  row <- check_frequentist(fit, claims)
+  expect_equal(row$status, "skipped")
+  expect_match(row$detail, "No verdict: with exposures this different")
+})
+
+test_that("means with covariates are compared with two standard errors", {
+  skip_on_cran()
+  # Healthy data where the HC2 interval is 1.6 times as wide as ours: a few
+  # rows far from the others in the covariate decide it. Until 0.3.2 the check
+  # called it a disagreement (issue 35).
+  data <- withr::with_seed(61010000, {
+    data <- data.frame(g = rep(c("a", "b"), c(15, 45)), x = stats::rnorm(60))
+    data$y <- 0.3 * (data$g == "b") + data$x + stats::rnorm(60)
+    data
+  })
+  fit <- best_fit(data, y, g,
+    reference = "a", covariates = x, family = "mean", seed = 1,
+    sampler = best_sampler(cores = 1)
+  )
+  row <- check_frequentist(fit, data)
+  expect_equal(row$status, "ok")
+  expect_match(row$detail, "(HC2) 0.252 [-1.08, 1.58] (gap", fixed = TRUE)
+  expect_match(row$detail, "width ratio 0.6[0-9]\\), with a spread for each")
+  answers <- agreement_answers(fit, 1, data, best_frequentist(fit, data))
+  used <- regression_rows(fit, data, 1)
+  own <- lin_regression(used$y, used$treated, used$x, 0.95, arm_spread = TRUE)
+  expect_equal(answers$lower[2], own$lower)
+  expect_equal(answers$estimate[1], answers$estimate[2])
 })
 
 test_that("each family is compared with answers to its own question", {
