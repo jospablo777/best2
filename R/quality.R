@@ -219,7 +219,7 @@ quality_execution <- function(plan, fit) {
       "execution", "The sampler converged",
       if (converged) "ok" else "warning",
       if (converged) {
-        "R-hat below 1.01 and enough effective draws."
+        decimal_text("R-hat below 1.01 and enough effective draws.")
       } else {
         "Some parameters did not converge; refit before deciding."
       }

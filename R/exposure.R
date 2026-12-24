@@ -487,7 +487,7 @@ print.best2_exposure <- function(x, ...) {
     )), if (moved) {
       ui_muted(paste0(
         "; the first impression halves every ",
-        sprintf("%.1f", attr(x, "half_life")), " days"
+        fixed_text(attr(x, "half_life"), 1), " days"
       ))
     }, "\n", sep = "")
   }

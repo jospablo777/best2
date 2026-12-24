@@ -295,19 +295,23 @@ print.best2_frequentist <- function(x, ...) {
     rows <- x[x$contrast == label, ]
     # One number of decimals for all rows, from the narrowest interval.
     digits <- width_digits(c(b$upper - b$lower, rows$upper - rows$lower) / 2)
+    interval <- function(row) {
+      brackets(
+        format_number(row$lower, digits), format_number(row$upper, digits)
+      )
+    }
     cat(sprintf(
-      "  %-30s %9s  [%s, %s]%s\n", paste("Bayesian,", interval_label(mass)),
-      format_number(b$median, digits), format_number(b$lower, digits),
-      format_number(b$upper, digits),
+      "  %-30s %9s  %s%s\n", paste("Bayesian,", interval_label(mass)),
+      format_number(b$median, digits), interval(b),
       if (is.na(b$decision)) "" else paste0("  decision: ", b$decision)
     ))
     for (i in seq_len(nrow(rows))) {
       r <- rows[i, ]
       cat(sprintf(
-        "  %-30s %9s  [%s, %s]  %s%s\n",
+        "  %-30s %9s  %s  %s%s\n",
         paste0(r$method, ", ", format_level(mass), " CI"),
-        format_number(r$estimate, digits), format_number(r$lower, digits),
-        format_number(r$upper, digits), format_p(r$p_value, "p"),
+        format_number(r$estimate, digits), interval(r),
+        format_p(r$p_value, "p"),
         if (is.na(r$p_equivalence)) {
           ""
         } else {
@@ -335,7 +339,7 @@ format_p <- function(p, label) {
     return(paste(label, "= NA"))
   }
   if (p < 0.001) {
-    paste(label, "< 0.001")
+    paste(label, decimal_text("< 0.001"))
   } else {
     paste(label, "=", format(signif(p, 2)))
   }

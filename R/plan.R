@@ -75,7 +75,7 @@ best_rope <- function(baseline = NULL,
   }
   rows <- list()
   if (!is.null(cost)) {
-    rows$cost <- c(cost, paste0(
+    rows$cost <- list(cost, paste0(
       "A gain below ", format_limit(cost), " doesn't pay for the change."
     ))
   }
@@ -87,7 +87,7 @@ best_rope <- function(baseline = NULL,
       )
     }
     width <- signif(abs(margin * mean(baseline)), 2)
-    rows$margin <- c(width, paste0(
+    rows$margin <- list(width, paste0(
       "Changes within ", format(100 * margin), "% of the baseline mean (",
       signif(mean(baseline), 3), ") are too small to matter."
     ))
@@ -97,19 +97,19 @@ best_rope <- function(baseline = NULL,
       past, !!rlang::sym("estimate"), !!rlang::sym("std.error")
     )
     width <- signif(effect_quantile(shrink, 0.5), 2)
-    rows$past <- c(width, paste0(
+    rows$past <- list(width, paste0(
       "Half of the true effects of the ", nrow(past), " earlier experiments ",
       "were smaller than ", format_limit(width), "."
     ))
   }
   if (!is.null(baseline)) {
     width <- signif(0.1 * stats::sd(baseline), 2)
-    rows$fallback <- c(width, paste0(
+    rows$fallback <- list(width, paste0(
       "A tenth of the baseline SD: a convention, for when nothing else is ",
       "known."
     ))
   }
-  width <- as.numeric(vapply(rows, `[[`, character(1), 1))
+  width <- vapply(rows, `[[`, numeric(1), 1, USE.NAMES = FALSE)
   spread <- if (is.null(baseline)) NA_real_ else stats::sd(baseline)
   out <- tibble::tibble(
     source = names(rows),
@@ -568,7 +568,7 @@ print.best2_plan <- function(x, ...) {
       rule$sided[1], "-sided, alpha ",
       format(signif(attr(x$looks, "alpha"), 3)),
       if ((x$treatments %||% 1) > 1) " for each treatment", "): rules ",
-      paste(format_threshold(rule$threshold), collapse = ", "), "\n",
+      paste(format_threshold(rule$threshold), collapse = list_mark()), "\n",
       sep = ""
     )
   }
@@ -601,7 +601,7 @@ print.best2_plan <- function(x, ...) {
       sep = ""
     )
     o <- x$operating
-    percent <- function(p) sprintf("%.1f%%", 100 * p)
+    percent <- function(p) paste0(fixed_text(100 * p, 1), "%")
     shown <- data.frame(
       difference = format_limit(o$difference),
       ship = percent(o$ship),

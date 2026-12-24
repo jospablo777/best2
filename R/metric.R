@@ -205,7 +205,10 @@ print.best2_metric <- function(x, ...) {
       paste0(
         ", needs ", round(100 * x$rows_relative[i]), "% of the rows",
         if (abs(x$mean_shift[i]) > 0.0005) {
-          paste0(", mean moved ", sprintf("%+.1f%%", 100 * x$mean_shift[i]))
+          paste0(
+            ", mean moved ", fixed_text(100 * x$mean_shift[i], 1, sign = TRUE),
+            "%"
+          )
         } else {
           ""
         }
@@ -215,8 +218,7 @@ print.best2_metric <- function(x, ...) {
       ""
     } else {
       paste0(
-        ", detects ", sprintf("%.1f%%", 100 * x$mde_relative[i]),
-        " of the mean"
+        ", detects ", fixed_text(100 * x$mde_relative[i], 1), "% of the mean"
       )
     }
     line <- paste0(

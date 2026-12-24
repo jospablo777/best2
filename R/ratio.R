@@ -236,16 +236,17 @@ print.best2_ratio <- function(x, ...) {
   cat(ui_strong(paste0(
     names_used[1], " per ", names_used[2], ", by the delta method"
   )), "\n\n", sep = "")
+  signed <- function(share) {
+    paste0(fixed_text(100 * share, 1, sign = TRUE), "%")
+  }
   for (i in seq_len(nrow(x))) {
     cat(
       "  ", x$contrast[i], ": ", signif(x$treatment_ratio[i], 4), " against ",
       signif(x$reference_ratio[i], 4), ", difference ",
       number_text(x$difference[i]), " ",
       brackets(number_text(x$lower[i]), number_text(x$upper[i])), ", lift ",
-      sprintf("%+.1f%%", 100 * x$lift[i]), " ", brackets(
-        sprintf("%+.1f%%", 100 * x$lift_lower[i]),
-        sprintf("%+.1f%%", 100 * x$lift_upper[i])
-      ),
+      signed(x$lift[i]), " ",
+      brackets(signed(x$lift_lower[i]), signed(x$lift_upper[i])),
       if (!is.na(x$decision[i])) paste0("; ", x$decision[i]), "\n",
       sep = ""
     )

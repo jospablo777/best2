@@ -177,9 +177,9 @@ draw_centers <- function(ctx) {
     paste(rows$label[seq_len(min(k, 4))], collapse = if (k == 2) {
       " and "
     } else {
-      ", "
+      list_mark()
     }),
-    if (k > 4) ", ..."
+    if (k > 4) paste0(list_mark(), "...")
   )
   ggplot2::ggplot(curves, ggplot2::aes(fill = .data$arm)) +
     ggplot2::geom_vline(

@@ -150,6 +150,17 @@ test_that("the footer of each family says whose the priors are", {
 
 # Until 0.3.2 it said "default" of any prior on the effect, and described the
 # priors of the t model for every family (issue 53).
+test_that("the table of several arms has the side that is better", {
+  fit <- local_extra_fit("three")
+  higher <- capture_output(print(fit))
+  expect_match(higher, "P(higher than ", fixed = TRUE)
+  fit$better <- "lower"
+  lower <- capture_output(print(fit))
+  expect_match(lower, "P(lower than ", fixed = TRUE)
+  p <- mean(fit$draws[[fit$contrasts$variable[1]]] < 0)
+  expect_match(lower, format_percent(p), fixed = TRUE)
+})
+
 test_that("prior_summary() describes the priors of the fit", {
   skip_on_cran()
   own <- prior_summary(local_extra_fit("chosen"))

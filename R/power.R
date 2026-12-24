@@ -613,7 +613,7 @@ print.best2_power <- function(x, ...) {
     cat("\nAmong decisive tests: ", format_percent(errors$type_s),
       " decided against the sign of the true difference (Type S), and ",
       "the estimates of the right decisions were ",
-      sprintf("%.2f", errors$exaggeration), " times the true difference ",
+      fixed_text(errors$exaggeration, 2), " times the true difference ",
       "(Type M; Gelman & Carlin, 2014).\n",
       sep = ""
     )

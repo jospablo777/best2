@@ -273,10 +273,10 @@ print.best2_more_data <- function(x, ...) {
   )), "\n", sep = "")
   double <- which.min(abs(x$rows - attr(x, "n")))
   if (isTRUE(attr(x, "settled"))) {
-    cat("  expected regret below 0.1% of the posterior SD of the effect: more ",
-      "data would\n  save almost nothing\n",
-      sep = ""
-    )
+    cat(decimal_text(paste(
+      "  expected regret below 0.1% of the posterior SD of the effect: more",
+      "data would\n  save almost nothing\n"
+    )))
   } else {
     cat("  expected regret ", number(attr(x, "regret")), " ",
       attr(x, "outcome"), " per unit, the most that more data can save\n",

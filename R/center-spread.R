@@ -228,7 +228,7 @@ takes_stretch <- function(priors, prior_only) {
 inform_stretch <- function(fit) {
   stretch <- fit$stretch
   names <- names(stretch)
-  wide <- stretch > 1.1
+  wide <- stretch > defaults$stretch_told
   if (!any(wide)) {
     return(invisible())
   }

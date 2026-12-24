@@ -115,7 +115,7 @@ format_adjustment <- function(x, difference, unadjusted) {
       " of the outcome variance: the difference has ",
       format_ratio_percent(gain$variance_ratio[1]),
       " of its unadjusted variance, ",
-      "worth ", sprintf("%.2f", gain$multiplier[1]), " times the rows."
+      "worth ", fixed_text(gain$multiplier[1], 2), " times the rows."
     )))
   }
   moved <- abs(stats::median(difference) - stats::median(unadjusted))
@@ -236,7 +236,7 @@ format_footer <- function(x) {
     sizes <- paste0(
       arms$name, ": ", commas(arms$successes), " of ",
       commas(arms$n), " (",
-      sprintf("%.1f%%", 100 * arms$successes / arms$n), ")",
+      fixed_text(100 * arms$successes / arms$n, 1), "%)",
       collapse = ", "
     )
     model <- if (!is.null(x$matched)) {
@@ -339,6 +339,8 @@ print_many_arms <- function(x) {
     )))
   }
   shown <- display_scale(x)
+  # The probability is the one of the side that favours the treatment.
+  lower <- x$better == "lower"
   rows <- lapply(seq_len(nrow(arms) - 1), function(i) {
     draws <- x$draws[[x$contrasts$variable[i]]] * shown$multiplier
     limits <- posterior_interval(draws)
@@ -349,14 +351,14 @@ print_many_arms <- function(x) {
       interval = brackets(
         format_number(limits[1], digits), format_number(limits[2], digits)
       ),
-      p_higher = format_percent(mean(draws > 0))
+      p_better = format_percent(mean(if (lower) draws < 0 else draws > 0))
     )
   })
   table <- do.call(rbind, rows)
   names(table) <- c(
     "arm", paste0("difference", if (nzchar(shown$unit)) " (points)"),
     interval_label(),
-    paste0("P(higher than ", arms$name[1], ")")
+    paste0("P(", if (lower) "lower" else "higher", " than ", arms$name[1], ")")
   )
   print(table, row.names = FALSE, right = FALSE)
   cat("\n")

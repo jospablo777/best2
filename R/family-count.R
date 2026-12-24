@@ -114,7 +114,7 @@ fit_count <- function(data, outcome, group, reference, exposure, rope,
     best2_inform(
       c(
         "The counts vary less than the negative binomial says, so the
-         intervals are about {sprintf('%.1f', 1 / sqrt(mean(ratio)))} times as
+         intervals are about {fixed_text(1 / sqrt(mean(ratio)), 1)} times as
          wide as they need to be.",
         "i" = "{.code family = \"mean\"} compares the mean counts with their
                observed spread."

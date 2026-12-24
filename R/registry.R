@@ -136,6 +136,8 @@ append_rows <- function(rows, path, call = rlang::caller_env()) {
   }
   # Everything is kept as text, so a name such as "007" survives.
   old <- utils::read.csv(path, check.names = FALSE, colClasses = "character")
+  # The file has a decimal point, whatever the mark of the session.
+  withr::local_options(OutDec = ".")
   rows <- as.data.frame(lapply(rows, as.character))
   old[setdiff(names(rows), header)] <- NA
   rows[setdiff(header, names(rows))] <- NA

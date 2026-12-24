@@ -255,7 +255,7 @@ print.best2_ratings <- function(x, ...) {
 # A difference of shares in whole points with its sign; a zero has none.
 signed_points <- function(share) {
   points <- round(100 * share)
-  ifelse(points == 0, "0", sprintf("%+.0f", points))
+  ifelse(points == 0, "0", fixed_text(points, 0, sign = TRUE))
 }
 
 #' Plot the ratings of each arm

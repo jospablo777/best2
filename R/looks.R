@@ -186,7 +186,7 @@ print.best2_looks <- function(x, ...) {
     look = x$look,
     fraction = format(round(x$fraction, 3)),
     rule = paste0("P > ", format_threshold(x$threshold)),
-    z = sprintf("%.2f", x$z),
+    z = fixed_text(x$z, 2),
     `alpha spent` = signif(x$alpha_spent, 2),
     check.names = FALSE
   )
@@ -248,8 +248,8 @@ check_bf_prior <- function(prior, call = rlang::caller_env()) {
 }
 
 format_threshold <- function(p) {
-  out <- sprintf("%.4f", p)
-  out[p > 0.99995] <- "0.9999+"
+  out <- fixed_text(p, 4)
+  out[p > 0.99995] <- decimal_text("0.9999+")
   out
 }
 

@@ -193,9 +193,13 @@ prior_summary.best2_fit <- function(object, ...) {
   priors <- object$priors
   # best_priors() knows neither the family nor the scale of the data, which say
   # what a prior is about and how wide it is.
-  attr(priors, "text") <- c(
-    report_priors(object, cite = function(key) NULL),
-    prior_chart_hint(object)
+  attr(priors, "text") <- report_priors(object, cite = function(key) NULL)
+  attr(priors, "hint") <- c(
+    prior_chart_hint(object),
+    # The survival model has no prior to choose.
+    if (!identical(object$family, "survival")) {
+      "best_prior_guide() has other choices."
+    }
   )
   class(priors) <- c("best2_fit_priors", "best2_priors")
   priors
@@ -210,7 +214,7 @@ print.best2_fit_priors <- function(x, ...) {
     paste0("Priors of the fit: ", x$preset)
   }), "\n", sep = "")
   for (text in attr(x, "text")) cat_wrapped(text)
-  cat_wrapped(ui_muted("best_prior_guide() has other choices."))
+  for (hint in attr(x, "hint")) cat_wrapped(ui_muted(hint))
   invisible(x)
 }
 

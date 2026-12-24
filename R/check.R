@@ -869,7 +869,7 @@ check_count_shape <- function(fit) {
         "count_dispersion", if (dispersion) "warning" else "ok",
         paste0(
           "Dispersion (", s$arm, "): observed SD is ",
-          sprintf("%.2f", s$sd_ratio), " times the model's (predictive ",
+          fixed_text(s$sd_ratio, 2), " times the model's (predictive ",
           format_p(s$dispersion_p, "p"), ").",
           if (dispersion) {
             paste(
@@ -952,11 +952,14 @@ check_influence <- function(fit, data) {
       paste0(
         "Influence: ", length(bad), " ",
         if (length(bad) == 1) "row has" else "rows have",
-        " Pareto k above 0.7 (", if (length(bad) == 1) "row " else "rows ",
+        decimal_text(" Pareto k above 0.7 ("),
+        if (length(bad) == 1) "row " else "rows ",
         paste(utils::head(bad, 5), collapse = ", "), ")."
       )
     } else {
-      "Influence: no single row dominates the fit (all Pareto k below 0.7)."
+      decimal_text(
+        "Influence: no single row dominates the fit (all Pareto k below 0.7)."
+      )
     },
     max(k_hat)
   )

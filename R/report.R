@@ -140,7 +140,7 @@ report_data <- function(fit, cite) {
     return(paste0(
       "The analysis estimated the difference in the rate of ", outcome,
       " between ", paste(counts[-1], collapse = ", "), " and the reference ",
-      counts[1], ". Differences are proportions: 0.01 is one percentage ",
+      counts[1], ". Differences are proportions: ", 0.01, " is one percentage ",
       "point."
     ))
   }
@@ -363,30 +363,41 @@ report_model <- function(fit, cite) {
   )
   if (!is.null(fit$stretch)) {
     cite("muller")
+    # Below the limit of the message of best_fit() the spread hardly changes,
+    # and the values need not be skewed.
+    wide <- max(fit$stretch) > defaults$stretch_told
     text <- paste0(
-      text, " The values are skewed, which makes this model too sure about ",
-      "the centers, so ",
-      if (is.null(fit$priors$effect)) {
+      text, if (wide) {
         paste(
-          "their posterior was given the sandwich covariance of the estimates",
-          "(M\u00fcller, 2013); "
+          " The values are skewed, which makes this model too sure about",
+          "the centers, so "
+        )
+      },
+      if (is.null(fit$priors$effect)) {
+        paste0(
+          if (wide) "their posterior" else " The posterior of the centers",
+          " was given the sandwich covariance of the estimates",
+          if (!wide) ", which holds for skewed values too",
+          " (M\u00fcller, 2013); "
         )
       } else {
-        paste(
-          "they have an additional normal error, which gives the data the",
-          "sandwich covariance of the estimates (M\u00fcller, 2013); without",
-          "the prior on the effect, "
+        paste0(
+          if (wide) "they have" else " The centers have",
+          " an additional normal error, which gives the data the sandwich ",
+          "covariance of the estimates",
+          if (!wide) " and holds for skewed values too",
+          " (M\u00fcller, 2013); without the prior on the effect, "
         )
       },
       if (length(fit$stretch) == 1) {
         paste0(
-          "the spread of the difference is ", sprintf("%.2f", fit$stretch),
+          "the spread of the difference is ", fixed_text(fit$stretch, 2),
           " times that of the t model alone."
         )
       } else {
         paste0(
           "the spread of the differences is up to ",
-          sprintf("%.2f", max(fit$stretch)),
+          fixed_text(max(fit$stretch), 2),
           " times that of the t model alone."
         )
       }
@@ -436,7 +447,8 @@ report_log_priors <- function(fit, cite) {
     cite("kruschke2013")
     paste0(
       "The priors were the broad priors of Kruschke (2013), ", scaled,
-      ": each mean of the logs Normal(", center, ", ", signif(1000 * scale, 3),
+      ": each mean of the logs Normal(", center, list_mark(),
+      signif(1000 * scale, 3),
       ") and each SD of the logs uniform from ", signif(scale / 1000, 3),
       " to ", signif(1000 * scale, 3), "."
     )
@@ -446,7 +458,8 @@ report_log_priors <- function(fit, cite) {
     chosen <- !is.null(priors$effect)
     paste0(
       "The priors were ", if (!chosen) "weakly informative and ", scaled,
-      ": the mean of the logs in the reference Normal(", center, ", ", scale,
+      ": the mean of the logs in the reference Normal(", center, list_mark(),
+      scale,
       "), the difference in the means of the logs ", format(effect),
       if (chosen) ", chosen by the analyst", ", and each SD of the logs ",
       "half-normal with SD ",
@@ -494,7 +507,8 @@ report_priors <- function(fit, cite) {
       "; 95% of the prior rate ratios lie between ", signif(limits[1], 2),
       " and ",
       signif(limits[2], 2), ". Each dispersion had the inverse gamma ",
-      "prior (0.4, 0.3), close to the penalized complexity prior of ",
+      "prior (", 0.4, list_mark(), 0.3, "), close to the penalized ",
+      "complexity prior of ",
       "Simpson et al. (2017)."
     ))
   }
@@ -538,7 +552,8 @@ report_priors <- function(fit, cite) {
     return(paste0(
       "The priors were the broad priors of Kruschke (2013), scaled to the ",
       "data (mean ", center, ", SD ", scale, "): each center Normal(",
-      center, ", ", signif(1000 * scale, 3), "), each scale uniform from ",
+      center, list_mark(), signif(1000 * scale, 3),
+      "), each scale uniform from ",
       signif(scale / 1000, 3), " to ", signif(1000 * scale, 3), ", and ", nu,
       ". They are nearly flat over any plausible value, so the data ",
       "determine the estimates."
@@ -555,7 +570,7 @@ report_priors <- function(fit, cite) {
     )
   } else {
     paste0(
-      "the reference ", what, " Normal(", center, ", ", scale, "), the ",
+      "the reference ", what, " Normal(", center, list_mark(), scale, "), the ",
       "difference in ", what, "s ", effect_text
     )
   }
@@ -624,7 +639,7 @@ report_computation <- function(fit, cite) {
   if (isTRUE(d$converged)) {
     text <- paste0(
       text, "Every parameter had R-hat at most ",
-      sprintf("%.3f", max(table$rhat)),
+      fixed_text(max(table$rhat), 3),
       " and bulk and tail effective sample sizes of at least ",
       count_text(round(min(table$ess_bulk, table$ess_tail))),
       ", within the limits of R-hat below ", defaults$rhat_max,
@@ -816,8 +831,8 @@ report_sensitivity <- function(sensitivity, cite, fit) {
     return(paste0(
       "Power-scaling the prior and the likelihood (Kallioinen et al., 2024) ",
       "gave a prior sensitivity of at most ",
-      sprintf("%.3f", max(sensitivity$prior)), " and a likelihood ",
-      "sensitivity of at least ", sprintf("%.3f", min(sensitivity$likelihood)),
+      fixed_text(max(sensitivity$prior), 3), " and a likelihood ",
+      "sensitivity of at least ", fixed_text(min(sensitivity$likelihood), 3),
       if (length(flagged) == 0) {
         "; the data dominate the prior for every parameter."
       } else {
@@ -931,7 +946,7 @@ report_plan <- function(fit, plan, cite) {
   rates <- if (!is.null(operating)) {
     limit <- if (plan$better == "higher") plan$rope[2] else plan$rope[1]
     near <- function(x) operating[abs(operating$difference - x) < 1e-12, ]
-    one <- function(p) sprintf("%.1f%%", 100 * p)
+    one <- function(p) paste0(fixed_text(100 * p, 1), "%")
     paste0(
       " In 20,000 simulated tests under the plan, a true difference on the ",
       "ROPE limit was shipped in ", one(near(limit)$ship), " of tests, and ",

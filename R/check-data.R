@@ -435,7 +435,7 @@ untriggered_row <- function(y, triggered, g, arms, name,
     "untriggered_effect", if (bad) "warning" else "ok",
     paste0(
       "Units not triggered, mean ", name, ": ",
-      paste0(arms, " ", signif(means, 3), collapse = ", "), " (",
+      paste0(arms, " ", signif(means, 3), collapse = list_mark()), " (",
       format_p(p, "p"), ").",
       if (bad) {
         paste(
@@ -538,7 +538,7 @@ balance_row <- function(data, g, arms, covariates) {
     if (nrow(flagged) > 0) "warning" else "ok",
     paste0(
       "Balance: largest standardized difference ",
-      sprintf("%.3f", largest$smd), " (", largest$covariate, ", ",
+      fixed_text(largest$smd, 3), " (", largest$covariate, ", ",
       largest$arm, ").",
       if (nrow(flagged) > 0) {
         paste0(

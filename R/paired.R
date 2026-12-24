@@ -143,7 +143,7 @@ format_pairs <- function(fit) {
     format_number(fit$pair$correlation, 2), ": ",
     if (ratio < 1) {
       paste0(
-        "the pairs are worth ", sprintf("%.1f", 1 / ratio),
+        "the pairs are worth ", fixed_text(1 / ratio, 1),
         " times as many rows in two separate groups."
       )
     } else {

@@ -363,3 +363,12 @@ test_that("the assumptions of a survival fit look at the end of the curves", {
     "half a unit, ", format_percent(0.5 / (0.5 + min(units)))
   ), fixed = TRUE)
 })
+
+test_that("prior_summary() offers no other prior, since there is none", {
+  hint <- "best_prior_guide() has other choices"
+  other <- capture_output(print(prior_summary(local_example_fit())))
+  expect_match(other, hint, fixed = TRUE)
+  shown <- capture_output(print(prior_summary(local_survival_fit())))
+  expect_match(shown, "beta process")
+  expect_no_match(shown, hint, fixed = TRUE)
+})

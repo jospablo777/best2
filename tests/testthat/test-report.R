@@ -179,6 +179,18 @@ test_that("the report names the interval, the quantity and the widening", {
   text <- write(skewed)
   expect_match(text, "95% highest density interval (HDI)", fixed = TRUE)
   expect_match(text, "sandwich covariance", fixed = TRUE)
+  expect_match(text, "The values are skewed", fixed = TRUE)
+  # The covariance is there with a stretch of 1.00 too, which shows no skewness.
+  calm <- skewed
+  calm$stretch[] <- 1.004
+  expect_match(write(calm), "holds for skewed values too", fixed = TRUE)
+  expect_match(write(calm), "is 1.00 times that of", fixed = TRUE)
+  expect_no_match(write(calm), "The values are skewed", fixed = TRUE)
+  calm$priors$effect <- prior_normal(0, 1)
+  expect_match(write(calm), "The centers have an additional normal error",
+    fixed = TRUE
+  )
+  expect_no_match(write(calm), "The values are skewed", fixed = TRUE)
   effects <- best_effects(skewed, metrics = "difference")
   expect_match(text, paste0("[", format_number(effects$lower, 3)),
     fixed = TRUE

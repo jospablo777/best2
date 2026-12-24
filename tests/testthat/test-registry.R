@@ -113,6 +113,24 @@ test_that("a registry from an older version keeps its columns in place", {
   expect_length(list.files(dirname(path), "^registry"), 0)
 })
 
+test_that("a decimal comma leaves the numbers of a registry readable", {
+  withr::local_options(OutDec = ",")
+  path <- withr::local_tempfile(fileext = ".csv")
+  fit <- local_example_fit()
+  best_registry_add(path, fit, experiment = "first", metric = "iq")
+  # The same file as a version without one of the columns wrote it.
+  old <- utils::read.csv(path, colClasses = "character")
+  old$quality <- NULL
+  utils::write.csv(old, path, row.names = FALSE)
+  best_registry_add(path, fit, experiment = "second", metric = "iq")
+  best_registry_add(path, fit, experiment = "third", metric = "iq")
+  out <- best_registry_read(path)
+  expect_type(out$estimate, "double")
+  expect_equal(out$estimate, rep(out$estimate[1], 3))
+  expect_equal(out$std_error, rep(out$std_error[1], 3))
+  expect_equal(getOption("OutDec"), ",")
+})
+
 test_that("a file that is not a registry is left alone", {
   path <- withr::local_tempfile(fileext = ".csv")
   writeLines(c("a,b", "1,2"), path)

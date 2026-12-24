@@ -663,8 +663,8 @@ assumption_tails <- function(fit) {
     "The arms have tails of similar weight (they share nu).",
     if (differ) "warning" else "ok",
     paste0(
-      "Tail-to-middle spread ratios (2.4 for normal data): ",
-      paste0(names(ratio), " ", sprintf("%.1f", ratio), collapse = ", "),
+      decimal_text("Tail-to-middle spread ratios (2.4 for normal data): "),
+      paste0(names(ratio), " ", fixed_text(ratio, 1), collapse = list_mark()),
       ".",
       if (differ) " One nu describes neither arm well." else ""
     ),
@@ -687,11 +687,11 @@ assumption_convergence <- function(fit) {
   assumption_row(
     "The sampler converged.",
     if (converged) "ok" else "warning",
-    if (converged) {
+    decimal_text(if (converged) {
       "R-hat below 1.01 and bulk and tail ESS of at least 400."
     } else {
       "Some parameters have R-hat of 1.01 or more, or too few effective draws."
-    },
+    }),
     "Vehtari et al. (2021)",
     fix = paste(refit_advice(fit, mark = ""), "before reading the result."),
     see = "best_check(fit)"
@@ -1320,7 +1320,7 @@ shrink_error_row <- function(x) {
     "The noise of the estimates is not overstated.",
     if (large) "warning" else "ok",
     paste0(
-      "The estimates vary ", sprintf("%.2f", q / (nrow(e) - 1)),
+      "The estimates vary ", fixed_text(q / (nrow(e) - 1), 2),
       " times as much as their standard errors alone would make them (1 or ",
       "more when the errors are right).",
       if (large) {
@@ -1468,7 +1468,9 @@ shrink_convergence_row <- function(x) {
     "The sampler converged.",
     if (isTRUE(x$converged)) "ok" else "warning",
     if (isTRUE(x$converged)) {
-      "R-hat below 1.01 and bulk ESS of at least 400 for the distribution."
+      decimal_text(
+        "R-hat below 1.01 and bulk ESS of at least 400 for the distribution."
+      )
     } else {
       "R-hat or the bulk ESS of the distribution missed its limit."
     },
@@ -1781,11 +1783,11 @@ count_assumptions <- function(fit) {
       if (any(wide)) "warning" else "ok",
       paste0(
         "Observed SD over model SD: ",
-        paste0(shape$arm, " ", sprintf("%.2f", shape$sd_ratio),
-          collapse = ", "
+        paste0(shape$arm, " ", fixed_text(shape$sd_ratio, 2),
+          collapse = list_mark()
         ), " (predictive ",
         paste(vapply(shape$dispersion_p, format_p, character(1), label = "p"),
-          collapse = ", "
+          collapse = list_mark()
         ), ").",
         if (any(wide)) {
           paste(
@@ -2027,8 +2029,9 @@ skewed_assumptions <- function(fit) {
       if (bad) "warning" else "ok",
       paste0(
         "On the log scale, quantile skewness is at most ",
-        sprintf("%.2f", max(abs(skew))), " (0 when normal) and the tail ",
-        "ratio at most ", sprintf("%.1f", max(tails)), " (2.4 when normal).",
+        fixed_text(max(abs(skew)), 2), " (0 when normal) and the tail ",
+        "ratio at most ", fixed_text(max(tails), 1),
+        decimal_text(" (2.4 when normal)."),
         if (bad) {
           paste(
             " The means rest on the lognormal shape; with heavier tails a",

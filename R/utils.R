@@ -89,7 +89,9 @@ interval_label <- function(mass = 0.95, interval = interval_type(),
 # With a decimal comma, `options(OutDec = ",")`, a comma can't part thousands or
 # the ends of an interval as well: "[-0,4, 3,4]" and "1,375" have two readings.
 # Intervals take a semicolon then, and thousands a space, from five digits on
-# (BIPM, 2019, sec. 5.4.4).
+# (BIPM, 2019, sec. 5.4.4). format(), paste() and formatC() follow the option,
+# also in as.character(), so a number never travels as text and back. sprintf()
+# always writes a point: fixed_text() takes its place.
 
 decimal_comma <- function() {
   identical(getOption("OutDec"), ",")
@@ -111,10 +113,38 @@ count_text <- function(n, trim = FALSE) {
 
 commas <- function(n) count_text(n, trim = TRUE)
 
+#' What parts the numbers of a list, such as the ends of an interval or the
+#' parameters of a prior
+#' @noRd
+list_mark <- function() {
+  if (decimal_comma()) "; " else ", "
+}
+
 #' An interval of numbers that are already text: `[-0.4, 3.4]`
 #' @noRd
 brackets <- function(lower, upper) {
-  paste0("[", lower, if (decimal_comma()) "; " else ", ", upper, "]")
+  paste0("[", lower, list_mark(), upper, "]")
+}
+
+#' A number with a fixed count of decimals and the decimal mark of the session
+#' @noRd
+fixed_text <- function(x, digits, sign = FALSE) {
+  if (length(x) == 0) {
+    return(character())
+  }
+  text <- formatC(as.vector(x),
+    format = "f", digits = digits, flag = if (sign) "+" else ""
+  )
+  ifelse(is.na(x), "NA", text)
+}
+
+#' A sentence that has numbers in it, with the decimal mark of the session
+#' @noRd
+decimal_text <- function(text) {
+  if (!decimal_comma()) {
+    return(text)
+  }
+  gsub("([0-9])[.]([0-9])", "\\1,\\2", text)
 }
 
 #' A number with `digits` significant figures, as paste() writes it, with the

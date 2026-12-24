@@ -148,7 +148,7 @@ print.best2_rank <- function(x, ...) {
       progress_bar(x$p_best[i], 20), " best ",
       formatC(format_percent(x$p_best[i]), width = 4),
       ui_muted(paste0(
-        ", expected rank ", sprintf("%.1f", x$expected_rank[i]), near
+        ", expected rank ", fixed_text(x$expected_rank[i], 1), near
       )), "\n",
       sep = ""
     )

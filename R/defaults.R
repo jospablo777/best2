@@ -67,6 +67,10 @@ defaults <- list(
   # 301) asks for groups "much larger than the number of covariates" and gives
   # no number; this one is measured in validation/adjustment.R.
   rows_per_covariate = 10,
+
+  # The spread of a difference over that of the t model alone from which
+  # best_fit() and the report call the values skewed.
+  stretch_told = 1.1,
   # P-value below which group sizes are reported as a sample ratio mismatch.
   srm_p = 0.001,
   # Probability of the estimate under the prior of the user below which the two

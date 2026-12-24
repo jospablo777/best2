@@ -421,7 +421,7 @@ print.best2_sensitivity <- function(x, ...) {
   if (identical(attr(x, "method"), "powerscale")) {
     cat(ui_strong(paste(
       "Power-scaling sensitivity (Kallioinen et al., 2024).",
-      "Values of 0.05 or more matter."
+      decimal_text("Values of 0.05 or more matter.")
     )), "\n", sep = "")
     sensitive <- x$variable[x$prior >= 0.05]
     cat(if (length(sensitive) == 0) {

@@ -119,6 +119,24 @@ test_that("charts keep their approved appearance", {
   )
 })
 
+test_that("the predicted heights are the ones of the fitted model", {
+  fit <- local_example_fit()
+  ctx <- chart_context(fit, "difference", NULL, 1, best_style("modern"))
+  drawn <- compute_predictive(ctx)
+  # The dots that the median draw of the first arm puts in each column.
+  names <- variable_names(2)
+  row <- drawn$predicted[drawn$predicted$arm == fit$arms$name[1], ]
+  half <- drawn$width / 2
+  center <- stats::median(fit$draws[[names$mu[1]]])
+  scale <- stats::median(fit$draws[[names$sigma[1]]])
+  nu <- stats::median(fit$draws$nu)
+  share <- stats::pt((row$x + half - center) / scale, nu) -
+    stats::pt((row$x - half - center) / scale, nu)
+  expect_gt(max(row$mid), 4)
+  expect_lt(max(abs(row$mid - 100 * share)), 2)
+  expect_true(all(row$low <= row$mid & row$mid <= row$high))
+})
+
 test_that("the PIT chart needs data and draws a band per arm", {
   skip_if_not_installed("loo")
   fit <- local_example_fit()

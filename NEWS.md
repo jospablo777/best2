@@ -90,12 +90,19 @@ and the rows themselves.
   `best_decide()`, `best_rank()` and `best_registry_add()`, refuse it. They used
   to read the draws of the prior as the result of a test, and `best_check()`
   compared them with your rows (#52).
-* An undecided comparison among several says which one it is, and the print of
-  three groups or more names the covariates. The report gives both thresholds of
-  a decision and lists what is left for you to confirm. The prints of lognormal,
-  hurdle and count fits say whose the priors are. A metric without a value, such
-  as a lift over a negative reference, is told once and not once per group
-  (#55).
+* With a decimal comma, `options(OutDec = ",")`, `best_rope()` answered `NA` for
+  every candidate, `autoplot(fit, type = "predictive")` failed, the chart of the
+  effect lost its intervals, and `best_registry_add()` wrote numbers that can't
+  be read again in a registry of an older version. All the texts follow the mark
+  now, and numbers in a list are apart by a semicolon: `[-1,5; 7,5]` in
+  `best_frequentist()`, `Normal(0; 7,98)` in a prior (#56).
+* An undecided comparison among several says which one it is. The print of three
+  groups or more names the covariates, and gives the probability of a lower
+  value when lower is better. The report gives both thresholds of a decision and
+  lists what is left for you to confirm, and calls the values skewed only when
+  that widens an interval by more than 10%. The prints of lognormal, hurdle and
+  count fits say whose the priors are. A metric without a value, such as a lift
+  over a negative reference, is told once and not once per group (#55).
 
 ## Fixes for a prior of your own
 

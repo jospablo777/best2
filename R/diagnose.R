@@ -160,7 +160,7 @@ sampler_rows <- function(fit, parameters, exact) {
         )
       } else {
         paste0(
-          "Largest R-hat ", sprintf("%.3f", worst$rhat), " (", worst$variable,
+          "Largest R-hat ", fixed_text(worst$rhat, 3), " (", worst$variable,
           "), limit ", defaults$rhat_max, ".",
           if (!rhat_ok) paste0(" ", refit_advice(fit, mark = ""), ".")
         )
@@ -207,7 +207,7 @@ sampler_rows <- function(fit, parameters, exact) {
     rows <- c(rows, list(row(
       "energy", low, low >= defaults$bfmi_min,
       paste0(
-        "Smallest E-BFMI ", sprintf("%.2f", low), ", limit ",
+        "Smallest E-BFMI ", fixed_text(low, 2), ", limit ",
         defaults$bfmi_min, ".",
         if (low < defaults$bfmi_min) {
           paste(
@@ -272,7 +272,7 @@ print.best2_diagnosis <- function(x, ...) {
   cat("\n")
   table <- data.frame(
     variable = shown$variable,
-    `R-hat` = ifelse(is.na(shown$rhat), "none", sprintf("%.3f", shown$rhat)),
+    `R-hat` = ifelse(is.na(shown$rhat), "none", fixed_text(shown$rhat, 3)),
     `bulk ESS` = count_text(round(shown$ess_bulk)),
     `tail ESS` = count_text(round(shown$ess_tail)),
     `MC error` = ifelse(is.na(shown$mcse_share), "",
@@ -357,7 +357,7 @@ autoplot.best2_diagnosis <- function(object,
         "The chains agree on "
       } else {
         "The chains disagree on "
-      }, variable, ": R-hat ", sprintf("%.3f", row$rhat)
+      }, variable, ": R-hat ", fixed_text(row$rhat, 3)
     )
   }
   switch(type,

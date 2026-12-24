@@ -53,9 +53,9 @@ posterior_panel <- function(x, title, label, comparison = NULL, rope = NULL,
       ggplot2::annotate("text",
         x = comparison, y = 1.28 * top,
         color = "darkgreen", size = 3.1,
-        label = sprintf(
-          "%.1f%% < %s < %.1f%%", below,
-          format_limit(comparison), 100 - below
+        label = paste0(
+          fixed_text(below, 1), "% < ", format_limit(comparison), " < ",
+          fixed_text(100 - below, 1), "%"
         )
       )
   }
@@ -70,7 +70,7 @@ posterior_panel <- function(x, title, label, comparison = NULL, rope = NULL,
       ggplot2::annotate("text",
         x = mean(rope), y = 1.15 * top,
         color = "darkred", size = 3.1,
-        label = sprintf("%.1f%% in ROPE", inside)
+        label = paste0(fixed_text(inside, 1), "% in ROPE")
       )
   }
   plot
