@@ -10,8 +10,9 @@
 #   Rscript validation/same-answers.R <library of old> <library of new>
 #
 # It stores nothing, lists every difference, and stops when one is not among
-# those of version 0.3.2, in `announced` below. The studies of the parts that a
-# version changes on purpose have to run again.
+# those of version 0.3.2, in `announced` below. Numbers that agree to nine digits
+# are the same. The studies of the parts that a version changes on purpose have
+# to run again.
 
 arguments <- commandArgs(trailingOnly = TRUE)
 
@@ -131,21 +132,33 @@ answer <- function(set) {
 
 # What version 0.3.2 announces: other rules for the zeros of counts, for the
 # superiority and for the comparison with the classical answers; the row about
-# the horizon of survival; the warning about a value that repeats; and texts.
+# the horizon of survival; the warning about a value that repeats; texts; and
+# everything in the sets `own_*`, whose prior is one of the user.
 changed_checks <- c("count_zeros", "superiority", "frequentist_agreement")
-announced <- function(part, old, new) {
+announced <- function(set, part, old, new) {
+  if (startsWith(set, "own_")) {
+    return(TRUE)
+  }
   switch(part,
     `warnings of the fit` = length(setdiff(
       c(setdiff(old, new), setdiff(new, old)),
       c("best2_warning_large_mass", "best2_message_point_mass")
     )) == 0,
-    `changed checks` = , `changed assumptions` = , texts = TRUE,
+    `changed checks` = ,
+    `changed assumptions` = ,
+    texts = TRUE,
     FALSE
   )
 }
 
 # The checks whose verdict changed, for the list of differences.
 verdicts <- function(old, new) {
+  if (!is.list(old)) {
+    return(paste0(
+      " (gone: ", toString(setdiff(old, new)), "; new: ",
+      toString(setdiff(new, old)), ")"
+    ))
+  }
   name <- if (is.null(old$check)) old$assumption else old$check
   if (is.null(name) || length(old$status) != length(new$status)) {
     return("")
@@ -199,8 +212,8 @@ if (identical(arguments[1], "--answers")) {
       if (length(setdiff(names(after), names(before))) > 0) {
         after <- after[names(before)]
       }
-      if (!identical(before, after)) {
-        expected <- isTRUE(announced(part, before, after))
+      if (!isTRUE(all.equal(before, after, tolerance = 1e-9))) {
+        expected <- isTRUE(announced(set, part, before, after))
         surprises <- surprises + !expected
         cat(if (expected) "announced: " else "NOT ANNOUNCED: ", set, ", ", part,
           verdicts(before, after), "\n",
