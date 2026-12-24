@@ -23,7 +23,7 @@ test_that("the probability of the estimate is exact far from the prior", {
     prior_tail(heavy, 2, 0.7, df = 4), mean(abs(draws) > 2),
     tolerance = 0.03
   )
-  expect_equal(prior_conflict_text(1e-151), "less than 1e-04")
+  expect_equal(prior_conflict_text(1e-151), "less than 0.0001")
   expect_equal(prior_conflict_text(0.0234), "0.023")
 })
 

@@ -165,7 +165,7 @@ test_that("only what could be a rating looks ordinal", {
 
 test_that("best_fit() and best_assumptions() agree on what is a rating", {
   skip_on_cran()
-  quick <- best_sampler(chains = 2, iter = 500, warmup = 250, cores = 1)
+  quick <- best_sampler(chains = 2, iter = 2000, warmup = 500, cores = 1)
   # Ten penguins, in grams (Gorman, Williams & Fraser, 2014).
   weights <- data.frame(
     y = c(5000, 4750, 5950, 4950, 5050, 4200, 4450, 5000, 4750, 4700)

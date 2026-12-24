@@ -170,7 +170,7 @@ prior_tail <- function(prior, far, se, df = Inf) {
 # "0.02", or "less than 0.0001": the digits of a smaller one say nothing.
 prior_conflict_text <- function(p) {
   if (p < 1e-4) {
-    return(paste("less than", number_text(1e-4)))
+    return(paste("less than", format(1e-4, scientific = FALSE)))
   }
   number_text(p, 2)
 }
