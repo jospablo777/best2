@@ -278,19 +278,19 @@
 <span><span class="co">#&gt; which are the means only if the values are symmetric, at equal covariates, for</span></span>
 <span><span class="co">#&gt; the population that the rows come from.</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   28  95% HDI [-73, 119]</span></span>
+<span><span class="co">#&gt;   26  95% HDI [-65, 125]</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   Without covariates: 29 [-94, 140]</span></span>
 <span><span class="co">#&gt;   Covariates explain 41% of the outcome variance: the difference has 62% of its unadjusted variance, worth 1.62 times the rows.</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   Chinstrap higher with probability 71%</span></span>
-<span><span class="co">#&gt;   Inside +/-100 (too small to matter): 93%</span></span>
+<span><span class="co">#&gt;   Chinstrap higher with probability 70%</span></span>
+<span><span class="co">#&gt;   Inside +/-100 (too small to matter): 92%</span></span>
 <span><span class="co">#&gt;   Higher by more than 100: 7%</span></span>
 <span><span class="co">#&gt;   Lower by more than 100: &lt;1%</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Adelie: 146 rows, Chinstrap: 68 rows. Student-t model, default priors.</span></span></code></pre></div>
 </div>
-<p>The print shows the estimate with and without the covariate. Now 93% of the posterior lies inside the ROPE: closer to a decision of “practically the same”, but still short of 95%.</p>
+<p>The print shows the estimate with and without the covariate. Now 92% of the posterior lies inside the ROPE: closer to a decision of “practically the same”, but still short of 95%.</p>
 <p>Sex is a fair covariate here because the species doesn’t change it: a covariate must be something that the groups can’t have caused. Section 4 shows what happens when the groups differ in a covariate for reasons of their own.</p>
 </section></section><section class="level2"><h2 id="three-species-at-once">3. Three species at once<a class="anchor" aria-label="anchor" href="#three-species-at-once"></a>
 </h2>
@@ -380,20 +380,20 @@
 <span><span class="co">#&gt; which are the means only if the values are symmetric, at equal covariates, for</span></span>
 <span><span class="co">#&gt; the population that the rows come from.</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   -776  95% HDI [-1,972, 525]</span></span>
+<span><span class="co">#&gt;   -772  95% HDI [-1,944, 521]</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   Without covariates: -1,008 [-1,144, -863]</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   Dream higher with probability 12%</span></span>
 <span><span class="co">#&gt;   Inside +/-100 (too small to matter): 6%</span></span>
 <span><span class="co">#&gt;   Higher by more than 100: 9%</span></span>
-<span><span class="co">#&gt;   Lower by more than 100: 84%</span></span>
+<span><span class="co">#&gt;   Lower by more than 100: 85%</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Biscoe: 167 rows, Dream: 124 rows. Student-t model, default priors.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; ! 1 warning about this fit: best_notes(fit)</span></span></code></pre></div>
 </div>
-<p>best2 warns that the islands don’t overlap in species. The adjustment has to say what a Gentoo would weigh on Dream, where no Gentoo lives, and the data have nothing to say about that: the answer comes from the prior. The interval is now -776 g [-1,972, 525], 9 times as wide as before. Linear adjustment is at its least reliable when the groups share little (Imbens &amp; Rubin, 2015, sec. 14.7).</p>
+<p>best2 warns that the islands don’t overlap in species. The adjustment has to say what a Gentoo would weigh on Dream, where no Gentoo lives, and the data have nothing to say about that: the answer comes from the prior. The interval is now -772 g [-1,944, 521], 9 times as wide as before. Linear adjustment is at its least reliable when the groups share little (Imbens &amp; Rubin, 2015, sec. 14.7).</p>
 <p>The fair comparison uses the part that the islands share. Adelie penguins live on both:</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb14"><pre class="downlit sourceCode r">

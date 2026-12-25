@@ -240,7 +240,7 @@ best_assumptions(plan)
 #> 5 hold, 0 need attention, 2 for you to confirm
 #> 
 #> ? confirm The plan, the ROPE and the rules were fixed before the data.
-#>           Plan created 2026-12-25 10:40:54 UTC. Changing them after seeing
+#>           Plan created 2026-12-25 19:06:47 UTC. Changing them after seeing
 #>           results voids the error rates.
 #> ? confirm Every row adds the same information: the outcome's spread and the effect stay the same over the experiment.
 #>           Novelty or learning effects change the effect with time. From the
@@ -828,7 +828,7 @@ quality
 #> 
 #> Design
 #> ✔ ok      A plan was fixed before the data
-#>           Plan c5b9e72a, created 2026-12-25 10:40:54 UTC, with ROPE [-0.25,
+#>           Plan c5b9e72a, created 2026-12-25 19:06:47 UTC, with ROPE [-0.25,
 #>           0.25] and 4 looks.
 #> ! warn    Power for effects that matter
 #>           Ships an effect of -0.5 (twice the ROPE limit) with probability

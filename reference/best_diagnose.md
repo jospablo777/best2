@@ -110,7 +110,7 @@ fit <- best_fit(smart_drug, iq, group, seed = 1)
 diagnosis <- best_diagnose(fit)
 diagnosis
 #> The sampler did its job: these draws can be used.
-#>   4 chains, 4,000 draws, 0.42 s
+#>   4 chains, 4,000 draws, 0.27 s
 #> 
 #> ✔ ok      chains agree
 #>           Largest R-hat 1.002 (nu), limit 1.01.

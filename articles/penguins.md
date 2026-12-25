@@ -250,20 +250,20 @@ species_sex
 #> which are the means only if the values are symmetric, at equal covariates, for
 #> the population that the rows come from.
 #> 
-#>   28  95% HDI [-73, 119]
+#>   26  95% HDI [-65, 125]
 #> 
 #>   Without covariates: 29 [-94, 140]
 #>   Covariates explain 41% of the outcome variance: the difference has 62% of its unadjusted variance, worth 1.62 times the rows.
 #> 
-#>   Chinstrap higher with probability 71%
-#>   Inside +/-100 (too small to matter): 93%
+#>   Chinstrap higher with probability 70%
+#>   Inside +/-100 (too small to matter): 92%
 #>   Higher by more than 100: 7%
 #>   Lower by more than 100: <1%
 #> 
 #> Adelie: 146 rows, Chinstrap: 68 rows. Student-t model, default priors.
 ```
 
-The print shows the estimate with and without the covariate. Now 93% of
+The print shows the estimate with and without the covariate. Now 92% of
 the posterior lies inside the ROPE: closer to a decision of “practically
 the same”, but still short of 95%.
 
@@ -384,14 +384,14 @@ islands_species
 #> which are the means only if the values are symmetric, at equal covariates, for
 #> the population that the rows come from.
 #> 
-#>   -776  95% HDI [-1,972, 525]
+#>   -772  95% HDI [-1,944, 521]
 #> 
 #>   Without covariates: -1,008 [-1,144, -863]
 #> 
 #>   Dream higher with probability 12%
 #>   Inside +/-100 (too small to matter): 6%
 #>   Higher by more than 100: 9%
-#>   Lower by more than 100: 84%
+#>   Lower by more than 100: 85%
 #> 
 #> Biscoe: 167 rows, Dream: 124 rows. Student-t model, default priors.
 #> 
@@ -401,7 +401,7 @@ islands_species
 best2 warns that the islands don’t overlap in species. The adjustment
 has to say what a Gentoo would weigh on Dream, where no Gentoo lives,
 and the data have nothing to say about that: the answer comes from the
-prior. The interval is now -776 g \[-1,972, 525\], 9 times as wide as
+prior. The interval is now -772 g \[-1,944, 521\], 9 times as wide as
 before. Linear adjustment is at its least reliable when the groups share
 little (Imbens & Rubin, 2015, sec. 14.7).
 
