@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -193,8 +193,10 @@
 <span><span class="co">#&gt;           when the data were taken are censored; units removed for reasons</span></span>
 <span><span class="co">#&gt;           tied to the event (support tickets, refunds) are not, and bias the</span></span>
 <span><span class="co">#&gt;           comparison.</span></span>
-<span><span class="co">#&gt; ✔ ok      Each piece of the hazard has enough events.</span></span>
-<span><span class="co">#&gt;           Fewest events in a piece: 36 across 20 pieces per arm.</span></span>
+<span><span class="co">#&gt; ✔ ok      Enough units are followed until the horizon.</span></span>
+<span><span class="co">#&gt;           At the last event before the horizon the arms still followed 492</span></span>
+<span><span class="co">#&gt;           (old), 584 (new) units. The prior counts as half a unit, &lt;1% of</span></span>
+<span><span class="co">#&gt;           what the model knows there in the smallest arm.</span></span>
 <span><span class="co">#&gt; ✔ ok      The sampler converged.</span></span>
 <span><span class="co">#&gt;           R-hat below 1.01 and bulk and tail ESS of at least 400.</span></span>
 <span><span class="co">#&gt; ✔ ok      The data, not the prior, decide the difference.</span></span>

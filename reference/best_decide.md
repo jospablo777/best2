@@ -106,14 +106,15 @@ the probability below, inside and above it, the decision (`"better"`,
 of the treatment, using `better` from
 [`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)),
 a sentence stating it, the expected loss of choosing each arm in outcome
-units, `skeptical`, the decision under a skeptical prior, the limits of
-the highest density interval of the difference (`lower`, `upper`),
-`rope_distance` and `at_edge`. With `cost`, also the expected gain less
-the cost (`net_gain`), the `action` with the larger expected value
-(`"act"` or `"keep"`), `expected_regret`, what that action is expected
-to lose against the best one, per row, and `break_even`, `TRUE` when the
-whole interval of the net gain lies within a tenth of the ROPE's width
-of zero. The attribute `looks` counts earlier decisions on the same
+units, `skeptical`, the decision under a skeptical prior, `skeptical_p`,
+the p-value of the data under that prior, the limits of the highest
+density interval of the difference (`lower`, `upper`), `rope_distance`
+and `at_edge`. With `cost`, also the expected gain less the cost
+(`net_gain`), the `action` with the larger expected value (`"act"` or
+`"keep"`), `expected_regret`, what that action is expected to lose
+against the best one, per row, and `break_even`, `TRUE` when the whole
+interval of the net gain lies within a tenth of the ROPE's width of
+zero. The attribute `looks` counts earlier decisions on the same
 experiment with fewer rows in this session.
 
 ## Details
@@ -153,7 +154,14 @@ When a treatment is better or worse under the prior of the fit and this
 reader would not decide so, the print says it: the conclusion then rests
 on the prior, and Kruschke (2021, p. 1288) asks to report it. The
 skeptical posterior is computed from the normal approximation of the
-likelihood of the difference, with `rule = "rope"`.
+likelihood of the difference, with `rule = "rope"`. A prior that you
+chose for the fit has no part in it.
+
+With a small ROPE that prior is narrow, and the data can contradict it.
+The column `skeptical_p` is the prior predictive p-value of Box (1980):
+how often an estimate would fall as far from 0 as yours if the skeptical
+prior were right. Held (2019, sec. 3) judges a skeptical prior with it.
+Below 0.01 the print says that the data contradict that reader's prior.
 
 Neither rule controls the false positive rate when the data are checked
 repeatedly; use a plan from
@@ -231,6 +239,15 @@ the expected shortfall of choosing each arm, in outcome units; the signs
 swap when lower is better.
 
 ## References
+
+Box, G. E. P. (1980). Sampling and Bayes' inference in scientific
+modelling and robustness. *Journal of the Royal Statistical Society:
+Series A, 143*(4), 383-430.
+[doi:10.2307/2982063](https://doi.org/10.2307/2982063)
+
+Held, L. (2019). The assessment of intrinsic credibility and a new
+argument for p \< 0.005. *Royal Society Open Science, 6*(3), 181534.
+[doi:10.1098/rsos.181534](https://doi.org/10.1098/rsos.181534)
 
 Kruschke, J. K. (2018). Rejecting or accepting parameter values in
 Bayesian estimation. *Advances in Methods and Practices in Psychological
@@ -329,30 +346,30 @@ best_decide(fit)
 #> A single analysis at the planned size. Deciding again as data arrive needs a
 #> plan: best_plan() and best_monitor().
 #> 
-#> # A tibble: 1 × 15
+#> # A tibble: 1 × 16
 #>   contrast       rule  rope_lower rope_upper p_lower p_inside p_higher decision 
 #>   <chr>          <chr>      <dbl>      <dbl>   <dbl>    <dbl>    <dbl> <chr>    
 #> 1 drug - placebo rope          -2          2       0    0.983   0.0168 equivale…
-#> # ℹ 7 more variables: loss_treatment <dbl>, loss_reference <dbl>,
-#> #   skeptical <chr>, lower <dbl>, upper <dbl>, rope_distance <dbl>,
-#> #   at_edge <lgl>
+#> # ℹ 8 more variables: loss_treatment <dbl>, loss_reference <dbl>,
+#> #   skeptical <chr>, skeptical_p <dbl>, lower <dbl>, upper <dbl>,
+#> #   rope_distance <dbl>, at_edge <lgl>
 best_decide(fit, rope = 0.5)
 #> For drug - placebo, practical equivalence can't be shown with this much data.
 #> ℹ The 95% HDI is wider than the ROPE. It would need about 146 rows per arm at
 #>   this spread; there are 42 and 47.
-#> ! Undecided: no zone reaches 95% (below <1%, inside 13%, above 87%).
+#> ! Undecided: no zone holds more than 95% (below <1%, inside 13%, above 87%).
 #> Estimates the difference in centers, the location of a Student-t distribution,
 #> which are the means only if the values are symmetric.
 #> A single analysis at the planned size. Deciding again as data arrive needs a
 #> plan: best_plan() and best_monitor().
 #> 
-#> # A tibble: 1 × 15
+#> # A tibble: 1 × 16
 #>   contrast       rule  rope_lower rope_upper p_lower p_inside p_higher decision 
 #>   <chr>          <chr>      <dbl>      <dbl>   <dbl>    <dbl>    <dbl> <chr>    
 #> 1 drug - placebo rope        -0.5        0.5 0.00075    0.126    0.873 undecided
-#> # ℹ 7 more variables: loss_treatment <dbl>, loss_reference <dbl>,
-#> #   skeptical <chr>, lower <dbl>, upper <dbl>, rope_distance <dbl>,
-#> #   at_edge <lgl>
+#> # ℹ 8 more variables: loss_treatment <dbl>, loss_reference <dbl>,
+#> #   skeptical <chr>, skeptical_p <dbl>, lower <dbl>, upper <dbl>,
+#> #   rope_distance <dbl>, at_edge <lgl>
 # A wrong launch costs 4 times as much as waiting: threshold 0.8.
 best_decide(fit, cost_ratio = 4)
 #> = drug and placebo are practically equivalent: the difference is within -2 and
@@ -363,13 +380,13 @@ best_decide(fit, cost_ratio = 4)
 #> A single analysis at the planned size. Deciding again as data arrive needs a
 #> plan: best_plan() and best_monitor().
 #> 
-#> # A tibble: 1 × 15
+#> # A tibble: 1 × 16
 #>   contrast       rule  rope_lower rope_upper p_lower p_inside p_higher decision 
 #>   <chr>          <chr>      <dbl>      <dbl>   <dbl>    <dbl>    <dbl> <chr>    
 #> 1 drug - placebo rope          -2          2       0    0.983   0.0168 equivale…
-#> # ℹ 7 more variables: loss_treatment <dbl>, loss_reference <dbl>,
-#> #   skeptical <chr>, lower <dbl>, upper <dbl>, rope_distance <dbl>,
-#> #   at_edge <lgl>
+#> # ℹ 8 more variables: loss_treatment <dbl>, loss_reference <dbl>,
+#> #   skeptical <chr>, skeptical_p <dbl>, lower <dbl>, upper <dbl>,
+#> #   rope_distance <dbl>, at_edge <lgl>
 # The drug pays for itself from a gain of 0.8 points per person.
 best_decide(fit, cost = 0.8)
 #> = drug and placebo are practically equivalent: the difference is within -2 and
@@ -385,13 +402,13 @@ best_decide(fit, cost = 0.8)
 #> A single analysis at the planned size. Deciding again as data arrive needs a
 #> plan: best_plan() and best_monitor().
 #> 
-#> # A tibble: 1 × 19
+#> # A tibble: 1 × 20
 #>   contrast       rule  rope_lower rope_upper p_lower p_inside p_higher decision 
 #>   <chr>          <chr>      <dbl>      <dbl>   <dbl>    <dbl>    <dbl> <chr>    
 #> 1 drug - placebo rope          -2          2       0    0.983   0.0168 equivale…
-#> # ℹ 11 more variables: loss_treatment <dbl>, loss_reference <dbl>,
-#> #   skeptical <chr>, lower <dbl>, upper <dbl>, rope_distance <dbl>,
-#> #   at_edge <lgl>, net_gain <dbl>, action <chr>, expected_regret <dbl>,
-#> #   break_even <lgl>
+#> # ℹ 12 more variables: loss_treatment <dbl>, loss_reference <dbl>,
+#> #   skeptical <chr>, skeptical_p <dbl>, lower <dbl>, upper <dbl>,
+#> #   rope_distance <dbl>, at_edge <lgl>, net_gain <dbl>, action <chr>,
+#> #   expected_regret <dbl>, break_even <lgl>
 # }
 ```

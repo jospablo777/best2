@@ -49,13 +49,13 @@ The calculation uses the normal approximation of Zaidi et al. (2025,
 sec. 2.4), with the posterior of the difference from the fit and the
 final rule of
 [`best_decide()`](https://jospablo777.github.io/best2/reference/best_decide.md)
-with `rule = "rope"` and a weak prior. The prediction is calibrated,
-across many tests, when the true effects of those tests vary widely next
-to the interim uncertainty. When they cluster near zero, as in programs
-where most ideas do little, a weak prior makes interim leads look more
-durable than they are: in a check with true effects as spread as the
-interim noise, tests predicted to end better 31% of the time did so 28%
-of the time. A prior from past tests, through
+with `rule = "rope"` on a fit with the same priors. The prediction is
+calibrated, across many tests, when the true effects of those tests vary
+widely next to the interim uncertainty. When they cluster near zero, as
+in programs where most ideas do little, a weak prior makes interim leads
+look more durable than they are: in a check with true effects as spread
+as the interim noise, tests predicted to end better 31% of the time did
+so 28% of the time. A prior from past tests, through
 [`best_shrink()`](https://jospablo777.github.io/best2/reference/best_shrink.md)
 and
 [`as_prior()`](https://jospablo777.github.io/best2/reference/as_prior.md),
@@ -77,6 +77,13 @@ decides "higher" when \\\hat\Delta_T \> U + z\sqrt{v_T}\\, "lower" when
 f}}\right).\$\$ This is the integral of Zaidi et al. (2025, sec. 2.2)
 evaluated exactly under their normal model, which they estimate by
 simulation.
+
+A prior that you chose does not grow with the rows. With \\v\\ the
+variance of the estimate of the rows alone, its information is \\1/s^2 -
+1/v\\, and \$\$v_T = \left(\frac{1}{s^2} - \frac{1}{v} + \frac{1}{f
+v}\right)^{-1}, \qquad \hat\Delta_T \sim N(m,\\ s^2 - v_T),\$\$ with
+\\\hat\Delta_T\\ the posterior mean at the end. Without a prior \\v =
+s^2\\, and these are the formulas above.
 
 ## References
 

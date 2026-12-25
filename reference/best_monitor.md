@@ -38,16 +38,19 @@ best_monitor(plan, data, previous = NULL, at = Sys.time(), sampler = NULL)
 
   Sampler settings for this look. `NULL` uses the plan's, and repeats
   the look by itself with `best_sampler("precise")` when the first fit
-  did not converge or a probability falls on the edge of the rule. The
-  sampler changes only the precision of the fit and leaves the plan as
-  it is.
+  did not converge, or when a probability or a Bayes factor is so close
+  to the rule that another run of the sampler could give another action.
+  If that is still so with 40,000 draws, the action is `"retry"` before
+  the last look. At the last look the rule decides, and `close_call` is
+  `TRUE`. The sampler changes only the precision of the fit and leaves
+  the plan as it is.
 
 ## Value
 
 An object of class `best2_status`, a list with `action`, `look`,
 `fraction`, `threshold`, the probabilities, the estimate, the
-guardrails, the `history` of all looks, the fit and an `explanation` in
-words.
+guardrails, `close_call`, the `history` of all looks, the fit and an
+`explanation` in words.
 [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
 draws the timeline of the looks.
 

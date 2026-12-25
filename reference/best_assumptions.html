@@ -19,7 +19,7 @@ count of each status and lists the warnings first."><meta property="og:image" co
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -134,8 +134,9 @@ says how much wider the interval should be.</p></dd>
 measured (not ordinal) outcome without large point masses, symmetric
 arms with similar tails (the arms share <code>nu</code>), covariates measured before
 assignment, no interference between arms, convergence and a prior that
-the data dominate. Give <code>data</code> and <code>cluster</code> to test whether the rows
-are independent.</p></li>
+the data dominate, with the number of rows that it is worth (Morita et
+al., 2008). Give <code>data</code> and <code>cluster</code> to test whether the rows are
+independent.</p></li>
 <li><p>For a plan from <code><a href="best_plan.html">best_plan()</a></code>: decisions fixed before the data, a fixed
 maximum size, estimates close to normal at each look (the boundaries come
 from the normal distribution; Pocock, 1977, checked this down to 5 rows
@@ -171,6 +172,9 @@ estimation, testing, and prediction</em>. Cambridge University Press.
 <a href="https://doi.org/10.1017/CBO9780511761362" class="external-link">doi:10.1017/CBO9780511761362</a></p>
 <p>Koenker, R., &amp; Gu, J. (2026). <em>Empirical Bayes: Some tools, rules and
 duals</em>. Cambridge University Press.</p>
+<p>Morita, S., Thall, P. F., &amp; Müller, P. (2008). Determining the
+effective sample size of a parametric prior. <em>Biometrics, 64</em>(2), 595-602.
+<a href="https://doi.org/10.1111/j.1541-0420.2007.00888.x" class="external-link">doi:10.1111/j.1541-0420.2007.00888.x</a></p>
 <p>Schultzberg, M., &amp; Frånberg, M. (2026). Bayesian inference
 procedures for A/B testing: An overview. <em>arXiv</em>.
 <a href="https://doi.org/10.48550/arXiv.2608.12949" class="external-link">doi:10.48550/arXiv.2608.12949</a></p>
@@ -212,7 +216,7 @@ of clinical trials. <em>Biometrika, 64</em>(2), 191-199.
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">4 hold, 0 need attention, 3 for you to confirm</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">? confirm</span> <span style="font-weight: bold;">The plan, the ROPE and the rules were fixed before the data.</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          Plan created 2026-12-24 08:19:37 UTC. Changing them after seeing</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          Plan created 2026-12-25 10:39:27 UTC. Changing them after seeing</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          results voids the error rates.</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">? confirm</span> <span style="font-weight: bold;">Arms keep their planned shares at every look.</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          No allocation in the plan, so looks don't test the arm sizes.</span></span>
@@ -269,7 +273,7 @@ of clinical trials. <em>Biometrika, 64</em>(2), 191-199.
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔ ok     </span> <span style="font-weight: bold;">No single value holds a large share of an arm.</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          The most common value holds &lt;1% of old.</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔ ok     </span> <span style="font-weight: bold;">Each arm is symmetric around its center.</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          Quantile skewness (0 when symmetric) is at most -0.03, in new.</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          The largest quantile skewness (0 when symmetric) is -0.03, in new.</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔ ok     </span> <span style="font-weight: bold;">The arms have tails of similar weight (they share nu).</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          Tail-to-middle spread ratios (2.4 for normal data): old 2.3, new</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          2.2.</span></span>
@@ -283,7 +287,7 @@ of clinical trials. <em>Biometrika, 64</em>(2), 191-199.
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          smallest arm.</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔ ok     </span> <span style="font-weight: bold;">The data, not the prior, decide the difference.</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          The data dominate the prior for the difference; the prior matters</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          for nu, which are ancillary.</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">          for nu, which is ancillary.</span></span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

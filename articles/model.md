@@ -23,10 +23,13 @@ y_i \sim t_\nu\!\left(\mu_k + x_i^\top \beta_k,\ \sigma_k\right),
 ```
 
 where $`x_i`$ holds the covariates, centred at their mean over all arms,
-and $`\beta_k`$ is a slope vector for each arm (Lin, 2013). Without
-covariates the second term is absent. Arm 1 is the reference, and the
-quantities of interest are the differences $`\delta_k = \mu_k - \mu_1`$.
-The scales and $`\nu`$ are ancillary.
+and $`\beta_k`$ is a slope vector for each arm (Lin, 2013). When an arm
+has fewer than 10 rows per covariate, all the arms share one vector
+$`\beta`$ and
+[`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
+says so. Without covariates the second term is absent. Arm 1 is the
+reference, and the quantities of interest are the differences
+$`\delta_k = \mu_k - \mu_1`$. The scales and $`\nu`$ are ancillary.
 
 With the covariates centred at their sample means $`\bar x`$,
 $`\delta_k`$ is the effect on the units of the test. The estimand of
@@ -38,7 +41,14 @@ therefore takes the population means of the covariates from
 $`N(\bar x, S_x / N)`$, where $`S_x`$ is their covariance over the $`N`$
 units of all arms, and adds $`\beta_k`$ times their distance from
 $`\bar x`$ to $`\mu_k`$. With equal slopes this term cancels in
-$`\delta_k`$.
+$`\delta_k`$. A prior of your own on the effect speaks of the population
+too, so for those fits the move from $`\bar x`$ to the population is a
+parameter of the model, with the covariance $`B S_x B^\top / N`$, where
+the rows of $`B`$ are the slopes of the arms. The likelihood takes the
+centers at $`\bar x`$, and your prior the difference in the population.
+Outliers pull the slopes of least squares, so $`B`$ has the ones of a
+first run of the model with the default prior. The normal model and arms
+with more than 1,000 rows use least squares.
 
 The t distribution with small $`\nu`$ gives outliers little weight, so
 the centers follow the bulk of the data (Kruschke, 2013). As $`\nu`$
@@ -66,6 +76,19 @@ gives better decisions when the model is wrong. Where it is wider, the
 draws of the centers are stretched around their mean to match it, and a
 message tells you by how much. They are never narrowed. With normal and
 t data the two agree, and nothing changes.
+
+With a prior of your own on the effect, stretching the draws would
+stretch your prior too, and a narrow one came out wider than it went in.
+Those fits run twice. The first run has the default prior, and its
+centers are stretched as above. Let $`E`$ be the covariance that the
+stretch adds to them. In the second run each center has an error $`u_k`$
+that the rows don’t show, with $`u \sim N(0, E)`$, and your prior acts
+on the difference with that error, $`\delta_k + u_k - u_1`$. A narrow
+prior keeps its width, and with a wide one the interval is the one that
+the rows support. The first run is also what the data say without your
+prior, and
+[`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
+warns when the two contradict each other.
 
 `family = "mean"` is the same model with $`\nu = \infty`$. Its centers
 are the means of the arms, and its uncertainty about them,
@@ -169,7 +192,29 @@ The step of the center follows $`\sigma_k`$ because with few rows the
 posterior of $`\mu_k`$ is a funnel, narrow where $`\sigma_k`$ is small
 and wide where it is large, and a sampler with a fixed step crosses it
 slowly. The target includes the Jacobian $`2\sum_k \log \sigma_k`$ of
-both maps. With `prior_only = TRUE` the steps are 1.
+both maps. The slopes of an arm are sampled around their least-squares
+estimates with the same step as its center, and each one adds
+$`\log \sigma_k`$ to the Jacobian. With `prior_only = TRUE` the steps
+are 1.
+
+A prior on the effect that is much narrower than the standard errors
+ties the centers of the arms to each other. In the coordinates above the
+posterior is then a thin ridge, where a chain needs hundreds of steps
+for each draw and may not converge. Where the posterior SD of
+$`\delta_k`$ is below 0.75 of both steps, the one of the arm and the one
+of the reference, the sampler takes the distance between the two
+centers:
+
+``` math
+\mu_k = \mu_1 + \hat\delta_k + h_k\, \tilde\mu_k,
+```
+
+with $`\hat\delta_k`$ and $`h_k`$ the mean and SD of the prior times a
+normal likelihood centred at $`\hat m_k - \hat m_1`$, computed on a
+grid. This map is linear with a constant step, so the arm leaves the
+Jacobian. The posterior is the same one, and the log rates of the counts
+follow the same rule. With `prior_only = TRUE` there is no likelihood,
+and every arm takes its distance when the prior is yours.
 
 ## Weighted points
 
@@ -196,9 +241,28 @@ w_j \log t_\nu(\bar y_j) - \frac{(\nu + 1)\, S_j}{2 \nu \sigma^2} \cdot \frac{2 
 
 The first-order term vanishes because the deviations sum to zero within
 a bin. For the normal model the expansion is exact.
-`best_sampler(max_points = Inf)` turns compression off. Covariates are
-kept exact up to 1,000 rows per arm. Beyond that, the slopes are
-estimated by least squares, and the residualized outcome is compressed.
+`best_sampler(max_points = Inf)` turns compression off.
+
+Covariates are kept exact up to 1,000 rows per arm. Beyond that, the
+slopes are estimated by least squares, and the adjusted outcome is
+compressed. The error $`e_k`$ of those slopes moves the center of arm
+$`k`$ by $`-m_k^\top e_k`$, where $`m_k`$ is the distance between the
+mean of the covariates in the arm and the one of all the rows. Each draw
+of the center gets such a move, with
+
+``` math
+e_k \sim N\!\left(0,\; s_k^2 \left(X_k^\top X_k\right)^{-1}\right),
+```
+
+$`X_k`$ the covariates of the arm around their mean there and $`s_k^2`$
+its residual variance. When the prior on the effect is yours, the model
+samples the moves together with the centers. In a randomized test
+$`m_k`$ is close to 0 and nothing changes. In groups that nobody
+assigned it counts. The ideal diamonds of
+[`ggplot2::diamonds`](https://ggplot2.tidyverse.org/reference/diamonds.html)
+weigh a third less than the fair ones, and the posterior SD of their
+difference in price, adjusted for weight, is 55 dollars with this step
+and 47 without it.
 
 ## Sampling and convergence
 
@@ -220,7 +284,10 @@ refuses or flags data the t model can’t describe:
   $`\nu`$ the default prior allows.
   [`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
   stops at 90% of that share (45% by default), and reports smaller
-  masses at the edge of the range (Säilynoja et al., 2025).
+  masses at the edge of the range (Säilynoja et al., 2025). From a
+  quarter of the rows on, it compares the 95% interval of the center
+  with the mean of the other rows, trimmed by 20% on each side, and
+  warns when that mean falls outside.
 - Outcomes with 11 or fewer distinct values get a warning, since metric
   models can misstate effects on ordinal data, even their sign (Liddell
   & Kruschke, 2018).
@@ -282,20 +349,49 @@ Poisson. With a log map of $`\phi`$ and the plain forms above, most fits
 to Poisson data had divergent transitions; with this map and the forms
 above, 40 such fits had none.
 
-With one rate per arm, the score of $`\eta_k`$ is zero where
-$`e^{\eta_k}`$ equals the arm’s count per unit of exposure, so the
-posterior of each rate is centred on the arm’s raw rate whatever the
-shape of the counts. The shape sets the width:
-$`\operatorname{Var}(\bar y) = m(1 + m/\phi)/n`$. When the counts vary
-more than that, for example with a few heavy users, the interval is too
-narrow, so the draws of each arm’s log rate are widened around their
-mean by $`\sqrt{\max(1, r_k)}`$, with
-$`r_k = \sum_i (y_i - \hat r e_i)^2 / \sum_i (\hat r e_i + (\hat r e_i)^2 \bar\alpha_k)`$
-the ratio of the observed to the model variance and $`\bar\alpha_k`$ the
-posterior mean of $`1/\phi_k`$. For one rate this is the sandwich
-variance of the mean (Müller, 2013). The interval is never narrowed, so
-counts with fewer large values than the model expects (many structural
-zeros) keep a conservative interval.
+The score of $`\eta_k`$ is $`\sum_i w_i (y_i - m_i)`$ with the weights
+$`w_i = 1/(1 + m_i/\phi_k)`$. When all the units of the arm have the
+same exposure the weights are equal, and the posterior of the rate is
+centred on the total count over the total exposure, whatever the shape
+of the counts. When the exposures differ, the rate lies between that
+ratio, which it gives for Poisson counts ($`\phi_k \to \infty`$), and
+the mean of the units’ own rates $`y_i/e_i`$ ($`\phi_k \to 0`$).
+
+All of them estimate the same number if the rate is the same at every
+exposure. If people with many sessions buy less in each one, they don’t,
+and the rate of the model is above the total count over the total
+exposure.
+[`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
+compares the two with a test in the sense of Hausman (1978). Their gap
+is $`\sum_i k_i (y_i - \hat r e_i)`$, with $`\hat r`$ the ratio of the
+totals and $`k_i = w_i / \sum_j w_j e_j - 1 / \sum_j e_j`$. Its standard
+error is the larger of $`\big(\sum_i k_i^2 v_i\big)^{1/2}`$, with
+$`v_i = \hat r e_i + (\hat r e_i)^2/\phi_k`$ the variance of the model,
+and $`\big(\sum_i k_i^2 (y_i - \hat r e_i)^2\big)^{1/2}`$, from the
+data. There is a warning when the gap is above 2% of the rate with p
+below 0.01, and
+[`best_ratio()`](https://jospablo777.github.io/best2/reference/best_ratio.md)
+compares the totals without this assumption.
+
+The shape sets the width: the variance of $`\eta_k`$ is close to
+$`1 / \sum_i w_i m_i`$, which is $`(1/m + 1/\phi_k)/n`$ with equal
+exposures. When the counts vary more than that, for example with a few
+heavy users, the interval is too narrow, so the draws of each arm’s log
+rate are widened around their mean by $`\sqrt{\max(1, r_k)}`$, with
+
+``` math
+r_k = \frac{\sum_i w_i^2 (y_i - m_i)^2}{\sum_i w_i m_i}
+```
+
+the ratio of the sandwich variance to the one of the model (Müller,
+2013), at the rate of highest likelihood and the posterior mean of
+$`1/\phi_k`$. With a prior of your own on the effect, the draws would
+stretch your prior too, as in the t model. There the rows of the arm
+weigh $`1/\max(1, r_k)`$ in the likelihood and the draws stay as they
+are, the magnitude adjustment of Ribatet, Cooley, and Davison (2009,
+sec. 2.1). The interval is never narrowed, so counts with fewer large
+values than the model expects (many structural zeros) keep a
+conservative interval.
 [`best_check()`](https://jospablo777.github.io/best2/reference/best_check.md)
 compares each arm’s sample variance with the model’s, using the normal
 approximation to the sample variance with mean
@@ -397,23 +493,27 @@ parameters, and the rank of each true value among independent draws of
 the posterior is recorded. With exact draws every rank is uniform (Talts
 et al., 2018, theorem 1).
 
-There are 12 designs: the Student-t model with 5, 20 and 200 rows per
-arm, with and without a covariate, and the other families with 20 rows.
-Each one has 1,000 simulated data sets and 127 draws per fit, kept far
-enough apart to be independent: at most half of the smallest effective
-sample size over 19 quantiles, the bulk and the tail of every quantity
-(Talts et al., 2018, algorithm 2). The quantities are the parameters and
-what a user reads from them, with the log likelihood and the log prior,
-which reveal errors that no parameter shows (Modrák et al., 2025,
-sec. 6.1).
+There are 18 designs: the Student-t model with 5, 20 and 200 rows per
+arm, with and without a covariate, the other families with 20 rows, and
+priors on the effect chosen by the user. Those are several times
+narrower than what the rows say or a mixture of two, and in the designs
+with “errors” the centers have an error $`u`$ that the likelihood leaves
+out, which [comes from the covariates or from skewed
+values](#likelihood). Each one has 1,000 simulated data sets and 127
+draws per fit, kept far enough apart to be independent: at most half of
+the smallest effective sample size over 19 quantiles, the bulk and the
+tail of every quantity (Talts et al., 2018, algorithm 2). The quantities
+are the parameters and what a user reads from them, with the log
+likelihood and the log prior, which reveal errors that no parameter
+shows (Modrák et al., 2025, sec. 6.1).
 
 The lines show the empirical distribution of the ranks minus the uniform
 one. Inside the shaded band, 95% of the time, go all the points of a
 line whose ranks are uniform (Säilynoja et al., 2022).
 
-![Fourteen small charts with lines of rank differences. In twelve of
+![Twenty small charts with lines of rank differences. In eighteen of
 them the lines stay inside a grey band around zero or touch its edge. In
-the two controls some lines leave it by far.
+the last two, the controls, some lines leave it by far.
 ](model_files/figure-html/fig-sbc-1.png)
 
 Figure 1: Ranks of the true values among the posterior draws: the
@@ -426,8 +526,8 @@ of the gamma statistic (Modrák et al., 2025, eq. 7) and that p-value
 after the correction of Holm (1979) for all the quantities of the
 design. A design passes when it is above 0.05. One that falls below is
 simulated again with ten times as many data sets and other seeds, and
-the repetition decides, since 12 correct designs tested at 5% give at
-least one false alarm in up to 46% of the runs.
+the repetition decides, since 18 correct designs tested at 5% give at
+least one false alarm in up to 60% of the runs.
 
 | Design | Quantities | Least uniform | p-value | After Holm | Smallest effective sample | After Holm, repeated | Passes |
 |:---|---:|:---|---:|---:|---:|:---|:---|
@@ -445,6 +545,12 @@ least one false alarm in up to 46% of the runs.
 | survival, 20 rows | 14 | log likelihood | 0.0450 | 0.630 | 2569 |  | yes |
 | control: wrong prior | 10 | mu reference | 0.0000 | 0.000 | 990 |  | no |
 | control: ignored rows | 10 | log likelihood | 0.0000 | 0.000 | 1104 |  | no |
+| Student-t, 20 rows, narrow prior | 10 | effect size | 0.0540 | 0.540 | 905 |  | yes |
+| Student-t, 20 rows, mixture prior | 10 | difference | 0.0520 | 0.520 | 255 |  | yes |
+| Student-t, 20 rows, narrow prior and errors | 12 | sigma reference | 0.0031 | 0.037 | 1129 | 1 | yes |
+| Student-t, 20 rows, covariate and errors | 14 | b treatment | 0.2700 | 1.000 | 809 |  | yes |
+| one group, 20 rows, narrow prior and error | 7 | log likelihood | 0.5100 | 1.000 | 877 |  | yes |
+| count, 20 rows, narrow prior | 8 | log likelihood treatment | 0.1300 | 1.000 | 708 |  | yes |
 
 The controls must fail. In the first, the true values come from priors
 twice as wide as those of the model. In the second, the model does not
@@ -538,30 +644,30 @@ compression[, c(
 #> 23     t  4.0    10 10000    188     0.08174439      0          12
 #> 24     t 30.0    10 10000    199     0.03495229      0          12
 #>    time_compressed time_full
-#> 1        0.6984811  1.720789
-#> 2        0.8096530  1.413742
-#> 3        0.6320090  1.577169
-#> 4        0.5576229  1.190637
-#> 5        0.5794790  1.447088
-#> 6        0.7761400  1.429474
-#> 7        0.7119422  1.494114
-#> 8        0.6474020  1.448963
-#> 9        0.5404789  1.378037
-#> 10       0.5827451  1.561137
-#> 11       0.7564991  1.442438
-#> 12       0.5874400  1.608075
-#> 13       0.7242050  6.110964
-#> 14       0.7688320  7.824942
-#> 15       0.6790681  7.822657
-#> 16       0.7374928  5.583636
-#> 17       0.6371260  6.013386
-#> 18       0.8552802  8.086715
-#> 19       0.8965170  7.724062
-#> 20       0.7295222  5.811577
-#> 21       0.5922771  5.911596
-#> 22       0.8513620  7.958984
-#> 23       0.8826480  7.594400
-#> 24       0.6380160  5.425185
+#> 1        0.7216389  1.673267
+#> 2        0.7255399  1.351144
+#> 3        0.6862450  1.549666
+#> 4        0.5738969  1.180062
+#> 5        0.5561299  1.357447
+#> 6        0.7580731  1.376917
+#> 7        0.6610630  1.534791
+#> 8        0.6049032  1.303864
+#> 9        0.6954899  1.297172
+#> 10       0.5958040  1.541864
+#> 11       0.6213698  1.478177
+#> 12       0.7453518  1.207620
+#> 13       0.5936141  6.041292
+#> 14       0.9660430  7.581221
+#> 15       0.8063970  7.521536
+#> 16       0.6845570  5.550408
+#> 17       0.6572411  6.055251
+#> 18       0.8197651  7.764449
+#> 19       0.7424841  7.682877
+#> 20       0.6607001  5.633701
+#> 21       0.6078901  5.836256
+#> 22       0.7017441  7.693146
+#> 23       0.7642441  7.368577
+#> 24       0.6995890  5.514564
 ```
 
 ### Covariates
@@ -628,6 +734,9 @@ Gronau, Q. F., Raj K. N., A., & Wagenmakers, E.-J. (2021). Informed
 Bayesian inference for the A/B test. *Journal of Statistical Software,
 100*(17), 1-39. https://doi.org/10.18637/jss.v100.i17
 
+Hausman, J. A. (1978). Specification tests in econometrics.
+*Econometrica, 46*(6), 1251-1271. https://doi.org/10.2307/1913827
+
 Hjort, N. L. (1990). Nonparametric Bayes estimators based on beta
 processes in models for life history data. *The Annals of Statistics,
 18*(3), 1259-1294. https://doi.org/10.1214/aos/1176347749
@@ -667,6 +776,10 @@ studies to evaluate statistical methods. *Statistics in Medicine,
 Müller, U. K. (2013). Risk of Bayesian inference in misspecified models,
 and the sandwich covariance matrix. *Econometrica, 81*(5), 1805-1849.
 https://doi.org/10.3982/ECTA9097
+
+Ribatet, M., Cooley, D., & Davison, A. C. (2009). *Bayesian inference
+from composite likelihoods, with an application to spatial extremes*.
+arXiv. https://doi.org/10.48550/arXiv.0911.5357
 
 Robbins, H., & Zhang, C.-H. (1989). Estimating the superiority of a drug
 to a placebo when all and only those patients at risk are treated with

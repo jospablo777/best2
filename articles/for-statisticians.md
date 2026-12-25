@@ -44,8 +44,8 @@ has the claims of every function.
 | `monitoring.R` | ships at the limit, plans | 0.0077 | 0.0263 | 0 to 0.0375 | yes |
 | `monitoring.R` | the same, rule for one look read daily | 0.213 | 0.235 | 0.1 to 1 | yes |
 | `rope.R` | wrong ships | 0.0215 | 0.0455 | 0 to 0.075 | yes |
-| `stability.R` | message on the threshold | 0.934 | 0.934 | 0.9 to 1 | yes |
-| `stability.R` | change of decision without a message | 0 | 0.00188 | 0 to 0.01 | yes |
+| `stability.R` | message on the threshold | 0.945 | 0.945 | 0.9 to 1 | yes |
+| `stability.R` | change of decision without a message | 0 | 0.00102 | 0 to 0.01 | yes |
 | `multiplicity.R` | family-wise rate | 0.0175 | 0.049 | 0 to 0.075 | yes |
 | `dependence.R` | coverage, one row per user | 0.94 | 0.968 | 0.925 to 0.975 | yes |
 | `dependence.R` | false warnings | 0 | 0.042 | 0 to 0.075 | yes |
@@ -53,6 +53,7 @@ has the claims of every function.
 | `adjustment.R` | coverage where no warning comes | 0.934 | 0.966 | 0.925 to 0.975 | yes |
 | `adjustment.R` | bias over SE | -0.132 | 0.109 | -0.1 to 0.1 | yes |
 | `adjustment.R` | width with a useless covariate | 0.993 | 1.01 | 0 to 1.05 | yes |
+| `large-covariates.R` | coverage, arms that differ in the covariate | 0.942 | 0.964 | 0.925 to 0.975 | yes |
 | `large-samples.R` | coverage | 0.935 | 0.964 | 0.925 to 0.975 | yes |
 | `large-samples.R` | posterior SD over SE | 0.946 | 1.03 | 0.9 to 1.1 | yes |
 | `large-samples.R` | bias over SE | -0.0841 | 0.0586 | -0.1 to 0.1 | yes |
@@ -61,8 +62,17 @@ has the claims of every function.
 | `large-samples.R` | error of the bins, in SEs | -0.0000587 | 0.000101 | -0.01 to 0.01 | yes |
 | `large-samples.R` | coverage, the model of BEST with skewed data | 0.82 | 0.83 | 0 to 0.925 | yes |
 | `bias.R` | coverage, the bias counted | 0.934 | 1 | 0.925 to 1 | yes |
-| `prior-conflict.R` | false alarms, the prior is right | 0 | 0.019 | 0 to 0.02 | yes |
-| `prior-conflict.R` | a wrong prior found, 20 rows or more | 0.985 | 1 | 0.95 to 1 | yes |
+| `prior-conflict.R` | false alarms, the prior is right | 0 | 0.015 | 0 to 0.02 | yes |
+| `prior-conflict.R` | a wrong prior found, 20 rows or more | 0.995 | 1 | 0.95 to 1 | yes |
+| `prior-removed.R` | coverage, the estimate without a chosen prior | 0.928 | 0.978 | 0.925 to 0.975 | yes |
+| `prior-removed.R` | its bias toward that prior, over its SD | -0.112 | 0.129 | -0.1 to 0.1 | yes |
+| `prior-removed.R` | coverage of the fit, a chosen prior that is right | 0.939 | 0.956 | 0.925 to 0.975 | yes |
+| `prior-removed.R` | RMS error of the log Bayes factor of two rates | 0.0673 | 0.157 | 0 to 0.3 | yes |
+| `prior-removed.R` | promised less real chance of a decision | -0.0111 | 0.000447 | -0.03 to 0.03 | yes |
+| `frequentist-agreement.R` | false alarms of the classical comparison | 0 | 0.0025 | 0 to 0.02 | yes |
+| `frequentist-agreement.R` | a wrong prior named by it, 8 rows or more | 1 | 1 | 0.95 to 1 | yes |
+| `frequentist-agreement-families.R` | its false alarms in the other models | 0 | 0.0075 | 0 to 0.02 | yes |
+| `frequentist-agreement-families.R` | a wrong prior named by it in them | 0.998 | 1 | 0.95 to 1 | yes |
 | `expected-value.R` | gain over the ROPE rule, right prior | 1 | 1.75 | 1 to Inf | yes |
 | `expected-value.R` | stated over realised regret, right prior | 0.985 | 1 | 0.95 to 1.05 | yes |
 | `group-sizes.R` | false alarms, one look | 0.00084 | 0.00108 | 0 to 0.0015 | yes |
@@ -75,6 +85,9 @@ has the claims of every function.
 | `matched-rates.R` | misses below, fewer than 10 units that differ | 0 | 0.0355 | 0 to 0.0375 | yes |
 | `matched-rates.R` | misses above, fewer than 10 units that differ | 0 | 0.031 | 0 to 0.0375 | yes |
 | `matched-rates.R` | posterior SD over SE, fewer than 10 units that differ | 1.06 | 2.1 | 0.9 to 2.5 | yes |
+| `count-exposure.R` | coverage, the same rate at every exposure | 0.922 | 0.962 | 0.925 to 0.975 | yes |
+| `count-exposure.R` | false alarms of the rate and the exposure | 0 | 0.031 | 0 to 0.05 | yes |
+| `count-exposure.R` | rates that fall with the exposure, detected | 0.939 | 1 | 0.9 to 1 | yes |
 
 `inference-functions.R` has 63 more limits, one or more per function,
 and 62 results are inside. Outside: `pairs_pooled_winner_bias` (section
@@ -155,29 +168,33 @@ of the empirical standard error. Coverage goes from 93.8% to 96.6%.
 ## 3. Calibration of the computation
 
 Simulation-based calibration ([Talts et al. 2018](#ref-talts2018))
-covers 12 designs: the Student-t model with 5, 20 and 200 rows per arm,
-with and without a covariate, and every other family with 20 rows. Each
-design has 1,000 simulated data sets and 127 draws per fit, thinned by
-the smallest effective sample size ([Talts et al. 2018](#ref-talts2018),
-algorithm 2). The test quantities include the log likelihood and the log
-prior, which find errors that the parameters hide ([Modrák et al.
-2025](#ref-modrak2025), sec. 6.1). The statistic is the gamma of
-Säilynoja et al. ([2022](#ref-sailynoja2022)) with the correction of
-Holm ([1979](#ref-holm1979)) within each design. A fit runs again with
-twice the draws until it has twice as many effective draws as ranks, up
-to 16,000 steps per chain. A fit can stay short of that when its
-posterior has two modes, such as an arm of 5 rows whose scale is
-hundreds of times smaller than the other’s, where the t model can set
-one row aside;
+covers 18 designs: the Student-t model with 5, 20 and 200 rows per arm,
+with and without a covariate, every other family with 20 rows, and
+priors on the effect chosen by the user (much narrower than what the
+rows say, a mixture, and with the errors of the centers of section 6).
+Each design has 1,000 simulated data sets and 127 draws per fit, thinned
+by the smallest effective sample size ([Talts et al.
+2018](#ref-talts2018), algorithm 2). The test quantities include the log
+likelihood and the log prior, which find errors that the parameters hide
+([Modrák et al. 2025](#ref-modrak2025), sec. 6.1). The statistic is the
+gamma of Säilynoja et al. ([2022](#ref-sailynoja2022)) with the
+correction of Holm ([1979](#ref-holm1979)) within each design. A fit
+runs again with twice the draws until it has twice as many effective
+draws as ranks, up to 16,000 steps per chain. A fit can stay short of
+that when its posterior has two modes, such as an arm of 5 rows whose
+scale is hundreds of times smaller than the other’s, where the t model
+can set one row aside;
 [`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
-says on such data that the chains disagree. 1 of the 14,000 fits stayed
+says on such data that the chains disagree. 1 of the 20,000 fits stayed
 short.
 
-When 12 correct designs are tested at 5%, one or more fall below in up
-to 46% of the runs. A design that does is simulated again with ten times
-as many data sets, and that result decides. 1 of the 12 fell below 0.05
-in the first run: Student-t, 20 rows (0.027). Simulated again 10,000
-times with other seeds, it passes: Student-t, 20 rows 0.24.
+When 18 correct designs are tested at 5%, one or more fall below in up
+to 60% of the runs. A design that does is simulated again with ten times
+as many data sets, and that result decides. 2 of the 18 fell below 0.05
+in the first run: Student-t, 20 rows (0.027) and Student-t, 20 rows,
+narrow prior and errors (0.037). Simulated again 10,000 times with other
+seeds, they pass: Student-t, 20 rows 0.24, Student-t, 20 rows, narrow
+prior and errors 1.00.
 
 The two negative controls, a prior of the wrong width and a model that
 does not see some rows, have corrected p-values below 0.001.
@@ -345,7 +362,12 @@ Goodrich 2026](#ref-gabry2026)), ships 5.0%.
 [`best_decide()`](https://jospablo777.github.io/best2/reference/best_decide.md)
 gives the answer of a reader with a skeptical prior, normal around zero
 with the limit of the ROPE as its SD, and says when it differs from the
-one of the fit, as Kruschke ([2021, 1288](#ref-kruschke2021)) asks.
+one of the fit, as Kruschke ([2021, 1288](#ref-kruschke2021)) asks. The
+prior of the fit comes out before the skeptical one goes in. With a
+small ROPE that prior is narrow and the data can contradict it. The
+column `skeptical_p` measures it with the prior predictive p-value of
+Box ([1980](#ref-box1980)), which Held ([2019](#ref-held2019), sec. 3)
+uses to judge skeptical priors, and below 1% the print says so.
 [`best_plan()`](https://jospablo777.github.io/best2/reference/best_plan.md)
 and
 [`best_power()`](https://jospablo777.github.io/best2/reference/best_power.md)
@@ -358,22 +380,57 @@ compares a prior given by the user with the data by the prior predictive
 check of Box ([1980](#ref-box1980)): the probability, over the prior and
 the error of the estimate, of an estimate at least as far from the
 middle of the prior as the one at hand ([Evans and Moshonov
-2006](#ref-evans2006)). Below 1% it warns. When the posterior variance
-is below half of the prior variance, the estimate is the posterior with
-the prior divided out. Otherwise the rows give it: 20% trimmed means
-with the variance of Yuen ([1974](#ref-yuen1974)) for the t model, means
-for the normal one, log odds for conversions and log rates for counts.
-Up to version 0.3.0 the check only divided. The model estimates the
-spread of the data, so a narrow prior far from them makes that spread
-large, the posterior repeats the prior, and nothing is left to divide.
+2006](#ref-evans2006)). Below 1% it warns. The estimate has to come
+without that prior. The t model runs twice when the user gives one. The
+first run has the default prior on the effect, and dividing it out
+leaves what the data say. The other models run once, and the prior is
+divided out of their posterior, for all the comparisons at once, since
+they share the reference. That works while the data say more than the
+prior: the posterior variance has to be below half of the prior variance
+for every combination of the effects, and the division has to move them
+by less than 2 posterior SDs. Otherwise the rows give the estimate:
+means for the normal model and for the logs of lognormal values, log
+odds for conversions and log rates for counts. With covariates the
+slopes follow the centers, and a wrong prior moves both, so there those
+models run again with the default prior too. Up to version 0.3.0 the
+check only divided. The model estimates the spread of the data, so a
+narrow prior far from them makes that spread large, the posterior
+repeats the prior, and nothing is left to divide.
 
 `prior-conflict.R` measures both checks. The present one rings in 0.0%
-to 1.9% of the fits whose prior is right, over designs, sizes and
+to 1.5% of the fits whose prior is right, over designs, sizes and
 widths. When the middle of the prior lies 6 SDs of its predictive
-distribution away, it rings in 98.5% to 100.0% of the fits from 20 rows
-per arm on, and in 29.0% to 100.0% with 5. The one of 0.3.0 found 22% of
+distribution away, it rings in 99.5% to 100.0% of the fits from 20 rows
+per arm on, and in 78.0% to 100.0% with 5. The one of 0.3.0 found 21% of
 the priors with a tenth of the standard error of the estimate, on
 average over the designs.
+
+The registry, the skeptical reader, the Bayes factors of a fit or a
+plan,
+[`best_more_data()`](https://jospablo777.github.io/best2/reference/best_more_data.md)
+and
+[`best_predictive_success()`](https://jospablo777.github.io/best2/reference/best_predictive_success.md)
+need the same estimate without the prior. `prior-removed.R` measures it
+in 16 designs: skewed values, covariates, five arms, conversions, counts
+with a few heavy users, values with zeros. The priors are 0.1 to 3
+standard errors wide, and their middle is the true effect or lies 3
+standard errors away. The 95% interval of the estimate held the truth in
+92.8% to 97.8% of the tests, and its bias toward the prior is at most
+0.13 of its SD. Up to version 0.3.1 the prior stayed in for conversions,
+counts and lognormal values, and with three or more arms the priors of
+the other comparisons stayed in for all of them.
+
+The same study draws the effect from the prior of the fit and looks at
+the fit itself. Its 95% equal-tailed interval held the truth in 93.9% to
+95.6% of the tests, and the posterior SD is 0.95 to 1.03 times the error
+of the estimate. Skewed values and counts with heavy users vary more
+than their models allow. In the t model the centers then have a normal
+error of their own, which gives the data the sandwich covariance
+([Müller 2013](#ref-muller2013)). In the model of counts the rows of
+such an arm weigh less (the magnitude adjustment of [Ribatet et al.
+2009](#ref-ribatet2009), sec. 2.1).
+[`vignette("model")`](https://jospablo777.github.io/best2/articles/model.md)
+has the formulas.
 
 ## 7. The ROPE and the rule
 
@@ -418,13 +475,13 @@ fixed before the data ([Kruschke 2018, 276–78](#ref-kruschke2018)).
 
 | Probability | Fits with the message | Pairs of seeds that disagree | Disagree without a message |
 |---:|---:|---:|---:|
-| 0.930 | 0.6% (0.2) | 0.0% (0.0) | 0.0% (0.0) |
-| 0.940 | 39.1% (2.4) | 1.7% (0.4) | 0.1% (0.1) |
-| 0.945 | 80.2% (1.7) | 20.2% (1.5) | 0.0% (0.0) |
-| 0.950 | 93.3% (0.8) | 48.7% (0.6) | 0.2% (0.1) |
-| 0.955 | 69.8% (1.7) | 17.6% (1.7) | 0.1% (0.1) |
-| 0.960 | 20.2% (1.5) | 1.8% (0.6) | 0.0% (0.0) |
-| 0.970 | 0.2% (0.1) | 0.0% (0.0) | 0.0% (0.0) |
+| 0.930 | 1.1% (0.4) | 0.0% (0.0) | 0.0% (0.0) |
+| 0.940 | 40.3% (2.4) | 1.7% (0.4) | 0.1% (0.1) |
+| 0.945 | 81.5% (1.6) | 20.2% (1.5) | 0.0% (0.0) |
+| 0.950 | 94.5% (0.6) | 48.7% (0.6) | 0.1% (0.0) |
+| 0.955 | 70.2% (1.7) | 17.6% (1.7) | 0.0% (0.0) |
+| 0.960 | 20.6% (1.5) | 1.8% (0.6) | 0.0% (0.0) |
+| 0.970 | 1.4% (0.6) | 0.0% (0.0) | 0.0% (0.0) |
 
 `stability.R`: 20 data sets with the threshold of 95% placed at a known
 posterior probability, and 100 seeds each.
@@ -567,6 +624,14 @@ says so. Shared slopes assume that the covariates act alike in every
 arm, and
 [`best_assumptions()`](https://jospablo777.github.io/best2/reference/best_assumptions.md)
 asks to confirm it.
+
+Above 1,000 rows per arm the slopes come from least squares. Their error
+moves the center of an arm by as much as its covariates differ from
+those of the others, and best2 took the slopes as known up to version
+0.3.1. With randomized arms that is harmless. `large-covariates.R` puts
+the arms 0, 1 or 2 SDs of the covariate apart, in ten designs, and the
+95% equal-tailed interval held the truth in 94.2% to 96.4% of the tests.
+With arms 2 SDs apart the interval of 0.3.1 held it in 84.4%.
 
 | Covariates            | Units in all |    Coverage | Width over no covariates |
 |:----------------------|-------------:|------------:|-------------------------:|
@@ -727,7 +792,7 @@ Student-t model gives extreme values less weight and its interval is
 
 ## 17. Limits fixed in advance, and what changed
 
-`inference-tolerances.csv` has 115 limits, each with its reason. 12 were
+`inference-tolerances.csv` has 126 limits, each with its reason. 14 were
 written or changed after a result was seen. 5 of them, in the scenario
 `small`, became stricter: they were written for the pull of a default
 prior of 1 SD, which is now 2.5 SDs. The others keep the value of the
@@ -752,6 +817,8 @@ explains every message.
 | Fewer than 3 rows in an arm, or fewer than 3 in one group or pairs | Not tested: the studies start at 3 | `best2_message_small_arm` |
 | The default model read as a comparison of means, with skewed values | The interval holds the mean in 3.5% | `best2_warning_skew`, `best2_warning_large_mass` |
 | Positive values that are not lognormal, in the lognormal and hurdle families | Means up to 4.0 times the true ones | `best2_warning_lognormal_mean` |
+| Counts in small arms where a few units have most of the events (one in ten has fifteen times the rate of the others) | Coverage of 88.0% with 50 units per arm | `best2_message_count_widened` |
+| Counts whose rate changes with the exposure | The rate of the model up to 49.8% above the total count over the total exposure | `best2_warning_exposure_rate` |
 | Means of values with a long tail, arms of different size | The small arm looks worse in 25.1% and not in 5% | `best2_warning_mean_skewness` |
 | Means when one value holds much of the spread | False positives down to 1.5%, and little power | `best2_message_long_tail` |
 | Means of values with a long tail that the treatment multiplies | Intervals below the true difference in up to 8.2% of the tests, and not 2.5% | `best2_message_long_tail` |
@@ -809,6 +876,10 @@ Assessing Type S (Sign) and Type M (Magnitude) Errors’. *Perspectives on
 Psychological Science* 9 (6): 641–51.
 <https://doi.org/10.1177/1745691614551642>.
 
+Held, Leonhard. 2019. ‘The Assessment of Intrinsic Credibility and a New
+Argument for $`p < 0.005`$’. *Royal Society Open Science* 6 (3): 181534.
+<https://doi.org/10.1098/rsos.181534>.
+
 Holm, Sture. 1979. ‘A Simple Sequentially Rejective Multiple Test
 Procedure’. *Scandinavian Journal of Statistics* 6 (2): 65–70.
 
@@ -848,6 +919,14 @@ Choice of Test Quantities Shapes Sensitivity’. *Bayesian Analysis* 20
 Morris, Tim P., Ian R. White, and Michael J. Crowther. 2019. ‘Using
 Simulation Studies to Evaluate Statistical Methods’. *Statistics in
 Medicine* 38 (11): 2074–102. <https://doi.org/10.1002/sim.8086>.
+
+Müller, Ulrich K. 2013. ‘Risk of Bayesian Inference in Misspecified
+Models, and the Sandwich Covariance Matrix’. *Econometrica* 81 (5):
+1805–49. <https://doi.org/10.3982/ECTA9097>.
+
+Ribatet, Mathieu, Daniel Cooley, and Anthony C. Davison. 2009. *Bayesian
+Inference from Composite Likelihoods, with an Application to Spatial
+Extremes*. arXiv. <https://doi.org/10.48550/arXiv.0911.5357>.
 
 Säilynoja, Teemu, Paul-Christian Bürkner, and Aki Vehtari. 2022.
 ‘Graphical Test for Discrete Uniformity and Its Applications in

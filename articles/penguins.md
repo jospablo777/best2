@@ -138,13 +138,13 @@ best_decide(by_sex)
 #> A single analysis at the planned size. Deciding again as data arrive needs a
 #> plan: best_plan() and best_monitor().
 #> 
-#> # A tibble: 1 × 15
+#> # A tibble: 1 × 16
 #>   contrast      rule  rope_lower rope_upper p_lower p_inside p_higher decision
 #>   <chr>         <chr>      <dbl>      <dbl>   <dbl>    <dbl>    <dbl> <chr>   
 #> 1 male - female rope        -100        100       0        0        1 better  
-#> # ℹ 7 more variables: loss_treatment <dbl>, loss_reference <dbl>,
-#> #   skeptical <chr>, lower <dbl>, upper <dbl>, rope_distance <dbl>,
-#> #   at_edge <lgl>
+#> # ℹ 8 more variables: loss_treatment <dbl>, loss_reference <dbl>,
+#> #   skeptical <chr>, skeptical_p <dbl>, lower <dbl>, upper <dbl>,
+#> #   rope_distance <dbl>, at_edge <lgl>
 ```
 
 The rule decides when more than 95% of the posterior falls in one zone
@@ -204,19 +204,19 @@ best_decide(species_fit)
 #> data.
 #> ℹ The 95% HDI is wider than the ROPE. It would need about 138 rows per arm at
 #>   this spread; there are 151 and 68.
-#> ! Undecided: no zone reaches 95% (below 1%, inside 85%, above 14%).
+#> ! Undecided: no zone holds more than 95% (below 1%, inside 85%, above 14%).
 #> Estimates the difference in centers, the location of a Student-t distribution,
 #> which are the means only if the values are symmetric.
 #> A single analysis at the planned size. Deciding again as data arrive needs a
 #> plan: best_plan() and best_monitor().
 #> 
-#> # A tibble: 1 × 15
+#> # A tibble: 1 × 16
 #>   contrast        rule  rope_lower rope_upper p_lower p_inside p_higher decision
 #>   <chr>           <chr>      <dbl>      <dbl>   <dbl>    <dbl>    <dbl> <chr>   
 #> 1 Chinstrap - Ad… rope        -100        100  0.0132    0.850    0.137 undecid…
-#> # ℹ 7 more variables: loss_treatment <dbl>, loss_reference <dbl>,
-#> #   skeptical <chr>, lower <dbl>, upper <dbl>, rope_distance <dbl>,
-#> #   at_edge <lgl>
+#> # ℹ 8 more variables: loss_treatment <dbl>, loss_reference <dbl>,
+#> #   skeptical <chr>, skeptical_p <dbl>, lower <dbl>, upper <dbl>,
+#> #   rope_distance <dbl>, at_edge <lgl>
 ```
 
 The estimate is 34 g \[-86, 148\]. Most of the posterior, 85%, lies
@@ -433,19 +433,19 @@ best_decide(same_species)
 #> For Dream - Biscoe, practical equivalence can't be shown with this much data.
 #> ℹ The 95% HDI is wider than the ROPE. It would need about 185 rows per arm at
 #>   this spread; there are 44 and 56.
-#> ! Undecided: no zone reaches 95% (below 22%, inside 68%, above 11%).
+#> ! Undecided: no zone holds more than 95% (below 22%, inside 68%, above 11%).
 #> Estimates the difference in centers, the location of a Student-t distribution,
 #> which are the means only if the values are symmetric.
 #> A single analysis at the planned size. Deciding again as data arrive needs a
 #> plan: best_plan() and best_monitor().
 #> 
-#> # A tibble: 1 × 15
+#> # A tibble: 1 × 16
 #>   contrast       rule  rope_lower rope_upper p_lower p_inside p_higher decision 
 #>   <chr>          <chr>      <dbl>      <dbl>   <dbl>    <dbl>    <dbl> <chr>    
 #> 1 Dream - Biscoe rope        -100        100   0.216    0.677    0.106 undecided
-#> # ℹ 7 more variables: loss_treatment <dbl>, loss_reference <dbl>,
-#> #   skeptical <chr>, lower <dbl>, upper <dbl>, rope_distance <dbl>,
-#> #   at_edge <lgl>
+#> # ℹ 8 more variables: loss_treatment <dbl>, loss_reference <dbl>,
+#> #   skeptical <chr>, skeptical_p <dbl>, lower <dbl>, upper <dbl>,
+#> #   rope_distance <dbl>, at_edge <lgl>
 ```
 
 Among Adelie penguins, the difference between the islands is -22 g
@@ -492,7 +492,7 @@ best_assumptions(by_sex, data = adelie, cluster = nest)
 #> ✔ ok      No single value holds a large share of an arm.
 #>           The most common value holds 10% of male.
 #> ✔ ok      Each arm is symmetric around its center.
-#>           Quantile skewness (0 when symmetric) is at most 0.14, in male.
+#>           The largest quantile skewness (0 when symmetric) is 0.14, in male.
 #> ✔ ok      The arms may differ in spread.
 #>           The model has a scale for each arm, so unequal spread is part of
 #>           the model.
@@ -503,7 +503,7 @@ best_assumptions(by_sex, data = adelie, cluster = nest)
 #>           smallest arm.
 #> ✔ ok      The data, not the prior, decide the difference.
 #>           The data dominate the prior for the difference; the prior matters
-#>           for nu, which are ancillary.
+#>           for nu, which is ancillary.
 ```
 
 The first warning is the one we were after. Each nest has one female and

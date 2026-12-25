@@ -15,7 +15,7 @@ same plan, data and previous status always give the same answer."><meta property
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -107,15 +107,20 @@ guardrail columns.</p></dd>
 <dt id="arg-sampler">sampler<a class="anchor" aria-label="anchor" href="#arg-sampler"></a></dt>
 <dd><p>Sampler settings for this look. <code>NULL</code> uses the plan's, and
 repeats the look by itself with <code>best_sampler("precise")</code> when the first
-fit did not converge or a probability falls on the edge of the rule. The
-sampler changes only the precision of the fit and leaves the plan as it is.</p></dd>
+fit did not converge, or when a probability or a Bayes factor is so close
+to the rule that another run of the sampler could give another action. If
+that is still so
+with 40,000 draws, the action is <code>"retry"</code> before the last look. At the
+last look the rule decides, and <code>close_call</code> is <code>TRUE</code>. The sampler changes
+only the precision of the fit and leaves the plan as it is.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An object of class <code>best2_status</code>, a list with <code>action</code>, <code>look</code>,
 <code>fraction</code>, <code>threshold</code>, the probabilities, the estimate, the guardrails,
-the <code>history</code> of all looks, the fit and an <code>explanation</code> in words.
+<code>close_call</code>, the <code>history</code> of all looks, the fit and an <code>explanation</code> in
+words.
 <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> draws the timeline of the looks.</p>
     </div>
     <div class="section level2">

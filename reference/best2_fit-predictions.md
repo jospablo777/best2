@@ -58,7 +58,9 @@ prior_summary(object, ...)
 
 A matrix with one row per draw and one column per row of data.
 [`prior_summary()`](https://mc-stan.org/rstantools/reference/prior_summary.html)
-returns the priors of the fit.
+returns the priors of the fit, to print or to give to
+[`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
+again.
 
 ## See also
 

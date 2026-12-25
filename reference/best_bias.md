@@ -118,19 +118,19 @@ best_decide(fit, bias = bias)
 #> For drug - placebo, no number of rows can show practical equivalence.
 #> ℹ The bias alone gives an interval of ±1.54, wider than the ROPE. Reduce the
 #>   bias, or widen the ROPE if smaller differences don't matter.
-#> ! Undecided: no zone reaches 95% (below 4%, inside 21%, above 75%).
+#> ! Undecided: no zone holds more than 95% (below 4%, inside 21%, above 75%).
 #> Includes a bias that more rows don't remove, ±1.54 at 95%.
 #> Estimates the difference in centers, the location of a Student-t distribution,
 #> which are the means only if the values are symmetric.
 #> A single analysis at the planned size. Deciding again as data arrive needs a
 #> plan: best_plan() and best_monitor().
 #> 
-#> # A tibble: 1 × 15
+#> # A tibble: 1 × 16
 #>   contrast       rule  rope_lower rope_upper p_lower p_inside p_higher decision 
 #>   <chr>          <chr>      <dbl>      <dbl>   <dbl>    <dbl>    <dbl> <chr>    
 #> 1 drug - placebo rope        -0.5        0.5  0.0365    0.210    0.753 undecided
-#> # ℹ 7 more variables: loss_treatment <dbl>, loss_reference <dbl>,
-#> #   skeptical <chr>, lower <dbl>, upper <dbl>, rope_distance <dbl>,
-#> #   at_edge <lgl>
+#> # ℹ 8 more variables: loss_treatment <dbl>, loss_reference <dbl>,
+#> #   skeptical <chr>, skeptical_p <dbl>, lower <dbl>, upper <dbl>,
+#> #   rope_distance <dbl>, at_edge <lgl>
 # }
 ```

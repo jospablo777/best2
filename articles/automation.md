@@ -72,7 +72,9 @@ if (!status$action %in% c("continue", "retry")) {
 When a fit doesn’t converge or a probability sits right at the rule,
 [`best_monitor()`](https://jospablo777.github.io/best2/reference/best_monitor.md)
 repeats the look with ten times the draws. `"retry"` means that this was
-not enough; the next run looks again with more rows.
+not enough; the next run looks again with more rows. At the last look
+there are no more rows to wait for, so the rule decides and
+`status$close_call` is `TRUE`.
 
 ## 3. Each run: a row for the dashboard
 

@@ -69,7 +69,8 @@ best_fit(
   difference is the effect on the population that the units come from,
   as it is without covariates: the interval includes the uncertainty
   about the mean of the covariates in that population, which matters
-  when the slopes of the arms differ (Lin, 2013, p. 307).
+  when the slopes of the arms differ (Lin, 2013, p. 307). A prior of
+  your own on the effect acts on that same effect.
 
 - rope:
 
@@ -107,10 +108,11 @@ best_fit(
   buyer or time on task: log(y) is normal in each arm, and the
   difference is the difference in means, exp(mu + sigma^2 / 2), in
   outcome units. The ratio of medians is in the draws as
-  `ratio_medians`. With `covariates`, the slopes are on the log scale,
-  and each arm's mean is averaged over the covariates of all units, so
-  the difference stays a difference in means over the population of the
-  test.
+  `ratio_medians`; it needs fewer rows, because it doesn't depend on the
+  spread of the logs. With `covariates`, the slopes are on the log
+  scale, and each arm's mean is averaged over the covariates of all
+  units, so the difference stays a difference in means over the
+  population of the test.
 
   `"hurdle"` for outcomes with zeros and positive values, such as
   revenue per visitor: the share of positive values (binomial) times the
@@ -147,7 +149,12 @@ best_fit(
 
   For `family = "count"`, a column with the time or number of chances
   each unit had to produce events, such as sessions or days. Means are
-  then per unit of exposure. `NULL` gives every unit an exposure of 1.
+  then per unit of exposure. The model takes one rate for all the units
+  of an arm; `best_fit()` warns when the rate changes with the exposure,
+  and
+  [`best_ratio()`](https://jospablo777.github.io/best2/reference/best_ratio.md)
+  compares the totals in that case. `NULL` gives every unit an exposure
+  of 1.
 
 - event:
 
@@ -202,8 +209,11 @@ best_fit(
 
 - prior_only:
 
-  If `TRUE`, sample from the prior. The outcome still sets the scale of
-  the default priors.
+  If `TRUE`, sample from the prior, to see what it expects before any
+  data. The outcome still sets the scale of the default priors. The
+  functions that need a result, such as
+  [`best_decide()`](https://jospablo777.github.io/best2/reference/best_decide.md),
+  refuse a fit of the prior alone.
 
 - seed:
 
@@ -257,7 +267,9 @@ its own slopes, with covariates centred at their mean over all arms, so
 the centers compare arms at the same covariate values and adjustment
 cannot lose precision against no adjustment (Lin, 2013). When an arm has
 more than 1,000 rows, the slopes are estimated first by least squares
-and the adjusted outcome is fitted, as in CUPED (Deng et al., 2013).
+and the adjusted outcome is fitted, as in CUPED (Deng et al., 2013). The
+error of those slopes enters the draws. It counts when the arms differ
+in their covariates, as groups that nobody assigned at random do.
 
 ## What the difference estimates
 
@@ -304,7 +316,12 @@ the centers. Their draws are then stretched to the covariance \\H^{-1} J
 H^{-1}\\, with \\H^{-1}\\ the covariance of the draws and \\J\\ that of
 the scores of the rows (Müller, 2013), and a message says how much wider
 the interval is. The draws are never narrowed, and the classic priors,
-made to repeat BEST, are left alone.
+made to repeat BEST, are left alone. With a prior on the effect that you
+chose the model runs twice. The first run has the default prior. The
+covariance that the stretch adds to its centers is a normal error of the
+centers in the second one, so your prior meets the data at their real
+precision. The fit keeps the answer of the first run as what the data
+say without your prior.
 
 `family = "mean"`. The same model and priors with \\\nu = \infty\\, a
 normal distribution with its own SD in each arm, so \\\mu_k\\ is the
@@ -331,19 +348,23 @@ combined.
 
 `family = "count"`. For row \\i\\ in arm \\k\\ with exposure \\e_i\\,
 \$\$y_i \sim \mathrm{NegBinomial}(m_i, \phi_k), \quad m_i = e_i
-\exp(\eta_k + x_i^\top \beta_k), \quad \mathrm{Var}(y_i) = m_i (1 + m_i
-/ \phi_k),\$\$ with \\\eta_k = \alpha + \psi_k - \bar\psi\\ and \\\psi_1
-= 0\\, so \\\psi_k\\ is the log rate ratio, as the log odds ratio is for
+e^{\eta_k}, \quad \mathrm{Var}(y_i) = m_i (1 + m_i / \phi_k),\$\$ with
+\\\eta_k = \alpha + \psi_k - \bar\psi\\ and \\\psi_1 = 0\\, so
+\\\psi_k\\ is the log rate ratio, as the log odds ratio is for
 conversions. The priors are \\\alpha \sim N(\log \bar y, 2)\\, with
 \\\bar y\\ the pooled count per unit of exposure, \\\psi_k \sim N(0,
-1)\\, \\\beta_k \sim N(0, 1)\\ per SD of the covariate, and \\\phi_k
-\sim \mathrm{InvGamma}(0.4, 0.3)\\, close to the penalized complexity
-prior of Simpson et al. (2017) for the dispersion. The mean of arm \\k\\
-averages over all units, \$\$\mu_k = e^{\eta_k} \sum_i e_i e^{x_i^\top
-\beta_k} / \sum_i e_i,\$\$ and the difference is \\\mu_k - \mu_1\\. When
-an arm's counts vary more than the model allows, the spread of its log
-rate is widened to the observed variance, the sandwich variance of the
-mean (Müller, 2013); it is never narrowed.
+1)\\, and \\\phi_k \sim \mathrm{InvGamma}(0.4, 0.3)\\, close to the
+penalized complexity prior of Simpson et al. (2017) for the dispersion.
+The difference is \\e^{\eta_k} - e^{\eta_1}\\. Row \\i\\ weighs \\1 /
+(1 + m_i / \phi_k)\\ in the rate of its arm, which is the total count
+over the total exposure when all the exposures are equal. When an arm's
+counts vary more than the model allows, the spread of its log rate is
+widened to the observed variance, the sandwich variance of the rate
+(Müller, 2013); it is never narrowed. With a prior on the effect that
+you chose, the log likelihood of the arm is divided by the ratio of the
+two variances and the draws stay as they are (Ribatet et al., 2009).
+With `covariates` the count is the outcome of the normal model of
+`family = "mean"`.
 
 `family = "survival"`. No shape is assumed for the survival curve. At
 each event time \\t_j\\ the curve of arm \\k\\ falls by a share
@@ -369,10 +390,12 @@ data.
   sizes don't match the plan or an equal split, covariates that differ
   between the groups.
 
-- **The data.** A value that holds a quarter of a group or more, ratings
-  and yes/no values in a model for measurements, skewed values whose
-  center and mean differ, a small group with a long tail, means that
-  don't match the lognormal shape, a horizon that nobody reached.
+- **The data.** A value that holds a quarter of a group or more and
+  pulls the center away from the other rows, ratings and yes/no values
+  in a model for measurements, skewed values whose center and mean
+  differ, a small group with a long tail, means that don't match the
+  lognormal shape or have too few rows for it, a horizon that nobody
+  reached.
 
 - **The prior.** A prior of yours that the data contradict. With few
   rows the answer can sit on such a prior and ignore the data.
@@ -415,6 +438,11 @@ data. *WSDM '13*, 123-132.
 Müller, U. K. (2013). Risk of Bayesian inference in misspecified models,
 and the sandwich covariance matrix. *Econometrica, 81*(5), 1805-1849.
 [doi:10.3982/ECTA9097](https://doi.org/10.3982/ECTA9097)
+
+Ribatet, M., Cooley, D., & Davison, A. C. (2009). *Bayesian inference
+from composite likelihoods, with an application to spatial extremes*.
+arXiv.
+[doi:10.48550/arXiv.0911.5357](https://doi.org/10.48550/arXiv.0911.5357)
 
 Hjort, N. L. (1990). Nonparametric Bayes estimators based on beta
 processes in models for life history data. *The Annals of Statistics,
@@ -466,6 +494,8 @@ best_effects(fit)
 #> d_sd is `NA`.
 #> ℹ 69% of the draws have nu of 2 or less, where the standard deviation is
 #>   infinite.
+#> ℹ superiority doesn't need the SD. d_scale has a value too, but it isn't
+#>   comparable to Cohen's d.
 #> drug - placebo  median and 95% HDI of iq
 #>   Difference                       1.03  [0.123, 1.9]
 #>   Lift (%)                         1.02  [0.122, 1.89]

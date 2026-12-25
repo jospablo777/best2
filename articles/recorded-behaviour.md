@@ -371,20 +371,20 @@ probability and what happened.
 | frequentist | yuen coverage | 0.956 | 0.925 to 0.975 | 1,000 | yes |
 | frequentist | tost error | 0.041 | 0 to 0.075 | 1,000 | yes |
 | predictive interval | predictive interval coverage | 0.943 | 0.925 to 0.975 | 1,500 | yes |
-| rank | rank calibration | 0.006 | 0 to 0.07 | 1,500 | yes |
-| rank | rank false share | 0.046 | 0 to 0.3 | 1,500 | yes |
+| rank | rank calibration | 0.007 | 0 to 0.07 | 1,500 | yes |
+| rank | rank false share | 0.045 | 0 to 0.3 | 1,500 | yes |
 | pairs | pairs band coverage | 0.954 | 0.925 to 1 | 2,000 | yes |
 | pairs | pairs pooled coverage | 0.959 | 0.925 to 0.975 | 2,000 | yes |
 | pairs | pairs pooled error | 0.679 | 0 to 1 | 2,000 | yes |
 | pairs | pairs pooled winner bias | 0.196 | -0.1 to 0.1 | 2,000 | no |
-| predictive success | predictive success calibration | 0.031 | 0 to 0.07 | 4,000 | yes |
+| predictive success | predictive success calibration | 0.009 | 0 to 0.07 | 4,000 | yes |
 | power | power gap student | 0.007 | 0 to 0.06 | 1,000 | yes |
 | power | power gap binomial | 0.015 | 0 to 0.06 | 1,000 | yes |
 | power | power gap count | 0.021 | 0 to 0.06 | 1,000 | yes |
 | power arms | power gap arms | 0.024 | 0 to 0.06 | 1,000 | yes |
 | power arms | power gap best | 0.006 | 0 to 0.06 | 1,000 | yes |
-| plan binomial | plan binomial false ship | 0.021 | 0 to 0.0375 | 2,000 | yes |
-| plan arms | plan arms false ship | 0.022 | 0 to 0.0375 | 1,000 | yes |
+| plan binomial | plan binomial false ship | 0.024 | 0 to 0.0375 | 2,000 | yes |
+| plan arms | plan arms false ship | 0.026 | 0 to 0.0375 | 1,000 | yes |
 | metrics | metrics false win | 0.030 | 0 to 0.075 | 1,500 | yes |
 | metrics | metrics false guardrail | 0.037 | 0 to 0.075 | 1,500 | yes |
 | calibrate | calibrate coverage | 0.959 | 0.925 to 1 | 1,000 | yes |
@@ -492,120 +492,329 @@ prior is in standard errors of the estimate:
 
 | Data | Rows per group | Width of the prior | Check | Rings when the prior is right | Rings when it is wrong |
 |:---|---:|---:|:---|---:|---:|
-| normal | 5 | 0.1 | rows | 0.5% (0.2) | 49.5% (3.5) |
-| normal | 5 | 0.1 | posterior | 0.6% (0.2) | 1.0% (0.7) |
-| normal | 5 | 1.0 | rows | 0.3% (0.2) | 70.5% (3.2) |
-| normal | 5 | 1.0 | posterior | 1.8% (0.4) | 74.5% (3.1) |
-| normal | 5 | 10.0 | rows | 1.6% (0.4) | 100.0% (0.0) |
-| normal | 5 | 10.0 | posterior | 1.6% (0.4) | 99.5% (0.5) |
-| normal | 20 | 0.1 | rows | 0.6% (0.2) | 100.0% (0.0) |
-| normal | 20 | 0.1 | posterior | 1.5% (0.4) | 7.5% (1.9) |
-| normal | 20 | 1.0 | rows | 0.9% (0.3) | 100.0% (0.0) |
-| normal | 20 | 1.0 | posterior | 1.5% (0.4) | 100.0% (0.0) |
+| normal | 5 | 0.1 | rows | 0.0% (0.0) | 95.0% (1.5) |
+| normal | 5 | 0.1 | posterior | 0.5% (0.2) | 0.5% (0.5) |
+| normal | 5 | 1.0 | rows | 0.1% (0.1) | 100.0% (0.0) |
+| normal | 5 | 1.0 | posterior | 1.9% (0.4) | 75.5% (3.0) |
+| normal | 5 | 10.0 | rows | 0.8% (0.3) | 100.0% (0.0) |
+| normal | 5 | 10.0 | posterior | 0.9% (0.3) | 100.0% (0.0) |
+| normal | 20 | 0.1 | rows | 0.3% (0.2) | 100.0% (0.0) |
+| normal | 20 | 0.1 | posterior | 1.1% (0.3) | 7.5% (1.9) |
+| normal | 20 | 1.0 | rows | 0.8% (0.3) | 100.0% (0.0) |
+| normal | 20 | 1.0 | posterior | 1.4% (0.4) | 100.0% (0.0) |
 | normal | 20 | 10.0 | rows | 0.7% (0.3) | 100.0% (0.0) |
 | normal | 20 | 10.0 | posterior | 0.7% (0.3) | 100.0% (0.0) |
 | normal | 200 | 0.1 | rows | 1.0% (0.3) | 99.5% (0.5) |
-| normal | 200 | 0.1 | posterior | 1.4% (0.4) | 30.5% (3.3) |
-| normal | 200 | 1.0 | rows | 0.6% (0.2) | 100.0% (0.0) |
-| normal | 200 | 1.0 | posterior | 0.8% (0.3) | 100.0% (0.0) |
+| normal | 200 | 0.1 | posterior | 1.4% (0.4) | 28.5% (3.2) |
+| normal | 200 | 1.0 | rows | 0.7% (0.3) | 100.0% (0.0) |
+| normal | 200 | 1.0 | posterior | 0.9% (0.3) | 100.0% (0.0) |
 | normal | 200 | 10.0 | rows | 0.8% (0.3) | 100.0% (0.0) |
 | normal | 200 | 10.0 | posterior | 0.8% (0.3) | 100.0% (0.0) |
-| t3 | 5 | 0.1 | rows | 0.4% (0.2) | 79.5% (2.9) |
-| t3 | 5 | 0.1 | posterior | 1.0% (0.3) | 2.5% (1.1) |
-| t3 | 5 | 1.0 | rows | 0.8% (0.3) | 91.5% (2.0) |
-| t3 | 5 | 1.0 | posterior | 2.5% (0.5) | 86.0% (2.5) |
-| t3 | 5 | 10.0 | rows | 1.0% (0.3) | 100.0% (0.0) |
-| t3 | 5 | 10.0 | posterior | 1.0% (0.3) | 100.0% (0.0) |
-| t3 | 20 | 0.1 | rows | 0.6% (0.2) | 100.0% (0.0) |
-| t3 | 20 | 0.1 | posterior | 1.3% (0.4) | 9.0% (2.0) |
-| t3 | 20 | 1.0 | rows | 0.6% (0.2) | 100.0% (0.0) |
-| t3 | 20 | 1.0 | posterior | 0.8% (0.3) | 100.0% (0.0) |
+| t3 | 5 | 0.1 | rows | 0.0% (0.0) | 92.5% (1.9) |
+| t3 | 5 | 0.1 | posterior | 2.2% (0.5) | 0.5% (0.5) |
+| t3 | 5 | 1.0 | rows | 0.6% (0.2) | 97.5% (1.1) |
+| t3 | 5 | 1.0 | posterior | 2.0% (0.4) | 84.0% (2.6) |
+| t3 | 5 | 10.0 | rows | 0.8% (0.3) | 100.0% (0.0) |
+| t3 | 5 | 10.0 | posterior | 0.8% (0.3) | 100.0% (0.0) |
+| t3 | 20 | 0.1 | rows | 0.2% (0.1) | 100.0% (0.0) |
+| t3 | 20 | 0.1 | posterior | 0.7% (0.3) | 10.5% (2.2) |
+| t3 | 20 | 1.0 | rows | 0.5% (0.2) | 100.0% (0.0) |
+| t3 | 20 | 1.0 | posterior | 0.7% (0.3) | 100.0% (0.0) |
 | t3 | 20 | 10.0 | rows | 1.2% (0.3) | 100.0% (0.0) |
 | t3 | 20 | 10.0 | posterior | 1.2% (0.3) | 100.0% (0.0) |
-| t3 | 200 | 0.1 | rows | 1.5% (0.4) | 100.0% (0.0) |
-| t3 | 200 | 0.1 | posterior | 2.0% (0.4) | 73.5% (3.1) |
-| t3 | 200 | 1.0 | rows | 1.2% (0.3) | 100.0% (0.0) |
-| t3 | 200 | 1.0 | posterior | 1.2% (0.3) | 100.0% (0.0) |
+| t3 | 200 | 0.1 | rows | 1.2% (0.3) | 100.0% (0.0) |
+| t3 | 200 | 0.1 | posterior | 2.1% (0.5) | 69.0% (3.3) |
+| t3 | 200 | 1.0 | rows | 0.8% (0.3) | 100.0% (0.0) |
+| t3 | 200 | 1.0 | posterior | 1.0% (0.3) | 100.0% (0.0) |
 | t3 | 200 | 10.0 | rows | 0.4% (0.2) | 100.0% (0.0) |
 | t3 | 200 | 10.0 | posterior | 0.4% (0.2) | 100.0% (0.0) |
-| lognormal | 5 | 0.1 | rows | 0.5% (0.2) | 82.0% (2.7) |
-| lognormal | 5 | 0.1 | posterior | 2.1% (0.5) | 4.5% (1.5) |
-| lognormal | 5 | 1.0 | rows | 0.3% (0.2) | 89.5% (2.2) |
-| lognormal | 5 | 1.0 | posterior | 2.4% (0.5) | 89.5% (2.2) |
-| lognormal | 5 | 10.0 | rows | 0.9% (0.3) | 100.0% (0.0) |
-| lognormal | 5 | 10.0 | posterior | 1.0% (0.3) | 99.0% (0.7) |
-| lognormal | 20 | 0.1 | rows | 0.5% (0.2) | 100.0% (0.0) |
-| lognormal | 20 | 0.1 | posterior | 4.0% (0.6) | 10.5% (2.2) |
-| lognormal | 20 | 1.0 | rows | 1.4% (0.4) | 100.0% (0.0) |
-| lognormal | 20 | 1.0 | posterior | 3.5% (0.6) | 100.0% (0.0) |
+| lognormal | 5 | 0.1 | rows | 0.0% (0.0) | 94.0% (1.7) |
+| lognormal | 5 | 0.1 | posterior | 2.0% (0.4) | 3.0% (1.2) |
+| lognormal | 5 | 1.0 | rows | 0.1% (0.1) | 96.0% (1.4) |
+| lognormal | 5 | 1.0 | posterior | 1.6% (0.4) | 88.5% (2.3) |
+| lognormal | 5 | 10.0 | rows | 0.8% (0.3) | 100.0% (0.0) |
+| lognormal | 5 | 10.0 | posterior | 0.8% (0.3) | 100.0% (0.0) |
+| lognormal | 20 | 0.1 | rows | 0.8% (0.3) | 99.5% (0.5) |
+| lognormal | 20 | 0.1 | posterior | 2.2% (0.5) | 10.5% (2.2) |
+| lognormal | 20 | 1.0 | rows | 0.9% (0.3) | 100.0% (0.0) |
+| lognormal | 20 | 1.0 | posterior | 1.0% (0.3) | 100.0% (0.0) |
 | lognormal | 20 | 10.0 | rows | 1.2% (0.3) | 100.0% (0.0) |
 | lognormal | 20 | 10.0 | posterior | 1.2% (0.3) | 100.0% (0.0) |
-| lognormal | 200 | 0.1 | rows | 1.1% (0.3) | 100.0% (0.0) |
-| lognormal | 200 | 0.1 | posterior | 6.6% (0.8) | 100.0% (0.0) |
-| lognormal | 200 | 1.0 | rows | 1.9% (0.4) | 100.0% (0.0) |
-| lognormal | 200 | 1.0 | posterior | 1.9% (0.4) | 100.0% (0.0) |
+| lognormal | 200 | 0.1 | rows | 1.0% (0.3) | 100.0% (0.0) |
+| lognormal | 200 | 0.1 | posterior | 3.5% (0.6) | 99.5% (0.5) |
+| lognormal | 200 | 1.0 | rows | 1.5% (0.4) | 100.0% (0.0) |
+| lognormal | 200 | 1.0 | posterior | 1.4% (0.4) | 100.0% (0.0) |
 | lognormal | 200 | 10.0 | rows | 1.5% (0.4) | 100.0% (0.0) |
 | lognormal | 200 | 10.0 | posterior | 1.5% (0.4) | 100.0% (0.0) |
 | means | 5 | 0.1 | rows | 0.7% (0.3) | 97.0% (1.2) |
-| means | 5 | 0.1 | posterior | 0.7% (0.3) | 2.0% (1.0) |
+| means | 5 | 0.1 | posterior | 0.8% (0.3) | 0.0% (0.0) |
 | means | 5 | 1.0 | rows | 0.6% (0.2) | 100.0% (0.0) |
 | means | 5 | 1.0 | posterior | 1.8% (0.4) | 74.5% (3.1) |
 | means | 5 | 10.0 | rows | 1.0% (0.3) | 100.0% (0.0) |
 | means | 5 | 10.0 | posterior | 1.0% (0.3) | 100.0% (0.0) |
 | means | 20 | 0.1 | rows | 1.0% (0.3) | 100.0% (0.0) |
-| means | 20 | 0.1 | posterior | 1.1% (0.3) | 6.5% (1.7) |
+| means | 20 | 0.1 | posterior | 1.4% (0.4) | 4.5% (1.5) |
 | means | 20 | 1.0 | rows | 0.9% (0.3) | 100.0% (0.0) |
 | means | 20 | 1.0 | posterior | 1.2% (0.3) | 100.0% (0.0) |
 | means | 20 | 10.0 | rows | 1.0% (0.3) | 100.0% (0.0) |
 | means | 20 | 10.0 | posterior | 1.0% (0.3) | 100.0% (0.0) |
 | means | 200 | 0.1 | rows | 0.8% (0.3) | 100.0% (0.0) |
-| means | 200 | 0.1 | posterior | 1.8% (0.4) | 29.5% (3.2) |
-| means | 200 | 1.0 | rows | 0.7% (0.3) | 100.0% (0.0) |
+| means | 200 | 0.1 | posterior | 1.0% (0.3) | 27.0% (3.1) |
+| means | 200 | 1.0 | rows | 0.6% (0.2) | 100.0% (0.0) |
 | means | 200 | 1.0 | posterior | 0.8% (0.3) | 100.0% (0.0) |
 | means | 200 | 10.0 | rows | 1.4% (0.4) | 100.0% (0.0) |
 | means | 200 | 10.0 | posterior | 1.4% (0.4) | 100.0% (0.0) |
-| one_group | 5 | 0.1 | rows | 1.0% (0.3) | 29.0% (3.2) |
-| one_group | 5 | 0.1 | posterior | 0.6% (0.2) | 1.0% (0.7) |
-| one_group | 5 | 1.0 | rows | 0.5% (0.2) | 50.5% (3.5) |
-| one_group | 5 | 1.0 | posterior | 3.4% (0.6) | 48.5% (3.5) |
-| one_group | 5 | 10.0 | rows | 1.3% (0.4) | 100.0% (0.0) |
-| one_group | 5 | 10.0 | posterior | 1.3% (0.4) | 94.0% (1.7) |
-| one_group | 20 | 0.1 | rows | 1.0% (0.3) | 98.5% (0.9) |
-| one_group | 20 | 0.1 | posterior | 1.3% (0.4) | 4.5% (1.5) |
+| one_group | 5 | 0.1 | rows | 0.7% (0.3) | 78.0% (2.9) |
+| one_group | 5 | 0.1 | posterior | 2.4% (0.5) | 1.5% (0.9) |
+| one_group | 5 | 1.0 | rows | 0.3% (0.2) | 98.0% (1.0) |
+| one_group | 5 | 1.0 | posterior | 3.7% (0.6) | 48.5% (3.5) |
+| one_group | 5 | 10.0 | rows | 1.1% (0.3) | 100.0% (0.0) |
+| one_group | 5 | 10.0 | posterior | 1.2% (0.3) | 100.0% (0.0) |
+| one_group | 20 | 0.1 | rows | 0.7% (0.3) | 100.0% (0.0) |
+| one_group | 20 | 0.1 | posterior | 1.7% (0.4) | 3.5% (1.3) |
 | one_group | 20 | 1.0 | rows | 0.8% (0.3) | 100.0% (0.0) |
-| one_group | 20 | 1.0 | posterior | 1.2% (0.3) | 100.0% (0.0) |
+| one_group | 20 | 1.0 | posterior | 1.1% (0.3) | 100.0% (0.0) |
 | one_group | 20 | 10.0 | rows | 0.8% (0.3) | 100.0% (0.0) |
 | one_group | 20 | 10.0 | posterior | 0.8% (0.3) | 100.0% (0.0) |
-| one_group | 200 | 0.1 | rows | 1.3% (0.4) | 100.0% (0.0) |
-| one_group | 200 | 0.1 | posterior | 0.7% (0.3) | 27.0% (3.1) |
-| one_group | 200 | 1.0 | rows | 0.8% (0.3) | 100.0% (0.0) |
-| one_group | 200 | 1.0 | posterior | 1.4% (0.4) | 100.0% (0.0) |
-| one_group | 200 | 10.0 | rows | 0.8% (0.3) | 100.0% (0.0) |
-| one_group | 200 | 10.0 | posterior | 0.8% (0.3) | 100.0% (0.0) |
+| one_group | 200 | 0.1 | rows | 1.2% (0.3) | 100.0% (0.0) |
+| one_group | 200 | 0.1 | posterior | 1.0% (0.3) | 33.0% (3.3) |
+| one_group | 200 | 1.0 | rows | 1.0% (0.3) | 100.0% (0.0) |
+| one_group | 200 | 1.0 | posterior | 0.9% (0.3) | 100.0% (0.0) |
+| one_group | 200 | 10.0 | rows | 0.7% (0.3) | 100.0% (0.0) |
+| one_group | 200 | 10.0 | posterior | 0.7% (0.3) | 100.0% (0.0) |
 | conversions | 50 | 0.1 | rows | 0.4% (0.2) | 100.0% (0.0) |
 | conversions | 50 | 0.1 | posterior | 1.0% (0.3) | 24.5% (3.0) |
-| conversions | 50 | 1.0 | rows | 1.2% (0.3) | 100.0% (0.0) |
+| conversions | 50 | 1.0 | rows | 1.1% (0.3) | 100.0% (0.0) |
 | conversions | 50 | 1.0 | posterior | 1.8% (0.4) | 100.0% (0.0) |
 | conversions | 50 | 10.0 | rows | 0.0% (0.0) | 100.0% (0.0) |
 | conversions | 50 | 10.0 | posterior | 0.0% (0.0) | 100.0% (0.0) |
 | conversions | 500 | 0.1 | rows | 1.4% (0.4) | 100.0% (0.0) |
 | conversions | 500 | 0.1 | posterior | 1.3% (0.4) | 38.5% (3.4) |
-| conversions | 500 | 1.0 | rows | 0.8% (0.3) | 100.0% (0.0) |
+| conversions | 500 | 1.0 | rows | 0.9% (0.3) | 100.0% (0.0) |
 | conversions | 500 | 1.0 | posterior | 0.8% (0.3) | 100.0% (0.0) |
 | conversions | 500 | 10.0 | rows | 1.0% (0.3) | 100.0% (0.0) |
 | conversions | 500 | 10.0 | posterior | 1.0% (0.3) | 100.0% (0.0) |
 | counts | 50 | 0.1 | rows | 1.1% (0.3) | 100.0% (0.0) |
-| counts | 50 | 0.1 | posterior | 1.6% (0.4) | 18.0% (2.7) |
-| counts | 50 | 1.0 | rows | 0.8% (0.3) | 100.0% (0.0) |
+| counts | 50 | 0.1 | posterior | 1.0% (0.3) | 15.0% (2.5) |
+| counts | 50 | 1.0 | rows | 0.9% (0.3) | 100.0% (0.0) |
 | counts | 50 | 1.0 | posterior | 0.9% (0.3) | 100.0% (0.0) |
 | counts | 50 | 10.0 | rows | 0.7% (0.3) | 100.0% (0.0) |
 | counts | 50 | 10.0 | posterior | 0.7% (0.3) | 100.0% (0.0) |
 | counts | 500 | 0.1 | rows | 0.7% (0.3) | 100.0% (0.0) |
-| counts | 500 | 0.1 | posterior | 2.0% (0.4) | 28.0% (3.2) |
+| counts | 500 | 0.1 | posterior | 1.6% (0.4) | 30.5% (3.3) |
 | counts | 500 | 1.0 | rows | 0.8% (0.3) | 100.0% (0.0) |
 | counts | 500 | 1.0 | posterior | 0.9% (0.3) | 100.0% (0.0) |
 | counts | 500 | 10.0 | rows | 1.2% (0.3) | 100.0% (0.0) |
 | counts | 500 | 10.0 | posterior | 1.2% (0.3) | 100.0% (0.0) |
+| logs | 5 | 0.1 | rows | 0.7% (0.3) | 97.5% (1.1) |
+| logs | 5 | 1.0 | rows | 0.3% (0.2) | 99.5% (0.5) |
+| logs | 5 | 10.0 | rows | 0.8% (0.3) | 100.0% (0.0) |
+| logs | 20 | 0.1 | rows | 1.0% (0.3) | 100.0% (0.0) |
+| logs | 20 | 1.0 | rows | 0.9% (0.3) | 100.0% (0.0) |
+| logs | 20 | 10.0 | rows | 1.1% (0.3) | 100.0% (0.0) |
+| logs | 200 | 0.1 | rows | 0.8% (0.3) | 100.0% (0.0) |
+| logs | 200 | 1.0 | rows | 1.2% (0.3) | 100.0% (0.0) |
+| logs | 200 | 10.0 | rows | 1.4% (0.4) | 100.0% (0.0) |
+| zeros | 40 | 0.1 | rows | 1.2% (0.3) | 100.0% (0.0) |
+| zeros | 40 | 1.0 | rows | 0.5% (0.2) | 100.0% (0.0) |
+| zeros | 40 | 10.0 | rows | 1.0% (0.3) | 100.0% (0.0) |
+| zeros | 400 | 0.1 | rows | 1.1% (0.3) | 100.0% (0.0) |
+| zeros | 400 | 1.0 | rows | 1.1% (0.3) | 100.0% (0.0) |
+| zeros | 400 | 10.0 | rows | 0.6% (0.2) | 100.0% (0.0) |
+| covariate | 20 | 0.1 | rows | 0.4% (0.2) | 100.0% (0.0) |
+| covariate | 20 | 0.1 | posterior | 0.6% (0.2) | 4.0% (1.4) |
+| covariate | 20 | 1.0 | rows | 0.9% (0.3) | 100.0% (0.0) |
+| covariate | 20 | 1.0 | posterior | 1.0% (0.3) | 100.0% (0.0) |
+| covariate | 20 | 10.0 | rows | 1.5% (0.4) | 100.0% (0.0) |
+| covariate | 20 | 10.0 | posterior | 1.5% (0.4) | 100.0% (0.0) |
+| covariate | 200 | 0.1 | rows | 0.5% (0.2) | 100.0% (0.0) |
+| covariate | 200 | 0.1 | posterior | 0.6% (0.2) | 27.0% (3.1) |
+| covariate | 200 | 1.0 | rows | 1.0% (0.3) | 100.0% (0.0) |
+| covariate | 200 | 1.0 | posterior | 1.3% (0.4) | 100.0% (0.0) |
+| covariate | 200 | 10.0 | rows | 0.7% (0.3) | 100.0% (0.0) |
+| covariate | 200 | 10.0 | posterior | 0.6% (0.2) | 100.0% (0.0) |
+| covariate | 1,500 | 0.1 | rows | 0.9% (0.3) | 100.0% (0.0) |
+| covariate | 1,500 | 0.1 | posterior | 0.6% (0.2) | 27.0% (3.1) |
+| covariate | 1,500 | 1.0 | rows | 0.3% (0.2) | 100.0% (0.0) |
+| covariate | 1,500 | 1.0 | posterior | 0.2% (0.1) | 100.0% (0.0) |
+| covariate | 1,500 | 10.0 | rows | 1.0% (0.3) | 100.0% (0.0) |
+| covariate | 1,500 | 10.0 | posterior | 1.0% (0.3) | 100.0% (0.0) |
+| slopes | 20 | 0.1 | rows | 0.4% (0.2) | 100.0% (0.0) |
+| slopes | 20 | 0.1 | posterior | 0.5% (0.2) | 11.0% (2.2) |
+| slopes | 20 | 1.0 | rows | 0.7% (0.3) | 100.0% (0.0) |
+| slopes | 20 | 1.0 | posterior | 1.0% (0.3) | 100.0% (0.0) |
+| slopes | 20 | 10.0 | rows | 1.1% (0.3) | 100.0% (0.0) |
+| slopes | 20 | 10.0 | posterior | 1.1% (0.3) | 100.0% (0.0) |
+| slopes | 200 | 0.1 | rows | 1.2% (0.3) | 100.0% (0.0) |
+| slopes | 200 | 0.1 | posterior | 1.0% (0.3) | 23.5% (3.0) |
+| slopes | 200 | 1.0 | rows | 0.7% (0.3) | 100.0% (0.0) |
+| slopes | 200 | 1.0 | posterior | 0.6% (0.2) | 100.0% (0.0) |
+| slopes | 200 | 10.0 | rows | 1.5% (0.4) | 100.0% (0.0) |
+| slopes | 200 | 10.0 | posterior | 1.5% (0.4) | 100.0% (0.0) |
+| slopes | 1,500 | 0.1 | rows | 0.8% (0.3) | 100.0% (0.0) |
+| slopes | 1,500 | 0.1 | posterior | 1.0% (0.3) | 31.0% (3.3) |
+| slopes | 1,500 | 1.0 | rows | 0.7% (0.3) | 100.0% (0.0) |
+| slopes | 1,500 | 1.0 | posterior | 0.7% (0.3) | 100.0% (0.0) |
+| slopes | 1,500 | 10.0 | rows | 0.7% (0.3) | 100.0% (0.0) |
+| slopes | 1,500 | 10.0 | posterior | 0.7% (0.3) | 100.0% (0.0) |
+
+The step behind that check gives what the data say without your prior,
+and the registry, the skeptical reader and the Bayes factors use it too.
+Here the prior is right or its middle lies 3 standard errors away from
+the truth, and `Bias` is the pull toward it that is left, over the SD of
+the estimate:
+
+| Data | Rows, smallest group | Width of the prior | Distance to the truth | Right intervals | Bias |
+|:---|---:|---:|---:|---:|---:|
+| normal values | 100 | 0.1 | 0 | 96.8% (0.9) | -0.01 (0.05) |
+| normal values | 100 | 1.0 | 0 | 95.2% (1.1) | 0.01 (0.05) |
+| normal values | 100 | 3.0 | 0 | 96.8% (0.9) | -0.04 (0.05) |
+| normal values | 100 | 0.1 | 3 | 95.8% (1.0) | 0.05 (0.05) |
+| normal values | 100 | 1.0 | 3 | 92.8% (1.3) | -0.05 (0.05) |
+| normal values | 100 | 3.0 | 3 | 95.2% (1.1) | 0.03 (0.05) |
+| values from a t3 | 100 | 0.1 | 0 | 96.0% (1.0) | -0.01 (0.05) |
+| values from a t3 | 100 | 1.0 | 0 | 95.8% (1.0) | -0.02 (0.05) |
+| values from a t3 | 100 | 3.0 | 0 | 95.5% (1.0) | -0.02 (0.05) |
+| values from a t3 | 100 | 0.1 | 3 | 96.5% (0.9) | -0.06 (0.05) |
+| values from a t3 | 100 | 1.0 | 3 | 96.0% (1.0) | 0.02 (0.05) |
+| values from a t3 | 100 | 3.0 | 3 | 95.5% (1.0) | 0.06 (0.05) |
+| skewed values, t model | 300 | 0.1 | 0 | 95.2% (1.1) | -0.06 (0.05) |
+| skewed values, t model | 300 | 1.0 | 0 | 95.5% (1.0) | 0.04 (0.05) |
+| skewed values, t model | 300 | 3.0 | 0 | 96.2% (0.9) | -0.01 (0.05) |
+| skewed values, t model | 300 | 0.1 | 3 | 94.8% (1.1) | 0.03 (0.05) |
+| skewed values, t model | 300 | 1.0 | 3 | 94.8% (1.1) | -0.00 (0.05) |
+| skewed values, t model | 300 | 3.0 | 3 | 97.8% (0.7) | 0.05 (0.05) |
+| skewed values, means | 500 | 0.1 | 0 | 94.5% (1.1) | 0.01 (0.05) |
+| skewed values, means | 500 | 1.0 | 0 | 97.8% (0.7) | 0.10 (0.05) |
+| skewed values, means | 500 | 3.0 | 0 | 95.0% (1.1) | -0.01 (0.05) |
+| skewed values, means | 500 | 0.1 | 3 | 97.2% (0.8) | -0.02 (0.05) |
+| skewed values, means | 500 | 1.0 | 3 | 95.2% (1.1) | 0.02 (0.05) |
+| skewed values, means | 500 | 3.0 | 3 | 96.2% (0.9) | -0.02 (0.05) |
+| values with a covariate | 100 | 0.1 | 0 | 96.5% (0.9) | 0.01 (0.05) |
+| values with a covariate | 100 | 1.0 | 0 | 95.0% (1.1) | -0.02 (0.05) |
+| values with a covariate | 100 | 3.0 | 0 | 96.2% (0.9) | -0.04 (0.05) |
+| values with a covariate | 100 | 0.1 | 3 | 94.8% (1.1) | 0.06 (0.05) |
+| values with a covariate | 100 | 1.0 | 3 | 95.0% (1.1) | 0.02 (0.05) |
+| values with a covariate | 100 | 3.0 | 3 | 96.0% (1.0) | -0.02 (0.05) |
+| a covariate that differs between the arms | 100 | 0.1 | 0 | 96.2% (0.9) | 0.02 (0.05) |
+| a covariate that differs between the arms | 100 | 1.0 | 0 | 95.5% (1.0) | 0.06 (0.05) |
+| a covariate that differs between the arms | 100 | 3.0 | 0 | 95.5% (1.0) | -0.03 (0.05) |
+| a covariate that differs between the arms | 100 | 0.1 | 3 | 94.5% (1.1) | -0.09 (0.05) |
+| a covariate that differs between the arms | 100 | 1.0 | 3 | 96.8% (0.9) | 0.04 (0.05) |
+| a covariate that differs between the arms | 100 | 3.0 | 3 | 96.8% (0.9) | 0.02 (0.05) |
+| a covariate, slopes that differ | 100 | 0.1 | 0 | 95.2% (1.1) | -0.05 (0.05) |
+| a covariate, slopes that differ | 100 | 1.0 | 0 | 96.2% (0.9) | -0.04 (0.05) |
+| a covariate, slopes that differ | 100 | 3.0 | 0 | 93.5% (1.2) | -0.01 (0.05) |
+| a covariate, slopes that differ | 100 | 0.1 | 3 | 93.5% (1.2) | -0.04 (0.05) |
+| a covariate, slopes that differ | 100 | 1.0 | 3 | 94.8% (1.1) | -0.11 (0.05) |
+| a covariate, slopes that differ | 100 | 3.0 | 3 | 96.0% (1.0) | -0.02 (0.05) |
+| five arms | 100 | 0.1 | 0 | 94.0% (1.2) | -0.08 (0.05) |
+| five arms | 100 | 1.0 | 0 | 95.0% (1.1) | -0.04 (0.05) |
+| five arms | 100 | 3.0 | 0 | 96.5% (0.9) | -0.05 (0.05) |
+| five arms | 100 | 0.1 | 3 | 94.8% (1.1) | 0.04 (0.05) |
+| five arms | 100 | 1.0 | 3 | 96.5% (0.9) | 0.01 (0.05) |
+| five arms | 100 | 3.0 | 3 | 95.0% (1.1) | -0.06 (0.05) |
+| conversions | 500 | 0.1 | 0 | 95.5% (1.0) | -0.07 (0.05) |
+| conversions | 500 | 1.0 | 0 | 95.2% (1.1) | 0.03 (0.05) |
+| conversions | 500 | 3.0 | 0 | 96.0% (1.0) | -0.07 (0.05) |
+| conversions | 500 | 0.1 | 3 | 95.5% (1.0) | 0.02 (0.05) |
+| conversions | 500 | 1.0 | 3 | 97.0% (0.9) | 0.01 (0.05) |
+| conversions | 500 | 3.0 | 3 | 95.2% (1.1) | 0.01 (0.05) |
+| conversions, uneven arms | 200 | 0.1 | 0 | 95.2% (1.1) | -0.01 (0.05) |
+| conversions, uneven arms | 200 | 1.0 | 0 | 96.0% (1.0) | 0.01 (0.05) |
+| conversions, uneven arms | 200 | 3.0 | 0 | 94.8% (1.1) | -0.00 (0.05) |
+| conversions, uneven arms | 200 | 0.1 | 3 | 95.0% (1.1) | -0.04 (0.05) |
+| conversions, uneven arms | 200 | 1.0 | 3 | 93.8% (1.2) | -0.06 (0.05) |
+| conversions, uneven arms | 200 | 3.0 | 3 | 93.5% (1.2) | -0.02 (0.05) |
+| conversions, five arms | 500 | 0.1 | 0 | 95.8% (1.0) | -0.08 (0.05) |
+| conversions, five arms | 500 | 1.0 | 0 | 95.5% (1.0) | -0.01 (0.05) |
+| conversions, five arms | 500 | 3.0 | 0 | 94.5% (1.1) | 0.03 (0.05) |
+| conversions, five arms | 500 | 0.1 | 3 | 94.0% (1.2) | -0.00 (0.05) |
+| conversions, five arms | 500 | 1.0 | 3 | 95.0% (1.1) | 0.00 (0.05) |
+| conversions, five arms | 500 | 3.0 | 3 | 93.5% (1.2) | 0.03 (0.05) |
+| counts | 500 | 0.1 | 0 | 95.8% (1.0) | -0.11 (0.05) |
+| counts | 500 | 1.0 | 0 | 95.2% (1.1) | 0.03 (0.05) |
+| counts | 500 | 3.0 | 0 | 94.0% (1.2) | -0.04 (0.05) |
+| counts | 500 | 0.1 | 3 | 96.5% (0.9) | 0.03 (0.05) |
+| counts | 500 | 1.0 | 3 | 94.5% (1.1) | -0.08 (0.05) |
+| counts | 500 | 3.0 | 3 | 96.0% (1.0) | -0.03 (0.05) |
+| counts, heavy users | 500 | 0.1 | 0 | 97.0% (0.9) | 0.06 (0.05) |
+| counts, heavy users | 500 | 1.0 | 0 | 96.5% (0.9) | 0.04 (0.05) |
+| counts, heavy users | 500 | 3.0 | 0 | 94.8% (1.1) | 0.02 (0.05) |
+| counts, heavy users | 500 | 0.1 | 3 | 95.2% (1.1) | 0.00 (0.05) |
+| counts, heavy users | 500 | 1.0 | 3 | 93.5% (1.2) | 0.13 (0.05) |
+| counts, heavy users | 500 | 3.0 | 3 | 96.2% (0.9) | 0.03 (0.05) |
+| lognormal values | 200 | 0.1 | 0 | 97.2% (0.8) | 0.04 (0.05) |
+| lognormal values | 200 | 1.0 | 0 | 97.2% (0.8) | -0.04 (0.05) |
+| lognormal values | 200 | 3.0 | 0 | 95.8% (1.0) | -0.04 (0.05) |
+| lognormal values | 200 | 0.1 | 3 | 96.8% (0.9) | 0.01 (0.05) |
+| lognormal values | 200 | 1.0 | 3 | 95.8% (1.0) | -0.08 (0.05) |
+| lognormal values | 200 | 3.0 | 3 | 96.0% (1.0) | 0.01 (0.05) |
+| lognormal values, slopes that differ | 200 | 0.1 | 0 | 96.5% (0.9) | -0.02 (0.05) |
+| lognormal values, slopes that differ | 200 | 1.0 | 0 | 94.5% (1.1) | 0.02 (0.05) |
+| lognormal values, slopes that differ | 200 | 3.0 | 0 | 95.8% (1.0) | 0.05 (0.05) |
+| lognormal values, slopes that differ | 200 | 0.1 | 3 | 95.2% (1.1) | 0.12 (0.05) |
+| lognormal values, slopes that differ | 200 | 1.0 | 3 | 97.2% (0.8) | 0.03 (0.05) |
+| lognormal values, slopes that differ | 200 | 3.0 | 3 | 96.0% (1.0) | -0.06 (0.05) |
+| values with zeros | 500 | 0.1 | 0 | 94.8% (1.1) | 0.03 (0.05) |
+| values with zeros | 500 | 1.0 | 0 | 94.5% (1.1) | 0.04 (0.05) |
+| values with zeros | 500 | 3.0 | 0 | 95.2% (1.1) | -0.04 (0.05) |
+| values with zeros | 500 | 0.1 | 3 | 95.5% (1.0) | 0.02 (0.05) |
+| values with zeros | 500 | 1.0 | 3 | 95.5% (1.0) | 0.06 (0.05) |
+| values with zeros | 500 | 3.0 | 3 | 96.5% (0.9) | -0.06 (0.05) |
+
+The fits themselves, with an effect that comes from the prior.
+`SD over the error` is the SD of the posterior over the root mean square
+error of its median. Above 1 the fit is less sure than it could be, and
+below 1 it is too sure:
+
+| Data | Rows, smallest group | Width of the prior | Right intervals | SD over the error |
+|:---|---:|---:|---:|---:|
+| normal values | 100 | 0.1 | 94.9% (0.7) | 1.01 |
+| normal values | 100 | 1.0 | 95.6% (0.6) | 1.00 |
+| skewed values, t model | 300 | 0.1 | 93.9% (0.8) | 0.95 |
+| skewed values, t model | 300 | 1.0 | 94.9% (0.7) | 1.01 |
+| a covariate, slopes that differ | 100 | 0.1 | 94.3% (0.7) | 0.98 |
+| a covariate, slopes that differ | 100 | 1.0 | 94.3% (0.7) | 0.99 |
+| conversions | 500 | 0.1 | 94.7% (0.7) | 0.98 |
+| conversions | 500 | 1.0 | 94.4% (0.7) | 0.97 |
+| counts | 500 | 0.1 | 95.0% (0.7) | 0.99 |
+| counts | 500 | 1.0 | 94.5% (0.7) | 0.96 |
+| counts, heavy users | 500 | 0.1 | 94.1% (0.7) | 1.00 |
+| counts, heavy users | 500 | 1.0 | 95.3% (0.7) | 1.00 |
+| lognormal values | 200 | 0.1 | 94.1% (0.7) | 1.03 |
+| lognormal values | 200 | 1.0 | 94.5% (0.7) | 1.00 |
+
+The Bayes factor of two conversion rates against numerical integration,
+for fits with the default priors, with uniform rates and with both rates
+measured on the same units. The error is the root mean square one of its
+natural logarithm:
+
+| Fit                         | Units per group | Data sets |       Error |
+|:----------------------------|----------------:|----------:|------------:|
+| conversions, default priors |              20 |       299 | 0.07 (0.01) |
+| conversions, default priors |              50 |       293 | 0.09 (0.02) |
+| conversions, default priors |             200 |       265 | 0.15 (0.02) |
+| conversions, default priors |           1,000 |       230 | 0.12 (0.02) |
+| conversions, uniform rates  |              20 |       299 | 0.08 (0.02) |
+| conversions, uniform rates  |              50 |       289 | 0.14 (0.03) |
+| conversions, uniform rates  |             200 |       260 | 0.14 (0.02) |
+| conversions, uniform rates  |           1,000 |       220 | 0.07 (0.01) |
+| conversions, same units     |              20 |       300 | 0.13 (0.01) |
+| conversions, same units     |              50 |       294 | 0.13 (0.01) |
+| conversions, same units     |             200 |       253 | 0.16 (0.03) |
+| conversions, same units     |           1,000 |       210 | 0.07 (0.01) |
+
+What
+[`best_predictive_success()`](https://jospablo777.github.io/best2/reference/best_predictive_success.md)
+promises a quarter of the way, with a prior that is right, and the share
+of tests that ended in “better”:
+
+| Width of the prior | Promised |  Real |
+|-------------------:|---------:|------:|
+|                0.5 |     0.2% |  0.2% |
+|                1.0 |     9.2% |  9.3% |
+|                2.0 |    27.2% | 28.3% |
 
 Rows of the same user, with more or less in common, and two tests that
 measure if the units affect each other. `Gap` is the distance between
@@ -781,54 +990,54 @@ is our default and `sd_1` the one of the first versions.
 
 | Prior    | True difference, SDs |     5 |    10 |    20 |    50 |   200 |
 |:---------|---------------------:|------:|------:|------:|------:|------:|
-| cauchy_1 |                  0.0 | 99.5% | 98.1% | 97.4% | 96.0% | 95.0% |
-| cauchy_1 |                  0.2 | 99.2% | 98.2% | 96.7% | 96.2% | 94.7% |
-| cauchy_1 |                  0.5 | 98.5% | 96.9% | 96.2% | 94.5% | 93.2% |
-| cauchy_1 |                  1.0 | 94.0% | 94.3% | 94.5% | 94.7% | 94.2% |
-| cauchy_1 |                  2.0 | 90.6% | 93.8% | 93.7% | 93.8% | 95.0% |
-| cauchy_1 |                  4.0 | 96.7% | 95.6% | 95.0% | 94.2% | 94.5% |
-| sd_1     |                  0.0 | 99.4% | 97.5% | 96.8% | 95.5% | 94.8% |
-| sd_1     |                  0.2 | 99.1% | 98.1% | 96.5% | 96.2% | 94.3% |
-| sd_1     |                  0.5 | 98.2% | 97.0% | 96.0% | 94.8% | 93.8% |
-| sd_1     |                  1.0 | 93.4% | 95.0% | 95.5% | 94.8% | 94.8% |
-| sd_1     |                  2.0 | 86.5% | 92.0% | 93.1% | 93.3% | 94.8% |
-| sd_1     |                  4.0 | 93.1% | 93.9% | 94.1% | 94.2% | 94.6% |
-| sd_1.5   |                  0.0 | 98.9% | 96.5% | 96.5% | 95.2% | 94.8% |
-| sd_1.5   |                  0.2 | 98.8% | 97.7% | 96.0% | 95.5% | 94.4% |
-| sd_1.5   |                  0.5 | 98.3% | 97.0% | 96.2% | 94.8% | 93.5% |
-| sd_1.5   |                  1.0 | 95.6% | 96.8% | 96.2% | 95.0% | 94.7% |
-| sd_1.5   |                  2.0 | 92.9% | 95.5% | 94.6% | 94.2% | 95.5% |
-| sd_1.5   |                  4.0 | 96.9% | 95.5% | 95.2% | 94.5% | 95.0% |
-| sd_10    |                  0.0 | 98.5% | 96.1% | 96.0% | 95.2% | 94.7% |
-| sd_10    |                  0.2 | 98.2% | 97.1% | 95.8% | 95.5% | 94.5% |
-| sd_10    |                  0.5 | 98.5% | 96.4% | 96.1% | 95.2% | 93.2% |
-| sd_10    |                  1.0 | 97.8% | 97.0% | 96.2% | 95.5% | 94.8% |
-| sd_10    |                  2.0 | 96.9% | 96.5% | 95.9% | 94.8% | 95.6% |
-| sd_10    |                  4.0 | 98.5% | 96.2% | 95.7% | 94.7% | 94.6% |
-| sd_2     |                  0.0 | 98.7% | 96.2% | 96.0% | 95.1% | 94.8% |
-| sd_2     |                  0.2 | 98.4% | 97.4% | 96.0% | 95.7% | 94.7% |
-| sd_2     |                  0.5 | 98.2% | 96.8% | 96.5% | 94.8% | 93.6% |
-| sd_2     |                  1.0 | 96.2% | 96.8% | 96.2% | 95.2% | 94.8% |
-| sd_2     |                  2.0 | 94.9% | 96.2% | 94.8% | 94.7% | 95.7% |
-| sd_2     |                  4.0 | 97.6% | 96.0% | 95.3% | 94.3% | 94.7% |
-| sd_2.5   |                  0.0 | 98.2% | 96.4% | 96.0% | 95.2% | 94.7% |
-| sd_2.5   |                  0.2 | 98.2% | 97.2% | 95.9% | 96.0% | 94.8% |
-| sd_2.5   |                  0.5 | 98.6% | 96.5% | 96.0% | 94.5% | 93.6% |
-| sd_2.5   |                  1.0 | 96.7% | 97.1% | 96.0% | 95.2% | 95.0% |
-| sd_2.5   |                  2.0 | 95.8% | 95.9% | 95.1% | 94.6% | 95.3% |
-| sd_2.5   |                  4.0 | 98.0% | 96.0% | 95.5% | 94.5% | 94.7% |
-| t3_1     |                  0.0 | 99.4% | 97.7% | 97.0% | 95.7% | 94.8% |
-| t3_1     |                  0.2 | 99.4% | 98.2% | 96.6% | 96.2% | 94.7% |
-| t3_1     |                  0.5 | 98.4% | 96.8% | 96.0% | 94.9% | 93.2% |
-| t3_1     |                  1.0 | 94.0% | 94.9% | 95.0% | 94.7% | 95.0% |
-| t3_1     |                  2.0 | 89.3% | 93.5% | 93.8% | 93.7% | 95.1% |
-| t3_1     |                  4.0 | 96.0% | 95.1% | 94.9% | 94.1% | 94.9% |
-| t3_2     |                  0.0 | 98.6% | 96.3% | 96.2% | 95.2% | 95.0% |
-| t3_2     |                  0.2 | 98.7% | 97.3% | 96.0% | 96.0% | 94.9% |
-| t3_2     |                  0.5 | 98.6% | 96.5% | 96.1% | 94.7% | 93.4% |
-| t3_2     |                  1.0 | 96.5% | 97.0% | 96.4% | 95.2% | 95.0% |
-| t3_2     |                  2.0 | 94.7% | 95.8% | 95.1% | 94.7% | 95.5% |
-| t3_2     |                  4.0 | 97.7% | 96.0% | 95.5% | 94.3% | 94.7% |
+| cauchy_1 |                  0.0 | 99.5% | 98.2% | 97.0% | 96.1% | 95.0% |
+| cauchy_1 |                  0.2 | 99.2% | 98.4% | 96.8% | 96.0% | 94.8% |
+| cauchy_1 |                  0.5 | 98.4% | 97.2% | 96.2% | 94.8% | 93.3% |
+| cauchy_1 |                  1.0 | 93.8% | 94.6% | 95.1% | 94.8% | 94.3% |
+| cauchy_1 |                  2.0 | 90.4% | 93.8% | 93.8% | 94.0% | 95.3% |
+| cauchy_1 |                  4.0 | 96.5% | 96.0% | 95.2% | 94.5% | 95.0% |
+| sd_1     |                  0.0 | 99.4% | 97.4% | 96.7% | 95.7% | 94.8% |
+| sd_1     |                  0.2 | 99.1% | 97.9% | 96.4% | 95.9% | 94.6% |
+| sd_1     |                  0.5 | 98.3% | 97.0% | 96.2% | 94.7% | 93.4% |
+| sd_1     |                  1.0 | 93.5% | 95.0% | 95.1% | 94.8% | 95.0% |
+| sd_1     |                  2.0 | 86.4% | 91.8% | 93.2% | 93.4% | 95.1% |
+| sd_1     |                  4.0 | 93.4% | 93.8% | 94.1% | 94.0% | 94.4% |
+| sd_1.5   |                  0.0 | 98.8% | 96.4% | 96.3% | 95.5% | 94.6% |
+| sd_1.5   |                  0.2 | 98.7% | 97.6% | 96.0% | 95.8% | 94.7% |
+| sd_1.5   |                  0.5 | 98.5% | 97.0% | 96.2% | 94.6% | 93.5% |
+| sd_1.5   |                  1.0 | 95.4% | 96.6% | 96.1% | 95.2% | 95.0% |
+| sd_1.5   |                  2.0 | 93.1% | 95.3% | 94.6% | 94.4% | 95.4% |
+| sd_1.5   |                  4.0 | 97.0% | 95.8% | 95.0% | 94.6% | 94.7% |
+| sd_10    |                  0.0 | 98.4% | 95.8% | 96.1% | 95.3% | 94.9% |
+| sd_10    |                  0.2 | 98.3% | 97.0% | 96.0% | 95.8% | 94.5% |
+| sd_10    |                  0.5 | 98.5% | 96.5% | 96.0% | 94.3% | 93.3% |
+| sd_10    |                  1.0 | 97.5% | 97.2% | 96.2% | 95.5% | 94.8% |
+| sd_10    |                  2.0 | 97.2% | 96.4% | 95.2% | 94.9% | 95.5% |
+| sd_10    |                  4.0 | 98.5% | 96.4% | 95.8% | 94.5% | 94.5% |
+| sd_2     |                  0.0 | 98.6% | 96.3% | 96.2% | 95.2% | 94.8% |
+| sd_2     |                  0.2 | 98.6% | 97.5% | 96.0% | 95.8% | 94.7% |
+| sd_2     |                  0.5 | 98.5% | 96.8% | 96.3% | 94.8% | 93.3% |
+| sd_2     |                  1.0 | 96.3% | 96.9% | 96.2% | 95.2% | 95.2% |
+| sd_2     |                  2.0 | 94.6% | 95.9% | 95.2% | 94.8% | 95.3% |
+| sd_2     |                  4.0 | 97.5% | 95.9% | 95.1% | 94.5% | 94.8% |
+| sd_2.5   |                  0.0 | 98.4% | 96.2% | 96.0% | 95.2% | 94.7% |
+| sd_2.5   |                  0.2 | 98.5% | 97.1% | 95.7% | 95.7% | 94.7% |
+| sd_2.5   |                  0.5 | 98.4% | 96.7% | 96.0% | 95.0% | 93.5% |
+| sd_2.5   |                  1.0 | 96.8% | 97.2% | 96.0% | 95.5% | 95.0% |
+| sd_2.5   |                  2.0 | 96.0% | 96.0% | 95.0% | 94.6% | 95.5% |
+| sd_2.5   |                  4.0 | 98.0% | 96.2% | 95.8% | 94.2% | 94.9% |
+| t3_1     |                  0.0 | 99.5% | 97.7% | 97.0% | 95.8% | 95.0% |
+| t3_1     |                  0.2 | 99.3% | 98.2% | 96.6% | 96.1% | 95.0% |
+| t3_1     |                  0.5 | 98.4% | 97.0% | 96.2% | 94.8% | 93.1% |
+| t3_1     |                  1.0 | 94.0% | 94.4% | 95.2% | 94.9% | 94.6% |
+| t3_1     |                  2.0 | 88.9% | 93.2% | 93.7% | 93.7% | 95.0% |
+| t3_1     |                  4.0 | 95.8% | 94.9% | 95.1% | 94.2% | 94.5% |
+| t3_2     |                  0.0 | 98.9% | 96.4% | 96.2% | 95.3% | 95.0% |
+| t3_2     |                  0.2 | 98.5% | 97.6% | 96.3% | 95.7% | 94.5% |
+| t3_2     |                  0.5 | 98.5% | 97.0% | 96.2% | 94.8% | 93.5% |
+| t3_2     |                  1.0 | 96.2% | 96.6% | 96.2% | 95.2% | 94.9% |
+| t3_2     |                  2.0 | 94.3% | 96.1% | 95.1% | 94.4% | 95.3% |
+| t3_2     |                  4.0 | 97.5% | 96.0% | 95.3% | 94.1% | 94.7% |
 
 One group against a fixed value, near it or far from it. Without the
 distance in the prior, a far value pulls the center:
@@ -836,23 +1045,23 @@ distance in the prior, a far value pulls the center:
 | Rows | Distance, SDs | Prior         | Right intervals |    Bias, SDs |
 |-----:|--------------:|:--------------|----------------:|-------------:|
 |    5 |             0 | with distance |     94.5% (0.5) | -0.00 (0.01) |
-|    5 |             0 | without       |     95.0% (0.5) | -0.00 (0.01) |
+|    5 |             0 | without       |     94.9% (0.5) | -0.00 (0.01) |
 |    5 |             2 | with distance |     95.4% (0.5) | -0.01 (0.01) |
-|    5 |             2 | without       |     96.5% (0.4) | -0.09 (0.01) |
+|    5 |             2 | without       |     96.3% (0.4) | -0.09 (0.01) |
 |    5 |            10 | with distance |     95.5% (0.5) | -0.01 (0.01) |
-|    5 |            10 | without       |     79.4% (0.9) | -2.13 (0.06) |
+|    5 |            10 | without       |     72.8% (1.0) | -2.36 (0.06) |
 |   10 |             0 | with distance |     95.7% (0.5) |  0.00 (0.01) |
-|   10 |             0 | without       |     95.4% (0.5) |  0.00 (0.01) |
+|   10 |             0 | without       |     95.5% (0.5) |  0.00 (0.01) |
 |   10 |             2 | with distance |     95.5% (0.5) |  0.00 (0.01) |
 |   10 |             2 | without       |     95.9% (0.4) | -0.03 (0.01) |
 |   10 |            10 | with distance |     95.2% (0.5) | -0.01 (0.01) |
-|   10 |            10 | without       |     94.8% (0.5) | -0.20 (0.01) |
+|   10 |            10 | without       |     93.0% (0.6) | -0.25 (0.01) |
 |   50 |             0 | with distance |     94.4% (0.5) | -0.00 (0.00) |
-|   50 |             0 | without       |     94.9% (0.5) | -0.00 (0.00) |
+|   50 |             0 | without       |     94.8% (0.5) | -0.00 (0.00) |
 |   50 |             2 | with distance |     95.0% (0.5) |  0.00 (0.00) |
 |   50 |             2 | without       |     94.8% (0.5) | -0.00 (0.00) |
 |   50 |            10 | with distance |     94.7% (0.5) | -0.01 (0.00) |
-|   50 |            10 | without       |     93.5% (0.5) | -0.04 (0.00) |
+|   50 |            10 | without       |     93.5% (0.6) | -0.04 (0.00) |
 
 One group with few rows, or the differences of a few pairs.
 `narrow spread` has the prior on the SD of versions up to 0.1, 2.5 times
@@ -1671,13 +1880,13 @@ message should come when another seed could change the decision:
 
 | Probability of the zone | Fits with the message | Pairs of seeds that disagree | Disagree without a message |
 |---:|---:|---:|---:|
-| 0.930 | 0.6% (0.2) | 0.0% (0.0) | 0.0% (0.0) |
-| 0.940 | 39.1% (2.4) | 1.7% (0.4) | 0.1% (0.1) |
-| 0.945 | 80.2% (1.7) | 20.2% (1.5) | 0.0% (0.0) |
-| 0.950 | 93.3% (0.8) | 48.7% (0.6) | 0.2% (0.1) |
-| 0.955 | 69.8% (1.7) | 17.6% (1.7) | 0.1% (0.1) |
-| 0.960 | 20.2% (1.5) | 1.8% (0.6) | 0.0% (0.0) |
-| 0.970 | 0.2% (0.1) | 0.0% (0.0) | 0.0% (0.0) |
+| 0.930 | 1.1% (0.4) | 0.0% (0.0) | 0.0% (0.0) |
+| 0.940 | 40.3% (2.4) | 1.7% (0.4) | 0.1% (0.1) |
+| 0.945 | 81.5% (1.6) | 20.2% (1.5) | 0.0% (0.0) |
+| 0.950 | 94.5% (0.6) | 48.7% (0.6) | 0.1% (0.0) |
+| 0.955 | 70.2% (1.7) | 17.6% (1.7) | 0.0% (0.0) |
+| 0.960 | 20.6% (1.5) | 1.8% (0.6) | 0.0% (0.0) |
+| 0.970 | 1.4% (0.6) | 0.0% (0.0) | 0.0% (0.0) |
 
 Tests without any effect, with many metrics or many groups.
 `winner bias` is how much the lead of the best group is too large, in
@@ -1740,10 +1949,10 @@ promises and what more data really brought, as loss avoided:
 
 | World | Loss now | Promised | Real | Chance to change the decision | It changed |
 |:---|---:|---:|---:|---:|---:|
-| matching prior | 0.0211 (0.0003) | 0.0117 (0.0002) | 0.0122 (0.0005) | 18.5% (0.2) | 18.6% (0.6) |
+| matching prior | 0.0212 (0.0003) | 0.0117 (0.0002) | 0.0116 (0.0005) | 18.6% (0.2) | 19.1% (0.6) |
 | default prior | 0.0230 (0.0003) | 0.0158 (0.0003) | 0.0126 (0.0006) | 16.2% (0.2) | 19.5% (0.6) |
-| heavy tails | 0.0273 (0.0003) | 0.0142 (0.0002) | 0.0152 (0.0010) | 21.3% (0.2) | 21.9% (0.7) |
-| prior too wide | 0.0256 (0.0002) | 0.0146 (0.0002) | 0.0081 (0.0003) | 22.9% (0.2) | 26.5% (0.7) |
+| heavy tails | 0.0277 (0.0003) | 0.0143 (0.0002) | 0.0155 (0.0010) | 21.5% (0.2) | 21.0% (0.6) |
+| prior too wide | 0.0257 (0.0002) | 0.0147 (0.0002) | 0.0085 (0.0003) | 22.9% (0.2) | 26.2% (0.7) |
 
 When the prior matches the world the promise is kept. The vague default
 promises too much, about 1.2 times the real gain, because it takes large
@@ -2155,13 +2364,32 @@ the estimates over many random assignments:
 | 50% | 55.9 (1.3) | 49.5 (1.1) | 49.7 (1.1) | 49.3 (1.1) |
 | 75% | 94.7 (2.1) | 79.6 (1.8) | 181.9 (4.1) | 79.8 (1.8) |
 
+With more than 1,000 rows in a group the slopes come from least squares,
+and their error moves the difference when the groups have different
+covariates. `Groups apart` is the distance between the means of the
+covariate, in its SDs, and `Slopes as known` is the answer of best2 up
+to version 0.3.1, which left that error out:
+
+| Design | Groups apart | Rows per group | Right intervals | Slopes as known | Spread |
+|:---|---:|:---|---:|---:|---:|
+| same slope | 0 | 1,500 and 1,500 | 95.3% (0.5) | 95.3% (0.5) | 1.02 |
+| same slope | 1 | 1,500 and 1,500 | 94.8% (0.5) | 91.5% (0.6) | 1.00 |
+| same slope | 2 | 1,500 and 1,500 | 94.8% (0.5) | 84.4% (0.8) | 1.00 |
+| slopes of 0.5 and 1 | 1 | 1,500 and 1,500 | 96.0% (0.4) | 93.1% (0.6) | 1.02 |
+| three covariates | 1 | 1,500 and 1,500 | 94.8% (0.5) | 90.4% (0.7) | 1.00 |
+| errors from a t3 | 1 | 1,500 and 1,500 | 95.1% (0.5) | 89.8% (0.7) | 1.02 |
+| 2,000 and 200 rows | 1 | 2,000 and 200 | 94.9% (0.5) | 85.8% (0.8) | 1.01 |
+| shared slopes, 2,000 and 15 rows | 1 | 2,000 and 15 | 96.4% (0.4) | 96.2% (0.4) | 1.09 |
+| lognormal values | 1 | 1,500 and 1,500 | 94.2% (0.5) |  | 0.97 |
+| own prior | 1 | 1,500 and 1,500 | 95.3% (0.5) |  | 1.00 |
+
 If the spread of lognormal values depends on the covariate, their mean
 drifts a little:
 
 | Group | True mean | Mean of the fit |       Error |
 |:------|----------:|----------------:|------------:|
-| old   |      2.60 |            2.52 | -3.3% (0.4) |
-| new   |      2.86 |            2.76 | -3.7% (0.4) |
+| old   |      2.60 |            2.52 | -3.3% (0.5) |
+| new   |      2.86 |            2.76 | -3.7% (0.5) |
 
 ## 12. Counts, survival and prices in detail
 
@@ -2169,10 +2397,48 @@ drifts a little:
 |:---|---:|---:|---:|---:|---:|
 | nb small | 1,000 | 95.6% (0.6) | 95.2% (0.7) | 1.07 (0.00) | 0.0% (0.0) |
 | nb large | 1,000 | 95.5% (0.7) | 95.4% (0.7) | 1.00 (0.00) | 0.0% (0.0) |
-| poisson | 1,000 | 94.9% (0.7) | 94.4% (0.7) | 1.02 (0.00) | 1.7% (0.4) |
+| poisson | 1,000 | 94.9% (0.7) | 94.4% (0.7) | 1.02 (0.00) | 0.6% (0.2) |
 | extra zeros | 1,000 | 98.1% (0.4) | 94.7% (0.7) | 1.21 (0.00) | 5.3% (0.7) |
 | heavy mixture | 1,000 | 94.4% (0.7) | 94.6% (0.7) | 1.00 (0.00) | 100.0% (0.0) |
-| exposure | 1,000 | 95.8% (0.6) | 95.7% (0.6) | 1.00 (0.00) | 0.0% (0.0) |
+| exposure | 1,000 | 95.7% (0.6) | 95.7% (0.6) | 1.00 (0.00) | 0.0% (0.0) |
+| exposure small | 1,000 | 96.7% (0.6) | 93.5% (0.8) | 1.10 (0.01) | 0.0% (0.0) |
+
+Units with different exposures: days from 1 to 14, or sessions that
+differ much between users. In the first half of the table the rate is
+the same at every exposure and the alarm is false. In the second half
+the rate falls as the inverse of the square root of the exposure. There
+the model says more events per day or session than the total count over
+the total exposure, which is what the interval of the difference is
+judged by, and
+[`best_ratio()`](https://jospablo777.github.io/best2/reference/best_ratio.md)
+compares the totals:
+
+| Exposure | Counts | Rate falls | Units per group | Right intervals | Right intervals, ratio of rates | Right intervals, best_ratio() | Rate over the true one | Alarm, share of groups |
+|:---|:---|:---|---:|---:|---:|---:|---:|---:|
+| days | negative binomial | no | 50 | 96.2% (0.9) | 96.4% (0.8) | 94.0% (1.1) | 1.04 (0.01) | 0.0% (0.0) |
+| days | negative binomial | no | 200 | 95.8% (0.9) | 96.6% (0.8) | 96.2% (0.9) | 1.01 (0.01) | 0.4% (0.2) |
+| days | negative binomial | no | 1,000 | 93.8% (1.1) | 94.4% (1.0) | 94.4% (1.0) | 1.00 (0.00) | 0.7% (0.3) |
+| days | heavy users | no | 50 | 88.0% (1.5) | 87.2% (1.5) | 95.8% (0.9) | 0.99 (0.02) | 0.1% (0.1) |
+| days | heavy users | no | 200 | 93.6% (1.1) | 93.6% (1.1) | 93.6% (1.1) | 1.02 (0.01) | 0.1% (0.1) |
+| days | heavy users | no | 1,000 | 94.2% (1.0) | 94.2% (1.0) | 95.0% (1.0) | 1.00 (0.00) | 0.9% (0.3) |
+| sessions | negative binomial | no | 50 | 94.8% (1.0) | 95.4% (0.9) | 94.0% (1.1) | 1.05 (0.01) | 0.3% (0.2) |
+| sessions | negative binomial | no | 200 | 94.4% (1.0) | 94.0% (1.1) | 95.2% (1.0) | 1.01 (0.01) | 1.1% (0.3) |
+| sessions | negative binomial | no | 1,000 | 93.6% (1.1) | 94.4% (1.0) | 94.4% (1.0) | 1.00 (0.00) | 0.5% (0.2) |
+| sessions | heavy users | no | 50 | 89.2% (1.4) | 90.0% (1.3) | 95.0% (1.0) | 1.07 (0.02) | 0.1% (0.1) |
+| sessions | heavy users | no | 200 | 92.8% (1.2) | 92.8% (1.2) | 94.4% (1.0) | 1.03 (0.01) | 1.4% (0.4) |
+| sessions | heavy users | no | 1,000 | 92.2% (1.2) | 92.6% (1.2) | 94.2% (1.0) | 1.00 (0.00) | 3.1% (0.5) |
+| days | negative binomial | yes | 50 | 96.6% (0.8) | 96.2% (0.9) | 95.4% (0.9) | 1.22 (0.02) | 2.2% (0.5) |
+| days | negative binomial | yes | 200 | 94.4% (1.0) | 94.2% (1.0) | 94.8% (1.0) | 1.20 (0.01) | 50.1% (1.6) |
+| days | negative binomial | yes | 1,000 | 91.8% (1.2) | 95.0% (1.0) | 95.8% (0.9) | 1.19 (0.00) | 100.0% (0.0) |
+| days | heavy users | yes | 50 | 87.8% (1.5) | 88.6% (1.4) | 95.2% (1.0) | 1.20 (0.02) | 0.7% (0.3) |
+| days | heavy users | yes | 200 | 91.6% (1.2) | 91.8% (1.2) | 96.0% (0.9) | 1.21 (0.01) | 13.3% (1.0) |
+| days | heavy users | yes | 1,000 | 92.4% (1.2) | 93.8% (1.1) | 95.0% (1.0) | 1.20 (0.01) | 93.9% (0.8) |
+| sessions | negative binomial | yes | 50 | 93.4% (1.1) | 93.8% (1.1) | 94.0% (1.1) | 1.50 (0.02) | 11.0% (1.0) |
+| sessions | negative binomial | yes | 200 | 93.8% (1.1) | 95.4% (0.9) | 95.4% (0.9) | 1.43 (0.01) | 84.2% (1.2) |
+| sessions | negative binomial | yes | 1,000 | 89.4% (1.4) | 94.4% (1.0) | 94.0% (1.1) | 1.44 (0.01) | 100.0% (0.0) |
+| sessions | heavy users | yes | 50 | 90.0% (1.3) | 89.6% (1.4) | 96.6% (0.8) | 1.50 (0.03) | 2.7% (0.5) |
+| sessions | heavy users | yes | 200 | 91.6% (1.2) | 92.0% (1.2) | 93.8% (1.1) | 1.46 (0.01) | 52.1% (1.5) |
+| sessions | heavy users | yes | 1,000 | 91.0% (1.3) | 93.2% (1.1) | 94.8% (1.0) | 1.43 (0.01) | 99.8% (0.1) |
 
 | Risk over time | Tests | Right intervals, mean time | Right intervals, share at the horizon | Kaplan-Meier | False alarm of censoring |
 |:---|---:|---:|---:|---:|---:|
@@ -2286,29 +2552,320 @@ Four examples, one data set each:
 | revenue, 90% zeros, lognormal tail       | 10,000 |      1.7% (0.4) | one value   |
 | same revenue capped at 99.9th percentile | 10,000 |      4.8% (0.7) |             |
 
-The distance between our estimate and Yuen’s classical one, when both
-are right, in standard errors.
 [`best_check()`](https://jospablo777.github.io/best2/reference/best_check.md)
-warns above what we see here:
+compares our answer with the classical ones for the same question: the
+trimmed means and the t test for the t model. It warns when ours is far
+from all of them. In these data the model is right, so every ring is a
+false alarm. `Outside the limits` counts the fits beyond the limits of
+the check whatever the size. With few rows they are many, because the
+classical interval changes much from one sample to the next, so the
+check gives no verdict there. The gap is the distance to the nearest
+classical estimate, in standard errors.
 
-| Data       | Rows per group | Typical gap | Largest in 99 of 100 |
-|:-----------|---------------:|------------:|---------------------:|
-| binomial   |            200 |        0.08 |                 0.29 |
-| binomial   |          2,000 |        0.03 |                 0.07 |
-| covariates |              8 |        0.15 |                 0.55 |
-| covariates |             15 |        0.16 |                 0.75 |
-| covariates |            200 |        0.20 |                 0.68 |
-| covariates |          2,000 |        0.22 |                 0.90 |
-| lognormal  |            200 |        0.17 |                 0.60 |
-| lognormal  |          2,000 |        0.16 |                 0.52 |
-| normal     |             20 |        0.20 |                 0.75 |
-| normal     |             50 |        0.18 |                 0.69 |
-| normal     |            200 |        0.21 |                 0.71 |
-| normal     |          1,000 |        0.23 |                 0.78 |
-| t3         |             20 |        0.16 |                 0.66 |
-| t3         |             50 |        0.10 |                 0.58 |
-| t3         |            200 |        0.07 |                 0.30 |
-| t3         |          1,000 |        0.08 |                 0.31 |
+Two designs have a prior chosen by the user. The effect is 0.3: the
+right prior says 0.3 give or take 0.1, and the wrong one -1 give or take
+0.1. With them the check judges the answer without that prior, and
+`Names the prior` is the share of fits where it says that the prior is
+what sets ours apart:
+
+| Design | Data | Rows, smallest group | Outside the limits | Gets a verdict | Rings | Names the prior | Typical gap | Largest in 99 of 100 |
+|:---|:---|---:|---:|---:|---:|---:|---:|---:|
+| equal arms | normal | 3 | 18.8% | 0% | 0.0% (0.0) |  | 0.23 | 0.69 |
+| equal arms | normal | 4 | 2.0% | 0% | 0.0% (0.0) |  | 0.17 | 0.54 |
+| equal arms | normal | 5 | 0.0% | 0% | 0.0% (0.0) |  | 0.11 | 0.40 |
+| equal arms | normal | 6 | 0.0% | 0% | 0.0% (0.0) |  | 0.10 | 0.36 |
+| equal arms | normal | 8 | 0.0% | 100% | 0.0% (0.0) |  | 0.07 | 0.25 |
+| equal arms | normal | 10 | 0.0% | 100% | 0.0% (0.0) |  | 0.06 | 0.28 |
+| equal arms | normal | 15 | 0.0% | 100% | 0.0% (0.0) |  | 0.06 | 0.34 |
+| equal arms | normal | 20 | 0.0% | 100% | 0.0% (0.0) |  | 0.05 | 0.36 |
+| equal arms | normal | 50 | 0.0% | 100% | 0.0% (0.0) |  | 0.05 | 0.23 |
+| equal arms | normal | 200 | 0.0% | 100% | 0.0% (0.0) |  | 0.04 | 0.23 |
+| equal arms | normal | 1,000 | 0.0% | 100% | 0.0% (0.0) |  | 0.03 | 0.16 |
+| equal arms | t3 | 3 | 26.8% | 0% | 0.0% (0.0) |  | 0.24 | 0.67 |
+| equal arms | t3 | 4 | 5.5% | 0% | 0.0% (0.0) |  | 0.22 | 0.49 |
+| equal arms | t3 | 5 | 0.5% | 0% | 0.0% (0.0) |  | 0.12 | 0.46 |
+| equal arms | t3 | 6 | 0.0% | 0% | 0.0% (0.0) |  | 0.10 | 0.51 |
+| equal arms | t3 | 8 | 0.0% | 100% | 0.0% (0.0) |  | 0.10 | 0.44 |
+| equal arms | t3 | 10 | 0.0% | 100% | 0.0% (0.0) |  | 0.10 | 0.55 |
+| equal arms | t3 | 15 | 0.2% | 100% | 0.2% (0.2) |  | 0.10 | 0.47 |
+| equal arms | t3 | 20 | 0.0% | 100% | 0.0% (0.0) |  | 0.11 | 0.49 |
+| equal arms | t3 | 50 | 0.0% | 100% | 0.0% (0.0) |  | 0.09 | 0.45 |
+| equal arms | t3 | 200 | 0.0% | 100% | 0.0% (0.0) |  | 0.07 | 0.33 |
+| equal arms | t3 | 1,000 | 0.0% | 100% | 0.0% (0.0) |  | 0.07 | 0.31 |
+| one group | normal | 3 | 0.0% | 100% | 0.0% (0.0) |  | 0.06 | 0.17 |
+| one group | normal | 4 | 0.0% | 100% | 0.0% (0.0) |  | 0.06 | 0.22 |
+| one group | normal | 5 | 0.0% | 100% | 0.0% (0.0) |  | 0.05 | 0.28 |
+| one group | normal | 6 | 0.0% | 100% | 0.0% (0.0) |  | 0.05 | 0.27 |
+| one group | normal | 8 | 0.0% | 100% | 0.0% (0.0) |  | 0.05 | 0.33 |
+| one group | normal | 10 | 0.0% | 100% | 0.0% (0.0) |  | 0.06 | 0.32 |
+| one group | normal | 15 | 0.0% | 100% | 0.0% (0.0) |  | 0.06 | 0.30 |
+| one group | normal | 20 | 0.0% | 100% | 0.0% (0.0) |  | 0.06 | 0.31 |
+| one group | normal | 50 | 0.0% | 100% | 0.0% (0.0) |  | 0.05 | 0.32 |
+| one group | normal | 200 | 0.0% | 100% | 0.0% (0.0) |  | 0.04 | 0.25 |
+| one group | normal | 1,000 | 0.0% | 100% | 0.0% (0.0) |  | 0.03 | 0.19 |
+| one group | t3 | 3 | 0.0% | 100% | 0.0% (0.0) |  | 0.07 | 0.18 |
+| one group | t3 | 4 | 0.0% | 100% | 0.0% (0.0) |  | 0.08 | 0.24 |
+| one group | t3 | 5 | 0.0% | 100% | 0.0% (0.0) |  | 0.08 | 0.31 |
+| one group | t3 | 6 | 0.2% | 100% | 0.2% (0.2) |  | 0.07 | 0.53 |
+| one group | t3 | 8 | 0.2% | 100% | 0.2% (0.2) |  | 0.09 | 0.49 |
+| one group | t3 | 10 | 0.2% | 100% | 0.2% (0.2) |  | 0.09 | 0.56 |
+| one group | t3 | 15 | 0.2% | 100% | 0.2% (0.2) |  | 0.10 | 0.54 |
+| one group | t3 | 20 | 0.2% | 100% | 0.2% (0.2) |  | 0.10 | 0.55 |
+| one group | t3 | 50 | 0.0% | 100% | 0.0% (0.0) |  | 0.10 | 0.44 |
+| one group | t3 | 200 | 0.0% | 100% | 0.0% (0.0) |  | 0.07 | 0.37 |
+| one group | t3 | 1,000 | 0.0% | 100% | 0.0% (0.0) |  | 0.08 | 0.29 |
+| right prior | normal | 3 | 16.8% | 0% | 0.0% (0.0) | 0.0% (0.0) | 0.14 | 0.50 |
+| right prior | normal | 4 | 1.8% | 0% | 0.0% (0.0) | 0.0% (0.0) | 0.11 | 0.39 |
+| right prior | normal | 5 | 0.0% | 0% | 0.0% (0.0) | 0.0% (0.0) | 0.08 | 0.34 |
+| right prior | normal | 6 | 0.2% | 0% | 0.0% (0.0) | 0.0% (0.0) | 0.07 | 0.25 |
+| right prior | normal | 8 | 0.2% | 100% | 0.2% (0.2) | 99.8% (0.2) | 0.05 | 0.24 |
+| right prior | normal | 10 | 0.2% | 100% | 0.2% (0.2) | 99.8% (0.2) | 0.06 | 0.30 |
+| right prior | normal | 15 | 0.0% | 100% | 0.0% (0.0) | 100.0% (0.0) | 0.05 | 0.30 |
+| right prior | normal | 20 | 0.0% | 100% | 0.0% (0.0) | 100.0% (0.0) | 0.05 | 0.32 |
+| right prior | normal | 50 | 0.0% | 100% | 0.0% (0.0) | 100.0% (0.0) | 0.05 | 0.37 |
+| right prior | normal | 200 | 0.0% | 100% | 0.0% (0.0) | 4.2% (1.0) | 0.04 | 0.19 |
+| right prior | normal | 1,000 | 0.0% | 100% | 0.0% (0.0) | 0.0% (0.0) | 0.03 | 0.11 |
+| unequal arms | normal | 3 | 59.0% | 0% | 0.0% (0.0) |  | 0.21 | 0.93 |
+| unequal arms | normal | 4 | 22.5% | 0% | 0.0% (0.0) |  | 0.15 | 0.77 |
+| unequal arms | normal | 5 | 4.8% | 0% | 0.0% (0.0) |  | 0.12 | 0.56 |
+| unequal arms | normal | 6 | 1.5% | 0% | 0.0% (0.0) |  | 0.10 | 0.49 |
+| unequal arms | normal | 8 | 0.0% | 100% | 0.0% (0.0) |  | 0.08 | 0.38 |
+| unequal arms | normal | 10 | 0.0% | 100% | 0.0% (0.0) |  | 0.08 | 0.33 |
+| unequal arms | normal | 15 | 0.0% | 100% | 0.0% (0.0) |  | 0.06 | 0.27 |
+| unequal arms | normal | 20 | 0.0% | 100% | 0.0% (0.0) |  | 0.06 | 0.26 |
+| unequal arms | normal | 50 | 0.0% | 100% | 0.0% (0.0) |  | 0.04 | 0.18 |
+| unequal arms | normal | 200 | 0.0% | 100% | 0.0% (0.0) |  | 0.03 | 0.14 |
+| unequal arms | normal | 1,000 | 0.0% | 100% | 0.0% (0.0) |  | 0.02 | 0.10 |
+| unequal arms | t3 | 3 | 46.5% | 0% | 0.0% (0.0) |  | 0.17 | 0.93 |
+| unequal arms | t3 | 4 | 22.5% | 0% | 0.0% (0.0) |  | 0.16 | 0.87 |
+| unequal arms | t3 | 5 | 6.2% | 0% | 0.0% (0.0) |  | 0.13 | 0.57 |
+| unequal arms | t3 | 6 | 0.2% | 0% | 0.0% (0.0) |  | 0.13 | 0.51 |
+| unequal arms | t3 | 8 | 0.2% | 100% | 0.2% (0.2) |  | 0.11 | 0.54 |
+| unequal arms | t3 | 10 | 0.0% | 100% | 0.0% (0.0) |  | 0.09 | 0.46 |
+| unequal arms | t3 | 15 | 0.0% | 100% | 0.0% (0.0) |  | 0.08 | 0.46 |
+| unequal arms | t3 | 20 | 0.0% | 100% | 0.0% (0.0) |  | 0.08 | 0.34 |
+| unequal arms | t3 | 50 | 0.0% | 100% | 0.0% (0.0) |  | 0.07 | 0.29 |
+| unequal arms | t3 | 200 | 0.0% | 100% | 0.0% (0.0) |  | 0.08 | 0.29 |
+| unequal arms | t3 | 1,000 | 0.0% | 100% | 0.0% (0.0) |  | 0.07 | 0.30 |
+| wrong prior | normal | 3 | 15.2% | 0% | 0.0% (0.0) | 0.0% (0.0) | 0.15 | 0.54 |
+| wrong prior | normal | 4 | 2.0% | 0% | 0.0% (0.0) | 0.0% (0.0) | 0.10 | 0.38 |
+| wrong prior | normal | 5 | 0.0% | 0% | 0.0% (0.0) | 0.0% (0.0) | 0.08 | 0.28 |
+| wrong prior | normal | 6 | 0.0% | 0% | 0.0% (0.0) | 0.0% (0.0) | 0.07 | 0.29 |
+| wrong prior | normal | 8 | 0.0% | 100% | 0.0% (0.0) | 100.0% (0.0) | 0.05 | 0.31 |
+| wrong prior | normal | 10 | 0.0% | 100% | 0.0% (0.0) | 100.0% (0.0) | 0.06 | 0.31 |
+| wrong prior | normal | 15 | 0.0% | 100% | 0.0% (0.0) | 100.0% (0.0) | 0.06 | 0.32 |
+| wrong prior | normal | 20 | 0.0% | 100% | 0.0% (0.0) | 100.0% (0.0) | 0.06 | 0.29 |
+| wrong prior | normal | 50 | 0.0% | 100% | 0.0% (0.0) | 100.0% (0.0) | 0.05 | 0.25 |
+| wrong prior | normal | 200 | 0.0% | 100% | 0.0% (0.0) | 100.0% (0.0) | 0.04 | 0.28 |
+| wrong prior | normal | 1,000 | 0.0% | 100% | 0.0% (0.0) | 100.0% (0.0) | 0.02 | 0.12 |
+
+The same for the other models. The rows with a prior chosen by the user
+come last. With means and covariates, some rows have 10 times as many
+units in the other group:
+
+| Data | Prior | Rows, smallest group | Rows, other group | Outside the limits | Gets a verdict | Rings | Names the prior | Typical gap | Largest in 99 of 100 |
+|:---|:---|---:|---:|---:|---:|---:|---:|---:|---:|
+| conversions, 10% | default | 5 | 5 | 66.8% | 0% | 0.0% (0.0) |  | 0.99 | 1.89 |
+| conversions, 10% | default | 8 | 8 | 84.0% | 0% | 0.0% (0.0) |  | 0.94 | 1.50 |
+| conversions, 10% | default | 10 | 10 | 76.5% | 0% | 0.0% (0.0) |  | 0.71 | 1.42 |
+| conversions, 10% | default | 20 | 20 | 22.2% | 0% | 0.0% (0.0) |  | 0.41 | 1.35 |
+| conversions, 10% | default | 50 | 50 | 0.5% | 42% | 0.0% (0.0) |  | 0.23 | 0.92 |
+| conversions, 10% | default | 200 | 200 | 0.0% | 100% | 0.0% (0.0) |  | 0.07 | 0.36 |
+| conversions, 10% | default | 2,000 | 2,000 | 0.0% | 100% | 0.0% (0.0) |  | 0.02 | 0.07 |
+| conversions, 2% | default | 5 | 5 | 22.2% | 0% | 0.0% (0.0) |  | 0.99 | 1.42 |
+| conversions, 2% | default | 8 | 8 | 27.0% | 0% | 0.0% (0.0) |  | 0.95 | 1.26 |
+| conversions, 2% | default | 10 | 10 | 35.8% | 0% | 0.0% (0.0) |  | 0.93 | 1.23 |
+| conversions, 2% | default | 20 | 20 | 46.2% | 0% | 0.0% (0.0) |  | 0.91 | 1.16 |
+| conversions, 2% | default | 50 | 50 | 44.2% | 0% | 0.0% (0.0) |  | 0.75 | 1.23 |
+| conversions, 2% | default | 200 | 200 | 3.5% | 12% | 0.0% (0.0) |  | 0.28 | 1.22 |
+| conversions, 2% | default | 2,000 | 2,000 | 0.0% | 100% | 0.0% (0.0) |  | 0.04 | 0.15 |
+| conversions, 50% | default | 5 | 5 | 99.5% | 0% | 0.0% (0.0) |  | 0.50 | 2.95 |
+| conversions, 50% | default | 8 | 8 | 70.5% | 0% | 0.0% (0.0) |  | 0.31 | 2.10 |
+| conversions, 50% | default | 10 | 10 | 6.0% | 6% | 0.0% (0.0) |  | 0.42 | 1.65 |
+| conversions, 50% | default | 20 | 20 | 0.2% | 96% | 0.0% (0.0) |  | 0.20 | 0.85 |
+| conversions, 50% | default | 50 | 50 | 0.0% | 100% | 0.0% (0.0) |  | 0.10 | 0.40 |
+| conversions, 50% | default | 200 | 200 | 0.0% | 100% | 0.0% (0.0) |  | 0.04 | 0.13 |
+| conversions, 50% | default | 2,000 | 2,000 | 0.0% | 100% | 0.0% (0.0) |  | 0.02 | 0.07 |
+| conversions, same units | default | 5 | 5 | 21.2% | 0% | 0.0% (0.0) |  | 0.35 | 0.64 |
+| conversions, same units | default | 8 | 8 | 0.0% | 0% | 0.0% (0.0) |  | 0.30 | 0.42 |
+| conversions, same units | default | 10 | 10 | 0.0% | 0% | 0.0% (0.0) |  | 0.29 | 0.37 |
+| conversions, same units | default | 20 | 20 | 0.0% | 3% | 0.0% (0.0) |  | 0.22 | 0.29 |
+| conversions, same units | default | 50 | 50 | 0.0% | 55% | 0.0% (0.0) |  | 0.06 | 0.24 |
+| conversions, same units | default | 200 | 200 | 0.0% | 100% | 0.0% (0.0) |  | 0.02 | 0.07 |
+| conversions, same units | default | 2,000 | 2,000 | 0.0% | 100% | 0.0% (0.0) |  | 0.01 | 0.05 |
+| counts per day | default | 5 | 5 | 10.5% | 0% | 0.0% (0.0) |  | 0.33 | 1.23 |
+| counts per day | default | 8 | 8 | 5.5% | 0% | 0.0% (0.0) |  | 0.23 | 0.90 |
+| counts per day | default | 10 | 10 | 2.2% | 0% | 0.0% (0.0) |  | 0.21 | 0.80 |
+| counts per day | default | 20 | 20 | 0.2% | 22% | 0.0% (0.0) |  | 0.19 | 0.71 |
+| counts per day | default | 50 | 50 | 0.0% | 98% | 0.0% (0.0) |  | 0.17 | 0.65 |
+| counts per day | default | 200 | 200 | 0.0% | 98% | 0.0% (0.0) |  | 0.18 | 0.68 |
+| counts per day | default | 2,000 | 2,000 | 0.0% | 100% | 0.0% (0.0) |  | 0.17 | 0.59 |
+| counts per session, uneven | default | 5 | 5 | 39.8% | 0% | 0.0% (0.0) |  | 0.55 | 2.23 |
+| counts per session, uneven | default | 8 | 8 | 38.2% | 0% | 0.0% (0.0) |  | 0.53 | 1.98 |
+| counts per session, uneven | default | 10 | 10 | 37.8% | 0% | 0.0% (0.0) |  | 0.49 | 2.08 |
+| counts per session, uneven | default | 20 | 20 | 26.8% | 0% | 0.0% (0.0) |  | 0.50 | 1.74 |
+| counts per session, uneven | default | 50 | 50 | 26.0% | 0% | 0.0% (0.0) |  | 0.55 | 1.68 |
+| counts per session, uneven | default | 200 | 200 | 29.5% | 0% | 0.0% (0.0) |  | 0.49 | 1.76 |
+| counts per session, uneven | default | 2,000 | 2,000 | 38.5% | 0% | 0.0% (0.0) |  | 0.47 | 1.83 |
+| counts, mean 0.3 | default | 5 | 5 | 49.0% | 0% | 0.0% (0.0) |  | 0.62 | 1.87 |
+| counts, mean 0.3 | default | 8 | 8 | 20.0% | 0% | 0.0% (0.0) |  | 0.43 | 1.44 |
+| counts, mean 0.3 | default | 10 | 10 | 12.0% | 0% | 0.0% (0.0) |  | 0.40 | 1.46 |
+| counts, mean 0.3 | default | 20 | 20 | 0.8% | 19% | 0.0% (0.0) |  | 0.24 | 0.95 |
+| counts, mean 0.3 | default | 50 | 50 | 0.0% | 96% | 0.0% (0.0) |  | 0.11 | 0.46 |
+| counts, mean 0.3 | default | 200 | 200 | 0.0% | 100% | 0.0% (0.0) |  | 0.03 | 0.12 |
+| counts, mean 0.3 | default | 2,000 | 2,000 | 0.0% | 100% | 0.0% (0.0) |  | 0.01 | 0.05 |
+| counts, mean 2 | default | 5 | 5 | 4.0% | 0% | 0.0% (0.0) |  | 0.27 | 1.00 |
+| counts, mean 2 | default | 8 | 8 | 0.5% | 0% | 0.0% (0.0) |  | 0.16 | 0.69 |
+| counts, mean 2 | default | 10 | 10 | 0.2% | 5% | 0.0% (0.0) |  | 0.13 | 0.49 |
+| counts, mean 2 | default | 20 | 20 | 0.0% | 65% | 0.0% (0.0) |  | 0.07 | 0.28 |
+| counts, mean 2 | default | 50 | 50 | 0.0% | 100% | 0.0% (0.0) |  | 0.03 | 0.12 |
+| counts, mean 2 | default | 200 | 200 | 0.0% | 100% | 0.0% (0.0) |  | 0.02 | 0.06 |
+| counts, mean 2 | default | 2,000 | 2,000 | 0.0% | 100% | 0.0% (0.0) |  | 0.01 | 0.04 |
+| counts, uneven | default | 5 | 5 | 17.2% | 0% | 0.0% (0.0) |  | 0.36 | 1.32 |
+| counts, uneven | default | 8 | 8 | 3.5% | 0% | 0.0% (0.0) |  | 0.25 | 0.88 |
+| counts, uneven | default | 10 | 10 | 2.8% | 0% | 0.0% (0.0) |  | 0.24 | 0.80 |
+| counts, uneven | default | 20 | 20 | 0.0% | 1% | 0.0% (0.0) |  | 0.15 | 0.46 |
+| counts, uneven | default | 50 | 50 | 0.0% | 59% | 0.0% (0.0) |  | 0.06 | 0.25 |
+| counts, uneven | default | 200 | 200 | 0.0% | 100% | 0.0% (0.0) |  | 0.02 | 0.08 |
+| counts, uneven | default | 2,000 | 2,000 | 0.0% | 100% | 0.0% (0.0) |  | 0.01 | 0.05 |
+| covariate | default | 5 | 5 | 2.8% | 0% | 0.0% (0.0) |  | 0.09 | 0.72 |
+| covariate | default | 8 | 8 | 0.0% | 100% | 0.0% (0.0) |  | 0.06 | 0.32 |
+| covariate | default | 10 | 10 | 0.0% | 100% | 0.0% (0.0) |  | 0.06 | 0.28 |
+| covariate | default | 20 | 20 | 0.0% | 100% | 0.0% (0.0) |  | 0.05 | 0.29 |
+| covariate | default | 50 | 50 | 0.0% | 100% | 0.0% (0.0) |  | 0.05 | 0.27 |
+| covariate | default | 200 | 200 | 0.0% | 100% | 0.0% (0.0) |  | 0.05 | 0.22 |
+| covariate | default | 2,000 | 2,000 | 0.0% | 100% | 0.0% (0.0) |  | 0.02 | 0.11 |
+| covariate | default | 5 | 50 | 0.0% | 0% | 0.0% (0.0) |  | 0.08 | 0.38 |
+| covariate | default | 8 | 80 | 0.0% | 100% | 0.0% (0.0) |  | 0.06 | 0.25 |
+| covariate | default | 10 | 100 | 0.2% | 100% | 0.2% (0.2) |  | 0.06 | 0.31 |
+| covariate | default | 20 | 200 | 0.0% | 100% | 0.0% (0.0) |  | 0.05 | 0.25 |
+| covariate | default | 50 | 500 | 0.0% | 100% | 0.0% (0.0) |  | 0.04 | 0.16 |
+| covariate | default | 200 | 2,000 | 0.0% | 100% | 0.0% (0.0) |  | 0.03 | 0.13 |
+| covariate | default | 2,000 | 20,000 | 0.0% | 100% | 0.0% (0.0) |  | 0.02 | 0.07 |
+| covariate, conversions | default | 8 | 8 | 0.0% | 100% | 0.0% (0.0) |  | 0.07 | 0.29 |
+| covariate, conversions | default | 10 | 10 | 0.0% | 100% | 0.0% (0.0) |  | 0.07 | 0.26 |
+| covariate, conversions | default | 20 | 20 | 0.0% | 100% | 0.0% (0.0) |  | 0.03 | 0.11 |
+| covariate, conversions | default | 50 | 50 | 0.0% | 100% | 0.0% (0.0) |  | 0.02 | 0.06 |
+| covariate, conversions | default | 200 | 200 | 0.0% | 100% | 0.0% (0.0) |  | 0.01 | 0.05 |
+| covariate, conversions | default | 8 | 80 | 0.0% | 100% | 0.0% (0.0) |  | 0.08 | 0.35 |
+| covariate, conversions | default | 10 | 100 | 0.0% | 100% | 0.0% (0.0) |  | 0.08 | 0.37 |
+| covariate, conversions | default | 20 | 200 | 0.0% | 100% | 0.0% (0.0) |  | 0.04 | 0.18 |
+| covariate, conversions | default | 50 | 500 | 0.0% | 100% | 0.0% (0.0) |  | 0.02 | 0.07 |
+| covariate, conversions | default | 200 | 2,000 | 0.0% | 100% | 0.0% (0.0) |  | 0.01 | 0.05 |
+| covariate, counts | default | 8 | 8 | 0.0% | 100% | 0.0% (0.0) |  | 0.09 | 0.46 |
+| covariate, counts | default | 10 | 10 | 0.0% | 100% | 0.0% (0.0) |  | 0.07 | 0.26 |
+| covariate, counts | default | 20 | 20 | 0.0% | 100% | 0.0% (0.0) |  | 0.03 | 0.11 |
+| covariate, counts | default | 50 | 50 | 0.0% | 100% | 0.0% (0.0) |  | 0.01 | 0.05 |
+| covariate, counts | default | 200 | 200 | 0.0% | 100% | 0.0% (0.0) |  | 0.01 | 0.04 |
+| covariate, counts | default | 8 | 80 | 0.5% | 100% | 0.5% (0.4) |  | 0.06 | 0.48 |
+| covariate, counts | default | 10 | 100 | 0.2% | 100% | 0.2% (0.2) |  | 0.06 | 0.40 |
+| covariate, counts | default | 20 | 200 | 0.0% | 100% | 0.0% (0.0) |  | 0.03 | 0.17 |
+| covariate, counts | default | 50 | 500 | 0.0% | 100% | 0.0% (0.0) |  | 0.02 | 0.06 |
+| covariate, counts | default | 200 | 2,000 | 0.0% | 100% | 0.0% (0.0) |  | 0.01 | 0.05 |
+| covariate, means | default | 5 | 5 | 0.2% | 0% | 0.0% (0.0) |  | 0.11 | 0.59 |
+| covariate, means | default | 8 | 8 | 0.0% | 100% | 0.0% (0.0) |  | 0.07 | 0.30 |
+| covariate, means | default | 10 | 10 | 0.5% | 100% | 0.5% (0.4) |  | 0.05 | 0.30 |
+| covariate, means | default | 20 | 20 | 0.0% | 100% | 0.0% (0.0) |  | 0.03 | 0.12 |
+| covariate, means | default | 50 | 50 | 0.0% | 100% | 0.0% (0.0) |  | 0.02 | 0.07 |
+| covariate, means | default | 200 | 200 | 0.0% | 100% | 0.0% (0.0) |  | 0.01 | 0.05 |
+| covariate, means | default | 2,000 | 2,000 | 0.0% | 100% | 0.0% (0.0) |  | 0.01 | 0.05 |
+| covariate, means | default | 5 | 50 | 0.5% | 0% | 0.0% (0.0) |  | 0.12 | 0.42 |
+| covariate, means | default | 8 | 80 | 0.0% | 100% | 0.0% (0.0) |  | 0.07 | 0.26 |
+| covariate, means | default | 10 | 100 | 0.0% | 100% | 0.0% (0.0) |  | 0.07 | 0.35 |
+| covariate, means | default | 20 | 200 | 0.0% | 100% | 0.0% (0.0) |  | 0.04 | 0.16 |
+| covariate, means | default | 50 | 500 | 0.0% | 100% | 0.0% (0.0) |  | 0.02 | 0.07 |
+| covariate, means | default | 200 | 2,000 | 0.0% | 100% | 0.0% (0.0) |  | 0.02 | 0.05 |
+| covariate, means | default | 2,000 | 20,000 | 0.0% | 100% | 0.0% (0.0) |  | 0.01 | 0.05 |
+| covariate, skewed means | default | 20 | 20 | 0.0% | 100% | 0.0% (0.0) |  | 0.03 | 0.11 |
+| covariate, skewed means | default | 50 | 50 | 0.0% | 100% | 0.0% (0.0) |  | 0.02 | 0.06 |
+| covariate, skewed means | default | 200 | 200 | 0.0% | 100% | 0.0% (0.0) |  | 0.01 | 0.05 |
+| covariate, skewed means | default | 20 | 200 | 0.0% | 100% | 0.0% (0.0) |  | 0.02 | 0.18 |
+| covariate, skewed means | default | 50 | 500 | 0.0% | 100% | 0.0% (0.0) |  | 0.02 | 0.07 |
+| covariate, skewed means | default | 200 | 2,000 | 0.0% | 100% | 0.0% (0.0) |  | 0.01 | 0.05 |
+| hurdle, log SD 0.6 | default | 5 | 5 | 87.8% | 0% | 0.0% (0.0) |  | 0.37 | 1.64 |
+| hurdle, log SD 0.6 | default | 8 | 8 | 83.0% | 6% | 0.2% (0.2) |  | 0.35 | 1.64 |
+| hurdle, log SD 0.6 | default | 10 | 10 | 75.0% | 8% | 0.5% (0.4) |  | 0.34 | 1.40 |
+| hurdle, log SD 0.6 | default | 20 | 20 | 17.8% | 19% | 0.0% (0.0) |  | 0.20 | 0.79 |
+| hurdle, log SD 0.6 | default | 50 | 50 | 0.0% | 83% | 0.0% (0.0) |  | 0.10 | 0.38 |
+| hurdle, log SD 0.6 | default | 200 | 200 | 0.0% | 100% | 0.0% (0.0) |  | 0.08 | 0.26 |
+| hurdle, log SD 0.6 | default | 2,000 | 2,000 | 0.0% | 100% | 0.0% (0.0) |  | 0.07 | 0.27 |
+| hurdle, log SD 1 | default | 5 | 5 | 98.8% | 0% | 0.0% (0.0) |  | 0.51 | 8.87 |
+| hurdle, log SD 1 | default | 8 | 8 | 98.5% | 0% | 0.2% (0.2) |  | 0.44 | 3.29 |
+| hurdle, log SD 1 | default | 10 | 10 | 98.5% | 0% | 0.2% (0.2) |  | 0.43 | 2.73 |
+| hurdle, log SD 1 | default | 20 | 20 | 95.0% | 0% | 0.0% (0.0) |  | 0.27 | 1.67 |
+| hurdle, log SD 1 | default | 50 | 50 | 36.8% | 0% | 0.0% (0.0) |  | 0.19 | 0.73 |
+| hurdle, log SD 1 | default | 200 | 200 | 1.8% | 0% | 0.0% (0.0) |  | 0.20 | 0.65 |
+| hurdle, log SD 1 | default | 2,000 | 2,000 | 0.0% | 100% | 0.0% (0.0) |  | 0.21 | 0.81 |
+| lognormal, log SD 0.3 | default | 5 | 5 | 33.8% | 0% | 0.0% (0.0) |  | 0.13 | 0.51 |
+| lognormal, log SD 0.3 | default | 8 | 8 | 4.5% | 0% | 0.0% (0.0) |  | 0.10 | 0.43 |
+| lognormal, log SD 0.3 | default | 10 | 10 | 0.5% | 4% | 0.0% (0.0) |  | 0.08 | 0.31 |
+| lognormal, log SD 0.3 | default | 20 | 20 | 0.0% | 96% | 0.0% (0.0) |  | 0.05 | 0.18 |
+| lognormal, log SD 0.3 | default | 50 | 50 | 0.0% | 100% | 0.0% (0.0) |  | 0.03 | 0.13 |
+| lognormal, log SD 0.3 | default | 200 | 200 | 0.0% | 100% | 0.0% (0.0) |  | 0.03 | 0.09 |
+| lognormal, log SD 0.3 | default | 2,000 | 2,000 | 0.0% | 100% | 0.0% (0.0) |  | 0.03 | 0.10 |
+| lognormal, log SD 0.6 | default | 5 | 5 | 94.2% | 0% | 0.0% (0.0) |  | 0.18 | 1.28 |
+| lognormal, log SD 0.6 | default | 8 | 8 | 82.0% | 0% | 0.0% (0.0) |  | 0.14 | 0.75 |
+| lognormal, log SD 0.6 | default | 10 | 10 | 68.8% | 0% | 0.0% (0.0) |  | 0.11 | 0.61 |
+| lognormal, log SD 0.6 | default | 20 | 20 | 9.0% | 0% | 0.0% (0.0) |  | 0.09 | 0.47 |
+| lognormal, log SD 0.6 | default | 50 | 50 | 0.2% | 72% | 0.0% (0.0) |  | 0.09 | 0.36 |
+| lognormal, log SD 0.6 | default | 200 | 200 | 0.0% | 100% | 0.0% (0.0) |  | 0.08 | 0.32 |
+| lognormal, log SD 0.6 | default | 2,000 | 2,000 | 0.0% | 100% | 0.0% (0.0) |  | 0.09 | 0.36 |
+| lognormal, log SD 1 | default | 5 | 5 | 100.0% | 0% | 0.0% (0.0) |  | 0.34 | 4.12 |
+| lognormal, log SD 1 | default | 8 | 8 | 99.5% | 0% | 0.0% (0.0) |  | 0.27 | 2.20 |
+| lognormal, log SD 1 | default | 10 | 10 | 98.2% | 0% | 0.0% (0.0) |  | 0.25 | 1.96 |
+| lognormal, log SD 1 | default | 20 | 20 | 78.8% | 0% | 0.0% (0.0) |  | 0.21 | 1.05 |
+| lognormal, log SD 1 | default | 50 | 50 | 14.5% | 0% | 0.0% (0.0) |  | 0.21 | 0.79 |
+| lognormal, log SD 1 | default | 200 | 200 | 2.5% | 0% | 0.0% (0.0) |  | 0.22 | 0.81 |
+| lognormal, log SD 1 | default | 2,000 | 2,000 | 0.8% | 100% | 0.8% (0.4) |  | 0.21 | 0.98 |
+| means | default | 5 | 5 | 0.2% | 0% | 0.0% (0.0) |  | 0.15 | 0.40 |
+| means | default | 8 | 8 | 0.0% | 100% | 0.0% (0.0) |  | 0.10 | 0.28 |
+| means | default | 10 | 10 | 0.0% | 100% | 0.0% (0.0) |  | 0.08 | 0.24 |
+| means | default | 20 | 20 | 0.0% | 100% | 0.0% (0.0) |  | 0.04 | 0.14 |
+| means | default | 50 | 50 | 0.0% | 100% | 0.0% (0.0) |  | 0.03 | 0.08 |
+| means | default | 200 | 200 | 0.0% | 100% | 0.0% (0.0) |  | 0.02 | 0.05 |
+| means | default | 2,000 | 2,000 | 0.0% | 100% | 0.0% (0.0) |  | 0.01 | 0.05 |
+| means | default | 5 | 50 | 7.8% | 0% | 0.0% (0.0) |  | 0.16 | 0.60 |
+| means | default | 8 | 80 | 0.0% | 100% | 0.0% (0.0) |  | 0.11 | 0.49 |
+| means | default | 10 | 100 | 0.0% | 100% | 0.0% (0.0) |  | 0.10 | 0.37 |
+| means | default | 20 | 200 | 0.0% | 100% | 0.0% (0.0) |  | 0.07 | 0.22 |
+| means | default | 50 | 500 | 0.0% | 100% | 0.0% (0.0) |  | 0.04 | 0.12 |
+| means | default | 200 | 2,000 | 0.0% | 100% | 0.0% (0.0) |  | 0.02 | 0.07 |
+| means | default | 2,000 | 20,000 | 0.0% | 100% | 0.0% (0.0) |  | 0.01 | 0.05 |
+| survival | default | 5 | 5 | 0.0% | 0% | 0.0% (0.0) |  | 0.08 | 0.38 |
+| survival | default | 8 | 8 | 0.0% | 100% | 0.0% (0.0) |  | 0.05 | 0.26 |
+| survival | default | 10 | 10 | 0.0% | 100% | 0.0% (0.0) |  | 0.03 | 0.16 |
+| survival | default | 20 | 20 | 0.0% | 100% | 0.0% (0.0) |  | 0.02 | 0.08 |
+| survival | default | 50 | 50 | 0.0% | 100% | 0.0% (0.0) |  | 0.02 | 0.06 |
+| survival | default | 200 | 200 | 0.0% | 100% | 0.0% (0.0) |  | 0.01 | 0.05 |
+| survival | default | 2,000 | 2,000 | 0.0% | 100% | 0.0% (0.0) |  | 0.01 | 0.05 |
+| conversions, 10% | right | 200 | 200 | 0.0% | 100% | 0.0% (0.0) | 100.0% (0.0) | 0.01 | 0.03 |
+| conversions, 50% | right | 200 | 200 | 0.0% | 100% | 0.0% (0.0) | 100.0% (0.0) | 0.01 | 0.03 |
+| counts per day | right | 200 | 200 | 0.0% | 98% | 0.0% (0.0) | 15.2% (1.8) | 0.10 | 0.68 |
+| counts, mean 0.3 | right | 200 | 200 | 0.0% | 100% | 0.0% (0.0) | 100.0% (0.0) | 0.00 | 0.02 |
+| counts, mean 2 | right | 200 | 200 | 0.0% | 100% | 0.0% (0.0) | 6.8% (1.3) | 0.01 | 0.10 |
+| counts, uneven | right | 200 | 200 | 0.0% | 100% | 0.0% (0.0) | 100.0% (0.0) | 0.01 | 0.03 |
+| covariate | right | 200 | 200 | 0.0% | 100% | 0.0% (0.0) | 4.8% (1.1) | 0.04 | 0.19 |
+| covariate, conversions | right | 200 | 200 | 0.0% | 100% | 0.0% (0.0) | 0.0% (0.0) | 0.01 | 0.04 |
+| covariate, counts | right | 200 | 200 | 0.0% | 100% | 0.0% (0.0) | 100.0% (0.0) | 0.01 | 0.03 |
+| covariate, means | right | 200 | 200 | 0.0% | 100% | 0.0% (0.0) | 6.2% (1.2) | 0.01 | 0.07 |
+| hurdle, log SD 0.6 | right | 200 | 200 | 0.0% | 100% | 0.0% (0.0) | 0.0% (0.0) | 0.06 | 0.29 |
+| lognormal, log SD 0.3 | right | 200 | 200 | 0.0% | 100% | 0.0% (0.0) | 0.0% (0.0) | 0.02 | 0.11 |
+| lognormal, log SD 0.6 | right | 200 | 200 | 0.0% | 100% | 0.0% (0.0) | 0.2% (0.2) | 0.10 | 0.37 |
+| means | right | 200 | 200 | 0.0% | 100% | 0.0% (0.0) | 5.0% (1.1) | 0.00 | 0.09 |
+| conversions, 10% | wrong | 200 | 200 | 0.0% | 100% | 0.0% (0.0) | 100.0% (0.0) | 0.01 | 0.03 |
+| conversions, 50% | wrong | 200 | 200 | 0.0% | 100% | 0.0% (0.0) | 100.0% (0.0) | 0.01 | 0.03 |
+| counts per day | wrong | 200 | 200 | 0.0% | 100% | 0.0% (0.0) | 99.8% (0.2) | 0.00 | 0.02 |
+| counts, mean 0.3 | wrong | 200 | 200 | 0.0% | 100% | 0.0% (0.0) | 100.0% (0.0) | 0.01 | 0.02 |
+| counts, mean 2 | wrong | 200 | 200 | 0.0% | 100% | 0.0% (0.0) | 100.0% (0.0) | 0.00 | 0.01 |
+| counts, uneven | wrong | 200 | 200 | 0.0% | 100% | 0.0% (0.0) | 100.0% (0.0) | 0.01 | 0.03 |
+| covariate | wrong | 200 | 200 | 0.0% | 100% | 0.0% (0.0) | 100.0% (0.0) | 0.04 | 0.21 |
+| covariate, conversions | wrong | 200 | 200 | 0.0% | 100% | 0.0% (0.0) | 100.0% (0.0) | 0.01 | 0.03 |
+| covariate, counts | wrong | 200 | 200 | 0.0% | 100% | 0.0% (0.0) | 100.0% (0.0) | 0.01 | 0.03 |
+| covariate, means | wrong | 200 | 200 | 0.0% | 100% | 0.0% (0.0) | 100.0% (0.0) | 0.01 | 0.04 |
+| hurdle, log SD 0.6 | wrong | 200 | 200 | 0.0% | 100% | 0.0% (0.0) | 100.0% (0.0) | 0.06 | 0.23 |
+| lognormal, log SD 0.3 | wrong | 200 | 200 | 0.0% | 100% | 0.0% (0.0) | 100.0% (0.0) | 0.03 | 0.09 |
+| lognormal, log SD 0.6 | wrong | 200 | 200 | 0.0% | 100% | 0.0% (0.0) | 100.0% (0.0) | 0.09 | 0.37 |
+| means | wrong | 200 | 200 | 0.0% | 100% | 0.0% (0.0) | 100.0% (0.0) | 0.00 | 0.00 |
 
 ## 14. The engine
 
@@ -2477,9 +3034,70 @@ has the charts.
 | control: ignored rows | log prior | 0.3728 | 1.000 | 0.030 | 0.363 | 1,104 |
 | control: ignored rows | log likelihood treatment | 0.0000 | 0.000 | 0.197 | 0.000 | 1,104 |
 | control: ignored rows | reported | 0.7225 |  | 0.021 | 0.544 | 1,104 |
+| Student-t, 20 rows, narrow prior | mu reference | 0.2810 | 1.000 | 0.031 | 0.701 | 905 |
+| Student-t, 20 rows, narrow prior | difference | 0.0750 | 0.675 | 0.022 | 0.169 | 905 |
+| Student-t, 20 rows, narrow prior | sigma reference | 0.0750 | 0.675 | 0.029 | 0.048 | 905 |
+| Student-t, 20 rows, narrow prior | sigma treatment | 0.9494 | 1.000 | 0.017 | 0.144 | 905 |
+| Student-t, 20 rows, narrow prior | nu | 0.2167 | 1.000 | 0.018 | 0.586 | 905 |
+| Student-t, 20 rows, narrow prior | effect size | 0.0536 | 0.536 | 0.026 | 0.314 | 905 |
+| Student-t, 20 rows, narrow prior | log scale ratio | 0.6263 | 1.000 | 0.026 | 0.842 | 905 |
+| Student-t, 20 rows, narrow prior | log likelihood | 0.6999 | 1.000 | 0.028 | 0.355 | 905 |
+| Student-t, 20 rows, narrow prior | log prior | 0.2381 | 1.000 | 0.016 | 0.054 | 905 |
+| Student-t, 20 rows, narrow prior | log likelihood treatment | 0.7294 | 1.000 | 0.019 | 0.613 | 905 |
+| Student-t, 20 rows, mixture prior | mu reference | 0.2488 | 1.000 | 0.027 | 0.154 | 255 |
+| Student-t, 20 rows, mixture prior | difference | 0.0522 | 0.522 | 0.046 | 0.247 | 255 |
+| Student-t, 20 rows, mixture prior | sigma reference | 0.1794 | 1.000 | 0.030 | 0.345 | 255 |
+| Student-t, 20 rows, mixture prior | sigma treatment | 0.2134 | 1.000 | 0.039 | 0.503 | 255 |
+| Student-t, 20 rows, mixture prior | nu | 0.3260 | 1.000 | 0.029 | 0.222 | 255 |
+| Student-t, 20 rows, mixture prior | effect size | 0.1277 | 1.000 | 0.042 | 0.563 | 255 |
+| Student-t, 20 rows, mixture prior | log scale ratio | 0.8376 | 1.000 | 0.022 | 0.792 | 255 |
+| Student-t, 20 rows, mixture prior | log likelihood | 0.1620 | 1.000 | 0.039 | 0.052 | 255 |
+| Student-t, 20 rows, mixture prior | log prior | 0.8663 | 1.000 | 0.017 | 0.258 | 255 |
+| Student-t, 20 rows, mixture prior | log likelihood treatment | 0.4472 | 1.000 | 0.028 | 0.561 | 255 |
+| Student-t, 20 rows, narrow prior and errors | mu reference | 0.3943 | 1.000 | 0.025 | 0.561 | 1,129 |
+| Student-t, 20 rows, narrow prior and errors | difference | 0.4378 | 1.000 | 0.033 | 0.864 | 1,129 |
+| Student-t, 20 rows, narrow prior and errors | sigma reference | 0.0031 | 0.037 | 0.021 | 0.696 | 1,129 |
+| Student-t, 20 rows, narrow prior and errors | sigma treatment | 0.2888 | 1.000 | 0.035 | 0.233 | 1,129 |
+| Student-t, 20 rows, narrow prior and errors | nu | 0.6387 | 1.000 | 0.020 | 0.132 | 1,129 |
+| Student-t, 20 rows, narrow prior and errors | move reference | 0.9690 | 1.000 | 0.015 | 0.720 | 1,129 |
+| Student-t, 20 rows, narrow prior and errors | move treatment | 0.3951 | 1.000 | 0.026 | 0.588 | 1,129 |
+| Student-t, 20 rows, narrow prior and errors | effect size | 0.5435 | 1.000 | 0.030 | 0.122 | 1,129 |
+| Student-t, 20 rows, narrow prior and errors | log scale ratio | 0.2130 | 1.000 | 0.012 | 0.781 | 1,129 |
+| Student-t, 20 rows, narrow prior and errors | log likelihood | 0.7496 | 1.000 | 0.014 | 0.652 | 1,129 |
+| Student-t, 20 rows, narrow prior and errors | log prior | 0.1794 | 1.000 | 0.030 | 0.367 | 1,129 |
+| Student-t, 20 rows, narrow prior and errors | log likelihood treatment | 0.7496 | 1.000 | 0.022 | 0.798 | 1,129 |
+| Student-t, 20 rows, covariate and errors | mu reference | 0.4833 | 1.000 | 0.022 | 0.637 | 809 |
+| Student-t, 20 rows, covariate and errors | difference | 0.6468 | 1.000 | 0.027 | 0.885 | 809 |
+| Student-t, 20 rows, covariate and errors | sigma reference | 0.7883 | 1.000 | 0.024 | 0.804 | 809 |
+| Student-t, 20 rows, covariate and errors | sigma treatment | 0.3146 | 1.000 | 0.020 | 0.113 | 809 |
+| Student-t, 20 rows, covariate and errors | nu | 0.5502 | 1.000 | 0.029 | 0.176 | 809 |
+| Student-t, 20 rows, covariate and errors | b reference | 0.3498 | 1.000 | 0.035 | 0.117 | 809 |
+| Student-t, 20 rows, covariate and errors | b treatment | 0.2697 | 1.000 | 0.021 | 0.696 | 809 |
+| Student-t, 20 rows, covariate and errors | move reference | 0.7532 | 1.000 | 0.027 | 0.881 | 809 |
+| Student-t, 20 rows, covariate and errors | move treatment | 0.9169 | 1.000 | 0.021 | 0.051 | 809 |
+| Student-t, 20 rows, covariate and errors | effect size | 0.7532 | 1.000 | 0.027 | 0.503 | 809 |
+| Student-t, 20 rows, covariate and errors | log scale ratio | 0.4061 | 1.000 | 0.023 | 0.517 | 809 |
+| Student-t, 20 rows, covariate and errors | log likelihood | 0.5330 | 1.000 | 0.031 | 0.835 | 809 |
+| Student-t, 20 rows, covariate and errors | log prior | 0.8068 | 1.000 | 0.019 | 0.715 | 809 |
+| Student-t, 20 rows, covariate and errors | log likelihood treatment | 0.9976 | 1.000 | 0.013 | 0.992 | 809 |
+| one group, 20 rows, narrow prior and error | center | 0.6091 | 1.000 | 0.029 | 0.148 | 877 |
+| one group, 20 rows, narrow prior and error | sigma | 0.5402 | 1.000 | 0.023 | 0.956 | 877 |
+| one group, 20 rows, narrow prior and error | nu | 0.7958 | 1.000 | 0.026 | 0.255 | 877 |
+| one group, 20 rows, narrow prior and error | move | 0.7830 | 1.000 | 0.013 | 0.906 | 877 |
+| one group, 20 rows, narrow prior and error | effect size | 0.6776 | 1.000 | 0.027 | 0.802 | 877 |
+| one group, 20 rows, narrow prior and error | log likelihood | 0.5064 | 1.000 | 0.022 | 0.078 | 877 |
+| one group, 20 rows, narrow prior and error | log prior | 0.8862 | 1.000 | 0.016 | 0.994 | 877 |
+| count, 20 rows, narrow prior | mean log rate | 0.2271 | 1.000 | 0.027 | 0.868 | 708 |
+| count, 20 rows, narrow prior | log rate ratio | 0.3999 | 1.000 | 0.018 | 0.647 | 708 |
+| count, 20 rows, narrow prior | overdispersion reference | 0.8935 | 1.000 | 0.018 | 0.462 | 708 |
+| count, 20 rows, narrow prior | overdispersion treatment | 0.4195 | 1.000 | 0.023 | 0.667 | 708 |
+| count, 20 rows, narrow prior | difference | 0.8097 | 1.000 | 0.022 | 0.983 | 708 |
+| count, 20 rows, narrow prior | log likelihood | 0.6824 | 1.000 | 0.015 | 0.455 | 708 |
+| count, 20 rows, narrow prior | log prior | 0.8519 | 1.000 | 0.023 | 0.715 | 708 |
+| count, 20 rows, narrow prior | log likelihood treatment | 0.1310 | 1.000 | 0.027 | 0.566 | 708 |
 
 A design below 0.05 after the correction is simulated again with ten
-times as many data sets, and that result decides. This happened to 1 of
+times as many data sets, and that result decides. This happened to 2 of
 them:
 
 | Design | Quantity | Data sets | p-value | After Holm | Largest gap |
@@ -2495,6 +3113,18 @@ them:
 | Student-t, 20 rows | log prior | 10,000 | 0.8440 | 1.000 | 0.005 |
 | Student-t, 20 rows | log likelihood treatment | 10,000 | 0.0237 | 0.237 | 0.012 |
 | Student-t, 20 rows | reported | 10,000 | 0.1356 |  | 0.010 |
+| Student-t, 20 rows, narrow prior and errors | mu reference | 10,000 | 0.5227 | 1.000 | 0.006 |
+| Student-t, 20 rows, narrow prior and errors | difference | 10,000 | 0.5701 | 1.000 | 0.010 |
+| Student-t, 20 rows, narrow prior and errors | sigma reference | 10,000 | 0.0848 | 1.000 | 0.014 |
+| Student-t, 20 rows, narrow prior and errors | sigma treatment | 10,000 | 0.5509 | 1.000 | 0.010 |
+| Student-t, 20 rows, narrow prior and errors | nu | 10,000 | 0.1266 | 1.000 | 0.013 |
+| Student-t, 20 rows, narrow prior and errors | move reference | 10,000 | 0.2554 | 1.000 | 0.011 |
+| Student-t, 20 rows, narrow prior and errors | move treatment | 10,000 | 0.1270 | 1.000 | 0.009 |
+| Student-t, 20 rows, narrow prior and errors | effect size | 10,000 | 0.5472 | 1.000 | 0.010 |
+| Student-t, 20 rows, narrow prior and errors | log scale ratio | 10,000 | 0.2099 | 1.000 | 0.012 |
+| Student-t, 20 rows, narrow prior and errors | log likelihood | 10,000 | 0.6946 | 1.000 | 0.008 |
+| Student-t, 20 rows, narrow prior and errors | log prior | 10,000 | 0.1095 | 1.000 | 0.013 |
+| Student-t, 20 rows, narrow prior and errors | log likelihood treatment | 10,000 | 0.4469 | 1.000 | 0.008 |
 
 Bins against every row, on the same data. `Worst gap` is in posterior
 SDs:
@@ -2502,29 +3132,29 @@ SDs:
 | Values | nu | Rows per group | Points | Worst gap | Failed | Seconds, bins | Seconds, every row |
 |:---|---:|---:|---:|---:|:---|---:|---:|
 | t | 1.2 | 2,000 | 154 | 0.068 (0.038) | 0 of 12 | 0.7 | 1.7 |
-| t | 2.0 | 2,000 | 165 | 0.064 (0.040) | 0 of 12 | 0.8 | 1.4 |
-| t | 4.0 | 2,000 | 182 | 0.078 (0.038) | 0 of 12 | 0.6 | 1.6 |
+| t | 2.0 | 2,000 | 165 | 0.064 (0.040) | 0 of 12 | 0.7 | 1.4 |
+| t | 4.0 | 2,000 | 182 | 0.078 (0.038) | 0 of 12 | 0.7 | 1.5 |
 | t | 30.0 | 2,000 | 192 | 0.047 (0.040) | 0 of 12 | 0.6 | 1.2 |
 | t | 1.2 | 2,000 | 154 | 0.068 (0.050) | 0 of 12 | 0.6 | 1.4 |
 | t | 2.0 | 2,000 | 152 | 0.097 (0.052) | 0 of 12 | 0.8 | 1.4 |
 | t | 4.0 | 2,000 | 171 | 0.086 (0.042) | 0 of 12 | 0.7 | 1.5 |
-| t | 30.0 | 2,000 | 191 | 0.089 (0.046) | 0 of 12 | 0.6 | 1.4 |
-| t | 1.2 | 2,000 | 135 | 0.067 (0.041) | 0 of 12 | 0.5 | 1.4 |
-| t | 2.0 | 2,000 | 154 | 0.098 (0.041) | 0 of 12 | 0.6 | 1.6 |
-| t | 4.0 | 2,000 | 165 | 0.118 (0.051) | 0 of 12 | 0.8 | 1.4 |
-| t | 30.0 | 2,000 | 189 | 0.040 (0.066) | 0 of 12 | 0.6 | 1.6 |
-| t | 1.2 | 10,000 | 162 | 0.098 (0.044) | 0 of 12 | 0.7 | 6.1 |
-| t | 2.0 | 10,000 | 180 | 0.064 (0.051) | 0 of 12 | 0.8 | 7.8 |
-| t | 4.0 | 10,000 | 179 | 0.075 (0.050) | 0 of 12 | 0.7 | 7.8 |
+| t | 30.0 | 2,000 | 191 | 0.089 (0.046) | 0 of 12 | 0.6 | 1.3 |
+| t | 1.2 | 2,000 | 135 | 0.067 (0.041) | 0 of 12 | 0.7 | 1.3 |
+| t | 2.0 | 2,000 | 154 | 0.098 (0.041) | 0 of 12 | 0.6 | 1.5 |
+| t | 4.0 | 2,000 | 165 | 0.118 (0.051) | 0 of 12 | 0.6 | 1.5 |
+| t | 30.0 | 2,000 | 189 | 0.040 (0.066) | 0 of 12 | 0.7 | 1.2 |
+| t | 1.2 | 10,000 | 162 | 0.098 (0.044) | 0 of 12 | 0.6 | 6.0 |
+| t | 2.0 | 10,000 | 180 | 0.064 (0.051) | 0 of 12 | 1.0 | 7.6 |
+| t | 4.0 | 10,000 | 179 | 0.075 (0.050) | 0 of 12 | 0.8 | 7.5 |
 | t | 30.0 | 10,000 | 196 | 0.110 (0.043) | 0 of 12 | 0.7 | 5.6 |
-| t | 1.2 | 10,000 | 172 | 0.119 (0.045) | 0 of 12 | 0.6 | 6.0 |
-| t | 2.0 | 10,000 | 172 | 0.086 (0.041) | 0 of 12 | 0.9 | 8.1 |
-| t | 4.0 | 10,000 | 168 | 0.087 (0.044) | 0 of 12 | 0.9 | 7.7 |
-| t | 30.0 | 10,000 | 196 | 0.078 (0.093) | 0 of 12 | 0.7 | 5.8 |
-| t | 1.2 | 10,000 | 164 | 0.057 (0.036) | 0 of 12 | 0.6 | 5.9 |
-| t | 2.0 | 10,000 | 169 | 0.100 (0.051) | 0 of 12 | 0.9 | 8.0 |
-| t | 4.0 | 10,000 | 188 | 0.082 (0.042) | 0 of 12 | 0.9 | 7.6 |
-| t | 30.0 | 10,000 | 199 | 0.035 (0.059) | 0 of 12 | 0.6 | 5.4 |
+| t | 1.2 | 10,000 | 172 | 0.119 (0.045) | 0 of 12 | 0.7 | 6.1 |
+| t | 2.0 | 10,000 | 172 | 0.086 (0.041) | 0 of 12 | 0.8 | 7.8 |
+| t | 4.0 | 10,000 | 168 | 0.087 (0.044) | 0 of 12 | 0.7 | 7.7 |
+| t | 30.0 | 10,000 | 196 | 0.078 (0.093) | 0 of 12 | 0.7 | 5.6 |
+| t | 1.2 | 10,000 | 164 | 0.057 (0.036) | 0 of 12 | 0.6 | 5.8 |
+| t | 2.0 | 10,000 | 169 | 0.100 (0.051) | 0 of 12 | 0.7 | 7.7 |
+| t | 4.0 | 10,000 | 188 | 0.082 (0.042) | 0 of 12 | 0.8 | 7.4 |
+| t | 30.0 | 10,000 | 199 | 0.035 (0.059) | 0 of 12 | 0.7 | 5.5 |
 
 How often the sampler fails its own limits (Vehtari et al., 2021), and
 whether a seed repeats the draws:
@@ -2592,11 +3222,11 @@ posterior SDs:
 | Data                   |      Rows | Seconds, best2 | Seconds, BEST | Memory, MB |
 |:-----------------------|----------:|---------------:|--------------:|-----------:|
 | smart drug (42 and 47) |        89 |           0.23 |          24.7 |         82 |
-| 100 per arm            |       200 |           0.27 |          62.3 |         82 |
+| 100 per arm            |       200 |           0.28 |          62.3 |         82 |
 | 1,000 per arm          |     2,000 |           0.58 |               |         84 |
-| 5,000 per arm          |    10,000 |           0.49 |               |         85 |
+| 5,000 per arm          |    10,000 |           0.51 |               |         85 |
 | 100,000 per arm        |   200,000 |           0.82 |               |        133 |
-| 1,000,000 per arm      | 2,000,000 |           1.06 |               |        580 |
+| 1,000,000 per arm      | 2,000,000 |           1.07 |               |        580 |
 
 ## 15. Published studies
 
@@ -2650,16 +3280,18 @@ gives in the console:
 | note | Some pairs had only one of their two rows, so they can’t be compared. | See why they are missing. If the treatment caused it, the pairs that stay are not a fair sample. | [`?best_fit`](https://jospablo777.github.io/best2/reference/best_fit.md) |
 | note | With many groups, the best one is partly the luckiest one. | Pool them with best_pairs(pool = TRUE) before you name a winner. | [`vignette("many-groups")`](https://jospablo777.github.io/best2/articles/many-groups.md) |
 | note | One value repeats a lot, such as the zeros of revenue. The t model sees a smooth curve and not that step. | For revenue or cost per unit use family = “mean”. | [`vignette("large-samples")`](https://jospablo777.github.io/best2/articles/large-samples.md) |
-| warning | One value holds a quarter of a group or more. The center sits near it and says little about the other rows. | For revenue or cost per unit use family = “mean”. Or compare the share at that value and the other rows apart. | [`vignette("large-samples")`](https://jospablo777.github.io/best2/articles/large-samples.md) |
+| warning | One value holds a quarter of a group or more, and the interval of the center misses the center of the other rows. | For revenue or cost per unit use family = “mean”. Or compare the share at that value and the other rows apart. | [`vignette("large-samples")`](https://jospablo777.github.io/best2/articles/large-samples.md) |
 | warning | The outcome has a few whole values, like the stars of a rating. The distance between two of them means nothing. | Compare ratings with best_ratings(), and counts with family = “count”. | [`vignette("skewed-outcomes")`](https://jospablo777.github.io/best2/articles/skewed-outcomes.md) |
 | note | Many values are equal in both groups. | Use the probability of superiority of best_check(), which counts the ties as half. | [`?best_check`](https://jospablo777.github.io/best2/reference/best_check.md) |
-| note | The values are skewed. The t model alone was too sure about the centers, and the interval was widened to what the data support. | Nothing for the typical value. For the mean or the total use family = “mean”. | [`vignette("large-samples")`](https://jospablo777.github.io/best2/articles/large-samples.md) |
+| note | The values are skewed. The t model alone was too sure about the centers, so the fit uses the spread that the data support. | Nothing for the typical value. For the mean or the total use family = “mean”. | [`vignette("large-samples")`](https://jospablo777.github.io/best2/articles/large-samples.md) |
 | warning | The difference in centers is not the difference in means, because the values are skewed. | Decide which one answers your question. For means use family = “mean”. | [`vignette("skewed-outcomes")`](https://jospablo777.github.io/best2/articles/skewed-outcomes.md) |
 | warning | The mean that the model computes is not the mean of the data, because they are not lognormal. | Use family = “mean”. | [`vignette("when-to-trust")`](https://jospablo777.github.io/best2/articles/when-to-trust.md) |
 | warning | A small group with a long tail: its mean looks too low most of the time, because the large values are rare. | Collect more rows in the small group, or use groups of equal size. | [`vignette("when-to-trust")`](https://jospablo777.github.io/best2/articles/when-to-trust.md) |
 | note | One value holds a large part of the spread, so it decides much of the comparison of means. Small changes are missed, and large ones look smaller. | Cap the values at a limit fixed before the test, or use a family that fits them. | [`vignette("skewed-outcomes")`](https://jospablo777.github.io/best2/articles/skewed-outcomes.md) |
 | note | There are so few rows that the answer leans on the prior. | Collect more rows, or say what difference you could believe in with best_priors(). | [`vignette("for-statisticians")`](https://jospablo777.github.io/best2/articles/for-statisticians.md) |
-| note | The counts vary more than the model allows, so the interval uses the spread of the data. | Nothing. If a few users have most of the events, look at them. | [`vignette("skewed-outcomes")`](https://jospablo777.github.io/best2/articles/skewed-outcomes.md) |
+| note | The mean of lognormal values depends on the spread of their logs, and so few rows leave room for a very large one. The interval can reach values that no row is near. | Compare the medians (ratio_medians in the draws), or collect more rows. | [`vignette("skewed-outcomes")`](https://jospablo777.github.io/best2/articles/skewed-outcomes.md) |
+| note | The counts vary more than the model allows, so the fit uses the spread of the data. | If a few units have most of the events, look at them. With fewer than 200 units per arm the interval can still be too narrow. | [`vignette("skewed-outcomes")`](https://jospablo777.github.io/best2/articles/skewed-outcomes.md) |
+| warning | The units with more exposure have another rate, and the model takes one rate for all of them. Its rate is then different from the total count over the total exposure. | Compare the totals with best_ratio(). | [`vignette("skewed-outcomes")`](https://jospablo777.github.io/best2/articles/skewed-outcomes.md) |
 | note | The counts vary less than the model says, and the interval is wider than it needs to be. | Use family = “mean” for a narrower one. | [`vignette("skewed-outcomes")`](https://jospablo777.github.io/best2/articles/skewed-outcomes.md) |
 | warning | A few rows move the result. | Look at those rows. Correct the errors, keep the true values, and say what you did. | [`?best_check`](https://jospablo777.github.io/best2/reference/best_check.md) |
 | warning | Nobody in one group was followed up to the horizon, so the end of its curve is a guess. | Use a shorter horizon, or wait. | [`vignette("retention")`](https://jospablo777.github.io/best2/articles/retention.md) |
@@ -2667,14 +3299,14 @@ gives in the console:
 | warning | One arm has a single value of a covariate that varies in the others, so the adjustment guesses outside the data. | Compare the rows the arms share, or leave the covariate out. | [`?best_fit`](https://jospablo777.github.io/best2/reference/best_fit.md) |
 | note | Few units have different values in the two arms, and only they inform the difference. | Read the interval as wide on purpose; more units, or units on which the arms disagree more often, narrow it. | [`?best_fit`](https://jospablo777.github.io/best2/reference/best_fit.md) |
 | note | Some rows have no value of a covariate. They take the mean and a column that marks them. | Nothing, if the values were missing before the assignment. | [`?best_fit`](https://jospablo777.github.io/best2/reference/best_fit.md) |
-| note | With many rows the slopes are estimated first and the groups after. | Nothing. The result changes by about 2% of its SD. | [`vignette("model")`](https://jospablo777.github.io/best2/articles/model.md) |
+| note | With many rows the slopes are estimated first and the groups after. | Nothing. The error of the slopes is in the result. | [`vignette("model")`](https://jospablo777.github.io/best2/articles/model.md) |
 | note | Conversions with covariates use a model of the means, as CUPED does. | Nothing in a large test. In a small one fit without covariates. | [`vignette("model")`](https://jospablo777.github.io/best2/articles/model.md) |
 | note | Counts with covariates use a model of the means, as CUPED does. | Nothing in a large test. In a small one fit without covariates. | [`vignette("model")`](https://jospablo777.github.io/best2/articles/model.md) |
 | note | Revenue with covariates uses a model of the means, as CUPED does. | Nothing in a large test. In a small one fit without covariates. | [`vignette("model")`](https://jospablo777.github.io/best2/articles/model.md) |
 | warning | The same test was decided before with fewer rows. Deciding again and again finds winners where there are none. | Plan the looks with best_plan() and follow them with best_monitor(). | [`vignette("ab-testing")`](https://jospablo777.github.io/best2/articles/ab-testing.md) |
 | warning | The test has not reached its planned size. | Wait, or plan early looks with best_looks(). | [`vignette("ab-testing")`](https://jospablo777.github.io/best2/articles/ab-testing.md) |
 | warning | The effect is not the same at each look. | Look at the timeline. best_exposure() separates a first impression from what stays. | [`vignette("ab-testing")`](https://jospablo777.github.io/best2/articles/ab-testing.md) |
-| note | The probability is so close to the limit that another run of the sampler could change the decision. | Refit with best_sampler(“precise”). | [`?best_decide`](https://jospablo777.github.io/best2/reference/best_decide.md) |
+| note | The probability is so close to the limit that another run of the sampler could change the decision. | Refit with best_sampler(“precise”). If the note comes back it is a close call: report the probability next to the decision. | [`?best_decide`](https://jospablo777.github.io/best2/reference/best_decide.md) |
 | note | The interval is wider than the ROPE, so the data can’t show that the groups are equal. | Say “we don’t know yet” and not “there is no effect”. | [`vignette("reading-results")`](https://jospablo777.github.io/best2/articles/reading-results.md) |
 | note | The report has no decision rule, so each reader will use a different one. | Run best_decide() and give its result to best_report(). | [`?best_report`](https://jospablo777.github.io/best2/reference/best_report.md) |
 | note | Without a baseline the prior takes its scale from the first look. | Give the outcome from before the test as `baseline`. | [`?best_plan`](https://jospablo777.github.io/best2/reference/best_plan.md) |
@@ -2682,7 +3314,7 @@ gives in the console:
 | note | This run will take a while. | Wait, or use fewer simulations with n_sims. | [`?best_power`](https://jospablo777.github.io/best2/reference/best_power.md) |
 | note | The reference is close to zero, so a lift in percent is huge and jumps with each new row. | Read the difference in the units of the outcome. | [`?best_effects`](https://jospablo777.github.io/best2/reference/best_effects.md) |
 | note | The change moved the number of sessions, so revenue per session can rise while revenue falls. | Compare the numerator per user first. | [`?best_ratio`](https://jospablo777.github.io/best2/reference/best_ratio.md) |
-| note | The tails are so heavy that the SD has no finite value. | Use the effect size by scale, d_scale. | [`?best_effects`](https://jospablo777.github.io/best2/reference/best_effects.md) |
+| note | The tails are so heavy that the SD has no finite value. | Read the probability of superiority. d_scale isn’t comparable to Cohen’s d. | [`?best_effects`](https://jospablo777.github.io/best2/reference/best_effects.md) |
 | note | The highest density interval of a ratio is not the ratio of the limits. | Use interval = “eti” for ratios and percentages. | [`?best_effects`](https://jospablo777.github.io/best2/reference/best_effects.md) |
 | note | The classical comparison is not reliable with so few rows. | Read the Bayesian interval. | [`?best_frequentist`](https://jospablo777.github.io/best2/reference/best_frequentist.md) |
 | note | There are too few rows to compare the tails of the groups. | Read the middle quantiles only. | [`?best_quantile_effects`](https://jospablo777.github.io/best2/reference/best_quantile_effects.md) |
@@ -2693,13 +3325,12 @@ gives in the console:
 | warning | The answer depends on the prior as much as on the data. | Report the result with both priors, or collect more data. | [`vignette("priors")`](https://jospablo777.github.io/best2/articles/priors.md) |
 | note | This check can’t see the effect of a flat prior. | Use best_sensitivity(method = “refit”). | [`?best_sensitivity`](https://jospablo777.github.io/best2/reference/best_sensitivity.md) |
 | note | The quick check of the prior is not reliable for this fit. | Use best_sensitivity(method = “refit”). | [`?best_sensitivity`](https://jospablo777.github.io/best2/reference/best_sensitivity.md) |
-| warning | The prior of the fit is too narrow to compute a stable Bayes factor. | Refit with a wider effect prior. | [`?best_bayes_factor`](https://jospablo777.github.io/best2/reference/best_bayes_factor.md) |
 | warning | The record has only significant results. The lost ones are what teaches how often a change does nothing. | Add every finished test to the record. | [`?best_shrink`](https://jospablo777.github.io/best2/reference/best_shrink.md) |
 | note | With so few tests the spread of the true effects is nearly a guess. | Use it as a careful correction, and keep adding tests with best_registry_add(). | [`?best_shrink`](https://jospablo777.github.io/best2/reference/best_shrink.md) |
 | note | These intervals trust the standard errors of small tests too much. | Read `lower` and `upper`, which use the degrees of freedom. | [`?best_shrink`](https://jospablo777.github.io/best2/reference/best_shrink.md) |
 | warning | The early metrics say little about the long-term one. | Find better ones, or wait for the long-term metric. | [`?best_surrogate_index`](https://jospablo777.github.io/best2/reference/best_surrogate_index.md) |
-| warning | The chains don’t agree yet, so the numbers can change with another run. | Refit with sampler = best_sampler(“precise”). Don’t use this fit. | [`?best_diagnose`](https://jospablo777.github.io/best2/reference/best_diagnose.md) |
-| warning | The sampler failed in some corner of the model, and the interval can be wrong there. | Refit with sampler = best_sampler(adapt_delta = 0.999). | [`?best_diagnose`](https://jospablo777.github.io/best2/reference/best_diagnose.md) |
+| warning | The chains don’t agree yet, so the numbers can change with another run. | Refit with sampler = best_sampler(“precise”), and don’t use this fit. If the warning comes back, leave out the covariates or use the normal model. | [`?best_diagnose`](https://jospablo777.github.io/best2/reference/best_diagnose.md) |
+| warning | The sampler failed in some corner of the model, and the interval can be wrong there. | Refit with sampler = best_sampler(adapt_delta = 0.999). If the warning comes back, leave out the covariates or use the normal model. | [`?best_diagnose`](https://jospablo777.github.io/best2/reference/best_diagnose.md) |
 | note | The check of single rows takes too long with this much data. | Run it on a sample of rows. | [`?best_check`](https://jospablo777.github.io/best2/reference/best_check.md) |
 
 ## 17. Where each number comes from

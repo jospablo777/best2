@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -97,7 +97,8 @@
 <dd><p>For <code>"refit"</code>, a named list of <code><a href="best_priors.html">best_priors()</a></code> objects.
 <code>NULL</code> uses the default priors, the classic priors, a normal likelihood,
 a prior on <code>nu</code> that keeps the standard deviation finite, and effect
-priors half and twice as wide as the default. Rates measured on the same
+priors half and twice as wide as the default, after the prior of the fit
+(<code>"yours"</code>) if you chose one. Rates measured on the same
 units (<code>best_fit(family = "binomial", pair = )</code>) take no other priors:
 their refit puts half a unit, 2 units (the default) and 8 units of prior
 on the patterns, and needs no <code>data</code>.</p></dd>
@@ -112,7 +113,9 @@ compare with the reference.</p></dd>
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A tibble of class <code>best2_sensitivity</code>. For <code>"powerscale"</code>: one row
 per parameter with the prior and likelihood sensitivity and the
-diagnosis. For <code>"refit"</code>: one row per prior with the median, the 95%
+diagnosis, with the difference of the logs (<code>log_difference</code>), where the
+lognormal and hurdle families have their prior. For <code>"refit"</code>: one row per
+prior with the median, the 95%
 interval and the ROPE probabilities of the difference. <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> draws
 the <code>"refit"</code> result.</p>
     </div>
@@ -211,8 +214,8 @@ Human Behaviour, 5</em>, 1282-1291. <a href="https://doi.org/10.1038/s41562-021-
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> classic (Kruschke, 2…  1.02   0.168   1.87 0          0.989   0.010<span style="text-decoration: underline;">7</span> TRUE     </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">3</span> normal likelihood      1.56  -<span style="color: #BB0000;">0.357</span>   3.40 0.000<span style="text-decoration: underline;">75</span>    0.666   0.333  TRUE     </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">4</span> nu above 2.5 (finite…  0.978  0.044<span style="text-decoration: underline;">8</span>  1.92 0          0.98    0.02   TRUE     </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">5</span> effect prior half as…  1.02   0.089<span style="text-decoration: underline;">7</span>  1.78 0          0.989   0.011  TRUE     </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">6</span> effect prior twice a…  1.02   0.124   1.80 0          0.986   0.013<span style="text-decoration: underline;">8</span> TRUE     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">5</span> effect prior half as…  1.01   0.083<span style="text-decoration: underline;">7</span>  1.85 0          0.984   0.016<span style="text-decoration: underline;">2</span> TRUE     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">6</span> effect prior twice a…  1.03   0.169   1.92 0          0.983   0.016<span style="text-decoration: underline;">8</span> TRUE     </span>
 <span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">refits</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="best_sensitivity-1.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span><span class="co"># }</span></span></span>

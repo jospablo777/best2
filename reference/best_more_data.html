@@ -13,7 +13,7 @@ the number of extra rows that earns the most."><meta property="og:image" content
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -173,10 +173,10 @@ difference is close to normal.</p>
 <p>Let \(a\) be the posterior mean of the gain, the difference in the better
 direction minus <code>cost</code>, and \(v\) its variance. Deciding now earns
 \(\max(a, 0)\) per unit. The rows so far, \(N\), give the
-difference a standard error \(s\), so \(M\) more rows give an
-independent estimate with variance \(s_f^2 = s^2 N / M\). Before seeing
-them, the new posterior mean is normal around \(a\) with standard
-deviation
+difference a standard error \(s\) without the prior, so \(M\) more
+rows give an independent estimate with variance \(s_f^2 = s^2 N / M\).
+Before seeing them, the new posterior mean is normal around \(a\) with
+standard deviation
 $$\omega = \frac{v}{\sqrt{v + s_f^2}},$$
 and the value of the extra rows, per unit, is
 $$\mathrm{EVSI}(M) = \omega\,\phi(|a|/\omega) - |a|\,\Phi(-|a|/\omega).

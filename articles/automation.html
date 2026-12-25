@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -148,7 +148,7 @@
 <span>  <span class="fu">notify_team</span><span class="op">(</span><span class="va">status</span><span class="op">$</span><span class="va">explanation</span><span class="op">)</span> <span class="co"># your alert</span></span>
 <span><span class="op">}</span></span></code></pre></div>
 </div>
-<p>When a fit doesn’t converge or a probability sits right at the rule, <code><a href="../reference/best_monitor.html">best_monitor()</a></code> repeats the look with ten times the draws. <code>"retry"</code> means that this was not enough; the next run looks again with more rows.</p>
+<p>When a fit doesn’t converge or a probability sits right at the rule, <code><a href="../reference/best_monitor.html">best_monitor()</a></code> repeats the look with ten times the draws. <code>"retry"</code> means that this was not enough; the next run looks again with more rows. At the last look there are no more rows to wait for, so the rule decides and <code>status$close_call</code> is <code>TRUE</code>.</p>
 </section><section class="level2"><h2 id="each-run-a-row-for-the-dashboard">3. Each run: a row for the dashboard<a class="anchor" aria-label="anchor" href="#each-run-a-row-for-the-dashboard"></a>
 </h2>
 <p><code><a href="../reference/best_summarise.html">best_summarise()</a></code> turns a fit into one row per contrast, with the numbers a dashboard shows, or the same as JSON for a pipeline that doesn’t speak R:</p>

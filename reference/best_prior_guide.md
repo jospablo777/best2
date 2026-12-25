@@ -129,7 +129,9 @@ curvature of the log prior matched to the information \\n/(2\sigma^2)\\
 that a difference of means with \\n\\ rows per arm carries (Morita et
 al., 2008). For a normal prior with SD \\\tau\\ it is
 \\2\sigma^2/\tau^2\\, so the default (\\\tau = 2.5\sigma\\) counts as a
-third of a row. The prior from past experiments is the mixture
+third of a row. The mean of one group, or of the differences of pairs,
+has the information \\n/\sigma^2\\, and there the prior counts as half
+as many rows. The prior from past experiments is the mixture
 \$\$p(\delta) = 0.8\\ g(\delta) + 0.2\\ N(\delta \mid 0, 2.5\sigma),\$\$
 with \\g\\ the predictive distribution of a new effect from
 [`best_shrink()`](https://jospablo777.github.io/best2/reference/best_shrink.md)

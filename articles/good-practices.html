@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -258,7 +258,7 @@
 <p>Both statements are true. The default model answers about the typical value, because it doesn’t let a few large purchases decide. If your question is money, you want the mean: <code>family = "mean"</code>. <code><a href="../articles/skewed-outcomes.html">vignette("skewed-outcomes")</a></code> goes deeper.</p>
 </section><section class="level3"><h3 id="many-rows-with-the-same-value">5. Many rows with the same value<a class="anchor" aria-label="anchor" href="#many-rows-with-the-same-value"></a>
 </h3>
-<p>Revenue per visitor is mostly zeros. With more than half of the rows on one value, the t model collapses: its scale goes to zero and the interval with it. The original <code>BEST</code> gives you that interval, very narrow and very wrong. best2 refuses those data, and warns you from a quarter of the rows on. <code><a href="../articles/large-samples.html">vignette("large-samples")</a></code> tells the story with charts.</p>
+<p>Revenue per visitor is mostly zeros. With more than half of the rows on one value, the t model collapses: its scale goes to zero and the interval with it. The original <code>BEST</code> gives you that interval, very narrow and very wrong. best2 refuses those data. From a quarter of the rows on, it warns you when that value pulls the center away from the other rows. <code><a href="../articles/large-samples.html">vignette("large-samples")</a></code> tells the story with charts.</p>
 <p><strong>Do this:</strong> <code>family = "mean"</code> for what each visitor brings, and <code>family = "binomial"</code> for how many buy.</p>
 </section><section class="level3"><h3 id="looking-at-each-group-and-not-at-the-difference">6. Looking at each group and not at the difference<a class="anchor" aria-label="anchor" href="#looking-at-each-group-and-not-at-the-difference"></a>
 </h3>
@@ -386,8 +386,8 @@
 <div class="cell-output-display">
 <table class="table caption-top">
 <colgroup>
-<col style="width: 56%">
-<col style="width: 44%">
+<col style="width: 53%">
+<col style="width: 46%">
 </colgroup>
 <thead><tr class="header">
 <th style="text-align: left;">What it means</th>
@@ -403,7 +403,7 @@
 <td style="text-align: left;">Find the cause before reading the effect. best_check_data() looks by segment and by day.</td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;">One value holds a quarter of a group or more. The center sits near it and says little about the other rows.</td>
+<td style="text-align: left;">One value holds a quarter of a group or more, and the interval of the center misses the center of the other rows.</td>
 <td style="text-align: left;">For revenue or cost per unit use family = “mean”. Or compare the share at that value and the other rows apart.</td>
 </tr>
 <tr class="even">
@@ -423,44 +423,44 @@
 <td style="text-align: left;">Collect more rows in the small group, or use groups of equal size.</td>
 </tr>
 <tr class="even">
+<td style="text-align: left;">The units with more exposure have another rate, and the model takes one rate for all of them. Its rate is then different from the total count over the total exposure.</td>
+<td style="text-align: left;">Compare the totals with best_ratio().</td>
+</tr>
+<tr class="odd">
 <td style="text-align: left;">A few rows move the result.</td>
 <td style="text-align: left;">Look at those rows. Correct the errors, keep the true values, and say what you did.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">Nobody in one group was followed up to the horizon, so the end of its curve is a guess.</td>
 <td style="text-align: left;">Use a shorter horizon, or wait.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">There are few rows for so many covariates, and the adjustment can do more harm than good.</td>
 <td style="text-align: left;">Keep one or two: the same metric before the test is the best one.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">One arm has a single value of a covariate that varies in the others, so the adjustment guesses outside the data.</td>
 <td style="text-align: left;">Compare the rows the arms share, or leave the covariate out.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">The same test was decided before with fewer rows. Deciding again and again finds winners where there are none.</td>
 <td style="text-align: left;">Plan the looks with best_plan() and follow them with best_monitor().</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">The test has not reached its planned size.</td>
 <td style="text-align: left;">Wait, or plan early looks with best_looks().</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">The effect is not the same at each look.</td>
 <td style="text-align: left;">Look at the timeline. best_exposure() separates a first impression from what stays.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">Your prior and the data contradict each other, and the result is a compromise that neither of them supports. With few rows it can sit on the prior and ignore the data.</td>
 <td style="text-align: left;">Fit without <code>effect</code> in best_priors() to see what the data say. Then look for the mistake: the units of the prior are a common one.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">The answer depends on the prior as much as on the data.</td>
 <td style="text-align: left;">Report the result with both priors, or collect more data.</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">The prior of the fit is too narrow to compute a stable Bayes factor.</td>
-<td style="text-align: left;">Refit with a wider effect prior.</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">The record has only significant results. The lost ones are what teaches how often a change does nothing.</td>
@@ -472,11 +472,11 @@
 </tr>
 <tr class="even">
 <td style="text-align: left;">The chains don’t agree yet, so the numbers can change with another run.</td>
-<td style="text-align: left;">Refit with sampler = best_sampler(“precise”). Don’t use this fit.</td>
+<td style="text-align: left;">Refit with sampler = best_sampler(“precise”), and don’t use this fit. If the warning comes back, leave out the covariates or use the normal model.</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">The sampler failed in some corner of the model, and the interval can be wrong there.</td>
-<td style="text-align: left;">Refit with sampler = best_sampler(adapt_delta = 0.999).</td>
+<td style="text-align: left;">Refit with sampler = best_sampler(adapt_delta = 0.999). If the warning comes back, leave out the covariates or use the normal model.</td>
 </tr>
 </tbody>
 </table>

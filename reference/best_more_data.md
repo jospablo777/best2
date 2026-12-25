@@ -112,9 +112,9 @@ difference is close to normal.
 Let \\a\\ be the posterior mean of the gain, the difference in the
 better direction minus `cost`, and \\v\\ its variance. Deciding now
 earns \\\max(a, 0)\\ per unit. The rows so far, \\N\\, give the
-difference a standard error \\s\\, so \\M\\ more rows give an
-independent estimate with variance \\s_f^2 = s^2 N / M\\. Before seeing
-them, the new posterior mean is normal around \\a\\ with standard
+difference a standard error \\s\\ without the prior, so \\M\\ more rows
+give an independent estimate with variance \\s_f^2 = s^2 N / M\\. Before
+seeing them, the new posterior mean is normal around \\a\\ with standard
 deviation \$\$\omega = \frac{v}{\sqrt{v + s_f^2}},\$\$ and the value of
 the extra rows, per unit, is \$\$\mathrm{EVSI}(M) =
 \omega\\\phi(\|a\|/\omega) - \|a\|\\\Phi(-\|a\|/\omega). \$\$ With

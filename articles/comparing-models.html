@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -181,18 +181,18 @@
 <span><span class="co">#&gt; data.</span></span>
 <span><span class="co">#&gt; ℹ The 95% HDI is wider than the ROPE. It would need about 8,235 rows per arm at</span></span>
 <span><span class="co">#&gt;   this spread; there are 2,000.</span></span>
-<span><span class="co">#&gt; ! Undecided: no zone reaches 95% (below &lt;1%, inside 16%, above 84%).</span></span>
+<span><span class="co">#&gt; ! Undecided: no zone holds more than 95% (below &lt;1%, inside 16%, above 84%).</span></span>
 <span><span class="co">#&gt; Estimates the difference in rates.</span></span>
 <span><span class="co">#&gt; A single analysis at the planned size. Deciding again as data arrive needs a</span></span>
 <span><span class="co">#&gt; plan: best_plan() and best_monitor().</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; # A tibble: 1 × 15</span></span>
+<span><span class="co">#&gt; # A tibble: 1 × 16</span></span>
 <span><span class="co">#&gt;   contrast        rule  rope_lower rope_upper p_lower p_inside p_higher decision</span></span>
 <span><span class="co">#&gt;   &lt;chr&gt;           &lt;chr&gt;      &lt;dbl&gt;      &lt;dbl&gt;   &lt;dbl&gt;    &lt;dbl&gt;    &lt;dbl&gt; &lt;chr&gt;   </span></span>
 <span><span class="co">#&gt; 1 candidate - cu… rope       -0.01       0.01   0.002    0.156    0.842 undecid…</span></span>
-<span><span class="co">#&gt; # ℹ 7 more variables: loss_treatment &lt;dbl&gt;, loss_reference &lt;dbl&gt;,</span></span>
-<span><span class="co">#&gt; #   skeptical &lt;chr&gt;, lower &lt;dbl&gt;, upper &lt;dbl&gt;, rope_distance &lt;dbl&gt;,</span></span>
-<span><span class="co">#&gt; #   at_edge &lt;lgl&gt;</span></span></code></pre></div>
+<span><span class="co">#&gt; # ℹ 8 more variables: loss_treatment &lt;dbl&gt;, loss_reference &lt;dbl&gt;,</span></span>
+<span><span class="co">#&gt; #   skeptical &lt;chr&gt;, skeptical_p &lt;dbl&gt;, lower &lt;dbl&gt;, upper &lt;dbl&gt;,</span></span>
+<span><span class="co">#&gt; #   rope_distance &lt;dbl&gt;, at_edge &lt;lgl&gt;</span></span></code></pre></div>
 </div>
 <p>The candidate is better by more than a point with probability 84%, short of the 95% that the rule asks; a gain below 1 point still has 16%. The rule doesn’t decide. More test items, or a test set closer to what the model will see in production, would settle it.</p>
 </section><section class="level2"><h2 id="ten-versions-on-one-test-set">3. Ten versions on one test set<a class="anchor" aria-label="anchor" href="#ten-versions-on-one-test-set"></a>

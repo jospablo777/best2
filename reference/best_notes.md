@@ -90,8 +90,8 @@ best_notes()
 #>     Read: ?best_check_data
 #> 
 #> ! best2_warning_large_mass
-#>     Means: One value holds a quarter of a group or more. The center
-#>       sits near it and says little about the other rows.
+#>     Means: One value holds a quarter of a group or more, and the
+#>       interval of the center misses the center of the other rows.
 #>     Do: For revenue or cost per unit use family = "mean". Or compare
 #>       the share at that value and the other rows apart.
 #>     Read: vignette("large-samples")
@@ -122,6 +122,13 @@ best_notes()
 #>     Do: Collect more rows in the small group, or use groups of equal
 #>       size.
 #>     Read: vignette("when-to-trust")
+#> 
+#> ! best2_warning_exposure_rate
+#>     Means: The units with more exposure have another rate, and the
+#>       model takes one rate for all of them. Its rate is then different
+#>       from the total count over the total exposure.
+#>     Do: Compare the totals with best_ratio().
+#>     Read: vignette("skewed-outcomes")
 #> 
 #> ! best2_warning_influential
 #>     Means: A few rows move the result.
@@ -180,12 +187,6 @@ best_notes()
 #>     Do: Report the result with both priors, or collect more data.
 #>     Read: vignette("priors")
 #> 
-#> ! best2_warning_bf_weights
-#>     Means: The prior of the fit is too narrow to compute a stable Bayes
-#>       factor.
-#>     Do: Refit with a wider effect prior.
-#>     Read: ?best_bayes_factor
-#> 
 #> ! best2_warning_only_winners
 #>     Means: The record has only significant results. The lost ones are
 #>       what teaches how often a change does nothing.
@@ -200,14 +201,17 @@ best_notes()
 #> ! best2_warning_not_converged
 #>     Means: The chains don't agree yet, so the numbers can change with
 #>       another run.
-#>     Do: Refit with sampler = best_sampler("precise"). Don't use this
-#>       fit.
+#>     Do: Refit with sampler = best_sampler("precise"), and don't use
+#>       this fit. If the warning comes back, leave out the covariates or
+#>       use the normal model.
 #>     Read: ?best_diagnose
 #> 
 #> ! best2_warning_divergences
 #>     Means: The sampler failed in some corner of the model, and the
 #>       interval can be wrong there.
-#>     Do: Refit with sampler = best_sampler(adapt_delta = 0.999).
+#>     Do: Refit with sampler = best_sampler(adapt_delta = 0.999). If the
+#>       warning comes back, leave out the covariates or use the normal
+#>       model.
 #>     Read: ?best_diagnose
 #> 
 #> i best2_message_group_sizes
@@ -250,8 +254,7 @@ best_notes()
 #> 
 #> i best2_message_centers_widened
 #>     Means: The values are skewed. The t model alone was too sure about
-#>       the centers, and the interval was widened to what the data
-#>       support.
+#>       the centers, so the fit uses the spread that the data support.
 #>     Do: Nothing for the typical value. For the mean or the total use
 #>       family = "mean".
 #>     Read: vignette("large-samples")
@@ -270,10 +273,20 @@ best_notes()
 #>       with best_priors().
 #>     Read: vignette("for-statisticians")
 #> 
+#> i best2_message_lognormal_rows
+#>     Means: The mean of lognormal values depends on the spread of their
+#>       logs, and so few rows leave room for a very large one. The
+#>       interval can reach values that no row is near.
+#>     Do: Compare the medians (ratio_medians in the draws), or collect
+#>       more rows.
+#>     Read: vignette("skewed-outcomes")
+#> 
 #> i best2_message_count_widened
-#>     Means: The counts vary more than the model allows, so the interval
-#>       uses the spread of the data.
-#>     Do: Nothing. If a few users have most of the events, look at them.
+#>     Means: The counts vary more than the model allows, so the fit uses
+#>       the spread of the data.
+#>     Do: If a few units have most of the events, look at them. With
+#>       fewer than 200 units per arm the interval can still be too
+#>       narrow.
 #>     Read: vignette("skewed-outcomes")
 #> 
 #> i best2_message_count_too_wide
@@ -298,7 +311,7 @@ best_notes()
 #> i best2_message_two_stage
 #>     Means: With many rows the slopes are estimated first and the groups
 #>       after.
-#>     Do: Nothing. The result changes by about 2% of its SD.
+#>     Do: Nothing. The error of the slopes is in the result.
 #>     Read: vignette("model")
 #> 
 #> i best2_message_linear_probability
@@ -322,7 +335,8 @@ best_notes()
 #> i best2_message_decision_unstable
 #>     Means: The probability is so close to the limit that another run of
 #>       the sampler could change the decision.
-#>     Do: Refit with best_sampler("precise").
+#>     Do: Refit with best_sampler("precise"). If the note comes back it
+#>       is a close call: report the probability next to the decision.
 #>     Read: ?best_decide
 #> 
 #> i best2_message_equivalence_unreachable
@@ -367,7 +381,8 @@ best_notes()
 #> 
 #> i best2_message_infinite_sd
 #>     Means: The tails are so heavy that the SD has no finite value.
-#>     Do: Use the effect size by scale, d_scale.
+#>     Do: Read the probability of superiority. d_scale isn't comparable
+#>       to Cohen's d.
 #>     Read: ?best_effects
 #> 
 #> i best2_message_hdi_scale

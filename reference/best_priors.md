@@ -110,7 +110,7 @@ best_priors("classic")
 
 # Effects beyond 4 units are unlikely
 best_priors(effect = prior_normal(0, 2))
-#> Priors: default
+#> Priors: default, with your own for the difference
 #>   difference: 95% of the prior lies between -3.9 and 3.9, centred on no
 #>               difference. Give the outcome's SD to see how many rows of data
 #>               it counts as.
@@ -123,7 +123,7 @@ best_priors(effect = prior_normal(0, 2))
 
 # Standard deviation always finite
 best_priors(nu = prior_exponential(mean = 27.5, lower = 2.5))
-#> Priors: default
+#> Priors: default, with your own for nu
 #>   difference: 95% of the prior lies between -4.9 SD and 4.9 SD, centred on no
 #>               difference. It counts as less than 1 row per arm of data.
 #>   scales:     each arm's spread is half-normal; 95% of it lies below 4.9 SD.

@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -190,13 +190,13 @@
 <span><span class="co">#&gt; A single analysis at the planned size. Deciding again as data arrive needs a</span></span>
 <span><span class="co">#&gt; plan: best_plan() and best_monitor().</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; # A tibble: 1 × 15</span></span>
+<span><span class="co">#&gt; # A tibble: 1 × 16</span></span>
 <span><span class="co">#&gt;   contrast      rule  rope_lower rope_upper p_lower p_inside p_higher decision</span></span>
 <span><span class="co">#&gt;   &lt;chr&gt;         &lt;chr&gt;      &lt;dbl&gt;      &lt;dbl&gt;   &lt;dbl&gt;    &lt;dbl&gt;    &lt;dbl&gt; &lt;chr&gt;   </span></span>
 <span><span class="co">#&gt; 1 male - female rope        -100        100       0        0        1 better  </span></span>
-<span><span class="co">#&gt; # ℹ 7 more variables: loss_treatment &lt;dbl&gt;, loss_reference &lt;dbl&gt;,</span></span>
-<span><span class="co">#&gt; #   skeptical &lt;chr&gt;, lower &lt;dbl&gt;, upper &lt;dbl&gt;, rope_distance &lt;dbl&gt;,</span></span>
-<span><span class="co">#&gt; #   at_edge &lt;lgl&gt;</span></span></code></pre></div>
+<span><span class="co">#&gt; # ℹ 8 more variables: loss_treatment &lt;dbl&gt;, loss_reference &lt;dbl&gt;,</span></span>
+<span><span class="co">#&gt; #   skeptical &lt;chr&gt;, skeptical_p &lt;dbl&gt;, lower &lt;dbl&gt;, upper &lt;dbl&gt;,</span></span>
+<span><span class="co">#&gt; #   rope_distance &lt;dbl&gt;, at_edge &lt;lgl&gt;</span></span></code></pre></div>
 </div>
 <p>The rule decides when more than 95% of the posterior falls in one zone (Schwaferts &amp; Augustin, 2020). Male Adelie penguins are heavier than females, by much more than we said would matter.</p>
 <p><code><a href="../reference/best_effects.html">best_effects()</a></code> gives other measures of the same difference. <code>superiority</code> is the probability that a random male is heavier than a random female.</p>
@@ -246,19 +246,19 @@
 <span><span class="co">#&gt; data.</span></span>
 <span><span class="co">#&gt; ℹ The 95% HDI is wider than the ROPE. It would need about 138 rows per arm at</span></span>
 <span><span class="co">#&gt;   this spread; there are 151 and 68.</span></span>
-<span><span class="co">#&gt; ! Undecided: no zone reaches 95% (below 1%, inside 85%, above 14%).</span></span>
+<span><span class="co">#&gt; ! Undecided: no zone holds more than 95% (below 1%, inside 85%, above 14%).</span></span>
 <span><span class="co">#&gt; Estimates the difference in centers, the location of a Student-t distribution,</span></span>
 <span><span class="co">#&gt; which are the means only if the values are symmetric.</span></span>
 <span><span class="co">#&gt; A single analysis at the planned size. Deciding again as data arrive needs a</span></span>
 <span><span class="co">#&gt; plan: best_plan() and best_monitor().</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; # A tibble: 1 × 15</span></span>
+<span><span class="co">#&gt; # A tibble: 1 × 16</span></span>
 <span><span class="co">#&gt;   contrast        rule  rope_lower rope_upper p_lower p_inside p_higher decision</span></span>
 <span><span class="co">#&gt;   &lt;chr&gt;           &lt;chr&gt;      &lt;dbl&gt;      &lt;dbl&gt;   &lt;dbl&gt;    &lt;dbl&gt;    &lt;dbl&gt; &lt;chr&gt;   </span></span>
 <span><span class="co">#&gt; 1 Chinstrap - Ad… rope        -100        100  0.0132    0.850    0.137 undecid…</span></span>
-<span><span class="co">#&gt; # ℹ 7 more variables: loss_treatment &lt;dbl&gt;, loss_reference &lt;dbl&gt;,</span></span>
-<span><span class="co">#&gt; #   skeptical &lt;chr&gt;, lower &lt;dbl&gt;, upper &lt;dbl&gt;, rope_distance &lt;dbl&gt;,</span></span>
-<span><span class="co">#&gt; #   at_edge &lt;lgl&gt;</span></span></code></pre></div>
+<span><span class="co">#&gt; # ℹ 8 more variables: loss_treatment &lt;dbl&gt;, loss_reference &lt;dbl&gt;,</span></span>
+<span><span class="co">#&gt; #   skeptical &lt;chr&gt;, skeptical_p &lt;dbl&gt;, lower &lt;dbl&gt;, upper &lt;dbl&gt;,</span></span>
+<span><span class="co">#&gt; #   rope_distance &lt;dbl&gt;, at_edge &lt;lgl&gt;</span></span></code></pre></div>
 </div>
 <p>The estimate is 34 g [-86, 148]. Most of the posterior, 85%, lies inside the ROPE, and still the rule doesn’t decide: the interval reaches past 100 g on the right, and 15% of the probability lies outside the ROPE. The message says why: with this many birds the interval is wider than the ROPE, so the data can’t show that the species weigh the same. They can’t show that they differ either.</p>
 <p>The summary that fits these data is “we don’t know yet, but a large difference is unlikely”. It is tempting to say “no difference”, and it would be wrong: a difference of 120 g is still credible.</p>
@@ -420,19 +420,19 @@
 <span><span class="co">#&gt; For Dream - Biscoe, practical equivalence can't be shown with this much data.</span></span>
 <span><span class="co">#&gt; ℹ The 95% HDI is wider than the ROPE. It would need about 185 rows per arm at</span></span>
 <span><span class="co">#&gt;   this spread; there are 44 and 56.</span></span>
-<span><span class="co">#&gt; ! Undecided: no zone reaches 95% (below 22%, inside 68%, above 11%).</span></span>
+<span><span class="co">#&gt; ! Undecided: no zone holds more than 95% (below 22%, inside 68%, above 11%).</span></span>
 <span><span class="co">#&gt; Estimates the difference in centers, the location of a Student-t distribution,</span></span>
 <span><span class="co">#&gt; which are the means only if the values are symmetric.</span></span>
 <span><span class="co">#&gt; A single analysis at the planned size. Deciding again as data arrive needs a</span></span>
 <span><span class="co">#&gt; plan: best_plan() and best_monitor().</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; # A tibble: 1 × 15</span></span>
+<span><span class="co">#&gt; # A tibble: 1 × 16</span></span>
 <span><span class="co">#&gt;   contrast       rule  rope_lower rope_upper p_lower p_inside p_higher decision </span></span>
 <span><span class="co">#&gt;   &lt;chr&gt;          &lt;chr&gt;      &lt;dbl&gt;      &lt;dbl&gt;   &lt;dbl&gt;    &lt;dbl&gt;    &lt;dbl&gt; &lt;chr&gt;    </span></span>
 <span><span class="co">#&gt; 1 Dream - Biscoe rope        -100        100   0.216    0.677    0.106 undecided</span></span>
-<span><span class="co">#&gt; # ℹ 7 more variables: loss_treatment &lt;dbl&gt;, loss_reference &lt;dbl&gt;,</span></span>
-<span><span class="co">#&gt; #   skeptical &lt;chr&gt;, lower &lt;dbl&gt;, upper &lt;dbl&gt;, rope_distance &lt;dbl&gt;,</span></span>
-<span><span class="co">#&gt; #   at_edge &lt;lgl&gt;</span></span></code></pre></div>
+<span><span class="co">#&gt; # ℹ 8 more variables: loss_treatment &lt;dbl&gt;, loss_reference &lt;dbl&gt;,</span></span>
+<span><span class="co">#&gt; #   skeptical &lt;chr&gt;, skeptical_p &lt;dbl&gt;, lower &lt;dbl&gt;, upper &lt;dbl&gt;,</span></span>
+<span><span class="co">#&gt; #   rope_distance &lt;dbl&gt;, at_edge &lt;lgl&gt;</span></span></code></pre></div>
 </div>
 <p>Among Adelie penguins, the difference between the islands is -22 g [-211, 178]: small, and not yet known well enough to decide. The kilogram of the first fit has gone.</p>
 <p>These data come from observation: nobody assigned the birds to an island. Even the comparison within Adelie penguins can’t tell us why the birds weigh what they weigh; the colonies may differ in age, in food or in the dates of the visits. In an experiment the groups are made alike by assigning units at random. In observational data we can only compare groups that look alike in what we measured, and say so.</p>
@@ -463,7 +463,7 @@
 <span><span class="co">#&gt; ✔ ok      No single value holds a large share of an arm.</span></span>
 <span><span class="co">#&gt;           The most common value holds 10% of male.</span></span>
 <span><span class="co">#&gt; ✔ ok      Each arm is symmetric around its center.</span></span>
-<span><span class="co">#&gt;           Quantile skewness (0 when symmetric) is at most 0.14, in male.</span></span>
+<span><span class="co">#&gt;           The largest quantile skewness (0 when symmetric) is 0.14, in male.</span></span>
 <span><span class="co">#&gt; ✔ ok      The arms may differ in spread.</span></span>
 <span><span class="co">#&gt;           The model has a scale for each arm, so unequal spread is part of</span></span>
 <span><span class="co">#&gt;           the model.</span></span>
@@ -474,7 +474,7 @@
 <span><span class="co">#&gt;           smallest arm.</span></span>
 <span><span class="co">#&gt; ✔ ok      The data, not the prior, decide the difference.</span></span>
 <span><span class="co">#&gt;           The data dominate the prior for the difference; the prior matters</span></span>
-<span><span class="co">#&gt;           for nu, which are ancillary.</span></span></code></pre></div>
+<span><span class="co">#&gt;           for nu, which is ancillary.</span></span></code></pre></div>
 </div>
 <p>The first warning is the one we were after. Each nest has one female and one male, so the comparison of the sexes is a paired design: every male has a female partner. The same check offers the fix, <code>pair = nest</code>, which compares the two birds within each nest:</p>
 <div class="cell">

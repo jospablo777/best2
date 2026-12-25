@@ -285,20 +285,20 @@ limits:
 | yuen coverage | 0.956 | 0.925 to 0.975 | 1,000 | Bradley’s (1978) liberal criterion for a 95% interval. |
 | tost error | 0.041 | 0 to 0.075 | 1,000 | An error rate of 5%, with Bradley’s (1978) upper limit. |
 | predictive interval coverage | 0.943 | 0.925 to 0.975 | 1,500 | Bradley’s (1978) liberal criterion for a 95% interval. |
-| rank calibration | 0.006 | 0 to 0.07 | 1,500 | Largest gap between a stated probability and how often the event happened, over five bins of 800 or more cases. The noise alone reaches about 0.04. |
-| rank false share | 0.046 | 0 to 0.3 | 1,500 | Asked for at most 20% false arms; one and a half times the target. |
+| rank calibration | 0.007 | 0 to 0.07 | 1,500 | Largest gap between a stated probability and how often the event happened, over five bins of 800 or more cases. The noise alone reaches about 0.04. |
+| rank false share | 0.045 | 0 to 0.3 | 1,500 | Asked for at most 20% false arms; one and a half times the target. |
 | pairs band coverage | 0.954 | 0.925 to 1 | 2,000 | The band must hold all six differences of four arms together. |
 | pairs pooled coverage | 0.959 | 0.925 to 0.975 | 2,000 | Intervals of best_pairs(pool = TRUE) over arms drawn from a normal distribution; Bradley’s (1978) liberal criterion. |
 | pairs pooled error | 0.679 | 0 to 1 | 2,000 | Mean squared error with pooling over that without it. Above 1 pooling would do harm where it is meant to help. |
 | pairs pooled winner bias | 0.196 | -0.1 to 0.1 | 2,000 | Mean error of the best arm’s estimate against the others, over the posterior SD, with pooling: the winner’s curse must be gone. |
-| predictive success calibration | 0.031 | 0 to 0.07 | 4,000 | Largest gap between a stated probability and how often the event happened, over five bins of 800 or more cases. The noise alone reaches about 0.04. |
+| predictive success calibration | 0.009 | 0 to 0.07 | 4,000 | Largest gap between a stated probability and how often the event happened, over five bins of 800 or more cases. The noise alone reaches about 0.04. |
 | power gap student | 0.007 | 0 to 0.06 | 1,000 | Gap between best_power() and 1,000 experiments made by other code; its Monte Carlo standard error is 0.022. |
 | power gap binomial | 0.015 | 0 to 0.06 | 1,000 | As for the Student-t model. |
 | power gap count | 0.021 | 0 to 0.06 | 1,000 | As for the Student-t model. |
 | power gap arms | 0.024 | 0 to 0.06 | 1,000 | The same for three treatments, the largest gap of the three. |
 | power gap best | 0.006 | 0 to 0.06 | 1,000 | The same for the chance to pick the best of four arms. |
-| plan binomial false ship | 0.021 | 0 to 0.0375 | 2,000 | Four looks that spend 2.5% on this side; one and a half times that. |
-| plan arms false ship | 0.022 | 0 to 0.0375 | 1,000 | Three treatments exactly on the ROPE limit and three looks: the chance that any of them ships, under the 2.5% of one side, one and a half times. |
+| plan binomial false ship | 0.024 | 0 to 0.0375 | 2,000 | Four looks that spend 2.5% on this side; one and a half times that. |
+| plan arms false ship | 0.026 | 0 to 0.0375 | 1,000 | Three treatments exactly on the ROPE limit and three looks: the chance that any of them ships, under the 2.5% of one side, one and a half times. |
 | metrics false win | 0.030 | 0 to 0.075 | 1,500 | An error rate of 5%, with Bradley’s (1978) upper limit. |
 | metrics false guardrail | 0.037 | 0 to 0.075 | 1,500 | An error rate of 5%, with Bradley’s (1978) upper limit. |
 | calibrate coverage | 0.959 | 0.925 to 1 | 1,000 | The guarantee is at least 95% (Koenker & Gu, 2026, sec. 11.6). |
@@ -353,12 +353,21 @@ them made the code stop or complain:
 | The effect that stays after a novelty | With a slow fade, the days that looked settled held the truth in 13% of the tests | [`best_exposure()`](https://jospablo777.github.io/best2/reference/best_exposure.md) models the fading: 94% to 96% |
 | The check of the group sizes counted visits and not users | A change that brings people back looked like a broken split | It counts users |
 | “The prior matters” read as “the prior is wrong” | It rang in 12% of the fits whose prior was right | A check of the contradiction itself (Box, 1980) |
-| The check of your own prior against the data | A narrow prior and the posterior look the same, so the check said “ok” to ten penguins of 4.9 kg that weighed 9 g | It compares the prior with the rows, and [`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md) warns ([`vignette("priors")`](https://jospablo777.github.io/best2/articles/priors.md)) |
+| The check of your own prior against the data | A narrow prior and the posterior look the same, so the check said “ok” to ten penguins of 4.9 kg that weighed 9 g | It compares the prior with what the data say without it, and [`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md) warns ([`vignette("priors")`](https://jospablo777.github.io/best2/articles/priors.md)) |
+| The same check with few rows | It trimmed two of every five rows, and with 5 of them it missed half of the priors that were far away, or more | It reads a run of the model without that prior |
 | Covariates whose slopes differ between the groups | The interval held the effect on the population in 82% of the tests | It includes the sampling of the covariates (Lin, 2013, p. 307) |
+| The slopes of the covariates in large samples, taken as known | With 1,500 rows per group and covariates 2 SDs apart, the interval held the truth in 84% of the tests | Their error enters the draws |
 | One group, or pairs, with 3 to 5 rows | The interval held the truth in 85% to 92% of the tests, since the prior on the spread kept it narrow | The prior on the spread is 2.5 SDs wide, and from 3 rows on the interval holds the truth; [`vignette("for-statisticians")`](https://jospablo777.github.io/best2/articles/for-statisticians.md) has the numbers |
 | A slope per group with two rows per covariate | Intervals 1.34 times as wide as needed, and for the small classes a posterior SD 1.27 times the published standard error | Below 10 rows per covariate the groups share their slopes (Lin, 2013) |
 | Groups of three to five rows | The sampler moved slowly, and with the priors of `BEST` nearly every fit had divergences | The center is sampled relative to the current scale, and a fit with divergences is repeated with smaller steps |
 | “The estimate drifts” after three looks | It rang in half of the healthy tests | It tests the new rows of each look, and rings in 1% |
+| “The classical answer is another one” | With 5 rows per group it rang in half of the healthy fits or more, and so did a narrow prior chosen by the user, however right it was | It rings when our answer, without that prior, is far from every classical one, and gives no verdict where those are poor approximations |
+| One rate for all the visitors of a group | When the frequent visitors buy less in each session, the rate was up to 50% above the total of orders over the total of sessions | A warning, and [`best_ratio()`](https://jospablo777.github.io/best2/reference/best_ratio.md) compares the totals |
+| Your own prior read as data | With a prior that expected more sales, a plan with Bayes factors launched a page that sold exactly as much as the old one | The registry, the skeptical reader and the plans take your prior out first, in all the groups at once |
+| Your own prior in a fit with covariates | A prior far from the data moves the slopes too. The registry stored 46 more units of ozone in July where the data say 16 fewer | The model runs with the default prior too, and that is what the data say |
+| The mean of lognormal values with few rows | For 11 patients with means of 2.4 and 5.5, the registry stored -180,000,000,000,000,000 | A message says that the rows are too few for a mean, and the registry follows the interval |
+| Skewed values or a few heavy users against a narrow prior | The answer came out wider than the prior itself | The prior meets the data with the spread that their rows show (Müller, 2013; Ribatet et al., 2009) |
+| The Bayes factor of conversions with uniform priors | It took out a prior that the fit never had. With 20 and 30 sales of 40 visits it said 5.5, and the exact one is 4.1 | It weighs the draws as the default model does |
 
 We fixed them, we ran the studies again, and the numbers in this article
 are the ones after the fix.
@@ -465,6 +474,10 @@ studies to evaluate statistical methods. *Statistics in Medicine,
 Müller, U. K. (2013). Risk of Bayesian inference in misspecified models,
 and the sandwich covariance matrix. *Econometrica, 81*(5), 1805-1849.
 https://doi.org/10.3982/ECTA9097
+
+Ribatet, M., Cooley, D., & Davison, A. C. (2009). *Bayesian inference
+from composite likelihoods, with an application to spatial extremes*.
+arXiv. https://doi.org/10.48550/arXiv.0911.5357
 
 Talts, S., Betancourt, M., Simpson, D., Vehtari, A., & Gelman, A.
 (2018). Validating Bayesian inference algorithms with simulation-based

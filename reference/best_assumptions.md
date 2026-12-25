@@ -61,7 +61,8 @@ A tibble of class `best2_assumptions` with `assumption`, `status`,
   without large point masses, symmetric arms with similar tails (the
   arms share `nu`), covariates measured before assignment, no
   interference between arms, convergence and a prior that the data
-  dominate. Give `data` and `cluster` to test whether the rows are
+  dominate, with the number of rows that it is worth (Morita et al.,
+  2008). Give `data` and `cluster` to test whether the rows are
   independent.
 
 - For a plan from
@@ -119,6 +120,10 @@ estimation, testing, and prediction*. Cambridge University Press.
 Koenker, R., & Gu, J. (2026). *Empirical Bayes: Some tools, rules and
 duals*. Cambridge University Press.
 
+Morita, S., Thall, P. F., & Müller, P. (2008). Determining the effective
+sample size of a parametric prior. *Biometrics, 64*(2), 595-602.
+[doi:10.1111/j.1541-0420.2007.00888.x](https://doi.org/10.1111/j.1541-0420.2007.00888.x)
+
 Schultzberg, M., & Frånberg, M. (2026). Bayesian inference procedures
 for A/B testing: An overview. *arXiv*.
 [doi:10.48550/arXiv.2608.12949](https://doi.org/10.48550/arXiv.2608.12949)
@@ -163,7 +168,7 @@ best_assumptions(plan)
 #> 4 hold, 0 need attention, 3 for you to confirm
 #> 
 #> ? confirm The plan, the ROPE and the rules were fixed before the data.
-#>           Plan created 2026-12-24 08:19:37 UTC. Changing them after seeing
+#>           Plan created 2026-12-25 10:39:27 UTC. Changing them after seeing
 #>           results voids the error rates.
 #> ? confirm Arms keep their planned shares at every look.
 #>           No allocation in the plan, so looks don't test the arm sizes.
@@ -220,7 +225,7 @@ best_assumptions(fit, data = sessions, cluster = user)
 #> ✔ ok      No single value holds a large share of an arm.
 #>           The most common value holds <1% of old.
 #> ✔ ok      Each arm is symmetric around its center.
-#>           Quantile skewness (0 when symmetric) is at most -0.03, in new.
+#>           The largest quantile skewness (0 when symmetric) is -0.03, in new.
 #> ✔ ok      The arms have tails of similar weight (they share nu).
 #>           Tail-to-middle spread ratios (2.4 for normal data): old 2.3, new
 #>           2.2.
@@ -234,6 +239,6 @@ best_assumptions(fit, data = sessions, cluster = user)
 #>           smallest arm.
 #> ✔ ok      The data, not the prior, decide the difference.
 #>           The data dominate the prior for the difference; the prior matters
-#>           for nu, which are ancillary.
+#>           for nu, which is ancillary.
 # }
 ```

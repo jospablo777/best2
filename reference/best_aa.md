@@ -196,7 +196,7 @@ spiky <- data.frame(y = c(stats::rnorm(999), 500))
 best_aa(spiky, y, n_sims = 100, seed = 1)
 #> Simulated A/A tests of y: 100 random splits of 1,000 rows
 #> 
-#>   Significant at 0.05: <1% (95% HDI <1% to 3%), expected 5%; binomial test p = 0.01
+#>   Significant at 0.05: 0% (95% HDI <1% to 3%), expected 5%; binomial test p = 0.01
 #>   Uniform p-values (Kolmogorov-Smirnov): p = 1.6e-31
 #>   All the splits use these rows; another sample can behave differently.
 #> 

@@ -21,7 +21,7 @@ success, since stopping on it is a look the plan did not count."><meta property=
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -124,7 +124,8 @@ and the probabilities that the final analysis decides <code>better</code>,
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>The calculation uses the normal approximation of Zaidi et al. (2025,
 sec. 2.4), with the posterior of the difference from the fit and the
-final rule of <code><a href="best_decide.html">best_decide()</a></code> with <code>rule = "rope"</code> and a weak prior.
+final rule of <code><a href="best_decide.html">best_decide()</a></code> with <code>rule = "rope"</code> on a fit with the same
+priors.
 The prediction is calibrated, across many tests, when the true effects
 of those tests vary widely next to the interim uncertainty. When they
 cluster near zero, as in programs where most ideas do little, a weak
@@ -153,6 +154,13 @@ $$P(\text{higher}) = \Phi\left(\frac{m - U - z\sqrt{v_T}}{s\sqrt{1 -
   f}}\right).$$
 This is the integral of Zaidi et al. (2025, sec. 2.2) evaluated exactly
 under their normal model, which they estimate by simulation.</p>
+<p>A prior that you chose does not grow with the rows. With \(v\) the
+variance of the estimate of the rows alone, its information is
+\(1/s^2 - 1/v\), and
+$$v_T = \left(\frac{1}{s^2} - \frac{1}{v} + \frac{1}{f v}\right)^{-1},
+  \qquad \hat\Delta_T \sim N(m,\ s^2 - v_T),$$
+with \(\hat\Delta_T\) the posterior mean at the end. Without a prior
+\(v = s^2\), and these are the formulas above.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>

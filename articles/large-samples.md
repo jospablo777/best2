@@ -207,13 +207,13 @@ best_decide(fit)
 #> A single analysis at the planned size. Deciding again as data arrive needs a
 #> plan: best_plan() and best_monitor().
 #> 
-#> # A tibble: 1 × 15
+#> # A tibble: 1 × 16
 #>   contrast  rule  rope_lower rope_upper p_lower p_inside p_higher decision  
 #>   <chr>     <chr>      <dbl>      <dbl>   <dbl>    <dbl>    <dbl> <chr>     
 #> 1 new - old rope        -0.5        0.5       0        1        0 equivalent
-#> # ℹ 7 more variables: loss_treatment <dbl>, loss_reference <dbl>,
-#> #   skeptical <chr>, lower <dbl>, upper <dbl>, rope_distance <dbl>,
-#> #   at_edge <lgl>
+#> # ℹ 8 more variables: loss_treatment <dbl>, loss_reference <dbl>,
+#> #   skeptical <chr>, skeptical_p <dbl>, lower <dbl>, upper <dbl>,
+#> #   rope_distance <dbl>, at_edge <lgl>
 ```
 
 2.  **The question.** The center and the mean are different numbers when
@@ -269,7 +269,7 @@ best_decide(edge_fit)
 #> For new - old, P(lower) is 0.954, within Monte Carlo error of the 0.95
 #> threshold (MCSE 0.0034).
 #> ℹ Refit with `sampler = best_sampler("precise")` before deciding?
-#> ✔ new is lower than old by more than 0.5 (probability 95%).
+#> ✔ new is lower than old by more than 0.5 (probability 95.4%).
 #> ! Right at the limit (new - old): the whole 95% HDI is within 10% of the width
 #>   of the ROPE from its limit. The effect is about as large as the smallest one
 #>   that you said matters.
@@ -278,13 +278,13 @@ best_decide(edge_fit)
 #> A single analysis at the planned size. Deciding again as data arrive needs a
 #> plan: best_plan() and best_monitor().
 #> 
-#> # A tibble: 1 × 15
+#> # A tibble: 1 × 16
 #>   contrast  rule  rope_lower rope_upper p_lower p_inside p_higher decision
 #>   <chr>     <chr>      <dbl>      <dbl>   <dbl>    <dbl>    <dbl> <chr>   
 #> 1 new - old rope        -0.5        0.5   0.954   0.0462        0 better  
-#> # ℹ 7 more variables: loss_treatment <dbl>, loss_reference <dbl>,
-#> #   skeptical <chr>, lower <dbl>, upper <dbl>, rope_distance <dbl>,
-#> #   at_edge <lgl>
+#> # ℹ 8 more variables: loss_treatment <dbl>, loss_reference <dbl>,
+#> #   skeptical <chr>, skeptical_p <dbl>, lower <dbl>, upper <dbl>,
+#> #   rope_distance <dbl>, at_edge <lgl>
 ```
 
 The rule says “better”, and it’s right: 0.55 is more than 0.5. But 0.55
@@ -367,20 +367,20 @@ best_decide(edge_fit, bias = bias)
 #> For new - old, no number of rows can show practical equivalence.
 #> ℹ The bias alone gives an interval of ±0.575, wider than the ROPE. Reduce the
 #>   bias, or widen the ROPE if smaller differences don't matter.
-#> ! Undecided: no zone reaches 95% (below 53%, inside 47%, above <1%).
+#> ! Undecided: no zone holds more than 95% (below 53%, inside 47%, above <1%).
 #> Includes a bias that more rows don't remove, ±0.575 at 95%.
 #> Estimates the difference in centers, the location of a Student-t distribution,
 #> which are the means only if the values are symmetric.
 #> A single analysis at the planned size. Deciding again as data arrive needs a
 #> plan: best_plan() and best_monitor().
 #> 
-#> # A tibble: 1 × 15
+#> # A tibble: 1 × 16
 #>   contrast  rule  rope_lower rope_upper p_lower p_inside p_higher decision 
 #>   <chr>     <chr>      <dbl>      <dbl>   <dbl>    <dbl>    <dbl> <chr>    
 #> 1 new - old rope        -0.5        0.5   0.528    0.472  0.00075 undecided
-#> # ℹ 7 more variables: loss_treatment <dbl>, loss_reference <dbl>,
-#> #   skeptical <chr>, lower <dbl>, upper <dbl>, rope_distance <dbl>,
-#> #   at_edge <lgl>
+#> # ℹ 8 more variables: loss_treatment <dbl>, loss_reference <dbl>,
+#> #   skeptical <chr>, skeptical_p <dbl>, lower <dbl>, upper <dbl>,
+#> #   rope_distance <dbl>, at_edge <lgl>
 ```
 
 A minute ago we were sure. Now we aren’t, and the million rows didn’t

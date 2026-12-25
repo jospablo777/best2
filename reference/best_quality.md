@@ -94,11 +94,11 @@ plan <- best_plan(minutes, arm,
   sd = 1.2
 )
 best_quality(plan)
-#> Quality score >99%: 3 of 3 checks ok, 1 for you to confirm.
+#> Quality score 100%: 3 of 3 checks ok, 1 for you to confirm.
 #> 
 #> Design
 #> ✔ ok      A plan was fixed before the data
-#>           Plan 6a749783, created 2026-12-24 08:20:30 UTC, with ROPE [-0.25,
+#>           Plan dd864055, created 2026-12-25 10:40:18 UTC, with ROPE [-0.25,
 #>           0.25] and 1 look.
 #> ✔ ok      Power for effects that matter
 #>           Ships an effect of 0.5 (twice the ROPE limit) with probability 90%.

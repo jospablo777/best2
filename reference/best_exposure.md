@@ -190,6 +190,6 @@ exposure
 #>   settled      days 5 to 13: 1.53, 95% CI [0.851, 2.2]
 #>   what stays  : 1.47, 95% HDI [0.73, 2.16]; the first impression halves every 2.0 days
 #>   Before the exposure the arms looked alike (p = 0.16).
-#>   Seen on every day: >99% of old and >99% of new
+#>   Seen on every day: 100% of old and 100% of new
 autoplot(exposure)
 ```

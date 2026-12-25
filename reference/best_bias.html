@@ -17,7 +17,7 @@ the interval of a large test can't shrink below it."><meta property="og:image" c
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -188,20 +188,20 @@ National Academy of Sciences, 115</em>(11), 2571-2577.
 <span class="r-msg co"><span class="r-pr">#&gt;</span> For drug - placebo, no number of rows can show practical equivalence.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> The bias alone gives an interval of ±1.54, wider than the ROPE. Reduce the</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span>   bias, or widen the ROPE if smaller differences don't matter.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #D78700;">! Undecided: no zone reaches 95% (below 4%, inside 21%, above 75%).</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #D78700;">! Undecided: no zone holds more than 95% (below 4%, inside 21%, above 75%).</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">Includes a bias that more rows don't remove, ±1.54 at 95%.</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">Estimates the difference in centers, the location of a Student-t distribution,</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">which are the means only if the values are symmetric.</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">A single analysis at the planned size. Deciding again as data arrive needs a</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">plan: best_plan() and best_monitor().</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 1 × 15</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 1 × 16</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   contrast       rule  rope_lower rope_upper p_lower p_inside p_higher decision </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> drug - placebo rope        -<span style="color: #BB0000;">0.5</span>        0.5  0.036<span style="text-decoration: underline;">5</span>    0.210    0.753 undecided</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 7 more variables: loss_treatment &lt;dbl&gt;, loss_reference &lt;dbl&gt;,</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   skeptical &lt;chr&gt;, lower &lt;dbl&gt;, upper &lt;dbl&gt;, rope_distance &lt;dbl&gt;,</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   at_edge &lt;lgl&gt;</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 8 more variables: loss_treatment &lt;dbl&gt;, loss_reference &lt;dbl&gt;,</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   skeptical &lt;chr&gt;, skeptical_p &lt;dbl&gt;, lower &lt;dbl&gt;, upper &lt;dbl&gt;,</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   rope_distance &lt;dbl&gt;, at_edge &lt;lgl&gt;</span></span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

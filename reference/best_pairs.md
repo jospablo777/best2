@@ -38,7 +38,10 @@ best_pairs(
 
 - pool:
 
-  `TRUE` pulls the arms toward each other; needs three or more.
+  `TRUE` pulls the arms toward each other; needs three or more. Give it
+  a fit with the default priors: a prior of yours on the effect already
+  pulls every arm toward the reference, and the pooling would pull them
+  again.
 
 - threshold:
 

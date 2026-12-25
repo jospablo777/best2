@@ -47,7 +47,7 @@ visits <- data.frame(revenue = c(rep(0, 9000), rlnorm(1000, 3, 1.5)))
 best_aa(visits, revenue, seed = 1)
 #> Simulated A/A tests of revenue: 200 random splits of 10,000 rows
 #> 
-#>   Significant at 0.05: 2% (95% HDI <1% to 5%), expected 5%; binomial test p = 0.14
+#>   Significant at 0.05: 2% (95% HDI <1% to 5.3%), expected 5%; binomial test p = 0.14
 #>   Uniform p-values (Kolmogorov-Smirnov): p = 3.8e-06
 #>   All the splits use these rows; another sample can behave differently.
 #> 
@@ -152,7 +152,7 @@ plan
 #>   Rows per arm at the last look: 800
 #>   4 looks (O'Brien-Fleming spending, two-sided, alpha 0.05): rules 0.9999+, 0.9985, 0.9908, 0.9780
 #>   Prior on the difference: 95% of the prior lies between -12 and 12, centred on no difference. It counts as less than 1 row per arm of data.
-#>   Seed 1, plan 80daaaaf
+#>   Seed 1, plan c5b9e72a
 #> 
 #> What the plan does, from 20,000 simulated experiments:
 #>  difference  ship  harm equivalent undecided rows per arm
@@ -212,7 +212,7 @@ anytime
 #>   Rows per arm at the last look: 800
 #>   Bayes factor looks, two-sided, alpha 0.05: ship when the Bayes factor of an effect beyond the ROPE limit against one at it passes 40 (excess beyond the limit: half of Normal(0, 0.5)); 10 looks planned, more allowed
 #>   Prior on the difference: 95% of the prior lies between -12 and 12, centred on no difference. It counts as less than 1 row per arm of data.
-#>   Seed 1, plan 3c44292c
+#>   Seed 1, plan 3bd1537b
 #> 
 #> What the plan does, from 20,000 simulated experiments:
 #>  difference  ship  harm equivalent undecided rows per arm
@@ -240,7 +240,7 @@ best_assumptions(plan)
 #> 5 hold, 0 need attention, 2 for you to confirm
 #> 
 #> ? confirm The plan, the ROPE and the rules were fixed before the data.
-#>           Plan created 2026-12-24 08:21:05 UTC. Changing them after seeing
+#>           Plan created 2026-12-25 10:40:54 UTC. Changing them after seeing
 #>           results voids the error rates.
 #> ? confirm Every row adds the same information: the outcome's spread and the effect stay the same over the experiment.
 #>           Novelty or learning effects change the effect with time. From the
@@ -368,7 +368,7 @@ exposure
 #>   settled      days 5 to 13: 1.53, 95% CI [0.851, 2.2]
 #>   what stays  : 1.47, 95% HDI [0.73, 2.16]; the first impression halves every 2.0 days
 #>   Before the exposure the arms looked alike (p = 0.16).
-#>   Seen on every day: >99% of old and >99% of new
+#>   Seen on every day: 100% of old and 100% of new
 ```
 
 ``` r
@@ -398,8 +398,10 @@ must be near zero.
 A status is a list: `status$action` is one of `"continue"`, `"ship"`,
 `"stop_equivalent"`, `"stop_harm"`, `"stop_srm"`, `"stop_undecided"` or
 `"retry"`, ready for a scheduler, and `status$explanation` says the same
-in words. `"retry"` means the fit can’t be trusted, because it did not
-converge or a probability sits within Monte Carlo error of the rule.
+in words. `"retry"` means the fit can’t be trusted yet, because it did
+not converge or a probability is so close to the rule that another run
+of the sampler could change the action. At the last look the rule
+decides anyway, and `status$close_call` tells you that it was close.
 
 ## 7. Decide once
 
@@ -432,13 +434,13 @@ best_decide(fit_200)
 #> A single analysis at the planned size. Deciding again as data arrive needs a
 #> plan: best_plan() and best_monitor().
 #> 
-#> # A tibble: 1 × 15
+#> # A tibble: 1 × 16
 #>   contrast  rule  rope_lower rope_upper p_lower p_inside p_higher decision
 #>   <chr>     <chr>      <dbl>      <dbl>   <dbl>    <dbl>    <dbl> <chr>   
 #> 1 new - old rope       -0.25       0.25   0.987   0.0132        0 better  
-#> # ℹ 7 more variables: loss_treatment <dbl>, loss_reference <dbl>,
-#> #   skeptical <chr>, lower <dbl>, upper <dbl>, rope_distance <dbl>,
-#> #   at_edge <lgl>
+#> # ℹ 8 more variables: loss_treatment <dbl>, loss_reference <dbl>,
+#> #   skeptical <chr>, skeptical_p <dbl>, lower <dbl>, upper <dbl>,
+#> #   rope_distance <dbl>, at_edge <lgl>
 decision_600 <- best_decide(fit_600)
 #> Warning: This experiment was decided before with 400 rows; it now has 1,200.
 #> ℹ Deciding again as data arrive inflates false positives: under a flat prior,
@@ -458,13 +460,13 @@ decision_600
 #> Decided 2 times on growing data: the error rates of a single analysis no longer
 #> hold. Plan looks with best_plan().
 #> 
-#> # A tibble: 1 × 15
+#> # A tibble: 1 × 16
 #>   contrast  rule  rope_lower rope_upper p_lower p_inside p_higher decision
 #>   <chr>     <chr>      <dbl>      <dbl>   <dbl>    <dbl>    <dbl> <chr>   
 #> 1 new - old rope       -0.25       0.25   0.990   0.0095        0 better  
-#> # ℹ 7 more variables: loss_treatment <dbl>, loss_reference <dbl>,
-#> #   skeptical <chr>, lower <dbl>, upper <dbl>, rope_distance <dbl>,
-#> #   at_edge <lgl>
+#> # ℹ 8 more variables: loss_treatment <dbl>, loss_reference <dbl>,
+#> #   skeptical <chr>, skeptical_p <dbl>, lower <dbl>, upper <dbl>,
+#> #   rope_distance <dbl>, at_edge <lgl>
 ```
 
 The plans above are the way to look more than once. For a single
@@ -476,7 +478,7 @@ gives it, for effects spread as the prior we state before the data:
 ``` r
 
 best_bayes_factor(fit_600, prior = prior_normal(0, 0.5))
-#> new - old: BF10 = 474 (log BF10 6.16, Monte Carlo SE 0.25)
+#> new - old: BF10 = 474 (log BF10 6.16, Monte Carlo SE 0.41)
 #>   With effects spread as Normal(0, 0.5) on the difference, the data are 474 times more likely under an effect than under none.
 #> To be 95% sure of an effect you had to give it a probability of at least 4%
 #>   before the data.
@@ -486,7 +488,7 @@ best_bayes_factor(fit_600, prior = prior_normal(0, 0.5))
 #> # A tibble: 1 × 9
 #>   contrast  direction estimate std_error  bf10 log_bf10 log_bf10_mcse
 #>   <chr>     <chr>        <dbl>     <dbl> <dbl>    <dbl>         <dbl>
-#> 1 new - old two_sided   -0.574     0.143  474.     6.16         0.246
+#> 1 new - old two_sided   -0.574     0.143  474.     6.16         0.413
 #> # ℹ 2 more variables: prior_needed <dbl>, prior <chr>
 ```
 
@@ -826,7 +828,7 @@ quality
 #> 
 #> Design
 #> ✔ ok      A plan was fixed before the data
-#>           Plan 80daaaaf, created 2026-12-24 08:21:05 UTC, with ROPE [-0.25,
+#>           Plan c5b9e72a, created 2026-12-25 10:40:54 UTC, with ROPE [-0.25,
 #>           0.25] and 4 looks.
 #> ! warn    Power for effects that matter
 #>           Ships an effect of -0.5 (twice the ROPE limit) with probability

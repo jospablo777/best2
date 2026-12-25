@@ -264,10 +264,10 @@ number of visits.
 
 recent <- filter(visits, phone == "recent")
 filter(best_check_data(recent, page, unit = user), check == "sample_ratio")
-#> The data pass the checks before analysis.
-#> 
-#>   ✔ Sample ratio by user: new 16,596 (expected 16,744), old 16,893 (expected
-#>     16,744); p = 0.1.
+#> # A tibble: 1 × 4
+#>   check        status detail                                               value
+#>   <chr>        <chr>  <chr>                                                <dbl>
+#> 1 sample_ratio ok     Sample ratio by user: new 16,596 (expected 16,744),… 0.105
 ```
 
 The split is healthy here. We also say what is too small to matter;
@@ -288,13 +288,13 @@ best_decide(fit)
 #> A single analysis at the planned size. Deciding again as data arrive needs a
 #> plan: best_plan() and best_monitor().
 #> 
-#> # A tibble: 1 × 15
+#> # A tibble: 1 × 16
 #>   contrast  rule  rope_lower rope_upper p_lower p_inside p_higher decision  
 #>   <chr>     <chr>      <dbl>      <dbl>   <dbl>    <dbl>    <dbl> <chr>     
 #> 1 new - old rope       -0.75       0.75  0.0005    1.000        0 equivalent
-#> # ℹ 7 more variables: loss_treatment <dbl>, loss_reference <dbl>,
-#> #   skeptical <chr>, lower <dbl>, upper <dbl>, rope_distance <dbl>,
-#> #   at_edge <lgl>
+#> # ℹ 8 more variables: loss_treatment <dbl>, loss_reference <dbl>,
+#> #   skeptical <chr>, skeptical_p <dbl>, lower <dbl>, upper <dbl>,
+#> #   rope_distance <dbl>, at_edge <lgl>
 ```
 
 ``` r

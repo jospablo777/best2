@@ -298,7 +298,7 @@ wrong
 #> grams: center minus 0
 #> Estimates the center minus 0.
 #> 
-#>   10  95% HDI [-89, 100]
+#>   10  95% HDI [-97, 103]
 #> 
 #>   Center above 0 with probability 58%
 #> 
@@ -309,12 +309,16 @@ wrong
 
 The model says that a penguin weighs 10 grams. It doesn’t know the
 spread of the weights, so it prefers a spread of thousands of grams to
-an average that the prior forbids.
+an average that the prior forbids. So
 [`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
-compares your prior with the rows themselves and warns (Box, 1980). In
-our simulations the warning comes in 0.9% of the fits whose prior is
-right, and from 20 rows per group on in at least 98% of those whose
-prior is far away, however narrow it is.
+runs the model with the default prior too, compares yours with that
+answer, and warns (Box, 1980). In our simulations the warning comes in
+0.8% of the fits whose prior is right, and from 20 rows per group on in
+at least 100% of those whose prior is far away, however narrow it is.
+
+`best_check(fit, data)` also puts the answer without your prior next to
+the classical results, so your readers can see how much of the result
+comes from the prior.
 
 With a robust prior from past experiments,
 [`best_check()`](https://jospablo777.github.io/best2/reference/best_check.md)
@@ -376,7 +380,7 @@ toward zero, and the interval missed the truth in up to 14% of the
 studies instead of 5%. With 2.5 SDs, the width that rstanarm uses for
 its coefficients ([Gabry & Goodrich,
 2026](https://mc-stan.org/rstanarm/articles/priors.html)), the worst
-case over all the sizes and differences is 6.4%. Heavier tails were not
+case over all the sizes and differences is 6.6%. Heavier tails were not
 the answer: a Student-t of the same width as the narrow prior failed
 almost as much.
 

@@ -128,11 +128,10 @@ best_report(fit, decision = best_decide(fit))
 #> Each arm was described by a t distribution with its own center and scale; the
 #> arms share the normality parameter nu, so heavy tails and outliers do not
 #> distort the centers (Kruschke, 2013). The difference in centers is the quantity
-#> of interest; the scales and nu are ancillary. The values are skewed, which
-#> makes this model too sure about the centers, so their posterior was given the
-#> sandwich covariance of the estimates (Müller, 2013); the spread of the
-#> difference is 1.02 times that of the t model alone. The model is written out in
-#> vignette("model", package = "best2").
+#> of interest; the scales and nu are ancillary. The posterior of the centers was
+#> given the sandwich covariance of the estimates, which holds for skewed values
+#> too (Müller, 2013); the spread of the difference is 1.02 times that of the t
+#> model alone. The model is written out in vignette("model", package = "best2").
 #> 
 #> The priors were weakly informative and scaled to the data (mean 101, SD 4.74):
 #> the reference center Normal(101, 4.74), the difference in centers Normal(0,
@@ -140,7 +139,7 @@ best_report(fit, decision = best_decide(fit))
 #> 29). They are nearly flat over plausible effects and give little weight to
 #> effects beyond five times the spread of the data.
 #> 
-#> Draws came from Stan 2.39.0 through rstan 2.39.1 in R 4.6.2, with best2 0.3.1:
+#> Draws came from Stan 2.39.0 through rstan 2.39.1 in R 4.6.2, with best2 0.3.2:
 #> 4 chains of 1,000 draws after 1,000 warm-up iterations (4,000 draws in all),
 #> adapt_delta 0.8, seed 1. Every parameter had R-hat at most 1.002 and bulk and
 #> tail effective sample sizes of at least 1,929, within the limits of R-hat below

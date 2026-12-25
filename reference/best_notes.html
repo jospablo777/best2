@@ -15,7 +15,7 @@ of warnings and notes of the package."><meta property="og:image" content="https:
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -156,8 +156,8 @@ still keeps them.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     Read: ?best_check_data</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #D78700;">!</span> <span style="font-weight: bold;">best2_warning_large_mass</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     Means: One value holds a quarter of a group or more. The center</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       sits near it and says little about the other rows.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Means: One value holds a quarter of a group or more, and the</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       interval of the center misses the center of the other rows.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     Do: For revenue or cost per unit use family = "mean". Or compare</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       the share at that value and the other rows apart.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     Read: vignette("large-samples")</span>
@@ -188,6 +188,13 @@ still keeps them.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     Do: Collect more rows in the small group, or use groups of equal</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       size.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     Read: vignette("when-to-trust")</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #D78700;">!</span> <span style="font-weight: bold;">best2_warning_exposure_rate</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Means: The units with more exposure have another rate, and the</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       model takes one rate for all of them. Its rate is then different</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       from the total count over the total exposure.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Do: Compare the totals with best_ratio().</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Read: vignette("skewed-outcomes")</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #D78700;">!</span> <span style="font-weight: bold;">best2_warning_influential</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     Means: A few rows move the result.</span>
@@ -246,12 +253,6 @@ still keeps them.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     Do: Report the result with both priors, or collect more data.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     Read: vignette("priors")</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #D78700;">!</span> <span style="font-weight: bold;">best2_warning_bf_weights</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     Means: The prior of the fit is too narrow to compute a stable Bayes</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       factor.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     Do: Refit with a wider effect prior.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     Read: ?best_bayes_factor</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #D78700;">!</span> <span style="font-weight: bold;">best2_warning_only_winners</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     Means: The record has only significant results. The lost ones are</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       what teaches how often a change does nothing.</span>
@@ -266,14 +267,17 @@ still keeps them.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #D78700;">!</span> <span style="font-weight: bold;">best2_warning_not_converged</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     Means: The chains don't agree yet, so the numbers can change with</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       another run.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     Do: Refit with sampler = best_sampler("precise"). Don't use this</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       fit.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Do: Refit with sampler = best_sampler("precise"), and don't use</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       this fit. If the warning comes back, leave out the covariates or</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       use the normal model.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     Read: ?best_diagnose</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #D78700;">!</span> <span style="font-weight: bold;">best2_warning_divergences</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     Means: The sampler failed in some corner of the model, and the</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       interval can be wrong there.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     Do: Refit with sampler = best_sampler(adapt_delta = 0.999).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Do: Refit with sampler = best_sampler(adapt_delta = 0.999). If the</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       warning comes back, leave out the covariates or use the normal</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       model.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     Read: ?best_diagnose</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">i</span> <span style="font-weight: bold;">best2_message_group_sizes</span></span>
@@ -316,8 +320,7 @@ still keeps them.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">i</span> <span style="font-weight: bold;">best2_message_centers_widened</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     Means: The values are skewed. The t model alone was too sure about</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       the centers, and the interval was widened to what the data</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       support.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       the centers, so the fit uses the spread that the data support.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     Do: Nothing for the typical value. For the mean or the total use</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       family = "mean".</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     Read: vignette("large-samples")</span>
@@ -336,10 +339,20 @@ still keeps them.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       with best_priors().</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     Read: vignette("for-statisticians")</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">i</span> <span style="font-weight: bold;">best2_message_lognormal_rows</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Means: The mean of lognormal values depends on the spread of their</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       logs, and so few rows leave room for a very large one. The</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       interval can reach values that no row is near.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Do: Compare the medians (ratio_medians in the draws), or collect</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       more rows.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Read: vignette("skewed-outcomes")</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">i</span> <span style="font-weight: bold;">best2_message_count_widened</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     Means: The counts vary more than the model allows, so the interval</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       uses the spread of the data.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     Do: Nothing. If a few users have most of the events, look at them.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Means: The counts vary more than the model allows, so the fit uses</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       the spread of the data.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Do: If a few units have most of the events, look at them. With</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       fewer than 200 units per arm the interval can still be too</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       narrow.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     Read: vignette("skewed-outcomes")</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">i</span> <span style="font-weight: bold;">best2_message_count_too_wide</span></span>
@@ -364,7 +377,7 @@ still keeps them.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">i</span> <span style="font-weight: bold;">best2_message_two_stage</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     Means: With many rows the slopes are estimated first and the groups</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       after.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     Do: Nothing. The result changes by about 2% of its SD.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Do: Nothing. The error of the slopes is in the result.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     Read: vignette("model")</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">i</span> <span style="font-weight: bold;">best2_message_linear_probability</span></span>
@@ -388,7 +401,8 @@ still keeps them.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">i</span> <span style="font-weight: bold;">best2_message_decision_unstable</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     Means: The probability is so close to the limit that another run of</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       the sampler could change the decision.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     Do: Refit with best_sampler("precise").</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Do: Refit with best_sampler("precise"). If the note comes back it</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       is a close call: report the probability next to the decision.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     Read: ?best_decide</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">i</span> <span style="font-weight: bold;">best2_message_equivalence_unreachable</span></span>
@@ -433,7 +447,8 @@ still keeps them.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">i</span> <span style="font-weight: bold;">best2_message_infinite_sd</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     Means: The tails are so heavy that the SD has no finite value.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     Do: Use the effect size by scale, d_scale.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Do: Read the probability of superiority. d_scale isn't comparable</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       to Cohen's d.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     Read: ?best_effects</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB;">i</span> <span style="font-weight: bold;">best2_message_hdi_scale</span></span>

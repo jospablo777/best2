@@ -24,21 +24,21 @@ answers with one of five words, always from the side of the treatment:
 
 best_decide(fit)
 #> For new - old, P(lower) is 0.943, within Monte Carlo error of the 0.95
-#> threshold (MCSE 0.0042).
+#> threshold (MCSE 0.0062).
 #> ℹ Refit with `sampler = best_sampler("precise")` before deciding?
-#> ! Undecided: no zone reaches 95% (below 94%, inside 6%, above <1%).
+#> ! Undecided: no zone holds more than 95% (below 94%, inside 6%, above <1%).
 #> Estimates the difference in centers, the location of a Student-t distribution,
 #> which are the means only if the values are symmetric.
 #> A single analysis at the planned size. Deciding again as data arrive needs a
 #> plan: best_plan() and best_monitor().
 #> 
-#> # A tibble: 1 × 15
+#> # A tibble: 1 × 16
 #>   contrast  rule  rope_lower rope_upper p_lower p_inside p_higher decision 
 #>   <chr>     <chr>      <dbl>      <dbl>   <dbl>    <dbl>    <dbl> <chr>    
 #> 1 new - old rope       -0.25       0.25   0.943   0.0572        0 undecided
-#> # ℹ 7 more variables: loss_treatment <dbl>, loss_reference <dbl>,
-#> #   skeptical <chr>, lower <dbl>, upper <dbl>, rope_distance <dbl>,
-#> #   at_edge <lgl>
+#> # ℹ 8 more variables: loss_treatment <dbl>, loss_reference <dbl>,
+#> #   skeptical <chr>, skeptical_p <dbl>, lower <dbl>, upper <dbl>,
+#> #   rope_distance <dbl>, at_edge <lgl>
 ```
 
 Here the new page is faster by more than a quarter of a minute with

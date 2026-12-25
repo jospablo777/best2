@@ -50,11 +50,16 @@ best_bayes_factor(
 
 A tibble of class `best2_bayes_factor` with one row per contrast:
 `contrast`, `direction`, `estimate` and `std_error` (the normal
-approximation of the likelihood), `bf10`, `log_bf10` and
-`log_bf10_mcse`, the Monte Carlo SE of the log Bayes factor,
-`prior_needed`, the prior probability that the favoured hypothesis needs
-for a posterior one of 95%, and `prior`, a description of the prior
-under the alternative.
+approximation of the likelihood), `bf10`, `log_bf10`, `log_bf10_mcse`,
+`prior_needed` and `prior`. `log_bf10_mcse` is the Monte Carlo SE of the
+log Bayes factor (0 when the rows give the estimate). It leaves out one
+source:
+[`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
+widens the posterior for skewed values only beyond a limit of 10% in the
+variance, and near that limit one seed can widen it and another one not.
+`prior_needed` is the prior probability that the favoured hypothesis
+needs for a posterior one of 95%, and `prior` describes the prior under
+the alternative.
 
 ## Details
 
@@ -72,8 +77,17 @@ Lindley (1957), so they are refused.
 The fit's posterior gives the likelihood of the effect under a normal
 approximation: a normal prior, the default, is divided out exactly by
 subtracting precisions, and other priors by weighting the draws by one
-over the prior density. A warning says when the fit's prior is so narrow
-next to the data that the weights are unstable.
+over the prior density. With a prior that you chose, the t model runs
+with the default one too, and that run gives the likelihood. In the
+other models such a prior can say more than the data or lie far from
+them, and then too little is left to divide. The rows give the estimate
+and its variance in those fits, or a run with the default prior when
+there are covariates.
+
+Conversion rates with uniform priors (`best_priors("independent")` and
+rates measured on the same units) have no prior on the log odds ratio.
+Their draws are first weighted to follow the default model, so the Bayes
+factor is the one of a fit with the default priors.
 
 A Bayes factor is not the probability of an effect. That one also needs
 how likely an effect was before the data, so Kruschke (2021, p. 1288)
@@ -91,12 +105,33 @@ N(\hat\delta \mid \delta, v)\\ p_1(\delta)\\ d\delta}{N(\hat\delta \mid
 \mathrm{BF}\_{10} = \frac{1}{2}\log\frac{v}{v + \tau^2} +
 \frac{\hat\delta^2 \tau^2}{2v(v + \tau^2)}\$\$, the ratio of the two
 normal marginal densities of \\\hat\delta\\. A one-sided `direction`
-keeps the prior on one side of 0, renormalized. With posterior draws
-\\\delta_s\\ under the fit's prior \\p_0\\, the weights \\w_s \propto
-1/p_0(\delta_s)\\ give \\\hat\delta = \sum_s w_s \delta_s\\ and \\v =
-\sum_s w_s (\delta_s - \hat\delta)^2\\. Under no effect,
-\\\mathrm{BF}\_{10}\\ computed as data arrive is a nonnegative
-martingale, and Ville's inequality gives \$\$P\left(\sup_n
+keeps the prior on one side of 0, renormalized.
+
+The draws of the fit have mean \\m\\ and variance \\V\\. When the fit's
+prior is \\N(m_0, \tau_0^2)\\, \$\$\frac{1}{v} = \frac{1}{V} -
+\frac{1}{\tau_0^2}, \qquad \hat\delta = v \left(\frac{m}{V} -
+\frac{m_0}{\tau_0^2}\right).\$\$ With another prior \\p_0\\, draws
+\\\delta_s\\ and weights \\w_s \propto 1/p_0(\delta_s)\\ give
+\\\hat\delta = \sum_s w_s \delta_s\\ and \\v = \sum_s w_s (\delta_s -
+\hat\delta)^2\\. For the t model with a prior that you chose, the draws
+are those of the run with the default prior. In the other models, when
+such a prior has \\V \ge \tau_0^2 / 2\\, or the division moves the
+estimate by more than \\2 \sqrt{V}\\, the rows give both: the difference
+of the means for `family = "mean"`, and the log of the ratio of the
+total rates for counts. Conversions take the weights below.
+
+For rates \\p_r\\ and \\p_t\\ with uniform priors, \\\beta\\ the mean of
+their log odds and \\N(b, 2^2)\\ its default prior, the draws take the
+weights \$\$w_s \propto \frac{N(\beta_s \mid b, 2^2)\\ N(\delta_s \mid
+0, 1)}{p_r (1 - p_r)\\ p_t (1 - p_t)}\$\$ before \\m\\ and \\V\\ are
+taken, since a uniform prior on \\p\\ is the density \\p(1 - p)\\ on its
+log odds. Rates of the same units also take \\\sqrt{\theta_1 \theta_2
+\theta_3 \theta_4} / u\\, with \\\theta\\ the shares of units by their
+two answers and \\u\\ the width of the values that the two rates leave
+for the share with both. It gives that share a uniform prior.
+
+Under no effect, \\\mathrm{BF}\_{10}\\ computed as data arrive is a
+nonnegative martingale, and Ville's inequality gives \$\$P\left(\sup_n
 \mathrm{BF}\_{10,n} \ge 1/\alpha \mid H_0\right) \le \alpha\$\$
 (Schultzberg & Frånberg, 2026, sec. 3.2.1, eq. 5; Ville, 1939).
 `prior_needed` is \\19 / (19 + B)\\, with \\B\\ the Bayes factor in
@@ -148,7 +183,7 @@ Other effects and decisions:
 fit <- best_fit(smart_drug, iq, group, rope = 2, seed = 1)
 # Effects of a few IQ points are plausible
 best_bayes_factor(fit, prior = prior_normal(0, 5))
-#> drug - placebo: BF10 = 1.07 (log BF10 0.07, Monte Carlo SE 0.08)
+#> drug - placebo: BF10 = 1.07 (log BF10 0.07, Monte Carlo SE 0.18)
 #>   With effects spread as Normal(0, 5) on the difference, the data are 1.07 times more likely under an effect than under none.
 #> To be 95% sure of an effect you had to give it a probability of at least 95%
 #>   before the data.
@@ -158,10 +193,10 @@ best_bayes_factor(fit, prior = prior_normal(0, 5))
 #> # A tibble: 1 × 9
 #>   contrast       direction estimate std_error  bf10 log_bf10 log_bf10_mcse
 #>   <chr>          <chr>        <dbl>     <dbl> <dbl>    <dbl>         <dbl>
-#> 1 drug - placebo two_sided     1.02     0.459  1.07   0.0682        0.0802
+#> 1 drug - placebo two_sided     1.02     0.459  1.07   0.0682         0.181
 #> # ℹ 2 more variables: prior_needed <dbl>, prior <chr>
 best_bayes_factor(fit, prior = prior_normal(0, 5), direction = "better")
-#> drug - placebo: BF10 = 2.11 (log BF10 0.75, Monte Carlo SE 0.082)
+#> drug - placebo: BF10 = 2.11 (log BF10 0.75, Monte Carlo SE 0.18)
 #>   With effects in the better direction spread as Normal(0, 5) on the difference, the data are 2.11 times more likely under an effect than under none.
 #> To be 95% sure of an effect you had to give it a probability of at least 90%
 #>   before the data.
@@ -171,7 +206,7 @@ best_bayes_factor(fit, prior = prior_normal(0, 5), direction = "better")
 #> # A tibble: 1 × 9
 #>   contrast       direction estimate std_error  bf10 log_bf10 log_bf10_mcse
 #>   <chr>          <chr>        <dbl>     <dbl> <dbl>    <dbl>         <dbl>
-#> 1 drug - placebo better        1.02     0.459  2.11    0.748        0.0818
+#> 1 drug - placebo better        1.02     0.459  2.11    0.748         0.185
 #> # ℹ 2 more variables: prior_needed <dbl>, prior <chr>
 # }
 ```

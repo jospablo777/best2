@@ -68,7 +68,7 @@ shrunk <- best_shrink(past, estimate, std.error)
 #> Warning: The fit of the distribution of effects did not converge.
 #> ℹ Refit with `sampler = best_sampler("precise", adapt_delta = 0.999)`?
 best_priors(effect = as_prior(shrunk))
-#> Priors: default
+#> Priors: default, with your own for the difference
 #>   difference: 95% of the prior lies between -3.1 and 3.1, centred on a
 #>               difference of 0.085. Give the outcome's SD to see how many rows
 #>               of data it counts as. 80% of it is informative; if the data

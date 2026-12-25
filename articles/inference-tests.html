@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -774,14 +774,14 @@
 </tr>
 <tr class="odd">
 <td style="text-align: left;">rank calibration</td>
-<td style="text-align: right;">0.006</td>
+<td style="text-align: right;">0.007</td>
 <td style="text-align: left;">0 to 0.07</td>
 <td style="text-align: right;">1,500</td>
 <td style="text-align: left;">Largest gap between a stated probability and how often the event happened, over five bins of 800 or more cases. The noise alone reaches about 0.04.</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">rank false share</td>
-<td style="text-align: right;">0.046</td>
+<td style="text-align: right;">0.045</td>
 <td style="text-align: left;">0 to 0.3</td>
 <td style="text-align: right;">1,500</td>
 <td style="text-align: left;">Asked for at most 20% false arms; one and a half times the target.</td>
@@ -816,7 +816,7 @@
 </tr>
 <tr class="odd">
 <td style="text-align: left;">predictive success calibration</td>
-<td style="text-align: right;">0.031</td>
+<td style="text-align: right;">0.009</td>
 <td style="text-align: left;">0 to 0.07</td>
 <td style="text-align: right;">4,000</td>
 <td style="text-align: left;">Largest gap between a stated probability and how often the event happened, over five bins of 800 or more cases. The noise alone reaches about 0.04.</td>
@@ -858,14 +858,14 @@
 </tr>
 <tr class="odd">
 <td style="text-align: left;">plan binomial false ship</td>
-<td style="text-align: right;">0.021</td>
+<td style="text-align: right;">0.024</td>
 <td style="text-align: left;">0 to 0.0375</td>
 <td style="text-align: right;">2,000</td>
 <td style="text-align: left;">Four looks that spend 2.5% on this side; one and a half times that.</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">plan arms false ship</td>
-<td style="text-align: right;">0.022</td>
+<td style="text-align: right;">0.026</td>
 <td style="text-align: left;">0 to 0.0375</td>
 <td style="text-align: right;">1,000</td>
 <td style="text-align: left;">Three treatments exactly on the ROPE limit and three looks: the chance that any of them ships, under the 2.5% of one side, one and a half times.</td>
@@ -1140,12 +1140,22 @@
 <tr class="even">
 <td>The check of your own prior against the data</td>
 <td>A narrow prior and the posterior look the same, so the check said “ok” to ten penguins of 4.9 kg that weighed 9 g</td>
-<td>It compares the prior with the rows, and <code><a href="../reference/best_fit.html">best_fit()</a></code> warns (<code><a href="../articles/priors.html">vignette("priors")</a></code>)</td>
+<td>It compares the prior with what the data say without it, and <code><a href="../reference/best_fit.html">best_fit()</a></code> warns (<code><a href="../articles/priors.html">vignette("priors")</a></code>)</td>
 </tr>
 <tr class="odd">
+<td>The same check with few rows</td>
+<td>It trimmed two of every five rows, and with 5 of them it missed half of the priors that were far away, or more</td>
+<td>It reads a run of the model without that prior</td>
+</tr>
+<tr class="even">
 <td>Covariates whose slopes differ between the groups</td>
 <td>The interval held the effect on the population in 82% of the tests</td>
 <td>It includes the sampling of the covariates (Lin, 2013, p. 307)</td>
+</tr>
+<tr class="odd">
+<td>The slopes of the covariates in large samples, taken as known</td>
+<td>With 1,500 rows per group and covariates 2 SDs apart, the interval held the truth in 84% of the tests</td>
+<td>Their error enters the draws</td>
 </tr>
 <tr class="even">
 <td>One group, or pairs, with 3 to 5 rows</td>
@@ -1166,6 +1176,41 @@
 <td>“The estimate drifts” after three looks</td>
 <td>It rang in half of the healthy tests</td>
 <td>It tests the new rows of each look, and rings in 1%</td>
+</tr>
+<tr class="even">
+<td>“The classical answer is another one”</td>
+<td>With 5 rows per group it rang in half of the healthy fits or more, and so did a narrow prior chosen by the user, however right it was</td>
+<td>It rings when our answer, without that prior, is far from every classical one, and gives no verdict where those are poor approximations</td>
+</tr>
+<tr class="odd">
+<td>One rate for all the visitors of a group</td>
+<td>When the frequent visitors buy less in each session, the rate was up to 50% above the total of orders over the total of sessions</td>
+<td>A warning, and <code><a href="../reference/best_ratio.html">best_ratio()</a></code> compares the totals</td>
+</tr>
+<tr class="even">
+<td>Your own prior read as data</td>
+<td>With a prior that expected more sales, a plan with Bayes factors launched a page that sold exactly as much as the old one</td>
+<td>The registry, the skeptical reader and the plans take your prior out first, in all the groups at once</td>
+</tr>
+<tr class="odd">
+<td>Your own prior in a fit with covariates</td>
+<td>A prior far from the data moves the slopes too. The registry stored 46 more units of ozone in July where the data say 16 fewer</td>
+<td>The model runs with the default prior too, and that is what the data say</td>
+</tr>
+<tr class="even">
+<td>The mean of lognormal values with few rows</td>
+<td>For 11 patients with means of 2.4 and 5.5, the registry stored -180,000,000,000,000,000</td>
+<td>A message says that the rows are too few for a mean, and the registry follows the interval</td>
+</tr>
+<tr class="odd">
+<td>Skewed values or a few heavy users against a narrow prior</td>
+<td>The answer came out wider than the prior itself</td>
+<td>The prior meets the data with the spread that their rows show (Müller, 2013; Ribatet et al., 2009)</td>
+</tr>
+<tr class="even">
+<td>The Bayes factor of conversions with uniform priors</td>
+<td>It took out a prior that the fit never had. With 20 and 30 sales of 40 visits it said 5.5, and the exact one is 4.1</td>
+<td>It weighs the draws as the default model does</td>
 </tr>
 </tbody>
 </table>
@@ -1203,6 +1248,7 @@
 <p>Micceri, T. (1989). The unicorn, the normal curve, and other improbable creatures. <em>Psychological Bulletin, 105</em>(1), 156-166. https://doi.org/10.1037/0033-2909.105.1.156</p>
 <p>Morris, T. P., White, I. R., &amp; Crowther, M. J. (2019). Using simulation studies to evaluate statistical methods. <em>Statistics in Medicine, 38</em>(11), 2074-2102. https://doi.org/10.1002/sim.8086</p>
 <p>Müller, U. K. (2013). Risk of Bayesian inference in misspecified models, and the sandwich covariance matrix. <em>Econometrica, 81</em>(5), 1805-1849. https://doi.org/10.3982/ECTA9097</p>
+<p>Ribatet, M., Cooley, D., &amp; Davison, A. C. (2009). <em>Bayesian inference from composite likelihoods, with an application to spatial extremes</em>. arXiv. https://doi.org/10.48550/arXiv.0911.5357</p>
 <p>Talts, S., Betancourt, M., Simpson, D., Vehtari, A., &amp; Gelman, A. (2018). Validating Bayesian inference algorithms with simulation-based calibration. <em>arXiv</em>. https://doi.org/10.48550/arXiv.1804.06788</p>
 <p>Weibull, W. (1951). A statistical distribution function of wide applicability. <em>Journal of Applied Mechanics, 18</em>(3), 293-297. https://doi.org/10.1115/1.4010337</p>
 </section><script id="quarto-html-after-body" type="application/javascript">

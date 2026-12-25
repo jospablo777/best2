@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -310,10 +310,10 @@
 <div class="sourceCode cell-code" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">recent</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">visits</span>, <span class="va">phone</span> <span class="op">==</span> <span class="st">"recent"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="fu"><a href="../reference/best_check_data.html">best_check_data</a></span><span class="op">(</span><span class="va">recent</span>, <span class="va">page</span>, unit <span class="op">=</span> <span class="va">user</span><span class="op">)</span>, <span class="va">check</span> <span class="op">==</span> <span class="st">"sample_ratio"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; The data pass the checks before analysis.</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   ✔ Sample ratio by user: new 16,596 (expected 16,744), old 16,893 (expected</span></span>
-<span><span class="co">#&gt;     16,744); p = 0.1.</span></span></code></pre></div>
+<span><span class="co">#&gt; # A tibble: 1 × 4</span></span>
+<span><span class="co">#&gt;   check        status detail                                               value</span></span>
+<span><span class="co">#&gt;   &lt;chr&gt;        &lt;chr&gt;  &lt;chr&gt;                                                &lt;dbl&gt;</span></span>
+<span><span class="co">#&gt; 1 sample_ratio ok     Sample ratio by user: new 16,596 (expected 16,744),… 0.105</span></span></code></pre></div>
 </div>
 <p>The split is healthy here. We also say what is too small to matter; suppose that less than 0.75 per user doesn’t pay for the work:</p>
 <div class="cell">
@@ -331,13 +331,13 @@
 <span><span class="co">#&gt; A single analysis at the planned size. Deciding again as data arrive needs a</span></span>
 <span><span class="co">#&gt; plan: best_plan() and best_monitor().</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; # A tibble: 1 × 15</span></span>
+<span><span class="co">#&gt; # A tibble: 1 × 16</span></span>
 <span><span class="co">#&gt;   contrast  rule  rope_lower rope_upper p_lower p_inside p_higher decision  </span></span>
 <span><span class="co">#&gt;   &lt;chr&gt;     &lt;chr&gt;      &lt;dbl&gt;      &lt;dbl&gt;   &lt;dbl&gt;    &lt;dbl&gt;    &lt;dbl&gt; &lt;chr&gt;     </span></span>
 <span><span class="co">#&gt; 1 new - old rope       -0.75       0.75  0.0005    1.000        0 equivalent</span></span>
-<span><span class="co">#&gt; # ℹ 7 more variables: loss_treatment &lt;dbl&gt;, loss_reference &lt;dbl&gt;,</span></span>
-<span><span class="co">#&gt; #   skeptical &lt;chr&gt;, lower &lt;dbl&gt;, upper &lt;dbl&gt;, rope_distance &lt;dbl&gt;,</span></span>
-<span><span class="co">#&gt; #   at_edge &lt;lgl&gt;</span></span></code></pre></div>
+<span><span class="co">#&gt; # ℹ 8 more variables: loss_treatment &lt;dbl&gt;, loss_reference &lt;dbl&gt;,</span></span>
+<span><span class="co">#&gt; #   skeptical &lt;chr&gt;, skeptical_p &lt;dbl&gt;, lower &lt;dbl&gt;, upper &lt;dbl&gt;,</span></span>
+<span><span class="co">#&gt; #   rope_distance &lt;dbl&gt;, at_edge &lt;lgl&gt;</span></span></code></pre></div>
 </div>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb13"><pre class="downlit sourceCode r">

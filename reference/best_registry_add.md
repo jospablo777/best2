@@ -85,8 +85,10 @@ divided out, the normal approximation of the likelihood that
 [`best_bayes_factor()`](https://jospablo777.github.io/best2/reference/best_bayes_factor.md)
 uses, because
 [`best_shrink()`](https://jospablo777.github.io/best2/reference/best_shrink.md)
-expects estimates that no prior has pulled yet. A CSV file can be kept
-under version control and read by any tool.
+expects estimates that no prior has pulled yet. A prior that you chose
+comes out in every family. The default priors of conversions and counts
+stay in, since they pull a log odds ratio by 2% with 100 conversions per
+arm. A CSV file can be kept under version control and read by any tool.
 
 ## References
 

@@ -17,7 +17,7 @@ Bayesian fit can't be trusted."><meta property="og:image" content="https://jospa
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -131,6 +131,8 @@ positives.</p>
 <li><p>Yuen's test of the difference in 20% trimmed means (Yuen, 1974), the
 closest classical match to the centers of best2's t model, which
 down-weight the tails.</p></li>
+<li><p>With one group, or the differences of pairs, Student's t test and the
+trimmed t test of one sample (Tukey &amp; McLaughlin, 1963).</p></li>
 <li><p>With a ROPE, the p-value of two one-sided tests (TOST) that the
 difference lies inside it (Schuirmann, 1987; Lakens, 2017). TOST at
 level alpha concludes equivalence exactly when the 1 - 2 alpha
@@ -182,24 +184,38 @@ of the rows in one arm or a covariate tied to the treatment effect (Lin,
 2013, sec. 4.2, remark v). With more than two arms the centre is the mean
 over all arms; the mean of the two compared arms loses precision and its
 usual variance is too small (Zhang et al., 2026, sec. 6).</p>
+<p>The regression has design matrix \(X\), leverages \(h_i\) and
+\(a_i\) the weight of row \(i\) in the coefficient of the treatment.
+With residuals \(e_i\) and \(w_i = a_i^2 / (1 - h_i)\),
+$$SE = \sqrt{\sum_i w_i e_i^2}, \quad df = \frac{(\sum_i
+  a_i^2)^2}{\sum_i \sum_j w_i w_j M_{ij}^2}, \quad M = I - X (X^\top
+  X)^{-1} X^\top$$
+(MacKinnon &amp; White, 1985; Bell &amp; McCaffrey, 2002; Pustejovsky &amp; Tipton,
+2018, eq. 11). With no covariates that is Welch's test, with the degrees
+of freedom of equal variances.</p>
 <p>Yuen's t approximation is not adequate for very small samples, such as 5
 rows (Yuen, 1974, p. 167, citing Yuen &amp; Dixon, 1973); with fewer than 10
 rows in an arm a message says so.</p>
 <p>For conversions (<code>family = "binomial"</code>) it is the difference of two
 proportions with a Wald interval and the chi-squared test, and for rates
 measured on the same units (<code>pair</code>) the paired t test of the units'
-differences. For the
-lognormal and hurdle families, Welch's test of the means. With
-covariates, the regression of Lin (2013), with a slope for each arm and
-HC2 robust standard errors, for the difference in means, and Yuen's test
-on the outcome adjusted as in CUPED (Deng et al., 2013), for the
-difference in centers that the t model estimates; its standard error adds
-the error of the estimated slopes, which CUPED leaves out and which
-matters in small arms. When the fit's arms
-share the slopes (fewer than 10 rows per covariate in an arm), both use
-one slope fitted within the arms, and the regression is named
-"Regression, shared slopes (HC2)". With one group, the
-one-sample versions.</p>
+differences. For the lognormal and hurdle families, and for counts, it is
+Welch's test of the means. Counts with <code>exposure</code> are the difference
+between two ratios of sums, the events of each arm over its exposure, with
+the variance of the delta method (Deng et al., 2018, eq. 6; its formula is
+in <code><a href="best_ratio.html">best_ratio()</a></code>) and Welch's degrees of freedom. Survival is the
+difference between two Kaplan-Meier restricted means (Royston &amp; Parmar,
+2013), with jackknife standard errors.</p>
+<p>With covariates there are two. The regression of Lin (2013), with a slope
+for each arm, HC2 robust standard errors and the degrees of freedom of Bell
+and McCaffrey (2002), which are few when one arm is small, gives the
+difference in means. Yuen's test on the outcome adjusted as in CUPED (Deng
+et al., 2013) gives the difference in centers that the t model estimates;
+its standard error adds the error of the estimated slopes, which CUPED
+leaves out and which matters in small arms. When the fit's arms share the
+slopes (fewer than 10 rows per covariate in an arm), both use one slope
+fitted within the arms, and the regression is named "Regression, shared
+slopes (HC2)".</p>
 <p>Compare like with like: the t model estimates centers, as Yuen's test
 does, while Welch's test and Lin's regression estimate means. In skewed
 data the two kinds of estimate differ for a reason that has nothing to do
@@ -207,10 +223,17 @@ with Bayesian or classical methods; see <code><a href="../articles/skewed-outcom
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
-    <p>Campbell, H., &amp; Gustafson, P. (2024). The Bayes factor, HDI-ROPE, and
+    <p>Bell, R. M., &amp; McCaffrey, D. F. (2002). Bias reduction in standard errors
+for linear regression with multi-stage samples. <em>Survey Methodology,
+28</em>(2), 169-181.</p>
+<p>Campbell, H., &amp; Gustafson, P. (2024). The Bayes factor, HDI-ROPE, and
 frequentist equivalence tests can all be reverse engineered, almost
 exactly, from one another. <em>Psychological Methods, 29</em>(3), 613-623.
 <a href="https://doi.org/10.1037/met0000507" class="external-link">doi:10.1037/met0000507</a></p>
+<p>Deng, A., Knoblich, U., &amp; Lu, J. (2018). Applying the delta method in
+metric analytics: A practical guide with novel ideas. In <em>Proceedings of
+the 24th ACM SIGKDD International Conference on Knowledge Discovery &amp;
+Data Mining</em> (pp. 233-242). <a href="https://doi.org/10.1145/3219819.3219919" class="external-link">doi:10.1145/3219819.3219919</a></p>
 <p>Deng, A., Xu, Y., Kohavi, R., &amp; Walker, T. (2013). Improving the
 sensitivity of online controlled experiments by utilizing pre-experiment
 data. In <em>Proceedings of the Sixth ACM International Conference on Web
@@ -225,10 +248,21 @@ covariance matrix estimators with improved finite sample properties.
 <p>Lin, W. (2013). Agnostic notes on regression adjustments to experimental
 data: Reexamining Freedman's critique. <em>The Annals of Applied Statistics,
 7</em>(1), 295-318. <a href="https://doi.org/10.1214/12-AOAS583" class="external-link">doi:10.1214/12-AOAS583</a></p>
+<p>Pustejovsky, J. E., &amp; Tipton, E. (2018). Small-sample methods for
+cluster-robust variance estimation and hypothesis testing in fixed effects
+models. <em>Journal of Business &amp; Economic Statistics, 36</em>(4), 672-683.
+<a href="https://doi.org/10.1080/07350015.2016.1247004" class="external-link">doi:10.1080/07350015.2016.1247004</a></p>
+<p>Royston, P., &amp; Parmar, M. K. B. (2013). Restricted mean survival time: An
+alternative to the hazard ratio for the design and analysis of randomized
+trials with a time-to-event outcome. <em>BMC Medical Research Methodology,
+13</em>, 152. <a href="https://doi.org/10.1186/1471-2288-13-152" class="external-link">doi:10.1186/1471-2288-13-152</a></p>
 <p>Schuirmann, D. J. (1987). A comparison of the two one-sided tests
 procedure and the power approach for assessing the equivalence of average
 bioavailability. <em>Journal of Pharmacokinetics and Biopharmaceutics,
 15</em>(6), 657-680. <a href="https://doi.org/10.1007/BF01068419" class="external-link">doi:10.1007/BF01068419</a></p>
+<p>Tukey, J. W., &amp; McLaughlin, D. H. (1963). Less vulnerable confidence and
+significance procedures for location based on a single sample:
+Trimming/Winsorization 1. <em>Sankhyā, Series A, 25</em>, 331-352.</p>
 <p>Welch, B. L. (1947). The generalization of "Student's" problem when
 several different population variances are involved. <em>Biometrika,
 34</em>(1-2), 28-35. <a href="https://doi.org/10.1093/biomet/34.1-2.28" class="external-link">doi:10.1093/biomet/34.1-2.28</a></p>

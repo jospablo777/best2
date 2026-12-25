@@ -156,8 +156,9 @@ goes deeper.
 Revenue per visitor is mostly zeros. With more than half of the rows on
 one value, the t model collapses: its scale goes to zero and the
 interval with it. The original `BEST` gives you that interval, very
-narrow and very wrong. best2 refuses those data, and warns you from a
-quarter of the rows on.
+narrow and very wrong. best2 refuses those data. From a quarter of the
+rows on, it warns you when that value pulls the center away from the
+other rows.
 [`vignette("large-samples")`](https://jospablo777.github.io/best2/articles/large-samples.md)
 tells the story with charts.
 
@@ -261,11 +262,12 @@ the whole list, with the smaller notes too:
 |:---|:---|
 | Several rows come from the same user, store or day, and they look alike. The fit counts each row as a new unit, so it is too sure. | Fit one row per unit, with best_aggregate(), or a ratio with best_ratio(). |
 | The groups don’t have the sizes of the plan. Something adds or loses units in one of them, and those units are seldom like the rest. | Find the cause before reading the effect. best_check_data() looks by segment and by day. |
-| One value holds a quarter of a group or more. The center sits near it and says little about the other rows. | For revenue or cost per unit use family = “mean”. Or compare the share at that value and the other rows apart. |
+| One value holds a quarter of a group or more, and the interval of the center misses the center of the other rows. | For revenue or cost per unit use family = “mean”. Or compare the share at that value and the other rows apart. |
 | The outcome has a few whole values, like the stars of a rating. The distance between two of them means nothing. | Compare ratings with best_ratings(), and counts with family = “count”. |
 | The difference in centers is not the difference in means, because the values are skewed. | Decide which one answers your question. For means use family = “mean”. |
 | The mean that the model computes is not the mean of the data, because they are not lognormal. | Use family = “mean”. |
 | A small group with a long tail: its mean looks too low most of the time, because the large values are rare. | Collect more rows in the small group, or use groups of equal size. |
+| The units with more exposure have another rate, and the model takes one rate for all of them. Its rate is then different from the total count over the total exposure. | Compare the totals with best_ratio(). |
 | A few rows move the result. | Look at those rows. Correct the errors, keep the true values, and say what you did. |
 | Nobody in one group was followed up to the horizon, so the end of its curve is a guess. | Use a shorter horizon, or wait. |
 | There are few rows for so many covariates, and the adjustment can do more harm than good. | Keep one or two: the same metric before the test is the best one. |
@@ -275,11 +277,10 @@ the whole list, with the smaller notes too:
 | The effect is not the same at each look. | Look at the timeline. best_exposure() separates a first impression from what stays. |
 | Your prior and the data contradict each other, and the result is a compromise that neither of them supports. With few rows it can sit on the prior and ignore the data. | Fit without `effect` in best_priors() to see what the data say. Then look for the mistake: the units of the prior are a common one. |
 | The answer depends on the prior as much as on the data. | Report the result with both priors, or collect more data. |
-| The prior of the fit is too narrow to compute a stable Bayes factor. | Refit with a wider effect prior. |
 | The record has only significant results. The lost ones are what teaches how often a change does nothing. | Add every finished test to the record. |
 | The early metrics say little about the long-term one. | Find better ones, or wait for the long-term metric. |
-| The chains don’t agree yet, so the numbers can change with another run. | Refit with sampler = best_sampler(“precise”). Don’t use this fit. |
-| The sampler failed in some corner of the model, and the interval can be wrong there. | Refit with sampler = best_sampler(adapt_delta = 0.999). |
+| The chains don’t agree yet, so the numbers can change with another run. | Refit with sampler = best_sampler(“precise”), and don’t use this fit. If the warning comes back, leave out the covariates or use the normal model. |
+| The sampler failed in some corner of the model, and the interval can be wrong there. | Refit with sampler = best_sampler(adapt_delta = 0.999). If the warning comes back, leave out the covariates or use the normal model. |
 
 In a script that runs every night, treat a warning as a stop and not as
 a decoration:

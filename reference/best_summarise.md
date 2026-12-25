@@ -69,7 +69,7 @@ fit <- best_fit(checkout, minutes, arm,
 )
 best_summarise(fit, decision = best_decide(fit))
 #> For new - old, P(lower) is 0.943, within Monte Carlo error of the 0.95
-#> threshold (MCSE 0.0042).
+#> threshold (MCSE 0.0062).
 #> ℹ Refit with `sampler = best_sampler("precise")` before deciding?
 #> # A tibble: 1 × 22
 #>   outcome contrast  family  paired n_reference n_treatment median  lower  upper

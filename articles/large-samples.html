@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -297,13 +297,13 @@ L(\sigma) \propto \sigma^{\,n\,[\nu (1 - f) - f]},
 <span><span class="co">#&gt; A single analysis at the planned size. Deciding again as data arrive needs a</span></span>
 <span><span class="co">#&gt; plan: best_plan() and best_monitor().</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; # A tibble: 1 × 15</span></span>
+<span><span class="co">#&gt; # A tibble: 1 × 16</span></span>
 <span><span class="co">#&gt;   contrast  rule  rope_lower rope_upper p_lower p_inside p_higher decision  </span></span>
 <span><span class="co">#&gt;   &lt;chr&gt;     &lt;chr&gt;      &lt;dbl&gt;      &lt;dbl&gt;   &lt;dbl&gt;    &lt;dbl&gt;    &lt;dbl&gt; &lt;chr&gt;     </span></span>
 <span><span class="co">#&gt; 1 new - old rope        -0.5        0.5       0        1        0 equivalent</span></span>
-<span><span class="co">#&gt; # ℹ 7 more variables: loss_treatment &lt;dbl&gt;, loss_reference &lt;dbl&gt;,</span></span>
-<span><span class="co">#&gt; #   skeptical &lt;chr&gt;, lower &lt;dbl&gt;, upper &lt;dbl&gt;, rope_distance &lt;dbl&gt;,</span></span>
-<span><span class="co">#&gt; #   at_edge &lt;lgl&gt;</span></span></code></pre></div>
+<span><span class="co">#&gt; # ℹ 8 more variables: loss_treatment &lt;dbl&gt;, loss_reference &lt;dbl&gt;,</span></span>
+<span><span class="co">#&gt; #   skeptical &lt;chr&gt;, skeptical_p &lt;dbl&gt;, lower &lt;dbl&gt;, upper &lt;dbl&gt;,</span></span>
+<span><span class="co">#&gt; #   rope_distance &lt;dbl&gt;, at_edge &lt;lgl&gt;</span></span></code></pre></div>
 </div>
 <ol start="2" type="1">
 <li><p><strong>The question.</strong> The center and the mean are different numbers when the data are skewed. With 100 rows the interval is wide enough to hold both. With a million it holds one of them. <code><a href="../articles/skewed-outcomes.html">vignette("skewed-outcomes")</a></code> helps you to choose.</p></li>
@@ -332,7 +332,7 @@ L(\sigma) \propto \sigma^{\,n\,[\nu (1 - f) - f]},
 <span><span class="co">#&gt; For new - old, P(lower) is 0.954, within Monte Carlo error of the 0.95</span></span>
 <span><span class="co">#&gt; threshold (MCSE 0.0034).</span></span>
 <span><span class="co">#&gt; ℹ Refit with `sampler = best_sampler("precise")` before deciding?</span></span>
-<span><span class="co">#&gt; ✔ new is lower than old by more than 0.5 (probability 95%).</span></span>
+<span><span class="co">#&gt; ✔ new is lower than old by more than 0.5 (probability 95.4%).</span></span>
 <span><span class="co">#&gt; ! Right at the limit (new - old): the whole 95% HDI is within 10% of the width</span></span>
 <span><span class="co">#&gt;   of the ROPE from its limit. The effect is about as large as the smallest one</span></span>
 <span><span class="co">#&gt;   that you said matters.</span></span>
@@ -341,13 +341,13 @@ L(\sigma) \propto \sigma^{\,n\,[\nu (1 - f) - f]},
 <span><span class="co">#&gt; A single analysis at the planned size. Deciding again as data arrive needs a</span></span>
 <span><span class="co">#&gt; plan: best_plan() and best_monitor().</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; # A tibble: 1 × 15</span></span>
+<span><span class="co">#&gt; # A tibble: 1 × 16</span></span>
 <span><span class="co">#&gt;   contrast  rule  rope_lower rope_upper p_lower p_inside p_higher decision</span></span>
 <span><span class="co">#&gt;   &lt;chr&gt;     &lt;chr&gt;      &lt;dbl&gt;      &lt;dbl&gt;   &lt;dbl&gt;    &lt;dbl&gt;    &lt;dbl&gt; &lt;chr&gt;   </span></span>
 <span><span class="co">#&gt; 1 new - old rope        -0.5        0.5   0.954   0.0462        0 better  </span></span>
-<span><span class="co">#&gt; # ℹ 7 more variables: loss_treatment &lt;dbl&gt;, loss_reference &lt;dbl&gt;,</span></span>
-<span><span class="co">#&gt; #   skeptical &lt;chr&gt;, lower &lt;dbl&gt;, upper &lt;dbl&gt;, rope_distance &lt;dbl&gt;,</span></span>
-<span><span class="co">#&gt; #   at_edge &lt;lgl&gt;</span></span></code></pre></div>
+<span><span class="co">#&gt; # ℹ 8 more variables: loss_treatment &lt;dbl&gt;, loss_reference &lt;dbl&gt;,</span></span>
+<span><span class="co">#&gt; #   skeptical &lt;chr&gt;, skeptical_p &lt;dbl&gt;, lower &lt;dbl&gt;, upper &lt;dbl&gt;,</span></span>
+<span><span class="co">#&gt; #   rope_distance &lt;dbl&gt;, at_edge &lt;lgl&gt;</span></span></code></pre></div>
 </div>
 <p>The rule says “better”, and it’s right: 0.55 is more than 0.5. But 0.55 and 0.45 are the same thing to anyone waiting for a page, and one of them wins and the other loses. Every limit has a nearest neighbour. best2 can’t remove that, so it tells you when you are there. <code>rope_distance</code> has the distance from the interval to the limit in widths of the ROPE, and <code>at_edge</code> is <code>TRUE</code> when the whole interval is within a tenth of a width.</p>
 </section><section class="level3"><h3 id="is-it-worth-it">Is it worth it?<a class="anchor" aria-label="anchor" href="#is-it-worth-it"></a>
@@ -393,20 +393,20 @@ L(\sigma) \propto \sigma^{\,n\,[\nu (1 - f) - f]},
 <span><span class="co">#&gt; For new - old, no number of rows can show practical equivalence.</span></span>
 <span><span class="co">#&gt; ℹ The bias alone gives an interval of ±0.575, wider than the ROPE. Reduce the</span></span>
 <span><span class="co">#&gt;   bias, or widen the ROPE if smaller differences don't matter.</span></span>
-<span><span class="co">#&gt; ! Undecided: no zone reaches 95% (below 53%, inside 47%, above &lt;1%).</span></span>
+<span><span class="co">#&gt; ! Undecided: no zone holds more than 95% (below 53%, inside 47%, above &lt;1%).</span></span>
 <span><span class="co">#&gt; Includes a bias that more rows don't remove, ±0.575 at 95%.</span></span>
 <span><span class="co">#&gt; Estimates the difference in centers, the location of a Student-t distribution,</span></span>
 <span><span class="co">#&gt; which are the means only if the values are symmetric.</span></span>
 <span><span class="co">#&gt; A single analysis at the planned size. Deciding again as data arrive needs a</span></span>
 <span><span class="co">#&gt; plan: best_plan() and best_monitor().</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; # A tibble: 1 × 15</span></span>
+<span><span class="co">#&gt; # A tibble: 1 × 16</span></span>
 <span><span class="co">#&gt;   contrast  rule  rope_lower rope_upper p_lower p_inside p_higher decision </span></span>
 <span><span class="co">#&gt;   &lt;chr&gt;     &lt;chr&gt;      &lt;dbl&gt;      &lt;dbl&gt;   &lt;dbl&gt;    &lt;dbl&gt;    &lt;dbl&gt; &lt;chr&gt;    </span></span>
 <span><span class="co">#&gt; 1 new - old rope        -0.5        0.5   0.528    0.472  0.00075 undecided</span></span>
-<span><span class="co">#&gt; # ℹ 7 more variables: loss_treatment &lt;dbl&gt;, loss_reference &lt;dbl&gt;,</span></span>
-<span><span class="co">#&gt; #   skeptical &lt;chr&gt;, lower &lt;dbl&gt;, upper &lt;dbl&gt;, rope_distance &lt;dbl&gt;,</span></span>
-<span><span class="co">#&gt; #   at_edge &lt;lgl&gt;</span></span></code></pre></div>
+<span><span class="co">#&gt; # ℹ 8 more variables: loss_treatment &lt;dbl&gt;, loss_reference &lt;dbl&gt;,</span></span>
+<span><span class="co">#&gt; #   skeptical &lt;chr&gt;, skeptical_p &lt;dbl&gt;, lower &lt;dbl&gt;, upper &lt;dbl&gt;,</span></span>
+<span><span class="co">#&gt; #   rope_distance &lt;dbl&gt;, at_edge &lt;lgl&gt;</span></span></code></pre></div>
 </div>
 <p>A minute ago we were sure. Now we aren’t, and the million rows didn’t change.</p>
 <p>Does it matter much? In <code>validation/bias.R</code> every test has a bias with an SD of a tenth of the SD of the outcome. The usual 95% interval held the truth in 57% of the tests with 1,000 rows per group, and in 3% with a million. More data made it worse, because the interval closed around a wrong number. With <code><a href="../reference/best_bias.html">best_bias()</a></code> and a few tests of the same page against itself, it held the truth in at least 94%.</p>

@@ -21,7 +21,7 @@ best_threshold_sweep()."><meta property="og:image" content="https://jospablo777.
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -156,8 +156,10 @@ score is stored, so the quality of a program can be followed over time.</p></dd>
     <p>Each row stores the estimate and its standard error with the fit's prior
 divided out, the normal approximation of the likelihood that
 <code><a href="best_bayes_factor.html">best_bayes_factor()</a></code> uses, because <code><a href="best_shrink.html">best_shrink()</a></code> expects estimates that
-no prior has pulled yet. A CSV file can be kept under version control and
-read by any tool.</p>
+no prior has pulled yet. A prior that you chose comes out in every family.
+The default priors of conversions and counts stay in, since they pull a log
+odds ratio by 2% with 100 conversions per arm. A CSV file can be kept under
+version control and read by any tool.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>

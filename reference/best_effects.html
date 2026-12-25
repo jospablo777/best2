@@ -9,7 +9,7 @@ treatment and the reference."><meta property="og:image" content="https://jospabl
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -106,10 +106,14 @@ more than 1% of the draws have a reference center of zero or less. A
 message says when the center is below 5% of the spread of the outcome,
 where a small change in the center moves the lift by many points.</p></li>
 <li><p><code>d_scale</code>: difference divided by the root mean square of the two t scales
-(Kruschke, 2013, p. 579). The <code>BEST</code> package called this effect size.</p></li>
+(Kruschke, 2013, p. 579). The <code>BEST</code> package called this effect size. The
+scale of a t distribution is smaller than its standard deviation, so
+<code>d_scale</code> is farther from 0 than Cohen's d, and the usual words for a small
+or a large d don't apply to it. With heavy tails the two are far apart: in
+<a href="smart_drug.html">smart_drug</a> <code>d_scale</code> is 0.63 and Cohen's d of the rows is 0.33.</p></li>
 <li><p><code>d_sd</code>: difference divided by the root mean square of the two standard
 deviations. <code>NA</code> when more than 1% of the draws have <code>nu</code> of 2 or less,
-where the standard deviation is infinite.</p></li>
+where the standard deviation is infinite. <code>superiority</code> has a value there.</p></li>
 <li><p><code>scale_ratio</code>: treatment scale divided by reference scale.</p></li>
 <li><p><code>superiority</code>: probability that a random treatment value is larger than a
 random reference value, the common language effect size of McGraw and
@@ -210,6 +214,8 @@ Statistics, 8</em>(1), 69-92. <a href="https://doi.org/10.1080/10618600.1999.104
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">d_sd</span> is `NA`.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> 69% of the draws have nu of 2 or less, where the standard deviation is</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span>   infinite.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> <span style="color: #00BB00;">superiority</span> doesn't need the SD. <span style="color: #00BB00;">d_scale</span> has a value too, but it isn't</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   comparable to Cohen's d.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">drug - placebo</span><span style="color: #555555;">  median and 95% HDI of iq</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">  Difference                       1.03  [0.123, 1.9]</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Lift (%)                         1.02  [0.122, 1.89]</span>

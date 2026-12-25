@@ -35,10 +35,11 @@ best_sensitivity(
   [`best_priors()`](https://jospablo777.github.io/best2/reference/best_priors.md)
   objects. `NULL` uses the default priors, the classic priors, a normal
   likelihood, a prior on `nu` that keeps the standard deviation finite,
-  and effect priors half and twice as wide as the default. Rates
-  measured on the same units (`best_fit(family = "binomial", pair = )`)
-  take no other priors: their refit puts half a unit, 2 units (the
-  default) and 8 units of prior on the patterns, and needs no `data`.
+  and effect priors half and twice as wide as the default, after the
+  prior of the fit (`"yours"`) if you chose one. Rates measured on the
+  same units (`best_fit(family = "binomial", pair = )`) take no other
+  priors: their refit puts half a unit, 2 units (the default) and 8
+  units of prior on the patterns, and needs no `data`.
 
 - contrast:
 
@@ -48,9 +49,11 @@ best_sensitivity(
 ## Value
 
 A tibble of class `best2_sensitivity`. For `"powerscale"`: one row per
-parameter with the prior and likelihood sensitivity and the diagnosis.
-For `"refit"`: one row per prior with the median, the 95% interval and
-the ROPE probabilities of the difference.
+parameter with the prior and likelihood sensitivity and the diagnosis,
+with the difference of the logs (`log_difference`), where the lognormal
+and hurdle families have their prior. For `"refit"`: one row per prior
+with the median, the 95% interval and the ROPE probabilities of the
+difference.
 [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
 draws the `"refit"` result.
 
@@ -146,8 +149,8 @@ refits
 #> 2 classic (Kruschke, 2…  1.02   0.168   1.87 0          0.989   0.0107 TRUE     
 #> 3 normal likelihood      1.56  -0.357   3.40 0.00075    0.666   0.333  TRUE     
 #> 4 nu above 2.5 (finite…  0.978  0.0448  1.92 0          0.98    0.02   TRUE     
-#> 5 effect prior half as…  1.02   0.0897  1.78 0          0.989   0.011  TRUE     
-#> 6 effect prior twice a…  1.02   0.124   1.80 0          0.986   0.0138 TRUE     
+#> 5 effect prior half as…  1.01   0.0837  1.85 0          0.984   0.0162 TRUE     
+#> 6 effect prior twice a…  1.03   0.169   1.92 0          0.983   0.0168 TRUE     
 autoplot(refits)
 
 # }

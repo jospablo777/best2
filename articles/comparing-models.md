@@ -122,18 +122,18 @@ best_decide(paired)
 #> data.
 #> ℹ The 95% HDI is wider than the ROPE. It would need about 8,235 rows per arm at
 #>   this spread; there are 2,000.
-#> ! Undecided: no zone reaches 95% (below <1%, inside 16%, above 84%).
+#> ! Undecided: no zone holds more than 95% (below <1%, inside 16%, above 84%).
 #> Estimates the difference in rates.
 #> A single analysis at the planned size. Deciding again as data arrive needs a
 #> plan: best_plan() and best_monitor().
 #> 
-#> # A tibble: 1 × 15
+#> # A tibble: 1 × 16
 #>   contrast        rule  rope_lower rope_upper p_lower p_inside p_higher decision
 #>   <chr>           <chr>      <dbl>      <dbl>   <dbl>    <dbl>    <dbl> <chr>   
 #> 1 candidate - cu… rope       -0.01       0.01   0.002    0.156    0.842 undecid…
-#> # ℹ 7 more variables: loss_treatment <dbl>, loss_reference <dbl>,
-#> #   skeptical <chr>, lower <dbl>, upper <dbl>, rope_distance <dbl>,
-#> #   at_edge <lgl>
+#> # ℹ 8 more variables: loss_treatment <dbl>, loss_reference <dbl>,
+#> #   skeptical <chr>, skeptical_p <dbl>, lower <dbl>, upper <dbl>,
+#> #   rope_distance <dbl>, at_edge <lgl>
 ```
 
 The candidate is better by more than a point with probability 84%, short

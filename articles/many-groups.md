@@ -262,7 +262,7 @@ plan
 #>   3 treatments, which share the error rate of 0.05
 #>   3 looks (O'Brien-Fleming spending, two-sided, alpha 0.0167 for each treatment): rules 0.9999+, 0.9988, 0.9921
 #>   Prior on the difference: 95% of the prior lies between -73 and 73, centred on no difference. It counts as less than 1 row per arm of data.
-#>   Seed 1, plan 3d008602
+#>   Seed 1, plan c877a0ca
 #> 
 #> What the plan does, from 20,000 simulated experiments where one treatment has
 #> the difference and the others have none:

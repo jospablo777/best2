@@ -45,11 +45,17 @@ A tibble with one row per contrast and metric:
 
 - `d_scale`: difference divided by the root mean square of the two t
   scales (Kruschke, 2013, p. 579). The `BEST` package called this effect
-  size.
+  size. The scale of a t distribution is smaller than its standard
+  deviation, so `d_scale` is farther from 0 than Cohen's d, and the
+  usual words for a small or a large d don't apply to it. With heavy
+  tails the two are far apart: in
+  [smart_drug](https://jospablo777.github.io/best2/reference/smart_drug.md)
+  `d_scale` is 0.63 and Cohen's d of the rows is 0.33.
 
 - `d_sd`: difference divided by the root mean square of the two standard
   deviations. `NA` when more than 1% of the draws have `nu` of 2 or
-  less, where the standard deviation is infinite.
+  less, where the standard deviation is infinite. `superiority` has a
+  value there.
 
 - `scale_ratio`: treatment scale divided by reference scale.
 
@@ -155,6 +161,8 @@ best_effects(fit)
 #> d_sd is `NA`.
 #> ℹ 69% of the draws have nu of 2 or less, where the standard deviation is
 #>   infinite.
+#> ℹ superiority doesn't need the SD. d_scale has a value too, but it isn't
+#>   comparable to Cohen's d.
 #> drug - placebo  median and 95% HDI of iq
 #>   Difference                       1.03  [0.123, 1.9]
 #>   Lift (%)                         1.02  [0.122, 1.89]

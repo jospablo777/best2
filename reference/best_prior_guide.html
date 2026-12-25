@@ -15,7 +15,7 @@ spread of the outcome, so the data decide. Most analyses should keep it."><meta 
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -184,7 +184,9 @@ difference of means with \(n\) rows per arm carries (Morita et al.,
 2008). For a normal prior with SD \(\tau\) it is
 \(2\sigma^2/\tau^2\), so the default
 (\(\tau = 2.5\sigma\)) counts as a third of a row. The
-prior from past experiments is the mixture
+mean of one group, or of the differences of pairs, has the information
+\(n/\sigma^2\), and there the prior counts as half as many
+rows. The prior from past experiments is the mixture
 $$p(\delta) = 0.8\, g(\delta) + 0.2\, N(\delta \mid 0,
   2.5\sigma),$$
 with \(g\) the predictive distribution of a new effect from

@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -220,21 +220,22 @@
 <span><span class="co">#&gt; - skipped Sample ratio: not checked; give allocation to best_fit() to check the</span></span>
 <span><span class="co">#&gt;           assignment.</span></span>
 <span><span class="co">#&gt; ✔ ok      Predictive skewness of old: observed 3.65, 30% of simulated data sets</span></span>
-<span><span class="co">#&gt;           are larger.</span></span>
-<span><span class="co">#&gt; ! warn    Predictive 5% quantile of old: observed 7.99, &lt;1% of simulated data</span></span>
-<span><span class="co">#&gt;           sets are larger. The model does not reproduce it.</span></span>
-<span><span class="co">#&gt; ! warn    Predictive 95% quantile of old: observed 169, &lt;1% of simulated data</span></span>
-<span><span class="co">#&gt;           sets are larger. The model does not reproduce it.</span></span>
+<span><span class="co">#&gt;           are as large or larger.</span></span>
+<span><span class="co">#&gt; ! warn    Predictive 5% quantile of old: observed 7.99, 0% of simulated data</span></span>
+<span><span class="co">#&gt;           sets are as large or larger. The model does not reproduce it.</span></span>
+<span><span class="co">#&gt; ! warn    Predictive 95% quantile of old: observed 169, 0% of simulated data</span></span>
+<span><span class="co">#&gt;           sets are as large or larger. The model does not reproduce it.</span></span>
 <span><span class="co">#&gt; ✔ ok      Predictive skewness of new: observed 5.1, 28% of simulated data sets</span></span>
-<span><span class="co">#&gt;           are larger.</span></span>
-<span><span class="co">#&gt; ! warn    Predictive 5% quantile of new: observed 6.16, &lt;1% of simulated data</span></span>
-<span><span class="co">#&gt;           sets are larger. The model does not reproduce it.</span></span>
-<span><span class="co">#&gt; ! warn    Predictive 95% quantile of new: observed 194, &lt;1% of simulated data</span></span>
-<span><span class="co">#&gt;           sets are larger. The model does not reproduce it.</span></span>
+<span><span class="co">#&gt;           are as large or larger.</span></span>
+<span><span class="co">#&gt; ! warn    Predictive 5% quantile of new: observed 6.16, 0% of simulated data</span></span>
+<span><span class="co">#&gt;           sets are as large or larger. The model does not reproduce it.</span></span>
+<span><span class="co">#&gt; ! warn    Predictive 95% quantile of new: observed 194, 0% of simulated data</span></span>
+<span><span class="co">#&gt;           sets are as large or larger. The model does not reproduce it.</span></span>
 <span><span class="co">#&gt; ✔ ok      Prior sensitivity: the data dominate the prior for every parameter.</span></span>
 <span><span class="co">#&gt; ✔ ok      Frequentist agreement (new - old): Bayesian -5.19 [-7.76, -2.55],</span></span>
-<span><span class="co">#&gt;           Yuen trimmed -4.42 [-7.4, -1.45]; gap -0.50 SE, interval width ratio</span></span>
-<span><span class="co">#&gt;           0.87.</span></span>
+<span><span class="co">#&gt;           Yuen trimmed -4.42 [-7.4, -1.45] (gap -0.50 SE, interval width ratio</span></span>
+<span><span class="co">#&gt;           0.87), Welch t 2.11 [-2.93, 7.15] (gap -2.84 SE, interval width ratio</span></span>
+<span><span class="co">#&gt;           0.52).</span></span>
 <span><span class="co">#&gt; ✔ ok      Influence: no single row dominates the fit (all Pareto k below 0.7).</span></span>
 <span><span class="co">#&gt; ✔ ok      Superiority: observed 0.462 (ties counted half), model 0.455.</span></span>
 <span><span class="co">#&gt; - skipped Balance: no covariates to compare.</span></span>
@@ -400,7 +401,8 @@
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   new higher with probability 62%</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; old: 1,501 rows, new: 1,675 rows. Lognormal model; means compared.</span></span></code></pre></div>
+<span><span class="co">#&gt; old: 1,501 rows, new: 1,675 rows. Lognormal model, default priors; means</span></span>
+<span><span class="co">#&gt; compared.</span></span></code></pre></div>
 </div>
 <p>We simulated the data with a mean basket of 54.8 on the old page and 60.4 on the new one, a difference of 5.6. In this sample the raw means differ by only 2.1, and the interval covers both values. The new page has the smaller log center and the larger log scale, so its mean can be higher while its typical basket is smaller. For the typical basket we have the ratio of medians, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>μ</mi><mi>t</mi></msub><mo>−</mo><msub><mi>μ</mi><mi>r</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\exp(\mu_t - \mu_r)</annotation></semantics></math>:</p>
 <div class="cell">
@@ -581,8 +583,8 @@
 <span><span class="co">#&gt;   new higher with probability &gt;99%</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; old: 5,000 rows, 1,501 above zero; new: 5,000 rows, 1,675 above zero. Hurdle</span></span>
-<span><span class="co">#&gt; model: share above zero times the lognormal mean of the positive values; means</span></span>
-<span><span class="co">#&gt; per row compared.</span></span></code></pre></div>
+<span><span class="co">#&gt; model, default priors: share above zero times the lognormal mean of the</span></span>
+<span><span class="co">#&gt; positive values; means per row compared.</span></span></code></pre></div>
 </div>
 <p>The answer is close to that of the model of the means above. What we gain here are the two parts in the draws, <code>rate_*</code> for the share of buyers and <code>positive_mu_*</code> for the mean basket, so we can see where the gain comes from with the same fit:</p>
 <div class="cell">
@@ -622,9 +624,10 @@
 <span><span class="co">#&gt;   new higher with probability 98%</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; old: 3,664 events in 3,000 rows (1.22 per unit), new: 3,963 events in 3,000</span></span>
-<span><span class="co">#&gt; rows (1.32 per unit). Negative binomial model; mean counts per unit compared.</span></span></code></pre></div>
+<span><span class="co">#&gt; rows (1.32 per unit). Negative binomial model, default priors; mean counts per</span></span>
+<span><span class="co">#&gt; unit compared.</span></span></code></pre></div>
 </div>
-<p>The difference is in orders per user, and the rate ratio is in the draws and in <code><a href="../reference/best_effects.html">best_effects()</a></code>, for the team that prefers “10% more orders”. With one rate per arm, the posterior of each rate sits at the arm’s mean count, so the estimate never drifts from the raw means; what the model adds is the shape around them, which sets the width of the interval. When a few heavy users make an arm’s counts vary more than the negative binomial allows, <code><a href="../reference/best_fit.html">best_fit()</a></code> tells you and widens that arm’s interval to the observed variance, so it is never too narrow; in our checks this took such a mixture from 83% to 96% coverage. <code><a href="../reference/best_check.html">best_check()</a></code> compares the dispersion and the share of zeros of each arm with the model:</p>
+<p>The difference is in orders per user, and the rate ratio is in the draws and in <code><a href="../reference/best_effects.html">best_effects()</a></code>, for the team that prefers “10% more orders”. The posterior of each rate sits at the arm’s mean count, so the estimate never drifts from the raw means; what the model adds is the shape around them, which sets the width of the interval. When a few heavy users make an arm’s counts vary more than the negative binomial allows, <code><a href="../reference/best_fit.html">best_fit()</a></code> tells you and widens that arm’s interval to the observed variance, so it is never too narrow; in our checks this took such a mixture from 83% to 96% coverage. <code><a href="../reference/best_check.html">best_check()</a></code> compares the dispersion and the share of zeros of each arm with the model:</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/best_check.html">best_check</a></span><span class="op">(</span><span class="va">orders_fit</span><span class="op">)</span></span>
@@ -645,6 +648,33 @@
 <span><span class="co">#&gt; ✔ No problems found.</span></span></code></pre></div>
 </div>
 <p>When the units had different chances to produce events (days in the test, sessions), give that column as <code>exposure</code>, and the rates become events per day or per session. The classical check then uses the delta method for a ratio of sums (Deng et al., 2018).</p>
+<p>This model takes one rate for all the units of an arm. Think of people who visit the shop every day and buy once a month. Per session they buy much less than the others, and one rate can’t describe both. The model then gives a rate that is not the total of orders over the total of sessions, and <code><a href="../reference/best_fit.html">best_fit()</a></code> warns you. If that total is what your report needs, <code><a href="../reference/best_ratio.html">best_ratio()</a></code> compares it whatever the rate of each person:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb17"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">8</span><span class="op">)</span></span>
+<span><span class="va">visitors</span> <span class="op">&lt;-</span> <span class="fu">tibble</span><span class="fu">::</span><span class="fu"><a href="https://tibble.tidyverse.org/reference/tibble.html" class="external-link">tibble</a></span><span class="op">(</span></span>
+<span>  checkout <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">checkout</span>, levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"old"</span>, <span class="st">"new"</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  sessions <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">ceiling</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Lognormal.html" class="external-link">rlnorm</a></span><span class="op">(</span><span class="fl">6000</span>, <span class="fl">1.5</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  <span class="co"># Orders grow with the square root of the sessions.</span></span>
+<span>  orders <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/NegBinomial.html" class="external-link">rnbinom</a></span><span class="op">(</span><span class="fl">6000</span>,</span>
+<span>    mu <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">checkout</span> <span class="op">==</span> <span class="st">"old"</span>, <span class="fl">0.5</span>, <span class="fl">0.55</span><span class="op">)</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="va">sessions</span><span class="op">)</span>, size <span class="op">=</span> <span class="fl">2</span></span>
+<span>  <span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">per_session</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/best_fit.html">best_fit</a></span><span class="op">(</span><span class="va">visitors</span>, <span class="va">orders</span>, <span class="va">checkout</span>,</span>
+<span>  family <span class="op">=</span> <span class="st">"count"</span>, exposure <span class="op">=</span> <span class="va">sessions</span>, seed <span class="op">=</span> <span class="fl">1</span></span>
+<span><span class="op">)</span></span>
+<span><span class="co">#&gt; Warning: The rate of "new" changes with `sessions`: it is 0.23 in the model and 0.179</span></span>
+<span><span class="co">#&gt; for the total of `orders` over the total of `sessions`.</span></span>
+<span><span class="co">#&gt; ✖ The model takes one rate for all the units of an arm, so the difference in</span></span>
+<span><span class="co">#&gt;   rates of this fit can be wrong.</span></span>
+<span><span class="co">#&gt; ℹ `best_ratio(data, orders, sessions, checkout)` compares the totals.</span></span>
+<span><span class="fu"><a href="../reference/best_ratio.html">best_ratio</a></span><span class="op">(</span><span class="va">visitors</span>, <span class="va">orders</span>, <span class="va">sessions</span>, <span class="va">checkout</span><span class="op">)</span></span>
+<span><span class="co">#&gt; orders per sessions, by the delta method</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;   new - old: 0.1794 against 0.16, difference 0.0194 [0.00701, 0.0318], lift +12.1% [+4.2%, +20.6%]</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Intervals: 95% under a flat prior, equal to the confidence intervals of the delta method.</span></span></code></pre></div>
+</div>
 <p>With covariates, such as each user’s orders in the month before the test, the count family switches to the linear adjustment CUPED uses for count metrics: a normal model of the count with a slope per arm. We chose this on purpose. A negative binomial regression averaged over the covariates estimates the arm means only when its log-linear mean model is right; when it isn’t, its score weights the residuals by <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><mi>m</mi><mi>/</mi><mi>ϕ</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">1/(1 + m/\phi)</annotation></semantics></math>, and the averaged means drift from the arm means. In our checks with 200,000 users per arm and a mean that grew linearly with past orders, the averaged means came out 13% above the true ones. The linear adjustment estimates the difference in means whatever the distribution of the counts (Lin, 2013), and with thousands of users per arm, the usual size of these tests, its normal approximation is accurate.</p>
 </section><section class="level2"><h2 id="bounds">Bounds<a class="anchor" aria-label="anchor" href="#bounds"></a>
 </h2>
@@ -659,7 +689,7 @@
 <p>Stars, satisfaction from 1 to 5, pain from 0 to 10. A rating tells us which answer is better and not by how much: who says that the step from 1 to 2 stars is as large as the step from 4 to 5? <code><a href="../reference/best_fit.html">best_fit()</a></code> warns you when the outcome looks like a rating, because models that take it as a measurement can get the effect wrong, even its sign (Liddell &amp; Kruschke, 2018).</p>
 <p><code><a href="../reference/best_ratings.html">best_ratings()</a></code> uses only the order. It takes a random customer from each group and asks who gave more stars, the question behind the Mann-Whitney test (Chechile, 2020):</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">reviews</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>  packaging <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"old"</span>, <span class="st">"new"</span><span class="op">)</span>, each <span class="op">=</span> <span class="fl">400</span><span class="op">)</span>,</span>
@@ -680,11 +710,11 @@
 </div>
 <p>The chart shows what an average would hide. The new packaging brings more 5 stars and also a few more 1 stars, and the middle empties. Some people love it and some don’t:</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb18"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">ratings</span><span class="op">)</span></span></code></pre></div>
 <div class="cell-output-display">
 <div>
-<figure><p><img src="skewed-outcomes_files/figure-html/unnamed-chunk-20-1.png" alt="Share of each star rating with the old and the new packaging" width="672"></p>
+<figure><p><img src="skewed-outcomes_files/figure-html/unnamed-chunk-21-1.png" alt="Share of each star rating with the old and the new packaging" width="672"></p>
 </figure>
 </div>
 </div>

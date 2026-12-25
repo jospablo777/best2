@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -311,7 +311,7 @@
 <span><span class="co">#&gt; grams: center minus 0</span></span>
 <span><span class="co">#&gt; Estimates the center minus 0.</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   10  95% HDI [-89, 100]</span></span>
+<span><span class="co">#&gt;   10  95% HDI [-97, 103]</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   Center above 0 with probability 58%</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -319,7 +319,8 @@
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; ! 1 warning about this fit: best_notes(fit)</span></span></code></pre></div>
 </div>
-<p>The model says that a penguin weighs 10 grams. It doesn’t know the spread of the weights, so it prefers a spread of thousands of grams to an average that the prior forbids. <code><a href="../reference/best_fit.html">best_fit()</a></code> compares your prior with the rows themselves and warns (Box, 1980). In our simulations the warning comes in 0.9% of the fits whose prior is right, and from 20 rows per group on in at least 98% of those whose prior is far away, however narrow it is.</p>
+<p>The model says that a penguin weighs 10 grams. It doesn’t know the spread of the weights, so it prefers a spread of thousands of grams to an average that the prior forbids. So <code><a href="../reference/best_fit.html">best_fit()</a></code> runs the model with the default prior too, compares yours with that answer, and warns (Box, 1980). In our simulations the warning comes in 0.8% of the fits whose prior is right, and from 20 rows per group on in at least 100% of those whose prior is far away, however narrow it is.</p>
+<p><code>best_check(fit, data)</code> also puts the answer without your prior next to the classical results, so your readers can see how much of the result comes from the prior.</p>
 <p>With a robust prior from past experiments, <code><a href="../reference/best_check.html">best_check()</a></code> adds one more line: the weight the past experiments kept after the data. A weight that collapses means this test disagrees with the past; report both estimates.</p>
 <p>And <code><a href="../reference/best_assumptions.html">best_assumptions()</a></code> checks the prior along with the other assumptions; for a plan it warns when the prior is strong next to the data at the first look, or centred away from no difference.</p>
 </section><section class="level2"><h2 id="how-wide-must-a-default-be">How wide must a default be?<a class="anchor" aria-label="anchor" href="#how-wide-must-a-default-be"></a>
@@ -360,7 +361,7 @@
 </div>
 </div>
 </div>
-<p>When the true difference was large, the narrow prior pulled the estimate toward zero, and the interval missed the truth in up to 14% of the studies instead of 5%. With 2.5 SDs, the width that rstanarm uses for its coefficients (<a href="https://mc-stan.org/rstanarm/articles/priors.html" class="external-link">Gabry &amp; Goodrich, 2026</a>), the worst case over all the sizes and differences is 6.4%. Heavier tails were not the answer: a Student-t of the same width as the narrow prior failed almost as much.</p>
+<p>When the true difference was large, the narrow prior pulled the estimate toward zero, and the interval missed the truth in up to 14% of the studies instead of 5%. With 2.5 SDs, the width that rstanarm uses for its coefficients (<a href="https://mc-stan.org/rstanarm/articles/priors.html" class="external-link">Gabry &amp; Goodrich, 2026</a>), the worst case over all the sizes and differences is 6.6%. Heavier tails were not the answer: a Student-t of the same width as the narrow prior failed almost as much.</p>
 <p>The wide default has a price, and it is small. With 5 rows per arm and no real difference, its estimates are about a quarter less precise. If you have so few data and you know how large a difference can be, say it with <code>plausible =</code> in the guide, and you get that precision back with a reason behind it. From 50 rows per arm on nobody will notice which of the two was used.</p>
 <p>With one group there was a second trap. The prior sits around the reference, so a group with values near 100 compared with a reference of 0 was pulled toward 0, and 10 values around 102 came out as 50. Now the distance to the reference counts in the width of the prior, and the answer doesn’t depend on how far the reference is.</p>
 <p>Why would an interval that is right 95% of the time miss some differences more often? Because the 95% of a credible interval is an average over the differences that the prior expects. For one fixed difference far from its center the coverage is lower, and near the center it is higher; Koenker and Gu (2026, sec. 11.2, Fig. 11.1) show it for a normal prior. A wide prior makes the two kinds of coverage meet, also in small samples. <code><a href="../reference/best_frequentist.html">best_frequentist()</a></code> gives the classical intervals next to the posterior for those who want to compare.</p>

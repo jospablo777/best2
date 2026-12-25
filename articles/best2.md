@@ -92,29 +92,29 @@ likely it is that it goes either way by more than that.
 
 best_decide(fit)
 #> For new - old, P(lower) is 0.943, within Monte Carlo error of the 0.95
-#> threshold (MCSE 0.0042).
+#> threshold (MCSE 0.0062).
 #> ℹ Refit with `sampler = best_sampler("precise")` before deciding?
-#> ! Undecided: no zone reaches 95% (below 94%, inside 6%, above <1%).
+#> ! Undecided: no zone holds more than 95% (below 94%, inside 6%, above <1%).
 #> Estimates the difference in centers, the location of a Student-t distribution,
 #> which are the means only if the values are symmetric.
 #> A single analysis at the planned size. Deciding again as data arrive needs a
 #> plan: best_plan() and best_monitor().
 #> 
-#> # A tibble: 1 × 15
+#> # A tibble: 1 × 16
 #>   contrast  rule  rope_lower rope_upper p_lower p_inside p_higher decision 
 #>   <chr>     <chr>      <dbl>      <dbl>   <dbl>    <dbl>    <dbl> <chr>    
 #> 1 new - old rope       -0.25       0.25   0.943   0.0572        0 undecided
-#> # ℹ 7 more variables: loss_treatment <dbl>, loss_reference <dbl>,
-#> #   skeptical <chr>, lower <dbl>, upper <dbl>, rope_distance <dbl>,
-#> #   at_edge <lgl>
+#> # ℹ 8 more variables: loss_treatment <dbl>, loss_reference <dbl>,
+#> #   skeptical <chr>, skeptical_p <dbl>, lower <dbl>, upper <dbl>,
+#> #   rope_distance <dbl>, at_edge <lgl>
 ```
 
 We let the decision rule speak before we do. The default rule decides
 when more than 95% of the posterior lies in one zone. With that
 threshold the rule decides only when the same decision would follow for
 any ratio of the costs of the two possible errors between 1/19 and 19
-(Schwaferts & Augustin, 2020). When no zone reaches 95% the answer is
-“undecided”, and
+(Schwaferts & Augustin, 2020). When no zone holds more than 95% the
+answer is “undecided”, and
 [`best_decide()`](https://jospablo777.github.io/best2/reference/best_decide.md)
 says whether more data could change that.
 
@@ -244,7 +244,7 @@ glance(adjusted)
 #> # A tibble: 1 × 10
 #>    nobs n_arms n_points n_draws rhat_max ess_min divergences seconds converged
 #>   <int>  <int>    <int>   <int>    <dbl>   <dbl>       <int>   <dbl> <lgl>    
-#> 1  1600      2     1600    4000     1.00   2968.           0    8.65 TRUE     
+#> 1  1600      2     1600    4000     1.00   2968.           0    8.61 TRUE     
 #> # ℹ 1 more variable: variance_ratio <dbl>
 ```
 

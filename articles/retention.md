@@ -143,8 +143,10 @@ best_assumptions(retention_fit)
 #>           when the data were taken are censored; units removed for reasons
 #>           tied to the event (support tickets, refunds) are not, and bias the
 #>           comparison.
-#> ✔ ok      Each piece of the hazard has enough events.
-#>           Fewest events in a piece: 36 across 20 pieces per arm.
+#> ✔ ok      Enough units are followed until the horizon.
+#>           At the last event before the horizon the arms still followed 492
+#>           (old), 584 (new) units. The prior counts as half a unit, <1% of
+#>           what the model knows there in the smallest arm.
 #> ✔ ok      The sampler converged.
 #>           R-hat below 1.01 and bulk and tail ESS of at least 400.
 #> ✔ ok      The data, not the prior, decide the difference.

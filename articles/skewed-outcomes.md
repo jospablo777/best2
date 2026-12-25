@@ -172,21 +172,22 @@ checks
 #> - skipped Sample ratio: not checked; give allocation to best_fit() to check the
 #>           assignment.
 #> ✔ ok      Predictive skewness of old: observed 3.65, 30% of simulated data sets
-#>           are larger.
-#> ! warn    Predictive 5% quantile of old: observed 7.99, <1% of simulated data
-#>           sets are larger. The model does not reproduce it.
-#> ! warn    Predictive 95% quantile of old: observed 169, <1% of simulated data
-#>           sets are larger. The model does not reproduce it.
+#>           are as large or larger.
+#> ! warn    Predictive 5% quantile of old: observed 7.99, 0% of simulated data
+#>           sets are as large or larger. The model does not reproduce it.
+#> ! warn    Predictive 95% quantile of old: observed 169, 0% of simulated data
+#>           sets are as large or larger. The model does not reproduce it.
 #> ✔ ok      Predictive skewness of new: observed 5.1, 28% of simulated data sets
-#>           are larger.
-#> ! warn    Predictive 5% quantile of new: observed 6.16, <1% of simulated data
-#>           sets are larger. The model does not reproduce it.
-#> ! warn    Predictive 95% quantile of new: observed 194, <1% of simulated data
-#>           sets are larger. The model does not reproduce it.
+#>           are as large or larger.
+#> ! warn    Predictive 5% quantile of new: observed 6.16, 0% of simulated data
+#>           sets are as large or larger. The model does not reproduce it.
+#> ! warn    Predictive 95% quantile of new: observed 194, 0% of simulated data
+#>           sets are as large or larger. The model does not reproduce it.
 #> ✔ ok      Prior sensitivity: the data dominate the prior for every parameter.
 #> ✔ ok      Frequentist agreement (new - old): Bayesian -5.19 [-7.76, -2.55],
-#>           Yuen trimmed -4.42 [-7.4, -1.45]; gap -0.50 SE, interval width ratio
-#>           0.87.
+#>           Yuen trimmed -4.42 [-7.4, -1.45] (gap -0.50 SE, interval width ratio
+#>           0.87), Welch t 2.11 [-2.93, 7.15] (gap -2.84 SE, interval width ratio
+#>           0.52).
 #> ✔ ok      Influence: no single row dominates the fit (all Pareto k below 0.7).
 #> ✔ ok      Superiority: observed 0.462 (ties counted half), model 0.455.
 #> - skipped Balance: no covariates to compare.
@@ -308,7 +309,8 @@ spend_fit
 #> 
 #>   new higher with probability 62%
 #> 
-#> old: 1,501 rows, new: 1,675 rows. Lognormal model; means compared.
+#> old: 1,501 rows, new: 1,675 rows. Lognormal model, default priors; means
+#> compared.
 ```
 
 We simulated the data with a mean basket of 54.8 on the old page and
@@ -402,8 +404,8 @@ revenue_fit
 #>   new higher with probability >99%
 #> 
 #> old: 5,000 rows, 1,501 above zero; new: 5,000 rows, 1,675 above zero. Hurdle
-#> model: share above zero times the lognormal mean of the positive values; means
-#> per row compared.
+#> model, default priors: share above zero times the lognormal mean of the
+#> positive values; means per row compared.
 ```
 
 The answer is close to that of the model of the means above. What we
@@ -473,17 +475,18 @@ orders_fit
 #>   new higher with probability 98%
 #> 
 #> old: 3,664 events in 3,000 rows (1.22 per unit), new: 3,963 events in 3,000
-#> rows (1.32 per unit). Negative binomial model; mean counts per unit compared.
+#> rows (1.32 per unit). Negative binomial model, default priors; mean counts per
+#> unit compared.
 ```
 
 The difference is in orders per user, and the rate ratio is in the draws
 and in
 [`best_effects()`](https://jospablo777.github.io/best2/reference/best_effects.md),
-for the team that prefers “10% more orders”. With one rate per arm, the
-posterior of each rate sits at the arm’s mean count, so the estimate
-never drifts from the raw means; what the model adds is the shape around
-them, which sets the width of the interval. When a few heavy users make
-an arm’s counts vary more than the negative binomial allows,
+for the team that prefers “10% more orders”. The posterior of each rate
+sits at the arm’s mean count, so the estimate never drifts from the raw
+means; what the model adds is the shape around them, which sets the
+width of the interval. When a few heavy users make an arm’s counts vary
+more than the negative binomial allows,
 [`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
 tells you and widens that arm’s interval to the observed variance, so it
 is never too narrow; in our checks this took such a mixture from 83% to
@@ -516,6 +519,43 @@ When the units had different chances to produce events (days in the
 test, sessions), give that column as `exposure`, and the rates become
 events per day or per session. The classical check then uses the delta
 method for a ratio of sums (Deng et al., 2018).
+
+This model takes one rate for all the units of an arm. Think of people
+who visit the shop every day and buy once a month. Per session they buy
+much less than the others, and one rate can’t describe both. The model
+then gives a rate that is not the total of orders over the total of
+sessions, and
+[`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
+warns you. If that total is what your report needs,
+[`best_ratio()`](https://jospablo777.github.io/best2/reference/best_ratio.md)
+compares it whatever the rate of each person:
+
+``` r
+
+set.seed(8)
+visitors <- tibble::tibble(
+  checkout = factor(checkout, levels = c("old", "new")),
+  sessions = ceiling(rlnorm(6000, 1.5, 1)),
+  # Orders grow with the square root of the sessions.
+  orders = rnbinom(6000,
+    mu = ifelse(checkout == "old", 0.5, 0.55) * sqrt(sessions), size = 2
+  )
+)
+per_session <- best_fit(visitors, orders, checkout,
+  family = "count", exposure = sessions, seed = 1
+)
+#> Warning: The rate of "new" changes with `sessions`: it is 0.23 in the model and 0.179
+#> for the total of `orders` over the total of `sessions`.
+#> ✖ The model takes one rate for all the units of an arm, so the difference in
+#>   rates of this fit can be wrong.
+#> ℹ `best_ratio(data, orders, sessions, checkout)` compares the totals.
+best_ratio(visitors, orders, sessions, checkout)
+#> orders per sessions, by the delta method
+#> 
+#>   new - old: 0.1794 against 0.16, difference 0.0194 [0.00701, 0.0318], lift +12.1% [+4.2%, +20.6%]
+#> 
+#> Intervals: 95% under a flat prior, equal to the confidence intervals of the delta method.
+```
 
 With covariates, such as each user’s orders in the month before the
 test, the count family switches to the linear adjustment CUPED uses for
@@ -598,7 +638,7 @@ autoplot(ratings)
 ```
 
 ![Share of each star rating with the old and the new
-packaging](skewed-outcomes_files/figure-html/unnamed-chunk-20-1.png)
+packaging](skewed-outcomes_files/figure-html/unnamed-chunk-21-1.png)
 
 ## References
 
