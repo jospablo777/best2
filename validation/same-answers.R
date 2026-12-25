@@ -10,7 +10,11 @@
 #   Rscript validation/same-answers.R <library of old> <library of new>
 #
 # It stores nothing, lists every difference, and stops when one is not among
-# those of version 0.3.1, in `announced` below.
+# those of version 0.3.2, in `announced` below. Numbers that agree to five digits
+# are the same: version 0.3.2 adds the scores of the rows in another order, which
+# moves the estimates of skewed values by up to 2e-7 of their size, and an R-hat,
+# which reads the ranks of the draws, by 2e-6. The studies of the parts that a
+# version changes on purpose have to run again.
 
 arguments <- commandArgs(trailingOnly = TRUE)
 
@@ -104,38 +108,71 @@ answer <- function(set) {
     x <- as.list(unclass(as.data.frame(x)))
     x[setdiff(names(x), drop)]
   }
+  # The texts go apart: no study reads them.
+  texts <- c("statement", "detail", "fix", "see", "source")
+  decision <- table(collect(best2::best_decide(fit)))
   checks <- table(collect(best2::best_check(fit, set$data)))
   assumptions <- table(collect(best2::best_assumptions(fit)))
+  words <- function(x) x[intersect(names(x), texts)]
+  results <- function(x) x[setdiff(names(x), texts)]
   pick <- function(x, rows) lapply(x, `[`, rows)
-  own <- checks$check == "prior_conflict"
-  rating <- grepl("ordinal", assumptions$assumption)
-  summary <- table(collect(best2::best_summarise(fit)), "best2")
+  changed <- checks$check %in% changed_checks
+  zeros <- grepl("^Zeros|horizon|hazard", assumptions$assumption)
   list(
     draws = as.list(unclass(fit$draws)),
     `warnings of the fit` = of_fit,
     effects = table(collect(best2::best_effects(fit))),
-    decision = table(collect(best2::best_decide(fit))),
-    summary = summary[names(summary) != "n_reference"],
-    `rows of the reference` = summary$n_reference,
-    checks = pick(checks, !own), `check of the prior` = pick(checks, own),
-    assumptions = pick(assumptions, !rating),
-    `rating or not` = pick(assumptions, rating)
+    decision = results(decision),
+    summary = table(collect(best2::best_summarise(fit)), "best2"),
+    checks = pick(results(checks), !changed),
+    `changed checks` = pick(results(checks), changed),
+    assumptions = pick(results(assumptions), !zeros),
+    `changed assumptions` = pick(results(assumptions), zeros),
+    texts = list(words(decision), words(checks), words(assumptions))
   )
 }
 
-# What version 0.3.1 announces: ratings, priors that contradict the data, the
-# missing reference of one group, and the text of the refusals.
-announced <- function(part, old, new) {
+# What version 0.3.2 announces: other rules for the zeros of counts, for the
+# superiority and for the comparison with the classical answers; the row about
+# the horizon of survival; the warning about a value that repeats; texts; and
+# everything in the sets `own_*`, whose prior is one of the user.
+changed_checks <- c("count_zeros", "superiority", "frequentist_agreement")
+announced <- function(set, part, old, new) {
+  if (startsWith(set, "own_")) {
+    return(TRUE)
+  }
   switch(part,
-    `warnings of the fit` = all(setdiff(
+    `warnings of the fit` = length(setdiff(
       c(setdiff(old, new), setdiff(new, old)),
-      c("best2_warning_ordinal", "best2_warning_prior_conflict")
-    ) == character()),
-    `check of the prior` = identical(old$status, new$status),
-    `rating or not` = identical(old$status, new$status),
-    `rows of the reference` = is.na(new),
+      c("best2_warning_large_mass", "best2_message_point_mass")
+    )) == 0,
+    `changed checks` = ,
+    `changed assumptions` = ,
+    texts = TRUE,
     FALSE
   )
+}
+
+# The checks whose verdict changed, for the list of differences.
+verdicts <- function(old, new) {
+  if (!is.list(old)) {
+    return(paste0(
+      " (gone: ", toString(setdiff(old, new)), "; new: ",
+      toString(setdiff(new, old)), ")"
+    ))
+  }
+  name <- if (is.null(old$check)) old$assumption else old$check
+  if (is.null(name) || length(old$status) != length(new$status)) {
+    return("")
+  }
+  other <- which(old$status != new$status)
+  if (length(other) == 0) {
+    return(" (the same verdicts)")
+  }
+  paste0(" (", paste0(name[other], ": ", old$status[other], " to ",
+    new$status[other],
+    collapse = "; "
+  ), ")")
 }
 
 if (identical(arguments[1], "--answers")) {
@@ -173,11 +210,15 @@ if (identical(arguments[1], "--answers")) {
       parts <- parts + 1
       before <- old[[set]][[part]]
       after <- new[[set]][[part]]
-      if (!identical(before, after)) {
-        expected <- isTRUE(announced(part, before, after))
+      # A column that only the new version has changes no answer.
+      if (length(setdiff(names(after), names(before))) > 0) {
+        after <- after[names(before)]
+      }
+      if (!isTRUE(all.equal(before, after, tolerance = 1e-5))) {
+        expected <- isTRUE(announced(set, part, before, after))
         surprises <- surprises + !expected
         cat(if (expected) "announced: " else "NOT ANNOUNCED: ", set, ", ", part,
-          "\n",
+          verdicts(before, after), "\n",
           sep = ""
         )
       }

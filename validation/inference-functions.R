@@ -32,7 +32,7 @@
 # Depends: R/exposure.R R/frequentist.R R/independence.R R/looks.R R/monitor.R
 # Depends: R/notes.R R/paired.R R/pairs.R R/plan.R R/power.R R/predict.R
 # Depends: R/quantile-effects.R R/rank.R R/ratings.R R/ratio.R R/simulate.R
-# Depends: R/surrogate.R R/switchback.R R/uptake.R
+# Depends: R/mcse.R R/surrogate.R R/switchback.R R/uptake.R
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
 source("validation/ademp.R")

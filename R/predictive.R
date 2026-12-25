@@ -11,7 +11,8 @@
 #'
 #' The calculation uses the normal approximation of Zaidi et al. (2025,
 #' sec. 2.4), with the posterior of the difference from the fit and the
-#' final rule of [best_decide()] with `rule = "rope"` and a weak prior.
+#' final rule of [best_decide()] with `rule = "rope"` on a fit with the same
+#' priors.
 #' The prediction is calibrated, across many tests, when the true effects
 #' of those tests vary widely next to the interim uncertainty. When they
 #' cluster near zero, as in programs where most ideas do little, a weak
@@ -41,6 +42,15 @@
 #' This is the integral of Zaidi et al. (2025, sec. 2.2) evaluated exactly
 #' under their normal model, which they estimate by simulation.
 #'
+#' A prior that you chose does not grow with the rows. With \eqn{v} the
+#' variance of the estimate of the rows alone, its information is
+#' \eqn{1/s^2 - 1/v}, and
+#' \deqn{v_T = \left(\frac{1}{s^2} - \frac{1}{v} + \frac{1}{f v}\right)^{-1},
+#'   \qquad \hat\Delta_T \sim N(m,\ s^2 - v_T),}{v_T = 1 / (1 / s^2 - 1 / v +
+#'   1 / (f v)),  D_T ~ N(m, s^2 - v_T),}
+#' with \eqn{\hat\Delta_T}{D_T} the posterior mean at the end. Without a prior
+#' \eqn{v = s^2}, and these are the formulas above.
+#'
 #' @param fit An interim fit from [best_fit()].
 #' @param n Planned rows per arm at the end.
 #' @param threshold Posterior probability the final decision needs, as in
@@ -65,7 +75,7 @@
 #' best_predictive_success(fit, n = 800)
 #' }
 best_predictive_success <- function(fit, n, threshold = 0.95, rope = fit$rope) {
-  check_fit(fit)
+  check_result(fit)
   check_count(n, "n")
   check_mass(threshold, "threshold")
   rope <- check_rope(rope)
@@ -101,8 +111,8 @@ best_predictive_success <- function(fit, n, threshold = 0.95, rope = fit$rope) {
     n_r <- arms$n[1]
     n_t <- arms$n[k + 1]
     fraction <- (1 / (1 / n_r + 1 / n_t)) / (n / 2)
-    v_final <- fraction * s2
-    spread <- sqrt((1 - fraction) * s2)
+    v_final <- final_variance(fit, difference, k, fraction)
+    spread <- sqrt(s2 - v_final)
     higher <- stats::pnorm((m - rope[2] - z * sqrt(v_final)) / spread)
     lower <- stats::pnorm((rope[1] - z * sqrt(v_final) - m) / spread)
     inner <- c(rope[1] + z * sqrt(v_final), rope[2] - z * sqrt(v_final))
@@ -126,4 +136,17 @@ best_predictive_success <- function(fit, n, threshold = 0.95, rope = fit$rope) {
     )
   })
   dplyr::bind_rows(rows)
+}
+
+# Variance of the posterior at the planned size, when the rows so far are a
+# share `fraction` of it. The information of the rows grows and that of a prior
+# chosen by the user stays. The default priors weigh too little to tell apart.
+final_variance <- function(fit, difference, k, fraction) {
+  now <- stats::var(difference)
+  if (is.null(fit$priors$effect)) {
+    return(fraction * now)
+  }
+  rows <- difference_of_data(fit, difference, k)$variance
+  prior <- max(0, 1 / now - 1 / rows)
+  1 / (prior + 1 / (fraction * rows))
 }

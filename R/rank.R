@@ -64,7 +64,7 @@
 #' autoplot(ranks)
 #' }
 best_rank <- function(fit, rope = fit$rope, fdr = NULL, capacity = NULL) {
-  check_fit(fit)
+  check_result(fit)
   arms <- fit$arms
   if (nrow(arms) < 2) {
     best2_abort(
@@ -123,12 +123,15 @@ best_rank <- function(fit, rope = fit$rope, fdr = NULL, capacity = NULL) {
   attr(out, "outcome") <- fit$names$outcome
   attr(out, "better") <- fit$better
   attr(out, "matched") <- !is.null(fit$matched)
-  class(out) <- c("best2_rank", class(out))
+  out <- result_table(out, "best2_rank")
   out
 }
 
 #' @export
 print.best2_rank <- function(x, ...) {
+  if (!is_whole(x, some_rows = TRUE)) {
+    return(NextMethod())
+  }
   cat(ui_strong(paste0(
     "Arms ranked by ", attr(x, "outcome"), " (", attr(x, "better"),
     " is better)"
@@ -145,7 +148,7 @@ print.best2_rank <- function(x, ...) {
       progress_bar(x$p_best[i], 20), " best ",
       formatC(format_percent(x$p_best[i]), width = 4),
       ui_muted(paste0(
-        ", expected rank ", sprintf("%.1f", x$expected_rank[i]), near
+        ", expected rank ", fixed_text(x$expected_rank[i], 1), near
       )), "\n",
       sep = ""
     )

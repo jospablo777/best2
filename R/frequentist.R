@@ -18,6 +18,8 @@
 #' * Yuen's test of the difference in 20% trimmed means (Yuen, 1974), the
 #'   closest classical match to the centers of best2's t model, which
 #'   down-weight the tails.
+#' * With one group, or the differences of pairs, Student's t test and the
+#'   trimmed t test of one sample (Tukey & McLaughlin, 1963).
 #' * With a ROPE, the p-value of two one-sided tests (TOST) that the
 #'   difference lies inside it (Schuirmann, 1987; Lakens, 2017). TOST at
 #'   level alpha concludes equivalence exactly when the 1 - 2 alpha
@@ -73,6 +75,18 @@
 #' over all arms; the mean of the two compared arms loses precision and its
 #' usual variance is too small (Zhang et al., 2026, sec. 6).
 #'
+#' The regression has design matrix \eqn{X}, leverages \eqn{h_i} and
+#' \eqn{a_i} the weight of row \eqn{i} in the coefficient of the treatment.
+#' With residuals \eqn{e_i} and \eqn{w_i = a_i^2 / (1 - h_i)}{w_i = a_i^2 /
+#' (1 - h_i)},
+#' \deqn{SE = \sqrt{\sum_i w_i e_i^2}, \quad df = \frac{(\sum_i
+#'   a_i^2)^2}{\sum_i \sum_j w_i w_j M_{ij}^2}, \quad M = I - X (X^\top
+#'   X)^{-1} X^\top}{SE = sqrt(sum_i w_i e_i^2), df = (sum_i a_i^2)^2 /
+#'   (sum_ij w_i w_j M_ij^2), M = I - X (X'X)^-1 X'}
+#' (MacKinnon & White, 1985; Bell & McCaffrey, 2002; Pustejovsky & Tipton,
+#' 2018, eq. 11). With no covariates that is Welch's test, with the degrees
+#' of freedom of equal variances.
+#'
 #' Yuen's t approximation is not adequate for very small samples, such as 5
 #' rows (Yuen, 1974, p. 167, citing Yuen & Dixon, 1973); with fewer than 10
 #' rows in an arm a message says so.
@@ -80,18 +94,24 @@
 #' For conversions (`family = "binomial"`) it is the difference of two
 #' proportions with a Wald interval and the chi-squared test, and for rates
 #' measured on the same units (`pair`) the paired t test of the units'
-#' differences. For the
-#' lognormal and hurdle families, Welch's test of the means. With
-#' covariates, the regression of Lin (2013), with a slope for each arm and
-#' HC2 robust standard errors, for the difference in means, and Yuen's test
-#' on the outcome adjusted as in CUPED (Deng et al., 2013), for the
-#' difference in centers that the t model estimates; its standard error adds
-#' the error of the estimated slopes, which CUPED leaves out and which
-#' matters in small arms. When the fit's arms
-#' share the slopes (fewer than 10 rows per covariate in an arm), both use
-#' one slope fitted within the arms, and the regression is named
-#' "Regression, shared slopes (HC2)". With one group, the
-#' one-sample versions.
+#' differences. For the lognormal and hurdle families, and for counts, it is
+#' Welch's test of the means. Counts with `exposure` are the difference
+#' between two ratios of sums, the events of each arm over its exposure, with
+#' the variance of the delta method (Deng et al., 2018, eq. 6; its formula is
+#' in [best_ratio()]) and Welch's degrees of freedom. Survival is the
+#' difference between two Kaplan-Meier restricted means (Royston & Parmar,
+#' 2013), with jackknife standard errors.
+#'
+#' With covariates there are two. The regression of Lin (2013), with a slope
+#' for each arm, HC2 robust standard errors and the degrees of freedom of Bell
+#' and McCaffrey (2002), which are few when one arm is small, gives the
+#' difference in means. Yuen's test on the outcome adjusted as in CUPED (Deng
+#' et al., 2013) gives the difference in centers that the t model estimates;
+#' its standard error adds the error of the estimated slopes, which CUPED
+#' leaves out and which matters in small arms. When the fit's arms share the
+#' slopes (fewer than 10 rows per covariate in an arm), both use one slope
+#' fitted within the arms, and the regression is named "Regression, shared
+#' slopes (HC2)".
 #'
 #' Compare like with like: the t model estimates centers, as Yuen's test
 #' does, while Welch's test and Lin's regression estimate means. In skewed
@@ -112,10 +132,19 @@
 #'   posterior median, HDI and decision of the fit are in the attribute
 #'   `bayesian`.
 #' @references
+#' Bell, R. M., & McCaffrey, D. F. (2002). Bias reduction in standard errors
+#' for linear regression with multi-stage samples. *Survey Methodology,
+#' 28*(2), 169-181.
+#'
 #' Campbell, H., & Gustafson, P. (2024). The Bayes factor, HDI-ROPE, and
 #' frequentist equivalence tests can all be reverse engineered, almost
 #' exactly, from one another. *Psychological Methods, 29*(3), 613-623.
 #' \doi{10.1037/met0000507}
+#'
+#' Deng, A., Knoblich, U., & Lu, J. (2018). Applying the delta method in
+#' metric analytics: A practical guide with novel ideas. In *Proceedings of
+#' the 24th ACM SIGKDD International Conference on Knowledge Discovery &
+#' Data Mining* (pp. 233-242). \doi{10.1145/3219819.3219919}
 #'
 #' Deng, A., Xu, Y., Kohavi, R., & Walker, T. (2013). Improving the
 #' sensitivity of online controlled experiments by utilizing pre-experiment
@@ -135,10 +164,24 @@
 #' data: Reexamining Freedman's critique. *The Annals of Applied Statistics,
 #' 7*(1), 295-318. \doi{10.1214/12-AOAS583}
 #'
+#' Pustejovsky, J. E., & Tipton, E. (2018). Small-sample methods for
+#' cluster-robust variance estimation and hypothesis testing in fixed effects
+#' models. *Journal of Business & Economic Statistics, 36*(4), 672-683.
+#' \doi{10.1080/07350015.2016.1247004}
+#'
+#' Royston, P., & Parmar, M. K. B. (2013). Restricted mean survival time: An
+#' alternative to the hazard ratio for the design and analysis of randomized
+#' trials with a time-to-event outcome. *BMC Medical Research Methodology,
+#' 13*, 152. \doi{10.1186/1471-2288-13-152}
+#'
 #' Schuirmann, D. J. (1987). A comparison of the two one-sided tests
 #' procedure and the power approach for assessing the equivalence of average
 #' bioavailability. *Journal of Pharmacokinetics and Biopharmaceutics,
 #' 15*(6), 657-680. \doi{10.1007/BF01068419}
+#'
+#' Tukey, J. W., & McLaughlin, D. H. (1963). Less vulnerable confidence and
+#' significance procedures for location based on a single sample:
+#' Trimming/Winsorization 1. *`r "Sankhy\u0101"`, Series A, 25*, 331-352.
 #'
 #' Welch, B. L. (1947). The generalization of "Student's" problem when
 #' several different population variances are involved. *Biometrika,
@@ -163,7 +206,7 @@
 #' }
 best_frequentist <- function(fit, data = NULL, rope = fit$rope, trim = 0.2,
                              mass = 0.95) {
-  check_fit(fit)
+  check_result(fit)
   check_mass(mass)
   check_number(trim, "trim", min = 0)
   if (trim >= 0.5) {
@@ -223,12 +266,15 @@ best_frequentist <- function(fit, data = NULL, rope = fit$rope, trim = 0.2,
   }))
   attr(out, "mass") <- mass
   attr(out, "estimand") <- estimand_of(fit)
-  class(out) <- c("best2_frequentist", class(out))
+  out <- result_table(out, "best2_frequentist")
   out
 }
 
 #' @export
 print.best2_frequentist <- function(x, ...) {
+  if (!is_whole(x, some_rows = TRUE)) {
+    return(NextMethod())
+  }
   bayes <- attr(x, "bayesian")
   mass <- attr(x, "mass") %||% 0.95
   cat(ui_strong("Frequentist results next to the Bayesian ones"), "\n",
@@ -249,19 +295,23 @@ print.best2_frequentist <- function(x, ...) {
     rows <- x[x$contrast == label, ]
     # One number of decimals for all rows, from the narrowest interval.
     digits <- width_digits(c(b$upper - b$lower, rows$upper - rows$lower) / 2)
+    interval <- function(row) {
+      brackets(
+        format_number(row$lower, digits), format_number(row$upper, digits)
+      )
+    }
     cat(sprintf(
-      "  %-30s %9s  [%s, %s]%s\n", paste("Bayesian,", interval_label(mass)),
-      format_number(b$median, digits), format_number(b$lower, digits),
-      format_number(b$upper, digits),
+      "  %-30s %9s  %s%s\n", paste("Bayesian,", interval_label(mass)),
+      format_number(b$median, digits), interval(b),
       if (is.na(b$decision)) "" else paste0("  decision: ", b$decision)
     ))
     for (i in seq_len(nrow(rows))) {
       r <- rows[i, ]
       cat(sprintf(
-        "  %-30s %9s  [%s, %s]  %s%s\n",
-        paste0(r$method, ", ", format_percent(mass), " CI"),
-        format_number(r$estimate, digits), format_number(r$lower, digits),
-        format_number(r$upper, digits), format_p(r$p_value, "p"),
+        "  %-30s %9s  %s  %s%s\n",
+        paste0(r$method, ", ", format_level(mass), " CI"),
+        format_number(r$estimate, digits), interval(r),
+        format_p(r$p_value, "p"),
         if (is.na(r$p_equivalence)) {
           ""
         } else {
@@ -277,7 +327,7 @@ print.best2_frequentist <- function(x, ...) {
   if (any(!is.na(x$p_equivalence))) {
     cat(ui_muted(paste0(
       "TOST p below ", format(1 - mass), " means the ",
-      format_percent(1 - 2 * (1 - mass)), " CI lies inside the ROPE ",
+      format_level(1 - 2 * (1 - mass)), " CI lies inside the ROPE ",
       "(Schuirmann, 1987).\n"
     )))
   }
@@ -289,7 +339,7 @@ format_p <- function(p, label) {
     return(paste(label, "= NA"))
   }
   if (p < 0.001) {
-    paste(label, "< 0.001")
+    paste(label, decimal_text("< 0.001"))
   } else {
     paste(label, "=", format(signif(p, 2)))
   }
@@ -310,10 +360,12 @@ frequentist_contrast <- function(fit, data, k, label, rope, trim, mass,
   if (nrow(arms) == 1) {
     reference <- fit$arms$reference_value[1] %||% 0
     return(dplyr::bind_rows(
-      with_tost(welch_one(y, reference, mass), "Welch t", label, rope),
+      with_tost(
+        student_one(y, reference, mass), one_sample_method(fit), label, rope
+      ),
       if (!means_only(fit)) {
         with_tost(
-          yuen_one(y, reference, trim, mass), "Yuen trimmed", label, rope
+          trimmed_one(y, reference, trim, mass), "Trimmed t", label, rope
         )
       }
     ))
@@ -344,9 +396,8 @@ frequentist_contrast <- function(fit, data, k, label, rope, trim, mass,
     e <- data[[exposure]]
     r <- ratio_parts(x, e[g == reference])
     t <- ratio_parts(z, e[g == treatment])
-    result <- t_summary(
-      t$ratio - r$ratio, sqrt(r$variance + t$variance),
-      Inf, mass
+    result <- welch_summary(
+      t$ratio - r$ratio, c(r$variance, t$variance), c(r$units, t$units), mass
     )
     return(with_tost(result, "Delta method ratio", label, rope))
   }
@@ -361,27 +412,15 @@ frequentist_contrast <- function(fit, data, k, label, rope, trim, mass,
     ))
   }
   if (length(covariates) > 0) {
-    # Covariates are centred at their mean over all arms, as in the t model:
-    # with more than two arms the mean of the two compared arms loses
-    # precision and the usual variance understates the error (Zhang et
-    # al., 2026, sec. 6, theorems 6.1 and 6.2).
-    x <- suppressMessages(
-      build_covariates(data, covariates, fit$covariates)
-    )
-    x <- x[, fit$covariates$names %||% colnames(x), drop = FALSE]
-    centre <- colMeans(x[g %in% arms$name, , drop = FALSE])
-    keep <- g %in% c(reference, treatment)
-    x_keep <- x[keep, , drop = FALSE]
-    treated <- g[keep] == treatment
-    # When the fit's arms share the slopes, so do the classical estimates.
-    common <- isTRUE(fit$covariates$common)
-    lin <- lin_regression(y[keep], treated, x_keep, mass, centre,
-      interactions = !common
+    used <- regression_rows(fit, data, k)
+    lin <- lin_regression(used$y, used$treated, used$x, mass, used$centre,
+      interactions = !used$common
     )
     rows <- c(rows, list(with_tost(lin, regression_method(fit), label, rope)))
     if (!means_only(fit)) {
-      adjusted <- cuped_outcome(y[keep], x_keep, treated, centre,
-        common = common
+      treated <- used$treated
+      adjusted <- cuped_outcome(used$y, used$x, treated, used$centre,
+        common = used$common
       )
       cuped <- yuen_two(adjusted[!treated], adjusted[treated], trim, mass)
       # Yuen's error of the adjusted outcome takes the slopes as known; add
@@ -398,6 +437,28 @@ frequentist_contrast <- function(fit, data, k, label, rope, trim, mass,
     }
   }
   dplyr::bind_rows(rows)
+}
+
+# What the classical comparisons with covariates take from the two arms of a
+# contrast. Covariates are centred at their mean over all arms, as in the t
+# model: with more than two arms the mean of the two compared arms loses
+# precision and the usual variance understates the error (Zhang et al., 2026,
+# sec. 6, theorems 6.1 and 6.2). When the fit's arms share the slopes, so do
+# the classical estimates.
+regression_rows <- function(fit, data, k) {
+  x <- suppressMessages(
+    build_covariates(data, fit$names$covariates, fit$covariates)
+  )
+  x <- x[, fit$covariates$names %||% colnames(x), drop = FALSE]
+  g <- as.character(data[[fit$names$group]])
+  keep <- g %in% fit$arms$name[c(1, k + 1)]
+  list(
+    y = data[[fit$names$outcome]][keep],
+    treated = g[keep] == fit$arms$name[k + 1],
+    x = x[keep, , drop = FALSE],
+    centre = colMeans(x[g %in% fit$arms$name, , drop = FALSE]),
+    common = isTRUE(fit$covariates$common)
+  )
 }
 
 #' Add the method, the contrast and the TOST p-value to a test result
@@ -435,16 +496,21 @@ t_summary <- function(estimate, se, df, mass) {
 }
 
 # Welch (1947): unpooled standard error and the Welch-Satterthwaite degrees
-# of freedom (Lakens, 2017, eq. 4).
-welch_two <- function(x, z, mass) {
-  vx <- stats::var(x) / length(x)
-  vz <- stats::var(z) / length(z)
-  df <- (vx + vz)^2 /
-    (vx^2 / (length(x) - 1) + vz^2 / (length(z) - 1))
-  t_summary(mean(z) - mean(x), sqrt(vx + vz), df, mass)
+# of freedom (Lakens, 2017, eq. 4), from the variances of the two estimates
+# and their numbers of rows.
+welch_summary <- function(difference, variance, n, mass) {
+  df <- sum(variance)^2 / sum(variance^2 / (n - 1))
+  t_summary(difference, sqrt(sum(variance)), df, mass)
 }
 
-welch_one <- function(y, reference, mass) {
+welch_two <- function(x, z, mass) {
+  n <- c(length(x), length(z))
+  variance <- c(stats::var(x), stats::var(z)) / n
+  welch_summary(mean(z) - mean(x), variance, n, mass)
+}
+
+# Student's t test of one sample, or of the differences of pairs.
+student_one <- function(y, reference, mass) {
   t_summary(
     mean(y) - reference, stats::sd(y) / sqrt(length(y)),
     length(y) - 1, mass
@@ -478,7 +544,9 @@ yuen_two <- function(x, z, trim, mass) {
   t_summary(b$mean - a$mean, sqrt(a$d + b$d), df, mass)
 }
 
-yuen_one <- function(y, reference, trim, mass) {
+# The trimmed t test of one sample (Tukey & McLaughlin, 1963), with the same
+# trimmed mean and winsorized variance as Yuen's test of two.
+trimmed_one <- function(y, reference, trim, mass) {
   a <- trimmed_parts(y, trim)
   t_summary(a$mean - reference, sqrt(a$d), a$h - 1, mass)
 }
@@ -503,14 +571,19 @@ proportion_test <- function(arms, k, label, rope, mass) {
   with_tost(result, "Two proportions", label, rope)
 }
 
+# The difference that each pattern of a unit's 0/1 values gives, -1, 0 or 1.
+matched_changes <- function(fit, k) {
+  pattern <- seq_along(fit$matched$patterns) - 1
+  bit <- function(j) as.numeric(bitwAnd(pattern, 2^(j - 1)) > 0)
+  bit(k + 1) - bit(1)
+}
+
 #' Rates measured on the same units: the paired t test of the differences of
 #' each unit's 0/1 values, -1, 0 or 1, from the counts of the patterns
 #' @noRd
 matched_proportion_test <- function(fit, k, label, rope, mass) {
   counts <- fit$matched$patterns
-  pattern <- seq_along(counts) - 1
-  bit <- function(j) as.numeric(bitwAnd(pattern, 2^(j - 1)) > 0)
-  d <- bit(k + 1) - bit(1)
+  d <- matched_changes(fit, k)
   n <- sum(counts)
   estimate <- sum(counts * d) / n
   variance <- sum(counts * (d - estimate)^2) / (n - 1)
@@ -540,20 +613,43 @@ matched_proportion_test <- function(fit, k, label, rope, mass) {
 #' interactions out, for one slope shared by the arms; the sandwich standard
 #' error is consistent or asymptotically conservative either way (Lin, 2013,
 #' p. 296 and theorem 2, p. 306).
+#'
+#' The degrees of freedom are those of Bell and McCaffrey (2002), a
+#' Satterthwaite approximation for errors of one variance (Pustejovsky &
+#' Tipton, 2018, eq. 11, with one row per cluster). With no covariates they
+#' are Welch's for equal variances, so a small arm gives few of them however
+#' large the other one is.
+#'
+#' `arm_spread = TRUE` has one variance of the residuals for each arm in place
+#' of one for each row, as the model of best_fit() does, with the degrees of
+#' freedom of Welch. With no covariates it is Welch's test.
 #' @noRd
 lin_regression <- function(y, treated, covariates, mass,
                            centre = colMeans(covariates),
-                           interactions = TRUE) {
+                           interactions = TRUE, arm_spread = FALSE) {
   centred <- sweep(covariates, 2, centre)
   design <- cbind(1, treated, centred, if (interactions) treated * centred)
   fit <- stats::lm.fit(design, y)
   bread <- solve(crossprod(design))
   hat <- rowSums((design %*% bread) * design)
-  meat <- crossprod(design * (fit$residuals / sqrt(1 - hat)))
-  covariance <- bread %*% meat %*% bread
+  # The square of the weight of each row in the coefficient of the treatment.
+  square <- drop(design %*% bread[, 2])^2
+  if (arm_spread) {
+    arm <- rowsum(cbind(fit$residuals^2, 1 - hat, square), treated)
+    return(welch_summary(
+      unname(fit$coefficients[2]), arm[, 1] / arm[, 2] * arm[, 3],
+      arm[, 2] + 1, mass
+    ))
+  }
+  # The HC2 variance is the sum of weight times the squared residuals.
+  weight <- square / (1 - hat)
+  # The sum over all pairs of rows i, j of weight_i weight_j M_ij^2, with
+  # M = I - H, from matrices of the size of the coefficients.
+  product <- crossprod(design * sqrt(weight)) %*% bread
+  pairs <- sum(weight^2 * (1 - 2 * hat)) + sum(product * t(product))
   t_summary(
-    unname(fit$coefficients[2]), sqrt(covariance[2, 2]),
-    length(y) - ncol(design), mass
+    unname(fit$coefficients[2]), sqrt(sum(weight * fit$residuals^2)),
+    sum(weight * (1 - hat))^2 / pairs, mass
   )
 }
 
@@ -647,6 +743,11 @@ regression_method <- function(fit) {
   }
 }
 
+# The name of the t test of one group, or of the differences of pairs.
+one_sample_method <- function(fit) {
+  if (is_paired(fit)) "Paired t" else "One-sample t"
+}
+
 #' Classical decision on the terms of best_decide()
 #'
 #' One-sided tests against the ROPE limits decide "better" or "worse" (the
@@ -671,15 +772,3 @@ classical_decision <- function(rows, rope, alpha, better) {
     )
   )
 }
-
-# References ----------------------------------------------------------------
-#
-# Deng, A., Knoblich, U., & Lu, J. (2018). Applying the delta method in metric
-# analytics: A practical guide with novel ideas. In Proceedings of the 24th
-# ACM SIGKDD International Conference on Knowledge Discovery & Data Mining
-# (pp. 233-242). https://doi.org/10.1145/3219819.3219919
-#
-# Royston, P., & Parmar, M. K. B. (2013). Restricted mean survival time: An
-# alternative to the hazard ratio for the design and analysis of randomized
-# trials with a time-to-event outcome. BMC Medical Research Methodology, 13,
-# 152. https://doi.org/10.1186/1471-2288-13-152

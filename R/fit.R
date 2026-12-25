@@ -20,7 +20,9 @@
 #' centers compare arms at the same covariate values and adjustment cannot
 #' lose precision against no adjustment (Lin, 2013). When an arm has more than
 #' 1,000 rows, the slopes are estimated first by least squares and the
-#' adjusted outcome is fitted, as in CUPED (Deng et al., 2013).
+#' adjusted outcome is fitted, as in CUPED (Deng et al., 2013). The error of
+#' those slopes enters the draws. It counts when the arms differ in their
+#' covariates, as groups that nobody assigned at random do.
 #'
 #' @section What the difference estimates:
 #' Every print says it in one line. The difference is in
@@ -62,7 +64,12 @@
 #' \eqn{H^{-1}}{H^-1} the covariance of the draws and \eqn{J} that of the
 #' scores of the rows (`r "M\u00fcller"`, 2013), and a message says how much
 #' wider the interval is. The draws are never narrowed, and the classic
-#' priors, made to repeat BEST, are left alone.
+#' priors, made to repeat BEST, are left alone. With a prior on the effect
+#' that you chose the model runs twice. The first run has the default prior.
+#' The covariance that the stretch adds to its centers is a normal error of the
+#' centers in the second one, so your prior meets the data at their real
+#' precision. The fit keeps the answer of the first run as what the data say
+#' without your prior.
 #'
 #' `family = "mean"`. The same model and priors with \eqn{\nu =
 #' \infty}{nu = Inf}, a normal distribution with its own SD in each arm, so
@@ -98,25 +105,28 @@
 #' `family = "count"`. For row \eqn{i} in arm \eqn{k} with exposure
 #' \eqn{e_i},
 #' \deqn{y_i \sim \mathrm{NegBinomial}(m_i, \phi_k), \quad m_i = e_i
-#'   \exp(\eta_k + x_i^\top \beta_k), \quad \mathrm{Var}(y_i) = m_i (1 +
-#'   m_i / \phi_k),}{y_i ~ NegBinomial(m_i, phi_k), m_i = e_i exp(eta_k +
-#'   x_i' beta_k), Var(y_i) = m_i (1 + m_i / phi_k),}
+#'   e^{\eta_k}, \quad \mathrm{Var}(y_i) = m_i (1 + m_i / \phi_k),}{y_i ~
+#'   NegBinomial(m_i, phi_k), m_i = e_i exp(eta_k), Var(y_i) = m_i (1 + m_i /
+#'   phi_k),}
 #' with \eqn{\eta_k = \alpha + \psi_k - \bar\psi}{eta_k = alpha + psi_k -
 #' mean(psi)} and \eqn{\psi_1 = 0}{psi_1 = 0}, so \eqn{\psi_k}{psi_k} is
 #' the log rate ratio, as the log odds ratio is for conversions. The priors
 #' are \eqn{\alpha \sim N(\log \bar y, 2)}{alpha ~ N(log mean(y), 2)}, with
 #' \eqn{\bar y}{mean(y)} the pooled count per unit of exposure,
-#' \eqn{\psi_k \sim N(0, 1)}{psi_k ~ N(0, 1)}, \eqn{\beta_k \sim N(0,
-#' 1)}{beta_k ~ N(0, 1)} per SD of the covariate, and
+#' \eqn{\psi_k \sim N(0, 1)}{psi_k ~ N(0, 1)}, and
 #' \eqn{\phi_k \sim \mathrm{InvGamma}(0.4, 0.3)}{phi_k ~ InvGamma(0.4,
 #' 0.3)}, close to the penalized complexity prior of Simpson et al. (2017)
-#' for the dispersion. The mean of arm \eqn{k} averages over all units,
-#' \deqn{\mu_k = e^{\eta_k} \sum_i e_i e^{x_i^\top \beta_k} / \sum_i
-#'   e_i,}{mu_k = exp(eta_k) sum_i e_i exp(x_i' beta_k) / sum_i e_i,}
-#' and the difference is \eqn{\mu_k - \mu_1}{mu_k - mu_1}. When an arm's
-#' counts vary more than the model allows, the spread of its log rate is
-#' widened to the observed variance, the sandwich variance of the mean
-#' (`r "M\u00fcller"`, 2013); it is never narrowed.
+#' for the dispersion. The difference is \eqn{e^{\eta_k} -
+#' e^{\eta_1}}{exp(eta_k) - exp(eta_1)}. Row \eqn{i} weighs \eqn{1 / (1 +
+#' m_i / \phi_k)}{1 / (1 + m_i / phi_k)} in the rate of its arm, which is the
+#' total count over the total exposure when all the exposures are equal. When
+#' an arm's counts vary more than the model allows, the spread of its log rate
+#' is widened to the observed variance, the sandwich variance of the rate
+#' (`r "M\u00fcller"`, 2013); it is never narrowed. With a prior on the effect
+#' that you chose, the log likelihood of the arm is divided by the ratio of the
+#' two variances and the draws stay as they are (Ribatet et al., 2009). With
+#' `covariates` the count is the outcome of the normal model of
+#' `family = "mean"`.
 #'
 #' `family = "survival"`. No shape is assumed for the survival curve. At
 #' each event time \eqn{t_j} the curve of arm \eqn{k} falls by a share
@@ -151,9 +161,9 @@
 #'   Categories (text or factors, up to 20 levels) get one for each level
 #'   except the most common. The difference is the effect on the population
 #'   that the units come from, as it is without covariates: the interval
-#'   includes the uncertainty
-#'   about the mean of the covariates in that population, which matters when
-#'   the slopes of the arms differ (Lin, 2013, p. 307).
+#'   includes the uncertainty about the mean of the covariates in that
+#'   population, which matters when the slopes of the arms differ (Lin, 2013,
+#'   p. 307). A prior of your own on the effect acts on that same effect.
 #' @param rope Region of practical equivalence, in outcome units: one positive
 #'   number `w` for the region from `-w` to `w`, or two limits. Differences
 #'   inside it are too small to matter. Set it before looking at the results.
@@ -181,7 +191,8 @@
 #'   `"lognormal"` for positive, right-skewed outcomes such as spend per
 #'   buyer or time on task: log(y) is normal in each arm, and the difference
 #'   is the difference in means, exp(mu + sigma^2 / 2), in outcome units. The
-#'   ratio of medians is in the draws as `ratio_medians`. With `covariates`,
+#'   ratio of medians is in the draws as `ratio_medians`; it needs fewer rows,
+#'   because it doesn't depend on the spread of the logs. With `covariates`,
 #'   the slopes are on the log scale, and each arm's mean is averaged over
 #'   the covariates of all units, so the difference stays a difference in
 #'   means over the population of the test.
@@ -215,8 +226,10 @@
 #'   in each row, when `outcome` counts successes. One row per arm is enough.
 #' @param exposure For `family = "count"`, a column with the time or number
 #'   of chances each unit had to produce events, such as sessions or days.
-#'   Means are then per unit of exposure. `NULL` gives every unit an
-#'   exposure of 1.
+#'   Means are then per unit of exposure. The model takes one rate for all the
+#'   units of an arm; `best_fit()` warns when the rate changes with the
+#'   exposure, and [best_ratio()] compares the totals in that case. `NULL`
+#'   gives every unit an exposure of 1.
 #' @param event For `family = "survival"`, a column that is 1 (or `TRUE`)
 #'   when the unit's event happened at the time in `outcome`, and 0 (or
 #'   `FALSE`) when the unit was still waiting then. `NULL` treats every time
@@ -244,8 +257,10 @@
 #'   column (Deng et al., 2013).
 #' @param priors Priors made with [best_priors()].
 #' @param sampler Sampler settings made with [best_sampler()].
-#' @param prior_only If `TRUE`, sample from the prior. The outcome still sets
-#'   the scale of the default priors.
+#' @param prior_only If `TRUE`, sample from the prior, to see what it expects
+#'   before any data. The outcome still sets the scale of the default priors.
+#'   The functions that need a result, such as [best_decide()], refuse a fit of
+#'   the prior alone.
 #' @param seed Integer seed. `NULL` draws one from the session and stores it in
 #'   the result, so the fit can be repeated.
 #' @param weights Optional column of whole-number counts: how many units
@@ -267,10 +282,11 @@
 #' * **The design.** Users with several rows that are alike, groups whose sizes
 #'   don't match the plan or an equal split, covariates that differ between the
 #'   groups.
-#' * **The data.** A value that holds a quarter of a group or more, ratings and
-#'   yes/no values in a model for measurements, skewed values whose center and
-#'   mean differ, a small group with a long tail, means that don't match the
-#'   lognormal shape, a horizon that nobody reached.
+#' * **The data.** A value that holds a quarter of a group or more and pulls the
+#'   center away from the other rows, ratings and yes/no values in a model for
+#'   measurements, skewed values whose center and mean differ, a small group
+#'   with a long tail, means that don't match the lognormal shape or have too
+#'   few rows for it, a horizon that nobody reached.
 #' * **The prior.** A prior of yours that the data contradict. With few rows the
 #'   answer can sit on such a prior and ignore the data.
 #' * **The sampler.** Chains that don't agree.
@@ -304,6 +320,10 @@
 #' `r "M\u00fcller"`, U. K. (2013). Risk of Bayesian inference in misspecified
 #' models, and the sandwich covariance matrix. *Econometrica, 81*(5),
 #' 1805-1849. \doi{10.3982/ECTA9097}
+#'
+#' Ribatet, M., Cooley, D., & Davison, A. C. (2009). *Bayesian inference from
+#' composite likelihoods, with an application to spatial extremes*. arXiv.
+#' \doi{10.48550/arXiv.0911.5357}
 #'
 #' Hjort, N. L. (1990). Nonparametric Bayes estimators based on beta
 #' processes in models for life history data. *The Annals of Statistics,
@@ -369,7 +389,7 @@ best_fit <- function(data,
         sampler = sampler, prior_only = prior_only, seed = seed,
         scaling = scaling, weights = {{ weights }}
       ),
-      data, call
+      data, call, rlang::enquo(weights)
     ))
   }
   check_data_frame(data)
@@ -382,6 +402,7 @@ best_fit <- function(data,
       class = "best2_error_bad_argument"
     )
   }
+  priors <- plain_priors(priors)
   if (!inherits(sampler, "best2_sampler")) {
     best2_abort(
       "{.arg sampler} must be created with {.fn best_sampler}.",
@@ -395,11 +416,10 @@ best_fit <- function(data,
   # The selection is evaluated, not inspected: a caller that passes
   # `covariates = if (none) NULL else all_of(names)` must count as having
   # covariates only when the selection holds columns.
-  covariate_names <- names(tidyselect::eval_select(
-    rlang::enquo(covariates),
-    data,
-    error_call = rlang::current_env()
-  ))
+  covariate_names <- columns_of(
+    data, rlang::enquo(covariates), "covariates",
+    several = TRUE, call = rlang::current_env()
+  )
   has_covariates <- length(covariate_names) > 0
   pair_quo <- rlang::enquo(pair)
   if (!rlang::quo_is_null(pair_quo)) {
@@ -696,23 +716,30 @@ best_fit <- function(data,
     scaling = scaling,
     nu_lower = nu_lower_limit(priors)
   )
-  stan_data <- as_stan_data(prepared, priors, prior_only)
   adjusted <- length(covariate_names) > 0
-  stanfit <- run_sampler(
-    stan_data, sampler, seed,
-    paste0(outcome_name, if (adjusted) " (1 of 2)")
+  compared <- adjusted && !fitting_again()
+  runs <- student_runs(priors, prior_only)
+  labels <- run_labels(outcome_name, runs * (1 + compared))
+  sampled <- sample_student(
+    prepared, priors, prior_only, sampler, seed, labels
   )
-  draws <- rescale_draws(stanfit, prepared, priors, stan_data)
-  stretch <- attr(draws, "stretch")
+  stanfit <- sampled$stanfit
+  draws <- sampled$draws
+  stretch <- attr(sampled$free %||% draws, "stretch")
+  noise <- attr(sampled$free %||% draws, "noise")
   shift <- attr(draws, "shift")
-  attr(draws, "stretch") <- NULL
-  attr(draws, "shift") <- NULL
+  moved <- attr(draws, "moved")
+  for (name in c(
+    "stretch", "noise", "extra", "population", "shift", "moved"
+  )) {
+    attr(draws, name) <- NULL
+  }
   diagnostics <- diagnose_fit(draws, stanfit, nrow(prepared$arms))
-  unadjusted <- if (adjusted) {
+  unadjusted <- if (compared) {
     fit_unadjusted(
       data, outcome_name, group_name, reference,
       sampler, priors, prior_only, seed,
-      scaling = prepared$scaling
+      labels = labels[-seq_len(runs)], scaling = prepared$scaling
     )
   }
 
@@ -737,18 +764,34 @@ best_fit <- function(data,
   fit$unadjusted <- unadjusted
   # The predictions for a row use its own covariates, so they take this out.
   fit$covariates$shift <- shift
+  fit$covariates$moved <- moved
   if (length(covariate_names) > 0) {
     fit <- store_adjusted_outcome(fit, data)
   }
   fit$settings <- list(missing_covariate = missing_covariate)
+  if (!is.null(sampled$free)) {
+    free <- fit
+    free$priors["effect"] <- list(NULL)
+    free$draws <- sampled$free
+    free$stretch_noise <- noise$draws
+    fit$without_prior <- effects_without_prior(free)
+  }
   if (!is.null(stretch)) {
     # How many times wider the intervals are than those of the t model alone.
     fit$stretch <- stats::setNames(
       stretch, if (nrow(fit$arms) == 1) fit$arms$name else fit$arms$name[-1]
     )
+    # For the Monte Carlo errors (R/mcse.R).
+    fit$stretch_noise <- if (is.null(sampled$free)) noise$draws else noise$extra
     inform_stretch(fit)
   }
-  warn_diagnostics(fit)
+  if (!prior_only) {
+    report_masses(fit, data, prepared$masses)
+  }
+  # With a second fit keep_notes() warns, once it knows what the data say.
+  if (!needs_free_fit(fit)) {
+    warn_diagnostics(fit)
+  }
   fit
 }
 
@@ -813,17 +856,15 @@ means_only <- function(fit) {
 # differences can be shown together (Freedman, 2008). Returns the draws of the
 # difference of each contrast.
 fit_unadjusted <- function(data, outcome, group, reference, sampler, priors,
-                           prior_only, seed, scaling = NULL) {
+                           prior_only, seed, labels, scaling = NULL) {
   prepared <- suppressMessages(suppressWarnings(prepare_data(
     data, outcome, group, reference, character(), "error", NULL,
     sampler$max_points,
     scaling = scaling
   )))
-  stan_data <- as_stan_data(prepared, priors, prior_only)
-  stanfit <- run_sampler(
-    stan_data, sampler, seed, paste(outcome, "(2 of 2)")
-  )
-  draws <- rescale_draws(stanfit, prepared, priors, stan_data)
+  draws <- sample_student(
+    prepared, priors, prior_only, sampler, seed, labels
+  )$draws
   lapply(variable_names(nrow(prepared$arms))$difference, function(v) {
     draws[[v]]
   })
@@ -903,7 +944,7 @@ prepare_data <- function(data, outcome, group, reference, covariates,
   }
 
   check_ordinal(y, outcome, profiles)
-  check_point_mass(profiles, arms, outcome, nu_lower, call = call)
+  masses <- check_point_mass(profiles, arms, nu_lower, call = call)
   if (nrow(arms) == 2) {
     check_ties(profiles)
   }
@@ -948,16 +989,20 @@ prepare_data <- function(data, outcome, group, reference, covariates,
       )
       z <- adjusted$z
       covariate_info$method <- "two_stage"
+      covariate_info$raw <- lapply(profiles, repeated_values)
       covariate_info$slopes <- slopes_to_outcome_units(
         adjusted$slopes, scaling$scale, covariate_info$sd, arms
+      )
+      covariate_info$slope_errors <- slope_covariance(
+        z * scaling$scale, x_centered, index, arms,
+        common = covariate_info$common
       )
       best2_inform(
         c(
           "Covariates: slopes estimated first by least squares in each arm,
            then the adjusted outcome is fitted.",
-          "i" = "The slopes' own uncertainty is left out. With more than
-                 {defaults$max_rows_exact} rows in an arm it changed the SD of
-                 the difference by about 2% in the package's checks."
+          "i" = "It is faster with more than {defaults$max_rows_exact} rows in
+                 an arm. The error of the slopes enters the result afterwards."
         ),
         class = "best2_message_two_stage"
       )
@@ -1003,6 +1048,20 @@ prepare_data <- function(data, outcome, group, reference, covariates,
     robust$slopes <- unname(squares$slopes)
     points <- build_points(z, index, arms, covariate_info, max_points)
   }
+  if (ncol(x) > 0) {
+    slopes <- if (covariate_info$method == "model") {
+      robust$slopes
+    } else {
+      adjusted$slopes
+    }
+    covariate_info$population <- population_covariance(
+      slopes * scaling$scale, covariate_info$x_scaled
+    )
+    if (large) {
+      covariate_info$population <- covariate_info$population +
+        lean_covariance(covariate_info)
+    }
+  }
   covariate_info$x <- if (covariate_info$method == "model") {
     covariate_info$x_scaled
   } else {
@@ -1020,7 +1079,8 @@ prepare_data <- function(data, outcome, group, reference, covariates,
       allocation = allocation,
       srm_p = srm_p,
       sample = sample_values(profiles, arms),
-      quantiles = arm_quantiles(profiles, arms)
+      quantiles = arm_quantiles(profiles, arms),
+      masses = masses
     ),
     class = "best2_data"
   )
@@ -1274,22 +1334,39 @@ variable_names <- function(k_arms) {
   }
 }
 
+#' Parameters with the names of their arms, for messages: "sigma of B"
+#' @noRd
+parameter_text <- function(fit, variables) {
+  k <- nrow(fit$arms)
+  names <- variable_names(k)
+  arm <- if (k > 1) paste(" of", fit$arms$name) else ""
+  difference <- if (k > 2) paste("", contrast_labels(fit)) else ""
+  logs <- log_difference_names(fit)
+  known <- c(
+    stats::setNames(paste0("mu", arm), names$mu),
+    stats::setNames(paste0("sigma", arm), names$sigma),
+    stats::setNames(paste0("the difference", difference), names$difference),
+    stats::setNames(
+      paste0("the difference of the logs", difference)[seq_along(logs)], logs
+    )
+  )
+  unname(ifelse(variables %in% names(known), known[variables], variables))
+}
+
 rescale_draws <- function(stanfit, prepared, priors, stan_data) {
   raw <- posterior::as_draws_df(as.array(stanfit))
-  # Skewed values: see R/center-spread.R.
-  stretch <- NULL
-  if (takes_stretch(stan_data)) {
-    compared <- if (stan_data$K == 1) {
-      function(mu) mu
-    } else {
-      function(mu) mu[, -1, drop = FALSE] - mu[, 1]
-    }
+  # Skewed values: see R/center-spread.R. With a prior chosen by the user the
+  # model has the extra error of the centers.
+  stretched <- NULL
+  extra <- NULL
+  skewed <- takes_stretch(priors, stan_data$prior_only == 1)
+  if (skewed && is.null(priors$effect)) {
     stretched <- stretch_centers(raw, stan_data)
-    if (!is.null(stretched)) {
-      raw <- apply_stretch(raw, stretched, stan_data)
-      stretch <- apply(compared(stretched$new), 2, stats::sd) /
-        apply(compared(stretched$old), 2, stats::sd)
-    }
+  }
+  if (!is.null(stretched)) {
+    raw <- apply_stretch(raw, stretched, stan_data)
+    extra <- prepared$scaling$scale^2 *
+      (stats::cov(stretched$new) - stats::cov(stretched$old))
   }
   k_arms <- nrow(prepared$arms)
   names <- variable_names(k_arms)
@@ -1306,7 +1383,7 @@ rescale_draws <- function(stanfit, prepared, priors, stan_data) {
     variables[[names$difference[k]]] <- scale * raw[[paste0("delta[", k, "]")]]
   }
   if (k_arms == 1) {
-    variables$difference <- variables$mu - prepared$arms$reference_value
+    variables$difference <- numeric(nrow(raw))
   }
   nu <- raw[["nu"]]
   if (identical(priors$nu$value, Inf)) {
@@ -1323,21 +1400,66 @@ rescale_draws <- function(stanfit, prepared, priors, stan_data) {
       }
     }
   }
-  shift <- if (covariates$method != "none" && stan_data$prior_only == 0) {
+  # A prior chosen by the user acts on the effect with all its errors, so there
+  # the model has the moves, and its differences include them.
+  moved <- if (stan_data$moves == 1) {
+    vapply(seq_len(k_arms), function(k) {
+      scale * raw[[paste0("move[", k, "]")]]
+    }, numeric(length(nu)))
+  }
+  if (!is.null(moved)) {
+    for (k in seq_len(k_arms)) {
+      variables[[names$mu[k]]] <- variables[[names$mu[k]]] + moved[, k]
+    }
+  }
+  if (k_arms == 1) {
+    variables$difference <- variables$mu - prepared$arms$reference_value
+  }
+  adjusted <- covariates$method != "none" && stan_data$prior_only == 0
+  to_population <- covariates$population
+  if (adjusted && covariates$method == "two_stage") {
+    errors <- slope_error_draws(
+      covariates, length(nu), moved, left_out_errors(prepared)
+    )
+    variables <- c(variables, slope_draws(covariates, names, errors))
+    leans <- lean_draws(covariates, errors)
+    if (is.null(moved)) {
+      variables <- move_centers(variables, names, leans)
+    } else {
+      moved <- moved - leans
+      to_population <- to_population - lean_covariance(covariates)
+    }
+  }
+  # The predictions take the moves to the population out of the centers.
+  if (!adjusted) {
+    moved <- NULL
+  } else if (!is.null(moved) && !is.null(prepared$extra)) {
+    moved <- part_of_moves(
+      moved, to_population, to_population + prepared$extra
+    )
+  }
+  shift <- if (adjusted && is.null(moved)) {
     population_shift(
       covariates$covariance, sum(prepared$arms$n), length(nu)
     )
   }
+  population <- NULL
   if (!is.null(shift)) {
-    variables <- move_to_population(variables, covariates, names, shift)
+    moves <- population_moves(variables, covariates, names, shift)
+    population <- stats::cov(moves)
+    variables <- move_centers(variables, names, moves)
   }
   variables$lprior <- raw[["lprior"]]
   variables$log_lik <- raw[["log_lik"]]
   out <- rlang::inject(
     posterior::draws_df(!!!variables, .nchains = posterior::nchains(raw))
   )
-  attr(out, "stretch") <- stretch
+  attr(out, "stretch") <- stretched$stretch
+  attr(out, "noise") <- lapply(stretched$noise, `*`, scale^2)
+  attr(out, "extra") <- extra
+  attr(out, "population") <- population
   attr(out, "shift") <- shift
+  attr(out, "moved") <- moved
   out
 }
 
@@ -1349,43 +1471,59 @@ rescale_draws <- function(stanfit, prepared, priors, stan_data) {
 # part out. With slopes of 0 and 2 the 95% interval held the population effect
 # in 82% of 300 tests.
 #
-# Draws of the population means around the sample ones: normal with covariance
-# S_x / N. Their sample mean and covariance are made exact, so they add no Monte
-# Carlo error of their own.
+# Draws of the population means around the sample ones: normal, with the
+# covariance of the covariates divided by the number of units.
 population_shift <- function(covariance, n, draws) {
+  exact_draws(covariance / n, draws, seed = 7)
+}
+
+# Normal draws around 0. Their sample mean and covariance are made exact, so
+# they add no Monte Carlo error of their own.
+exact_draws <- function(covariance, draws, seed) {
   p <- ncol(covariance)
-  z <- with_package_seed(7, matrix(stats::rnorm(draws * p), draws, p))
+  z <- with_package_seed(seed, matrix(stats::rnorm(draws * p), draws, p))
   z <- sweep(z, 2, colMeans(z))
   z <- z %*% solve(chol(stats::cov(z)))
-  # An eigenvalue of 0 is a covariate that repeats the others.
-  parts <- eigen(covariance / n, symmetric = TRUE)
-  root <- parts$vectors %*% (sqrt(pmax(parts$values, 0)) * t(parts$vectors))
-  out <- z %*% root
+  out <- z %*% matrix_root(covariance)
   colnames(out) <- colnames(covariance)
   out
 }
 
-# Moves the center of each arm from the sample to the population means of the
-# covariates, along the slopes of the arm.
-move_to_population <- function(variables, covariates, names, shift) {
-  moved <- lapply(seq_along(names$mu), function(k) {
-    slopes <- if (covariates$method == "two_stage") {
-      arms <- unique(covariates$slopes$arm)
-      own <- covariates$slopes$slope[covariates$slopes$arm == arms[k]]
-      matrix(own, nrow(shift), ncol(shift), byrow = TRUE)
-    } else {
-      vapply(covariates$names, function(name) {
-        variables[[paste0("b_", name, names$suffix[k])]]
-      }, numeric(nrow(shift)))
-    }
+# The symmetric square root of a covariance. An eigenvalue of 0 comes from a
+# variable that repeats the others.
+matrix_root <- function(covariance) {
+  parts <- eigen(covariance, symmetric = TRUE)
+  parts$vectors %*% (sqrt(pmax(parts$values, 0)) * t(parts$vectors))
+}
+
+# Covariance of the centers of the arms that comes from the sampling of the
+# covariates: B S B' / N, with one row of slopes per arm in B and the
+# covariance S of the covariates over the N units. The effects of the rows
+# (effects_of_rows()) and the model with a prior chosen by the user add it.
+population_covariance <- function(slopes, x) {
+  slopes %*% stats::cov(x) %*% t(slopes) / nrow(x)
+}
+
+# The moves of the centers from the sample to the population means of the
+# covariates, along the slopes of each arm: one column per arm.
+population_moves <- function(variables, covariates, names, shift) {
+  moves <- lapply(seq_along(names$mu), function(k) {
+    slopes <- vapply(covariates$names, function(name) {
+      variables[[paste0("b_", name, names$suffix[k])]]
+    }, numeric(nrow(shift)))
     rowSums(slopes * shift)
   })
+  do.call(cbind, moves)
+}
+
+# Adds `moves`, one column of draws per arm, to the centers and differences.
+move_centers <- function(variables, names, moves) {
   for (k in seq_along(names$mu)) {
-    variables[[names$mu[k]]] <- variables[[names$mu[k]]] + moved[[k]]
+    variables[[names$mu[k]]] <- variables[[names$mu[k]]] + moves[, k]
   }
   for (k in seq_along(names$difference)) {
     variables[[names$difference[k]]] <- variables[[names$difference[k]]] +
-      moved[[k + 1]] - moved[[1]]
+      moves[, k + 1] - moves[, 1]
   }
   variables
 }
@@ -1487,23 +1625,25 @@ warn_diagnostics <- function(fit) {
       }
     )
     others <- setdiff(failed$variable, worst$variable)
+    advice <- refit_advice(fit)
     best2_warn(
       c(
         "The sampler did not converge for {.field {worst$variable}}.",
         bullets,
         if (length(others) > 0) c("i" = "Also failed: {.field {others}}."),
-        "i" = "Refit with {.code sampler = best_sampler(\"precise\")}?"
+        "i" = "{advice}?"
       ),
       class = "best2_warning_not_converged"
     )
   }
   if (diagnostics$divergences > 0) {
     total <- fit$sampler$chains * (fit$sampler$iter - fit$sampler$warmup)
+    advice <- refit_advice(fit, "divergences")
     best2_warn(
       c(
         "{diagnostics$divergences} of {total} transitions diverged.",
         "i" = "Estimates may be biased where the sampler failed.",
-        "i" = "Refit with {.code sampler = best_sampler(adapt_delta = 0.999)}?"
+        "i" = "{advice}?"
       ),
       class = "best2_warning_divergences"
     )
@@ -1608,6 +1748,23 @@ check_fit <- function(fit, call = rlang::caller_env()) {
   validate_best2_fit(fit, call = call)
 }
 
+# For functions that read the fit as the result of a test. The draws of a fit of
+# the prior alone look like any others, and they hold nothing of the data.
+check_result <- function(fit, call = rlang::caller_env()) {
+  check_fit(fit, call = call)
+  if (fit$prior_only) {
+    best2_abort(
+      c(
+        "This fit sampled the prior alone, so it holds no result of the data.",
+        "i" = "Fit again without {.code prior_only = TRUE}?"
+      ),
+      class = "best2_error_prior_only",
+      call = call
+    )
+  }
+  invisible(fit)
+}
+
 check_two_arms <- function(fit, call = rlang::caller_env()) {
   k_arms <- nrow(fit$arms)
   if (k_arms != 2) {
@@ -1665,14 +1822,7 @@ expand_weights <- function(data, quo, call = rlang::caller_env()) {
   if (rlang::quo_is_null(quo)) {
     return(data)
   }
-  column <- names(tidyselect::eval_select(quo, data))
-  if (length(column) != 1) {
-    best2_abort(
-      "{.arg weights} must select one column.",
-      class = "best2_error_bad_argument",
-      call = call
-    )
-  }
+  column <- select_column(data, quo, "weights", call = call)
   w <- data[[column]]
   ok <- is.numeric(w) && !anyNA(w) && all(w >= 0) &&
     all(abs(w - round(w)) < 1e-8)

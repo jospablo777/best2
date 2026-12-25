@@ -32,8 +32,10 @@ defaults <- list(
   # A value holding more than this share of a group is a point mass
   # (Saeilynoja et al., 2025, p. 10).
   point_mass_share = 0.02,
-  # From this share on, the center of the t model is pulled to the value, by
-  # about its share of the rows (tests/testthat/test-validate.R).
+  # From this share on, a value a few SDs away can pull the center of the t
+  # model by a quarter of the distance between them
+  # (tests/testthat/test-validate.R). best_fit() warns when the interval of the
+  # center misses the center of the other rows.
   large_mass_share = 0.25,
   # Rows in an arm below which best_fit() says that the answer leans on the
   # prior: the smallest size from which the 95% interval held every difference
@@ -42,6 +44,12 @@ defaults <- list(
   # in 92%; with the default every cell held them in 95% or more from 3 rows,
   # the smallest size of the study. best_fit() takes no fewer than 2.
   small_arm = 3,
+  # How many times larger the mean of an arm could be for the spread of its logs
+  # alone, from which best_fit() says that a lognormal fit has too few rows. It
+  # is 2 for 8 rows whose logs have an SD of 0.7, for 16 with one of 1 and for
+  # 43 with 1.5. The interval of the difference is there 1.5 to 2.4 times as
+  # wide as the standard error of large samples makes it.
+  log_spread_room = 2,
   # Share of an arm's sum of squares in one value from which best_fit()
   # recommends the hurdle family for values with zeros (validation/zeros.R).
   tail_share = 0.1,
@@ -59,6 +67,10 @@ defaults <- list(
   # 301) asks for groups "much larger than the number of covariates" and gives
   # no number; this one is measured in validation/adjustment.R.
   rows_per_covariate = 10,
+
+  # The spread of a difference over that of the t model alone from which
+  # best_fit() and the report call the values skewed.
+  stretch_told = 1.1,
   # P-value below which group sizes are reported as a sample ratio mismatch.
   srm_p = 0.001,
   # Probability of the estimate under the prior of the user below which the two

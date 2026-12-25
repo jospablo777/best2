@@ -116,12 +116,15 @@ best_check_overlap <- function(data, outcome, first, second, alpha = 0.01) {
     p_value = p, interacts = p < alpha
   )
   attr(out, "arms") <- list(first = a$arms, second = b$arms)
-  class(out) <- c("best2_overlap", class(out))
+  out <- result_table(out, "best2_overlap")
   out
 }
 
 #' @export
 print.best2_overlap <- function(x, ...) {
+  if (!is_whole(x)) {
+    return(NextMethod())
+  }
   arms <- attr(x, "arms")
   cat(
     "Effect of ", x$first, " (", arms$first[2], " minus ", arms$first[1],

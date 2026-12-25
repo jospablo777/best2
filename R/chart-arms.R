@@ -177,9 +177,9 @@ draw_centers <- function(ctx) {
     paste(rows$label[seq_len(min(k, 4))], collapse = if (k == 2) {
       " and "
     } else {
-      ", "
+      list_mark()
     }),
-    if (k > 4) ", ..."
+    if (k > 4) paste0(list_mark(), "...")
   )
   ggplot2::ggplot(curves, ggplot2::aes(fill = .data$arm)) +
     ggplot2::geom_vline(
@@ -337,7 +337,7 @@ draw_shared_control <- function(ctx) {
   across <- ggplot2::scale_x_continuous(
     breaks = seq_len(k),
     labels = paste0(
-      short_name(arms), "\nn = ", count_text(fit$arms$n)
+      short_name(arms), "\nn = ", commas(fit$arms$n)
     ),
     limits = c(0.5, k + 0.5)
   )

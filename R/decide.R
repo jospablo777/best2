@@ -33,7 +33,14 @@
 #' under the prior of the fit and this reader would not decide so, the print
 #' says it: the conclusion then rests on the prior, and Kruschke (2021, p. 1288)
 #' asks to report it. The skeptical posterior is computed from the normal
-#' approximation of the likelihood of the difference, with `rule = "rope"`.
+#' approximation of the likelihood of the difference, with `rule = "rope"`. A
+#' prior that you chose for the fit has no part in it.
+#'
+#' With a small ROPE that prior is narrow, and the data can contradict it. The
+#' column `skeptical_p` is the prior predictive p-value of Box (1980): how often
+#' an estimate would fall as far from 0 as yours if the skeptical prior were
+#' right. Held (2019, sec. 3) judges a skeptical prior with it. Below 0.01 the
+#' print says that the data contradict that reader's prior.
 #'
 #' Neither rule controls the false positive rate when the data are checked
 #' repeatedly; use a plan from `best_looks()` for that. Deciding again each
@@ -146,8 +153,9 @@
 #'   (`"better"`, `"worse"`, `"equivalent"`, `"undecided"` or `"invalid"`,
 #'   from the side of the treatment, using `better` from [best_fit()]), a
 #'   sentence stating it, the expected loss of choosing each arm in outcome
-#'   units, `skeptical`, the decision under a skeptical prior, the limits of
-#'   the highest density interval of the difference (`lower`, `upper`),
+#'   units, `skeptical`, the decision under a skeptical prior, `skeptical_p`,
+#'   the p-value of the data under that prior, the limits of the highest
+#'   density interval of the difference (`lower`, `upper`),
 #'   `rope_distance` and `at_edge`. With `cost`, also the expected gain less
 #'   the cost (`net_gain`), the `action` with the larger expected value
 #'   (`"act"` or `"keep"`), `expected_regret`, what that action is expected to
@@ -157,6 +165,14 @@
 #'   `looks` counts earlier decisions on the same experiment with fewer rows in
 #'   this session.
 #' @references
+#' Box, G. E. P. (1980). Sampling and Bayes' inference in scientific modelling
+#' and robustness. *Journal of the Royal Statistical Society: Series A,
+#' 143*(4), 383-430. \doi{10.2307/2982063}
+#'
+#' Held, L. (2019). The assessment of intrinsic credibility and a new argument
+#' for p < 0.005. *Royal Society Open Science, 6*(3), 181534.
+#' \doi{10.1098/rsos.181534}
+#'
 #' Kruschke, J. K. (2018). Rejecting or accepting parameter values in Bayesian
 #' estimation. *Advances in Methods and Practices in Psychological Science,
 #' 1*(2), 270-280. \doi{10.1177/2515245918771304}
@@ -233,7 +249,7 @@ best_decide <- function(fit, rope = fit$rope, rule = c("rope", "hdi_rope"),
                         mass = 0.95, cost_ratio = NULL, ignore_srm = FALSE,
                         history = NULL, planned_n = NULL, cost = NULL,
                         bias = NULL) {
-  check_fit(fit)
+  check_result(fit)
   if (!is.null(cost)) check_number(cost, "cost")
   bias <- check_bias(bias)
   if (!is.null(cost_ratio)) {
@@ -314,6 +330,7 @@ best_decide <- function(fit, rope = fit$rope, rule = c("rope", "hdi_rope"),
   if (!isTRUE(ignore_srm) && srm_failed(fit)) {
     out$decision <- "invalid"
     out$skeptical <- NA_character_
+    out$skeptical_p <- NA_real_
     out$at_edge <- FALSE
     if (!is.null(cost)) out$action <- NA_character_
     out$statement <- paste0(
@@ -331,7 +348,7 @@ best_decide <- function(fit, rope = fit$rope, rule = c("rope", "hdi_rope"),
   attr(out, "bias") <- if (!is.null(bias)) bias_floor(bias)
   attr(out, "looks") <- record_look(fit)
   attr(out, "estimand") <- estimand_of(fit)
-  class(out) <- c("best2_decision", class(out))
+  out <- result_table(out, "best2_decision")
   out
 }
 
@@ -443,8 +460,7 @@ decide_contrast <- function(fit, difference, label, k, rope, rule, threshold,
   probabilities <- c(lower = p_lower, inside = p_inside, higher = p_higher)
   zone <- if (rule == "rope") {
     warn_unstable(
-      difference, rope, probabilities, threshold[c(1, 2, 1)], label,
-      posterior::nchains(fit$draws)
+      fit, k, difference, rope, probabilities, threshold[c(1, 2, 1)], label
     )
     decided_zone(probabilities, threshold)
   } else {
@@ -468,8 +484,8 @@ decide_contrast <- function(fit, difference, label, k, rope, rule, threshold,
     )
   }
   decision <- name_zone(zone)
-  skeptical <- if (rule == "rope") {
-    skeptical_probabilities(fit, difference, rope)
+  skeptic <- if (rule == "rope") {
+    skeptical_reader(fit, difference, rope, k)
   }
   if (decision == "undecided") {
     inform_unreachable(fit, difference, rope, k, label, bias)
@@ -496,11 +512,12 @@ decide_contrast <- function(fit, difference, label, k, rope, rule, threshold,
     } else {
       -difference
     })),
-    skeptical = if (is.null(skeptical)) {
+    skeptical = if (is.null(skeptic)) {
       NA_character_
     } else {
-      name_zone(decided_zone(skeptical, threshold))
-    }
+      name_zone(decided_zone(skeptic$probabilities, threshold))
+    },
+    skeptical_p = skeptic$p %||% NA_real_
   )
 }
 
@@ -511,19 +528,27 @@ decided_zone <- function(probabilities, threshold) {
   if (length(above) == 1) above else "undecided"
 }
 
-# Probabilities of the zones for a reader with a normal prior around 0 whose SD
-# is the limit of the ROPE, from the normal approximation of the likelihood.
-# None without a ROPE, or when the draws don't vary.
-skeptical_probabilities <- function(fit, difference, rope) {
+# A reader with a normal prior around 0 whose SD is the limit of the ROPE: the
+# probabilities of the zones, from the normal approximation of the likelihood,
+# and the p-value of the estimate under that prior (Box, 1980). None without a
+# ROPE, or when the draws don't vary. The reader takes the data alone: the
+# prior of the fit is not theirs.
+skeptical_reader <- function(fit, difference, rope, k) {
   sd <- max(abs(rope))
   if (sd == 0 || stats::sd(difference) == 0) {
     return(NULL)
   }
-  likelihood <- monitor_likelihood(fit, difference)
+  likelihood <- difference_of_data(fit, difference, k)
   variance <- 1 / (1 / likelihood$variance + 1 / sd^2)
   mean <- variance * likelihood$estimate / likelihood$variance
   below <- stats::pnorm(rope, mean, sqrt(variance))
-  c(lower = below[1], inside = below[2] - below[1], higher = 1 - below[2])
+  away <- abs(likelihood$estimate) / sqrt(likelihood$variance + sd^2)
+  list(
+    probabilities = c(
+      lower = below[1], inside = below[2] - below[1], higher = 1 - below[2]
+    ),
+    p = 2 * stats::pnorm(-away)
+  )
 }
 
 decision_statement <- function(fit, k, zone, rope, rule, threshold, mass, p) {
@@ -533,12 +558,22 @@ decision_statement <- function(fit, k, zone, rope, rule, threshold, mass, p) {
   if (nrow(arms) == 1 && !is_paired(fit)) {
     treatment <- paste("The", center_name(fit))
   }
+  # Each probability beside the threshold of its zone.
+  zones <- c("lower", "inside", "higher")
+  shown <- format_beside(p[zones], threshold[c(1, 2, 1)])
+  names(shown) <- zones
+  # The other sentences name the arms.
+  undecided <- if (nrow(arms) > 2) {
+    paste0("Undecided for ", contrast_labels(fit)[k], ": ")
+  } else {
+    "Undecided: "
+  }
   how <- if (zone == "undecided") {
     ""
   } else if (rule == "rope") {
-    paste0("probability ", format_percent(p[[zone]]))
+    paste0("probability ", shown[[zone]])
   } else {
-    paste0(round(100 * mass), "% HDI")
+    paste0(format_level(mass), " HDI")
   }
   switch(zone,
     higher = paste0(
@@ -556,48 +591,46 @@ decision_statement <- function(fit, k, zone, rope, rule, threshold, mass, p) {
     ),
     undecided = if (rule == "rope") {
       paste0(
-        "Undecided: no zone reaches ",
-        paste0(round(100 * unique(threshold)), "%", collapse = " or "),
-        " (below ",
-        format_percent(p[["lower"]]), ", inside ",
-        format_percent(p[["inside"]]),
-        ", above ", format_percent(p[["higher"]]), ")."
+        undecided, "no zone holds more than ",
+        paste0(format_level(unique(threshold)), collapse = " or "),
+        " (below ", shown[["lower"]], ", inside ", shown[["inside"]],
+        ", above ", shown[["higher"]], ")."
       )
     } else {
       paste0(
-        "Undecided: the ", round(100 * mass),
-        "% HDI crosses a limit of the ROPE."
+        undecided, "the ", format_level(mass),
+        " HDI crosses a limit of the ROPE."
       )
     }
   )
 }
 
 # A probability within two Monte Carlo standard errors of the threshold could
-# fall on the other side with another seed (Vehtari et al., 2021).
-warn_unstable <- function(difference, rope, probabilities, threshold, label,
-                          n_chains = 1) {
-  indicators <- list(
-    lower = difference < rope[1],
-    inside = difference >= rope[1] & difference <= rope[2],
-    higher = difference > rope[2]
+# fall on the other side with another seed.
+warn_unstable <- function(fit, k, difference, rope, probabilities, threshold,
+                          label) {
+  zones <- list(
+    lower = function(x) x < rope[1],
+    inside = function(x) x >= rope[1] & x <= rope[2],
+    higher = function(x) x > rope[2]
   )
   for (zone in names(probabilities)) {
     p <- probabilities[[zone]]
     limit <- threshold[[match(zone, names(probabilities))]]
-    # Chains as columns, so the standard error accounts for each chain.
-    values <- as.numeric(indicators[[zone]])
-    if (n_chains > 1 && length(values) %% n_chains == 0) {
-      values <- matrix(values, ncol = n_chains)
-    }
-    mcse <- posterior::mcse_mean(values)
-    near <- abs(p - limit) < defaults$decision_mcse_band * mcse
-    if (is.finite(mcse) && mcse > 0 && near) {
+    mcse <- zone_mcse(fit, k, difference, zones[[zone]])
+    if (abs(p - limit) < defaults$decision_mcse_band * mcse) {
+      many <- length(difference) >= 4e4
       best2_inform(
         c(
           "For {label}, P({zone}) is {round(p, 3)}, within Monte Carlo error
            of the {signif(limit, 3)} threshold (MCSE {signif(mcse, 2)}).",
-          "i" = "Refit with {.code sampler = best_sampler(\"precise\")} before
-                 deciding?"
+          "i" = if (many) {
+            "The fit has {commas(length(difference))} draws already, so this
+             is a close call: report the probability next to the decision."
+          } else {
+            "Refit with {.code sampler = best_sampler(\"precise\")} before
+             deciding?"
+          }
         ),
         class = "best2_message_decision_unstable"
       )
@@ -681,6 +714,9 @@ format_arm_sizes <- function(n_now) {
 
 #' @export
 print.best2_decision <- function(x, ...) {
+  if (!is_whole(x, some_rows = TRUE)) {
+    return(NextMethod())
+  }
   marked <- vapply(seq_len(nrow(x)), function(i) {
     s <- x$statement[i]
     switch(x$decision[i],
@@ -714,11 +750,19 @@ print.best2_decision <- function(x, ...) {
   decided <- x$decision %in% c("better", "worse")
   moved <- which(decided & x$skeptical != x$decision)
   for (i in moved) {
+    if (x$skeptical_p[i] < defaults$prior_conflict_p) {
+      cat_wrapped(ui_muted(paste0(
+        "With the skeptical prior of best_prior_guide(), around 0 and as wide ",
+        "as the ROPE, the answer for ", x$contrast[i], " is ", x$skeptical[i],
+        ". The data contradict that prior: an estimate this far from 0 is ",
+        "rare under it (", format_p(x$skeptical_p[i], "p"), ")."
+      )))
+      next
+    }
     cat_wrapped(ui_warn(paste0(
       "! A skeptical reader would not say so yet (", x$contrast[i], "). With ",
       "the prior of best_prior_guide() for skeptics, around 0 and as wide as ",
-      "the ROPE, the answer is ",
-      if (x$skeptical[i] == "undecided") "undecided" else x$skeptical[i],
+      "the ROPE, the answer is ", x$skeptical[i],
       ". More data would settle it."
     )), exdent = 2)
   }
@@ -744,18 +788,18 @@ print_edge <- function(x) {
   if (!"at_edge" %in% names(x)) {
     return(invisible())
   }
-  mass <- round(100 * (attr(x, "mass", exact = TRUE) %||% 0.95))
+  mass <- format_level(attr(x, "mass", exact = TRUE) %||% 0.95)
   for (i in which(x$decision %in% c("better", "worse", "equivalent"))) {
     if (isTRUE(x$at_edge[i])) {
       cat_wrapped(ui_warn(paste0(
         "! Right at the limit (", x$contrast[i], "): the whole ", mass,
-        "% HDI is within ", 100 * defaults$decision_edge, "% of the width of ",
+        " HDI is within ", 100 * defaults$decision_edge, "% of the width of ",
         "the ROPE from its limit. The effect is about as large as the ",
         "smallest one that you said matters."
       )), exdent = 2)
     } else if (isTRUE(x$rope_distance[i] > 0)) {
       cat_wrapped(ui_muted(paste0(
-        "The ", mass, "% HDI is ", format(signif(x$rope_distance[i], 2)),
+        "The ", mass, " HDI is ", format(signif(x$rope_distance[i], 2)),
         " ROPE widths ",
         if (x$decision[i] == "equivalent") "inside" else "beyond",
         " the limit (", x$contrast[i], ")."
@@ -809,8 +853,3 @@ print_value <- function(x) {
 # Ravenzwaaij, D. (2023). Decisions about equivalence: A comparison of TOST,
 # HDI-ROPE, and the Bayes factor. Psychological Methods, 28(3), 740-755.
 # https://doi.org/10.1037/met0000402
-#
-# Vehtari, A., Gelman, A., Simpson, D., Carpenter, B., & Buerkner, P.-C.
-# (2021). Rank-normalization, folding, and localization: An improved R-hat for
-# assessing convergence of MCMC. Bayesian Analysis, 16(2), 667-718.
-# https://doi.org/10.1214/20-BA1221

@@ -18,7 +18,8 @@
 #' @param ndraws Number of posterior draws to use. `NULL` uses all of them.
 #' @param ... Unused.
 #' @returns A matrix with one row per draw and one column per row of data.
-#'   `prior_summary()` returns the priors of the fit.
+#'   `prior_summary()` returns the priors of the fit, to print or to give to
+#'   [best_fit()] again.
 #' @family fitting
 #' @examples
 #' \donttest{
@@ -189,7 +190,32 @@ standard_log_density <- function(z, nu) {
 #' @rdname best2_fit-predictions
 #' @export
 prior_summary.best2_fit <- function(object, ...) {
-  object$priors
+  priors <- object$priors
+  # best_priors() knows neither the family nor the scale of the data, which say
+  # what a prior is about and how wide it is.
+  attr(priors, "text") <- report_priors(object, cite = function(key) NULL)
+  attr(priors, "hint") <- c(
+    prior_chart_hint(object),
+    # The survival model has no prior to choose.
+    if (!identical(object$family, "survival")) {
+      "best_prior_guide() has other choices."
+    }
+  )
+  class(priors) <- c("best2_fit_priors", "best2_priors")
+  priors
+}
+
+#' @export
+print.best2_fit_priors <- function(x, ...) {
+  own <- !is.null(x$effect) || !is.null(x$center)
+  cat(ui_strong(if (own) {
+    "Priors of the fit, your own"
+  } else {
+    paste0("Priors of the fit: ", x$preset)
+  }), "\n", sep = "")
+  for (text in attr(x, "text")) cat_wrapped(text)
+  for (hint in attr(x, "hint")) cat_wrapped(ui_muted(hint))
+  invisible(x)
 }
 
 # The draws to use, the arm of each row and its centred covariates, for the
@@ -332,31 +358,48 @@ covariates_for <- function(object, newdata) {
 covariate_effect <- function(object, x, index, rows) {
   info <- object$covariates
   arms <- object$arms
-  # The centers of the draws are at the population means of the covariates
-  # (population_shift() in R/fit.R), and `x` is centered at the sample ones.
-  shift <- info$shift
-  if (is.null(shift)) {
-    shift <- matrix(0, posterior::ndraws(object$draws), length(info$names))
-  }
-  shift <- shift[rows, , drop = FALSE]
-  if (info$method == "two_stage") {
-    slopes <- covariate_slopes(object)
-    effect <- rowSums(x * slopes[index, , drop = FALSE])
-    moved <- shift %*% t(slopes)
-    return(
-      matrix(effect, length(rows), length(index), byrow = TRUE) -
-        moved[, index, drop = FALSE]
-    )
-  }
-  suffix <- variable_names(nrow(arms))$suffix
-  out <- matrix(0, length(rows), length(index))
-  for (p in seq_along(info$names)) {
-    for (k in arms$arm) {
-      cols <- which(index == k)
-      if (length(cols) == 0) next
-      b <- object$draws[[paste0("b_", info$names[p], suffix[k])]][rows]
-      out[, cols] <- out[, cols] + outer(b, x[cols, p]) - b * shift[, p]
-    }
+  # The centers of the draws are at the population means of the covariates, and
+  # `x` is centered at the sample ones.
+  moved <- center_moves(object, rows)
+  out <- -moved[, index, drop = FALSE]
+  for (k in arms$arm) {
+    cols <- which(index == k)
+    if (length(cols) == 0) next
+    out[, cols] <- out[, cols] +
+      arm_slopes(object, k, rows) %*% t(x[cols, , drop = FALSE])
   }
   out
+}
+
+# Draws of the slopes of arm `k`, one column per covariate. Fits of many rows
+# saved by versions before 0.3.2 have the estimates only.
+arm_slopes <- function(fit, k, rows = seq_len(posterior::ndraws(fit$draws))) {
+  suffix <- variable_names(nrow(fit$arms))$suffix[k]
+  columns <- paste0("b_", fit$covariates$names, suffix)
+  slopes <- if (all(columns %in% names(fit$draws))) {
+    vapply(columns, function(b) fit$draws[[b]][rows], numeric(length(rows)))
+  } else {
+    rep(covariate_slopes(fit)[k, ], each = length(rows))
+  }
+  matrix(slopes, length(rows))
+}
+
+# How far the draws in `rows` moved the center of each arm from the sample means
+# of the covariates to those of the population. With the default priors the fit
+# keeps the moves of the covariates (`shift`), and with a prior chosen by the
+# user, those of the centers (`moved`).
+center_moves <- function(fit, rows = seq_len(posterior::ndraws(fit$draws))) {
+  info <- fit$covariates
+  if (!is.null(info$moved)) {
+    return(info$moved[rows, , drop = FALSE])
+  }
+  k_arms <- nrow(fit$arms)
+  if (is.null(info$shift)) {
+    return(matrix(0, length(rows), k_arms))
+  }
+  shift <- info$shift[rows, , drop = FALSE]
+  moves <- vapply(seq_len(k_arms), function(k) {
+    rowSums(arm_slopes(fit, k, rows) * shift)
+  }, numeric(length(rows)))
+  matrix(moves, length(rows))
 }

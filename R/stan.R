@@ -14,7 +14,7 @@ as_stan_data <- function(prepared, priors, prior_only) {
   order <- order(points$arm)
   k <- seq_len(nrow(prepared$arms))
   arm <- points$arm[order]
-  c(
+  out <- c(
     list(
       K = nrow(prepared$arms),
       N = length(points$value),
@@ -40,6 +40,88 @@ as_stan_data <- function(prepared, priors, prior_only) {
     ),
     as_stan_priors(priors, scale, prepared)
   )
+  chosen <- !is.null(priors$effect)
+  errors <- if (chosen && !prior_only) left_out_errors(prepared)
+  moves <- (errors %||% matrix(0, out$K, out$K)) / scale^2
+  out$moves <- as.integer(!is.null(errors))
+  out$move_root <- matrix_root(moves)
+  c(out, tied_arms(
+    out$m_hat, if (prior_only) Inf else out$s_hat / sqrt(out$n_arm),
+    if (chosen) stan_effect_prior(out),
+    moves = if (out$K == 1) {
+      diag(moves)
+    } else {
+      diag(moves) + moves[1, 1] - 2 * moves[1, ]
+    }
+  ))
+}
+
+# Covariance of the errors of the centers that the likelihood leaves out, in
+# units of the outcome squared: the sampling of the covariates and the `extra`
+# of sample_student() for skewed values. `NULL` without them.
+left_out_errors <- function(prepared) {
+  population <- prepared$covariates$population
+  if (is.null(prepared$extra)) {
+    return(population)
+  }
+  prepared$extra + (population %||% 0)
+}
+
+#' The distances of the arms to the reference, for a prior much narrower than
+#' the rows
+#'
+#' Under such a prior the centers of an arm and of the reference lie on a ridge
+#' as wide as the prior and as long as the standard errors of the rows, which
+#' the sampler crosses in steps of its width. It then takes the distance as
+#' parameter, with the mean and the SD of its posterior as origin and unit.
+#' Both come from a sum over a grid, with the center of an arm as normal around
+#' its estimate. Where the rows decide the distance, the centers in units of
+#' their standard errors sample better: with 5 to 1,000 rows per arm, both took
+#' the same time when the SD of the distance was 0.7 to 0.9 times the smaller
+#' of the two standard errors.
+#' @param center,step The estimate of the center of each arm and its standard
+#'   error, on the scale of the sampler. A `step` of `Inf` is for the prior
+#'   without data.
+#' @param prior The prior on the effect on that scale, or `NULL` to keep the
+#'   centers as parameters.
+#' @param moves What the errors that the likelihood leaves out add to the
+#'   variance of each distance.
+#' @returns A list with `tied`, `gap_hat` and `gap_step`, one of each per arm,
+#'   for the Stan model.
+#' @noRd
+tied_arms <- function(center, step, prior, moves = rep(0, length(center))) {
+  k <- length(center)
+  out <- list(
+    tied = as.array(rep(0L, k)), gap_hat = as.array(rep(0, k)),
+    gap_step = as.array(rep(1, k))
+  )
+  if (is.null(prior)) {
+    return(out)
+  }
+  step <- rep_len(step, k)
+  parts <- prior_parts(prior)$parts
+  narrowest <- min(vapply(parts, `[[`, numeric(1), "sd"))
+  at <- seq(-8, 8, by = 0.1)
+  by_prior <- unlist(lapply(parts, function(p) p$mean + p$sd * at))
+  for (j in min(2, k):k) {
+    gap <- if (k == 1) center[1] else center[j] - center[1]
+    se <- sqrt(step[j]^2 + moves[j] + if (k == 1) 0 else step[1]^2)
+    x <- c(if (is.finite(se)) gap + se * at, by_prior)
+    x <- sort(unique(c(x, seq(min(x), max(x), length.out = 500))))
+    log_p <- log_prior_density(prior, x)
+    if (is.finite(se)) {
+      log_p <- log_p + stats::dnorm(x, gap, se, log = TRUE)
+    }
+    p <- exp(log_p - max(log_p)) * (c(diff(x), 0) + c(0, diff(x)))
+    p <- p / sum(p)
+    out$gap_hat[j] <- sum(p * x)
+    # With the prior hundreds of standard errors from the rows the grid can
+    # miss the peak; no component leaves a posterior narrower than this.
+    lowest <- 1 / sqrt(1 / narrowest^2 + 1 / se^2)
+    out$gap_step[j] <- max(sqrt(sum(p * (x - out$gap_hat[j])^2)), lowest)
+    out$tied[j] <- as.integer(out$gap_step[j] < 0.75 * min(step[c(1, j)]))
+  }
+  out
 }
 
 # The mean, the count and the sum of squares of an arm hold all that the normal
@@ -96,6 +178,25 @@ as_stan_priors <- function(priors, scale, prepared = NULL) {
   )
 }
 
+# The prior on the effect as the sampler has it, on the standardized scale.
+stan_effect_prior <- function(stan_data) {
+  components <- lapply(seq_len(stan_data$effect_components), function(c) {
+    infinite <- is.infinite(stan_data$effect_df[c])
+    list(
+      dist = if (infinite) "normal" else "student_t",
+      mean = stan_data$effect_mean[c], sd = stan_data$effect_sd[c],
+      df = stan_data$effect_df[c]
+    )
+  })
+  if (length(components) == 1) {
+    return(components[[1]])
+  }
+  list(
+    dist = "mixture", components = components,
+    weight = stan_data$effect_weight
+  )
+}
+
 # The components of the prior on the effect, in outcome units, each with a
 # mean, an SD and degrees of freedom (Inf for normal). A component of a
 # mixture without an SD takes `default`.
@@ -135,7 +236,8 @@ create_inits <- function(stan_data) {
     beta_raw = matrix(
       0, if (isTRUE(stan_data$common_slopes == 1)) 1 else stan_data$K,
       stan_data$P
-    )
+    ),
+    move_raw = array(rep(0, if (stan_data$moves == 1) stan_data$K else 0))
   )
 }
 
@@ -146,7 +248,10 @@ run_sampler <- function(stan_data, sampler, seed, label = "the model") {
   stanfit <- sample_stan(
     "student", stan_data, sampler, seed,
     work = stan_data$N, label = paste("Fitting", label),
-    pars = c("mu_raw", "sigma_raw", "beta_raw", "nu_free", "mu_ref"),
+    pars = c(
+      "mu_raw", "sigma_raw", "beta_raw", "nu_free", "mu_ref", "move_raw",
+      if (stan_data$moves == 0) "move"
+    ),
     include = FALSE,
     init = rep(list(create_inits(stan_data)), sampler$chains)
   )

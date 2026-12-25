@@ -203,7 +203,7 @@ best_ratio <- function(data,
   attr(out, "names_used") <- c(numerator, denominator)
   attr(out, "mass") <- mass
   attr(out, "rope") <- rope
-  class(out) <- c("best2_ratio", class(out))
+  out <- result_table(out, "best2_ratio")
   out
 }
 
@@ -228,27 +228,31 @@ ratio_parts <- function(s, n) {
 
 #' @export
 print.best2_ratio <- function(x, ...) {
+  if (!is_whole(x, some_rows = TRUE)) {
+    return(NextMethod())
+  }
   names_used <- attr(x, "names_used")
   mass <- attr(x, "mass")
   cat(ui_strong(paste0(
     names_used[1], " per ", names_used[2], ", by the delta method"
   )), "\n\n", sep = "")
+  signed <- function(share) {
+    paste0(fixed_text(100 * share, 1, sign = TRUE), "%")
+  }
   for (i in seq_len(nrow(x))) {
     cat(
       "  ", x$contrast[i], ": ", signif(x$treatment_ratio[i], 4), " against ",
       signif(x$reference_ratio[i], 4), ", difference ",
       number_text(x$difference[i]), " ",
       brackets(number_text(x$lower[i]), number_text(x$upper[i])), ", lift ",
-      sprintf("%+.1f%%", 100 * x$lift[i]), " ", brackets(
-        sprintf("%+.1f%%", 100 * x$lift_lower[i]),
-        sprintf("%+.1f%%", 100 * x$lift_upper[i])
-      ),
+      signed(x$lift[i]), " ",
+      brackets(signed(x$lift_lower[i]), signed(x$lift_upper[i])),
       if (!is.na(x$decision[i])) paste0("; ", x$decision[i]), "\n",
       sep = ""
     )
   }
   cat(ui_muted(paste0(
-    "\nIntervals: ", round(100 * mass), "% under a flat prior, equal to the ",
+    "\nIntervals: ", format_level(mass), " under a flat prior, equal to the ",
     "confidence intervals of the delta method."
   )), "\n", sep = "")
   invisible(x)

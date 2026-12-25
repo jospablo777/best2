@@ -195,6 +195,95 @@ test_that("predictions for a row use its own covariates", {
   expect_equal(log_lik(fit, data), log_lik(at_means, data))
 })
 
+test_that("a prior of the user acts on the effect in the population", {
+  skip_on_cran()
+  # The slopes are 0 and 2, so half of the variance of the difference comes
+  # from the sampling of x. That half used to enter after the prior, and the
+  # posterior was up to nine times wider than a narrow prior.
+  for (n in c(200, 1500)) {
+    data <- withr::with_seed(3, different_slopes(n))
+    fit_with <- function(priors) {
+      suppressMessages(suppressWarnings(best_fit(
+        data, y, g,
+        reference = "a", covariates = x, seed = 1, priors = priors
+      )))
+    }
+    rows <- 2 / n + 4 / (2 * n)
+    estimate <- mean(fit_with(best_priors())$draws$difference)
+    for (width in c(0.1, 1) * sqrt(rows)) {
+      fit <- fit_with(best_priors(effect = prior_normal(0, width)))
+      precision <- 1 / width^2 + 1 / rows
+      expect_equal(
+        stats::sd(fit$draws$difference) * sqrt(precision), 1,
+        tolerance = 0.06
+      )
+      # In posterior SDs, where a mean of the draws has an error of 0.02.
+      gap <- mean(fit$draws$difference) - estimate / rows / precision
+      expect_lt(abs(gap) * sqrt(precision), 0.1)
+      expect_equal(
+        fit$draws$mu_treatment - fit$draws$mu_reference, fit$draws$difference
+      )
+    }
+    # The mean of the treated arm keeps the part that comes from x.
+    expect_equal(
+      stats::sd(fit$draws$mu_treatment) / stats::sd(sample_centers(fit, 2)),
+      sqrt((1 / n + 4 / (2 * n)) * n),
+      tolerance = 0.25
+    )
+  }
+})
+
+test_that("predictions of a fit with a prior use the covariates of the row", {
+  skip_on_cran()
+  data <- withr::with_seed(5, different_slopes(100))
+  fit <- suppressMessages(suppressWarnings(best_fit(
+    data, y, g,
+    reference = "a", covariates = x, seed = 1,
+    priors = best_priors(effect = prior_normal(0, 0.05))
+  )))
+  at_means <- fit
+  at_means$draws$mu_reference <- sample_centers(fit, 1)
+  at_means$draws$mu_treatment <- sample_centers(fit, 2)
+  at_means$covariates$moved <- NULL
+  expect_equal(posterior_epred(fit, data), posterior_epred(at_means, data))
+  expect_equal(log_lik(fit, data), log_lik(at_means, data))
+})
+
+test_that("the default prior typed by hand gives the same predictions", {
+  skip_on_cran()
+  # With skewed values the moves of the centers in the model hold two errors,
+  # and the predictions take only the one of the covariates out. Fits of many
+  # rows have the errors of the slopes in them too.
+  for (n in c(150, 1100)) {
+    data <- withr::with_seed(5, {
+      x <- stats::rnorm(2 * n)
+      g <- rep(c("a", "b"), each = n)
+      data.frame(g, x, y = (g == "b") * x + stats::rgamma(2 * n, 0.5))
+    })
+    fit <- function(effect) {
+      suppressMessages(suppressWarnings(best_fit(
+        data, y, g,
+        reference = "a", covariates = x, seed = 1,
+        priors = best_priors(effect = effect)
+      )))
+    }
+    free <- fit(NULL)
+    expect_gt(free$stretch, 1.1)
+    prior <- fit_effect_prior(free)
+    typed <- fit(prior_normal(prior$mean, prior$sd))
+    new <- data.frame(g = rep(c("a", "b"), each = 3), x = c(-2, 0, 3))
+    a <- posterior_epred(free, new)
+    b <- posterior_epred(typed, new)
+    spread <- apply(a, 2, stats::sd)
+    expect_equal(apply(b, 2, stats::sd) / spread, rep(1, 6), tolerance = 0.08)
+    expect_lt(max(abs(colMeans(a) - colMeans(b)) / spread), 0.15)
+    joint <- function(fit) {
+      stats::cor(fit$draws$mu_treatment, fit$draws$b_x_treatment)
+    }
+    expect_lt(abs(joint(typed) - joint(free)), 0.1)
+  }
+})
+
 test_that("the population shift has the covariance of a sample mean", {
   s <- matrix(c(4, 1, 1, 1), 2, dimnames = list(NULL, c("p", "q")))
   shift <- population_shift(s, 50, 1000)

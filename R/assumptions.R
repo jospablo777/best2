@@ -12,8 +12,9 @@
 #'   measured (not ordinal) outcome without large point masses, symmetric
 #'   arms with similar tails (the arms share `nu`), covariates measured before
 #'   assignment, no interference between arms, convergence and a prior that
-#'   the data dominate. Give `data` and `cluster` to test whether the rows
-#'   are independent.
+#'   the data dominate, with the number of rows that it is worth (Morita et
+#'   al., 2008). Give `data` and `cluster` to test whether the rows are
+#'   independent.
 #' * For a plan from [best_plan()]: decisions fixed before the data, a fixed
 #'   maximum size, estimates close to normal at each look (the boundaries come
 #'   from the normal distribution; Pocock, 1977, checked this down to 5 rows
@@ -66,6 +67,10 @@
 #'
 #' Koenker, R., & Gu, J. (2026). *Empirical Bayes: Some tools, rules and
 #' duals*. Cambridge University Press.
+#'
+#' Morita, S., Thall, P. F., & `r "M\u00fcller"`, P. (2008). Determining the
+#' effective sample size of a parametric prior. *Biometrics, 64*(2), 595-602.
+#' \doi{10.1111/j.1541-0420.2007.00888.x}
 #'
 #' Schultzberg, M., & `r "Fr\u00e5nberg"`, M. (2026). Bayesian inference
 #' procedures for A/B testing: An overview. *arXiv*.
@@ -123,13 +128,13 @@ assumption_row <- function(assumption, status, detail, source = "",
 
 new_assumptions <- function(rows) {
   out <- dplyr::bind_rows(rows)
-  class(out) <- c("best2_assumptions", class(out))
+  out <- result_table(out, "best2_assumptions")
   out
 }
 
 #' @export
 print.best2_assumptions <- function(x, ...) {
-  if (!all(c("assumption", "status", "detail", "fix", "see") %in% names(x))) {
+  if (!is_whole(x, some_rows = TRUE)) {
     return(NextMethod())
   }
   n_ok <- sum(x$status == "ok")
@@ -168,6 +173,7 @@ print.best2_assumptions <- function(x, ...) {
 #' @export
 best_assumptions.best2_fit <- function(x, data = NULL, cluster = NULL, ...) {
   rlang::check_dots_empty()
+  check_result(x)
   rows <- new_assumptions(fit_assumptions(x))
   cluster <- rlang::enquo(cluster)
   by_cluster <- !rlang::quo_is_null(cluster)
@@ -340,35 +346,64 @@ fit_assumptions <- function(fit) {
 # with an SD of 1 SD of the outcome is worth 2 rows: with 5 to 20 rows per arm
 # its 95% interval held a difference of 2 SD in 87% to 93% of the studies
 # (validation/default-prior.R). The default is worth a third of a row.
+#
+# In the other families the rows are worth what the data say of the effect on
+# the scale of its prior, and only a prior that the user chose is judged.
 assumption_prior_weight <- function(fit) {
   if (fit$priors$preset == "classic" || nrow(fit$arms) == 1) {
     return(NULL)
   }
-  scale <- fit$scaling$scale
   prior <- fit_effect_prior(fit)
-  worth <- prior_rows(prior, scale)
   n <- min(fit$arms$n)
+  student <- identical(fit$family %||% "student", "student")
+  if (student) {
+    worth <- prior_rows(prior, fit$scaling$scale)
+  } else if (is.null(fit$priors$effect)) {
+    return(NULL)
+  } else {
+    variance <- vapply(seq_len(nrow(fit$contrasts)), function(k) {
+      effect_of_data(fit, k, prior)$variance
+    }, numeric(1))
+    worth <- n * max(variance) * prior_rows(prior, 1) / 2
+  }
   heavy <- worth > 0.1 * n
+  if (heavy && !is.null(fit$priors$effect)) {
+    # It was given to have a say, which is for the user to defend.
+    return(assumption_row(
+      "The prior on the difference is light next to the data.",
+      "confirm",
+      paste0(
+        "Your prior counts as ", format_rows(worth), " against ",
+        count_text(n), " in the smallest arm, so it has a large say in the ",
+        "result. Say where it comes from, and show the result with the ",
+        "default prior too."
+      ),
+      if (student) "validation/default-prior.R" else "Morita et al. (2008)",
+      see = paste(
+        "best_sensitivity(fit, method = \"refit\", data = ) and",
+        "best_prior_guide()"
+      )
+    ))
+  }
   assumption_row(
     "The prior on the difference is light next to the data.",
     if (heavy) "warning" else "ok",
     paste0(
       "The prior counts as ", format_rows(worth), " against ",
       count_text(n), " in the smallest arm.",
-      if (heavy) {
+      if (heavy) " It can pull a large difference toward its center",
+      if (heavy && student) {
         paste(
-          " It can pull a large difference toward its center: in the",
-          "package's study, a prior worth 2 rows missed a difference of 2 SD",
-          "in 13.5% of the studies with 5 rows per arm."
+          ": in the package's study, a prior worth 2 rows missed a difference",
+          "of 2 SD in 13.5% of the studies with 5 rows per arm"
         )
-      } else {
-        ""
-      }
+      },
+      if (heavy) "."
     ),
-    "validation/default-prior.R",
-    fix = paste(
-      "If differences that large are possible, compare the result with the",
-      "default prior or best_priors(\"classic\")."
+    if (student) "validation/default-prior.R" else "Morita et al. (2008)",
+    fix = paste0(
+      "If differences that large are possible, compare the result with the ",
+      "default prior", if (student) " or best_priors(\"classic\")", "."
     ),
     see = paste(
       "best_sensitivity(fit, method = \"refit\", data = ) and",
@@ -406,8 +441,25 @@ assumption_allocation <- function(fit) {
   )
 }
 
+# What the checks below need of the raw values of an arm, from its profile. A
+# fit with covariates and many rows stores the adjusted outcome, where nothing
+# repeats, so it carries these numbers with it.
+repeated_values <- function(profile) {
+  few <- profile$n_distinct <= defaults$ordinal_max_levels
+  list(
+    n_distinct = profile$n_distinct,
+    values = if (few) unique(profile$sorted),
+    share = profile$top_count / profile$n,
+    stands_out = stands_out(profile$top_count, neighbor_counts(profile))
+  )
+}
+
 # Distinct values per arm, from the points: exact unless the arm was binned.
 distinct_values <- function(fit) {
+  raw <- fit$covariates$raw
+  if (!is.null(raw)) {
+    return(vapply(raw, `[[`, numeric(1), "n_distinct"))
+  }
   vapply(fit$arms$name, function(a) {
     if (identical(fit$compression[[a]], "bins")) {
       return(Inf)
@@ -418,8 +470,14 @@ distinct_values <- function(fit) {
 
 assumption_metric <- function(fit) {
   k <- max(distinct_values(fit))
+  raw <- fit$covariates$raw
+  values <- if (is.null(raw)) {
+    fit$points$value
+  } else {
+    unlist(lapply(raw, `[[`, "values"))
+  }
   ordinal <- k <= defaults$ordinal_max_levels &&
-    looks_ordinal(unique(fit$points$value), sum(fit$arms$n))
+    looks_ordinal(unique(values), sum(fit$arms$n))
   assumption_row(
     "The outcome is a measurement, not an ordinal rating.",
     if (ordinal) "warning" else "ok",
@@ -438,7 +496,7 @@ assumption_metric <- function(fit) {
 }
 
 assumption_point_mass <- function(fit) {
-  masses <- lapply(fit$arms$name, function(a) {
+  masses <- fit$covariates$raw %||% lapply(fit$arms$name, function(a) {
     p <- fit$points[fit$points$arm == a, ]
     exact <- p$ss == 0
     if (!any(exact)) {
@@ -449,13 +507,10 @@ assumption_point_mass <- function(fit) {
     count <- rowsum(p$weight[exact], p$value[exact], reorder = TRUE)[, 1]
     top <- which.max(count)
     near <- count[setdiff(c(top - 1, top + 1), c(0, length(count) + 1))]
-    # Rounded values repeat too, each about as often as its neighbors,
-    # up to chance (a Poisson count).
-    usual <- 2 * mean(near) + 4 * sqrt(mean(near))
-    unusual <- any(!exact) || max(count) > usual
     list(
       share = max(count) / sum(p$weight),
-      stands_out = max(count) >= 5 && unusual
+      stands_out = max(count) >= 5 &&
+        (any(!exact) || stands_out(max(count), near))
     )
   })
   shares <- vapply(masses, `[[`, numeric(1), "share")
@@ -468,7 +523,7 @@ assumption_point_mass <- function(fit) {
     "No single value holds a large share of an arm.",
     if (mass) "warning" else "ok",
     paste0(
-      "The most common value holds ", format_percent(worst), " of ",
+      "The most common value holds ", format_share(worst), " of ",
       names(shares)[which.max(shares)], ".",
       if (mass) " The t model puts no mass on single values." else ""
     ),
@@ -509,7 +564,7 @@ assumption_normal_means <- function(fit) {
       if (bad) "warning" else "ok",
       paste0(
         "The standardized difference in means has a skewness of ",
-        sprintf("%.2f", worst), " (0 when normal, at most ",
+        format_number(worst, 2), " (0 when normal, at most ",
         mean_skewness_limit, "). It is 0 with arms of equal size, whatever ",
         "the shape of the values, and grows when one arm is small and the ",
         "values have a long tail."
@@ -567,8 +622,8 @@ assumption_symmetry <- function(fit) {
     statement,
     if (skewed) "warning" else "ok",
     paste0(
-      "Quantile skewness (0 when symmetric) is at most ",
-      sprintf("%.2f", skew[worst]), ", in ", names(skew)[worst], ".",
+      "The largest quantile skewness (0 when symmetric) is ",
+      format_number(skew[[worst]], 2), ", in ", names(skew)[worst], ".",
       if (skewed) " The center is then not the mean." else ""
     ),
     "Rousselet et al. (2017)",
@@ -608,8 +663,8 @@ assumption_tails <- function(fit) {
     "The arms have tails of similar weight (they share nu).",
     if (differ) "warning" else "ok",
     paste0(
-      "Tail-to-middle spread ratios (2.4 for normal data): ",
-      paste0(names(ratio), " ", sprintf("%.1f", ratio), collapse = ", "),
+      decimal_text("Tail-to-middle spread ratios (2.4 for normal data): "),
+      paste0(names(ratio), " ", fixed_text(ratio, 1), collapse = list_mark()),
       ".",
       if (differ) " One nu describes neither arm well." else ""
     ),
@@ -632,16 +687,13 @@ assumption_convergence <- function(fit) {
   assumption_row(
     "The sampler converged.",
     if (converged) "ok" else "warning",
-    if (converged) {
+    decimal_text(if (converged) {
       "R-hat below 1.01 and bulk and tail ESS of at least 400."
     } else {
       "Some parameters have R-hat of 1.01 or more, or too few effective draws."
-    },
+    }),
     "Vehtari et al. (2021)",
-    fix = paste(
-      "Refit with sampler = best_sampler(\"precise\") before reading the",
-      "result."
-    ),
+    fix = paste(refit_advice(fit, mark = ""), "before reading the result."),
     see = "best_check(fit)"
   )
 }
@@ -882,7 +934,7 @@ best_assumptions.best2_status <- function(x, ...) {
       if (bad) "warning" else "ok",
       paste0(
         describe_drift(drift), ". The slope over the ", drift$looks,
-        " looks has p = ", signif(drift$p, 2), "."
+        " looks has ", format_p(drift$p, "p"), "."
       ),
       "Larsen et al. (2024)",
       fix = paste(
@@ -1093,7 +1145,7 @@ shrink_shipped_row <- function(shipped) {
     "The corpus holds experiments that did not ship.",
     if (share > 0.9) "warning" else "ok",
     paste0(
-      format_percent(share), " of the experiments shipped.",
+      format_share(share), " of the experiments shipped.",
       if (share > 0.9) {
         paste(
           " Winners only: their estimates are too large, and a prior fitted",
@@ -1134,7 +1186,7 @@ shrink_program_row <- function(x, program) {
     if (differ) "warning" else "ok",
     paste0(
       "Likelihood ratio of a distribution per program (", length(groups),
-      ") against one: p = ", signif(p, 2), ".",
+      ") against one: ", format_p(p, "p"), ".",
       if (differ) {
         paste(
           " The programs differ; one prior pulls each toward the wrong",
@@ -1175,7 +1227,7 @@ shrink_drift_row <- function(x, time) {
     if (drifted) "warning" else "ok",
     paste0(
       "Mean effect of the earlier half ", signif(a$m, 3), ", of the later ",
-      "half ", signif(b$m, 3), " (p = ", signif(p, 2), ").",
+      "half ", signif(b$m, 3), " (", format_p(p, "p"), ").",
       if (drifted) {
         " A prior from the whole period misjudges the next experiments."
       } else {
@@ -1230,7 +1282,8 @@ shrink_independence_row <- function(x) {
     if (related) "warning" else "ok",
     paste0(
       "Kendall's tau between estimates and standard errors: ",
-      sprintf("%.2f", test$estimate), " (p = ", signif(test$p.value, 2), ").",
+      format_number(test$estimate[[1]], 2), " (",
+      format_p(test$p.value, "p"), ").",
       if (related) {
         paste(
           " Experiments with noisier estimates have systematically",
@@ -1267,7 +1320,7 @@ shrink_error_row <- function(x) {
     "The noise of the estimates is not overstated.",
     if (large) "warning" else "ok",
     paste0(
-      "The estimates vary ", sprintf("%.2f", q / (nrow(e) - 1)),
+      "The estimates vary ", fixed_text(q / (nrow(e) - 1), 2),
       " times as much as their standard errors alone would make them (1 or ",
       "more when the errors are right).",
       if (large) {
@@ -1336,8 +1389,8 @@ shrink_shape_row <- function(x) {
     "The true effects follow a normal distribution.",
     if (odd) "warning" else "ok",
     paste0(
-      "Shapiro-Wilk test of the standardized estimates: p = ",
-      signif(test$p.value, 2), ".",
+      "Shapiro-Wilk test of the standardized estimates: ",
+      format_p(test$p.value, "p"), ".",
       if (odd) {
         paste(
           " A normal distribution pulls every estimate by the same share",
@@ -1415,14 +1468,14 @@ shrink_convergence_row <- function(x) {
     "The sampler converged.",
     if (isTRUE(x$converged)) "ok" else "warning",
     if (isTRUE(x$converged)) {
-      "R-hat below 1.01 and bulk ESS of at least 400 for the distribution."
+      decimal_text(
+        "R-hat below 1.01 and bulk ESS of at least 400 for the distribution."
+      )
     } else {
       "R-hat or the bulk ESS of the distribution missed its limit."
     },
     "Vehtari et al. (2021)",
-    fix = paste(
-      "Refit with sampler = best_sampler(\"precise\", adapt_delta = 0.999)."
-    )
+    fix = paste0(shrink_advice(x$sampler, x$effects, mark = ""), ".")
   )
 }
 
@@ -1431,7 +1484,6 @@ shrink_convergence_row <- function(x) {
 #' @export
 best_assumptions.best2_decision <- function(x, ...) {
   rlang::check_dots_empty()
-  threshold <- attr(x, "threshold")[1] %||% defaults$decision_threshold
   new_assumptions(list(
     assumption_row(
       "The ROPE and the costs were fixed before the data.",
@@ -1446,10 +1498,10 @@ best_assumptions.best2_decision <- function(x, ...) {
     assumption_row(
       "The evidence a decision needs matches the stakes.",
       "confirm",
-      paste0(
-        "Each decision needs a posterior probability of ",
-        format_percent(threshold), ". When a wrong launch costs k times as ",
-        "much as a missed one, the probability to ask for is k / (1 + k)."
+      paste(
+        evidence_asked(x),
+        "When a wrong launch costs k times as much as a missed one, the",
+        "probability to ask for is k / (1 + k)."
       ),
       "Koenker & Gu (2026, sec. 7.1)",
       see = "best_decide(threshold = )"
@@ -1462,6 +1514,31 @@ best_assumptions.best2_decision <- function(x, ...) {
       see = "best_assumptions(fit)"
     )
   ))
+}
+
+# What the rule of a decision asks before it names a zone.
+evidence_asked <- function(decision) {
+  if (identical(decision$rule[1], "hdi_rope")) {
+    return(paste0(
+      "A decision needs the whole ",
+      format_level(attr(decision, "mass") %||% 0.95),
+      " HDI on one side of the ROPE, or inside it."
+    ))
+  }
+  threshold <- unique(
+    attr(decision, "threshold") %||% defaults$decision_threshold
+  )
+  if (length(threshold) == 1) {
+    return(paste0(
+      "Each decision needs a posterior probability of more than ",
+      format_level(threshold), "."
+    ))
+  }
+  paste0(
+    "To say that the arms differ, the decision needs a posterior probability ",
+    "of more than ", format_level(threshold[1]), ", and to say that they are ",
+    "equivalent, more than ", format_level(threshold[2]), "."
+  )
 }
 
 # Power ------------------------------------------------------------------------
@@ -1623,7 +1700,7 @@ matched_assumptions <- function(fit) {
       if (few) "warning" else "ok",
       paste0(
         "Units on which the arms differ: ",
-        paste(count_text(discordant), collapse = ", "), ".",
+        paste(commas(discordant), collapse = ", "), ".",
         if (few) {
           paste0(
             " Fewer than ", few_discordant, ": the interval leans on the",
@@ -1682,6 +1759,7 @@ binomial_assumptions <- function(fit) {
       "Larsen et al. (2024)"
     ),
     assumption_convergence(fit),
+    assumption_prior_weight(fit),
     assumption_prior(fit)
   )
 }
@@ -1705,11 +1783,11 @@ count_assumptions <- function(fit) {
       if (any(wide)) "warning" else "ok",
       paste0(
         "Observed SD over model SD: ",
-        paste0(shape$arm, " ", sprintf("%.2f", shape$sd_ratio),
-          collapse = ", "
+        paste0(shape$arm, " ", fixed_text(shape$sd_ratio, 2),
+          collapse = list_mark()
         ), " (predictive ",
         paste(vapply(shape$dispersion_p, format_p, character(1), label = "p"),
-          collapse = ", "
+          collapse = list_mark()
         ), ").",
         if (any(wide)) {
           paste(
@@ -1729,24 +1807,29 @@ count_assumptions <- function(fit) {
       ),
       see = "best_check(fit)"
     )
-    many <- off(shape$zeros_p)
+    many <- any(shape$zeros_p < 0.005)
+    few <- any(shape$zeros_low_p < 0.005)
     zeros <- assumption_row(
       "Zeros are as common as the negative binomial predicts.",
-      if (any(many)) "warning" else "ok",
+      if (many || few) "warning" else "ok",
       paste0(
         "Share of zeros observed against predicted: ",
         paste0(
-          shape$arm, " ", format_percent(shape$zeros_observed), " vs ",
+          shape$arm, " ", format_share(shape$zeros_observed), " vs ",
           format_percent(shape$zeros_expected),
           collapse = ", "
         ), ".",
-        if (any(many)) {
+        if (many) {
           paste(
             " More zeros than the model allows suggest two kinds of units,",
             "such as users who never buy."
           )
-        } else {
-          ""
+        },
+        if (few) {
+          paste(
+            " Fewer zeros than the model allows suggest that the units without",
+            "any event are missing from the data."
+          )
         }
       ),
       "Gelman, Meng & Stern (1996)",
@@ -1767,6 +1850,7 @@ count_assumptions <- function(fit) {
       )
     ),
     assumption_allocation(fit),
+    assumption_exposure_rate(fit),
     dispersion,
     zeros,
     assumption_row(
@@ -1779,15 +1863,21 @@ count_assumptions <- function(fit) {
       "Larsen et al. (2024)"
     ),
     assumption_convergence(fit),
+    assumption_prior_weight(fit),
     assumption_prior(fit)
   )
 }
 
 # Survival fits: time zero at assignment, censoring unrelated to the
-# outcome, enough events in each piece, and a horizon fixed before the data.
+# outcome, units followed until the horizon, and a horizon fixed before the
+# data.
 survival_assumptions <- function(fit) {
   censoring <- check_censoring(fit)
-  sparse <- fit$pieces$events < 5
+  # At the last event before the horizon each arm knows as many units as it
+  # still follows, plus the prior.
+  followed <- vapply(fit$curve$arms, \(arm) arm$risk[length(arm$risk)], 0)
+  prior <- defaults$survival_weight
+  weight <- prior / (prior + min(followed))
   list(
     assumption_row(
       "Time starts at assignment and each unit appears once.",
@@ -1817,20 +1907,21 @@ survival_assumptions <- function(fit) {
       see = "autoplot(fit, type = \"survival\")"
     ),
     assumption_row(
-      "Each piece of the hazard has enough events.",
-      if (any(sparse)) "warning" else "ok",
+      "Enough units are followed until the horizon.",
+      if (weight > 0.05) "warning" else "ok",
       paste0(
-        "Fewest events in a piece: ", min(fit$pieces$events), " across ",
-        ncol(fit$pieces$events), " pieces per arm.",
-        if (any(sparse)) {
-          " Pieces with fewer than 5 events lean on the prior."
-        } else {
-          ""
-        }
+        "At the last event before the horizon the arms still followed ",
+        paste0(count_text(round(followed)), " (", fit$arms$name, ")",
+          collapse = ", "
+        ),
+        " units. The prior counts as half a unit, ", format_percent(weight),
+        " of what the model knows there", if (nrow(fit$arms) > 1) {
+          " in the smallest arm"
+        }, "."
       ),
       fix = paste(
-        "Wait for more events, or choose a shorter horizon before looking at",
-        "the curves again."
+        "Wait until more units reach the horizon, or choose a shorter horizon",
+        "before looking at the curves again."
       )
     ),
     assumption_row(
@@ -1857,18 +1948,51 @@ survival_assumptions <- function(fit) {
 
 # The means of a lognormal fit against those of the data.
 assumption_lognormal_mean <- function(fit) {
-  test <- fit$mean_test
-  if (is.null(test)) {
+  if (is.null(fit$mean_test)) {
     return(NULL)
   }
-  bad <- nrow(wrong_lognormal_means(test)) > 0
+  assumption_gap(
+    "The lognormal shape gives the right means.",
+    fit$mean_test, wrong_lognormal_means(fit$mean_test),
+    function(arm) {
+      paste0(
+        "The mean of ", arm$arm, " is ", signif(arm$model, 3),
+        " in the model and ", signif(arm$mean, 3), " in the data"
+      )
+    },
+    fix = "Refit with family = \"mean\", which needs no shape."
+  )
+}
+
+# The rates of a count fit with exposure against the totals of the data.
+assumption_exposure_rate <- function(fit) {
+  if (is.null(fit$rate_test)) {
+    return(NULL)
+  }
+  assumption_gap(
+    "The rate is the same at every exposure.",
+    fit$rate_test, wrong_exposure_rates(fit$rate_test),
+    function(arm) {
+      paste0(
+        "The rate of ", arm$arm, " is ", signif(arm$model, 3),
+        " in the model and ", signif(arm$rate, 3),
+        " for its total count over its total exposure"
+      )
+    },
+    fix = "Compare the totals with best_ratio()."
+  )
+}
+
+# The arm where a number of the model and the same number of the data differ
+# most: among the arms of `wrong` when there are any, or else among all.
+assumption_gap <- function(claim, test, wrong, text, fix) {
+  bad <- nrow(wrong) > 0
+  if (bad) test <- wrong
   worst <- test[which.max(abs(log(test$ratio))), ]
   assumption_row(
-    "The lognormal shape gives the right means.",
-    if (bad) "warning" else "ok",
+    claim, if (bad) "warning" else "ok",
     paste0(
-      "The mean of ", worst$arm, " is ", signif(worst$model, 3),
-      " in the model and ", signif(worst$mean, 3), " in the data, ",
+      text(worst), ", ",
       if (bad) {
         "which chance doesn't explain"
       } else if (worst$p < 0.01) {
@@ -1876,11 +2000,10 @@ assumption_lognormal_mean <- function(fit) {
       } else {
         "a gap that chance explains"
       },
-      " (p = ", signif(worst$p, 2), ")."
+      " (", format_p(worst$p, "p"), ")."
     ),
     "Hausman (1978)",
-    fix = "Refit with family = \"mean\", which needs no shape.",
-    see = "vignette(\"skewed-outcomes\")"
+    fix = fix, see = "vignette(\"skewed-outcomes\")"
   )
 }
 
@@ -1906,8 +2029,9 @@ skewed_assumptions <- function(fit) {
       if (bad) "warning" else "ok",
       paste0(
         "On the log scale, quantile skewness is at most ",
-        sprintf("%.2f", max(abs(skew))), " (0 when normal) and the tail ",
-        "ratio at most ", sprintf("%.1f", max(tails)), " (2.4 when normal).",
+        fixed_text(max(abs(skew)), 2), " (0 when normal) and the tail ",
+        "ratio at most ", fixed_text(max(tails), 1),
+        decimal_text(" (2.4 when normal)."),
         if (bad) {
           paste(
             " The means rest on the lognormal shape; with heavier tails a",
@@ -1960,6 +2084,7 @@ skewed_assumptions <- function(fit) {
       "Larsen et al. (2024)"
     ),
     assumption_convergence(fit),
+    assumption_prior_weight(fit),
     assumption_prior(fit)
   )
 }

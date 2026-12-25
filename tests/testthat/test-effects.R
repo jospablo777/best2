@@ -50,10 +50,52 @@ test_that("superiority and overlap match numerical integration", {
 
 test_that("d_sd is missing when the SD is infinite", {
   fit <- new_test_fit(nu = 1.5)
-  expect_message(effects <- best_effects(fit),
+  told <- expect_message(effects <- best_effects(fit),
     class = "best2_message_infinite_sd"
   )
+  # Its neighbour in the table has a value, which is no Cohen's d.
+  expect_match(cli::ansi_strip(conditionMessage(told)), "superiority")
+  expect_match(cli::ansi_strip(conditionMessage(told)), "Cohen's d")
+  expect_error(autoplot(fit, metric = "d_sd"), "superiority")
   expect_true(is.na(effects$median[effects$metric == "d_sd"]))
+})
+
+test_that("the effects of a prior say that they hold no data", {
+  fit <- local_example_fit()
+  expect_no_match(capture_output(print(best_effects(fit))), "prior alone")
+  fit$prior_only <- TRUE
+  shown <- capture_output(print(best_effects(fit)))
+  expect_match(shown, "sampled the prior alone, without the data")
+})
+
+test_that("a metric without a value is told once, with its comparisons", {
+  fit <- local_extra_fit("three")
+  told <- function(fit) {
+    said <- character()
+    withCallingHandlers(
+      best_effects(fit, metrics = "lift_pct", interval = "eti"),
+      message = function(m) {
+        said <<- c(said, conditionMessage(m))
+        invokeRestart("muffleMessage")
+      }
+    )
+    gsub("\\s+", " ", cli::ansi_strip(said))
+  }
+  # Without a positive reference no comparison has a lift.
+  for (name in grep("^mu", names(fit$draws), value = TRUE)) {
+    fit$draws[[name]] <- -abs(fit$draws[[name]])
+  }
+  said <- told(fit)
+  expect_length(said, 1)
+  expect_match(said, "lift_pct is `?NA`?\\.")
+  expect_match(said, "The reference center is not clearly above zero\\.")
+
+  # The message names the comparisons when others have a value.
+  value <- undefined("the reference is negative")
+  expect_message(
+    report_undefined(value, "lift_pct", c("b - a", "c - a")),
+    "for \"b - a\" and \"c - a\""
+  )
 })
 
 test_that("effects have one row per metric with stable columns", {
@@ -133,4 +175,20 @@ test_that("lift from a reference center near zero comes with a message", {
     best_effects(wide, metrics = "lift_pct"),
     class = "best2_message_small_reference"
   )
+})
+
+# "Probability of superiority 1 [1, 1]" and "Overlap 9.32e-40", until 0.3.2
+# (issue 25).
+test_that("probabilities print strictly between 0 and 1", {
+  withr::local_seed(1)
+  apart <- new_test_fit(stats::rnorm(1000, 30, 0.5), n_draws = 1000)
+  out <- suppressMessages(best_effects(apart))
+  printed <- cli::ansi_strip(utils::capture.output(print(out)))
+  line <- function(name) grep(name, printed, value = TRUE, fixed = TRUE)
+  expect_match(line("Probability of superiority"), ">0.999  [>0.999, >0.999]",
+    fixed = TRUE
+  )
+  expect_match(line("Overlap"), "<0.001  [<0.001, <0.001]", fixed = TRUE)
+  # The table keeps the numbers.
+  expect_lt(out$median[out$metric == "overlap"], 1e-20)
 })

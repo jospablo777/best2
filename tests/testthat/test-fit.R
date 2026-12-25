@@ -571,3 +571,34 @@ test_that("the two-arm check names the function from its frame or its call", {
     class = "best2_error_two_arms_only"
   )
 })
+
+# Until 0.3.2 the draws of the prior passed for a result: a decision, a row of
+# the registry, a ranking (issue 52).
+test_that("functions that need the data refuse a fit of the prior alone", {
+  skip_on_cran()
+  fit <- local_extra_fit("prior_only")
+  data <- fit_cache[["data_prior_only"]]
+  path <- withr::local_tempfile(fileext = ".csv")
+  calls <- list(
+    \() best_decide(fit), \() best_assumptions(fit),
+    \() best_sensitivity(fit), \() best_frequentist(fit, data),
+    \() best_bayes_factor(fit), \() best_more_data(fit),
+    \() best_predictive_success(fit, n = 100), \() best_quality(fit = fit),
+    \() best_estimate(fit), \() best_summarise(fit), \() best_rank(fit),
+    \() best_pairs(fit), \() best_impact(fit, reach = 10),
+    \() best_quantile_effects(fit, data),
+    \() best_registry_add(path, fit, experiment = "e", metric = "m")
+  )
+  for (call in calls) {
+    expect_error(call(), class = "best2_error_prior_only")
+  }
+  expect_false(file.exists(path))
+  # What describes the draws stays, and says what they are.
+  expect_no_error(best_effects(fit))
+  expect_no_error(best_diagnose(fit))
+  report <- suppressMessages(best_report(fit))
+  expect_match(report[["priors"]], "^The fit sampled the prior alone")
+  expect_match(report[["results"]], "^Prior median")
+  expect_match(autoplot(fit)$labels$caption, "prior alone, without the data")
+  expect_null(autoplot(local_example_fit())$labels$caption)
+})

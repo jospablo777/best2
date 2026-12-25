@@ -59,8 +59,8 @@
 #' best_check_interference(unit_fit, cluster_fit)
 #' }
 best_check_interference <- function(unit_fit, cluster_fit, alpha = 0.05) {
-  check_fit(unit_fit)
-  check_fit(cluster_fit)
+  check_result(unit_fit)
+  check_result(cluster_fit)
   check_mass(alpha, "alpha")
   if (nrow(unit_fit$arms) != 2 || nrow(cluster_fit$arms) != 2) {
     best2_abort(
@@ -82,12 +82,15 @@ best_check_interference <- function(unit_fit, cluster_fit, alpha = 0.05) {
     p_value = p,
     interference = p < alpha
   )
-  class(out) <- c("best2_interference", class(out))
+  out <- result_table(out, "best2_interference")
   out
 }
 
 #' @export
 print.best2_interference <- function(x, ...) {
+  if (!is_whole(x)) {
+    return(NextMethod())
+  }
   line <- paste0(
     "Randomized by unit: ", signif(x$unit_estimate, 3),
     "; by cluster: ", signif(x$cluster_estimate, 3), " (gap ",

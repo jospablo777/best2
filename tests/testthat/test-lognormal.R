@@ -121,6 +121,32 @@ test_that("lognormal fits take covariates and keep the difference in means", {
   expect_null(adjusted$unadjusted)
 })
 
+test_that("lognormal fits keep a prior its width when the slopes differ", {
+  skip_on_cran()
+  n <- 200
+  data <- withr::with_seed(18, {
+    arm <- rep(c("old", "new"), each = n)
+    before <- stats::rnorm(2 * n)
+    slope <- ifelse(arm == "new", 0.9, 0.3)
+    data.frame(
+      arm, before,
+      spend = exp(1 + slope * before + stats::rnorm(2 * n, 0, 0.3))
+    )
+  })
+  fit <- suppressMessages(best_fit(data, spend, arm,
+    reference = "old", family = "lognormal", covariates = before, seed = 1,
+    priors = best_priors(effect = prior_normal(0, 0.005))
+  ))
+  # The standard error of the difference of the logs is about 0.04. Before,
+  # the sampling of the covariate entered after the prior and this SD was 0.03.
+  logs <- log(fit$draws$ratio_medians)
+  expect_equal(stats::sd(logs) / 0.005, 1, tolerance = 0.06)
+  # The ratio of the means also has the noise of the averages of exp(x b).
+  means <- log(fit$draws$mu_treatment / fit$draws$mu_reference)
+  expect_gt(stats::cor(logs, means), 0)
+  expect_gt(stats::sd(means), stats::sd(logs))
+})
+
 test_that("values with zeros and covariates use the linear adjustment", {
   skip_on_cran()
   visits <- spend_data(1500)
@@ -161,4 +187,49 @@ test_that("large lognormal fits with covariates use the two-stage slopes", {
   expect_equal(fit$covariates$method, "two_stage")
   draws <- fit$draws$difference
   expect_lt(abs(stats::median(draws) - truth), 3 * stats::sd(draws))
+})
+
+test_that("few rows are told that they can't give a lognormal mean", {
+  skip_on_cran()
+  # Pregnanetriol in 6 patients with an adenoma and 5 with a carcinoma
+  # (MASS::Cushings, types a and c). Their means are 2.4 and 5.5, and the 95%
+  # interval of the difference goes from -19,000 to 1,900.
+  steroid <- data.frame(
+    y = c(11.7, 1.3, 0.1, 0.04, 1.1, 0.4, 6.4, 7.9, 3.1, 2.5, 7.6),
+    g = rep(c("a", "c"), c(6, 5))
+  )
+  fit <- function(data, ...) {
+    best_fit(data, y, g,
+      reference = "a", seed = 1,
+      sampler = best_sampler(cores = 1), ...
+    )
+  }
+  expect_message(
+    few <- fit(steroid, family = "lognormal"),
+    class = "best2_message_lognormal_rows"
+  )
+  # A few draws decided the mean and the SD: -1.8e17, with an error of 1.1e19.
+  stored <- difference_of_data(few, few$draws$difference, 1)
+  limits <- stats::quantile(few$draws$difference, c(0.025, 0.975))
+  expect_equal(
+    sqrt(stored$variance), diff(limits)[[1]] / (2 * stats::qnorm(0.975)),
+    tolerance = 0.2
+  )
+  zeros <- rbind(steroid, data.frame(y = 0, g = rep(c("a", "c"), 5)))
+  expect_message(
+    fit(zeros, family = "hurdle"), "values above zero",
+    class = "best2_message_lognormal_rows"
+  )
+  # Enough rows: no note, and the moments of the draws as they are.
+  many <- withr::with_seed(2, data.frame(
+    y = stats::rlnorm(400), g = rep(c("a", "c"), each = 200)
+  ))
+  expect_no_message(
+    enough <- fit(many, family = "lognormal"),
+    class = "best2_message_lognormal_rows"
+  )
+  draws <- enough$draws$difference
+  stored <- difference_of_data(enough, draws, 1)
+  expect_equal(stored$estimate, mean(draws), tolerance = 0.01)
+  expect_equal(stored$variance, stats::var(draws), tolerance = 0.01)
 })

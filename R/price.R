@@ -163,7 +163,7 @@ best_price <- function(data,
   attr(out, "rope") <- rope
   attr(out, "monotone") <- monotone
   attr(out, "interval") <- interval
-  class(out) <- c("best2_price", class(out))
+  out <- result_table(out, "best2_price")
   out
 }
 
@@ -300,6 +300,9 @@ price_gaps <- function(shares, prices, unit_cost) {
 
 #' @export
 print.best2_price <- function(x, ...) {
+  if (!is_whole(x)) {
+    return(NextMethod())
+  }
   best <- attr(x, "best")
   cost <- attr(x, "unit_cost")
   earns <- if (cost == 0) "revenue" else "profit"

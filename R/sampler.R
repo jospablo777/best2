@@ -126,6 +126,66 @@ check_count <- function(x, name, min = 1, call = rlang::caller_env()) {
   }
 }
 
+# What to try after a problem of the sampler, by what the fit used already, so
+# that nobody gets the same advice again after following it. Of 37 small data
+# sets whose chains did not agree, 40,000 draws settled 33. Of the other four, a
+# higher adapt_delta settled three, and a fit without the covariate all of them
+# (issue 26).
+
+#' The next sampler to try, as code, or `NULL` when the fit used the last one
+#' @noRd
+next_sampler <- function(fit, problem = "chains") {
+  used <- fit$sampler
+  careful <- max(used$adapt_delta, fit$diagnostics$adapt_delta, 0) >= 0.999
+  long <- took_many_draws(used)
+  if (careful && (long || problem == "divergences")) {
+    return(NULL)
+  }
+  precise <- if (long || problem == "chains") "\"precise\""
+  delta <- if (careful || long || problem == "divergences") {
+    "adapt_delta = 0.999"
+  }
+  paste0("best_sampler(", paste(c(precise, delta), collapse = ", "), ")")
+}
+
+took_many_draws <- function(sampler) {
+  draws <- sampler$iter - sampler$warmup
+  isTRUE(draws >= 1e4) || isTRUE(sampler$chains * draws >= 4e4)
+}
+
+#' The advice in words, without its final mark
+#' @noRd
+refit_advice <- function(fit, problem = "chains", mark = "`") {
+  conflict <- if (!isTRUE(fit$prior_only)) prior_conflict(fit)
+  if (!is.null(conflict) && conflict$p < defaults$prior_conflict_p) {
+    # A prior that keeps two groups together against their data leaves a peak
+    # for each group that can give way, and a longer run doesn't join them.
+    return("Settle the conflict between your prior and the data")
+  }
+  code <- next_sampler(fit, problem)
+  if (!is.null(code)) {
+    return(paste0("Refit with ", mark, "sampler = ", code, mark))
+  }
+  has_nu <- !all(is.infinite(fit$draws$nu))
+  paste0(
+    if (problem == "chains") {
+      "A longer run does not settle this fit, so "
+    } else {
+      "A higher `adapt_delta` does not settle this fit, so "
+    },
+    if (length(fit$names$covariates) > 0) {
+      "leave out the covariates"
+    } else if (has_nu) {
+      paste0(
+        "use the normal model, ", mark, "priors = best_priors(nu = ",
+        "prior_fixed(Inf))", mark
+      )
+    } else {
+      "collect more rows"
+    }
+  )
+}
+
 # Cores for loo's importance sampling: forked workers where the platform has
 # them, at most 4, and at most 2 under CRAN checks.
 loo_cores <- function() {

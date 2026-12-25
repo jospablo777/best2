@@ -55,7 +55,7 @@ note_guide <- function() {
     ),
     c(
       "warning", "best2_warning_large_mass",
-      "One value holds a quarter of a group or more. The center sits near it and says little about the other rows.",
+      "One value holds a quarter of a group or more, and the interval of the center misses the center of the other rows.",
       "For revenue or cost per unit use family = \"mean\". Or compare the share at that value and the other rows apart.",
       article("large-samples")
     ),
@@ -73,7 +73,7 @@ note_guide <- function() {
     ),
     c(
       "note", "best2_message_centers_widened",
-      "The values are skewed. The t model alone was too sure about the centers, and the interval was widened to what the data support.",
+      "The values are skewed. The t model alone was too sure about the centers, so the fit uses the spread that the data support.",
       "Nothing for the typical value. For the mean or the total use family = \"mean\".",
       article("large-samples")
     ),
@@ -108,9 +108,21 @@ note_guide <- function() {
       "vignette(\"for-statisticians\")"
     ),
     c(
+      "note", "best2_message_lognormal_rows",
+      "The mean of lognormal values depends on the spread of their logs, and so few rows leave room for a very large one. The interval can reach values that no row is near.",
+      "Compare the medians (ratio_medians in the draws), or collect more rows.",
+      skewed
+    ),
+    c(
       "note", "best2_message_count_widened",
-      "The counts vary more than the model allows, so the interval uses the spread of the data.",
-      "Nothing. If a few users have most of the events, look at them.",
+      "The counts vary more than the model allows, so the fit uses the spread of the data.",
+      "If a few units have most of the events, look at them. With fewer than 200 units per arm the interval can still be too narrow.",
+      skewed
+    ),
+    c(
+      "warning", "best2_warning_exposure_rate",
+      "The units with more exposure have another rate, and the model takes one rate for all of them. Its rate is then different from the total count over the total exposure.",
+      "Compare the totals with best_ratio().",
       skewed
     ),
     c(
@@ -159,7 +171,7 @@ note_guide <- function() {
     c(
       "note", "best2_message_two_stage",
       "With many rows the slopes are estimated first and the groups after.",
-      "Nothing. The result changes by about 2% of its SD.",
+      "Nothing. The error of the slopes is in the result.",
       article("model")
     ),
     c(
@@ -202,7 +214,7 @@ note_guide <- function() {
     c(
       "note", "best2_message_decision_unstable",
       "The probability is so close to the limit that another run of the sampler could change the decision.",
-      "Refit with best_sampler(\"precise\").",
+      "Refit with best_sampler(\"precise\"). If the note comes back it is a close call: report the probability next to the decision.",
       "?best_decide"
     ),
     c(
@@ -251,7 +263,7 @@ note_guide <- function() {
     c(
       "note", "best2_message_infinite_sd",
       "The tails are so heavy that the SD has no finite value.",
-      "Use the effect size by scale, d_scale.",
+      "Read the probability of superiority. d_scale isn't comparable to Cohen's d.",
       "?best_effects"
     ),
     c(
@@ -316,12 +328,6 @@ note_guide <- function() {
       "?best_sensitivity"
     ),
     c(
-      "warning", "best2_warning_bf_weights",
-      "The prior of the fit is too narrow to compute a stable Bayes factor.",
-      "Refit with a wider effect prior.",
-      "?best_bayes_factor"
-    ),
-    c(
       "warning", "best2_warning_only_winners",
       "The record has only significant results. The lost ones are what teaches how often a change does nothing.",
       "Add every finished test to the record.",
@@ -349,13 +355,13 @@ note_guide <- function() {
     c(
       "warning", "best2_warning_not_converged",
       "The chains don't agree yet, so the numbers can change with another run.",
-      "Refit with sampler = best_sampler(\"precise\"). Don't use this fit.",
+      "Refit with sampler = best_sampler(\"precise\"), and don't use this fit. If the warning comes back, leave out the covariates or use the normal model.",
       "?best_diagnose"
     ),
     c(
       "warning", "best2_warning_divergences",
       "The sampler failed in some corner of the model, and the interval can be wrong there.",
-      "Refit with sampler = best_sampler(adapt_delta = 0.999).",
+      "Refit with sampler = best_sampler(adapt_delta = 0.999). If the warning comes back, leave out the covariates or use the normal model.",
       "?best_diagnose"
     ),
     c(

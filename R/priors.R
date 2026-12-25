@@ -102,14 +102,15 @@ prior_fixed <- function(value) {
 
 #' @export
 format.best2_prior <- function(x, ...) {
+  number <- function(value) format(signif(value, 3))
+  # The parameters of a distribution between parentheses.
+  within <- function(name, ...) {
+    paste0(name, "(", paste(..., sep = list_mark()), ")")
+  }
   switch(x$dist,
-    normal = sprintf(
-      "Normal(%s, %s)", format(signif(x$mean, 3)), format(signif(x$sd, 3))
-    ),
-    student_t = sprintf(
-      "Student-t(df %s, %s, %s)",
-      format(signif(x$df, 3)), format(signif(x$mean, 3)),
-      format(signif(x$sd, 3))
+    normal = within("Normal", number(x$mean), number(x$sd)),
+    student_t = within(
+      "Student-t", paste("df", number(x$df)), number(x$mean), number(x$sd)
     ),
     mixture = paste0(
       format_percent(x$weight), " ", format(x$components[[1]]), " + ",
@@ -124,9 +125,9 @@ format.best2_prior <- function(x, ...) {
       "%s + Exponential(mean %s)",
       format(x$lower), format(x$mean)
     ),
-    gamma = sprintf(
-      "Gamma(%s, %s), above %s",
-      format(x$shape), format(x$rate), format(x$lower)
+    gamma = paste0(
+      within("Gamma", format(x$shape), format(x$rate)), ", above ",
+      format(x$lower)
     ),
     fixed = sprintf("fixed at %s", format(x$value))
   )
@@ -222,8 +223,8 @@ check_effect_prior <- function(effect, preset, call = rlang::caller_env()) {
     effect$dist %in% c("normal", "student_t", "mixture")
   if (!ok) {
     best2_abort(
-      "{.arg effect} must be created with {.fn prior_normal} or
-       {.fn prior_student_t}.",
+      "{.arg effect} must be created with {.fn prior_normal},
+       {.fn prior_student_t} or {.fn prior_mixture}.",
       class = "best2_error_bad_argument",
       call = call
     )
@@ -268,9 +269,27 @@ check_nu_prior <- function(nu, call = rlang::caller_env()) {
   }
 }
 
+# Priors without the text that prior_summary() gives them for its print.
+plain_priors <- function(priors) {
+  attr(priors, "text") <- NULL
+  attr(priors, "hint") <- NULL
+  class(priors) <- "best2_priors"
+  priors
+}
+
 #' @export
 print.best2_priors <- function(x, scale = NULL, ...) {
-  cat(ui_strong(paste0("Priors: ", x$preset)), "\n", sep = "")
+  own <- c(
+    if (!is.null(x$effect)) "the difference",
+    if (!is.null(x$center)) "the center",
+    if (!identical(x$nu, best_priors(x$preset)$nu)) "nu"
+  )
+  cat(ui_strong(paste0(
+    "Priors: ", x$preset,
+    if (length(own) > 0) {
+      paste0(", with your own for ", cli::ansi_collapse(own))
+    }
+  )), "\n", sep = "")
   lines <- describe_priors(x, scale)
   for (name in names(lines)) {
     text <- strwrap(lines[[name]], width = getOption("width") - 16)

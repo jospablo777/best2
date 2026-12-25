@@ -348,9 +348,26 @@ best_shrink <- function(data,
       effects = effects,
       pooling = noise$pooling,
       converged = fitted$converged,
+      sampler = if (effects != "nonparametric") sampler,
       seed = seed
     ),
     class = "best2_shrink"
+  )
+}
+
+# The advice of refit_advice() for the distribution of effects.
+shrink_advice <- function(sampler, effects, mark = "`") {
+  tried <- took_many_draws(sampler) && sampler$adapt_delta >= 0.999
+  if (!tried) {
+    return(paste0(
+      "Refit with ", mark, "sampler = best_sampler(\"precise\", ",
+      "adapt_delta = 0.999)", mark
+    ))
+  }
+  other <- if (effects == "t") "normal" else "nonparametric"
+  paste0(
+    "A longer run does not settle this fit, so use ", mark, "effects = \"",
+    other, "\"", mark
   )
 }
 
@@ -439,11 +456,11 @@ shrink_parametric <- function(x, se, cost, effects, sampler, seed,
   converged <- all(diagnostics$rhat < defaults$rhat_max, na.rm = TRUE) &&
     all(diagnostics$ess_bulk >= defaults$ess_min, na.rm = TRUE)
   if (!converged) {
+    advice <- shrink_advice(sampler, effects)
     best2_warn(
       c(
         "The fit of the distribution of effects did not converge.",
-        "i" = "Refit with {.code sampler = best_sampler(\"precise\",
-               adapt_delta = 0.999)}?"
+        "i" = "{advice}?"
       ),
       class = "best2_warning_not_converged"
     )
@@ -625,8 +642,8 @@ print.best2_shrink <- function(x, ...) {
   digits <- function(v) signif(v, 3)
   if (x$effects == "nonparametric") {
     cat("  mean effect ", digits(d$median[1]), ", spread (SD) ",
-      digits(d$median[2]), ", fitted as ", nrow(x$population),
-      " points of mass\n",
+      digits(d$median[2]), ", fitted as ", nrow(x$population), " ",
+      plural(nrow(x$population), "point"), " of mass\n",
       sep = ""
     )
   } else {
@@ -662,7 +679,7 @@ print.best2_shrink <- function(x, ...) {
     paste0("shrunken estimate above ", format_limit(x$cost))
   } else {
     paste0(
-      "longest list with at most ", format_percent(x$fdr),
+      "longest list with at most ", format_level(x$fdr),
       " false launches"
     )
   }

@@ -64,6 +64,72 @@ exceedance_labels <- function(marks, rising, limits, width = chart_width) {
   marks
 }
 
+# Moves the labels that meet the curve, the border of the panel or each other.
+# A label that is free stays where exceedance_labels() put it. The size of the
+# device is unknown here, so a place counts as free when it is so in panels up
+# to 1.3 times as wide and twice as high as the expected one, in inches.
+clear_labels <- function(marks, line, limits, comparison, width,
+                         height = 1.7) {
+  places <- expand.grid(
+    hjust = c(-0.1, 1.1, 0.5), vjust = c(-0.6, 1.6, -1.6, 2.6, -2.8, 3.8)
+  )
+  panels <- expand.grid(w = c(1, 1.3) * width - 0.6, h = c(1, 2) * height)
+  span <- diff(limits)
+  # The axes go 5% beyond their limits.
+  across <- function(x) (x - limits[1] + 0.05 * span) / (1.1 * span)
+  up <- function(y) (y + 0.0525) / 1.155
+  taken <- list()
+  # Problems of a label in one panel. The line of no difference counts little.
+  problems <- function(label, i, hjust, vjust, w, h) {
+    lines <- strsplit(label, "\n", fixed = TRUE)[[1]]
+    wide <- 0.07 * max(nchar(lines))
+    high <- 0.15 * length(lines)
+    left <- across(marks$x[i]) * w - hjust * wide
+    bottom <- up(marks$y[i]) * h - vjust * high
+    meets <- function(x, y) {
+      beside <- x > left - 0.03 & x < left + wide + 0.03
+      any(beside & y > bottom - 0.02 & y < bottom + high + 0.02)
+    }
+    covers <- function(b) {
+      left < b[2] && b[1] < left + wide && bottom < b[4] && b[3] < bottom + high
+    }
+    zero <- across(comparison) * w
+    list(
+      count = meets(across(line$x) * w, up(line$y) * h) +
+        meets(across(marks$x[-i]) * w, up(marks$y[-i]) * h) +
+        (left < 0 || left + wide > w || bottom < 0 || bottom + high > h) +
+        any(vapply(taken, function(b) covers(b[[paste(w, h)]]), logical(1))) +
+        0.1 * (zero > left && zero < left + wide),
+      box = c(left, left + wide, bottom, bottom + high)
+    )
+  }
+  for (i in seq_len(nrow(marks))) {
+    one_line <- sub("\n", " ", marks$label[i], fixed = TRUE)
+    options <- rbind(
+      data.frame(marks[i, c("label", "hjust", "vjust")]),
+      data.frame(label = one_line, places),
+      data.frame(label = sub(" ", "\n", one_line, fixed = TRUE), places)
+    )
+    found <- lapply(seq_len(nrow(options)), function(o) {
+      lapply(seq_len(nrow(panels)), function(p) {
+        problems(
+          options$label[o], i, options$hjust[o], options$vjust[o],
+          panels$w[p], panels$h[p]
+        )
+      })
+    })
+    counts <- vapply(found, function(f) {
+      sum(vapply(f, `[[`, numeric(1), "count"))
+    }, numeric(1))
+    best <- if (counts[1] < 1) 1 else which.min(counts)
+    marks[i, c("label", "hjust", "vjust")] <- options[best, ]
+    taken[[i]] <- stats::setNames(
+      lapply(found[[best]], `[[`, "box"), paste(panels$w, panels$h)
+    )
+  }
+  marks
+}
+
 draw_exceedance <- function(ctx) {
   data <- compute_exceedance(ctx)
   style <- ctx$style
@@ -77,10 +143,14 @@ draw_exceedance <- function(ctx) {
     format_percent(marks$y), " ", data$word, " ",
     format_limit(marks$x)
   )
+  width <- ctx$figure_width %||% style$width %||% chart_width
   marks <- exceedance_labels(
     marks,
-    rising = data$word == "below", limits = data$view$limits,
-    width = ctx$figure_width %||% style$width %||% chart_width
+    rising = data$word == "below", limits = data$view$limits, width = width
+  )
+  marks <- clear_labels(
+    marks, data$line, data$view$limits, ctx$comparison, width,
+    height = ctx$panel_height %||% 1.7
   )
   plot <- ggplot2::ggplot(data$line, ggplot2::aes(.data$x, .data$y))
   if (!is.null(ctx$rope)) {

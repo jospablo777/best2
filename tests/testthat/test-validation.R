@@ -87,6 +87,50 @@ test_that("an accepted change holds for two exact versions of a file", {
   expect_equal(anyDuplicated(accepted[c("file", "old", "new")]), 0)
 })
 
+test_that("a file that is new can be accepted, until it changes", {
+  skip_if(Sys.which("git") == "", "git is not available")
+  withr::local_dir(withr::local_tempdir())
+  git <- function(...) {
+    system2("git", c(
+      "-c user.name=a", "-c user.email=a@example.com",
+      "-c commit.gpgsign=false", ...
+    ), stdout = TRUE)
+  }
+  commit <- function(path, code, day) {
+    writeLines(code, path)
+    git("add", path)
+    withr::local_envvar(GIT_COMMITTER_DATE = paste0("2026-01-0", day, "T12:00"))
+    git("commit -q -m x")
+    git("rev-parse HEAD")
+  }
+  git("init -q")
+  first <- commit("a.R", "f <- 1", 1)
+  commit("b.R", "g <- 1", 2)
+  expect_equal(unname(newer_files(c("a.R", "b.R"), first)), "b.R")
+  dir.create("validation")
+  utils::write.csv(data.frame(
+    file = "b.R", old = strrep("0", 40), new = git("hash-object b.R")
+  ), "validation/accepted-changes.csv", row.names = FALSE)
+  expect_equal(unname(newer_files(c("a.R", "b.R"), first)), character())
+  commit("b.R", "g <- 2", 3)
+  expect_equal(unname(newer_files(c("a.R", "b.R"), first)), "b.R")
+  # A folder, such as the one of the models, has its own hash.
+  dir.create("models")
+  second <- commit("models/a.stan", "one", 4)
+  commit("models/a.stan", "two", 5)
+  expect_equal(unname(newer_files("models", second)), "models")
+  versions <- file_versions("models", second)
+  expect_false(any(versions == strrep("0", 40)))
+  utils::write.csv(
+    data.frame(file = "models", t(versions)),
+    "validation/accepted-changes.csv",
+    row.names = FALSE
+  )
+  expect_equal(unname(newer_files("models", second)), character())
+  commit("models/a.stan", "three", 6)
+  expect_equal(unname(newer_files("models", second)), "models")
+})
+
 # The scenario of the tolerances that judge each result.
 judges <- list(
   "inference.csv" = c(
@@ -108,7 +152,12 @@ judges <- list(
   "sampler.csv" = "sampler",
   "matched-rates.csv" = c("matched", "matched_few"),
   "bias.csv" = "bias", "expected-value.csv" = "expected_value",
-  "prior-conflict.csv" = "prior_conflict"
+  "prior-conflict.csv" = "prior_conflict",
+  "frequentist-agreement.csv" = "agreement",
+  "frequentist-agreement-families.csv" = c("agreement", "agreement_families"),
+  "count-exposure.csv" = "count_exposure",
+  "prior-removed.csv" = "prior_removed",
+  "large-covariates.csv" = "large_covariates"
 )
 
 test_that("the tolerances were written before the results they judge", {

@@ -131,7 +131,7 @@ best_check_stability <- function(data,
   attr(out, "order") <- table$order
   attr(out, "outcome") <- outcome
   attr(out, "arms") <- arms
-  class(out) <- c("best2_stability", class(out))
+  out <- result_table(out, "best2_stability")
   out
 }
 
@@ -205,8 +205,8 @@ stability_checks <- function(table, span, arms) {
     "heterogeneity", if (differ) "warning" else "ok",
     paste0(
       "Periods ", if (differ) "disagree" else "agree", ": Q = ",
-      sprintf("%.1f", q), " on ", df, " degrees of freedom (p = ",
-      signif(q_p, 2), "), I^2 = ", format_percent(i2), ".",
+      fixed_text(q, 1), " on ", df, " degrees of freedom (p = ",
+      signif(q_p, 2), "), I^2 = ", format_share(i2), ".",
       if (differ) {
         " The effect changed during the test, so its average may not last."
       } else {
@@ -226,7 +226,7 @@ stability_checks <- function(table, span, arms) {
       "trend", if (moving) "warning" else "ok",
       paste0(
         "Trend over the periods: Kendall's tau ",
-        sprintf("%.2f", test$estimate),
+        format_number(test$estimate[[1]], 2),
         " (p = ", signif(trend, 2), ").",
         if (moving) {
           paste0(
@@ -278,6 +278,9 @@ stability_checks <- function(table, span, arms) {
 
 #' @export
 print.best2_stability <- function(x, ...) {
+  if (!is_whole(x)) {
+    return(NextMethod())
+  }
   checks <- attr(x, "checks")
   arms <- attr(x, "arms")
   n_warn <- sum(checks$status == "warning")

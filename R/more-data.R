@@ -45,10 +45,10 @@
 #' Let \eqn{a} be the posterior mean of the gain, the difference in the better
 #' direction minus `cost`, and \eqn{v} its variance. Deciding now earns
 #' \eqn{\max(a, 0)}{max(a, 0)} per unit. The rows so far, \eqn{N}, give the
-#' difference a standard error \eqn{s}, so \eqn{M} more rows give an
-#' independent estimate with variance \eqn{s_f^2 = s^2 N / M}. Before seeing
-#' them, the new posterior mean is normal around \eqn{a} with standard
-#' deviation
+#' difference a standard error \eqn{s} without the prior, so \eqn{M} more
+#' rows give an independent estimate with variance \eqn{s_f^2 = s^2 N / M}.
+#' Before seeing them, the new posterior mean is normal around \eqn{a} with
+#' standard deviation
 #' \deqn{\omega = \frac{v}{\sqrt{v + s_f^2}},}{w = v / sqrt(v + s_f^2),}
 #' and the value of the extra rows, per unit, is
 #' \deqn{\mathrm{EVSI}(M) = \omega\,\phi(|a|/\omega) - |a|\,\Phi(-|a|/\omega).
@@ -116,7 +116,7 @@ best_more_data <- function(fit,
                            cost_per_row = 0,
                            rows = NULL,
                            contrast = 1) {
-  check_fit(fit)
+  check_result(fit)
   arms <- fit$arms
   if (nrow(arms) < 2) {
     best2_abort(
@@ -156,7 +156,8 @@ best_more_data <- function(fit,
     gain = mean(sign * difference) - cost,
     variance = stats::var(difference),
     # Variance of the estimate if one row had been collected.
-    row_variance = monitor_likelihood(fit, difference)$variance * sum(n),
+    row_variance = difference_of_data(fit, difference, contrast)$variance *
+      sum(n),
     share = n[2] / sum(n)
   )
   best_rows <- if (!is.null(reach)) {
@@ -176,6 +177,8 @@ best_more_data <- function(fit,
   }
   attr(out, "decision") <- if (state$gain > 0) "ship" else "keep"
   attr(out, "regret") <- regret
+  # Regrets far below the uncertainty of the effect, such as 1e-19.
+  attr(out, "settled") <- regret < 1e-3 * sqrt(state$variance)
   attr(out, "best_rows") <- best_rows
   attr(out, "best_gain") <- if (!is.null(best_rows)) {
     net_gain(state, best_rows, reach, cost_per_row)
@@ -187,7 +190,7 @@ best_more_data <- function(fit,
   attr(out, "n") <- sum(n)
   attr(out, "default_prior") <- is.null(fit$priors$effect) ||
     identical(fit$priors, best_priors())
-  class(out) <- c("best2_more_data", class(out))
+  out <- result_table(out, "best2_more_data")
   out
 }
 
@@ -260,19 +263,32 @@ best_extra_rows <- function(state, reach, cost_per_row) {
 
 #' @export
 print.best2_more_data <- function(x, ...) {
+  if (!is_whole(x)) {
+    return(NextMethod())
+  }
   number <- function(v) format_limit(signif(v, 3))
   ship <- attr(x, "decision") == "ship"
   cat(ui_strong(paste0(
     "Today: ", if (ship) "ship " else "don't ship ", attr(x, "treatment")
   )), "\n", sep = "")
-  cat("  expected regret ", number(attr(x, "regret")), " ",
-    attr(x, "outcome"), " per unit, the most that more data can save\n",
-    sep = ""
-  )
   double <- which.min(abs(x$rows - attr(x, "n")))
-  cat("  ", number(x$rows[double]), " more rows would save ",
-    number(x$value[double]), " of it and change the decision with ",
-    "probability ", format_percent(x$p_change[double]), "\n",
+  if (isTRUE(attr(x, "settled"))) {
+    cat(decimal_text(paste(
+      "  expected regret below 0.1% of the posterior SD of the effect: more",
+      "data would\n  save almost nothing\n"
+    )))
+  } else {
+    cat("  expected regret ", number(attr(x, "regret")), " ",
+      attr(x, "outcome"), " per unit, the most that more data can save\n",
+      sep = ""
+    )
+  }
+  cat("  ", number(x$rows[double]), " more rows would ",
+    if (!isTRUE(attr(x, "settled"))) {
+      paste0("save ", number(x$value[double]), " of it and ")
+    },
+    "change the decision with probability ", format_percent(x$p_change[double]),
+    "\n",
     sep = ""
   )
   best <- attr(x, "best_rows")

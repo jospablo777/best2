@@ -32,11 +32,15 @@ direction, as set by \code{better} in \code{\link[=best_fit]{best_fit()}}.}
 \value{
 A tibble of class \code{best2_bayes_factor} with one row per
 contrast: \code{contrast}, \code{direction}, \code{estimate} and \code{std_error} (the
-normal approximation of the likelihood), \code{bf10}, \code{log_bf10} and
-\code{log_bf10_mcse}, the Monte Carlo SE of the log Bayes factor,
-\code{prior_needed}, the prior probability that the favoured hypothesis needs
-for a posterior one of 95\%, and \code{prior}, a description of the prior under
-the alternative.
+normal approximation of the likelihood), \code{bf10}, \code{log_bf10},
+\code{log_bf10_mcse}, \code{prior_needed} and \code{prior}.
+\code{log_bf10_mcse} is the Monte Carlo SE of the log Bayes factor (0 when the
+rows give the estimate). It leaves out one source: \code{\link[=best_fit]{best_fit()}} widens the
+posterior for skewed values only beyond a limit of 10\% in the variance,
+and near that limit one seed can widen it and another one not.
+\code{prior_needed} is the prior probability that the favoured hypothesis needs
+for a posterior one of 95\%, and \code{prior} describes the prior under the
+alternative.
 }
 \description{
 How much more likely the data are if there is an effect, with sizes
@@ -59,9 +63,16 @@ Lindley (1957), so they are refused.
 The fit's posterior gives the likelihood of the effect under a normal
 approximation: a normal prior, the default, is divided out exactly by
 subtracting precisions, and other priors by weighting the draws by one
-over the prior density.
-A warning says when the fit's prior is so narrow next to the data that
-the weights are unstable.
+over the prior density. With a prior that you chose, the t model runs with
+the default one too, and that run gives the likelihood. In the other models
+such a prior can say more than the data or lie far from them, and then too
+little is left to divide. The rows give the estimate and its variance in
+those fits, or a run with the default prior when there are covariates.
+
+Conversion rates with uniform priors (\code{best_priors("independent")} and rates
+measured on the same units) have no prior on the log odds ratio. Their draws
+are first weighted to follow the default model, so the Bayes factor is the
+one of a fit with the default priors.
 
 A Bayes factor is not the probability of an effect. That one also needs how
 likely an effect was before the data, so Kruschke (2021, p. 1288) asks for
@@ -82,11 +93,37 @@ For a normal prior \eqn{N(0, \tau^2)}{N(0, tau^2)} it is
   tau^2)) / 2 + d^2 tau^2 / (2 v (v + tau^2))},
 the ratio of the two normal marginal densities of \eqn{\hat\delta}{d}.
 A one-sided \code{direction} keeps the prior on one side of 0, renormalized.
-With posterior draws \eqn{\delta_s}{delta_s} under the fit's prior
-\eqn{p_0}{p0}, the weights \eqn{w_s \propto 1/p_0(\delta_s)}{w_s
-proportional to 1 / p0(delta_s)} give \eqn{\hat\delta = \sum_s w_s
-\delta_s}{d = sum of w_s delta_s} and \eqn{v = \sum_s w_s (\delta_s -
-\hat\delta)^2}{v = sum of w_s (delta_s - d)^2}. Under no effect,
+
+The draws of the fit have mean \eqn{m} and variance \eqn{V}. When the
+fit's prior is \eqn{N(m_0, \tau_0^2)}{N(m0, tau0^2)},
+\deqn{\frac{1}{v} = \frac{1}{V} - \frac{1}{\tau_0^2}, \qquad \hat\delta =
+  v \left(\frac{m}{V} - \frac{m_0}{\tau_0^2}\right).}{1 / v = 1 / V - 1 /
+  tau0^2,  d = v (m / V - m0 / tau0^2).}
+With another prior \eqn{p_0}{p0}, draws \eqn{\delta_s}{delta_s} and
+weights \eqn{w_s \propto 1/p_0(\delta_s)}{w_s proportional to 1 /
+p0(delta_s)} give \eqn{\hat\delta = \sum_s w_s \delta_s}{d = sum of w_s
+delta_s} and \eqn{v = \sum_s w_s (\delta_s - \hat\delta)^2}{v = sum of w_s
+(delta_s - d)^2}. For the t model with a prior that you chose, the draws are
+those of the run with the default prior. In the other models, when such a
+prior has \eqn{V \ge \tau_0^2 / 2}{V >= tau0^2 / 2}, or the division moves
+the estimate by more than \eqn{2 \sqrt{V}}{2 sqrt(V)}, the rows give both:
+the difference of the means for \code{family = "mean"}, and the log of the ratio
+of the total rates for counts. Conversions take the weights below.
+
+For rates \eqn{p_r} and \eqn{p_t} with uniform priors, \eqn{\beta}{beta}
+the mean of their log odds and \eqn{N(b, 2^2)}{N(b, 2^2)} its default prior,
+the draws take the weights
+\deqn{w_s \propto \frac{N(\beta_s \mid b, 2^2)\, N(\delta_s \mid 0,
+  1)}{p_r (1 - p_r)\, p_t (1 - p_t)}}{w_s proportional to N(beta_s | b, 2^2)
+  N(delta_s | 0, 1) / (p_r (1 - p_r) p_t (1 - p_t))}
+before \eqn{m} and \eqn{V} are taken, since a uniform prior on \eqn{p} is
+the density \eqn{p(1 - p)} on its log odds. Rates of the same units also
+take \eqn{\sqrt{\theta_1 \theta_2 \theta_3 \theta_4} / u}{sqrt(theta_1
+theta_2 theta_3 theta_4) / u}, with \eqn{\theta}{theta} the shares of units
+by their two answers and \eqn{u} the width of the values that the two rates
+leave for the share with both. It gives that share a uniform prior.
+
+Under no effect,
 \eqn{\mathrm{BF}_{10}}{BF10} computed as data arrive is a nonnegative
 martingale, and Ville's inequality gives
 \deqn{P\left(\sup_n \mathrm{BF}_{10,n} \ge 1/\alpha \mid H_0\right) \le

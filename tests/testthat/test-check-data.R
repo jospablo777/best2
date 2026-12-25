@@ -217,7 +217,7 @@ test_that("a unit is triggered when any of its rows is", {
     seen = rep(c(FALSE, TRUE), 400)
   )
   check <- best_check_data(visits, arm, unit = user, trigger = seen)
-  expect_match(check$detail[check$check == "trigger_rate"], "A >99%, B >99%")
+  expect_match(check$detail[check$check == "trigger_rate"], "A 100%, B 100%")
 })
 
 test_that("a column argument selects one column", {

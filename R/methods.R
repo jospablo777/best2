@@ -52,8 +52,8 @@ print.best2_fit <- function(x, ...) {
   cat("\n")
   if (!x$diagnostics$converged) {
     cli::cat_line(ui_warn(paste0(
-      "  ! The sampler did not converge. Refit with ",
-      "`sampler = best_sampler(\"precise\")` before reading these numbers.\n"
+      "  ! The sampler did not converge. ", refit_advice(x),
+      " before reading these numbers.\n"
     )))
   }
   shown <- display_scale(x)
@@ -115,7 +115,7 @@ format_adjustment <- function(x, difference, unadjusted) {
       " of the outcome variance: the difference has ",
       format_ratio_percent(gain$variance_ratio[1]),
       " of its unadjusted variance, ",
-      "worth ", sprintf("%.2f", gain$multiplier[1]), " times the rows."
+      "worth ", fixed_text(gain$multiplier[1], 2), " times the rows."
     )))
   }
   moved <- abs(stats::median(difference) - stats::median(unadjusted))
@@ -141,11 +141,16 @@ format_header <- function(x) {
       x$names$outcome, ": ", center_name(x), " minus ",
       format(arms$reference_value)
     )
-  } else {
+  } else if (nrow(arms) == 2) {
     paste0(x$names$outcome, ": ", arms$name[2], " minus ", arms$name[1])
+  } else {
+    paste0(
+      x$names$outcome, ": ", nrow(arms), " arms against ", arms$name[1],
+      " (reference)"
+    )
   }
   if (x$prior_only) {
-    header <- paste(header, "(prior only)")
+    header <- paste0(header, ", prior only")
   }
   if (length(x$names$covariates) > 0) {
     header <- paste0(
@@ -231,7 +236,7 @@ format_footer <- function(x) {
     sizes <- paste0(
       arms$name, ": ", commas(arms$successes), " of ",
       commas(arms$n), " (",
-      sprintf("%.1f%%", 100 * arms$successes / arms$n), ")",
+      fixed_text(100 * arms$successes / arms$n, 1), "%)",
       collapse = ", "
     )
     model <- if (!is.null(x$matched)) {
@@ -253,8 +258,8 @@ format_footer <- function(x) {
       collapse = "; "
     )
     return(paste0(
-      sizes, ". Hurdle model: share above zero times the lognormal mean of",
-      " the positive values; means per row compared."
+      sizes, ". Hurdle model, ", priors_label(x$priors), ": share above zero ",
+      "times the lognormal mean of the positive values; means per row compared."
     ))
   }
   if (identical(x$family, "survival")) {
@@ -279,14 +284,17 @@ format_footer <- function(x) {
       collapse = ", "
     )
     return(paste0(
-      sizes, ". Negative binomial model; mean counts ", per, " compared."
+      sizes, ". Negative binomial model, ", priors_label(x$priors),
+      "; mean counts ", per, " compared."
     ))
   }
   if (identical(x$family, "lognormal")) {
     sizes <- paste0(arms$name, ": ", commas(arms$n), " rows",
       collapse = ", "
     )
-    return(paste0(sizes, ". Lognormal model; means compared."))
+    return(paste0(
+      sizes, ". Lognormal model, ", priors_label(x$priors), "; means compared."
+    ))
   }
   sizes <- if (is_paired(x)) {
     paste0(commas(arms$n), " pairs")
@@ -321,19 +329,18 @@ display_scale <- function(x) {
 
 print_many_arms <- function(x) {
   arms <- x$arms
-  cat(x$names$outcome, ": ", nrow(arms), " arms against ", arms$name[1],
-    " (reference)\n",
-    sep = ""
-  )
+  cat_wrapped(format_header(x))
   cat_estimand(x)
   cat("\n")
   if (!x$diagnostics$converged) {
     cli::cat_line(ui_warn(paste0(
-      "! The sampler did not converge. Refit with ",
-      "`sampler = best_sampler(\"precise\")` before reading these numbers.\n"
+      "! The sampler did not converge. ", refit_advice(x),
+      " before reading these numbers.\n"
     )))
   }
   shown <- display_scale(x)
+  # The probability is the one of the side that favours the treatment.
+  lower <- x$better == "lower"
   rows <- lapply(seq_len(nrow(arms) - 1), function(i) {
     draws <- x$draws[[x$contrasts$variable[i]]] * shown$multiplier
     limits <- posterior_interval(draws)
@@ -344,14 +351,14 @@ print_many_arms <- function(x) {
       interval = brackets(
         format_number(limits[1], digits), format_number(limits[2], digits)
       ),
-      p_higher = format_percent(mean(draws > 0))
+      p_better = format_percent(mean(if (lower) draws < 0 else draws > 0))
     )
   })
   table <- do.call(rbind, rows)
   names(table) <- c(
     "arm", paste0("difference", if (nzchar(shown$unit)) " (points)"),
     interval_label(),
-    paste0("P(higher than ", arms$name[1], ")")
+    paste0("P(", if (lower) "lower" else "higher", " than ", arms$name[1], ")")
   )
   print(table, row.names = FALSE, right = FALSE)
   cat("\n")
@@ -398,13 +405,6 @@ format_limit <- function(x) {
       drop0trailing = TRUE, big.mark = thousands_mark(v)
     )
   }, character(1))
-}
-
-format_percent <- function(p) {
-  ifelse(
-    p < 0.01, "<1%",
-    ifelse(p > 0.99, ">99%", paste0(round(100 * p), "%"))
-  )
 }
 
 # A ratio that can pass 100%, such as a variance after adjustment that the

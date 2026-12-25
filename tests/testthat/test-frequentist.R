@@ -15,10 +15,34 @@ test_that("Welch's test matches t.test()", {
   expect_equal(ours$estimate, unname(ref$estimate[1] - ref$estimate[2]))
   expect_equal(c(ours$lower, ours$upper), as.numeric(ref$conf.int))
   expect_equal(ours$p_value, ref$p.value)
-  one <- welch_one(z, 1, 0.95)
+  one <- student_one(z, 1, 0.95)
   ref_one <- stats::t.test(z, mu = 1)
   expect_equal(c(one$lower, one$upper) + 1, as.numeric(ref_one$conf.int))
   expect_equal(one$p_value, ref_one$p.value)
+})
+
+# The interval used the normal quantile until 0.3.2, too narrow in small arms.
+test_that("a ratio of sums has Welch's degrees of freedom", {
+  fit <- new_test_fit()
+  fit$family <- "count"
+  fit$names$exposure <- "days"
+  data <- data.frame(
+    g = rep(c("a", "b"), c(6, 9)), days = 1,
+    y = c(0, 2, 1, 1, 4, 0, 3, 5, 0, 2, 7, 1, 1, 4, 2)
+  )
+  ratio <- function(data) {
+    frequentist_contrast(fit, data, 1, "b - a", NULL, 0.2, 0.95, "count")
+  }
+  # One day for each unit makes it Welch's test.
+  row <- ratio(data)
+  welch <- stats::t.test(data$y[data$g == "b"], data$y[data$g == "a"])
+  expect_equal(c(row$lower, row$upper), as.numeric(welch$conf.int))
+  expect_equal(row$df, unname(welch$parameter))
+  expect_equal(row$p_value, welch$p.value)
+  # Two days for each, with the same counts, halve the rate and its error.
+  data$days <- 2
+  expect_equal(ratio(data)$upper, row$upper / 2)
+  expect_equal(ratio(data)$df, row$df)
 })
 
 test_that("Yuen's test matches WRS2::yuen()", {
@@ -79,7 +103,13 @@ test_that("the shared-slope regression matches lm() with HC2 errors", {
   scaled <- stats::residuals(ref) / sqrt(1 - stats::hatvalues(ref))
   meat <- crossprod(design * scaled)
   expect_equal(ours$se, sqrt((bread %*% meat %*% bread)[2, 2]))
-  expect_equal(ours$df, stats::df.residual(ref))
+  # Bell & McCaffrey (2002): twice the squared mean of the HC2 variance over
+  # its variance, for normal errors of one size.
+  weight <- drop(design %*% bread[, 2])^2 / (1 - stats::hatvalues(ref))
+  maker <- diag(n) - design %*% bread %*% t(design)
+  expect_equal(
+    ours$df, sum(weight * diag(maker))^2 / sum(outer(weight, weight) * maker^2)
+  )
   # The outcome adjusted with the shared slope gives the same difference.
   adjusted <- cuped_outcome(y, matrix(x), treated, common = TRUE)
   expect_equal(
@@ -168,7 +198,9 @@ test_that("every kind of fit gets its frequentist counterpart", {
   skip_on_cran()
   methods <- list(
     binomial = "Two proportions", lognormal = "Welch t",
-    one_group = c("Welch t", "Yuen trimmed"),
+    # "Welch t" and "Yuen trimmed", the names of tests of two samples, until
+    # 0.3.2 (issue 30).
+    one_group = c("One-sample t", "Trimmed t"),
     covariates = c(
       "Welch t", "Yuen trimmed", "Lin regression (HC2)",
       "Yuen trimmed, CUPED"
@@ -340,4 +372,52 @@ test_that("very small arms bring a note about Yuen's approximation", {
   expect_message(best_frequentist(fit, data),
     class = "best2_message_small_yuen"
   )
+})
+
+# Until 0.3.2 the interval of the regression used the residual degrees of
+# freedom, and with 10 rows against 100 it covered 92% (issue 33).
+test_that("a spread for each arm is that of two regressions apart", {
+  withr::local_seed(4)
+  treated <- rep(c(FALSE, TRUE), c(9, 30))
+  x <- matrix(stats::rnorm(78), 39)
+  y <- x[, 1] - x[, 2] + stats::rnorm(39, sd = ifelse(treated, 3, 1))
+  ours <- lin_regression(y, treated, x, 0.95, arm_spread = TRUE)
+  # The mean of each arm where the covariates have their overall means.
+  centred <- data.frame(y, x = I(sweep(x, 2, colMeans(x))))
+  middle <- data.frame(x = I(matrix(0, 1, 2)))
+  arms <- lapply(c(FALSE, TRUE), function(arm) {
+    stats::predict(stats::lm(y ~ x, centred[treated == arm, ]), middle,
+      se.fit = TRUE
+    )
+  })
+  variance <- vapply(arms, \(a) a$se.fit^2, numeric(1))
+  expect_equal(ours$estimate, unname(arms[[2]]$fit - arms[[1]]$fit))
+  expect_equal(ours$se, sqrt(sum(variance)))
+  expect_equal(ours$df, sum(variance)^2 / sum(variance^2 / c(6, 27)))
+  # Without covariates it is Welch's test.
+  none <- lin_regression(y, treated, x[, 0], 0.95, arm_spread = TRUE)
+  expect_equal(none, welch_two(y[!treated], y[treated], 0.95))
+})
+
+test_that("a small arm leaves the regression few degrees of freedom", {
+  withr::local_seed(6)
+  n <- c(7, 70)
+  treated <- rep(c(FALSE, TRUE), n)
+  y <- stats::rnorm(77)
+  none <- lin_regression(y, treated, matrix(0, 77, 0), 0.95)
+  welch <- welch_two(y[!treated], y[treated], 0.95)
+  expect_equal(none$estimate, welch$estimate)
+  expect_equal(none$se, welch$se)
+  # Welch's degrees of freedom with two equal variances.
+  expect_equal(none$df, sum(1 / n)^2 / sum(1 / (n^2 * (n - 1))))
+  expect_lt(none$df, 8)
+
+  covered <- replicate(400, {
+    x <- matrix(stats::rnorm(77))
+    y <- drop(x) + stats::rnorm(77)
+    ours <- lin_regression(y, treated, x, 0.95)
+    ours$lower < 0 && ours$upper > 0
+  })
+  # 95% give or take 4 standard errors of 400 intervals.
+  expect_gt(mean(covered), 0.95 - 4 * sqrt(0.95 * 0.05 / 400))
 })

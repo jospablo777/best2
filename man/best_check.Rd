@@ -17,8 +17,8 @@ A tibble of class \code{best2_check} with columns \code{check}, \code{arm},
 }
 \description{
 Runs the checks that tell whether the fit can be trusted and whether the
-model describes the data. Each check reports a status (\code{"ok"}, \code{"warning"}
-or \code{"skipped"}) and one sentence.
+model describes the data. Each check reports a status (\code{"ok"}, \code{"warning"},
+\code{"confirm"} for what only you can judge, or \code{"skipped"}) and one sentence.
 }
 \details{
 \itemize{
@@ -27,7 +27,8 @@ sizes of at least 400 for every parameter (Vehtari et al., 2021), and no
 divergent transitions.
 \item \strong{Centers and means.} The model estimates the center of each arm. In
 skewed data the difference in centers is not the difference in means. The
-check flags a gap between the two beyond the uncertainty of both (99\%).
+check flags a gap between the two beyond the uncertainty of both (99\%). A
+prior of your own on the effect moves the centers too, so it is taken out.
 \item \strong{Sample ratio.} With \code{allocation} in \code{\link[=best_fit]{best_fit()}}, a chi-square test of
 the arm sizes against the planned shares (Larsen et al., 2024).
 \item \strong{Predictive statistics.} Skewness and the 5\% and 95\% quantiles of each
@@ -35,27 +36,52 @@ arm, and for data with a point mass the share of the most common value,
 compared with their distribution in data simulated from the posterior.
 The t model does not fit these features directly, so they can reveal what
 it misses (Gabry et al., 2019).
+\item \strong{Means and rates of the model.} Lognormal and hurdle fits compute each
+mean from the shape of the model, and count fits with \code{exposure} take one
+rate for all the units of an arm. The check compares that mean with the
+sample mean, and that rate with the total count over the total exposure
+(Hausman, 1978). It warns when they differ by more than 2\% at p below
+0.01.
 \item \strong{Prior sensitivity.} Power-scaling of the prior and likelihood, with
 \code{priorsense} (Kallioinen et al., 2024). With the default prior, a result
 that depends on it is a warning. With a prior of your own it is something
-to confirm, since it was given to have a say.
+to confirm, since it was given to have a say. Lognormal and hurdle fits
+have their prior on the difference of the logs, which is measured too.
 \item \strong{Prior and data.} With a prior of your own on the effect, how often an
 estimate would fall as far from the middle of that prior as yours did, if
 the prior were right (Box, 1980). Below 1\% the two contradict each other
-and their compromise describes neither.
+and their compromise describes neither. For \code{\link[=prior_mixture]{prior_mixture()}} the check
+gives the weight that the informative part keeps after the data, and warns
+when it lost more than half of it (Schmidli et al., 2014).
 \item \strong{Frequentist agreement.} The posterior median and HDI of each
-difference against the matching classical estimate and confidence
-interval from \code{\link[=best_frequentist]{best_frequentist()}}: Yuen's trimmed means for the t
-model (on the CUPED-adjusted outcome with covariates), Welch's means for
-the lognormal
-and hurdle families and two proportions for conversions. With weak
-priors and a model that fits, the two stay within 1 standard error of
-the classical estimate and the interval widths within a factor of 1.5;
-in the package's simulations (validation/frequentist-agreement.R) 99\% of
-fits stayed within 0.71 standard errors, and 99\% had widths 0.76 to 1.45
-times the classical ones. A larger gap points to a prior that dominates,
-a model that misses the data, or a sampler problem. Needs \code{data}, except
-for conversions.
+difference against the classical answers to the same question from
+\code{\link[=best_frequentist]{best_frequentist()}}. The t model has two: trimmed means, and the t test
+(with covariates, the trimmed means of the CUPED-adjusted outcome and the
+regression). Means have the t test, or with covariates the regression
+with two standard errors, HC2 and one with a spread for each arm.
+Conversions have the test of two proportions, counts the t test or, with
+exposure, the ratio of sums, and survival the Kaplan-Meier means. The
+check warns when our median lies more than 1 standard error outside the
+range of the classical estimates, or when our interval is over 1.5 times
+as wide, or as narrow, as every classical one. In the package's
+simulations (validation/frequentist-agreement.R and
+validation/frequentist-agreement-families.R) less than 1\% of the fits do
+so when the model is right, and a warning points to a prior that
+dominates, a model that misses the data, or a sampler problem. Needs
+\code{data}, except for conversions.
+
+A prior of your own on the effect is there to move the answer, and the
+classical results don't have it. With one, the check shows and judges the
+answer without that prior too, and says when the prior is what sets yours
+apart from the classical ones.
+
+Most classical intervals are approximations for many rows. The check
+shows both answers without a verdict in three cases: when one of two or
+more arms has fewer than 8 rows, or fewer than 5 conversions, units
+without one, or events; when lognormal, hurdle or count data are so skewed
+that the classical standard error has a relative error above 20\%; and when
+the units of the counts have very different exposures, which the model and
+the ratio of sums weigh in different ways.
 \item With \code{data}: \strong{influence} of single rows by Pareto-smoothed
 leave-one-out (\code{loo}, up to 5,000 rows per arm; Vehtari et al., 2017,
 2024), the \strong{empirical
@@ -68,7 +94,8 @@ and not tell another story (Eppo, 2026, gives the same advice). Draw
 }
 
 Without \code{data}, the predictive statistics use the up to 500 values per arm
-stored in the fit.
+stored in the fit. A fit with \code{prior_only = TRUE} gets the check of the
+sampler and no other.
 }
 \section{Formulas}{
 
@@ -92,20 +119,43 @@ freedom, with a warning below p = 0.001.
 Predictive statistics: for a statistic \eqn{T} and 200 data sets
 \eqn{y^{\mathrm{rep}}}{y_rep} simulated from posterior draws, \eqn{p =
 P(T(y^{\mathrm{rep}}) \ge T(y))}{p = P(T(y_rep) >= T(y))}; a warning
-below 0.01 or above 0.99 (Gabry et al., 2019).
+when it, or the probability of a value as small or smaller, is below 0.01
+(Gabry et al., 2019).
 
 Frequentist agreement: with \eqn{\hat\Delta_F}{est_F}, \eqn{SE_F} and
-width \eqn{W_F} the classical estimate, standard error and interval
-width, and \eqn{W_B} the HDI width,
+width \eqn{W_F} a classical estimate, its standard error and the width of
+its interval, and \eqn{W_B} the HDI width (with a prior of your own,
+\eqn{\tilde\Delta}{med} and \eqn{W_B} are those of the normal approximation
+of what the data say without it),
 \deqn{\mathrm{gap} = \frac{\tilde\Delta - \hat\Delta_F}{SE_F}, \qquad
   \mathrm{ratio} = \frac{W_B}{W_F},}{gap = (med - est_F) / SE_F,
   ratio = W_B / W_F,}
-with a warning when \eqn{|\mathrm{gap}| > 1}{|gap| > 1} or the ratio is
-outside \eqn{[1/1.5, 1.5]}.
+with a warning when the gap is above 1 for every classical answer, or below
+-1 for every one, or the ratio is above 1.5 for every one, or below
+\eqn{1/1.5}. For lognormal and hurdle fits, with \eqn{\sigma_k^2}{v_k} and
+\eqn{\kappa_k}{K_k} the variance and the kurtosis of the family in arm
+\eqn{k}, at the spread of the data, the relative error of Welch's standard
+error is
+\deqn{\frac{1}{2} \, \frac{\sqrt{\sum_k (\sigma_k^2/n_k)^2 \,
+  (\kappa_k - (n_k - 3)/(n_k - 1)) / n_k}}{\sum_k \sigma_k^2/n_k}.}{
+  sqrt(sum_k (v_k/n_k)^2 (K_k - (n_k - 3)/(n_k - 1)) / n_k) /
+  (2 sum_k v_k/n_k).}
+Counts have the same error, with the variance \eqn{v_i = m_i +
+m_i^2/\phi_k}{v_i = m_i + m_i^2 / phi_k} and the kurtosis
+\eqn{3 + 6/\phi_k + 1/v_i}{3 + 6 / phi_k + 1 / v_i} of a unit with
+exposure \eqn{e_i} and mean \eqn{m_i = r_k e_i}{m_i = r_k e_i} at the rate
+of its arm. The ratio of sums has variance \eqn{V_k = \sum_i v_i /
+(\sum_i e_i)^2}{V_k = sum_i v_i / (sum_i e_i)^2} and the rate of the model
+\eqn{U_k = 1 / \sum_i (e_i^2 / v_i)}{U_k = 1 / sum_i (e_i^2 / v_i)}. When
+the model is right the gap between the two has an SD of
+\eqn{\sqrt{1 - \sum_k U_k / \sum_k V_k}}{sqrt(1 - sum_k U_k / sum_k V_k)}
+standard errors (Hausman, 1978), and there is no verdict above a third.
 
 Empirical superiority: \eqn{A = P(Y_2 > Y_1) + \frac{1}{2} P(Y_2 =
 Y_1)}{A = P(Y_2 > Y_1) + P(Y_2 = Y_1) / 2} over all pairs of rows from
-the two arms (Vargha & Delaney, 2000).
+the two arms (Vargha & Delaney, 2000), against the same number in 200
+simulated data sets of up to 2,000 rows per arm, with the limits of the
+predictive statistics.
 }
 
 \examples{
@@ -127,6 +177,9 @@ Gabry, J., Simpson, D., Vehtari, A., Betancourt, M., & Gelman, A. (2019).
 Visualization in Bayesian workflow. \emph{Journal of the Royal Statistical
 Society: Series A, 182}(2), 389-402. \doi{10.1111/rssa.12378}
 
+Hausman, J. A. (1978). Specification tests in econometrics. \emph{Econometrica,
+46}(6), 1251-1271. \doi{10.2307/1913827}
+
 Kallioinen, N., Paananen, T., Bürkner, P.-C., & Vehtari, A.
 (2024).
 Detecting and diagnosing prior and likelihood sensitivity with
@@ -137,6 +190,11 @@ Larsen, N., Stallrich, J., Sengupta, S., Deng, A., Kohavi, R., & Stevens,
 N. T. (2024). Statistical challenges in online controlled experiments: A
 review of A/B testing methodology. \emph{The American Statistician, 78}(2),
 135-149. \doi{10.1080/00031305.2023.2257237}
+
+Schmidli, H., Gsteiger, S., Roychoudhury, S., O'Hagan, A., Spiegelhalter,
+D., & Neuenschwander, B. (2014). Robust meta-analytic-predictive priors in
+clinical trials with historical control information. \emph{Biometrics, 70}(4),
+1023-1032. \doi{10.1111/biom.12242}
 
 Vargha, A., & Delaney, H. D. (2000). A critique and improvement of the CL
 common language effect size statistics of McGraw and Wong. \emph{Journal of

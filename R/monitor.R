@@ -45,11 +45,16 @@
 #' @param at Time of the look, recorded in the status.
 #' @param sampler Sampler settings for this look. `NULL` uses the plan's, and
 #'   repeats the look by itself with `best_sampler("precise")` when the first
-#'   fit did not converge or a probability falls on the edge of the rule. The
-#'   sampler changes only the precision of the fit and leaves the plan as it is.
+#'   fit did not converge, or when a probability or a Bayes factor is so close
+#'   to the rule that another run of the sampler could give another action. If
+#'   that is still so
+#'   with 40,000 draws, the action is `"retry"` before the last look. At the
+#'   last look the rule decides, and `close_call` is `TRUE`. The sampler changes
+#'   only the precision of the fit and leaves the plan as it is.
 #' @returns An object of class `best2_status`, a list with `action`, `look`,
 #'   `fraction`, `threshold`, the probabilities, the estimate, the guardrails,
-#'   the `history` of all looks, the fit and an `explanation` in words.
+#'   `close_call`, the `history` of all looks, the fit and an `explanation` in
+#'   words.
 #'   `autoplot()` draws the timeline of the looks.
 #' @references
 #' Johari, R., Koomen, P., Pekelis, L., & Walsh, D. (2017). Peeking at A/B
@@ -172,16 +177,20 @@ best_monitor <- function(plan, data, previous = NULL, at = Sys.time(),
   } else {
     together$arm
   }
-  unreliable <- !isTRUE(fit$diagnostics$converged) ||
-    any(vapply(judged, `[[`, logical(1), "near"))
+  failed <- !isTRUE(fit$diagnostics$converged)
+  close <- any(vapply(judged, `[[`, logical(1), "close"))
   # A probability on the edge of the rule, or chains that did not converge, get
   # ten times the draws before anybody is asked to do anything.
-  if (unreliable && is.null(sampler)) {
+  if ((failed || close) && is.null(sampler)) {
     return(best_monitor(plan, data, previous, at,
       sampler = best_sampler("precise", cores = plan$sampler$cores)
     ))
   }
-  action <- if (unreliable) "retry" else together$action
+  # Nothing comes after the last look, so there the rule decides, and the text
+  # says that it was close.
+  waits <- close && !(look$final && took_many_draws(fit$sampler))
+  status$close_call <- close
+  action <- if (failed || waits) "retry" else together$action
   leader <- judged[[lead]]
   status$probabilities <- leader$probabilities
   status$estimate <- leader$estimate
@@ -224,6 +233,16 @@ judge_arm <- function(fit, contrast, look, plan) {
   rope <- plan$rope
   above <- mean(difference > rope[2])
   below <- mean(difference < rope[1])
+  # Where another run of the sampler could leave the numbers of the rule. The
+  # first row is what this run gave.
+  move <- function(mcse) defaults$decision_mcse_band * mcse * c(0, -1, 1)
+  of_zone <- function(inside) {
+    move(zone_mcse(fit, contrast, difference, inside))
+  }
+  moved <- list(
+    above = above + of_zone(function(x) x > rope[2]),
+    below = below + of_zone(function(x) x < rope[1])
+  )
   limits <- posterior_interval(difference)
   inner50 <- posterior_interval(difference, 0.5)
   inner80 <- posterior_interval(difference, 0.8)
@@ -234,30 +253,48 @@ judge_arm <- function(fit, contrast, look, plan) {
       lower = limits[1], upper = limits[2],
       lower50 = inner50[1], upper50 = inner50[2],
       lower80 = inner80[1], upper80 = inner80[2]
-    ),
-    near = near_threshold(fit, difference, rope, look$threshold)
+    )
   )
   if (is.null(look$bayes_factor)) {
-    out$action <- look_action(
-      above, below, look$threshold, look$sided, plan$better,
+    moved <- expand.grid(moved)
+    actions <- look_action(
+      moved$above, moved$below, look$threshold, look$sided, plan$better,
       final = look$final, equivalence = diff(rope) > 0
     )
+    out$action <- actions[1]
+    out$close <- length(unique(actions)) > 1
     return(out)
   }
-  likelihood <- monitor_likelihood(fit, difference)
-  log_bf <- bf_at_limits(
-    likelihood$estimate, likelihood$variance,
-    attr(plan$looks, "prior")$sd, rope, plan$better
+  likelihood <- difference_of_data(fit, difference, contrast)
+  seen <- draws_moments(difference)
+  error <- moments_mcse(
+    difference, seen,
+    noise = fit$stretch_noise[contrast]
   )
+  # The prior of the fit can make the posterior narrower than the likelihood.
+  wider <- likelihood$variance / seen$variance
+  log_bf <- lapply(c(ship = "ship", harm = "harm"), function(name) {
+    f <- function(estimate, variance) {
+      prior_sd <- attr(plan$looks, "prior")$sd
+      bf_at_limits(estimate, variance, prior_sd, rope, plan$better)[[name]]
+    }
+    f(likelihood$estimate, likelihood$variance) + move(delta_mcse(
+      f, likelihood$estimate, likelihood$variance, error * c(sqrt(wider), wider)
+    ))
+  })
   out$always_valid <- always_valid_interval(
     likelihood$estimate, likelihood$variance, attr(plan$looks, "prior")$sd,
     attr(plan$looks, "alpha")
   )
-  out$bayes_factor <- c(ship = exp(log_bf$ship), harm = exp(log_bf$harm))
-  out$action <- look_action_bf(
-    log_bf, look$bayes_factor, look$sided, above, below, look$threshold,
+  out$bayes_factor <- c(ship = exp(log_bf$ship[1]), harm = exp(log_bf$harm[1]))
+  moved <- expand.grid(c(moved, log_bf))
+  actions <- look_action_bf(
+    moved, look$bayes_factor, look$sided, moved$above, moved$below,
+    look$threshold,
     final = look$final, equivalence = diff(rope) > 0
   )
+  out$action <- actions[1]
+  out$close <- length(unique(actions)) > 1
   out
 }
 
@@ -268,18 +305,6 @@ always_valid_interval <- function(estimate, variance, tau, alpha) {
   evidence <- 2 * log(1 / alpha) + log(total / variance)
   half <- sqrt(variance * total / tau^2 * evidence)
   c(lower = estimate - half, upper = estimate + half)
-}
-
-# Normal approximation of the likelihood of the difference from the fit's
-# draws. For the t model the fit's effect prior is divided out; for
-# conversions and counts, whose priors are on the log odds or log rate
-# ratio, the draws are used as they are, which the data dominate at the
-# sizes of A/B tests.
-monitor_likelihood <- function(fit, difference) {
-  fitted <- if (identical(fit$family %||% "student", "student")) {
-    fit_effect_prior(fit)
-  }
-  suppressWarnings(likelihood_from_draws(difference, fitted))
 }
 
 check_plan <- function(plan, call = rlang::caller_env()) {
@@ -336,7 +361,7 @@ look_rule <- function(plan, counts, previous, call = rlang::caller_env()) {
     best2_abort(
       c(
         "No new rows since look {length(past)}.",
-        "i" = "The data hold {round(100 * fraction)}% of the planned
+        "i" = "The data hold {percent_of_plan(fraction)} of the planned
                information, as at the last look."
       ),
       class = "best2_error_no_new_data",
@@ -383,9 +408,9 @@ look_rule <- function(plan, counts, previous, call = rlang::caller_env()) {
     if (off) {
       best2_abort(
         c(
-          "Look {length(fractions)} comes at {round(100 * fraction)}% of
+          "Look {length(fractions)} comes at {percent_of_plan(fraction)} of
            the rows; Pocock's constant boundary planned it at
-           {round(100 * planned)}%.",
+           {percent_of_plan(planned)}.",
           "i" = "Plan with a spending function, such as
                  {.code best_looks(type = \"pocock\")}, to look at other
                  times."
@@ -429,26 +454,6 @@ information_fraction <- function(counts, plan, call = rlang::caller_env()) {
   others <- counts[names(counts) != reference]
   information <- 1 / (1 / n_ref + 1 / as.numeric(others))
   min(1, min(information) / (plan$n / 2))
-}
-
-# A decision probability within 2 Monte Carlo standard errors of the rule
-# could flip with another seed (Vehtari et al., 2021).
-near_threshold <- function(fit, difference, rope, threshold) {
-  chains <- posterior::nchains(fit$draws)
-  probability <- function(x) {
-    matrix(as.numeric(x), ncol = chains)
-  }
-  for (indicator in list(
-    difference > rope[2], difference < rope[1],
-    difference >= rope[1], difference <= rope[2]
-  )) {
-    p <- mean(indicator)
-    mcse <- posterior::mcse_mean(probability(indicator))
-    if (is.finite(mcse) && abs(p - threshold) < 2 * mcse) {
-      return(TRUE)
-    }
-  }
-  FALSE
 }
 
 check_guardrails <- function(plan, data, threshold) {
@@ -538,13 +543,13 @@ explain_status <- function(status, plan) {
   treatment <- status$arm %||% "the treatment"
   several <- !is.null(status$arms)
   where <- paste0(
-    "Look ", status$look, " at ", round(100 * status$fraction),
-    "% of the planned rows (", count_text(min(status$n)),
+    "Look ", status$look, " at ", percent_of_plan(status$fraction),
+    " of the planned rows (", count_text(min(status$n)),
     " in the smallest arm)."
   )
   rule <- paste0(
     "A decision at this look needs a probability above ",
-    sprintf("%.2f%%", 100 * min(status$threshold, 0.9999)), "."
+    fixed_text(100 * min(status$threshold, 0.9999), 2), "%."
   )
   if (!is.null(status$bayes_factor)) {
     rule <- paste0(
@@ -565,11 +570,19 @@ explain_status <- function(status, plan) {
       signif(status$srm_p, 2), "). The assignment is suspect, so no effect ",
       "was read. Find the cause before trusting this experiment."
     ),
-    retry = paste0(
-      "No decision yet. Even with ten times the draws the fit did not ",
-      "converge, or a decision probability is on the edge of the rule. Look ",
-      "again when more rows arrive."
-    ),
+    retry = if (isTRUE(status$close_call)) {
+      paste(
+        "No decision yet: the",
+        if (is.null(status$bayes_factor)) "probability" else "Bayes factor",
+        "is on the edge of the rule, closer than the sampler can tell. Look",
+        "again when more rows arrive."
+      )
+    } else {
+      paste(
+        "No decision yet: the sampler did not converge, so its numbers can't",
+        "be used. Look again when more rows arrive."
+      )
+    },
     ship = paste0(
       "Ship ", treatment, if (several) ", the best of those that pass",
       ": the difference is ", better_side, " ",
@@ -638,14 +651,29 @@ explain_status <- function(status, plan) {
   } else {
     ""
   }
+  if (isTRUE(status$close_call) && status$action != "retry") {
+    ending <- paste(
+      " A close call: more draws than these could still give the other answer,",
+      "so report the probability next to the decision."
+    )
+  }
   paste0(paste(where, rule, sentence), ending)
 }
 
 # Probabilities next to rules need more digits than format_percent() gives.
 format_probability <- function(p) {
-  ifelse(p >= 0.99995, ">99.99%",
-    ifelse(p < 0.00005, "<0.01%", sprintf("%.2f%%", 100 * p))
+  ifelse(p >= 0.99995, decimal_text(">99.99%"),
+    ifelse(
+      p < 0.00005, decimal_text("<0.01%"), paste0(fixed_text(100 * p, 2), "%")
+    )
   )
+}
+
+# Percent of the planned rows, 100% only when they are all there.
+percent_of_plan <- function(fraction) {
+  percent <- round(100 * fraction)
+  percent[which(percent == 100 & fraction < 1 - 1e-9)] <- 99
+  paste0(percent, "%")
 }
 
 next_look <- function(plan, fraction) {
@@ -654,7 +682,7 @@ next_look <- function(plan, fraction) {
     return("")
   }
   paste0(
-    " Next planned look at ", round(100 * upcoming[1]), "% (",
+    " Next planned look at ", percent_of_plan(upcoming[1]), " (",
     count_text(ceiling(upcoming[1] * plan$n)),
     " rows per arm)."
   )
@@ -710,7 +738,7 @@ warn_trend <- function(history, plan) {
   text <- describe_drift(drift)
   best2_warn(
     c(
-      "The effect changes with time (p = {signif(drift$p, 2)}). {text}.",
+      "The effect changes with time ({format_p(drift$p, 'p')}). {text}.",
       "i" = "Novelty or learning effects do this, and so do events on one
              day. Check the timeline with {.code autoplot(status)} before
              acting."
@@ -755,7 +783,7 @@ print.best2_status <- function(x, ...) {
     harm_mark <- ui_bad(paste0("  ", cli::symbol$cross, " harm"))
     for (i in seq_len(nrow(g))) {
       cat("  ", g$outcome[i], ": P(worse by more than ",
-        format_limit(g$harm[i]), ") = ", format_percent(g$probability[i]),
+        format_limit(g$harm[i]), ") = ", format_probability(g$probability[i]),
         if (g$harmed[i]) harm_mark else "", "\n",
         sep = ""
       )
@@ -766,7 +794,7 @@ print.best2_status <- function(x, ...) {
     h <- x$history
     shown <- data.frame(
       look = h$look,
-      rows = paste0(round(100 * h$fraction), "%"),
+      rows = percent_of_plan(h$fraction),
       rule = format_threshold(h$threshold),
       estimate = ifelse(is.na(h$median), "",
         paste0(
@@ -787,11 +815,6 @@ print.best2_status <- function(x, ...) {
 # Why it matters, and what to do about it. In Proceedings of the 23rd ACM SIGKDD
 # International Conference on Knowledge Discovery and Data Mining (pp.
 # 1517-1525). https://doi.org/10.1145/3097983.3097992
-#
-# Vehtari, A., Gelman, A., Simpson, D., Carpenter, B., & Buerkner, P.-C.
-# (2021). Rank-normalization, folding, and localization: An improved R-hat for
-# assessing convergence of MCMC. Bayesian Analysis, 16(2), 667-718.
-# https://doi.org/10.1214/20-BA1221
 #
 # Zaidi, A., Friedberg, R., Khan, S., Leow, Y.-Y., Soneji, M., Nassif, H., &
 # Mudd, R. (2025). Bayesian predictive probabilities for online

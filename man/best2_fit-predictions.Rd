@@ -35,7 +35,8 @@ survival curves the fit keeps.}
 }
 \value{
 A matrix with one row per draw and one column per row of data.
-\code{prior_summary()} returns the priors of the fit.
+\code{prior_summary()} returns the priors of the fit, to print or to give to
+\code{\link[=best_fit]{best_fit()}} again.
 }
 \description{
 Methods for the generics of \code{rstantools}, so a fit works with \code{bayesplot}

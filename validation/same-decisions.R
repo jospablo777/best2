@@ -2,10 +2,11 @@
 #
 # Fits models of every kind and makes posteriors around the limits of the ROPE,
 # then calls best_decide() on the same fits with both versions, with the arguments
-# that both have, and compares the values, the decisions, the messages and the
-# warnings. It takes the place of running the studies again when a change of
-# R/decide.R adds something and is meant to leave the rest as it was. The changes
-# accepted this way are in validation/accepted-changes.csv.
+# that both have, and compares the values, the decisions and the classes of the
+# messages and warnings. The texts, which no study reads, are counted apart. It
+# takes the place of running the studies again when a change of R/decide.R adds
+# something and is meant to leave the rest as it was. The changes accepted this
+# way are in validation/accepted-changes.csv.
 #
 #   Rscript validation/same-decisions.R <library of old> <library of new>
 #
@@ -77,15 +78,16 @@ decide_all <- function(fits) {
   )
   shared <- c(
     "contrast", "rule", "rope_lower", "rope_upper", "p_lower", "p_inside",
-    "p_higher", "decision", "statement", "loss_treatment", "loss_reference",
-    "skeptical"
+    "p_higher", "decision", "loss_treatment", "loss_reference", "skeptical"
   )
   out <- list()
   for (fit in names(fits)) {
     for (setting in names(settings)) {
       said <- character()
+      kinds <- character()
       keep <- function(condition, restart) {
         said <<- c(said, conditionMessage(condition))
+        kinds <<- c(kinds, class(condition)[1])
         invokeRestart(restart)
       }
       decision <- withCallingHandlers(
@@ -98,9 +100,12 @@ decide_all <- function(fits) {
         warning = function(w) keep(w, "muffleWarning")
       )
       if (is.data.frame(decision)) {
+        said <- c(said, decision$statement)
         decision <- as.list(unclass(decision))[shared]
       }
-      out[[paste(fit, setting, sep = ", ")]] <- list(decision, said)
+      out[[paste(fit, setting, sep = ", ")]] <- list(
+        result = list(decision, kinds), text = said
+      )
     }
   }
   out
@@ -134,13 +139,16 @@ if (identical(arguments[1], "--fits")) {
   run(arguments[2], "--decide", file("fits.rds"), file("new.rds"))
   old <- readRDS(file("old.rds"))
   new <- readRDS(file("new.rds"))
-  same <- mapply(identical, old, new)
+  part <- function(x, name) lapply(x, `[[`, name)
+  same <- mapply(identical, part(old, "result"), part(new, "result"))
+  words <- mapply(identical, part(old, "text"), part(new, "text"))
   versions <- vapply(arguments, function(library) {
     as.character(utils::packageVersion("best2", library))
   }, character(1))
   message(
     sum(same), " of ", length(same), " decisions of ",
-    paste(versions, collapse = " and "), " are the same."
+    paste(versions, collapse = " and "), " are the same, and ", sum(words),
+    " of their texts."
   )
   if (!all(same)) stop("They differ in: ", toString(names(which(!same))))
 }

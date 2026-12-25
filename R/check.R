@@ -1,15 +1,16 @@
 #' Check a fit
 #'
 #' Runs the checks that tell whether the fit can be trusted and whether the
-#' model describes the data. Each check reports a status (`"ok"`, `"warning"`
-#' or `"skipped"`) and one sentence.
+#' model describes the data. Each check reports a status (`"ok"`, `"warning"`,
+#' `"confirm"` for what only you can judge, or `"skipped"`) and one sentence.
 #'
 #' * **Convergence.** R-hat below 1.01 and bulk and tail effective sample
 #'   sizes of at least 400 for every parameter (Vehtari et al., 2021), and no
 #'   divergent transitions.
 #' * **Centers and means.** The model estimates the center of each arm. In
 #'   skewed data the difference in centers is not the difference in means. The
-#'   check flags a gap between the two beyond the uncertainty of both (99%).
+#'   check flags a gap between the two beyond the uncertainty of both (99%). A
+#'   prior of your own on the effect moves the centers too, so it is taken out.
 #' * **Sample ratio.** With `allocation` in [best_fit()], a chi-square test of
 #'   the arm sizes against the planned shares (Larsen et al., 2024).
 #' * **Predictive statistics.** Skewness and the 5% and 95% quantiles of each
@@ -17,27 +18,52 @@
 #'   compared with their distribution in data simulated from the posterior.
 #'   The t model does not fit these features directly, so they can reveal what
 #'   it misses (Gabry et al., 2019).
+#' * **Means and rates of the model.** Lognormal and hurdle fits compute each
+#'   mean from the shape of the model, and count fits with `exposure` take one
+#'   rate for all the units of an arm. The check compares that mean with the
+#'   sample mean, and that rate with the total count over the total exposure
+#'   (Hausman, 1978). It warns when they differ by more than 2% at p below
+#'   0.01.
 #' * **Prior sensitivity.** Power-scaling of the prior and likelihood, with
 #'   `priorsense` (Kallioinen et al., 2024). With the default prior, a result
 #'   that depends on it is a warning. With a prior of your own it is something
-#'   to confirm, since it was given to have a say.
+#'   to confirm, since it was given to have a say. Lognormal and hurdle fits
+#'   have their prior on the difference of the logs, which is measured too.
 #' * **Prior and data.** With a prior of your own on the effect, how often an
 #'   estimate would fall as far from the middle of that prior as yours did, if
 #'   the prior were right (Box, 1980). Below 1% the two contradict each other
-#'   and their compromise describes neither.
+#'   and their compromise describes neither. For [prior_mixture()] the check
+#'   gives the weight that the informative part keeps after the data, and warns
+#'   when it lost more than half of it (Schmidli et al., 2014).
 #' * **Frequentist agreement.** The posterior median and HDI of each
-#'   difference against the matching classical estimate and confidence
-#'   interval from [best_frequentist()]: Yuen's trimmed means for the t
-#'   model (on the CUPED-adjusted outcome with covariates), Welch's means for
-#'   the lognormal
-#'   and hurdle families and two proportions for conversions. With weak
-#'   priors and a model that fits, the two stay within 1 standard error of
-#'   the classical estimate and the interval widths within a factor of 1.5;
-#'   in the package's simulations (validation/frequentist-agreement.R) 99% of
-#'   fits stayed within 0.71 standard errors, and 99% had widths 0.76 to 1.45
-#'   times the classical ones. A larger gap points to a prior that dominates,
-#'   a model that misses the data, or a sampler problem. Needs `data`, except
-#'   for conversions.
+#'   difference against the classical answers to the same question from
+#'   [best_frequentist()]. The t model has two: trimmed means, and the t test
+#'   (with covariates, the trimmed means of the CUPED-adjusted outcome and the
+#'   regression). Means have the t test, or with covariates the regression
+#'   with two standard errors, HC2 and one with a spread for each arm.
+#'   Conversions have the test of two proportions, counts the t test or, with
+#'   exposure, the ratio of sums, and survival the Kaplan-Meier means. The
+#'   check warns when our median lies more than 1 standard error outside the
+#'   range of the classical estimates, or when our interval is over 1.5 times
+#'   as wide, or as narrow, as every classical one. In the package's
+#'   simulations (validation/frequentist-agreement.R and
+#'   validation/frequentist-agreement-families.R) less than 1% of the fits do
+#'   so when the model is right, and a warning points to a prior that
+#'   dominates, a model that misses the data, or a sampler problem. Needs
+#'   `data`, except for conversions.
+#'
+#'   A prior of your own on the effect is there to move the answer, and the
+#'   classical results don't have it. With one, the check shows and judges the
+#'   answer without that prior too, and says when the prior is what sets yours
+#'   apart from the classical ones.
+#'
+#'   Most classical intervals are approximations for many rows. The check
+#'   shows both answers without a verdict in three cases: when one of two or
+#'   more arms has fewer than 8 rows, or fewer than 5 conversions, units
+#'   without one, or events; when lognormal, hurdle or count data are so skewed
+#'   that the classical standard error has a relative error above 20%; and when
+#'   the units of the counts have very different exposures, which the model and
+#'   the ratio of sums weigh in different ways.
 #' * With `data`: **influence** of single rows by Pareto-smoothed
 #'   leave-one-out (`loo`, up to 5,000 rows per arm; Vehtari et al., 2017,
 #'   2024), the **empirical
@@ -49,7 +75,8 @@
 #'   `autoplot(fit, type = "adjustment")` to see which covariate moved it.
 #'
 #' Without `data`, the predictive statistics use the up to 500 values per arm
-#' stored in the fit.
+#' stored in the fit. A fit with `prior_only = TRUE` gets the check of the
+#' sampler and no other.
 #'
 #' @section Formulas:
 #' Write \eqn{\Delta}{Delta} for the difference and \eqn{\bar y_k}{ybar_k},
@@ -72,20 +99,43 @@
 #' Predictive statistics: for a statistic \eqn{T} and 200 data sets
 #' \eqn{y^{\mathrm{rep}}}{y_rep} simulated from posterior draws, \eqn{p =
 #' P(T(y^{\mathrm{rep}}) \ge T(y))}{p = P(T(y_rep) >= T(y))}; a warning
-#' below 0.01 or above 0.99 (Gabry et al., 2019).
+#' when it, or the probability of a value as small or smaller, is below 0.01
+#' (Gabry et al., 2019).
 #'
 #' Frequentist agreement: with \eqn{\hat\Delta_F}{est_F}, \eqn{SE_F} and
-#' width \eqn{W_F} the classical estimate, standard error and interval
-#' width, and \eqn{W_B} the HDI width,
+#' width \eqn{W_F} a classical estimate, its standard error and the width of
+#' its interval, and \eqn{W_B} the HDI width (with a prior of your own,
+#' \eqn{\tilde\Delta}{med} and \eqn{W_B} are those of the normal approximation
+#' of what the data say without it),
 #' \deqn{\mathrm{gap} = \frac{\tilde\Delta - \hat\Delta_F}{SE_F}, \qquad
 #'   \mathrm{ratio} = \frac{W_B}{W_F},}{gap = (med - est_F) / SE_F,
 #'   ratio = W_B / W_F,}
-#' with a warning when \eqn{|\mathrm{gap}| > 1}{|gap| > 1} or the ratio is
-#' outside \eqn{[1/1.5, 1.5]}.
+#' with a warning when the gap is above 1 for every classical answer, or below
+#' -1 for every one, or the ratio is above 1.5 for every one, or below
+#' \eqn{1/1.5}. For lognormal and hurdle fits, with \eqn{\sigma_k^2}{v_k} and
+#' \eqn{\kappa_k}{K_k} the variance and the kurtosis of the family in arm
+#' \eqn{k}, at the spread of the data, the relative error of Welch's standard
+#' error is
+#' \deqn{\frac{1}{2} \, \frac{\sqrt{\sum_k (\sigma_k^2/n_k)^2 \,
+#'   (\kappa_k - (n_k - 3)/(n_k - 1)) / n_k}}{\sum_k \sigma_k^2/n_k}.}{
+#'   sqrt(sum_k (v_k/n_k)^2 (K_k - (n_k - 3)/(n_k - 1)) / n_k) /
+#'   (2 sum_k v_k/n_k).}
+#' Counts have the same error, with the variance \eqn{v_i = m_i +
+#' m_i^2/\phi_k}{v_i = m_i + m_i^2 / phi_k} and the kurtosis
+#' \eqn{3 + 6/\phi_k + 1/v_i}{3 + 6 / phi_k + 1 / v_i} of a unit with
+#' exposure \eqn{e_i} and mean \eqn{m_i = r_k e_i}{m_i = r_k e_i} at the rate
+#' of its arm. The ratio of sums has variance \eqn{V_k = \sum_i v_i /
+#' (\sum_i e_i)^2}{V_k = sum_i v_i / (sum_i e_i)^2} and the rate of the model
+#' \eqn{U_k = 1 / \sum_i (e_i^2 / v_i)}{U_k = 1 / sum_i (e_i^2 / v_i)}. When
+#' the model is right the gap between the two has an SD of
+#' \eqn{\sqrt{1 - \sum_k U_k / \sum_k V_k}}{sqrt(1 - sum_k U_k / sum_k V_k)}
+#' standard errors (Hausman, 1978), and there is no verdict above a third.
 #'
 #' Empirical superiority: \eqn{A = P(Y_2 > Y_1) + \frac{1}{2} P(Y_2 =
 #' Y_1)}{A = P(Y_2 > Y_1) + P(Y_2 = Y_1) / 2} over all pairs of rows from
-#' the two arms (Vargha & Delaney, 2000).
+#' the two arms (Vargha & Delaney, 2000), against the same number in 200
+#' simulated data sets of up to 2,000 rows per arm, with the limits of the
+#' predictive statistics.
 #'
 #' @param fit An object returned by [best_fit()].
 #' @param data The data used to fit, for the checks that need every row.
@@ -103,6 +153,9 @@
 #' Visualization in Bayesian workflow. *Journal of the Royal Statistical
 #' Society: Series A, 182*(2), 389-402. \doi{10.1111/rssa.12378}
 #'
+#' Hausman, J. A. (1978). Specification tests in econometrics. *Econometrica,
+#' 46*(6), 1251-1271. \doi{10.2307/1913827}
+#'
 #' Kallioinen, N., Paananen, T., `r "B\u00fcrkner"`, P.-C., & Vehtari, A.
 #' (2024).
 #' Detecting and diagnosing prior and likelihood sensitivity with
@@ -113,6 +166,11 @@
 #' N. T. (2024). Statistical challenges in online controlled experiments: A
 #' review of A/B testing methodology. *The American Statistician, 78*(2),
 #' 135-149. \doi{10.1080/00031305.2023.2257237}
+#'
+#' Schmidli, H., Gsteiger, S., Roychoudhury, S., O'Hagan, A., Spiegelhalter,
+#' D., & Neuenschwander, B. (2014). Robust meta-analytic-predictive priors in
+#' clinical trials with historical control information. *Biometrics, 70*(4),
+#' 1023-1032. \doi{10.1111/biom.12242}
 #'
 #' Vargha, A., & Delaney, H. D. (2000). A critique and improvement of the CL
 #' common language effect size statistics of McGraw and Wong. *Journal of
@@ -145,6 +203,19 @@ best_check <- function(fit, data = NULL) {
     check_fit_data(fit, data)
     data <- fit_data(fit, data)
   }
+  if (fit$prior_only) {
+    out <- dplyr::bind_rows(
+      check_convergence(fit),
+      check_row(
+        "data", "skipped",
+        paste(c(
+          "Prior and data: this fit sampled the prior alone, so there is",
+          "nothing else to check.", prior_chart_hint(fit)
+        ), collapse = " ")
+      )
+    )
+    return(result_table(out, "best2_check"))
+  }
   derived <- c("binomial", "lognormal", "hurdle", "count", "survival")
   if ((fit$family %||% "student") %in% derived) {
     # Convergence, assignment and prior; counts add the shape checks their
@@ -154,13 +225,14 @@ best_check <- function(fit, data = NULL) {
       check_sample_ratio(fit),
       check_lognormal_mean(fit),
       if (identical(fit$family, "count")) check_count_shape(fit),
+      check_exposure_rate(fit),
       if (identical(fit$family, "survival")) check_censoring(fit),
       check_prior_sensitivity(fit),
       check_prior_conflict(fit),
       check_frequentist(fit, data)
     )
     out <- dplyr::bind_rows(rows)
-    class(out) <- c("best2_check", class(out))
+    out <- result_table(out, "best2_check")
     return(out)
   }
   rows <- list(
@@ -182,7 +254,7 @@ best_check <- function(fit, data = NULL) {
     ))
   }
   out <- dplyr::bind_rows(rows)
-  class(out) <- c("best2_check", class(out))
+  out <- result_table(out, "best2_check")
   out
 }
 
@@ -196,7 +268,7 @@ check_row <- function(check, status, detail, value = NA_real_,
 
 #' @export
 print.best2_check <- function(x, ...) {
-  if (!all(c("status", "detail") %in% names(x))) {
+  if (!is_whole(x, some_rows = TRUE)) {
     return(NextMethod())
   }
   # The details are wrapped after the mark and its word.
@@ -232,8 +304,8 @@ check_lognormal_mean <- function(fit) {
       "lognormal_mean", if (bad) "warning" else "ok",
       paste0(
         "Lognormal mean of ", one$arm, ": ", signif(one$model, 3),
-        " in the model, ", signif(one$mean, 3), " in the data (p = ",
-        signif(one$p, 2), ").",
+        " in the model, ", signif(one$mean, 3), " in the data (",
+        format_p(one$p, "p"), ").",
         if (bad) {
           paste(
             " The shape doesn't fit, so the difference in means can be",
@@ -259,7 +331,7 @@ check_mean_skewness <- function(fit) {
   check_row(
     "mean_skewness", if (bad) "warning" else "ok",
     paste0(
-      "Skewness of the difference in means: ", sprintf("%.2f", worst),
+      "Skewness of the difference in means: ", format_number(worst, 2),
       if (bad) {
         paste0(
           ", above ", mean_skewness_limit, ". The small arm is too small for ",
@@ -288,8 +360,8 @@ check_convergence <- function(fit) {
   } else {
     paste0(
       "Sampler did not converge for ",
-      paste(d$failed$variable, collapse = ", "),
-      ". Refit with sampler = best_sampler(\"precise\")."
+      paste(d$failed$variable, collapse = ", "), ". ",
+      refit_advice(fit, mark = ""), "."
     )
   }
   rows <- list(check_row(
@@ -300,8 +372,8 @@ check_convergence <- function(fit) {
     rows[[2]] <- check_row(
       "divergences", "warning",
       paste0(
-        d$divergences, " divergent transitions. Refit with ",
-        "sampler = best_sampler(adapt_delta = 0.999)."
+        d$divergences, " divergent ", plural(d$divergences, "transition"),
+        ". ", refit_advice(fit, "divergences", mark = ""), "."
       ),
       d$divergences
     )
@@ -327,18 +399,25 @@ arm_moments <- function(fit) {
 
 # Difference of the raw means next to the difference of the centers. The raw
 # means are noisy under heavy tails, so the gap is judged against the
-# uncertainty of both estimates.
+# uncertainty of both estimates. A prior that the user chose moves the centers
+# too, and that says nothing about the shape of the data, so it is taken out.
 mean_gap <- function(fit, contrast,
                      difference = contrast_draws(fit, contrast)$difference) {
   moments <- arm_moments(fit)[c(1, contrast + 1), ]
   raw <- moments[[2, "mean"]] - moments[[1, "mean"]]
-  center <- stats::median(difference)
-  se <- sqrt(
-    stats::var(difference) + sum(moments[, "variance"] / moments[, "n"])
-  )
+  own <- !is.null(fit$priors$effect)
+  centers <- if (own) {
+    difference_of_data(fit, difference, contrast)
+  } else {
+    list(
+      estimate = stats::median(difference), variance = stats::var(difference)
+    )
+  }
+  se <- sqrt(centers$variance + sum(moments[, "variance"] / moments[, "n"]))
   list(
-    raw = raw, center = center,
-    outside = abs(raw - center) > stats::qnorm(0.995) * se
+    raw = raw, center = centers$estimate,
+    outside = abs(raw - centers$estimate) > stats::qnorm(0.995) * se,
+    lead = if (own) "Without your prior, the centers" else "The centers"
   )
 }
 
@@ -363,6 +442,7 @@ check_centers <- function(fit, data) {
     digits <- choose_digits(difference, limits)
     detail <- paste0(
       "Centers and means (", label, "): difference in centers ",
+      if (!is.null(fit$priors$effect)) "without your prior ",
       format_number(center, digits),
       ", difference in raw means ", format_number(raw, digits), ".",
       if (outside) {
@@ -378,7 +458,7 @@ check_centers <- function(fit, data) {
     if (outside) {
       best2_warn(
         c(
-          "The centers differ by {format_number(center, digits)} and the
+          "{gap$lead} differ by {format_number(center, digits)} and the
            means by {format_number(raw, digits)}.",
           "i" = "{.var {fit$names$outcome}} is skewed, so the difference in
                  centers is not the difference in means.",
@@ -415,7 +495,7 @@ check_sample_ratio <- function(fit) {
     paste0(
       "Sample ratio: arm sizes ",
       if (bad) "don't match" else "match",
-      " the planned allocation (p = ", signif(p, 2), ").",
+      " the planned allocation (", format_p(p, "p"), ").",
       if (bad) " A broken assignment can bias every estimate." else ""
     ),
     p
@@ -463,7 +543,6 @@ predictive_statistics <- list(
 check_predictive <- function(fit, data, n_replications = 200,
                              max_rows = 2000) {
   arms <- fit$arms
-  names <- variable_names(nrow(arms))
   observed <- observed_values(fit, data)
   if (is.null(observed)) {
     return(check_row(
@@ -491,7 +570,6 @@ check_predictive <- function(fit, data, n_replications = 200,
     if (length(y) > max_rows) {
       y <- with_package_seed(3, sample(y, max_rows))
     }
-    n <- length(y)
     grid <- data_grid(y)
     statistics <- predictive_statistics
     # The share of the most common value checks for a point mass, so it runs
@@ -500,32 +578,25 @@ check_predictive <- function(fit, data, n_replications = 200,
     if (is.na(grid) || top_share(y) < defaults$point_mass_share) {
       statistics$top_share <- NULL
     }
-    mu <- sample_centers(fit, k)[rows_draws]
-    sigma <- draws[[names$sigma[k]]][rows_draws]
-    nu <- draws$nu[rows_draws]
     replicated <- with_package_seed(4, {
-      lapply(seq_along(rows_draws), function(i) {
-        draw <- if (is.infinite(nu[i])) {
-          mu[i] + sigma[i] * stats::rnorm(n)
-        } else {
-          mu[i] + sigma[i] * stats::rt(n, nu[i])
-        }
-        if (is.na(grid)) draw else round(draw / grid) * grid
-      })
+      replicate_arm(fit, k, rows_draws, length(y), grid)
     })
     for (stat in names(statistics)) {
       f <- statistics[[stat]]$f
       t_obs <- f(y)
       t_rep <- vapply(replicated, f, numeric(1))
+      # Ties count on both sides: in data on a grid every simulated set can
+      # give the same value as the sample.
       p <- mean(t_rep >= t_obs)
-      extreme <- p < 0.01 || (p > 0.99 && stat != "top_share")
+      low <- mean(t_rep <= t_obs)
+      extreme <- p < 0.01 || (low < 0.01 && stat != "top_share")
       out[[length(out) + 1]] <- check_row(
         paste0("predictive_", stat),
         if (extreme) "warning" else "ok",
         paste0(
           "Predictive ", statistics[[stat]]$label, " of ",
           arms$name[k], adjusted, ": observed ", signif(t_obs, 3), ", ",
-          format_percent(p), " of simulated data sets are larger.",
+          format_share(p), " of simulated data sets are as large or larger.",
           if (extreme) " The model does not reproduce it." else ""
         ),
         p, arms$name[k]
@@ -533,6 +604,19 @@ check_predictive <- function(fit, data, n_replications = 200,
     }
   }
   dplyr::bind_rows(out)
+}
+
+# One simulated sample of an arm for each of the draws in `rows`, on the grid of
+# the data. For the t and normal models.
+replicate_arm <- function(fit, k, rows, n, grid = NA_real_) {
+  mu <- sample_centers(fit, k)[rows]
+  sigma <- fit$draws[[variable_names(nrow(fit$arms))$sigma[k]]][rows]
+  nu <- fit$draws$nu[rows]
+  lapply(seq_along(rows), function(i) {
+    noise <- if (is.infinite(nu[i])) stats::rnorm(n) else stats::rt(n, nu[i])
+    draw <- mu[i] + sigma[i] * noise
+    if (is.na(grid)) draw else round(draw / grid) * grid
+  })
 }
 
 # The data the model describes, per arm: the outcome, or the outcome adjusted
@@ -573,7 +657,8 @@ check_prior_sensitivity <- function(fit) {
     ))
   }
   sensitive <- table$prior >= 0.05
-  primary <- table$variable %in% fit$contrasts$variable
+  primary <- table$variable %in%
+    c(fit$contrasts$variable, log_difference_names(fit))
   ancillary <- table$variable[sensitive & !primary]
   flagged <- table$variable[sensitive & primary]
   # An informative prior is there to move the result. That is for the user to
@@ -583,17 +668,17 @@ check_prior_sensitivity <- function(fit) {
   detail <- if (length(flagged) > 0) {
     paste0(
       "Prior sensitivity: the result depends on the prior for ",
-      paste(flagged, collapse = ", "), " (",
-      paste(unique(table$diagnosis[sensitive & primary]), collapse = "; "),
-      "). ",
+      paste(parameter_text(fit, flagged), collapse = ", "),
+      if (!own) paste0(" (", diagnosis_text(difference), ")"), ". ",
       if (own) "The prior is yours: say where it comes from. ",
       "See best_sensitivity()."
     )
   } else if (length(ancillary) > 0) {
     paste0(
       "Prior sensitivity: the data dominate the prior for the difference; ",
-      "the prior matters for ", paste(ancillary, collapse = ", "),
-      ", which are ancillary."
+      "the prior matters for ",
+      paste(parameter_text(fit, ancillary), collapse = ", "), ", which ",
+      if (length(ancillary) == 1) "is" else "are", " ancillary."
     )
   } else {
     "Prior sensitivity: the data dominate the prior for every parameter."
@@ -605,21 +690,38 @@ check_prior_sensitivity <- function(fit) {
   )
 }
 
+# What power-scaling says about the rows that depend on the prior. A result
+# that moves with the prior and with the likelihood can come from a conflict,
+# or from a prior and data that agree and weigh about the same.
+diagnosis_text <- function(table) {
+  found <- unique(table$diagnosis[table$prior >= 0.05])
+  paste(
+    sub("prior-data conflict", "possible prior-data conflict", found),
+    collapse = "; "
+  )
+}
+
 # Weight that a mixture prior keeps on its informative part. The posterior
 # probability of the informative component is the posterior mean of
-# w f1(d) / (w f1(d) + (1 - w) f2(d)) over the draws of the difference d. A
-# large drop from the prior weight means the data disagree with the source
-# of the prior (Schmidli et al., 2014).
+# w f1(d) / (w f1(d) + (1 - w) f2(d)) over the draws of the effect d, on the
+# scale of the prior. A large drop from the prior weight means the data disagree
+# with the source of the prior (Schmidli et al., 2014). With several arms, the
+# contrast `k` where it drops the most.
 mixture_weights <- function(fit) {
   effect <- fit$priors$effect
   if (is.null(effect) || effect$dist != "mixture") {
     return(NULL)
   }
   prior <- fit_effect_prior(fit)
-  d <- contrast_draws(fit, 1)$difference
-  first <- prior$weight * prior_density(prior$components[[1]], d)
-  second <- (1 - prior$weight) * prior_density(prior$components[[2]], d)
-  c(prior = prior$weight, posterior = mean(first / (first + second)))
+  odds <- stats::qlogis(prior$weight)
+  kept <- vapply(seq_along(contrast_labels(fit)), function(k) {
+    d <- effect_draws(fit, k)
+    mean(stats::plogis(
+      odds + log_prior_density(prior$components[[1]], d) -
+        log_prior_density(prior$components[[2]], d)
+    ))
+  }, numeric(1))
+  c(prior = prior$weight, posterior = min(kept), k = which.min(kept))
 }
 
 # Do the data contradict the prior that the user gave? See R/prior-conflict.R.
@@ -655,7 +757,11 @@ check_prior_conflict <- function(fit) {
     paste0(
       "Prior and data: the informative part of the prior had weight ",
       format_percent(weights[["prior"]]), " and keeps ",
-      format_percent(weights[["posterior"]]), " after the data.",
+      format_percent(weights[["posterior"]]), " after the data",
+      if (nrow(fit$contrasts) > 1) {
+        paste0(" for ", contrast_labels(fit)[weights[["k"]]])
+      },
+      ".",
       if (conflict) {
         paste(
           " The data disagree with the source of the prior; the default",
@@ -696,7 +802,7 @@ check_censoring <- function(fit) {
     "censoring", if (bad) "warning" else "ok",
     paste0(
       "Censored before the horizon: ",
-      paste0(arms$name, " ", format_percent(share), collapse = ", "),
+      paste0(arms$name, " ", format_share(share), collapse = ", "),
       "; censoring hazards compared piece by piece (",
       format_p(p, "chi-square p"), ").",
       if (bad) {
@@ -712,6 +818,37 @@ check_censoring <- function(fit) {
   )
 }
 
+# The rate of each arm of a count fit against its total count over its total
+# exposure (exposure_rate_test()).
+check_exposure_rate <- function(fit) {
+  test <- fit$rate_test
+  if (is.null(test)) {
+    return(NULL)
+  }
+  rows <- lapply(seq_len(nrow(test)), function(k) {
+    one <- test[k, ]
+    bad <- nrow(wrong_exposure_rates(one)) > 0
+    check_row(
+      "exposure_rate", if (bad) "warning" else "ok",
+      paste0(
+        "Rate of ", one$arm, ": ", signif(one$model, 3), " in the model and ",
+        signif(one$rate, 3), " for its total count over its total exposure ",
+        "(", format_p(one$p, "p"), ").",
+        if (bad) {
+          paste(
+            " The rate changes with the exposure, so the difference in rates",
+            "can be wrong; best_ratio() compares the totals."
+          )
+        } else {
+          ""
+        }
+      ),
+      value = one$ratio, arm = one$arm
+    )
+  })
+  dplyr::bind_rows(rows)
+}
+
 # Dispersion and zeros of each arm of a count fit against the negative
 # binomial (count_shape()).
 check_count_shape <- function(fit) {
@@ -722,17 +859,17 @@ check_count_shape <- function(fit) {
       "Count shape: not checked for fits with exposure."
     ))
   }
-  off <- function(p) p < 0.005 | p > 0.995
   rows <- lapply(seq_len(nrow(shape)), function(k) {
     s <- shape[k, ]
-    dispersion <- off(s$dispersion_p)
-    zeros <- off(s$zeros_p)
+    dispersion <- s$dispersion_p < 0.005 || s$dispersion_p > 0.995
+    zeros_p <- min(s$zeros_p, s$zeros_low_p)
+    zeros <- zeros_p < 0.005
     dplyr::bind_rows(
       check_row(
         "count_dispersion", if (dispersion) "warning" else "ok",
         paste0(
           "Dispersion (", s$arm, "): observed SD is ",
-          sprintf("%.2f", s$sd_ratio), " times the model's (predictive ",
+          fixed_text(s$sd_ratio, 2), " times the model's (predictive ",
           format_p(s$dispersion_p, "p"), ").",
           if (dispersion) {
             paste(
@@ -749,11 +886,11 @@ check_count_shape <- function(fit) {
       check_row(
         "count_zeros", if (zeros) "warning" else "ok",
         paste0(
-          "Zeros (", s$arm, "): ", format_percent(s$zeros_observed),
+          "Zeros (", s$arm, "): ", format_share(s$zeros_observed),
           " observed, ", format_percent(s$zeros_expected), " predicted",
-          " (predictive ", format_p(s$zeros_p, "p"), ")."
+          " (predictive ", format_p(zeros_p, "p"), ")."
         ),
-        s$zeros_p,
+        zeros_p,
         arm = s$arm
       )
     )
@@ -800,8 +937,11 @@ check_influence <- function(fit, data) {
     best2_warn(
       c(
         "{length(bad)} row{?s} ha{?s/ve} a strong influence on the fit.",
-        "x" = "Rows {shown} (values {signif(outcome[shown], 4)}).",
-        "i" = "Check these values of {.var {fit$names$outcome}}?"
+        "x" = "{cli::qty(length(shown))}Row{?s} {shown}
+               ({cli::qty(length(shown))}value{?s}
+               {signif(outcome[shown], 4)}).",
+        "i" = "Check {cli::qty(length(shown))}{?this value/these values} of
+               {.var {fit$names$outcome}}?"
       ),
       class = "best2_warning_influential"
     )
@@ -810,25 +950,31 @@ check_influence <- function(fit, data) {
     "influence", if (length(bad) > 0) "warning" else "ok",
     if (length(bad) > 0) {
       paste0(
-        "Influence: ", length(bad), " rows have Pareto k above 0.7 (",
-        "rows ", paste(utils::head(bad, 5), collapse = ", "), ")."
+        "Influence: ", length(bad), " ",
+        if (length(bad) == 1) "row has" else "rows have",
+        decimal_text(" Pareto k above 0.7 ("),
+        if (length(bad) == 1) "row " else "rows ",
+        paste(utils::head(bad, 5), collapse = ", "), ")."
       )
     } else {
-      "Influence: no single row dominates the fit (all Pareto k below 0.7)."
+      decimal_text(
+        "Influence: no single row dominates the fit (all Pareto k below 0.7)."
+      )
     },
     max(k_hat)
   )
 }
 
 # Empirical A = P(X > Y) + 0.5 P(X = Y) from ranks (Vargha & Delaney, 2000,
-# eq. 14), O(N log N), placed in its posterior predictive distribution.
+# eq. 14), O(N log N).
 empirical_superiority <- function(x, y) {
   r <- rank(c(x, y))
   m <- length(x)
   (sum(r[seq_len(m)]) / m - (m + 1) / 2) / length(y)
 }
 
-check_superiority <- function(fit, data) {
+check_superiority <- function(fit, data, n_replications = 200,
+                              max_rows = 2000) {
   if (nrow(fit$arms) != 2) {
     return(check_row(
       "superiority", "skipped",
@@ -846,13 +992,24 @@ check_superiority <- function(fit, data) {
   b <- values$value[values$arm == fit$arms$name[1]]
   observed <- empirical_superiority(a, b)
   model <- compare_groups(contrast_draws(fit, 1))$superiority
-  limits <- stats::quantile(model, c(0.005, 0.995), names = FALSE)
-  outside <- observed < limits[1] || observed > limits[2]
+  # The same number in simulated data sets: when the arms hardly overlap, no
+  # pair of a sample may cross, though the superiority itself is never 0 or 1.
+  rows <- round(seq(1, posterior::ndraws(fit$draws),
+    length.out = n_replications
+  ))
+  replicated <- with_package_seed(5, mapply(
+    empirical_superiority,
+    replicate_arm(fit, 2, rows, min(length(a), max_rows), data_grid(a)),
+    replicate_arm(fit, 1, rows, min(length(b), max_rows), data_grid(b))
+  ))
+  outside <- mean(replicated >= observed) < 0.01 ||
+    mean(replicated <= observed) < 0.01
   check_row(
     "superiority", if (outside) "warning" else "ok",
     paste0(
-      "Superiority: observed ", round(observed, 3),
-      " (ties counted half), model ", round(stats::median(model), 3), ".",
+      "Superiority: observed ",
+      if (observed %in% c(0, 1)) observed else format_unit(observed),
+      " (ties counted half), model ", format_unit(stats::median(model)), ".",
       if (outside) " The model misstates how much the arms overlap." else ""
     ),
     observed
@@ -952,15 +1109,29 @@ adjustment_parts <- function(fit, contrast) {
   )
 }
 
-# Thresholds of the agreement check, set beyond the 99th percentiles in
-# validation/frequentist-agreement.R: |gap| up to 0.71 classical SE and
-# interval width ratios from 0.76 to 1.45 (0.5% and 99.5%) when the model fits.
+# The agreement check --------------------------------------------------------
+
+# Our difference and its interval must lie inside the range of the classical
+# answers to the same question, widened by 1 standard error for the estimate
+# and by a factor of 1.5 for the width of the interval. The false alarms are
+# in validation/frequentist-agreement.R.
 agreement_gap <- 1
-agreement_ratio <- c(1 / 1.5, 1.5)
+agreement_ratio <- 1.5
+
+# Most classical intervals are approximations for many rows. Beyond these
+# limits the two answers of a healthy fit can lie further apart than that, so
+# the check shows them without a verdict: rows in each of two or more arms;
+# events in each arm (and units without one, for conversions); the relative
+# error of the classical standard error in skewed data; and, for counts with
+# exposure, the SD of the gap between the two estimates, in standard errors.
+# With one group the t test is exact for normal values, whatever their number.
+agreement_rows <- 8
+agreement_events <- 5
+agreement_error <- 0.2
+agreement_apart <- 1 / 3
 
 check_frequentist <- function(fit, data) {
-  family <- fit$family %||% "student"
-  if (is.null(data) && family != "binomial") {
+  if (is.null(data) && (fit$family %||% "student") != "binomial") {
     return(check_row(
       "frequentist_agreement", "skipped",
       paste(
@@ -969,64 +1140,352 @@ check_frequentist <- function(fit, data) {
       )
     ))
   }
-  frequentist <- best_frequentist(fit, data)
+  # The rows say when an arm is too small for a verdict.
+  frequentist <- suppressMessages(
+    best_frequentist(fit, data),
+    classes = "best2_message_small_yuen"
+  )
   bayes <- attr(frequentist, "bayesian")
-  method <- if (!is.null(fit$matched)) {
-    "Paired t"
-  } else if (family == "binomial") {
-    "Two proportions"
-  } else if (family == "survival") {
-    "Kaplan-Meier RMST"
-  } else if (family == "count" && !is.null(fit$names$exposure)) {
-    "Delta method ratio"
-  } else if (family %in% c("lognormal", "hurdle", "count")) {
-    "Welch t"
-  } else if (means_only(fit)) {
-    if (length(fit$names$covariates) > 0) {
-      regression_method(fit)
-    } else {
-      "Welch t"
-    }
-  } else if (length(fit$names$covariates) > 0) {
-    "Yuen trimmed, CUPED"
-  } else {
-    "Yuen trimmed"
-  }
   rows <- lapply(seq_len(nrow(bayes)), function(k) {
-    b <- bayes[k, ]
-    matches <- frequentist$contrast == b$contrast &
-      frequentist$method == method
-    f <- frequentist[matches, ]
-    gap <- (b$median - f$estimate) / f$se
-    ratio <- (b$upper - b$lower) / (f$upper - f$lower)
-    off <- abs(gap) > agreement_gap || ratio < agreement_ratio[1] ||
-      ratio > agreement_ratio[2]
-    detail <- paste0(
-      "Frequentist agreement (", b$contrast, "): Bayesian ",
-      number_text(b$median), " ",
-      brackets(number_text(b$lower), number_text(b$upper)), ", ", method, " ",
-      number_text(f$estimate), " ",
-      brackets(number_text(f$lower), number_text(f$upper)), "; gap ",
-      sprintf("%.2f", gap), " SE, interval width ratio ",
-      sprintf("%.2f", ratio), ".",
-      if (off) {
-        paste(
-          " They disagree more than in 99% of the package's simulations",
-          "where the model fits: the prior may dominate, the model may miss",
-          "the data, or the sampler may have failed. See the prior",
-          "sensitivity and predictive checks; best_frequentist() gives the",
-          "classical results as a fallback."
-        )
-      } else {
-        ""
-      }
-    )
-    check_row(
-      "frequentist_agreement", if (off) "warning" else "ok", detail,
-      value = gap
+    agreement_row(
+      bayes[k, ], agreement_answers(fit, k, data, frequentist),
+      agreement_excuse(fit, k, data), answer_without_prior(fit, k)
     )
   })
   dplyr::bind_rows(rows)
+}
+
+# The estimate and the 95% interval that the data give without a prior that the
+# user chose, or NULL with a default prior.
+answer_without_prior <- function(fit, contrast) {
+  if (is.null(fit$priors$effect)) {
+    return(NULL)
+  }
+  difference <- contrast_draws(fit, contrast)$difference
+  data <- difference_of_data(fit, difference, contrast)
+  half <- stats::qnorm(0.975) * sqrt(data$variance)
+  list(
+    median = data$estimate, lower = data$estimate - half,
+    upper = data$estimate + half
+  )
+}
+
+# The classical answers to the question of one contrast. The regression has two
+# standard errors: HC2, where each row has a spread of its own, and one with a
+# spread for each arm, as in our model. In small arms the first rests on the
+# few rows that are far from the others in the covariates, and it can be half
+# or twice the second with nothing wrong
+# (validation/frequentist-agreement-families.R).
+agreement_answers <- function(fit, contrast, data, frequentist) {
+  label <- contrast_labels(fit)[contrast]
+  rows <- frequentist[frequentist$contrast == label, ]
+  rows <- rows[match(agreement_methods(fit), rows$method), ]
+  if (!means_only(fit) || length(fit$names$covariates) == 0) {
+    return(rows)
+  }
+  used <- regression_rows(fit, data, contrast)
+  second <- lin_regression(
+    used$y, used$treated, used$x, attr(frequentist, "mass"), used$centre,
+    interactions = !used$common, arm_spread = TRUE
+  )
+  dplyr::bind_rows(
+    rows, with_tost(second, "with a spread for each arm", label, NULL)
+  )
+}
+
+# The classical methods that answer the question of a fit. For the t model
+# there are two. Trimmed means drop the tails, as its centers do; with few rows
+# or many ties their interval changes much from one sample to the next. The t
+# test keeps the tails, and outliers widen its interval. Ours is in doubt when
+# it is far from both.
+agreement_methods <- function(fit) {
+  if (!is.null(fit$matched)) {
+    return("Paired t")
+  }
+  adjusted <- length(fit$names$covariates) > 0
+  means <- if (adjusted) {
+    regression_method(fit)
+  } else if (nrow(fit$arms) == 1) {
+    one_sample_method(fit)
+  } else {
+    "Welch t"
+  }
+  switch(fit$family %||% "student",
+    binomial = "Two proportions",
+    survival = "Kaplan-Meier RMST",
+    count = if (is.null(fit$names$exposure)) means else "Delta method ratio",
+    student = if (means_only(fit)) {
+      means
+    } else if (adjusted) {
+      c("Yuen trimmed, CUPED", means)
+    } else if (nrow(fit$arms) == 1) {
+      c("Trimmed t", means)
+    } else {
+      c("Yuen trimmed", means)
+    },
+    means
+  )
+}
+
+# Why the classical interval can't judge one contrast, or NULL when it can.
+agreement_excuse <- function(fit, contrast, data = NULL) {
+  if (nrow(fit$arms) == 1) {
+    return(NULL)
+  }
+  arms <- fit$arms[c(1, contrast + 1), ]
+  family <- fit$family %||% "student"
+  apart <- "the two can be far apart in fits that work"
+  if (min(arms$n) < agreement_rows) {
+    return(paste(
+      "with fewer than", agreement_rows, "rows in an arm", apart
+    ))
+  }
+  few <- paste("with fewer than", agreement_events)
+  if (!is.null(fit$matched)) {
+    changed <- sum(
+      fit$matched$patterns[matched_changes(fit, contrast) != 0]
+    )
+    if (min(changed, fit$matched$units - changed) < agreement_events) {
+      return(paste(
+        few, "units that change, or that don't, between the arms", apart
+      ))
+    }
+  } else if (family == "binomial") {
+    if (min(arms$successes, arms$n - arms$successes) < agreement_events) {
+      return(paste(
+        few, "conversions, or units without one, in an arm", apart
+      ))
+    }
+  } else if (family == "count") {
+    if (min(arms$events) < agreement_events) {
+      return(paste(few, "events in an arm", apart))
+    }
+    if (any(wrong_exposure_rates(fit$rate_test)$arm %in% arms$name)) {
+      return(paste(
+        "the rate changes with the exposure, so the rate of the model and the",
+        "ratio of sums are two different numbers"
+      ))
+    }
+    noise <- count_noise(fit, contrast, data)
+    if (noise$apart > agreement_apart) {
+      return(paste(
+        "with exposures this different the ratio of sums gives each unit",
+        "another weight than the model, and", apart
+      ))
+    }
+    if (noise$error > agreement_error) {
+      return(unsteady("counts this uneven", noise$error))
+    }
+  } else if (family %in% c("lognormal", "hurdle")) {
+    error <- welch_error(fit, contrast, data)
+    if (error > agreement_error) {
+      return(unsteady("data this skewed", error))
+    }
+  }
+  NULL
+}
+
+unsteady <- function(place, error) {
+  paste(
+    "in", place, "the classical standard error changes by",
+    if (error < 1) format_percent(error) else "more than its own size",
+    "from one sample to the next"
+  )
+}
+
+# The relative error of the standard error of a difference, half that of its
+# square, from the variances of the two estimates and the SDs of the sample
+# versions of those variances.
+relative_error <- function(variance, sd) {
+  sqrt(sum(sd^2)) / sum(variance) / 2
+}
+
+# The noise of the classical answers is measured with the shape of the family's
+# model and the spread of the data. The spread of the fit would not do: when a
+# prior on the effect contradicts the data, the centers move away from the rows
+# and the spread grows to reach them, which would silence the check.
+
+#' Relative error of Welch's standard error in lognormal or hurdle data
+#'
+#' With variance `v`, kurtosis `K` and `n` rows, the variance of a sample
+#' variance is `v^2 (K - (n - 3) / (n - 1)) / n`. `v` and `K` are those of a
+#' lognormal with a share of zeros.
+#' @noRd
+welch_error <- function(fit, contrast, data) {
+  arm <- vapply(arm_values(fit, contrast, data), function(rows) {
+    logs <- log(rows$y[rows$y > 0])
+    c(
+      n = length(rows$y), positive = length(logs) / length(rows$y),
+      center = mean(logs), spread = stats::sd(logs)
+    )
+  }, numeric(4))
+  # Moments about zero, over the power of exp(center).
+  moment <- function(k) {
+    arm["positive", ] * exp(k^2 * arm["spread", ]^2 / 2)
+  }
+  mean <- moment(1)
+  variance <- moment(2) - mean^2
+  fourth <- moment(4) - 4 * mean * moment(3) + 6 * mean^2 * moment(2) -
+    3 * mean^4
+  kurtosis <- fourth / variance^2
+  n <- arm["n", ]
+  # The square of the standard error of each arm, over a common scale.
+  scale <- exp(arm["center", ] - max(arm["center", ]))
+  part <- scale^2 * variance / n
+  error <- relative_error(
+    part, part * sqrt((kurtosis - (n - 3) / (n - 1)) / n)
+  )
+  # The fourth moment overflows when the SD of the logs is above 9.
+  if (is.na(error)) Inf else error
+}
+
+#' How far the classical comparison of counts strays by chance
+#'
+#' A unit with exposure `e` has a negative binomial count with mean `m = r e`,
+#' variance `v = m + m^2 / phi` and kurtosis `3 + 6 / phi + 1 / v`. The ratio
+#' of the sums of an arm has variance `sum(v) / sum(e)^2`. The rate of the
+#' model has variance `1 / sum(e^2 / v)`, less when the exposures differ,
+#' because it gives less weight to the units whose counts vary more. When the
+#' model is right, the variance of the difference between the two estimates is
+#' the difference between their variances (Hausman, 1978).
+#' @returns A list with `error`, the relative error of the classical standard
+#'   error, and `apart`, the SD of the gap between the two estimates, in
+#'   classical standard errors.
+#' @noRd
+count_noise <- function(fit, contrast, data) {
+  parts <- vapply(arm_values(fit, contrast, data), function(rows) {
+    e <- rows$exposure
+    n <- length(e)
+    m <- sum(rows$y) / sum(e) * e
+    phi <- raw_dispersion(rows$y, m)
+    v <- m + m^2 / phi
+    c(
+      ratio = sum(v) / sum(e)^2, rate = 1 / sum(e^2 / v),
+      sd = sqrt(sum(v^2 * (2 * n / (n - 1) + 6 / phi) + v)) / sum(e)^2
+    )
+  }, numeric(3))
+  list(
+    error = relative_error(parts["ratio", ], parts["sd", ]),
+    apart = sqrt(max(0, 1 - sum(parts["rate", ]) / sum(parts["ratio", ])))
+  )
+}
+
+# The median of the posterior of the dispersion phi of the counts `y` around
+# their means `m`, with the prior of the model, on a grid of its logarithm. A
+# sample of the rows is enough in large arms.
+raw_dispersion <- function(y, m, rows = 2000) {
+  used <- unique(round(seq(1, length(y), length.out = min(rows, length(y)))))
+  log_phi <- seq(log(0.01), log(1e5), length.out = 150)
+  prior <- defaults$count_phi_prior
+  density <- vapply(exp(log_phi), function(phi) {
+    sum(stats::dnbinom(y[used], mu = m[used], size = phi, log = TRUE)) -
+      prior[["shape"]] * log(phi) - prior[["scale"]] / phi
+  }, numeric(1))
+  density <- exp(density - max(density))
+  below <- (cumsum(density) - density / 2) / sum(density)
+  exp(stats::approx(below, log_phi, 0.5, ties = "ordered")$y)
+}
+
+# The outcome and the exposure (1 without one) of the two arms of a contrast.
+arm_values <- function(fit, contrast, data) {
+  g <- as.character(data[[fit$names$group]])
+  y <- as.numeric(data[[fit$names$outcome]])
+  exposure <- if (is.null(fit$names$exposure)) {
+    rep(1, length(y))
+  } else {
+    as.numeric(data[[fit$names$exposure]])
+  }
+  lapply(fit$arms$name[c(1, contrast + 1)], function(arm) {
+    list(y = y[g == arm], exposure = exposure[g == arm])
+  })
+}
+
+# How far an answer lies from each classical one, in standard errors and in the
+# width of the interval, and whether that is beyond the limits for all of them.
+agreement_distance <- function(answer, classical) {
+  gap <- (answer$median - classical$estimate) / classical$se
+  ratio <- (answer$upper - answer$lower) / (classical$upper - classical$lower)
+  known <- is.finite(gap) & is.finite(ratio)
+  g <- gap[known]
+  r <- ratio[known]
+  list(
+    gap = gap, ratio = ratio, known = known,
+    off = any(known) && (
+      all(g > agreement_gap) || all(g < -agreement_gap) ||
+        all(r > agreement_ratio) || all(r < 1 / agreement_ratio)
+    )
+  )
+}
+
+# One row of the check: the two answers, how far apart they are, and a verdict
+# unless there is an excuse. A prior that the user chose is there to move the
+# answer, and the classical ones don't have it. So the verdict is about `free`,
+# the answer without that prior, and the row says if the prior is what sets ours
+# apart. Whether the data contradict the prior is for check_prior_conflict().
+agreement_row <- function(bayes, classical, excuse = NULL, free = NULL) {
+  answer <- function(x, middle) {
+    paste(
+      number_text(middle), brackets(number_text(x$lower), number_text(x$upper))
+    )
+  }
+  intro <- paste0(
+    "Frequentist agreement (", bayes$contrast, "): Bayesian ",
+    answer(bayes, bayes$median), ", ",
+    if (!is.null(free)) {
+      paste0("without your prior ", answer(free, free$median), ", ")
+    }
+  )
+  others <- paste(
+    classical$method,
+    vapply(seq_len(nrow(classical)), function(i) {
+      answer(classical[i, ], classical$estimate[i])
+    }, "")
+  )
+  distance <- agreement_distance(free %||% bayes, classical)
+  known <- distance$known
+  if (is.null(excuse) && !any(known)) {
+    excuse <- "the classical interval has no width"
+  }
+  if (!is.null(excuse)) {
+    return(check_row(
+      "frequentist_agreement", "skipped",
+      paste0(
+        intro, paste(others, collapse = ", "), ". No verdict: ", excuse, "."
+      )
+    ))
+  }
+  gap <- distance$gap[known]
+  others[known] <- paste0(
+    others[known], " (gap ", format_number(gap, 2),
+    " SE, interval width ratio ", format_number(distance$ratio[known], 2), ")"
+  )
+  them <- if (nrow(classical) > 1) "both" else "it"
+  more <- if (distance$off && is.null(free)) {
+    paste(
+      " Ours is further from", them,
+      "than in 99% of the package's simulations where the model fits: the",
+      "prior may dominate, the model may miss the data, or the sampler may",
+      "have failed. See the prior sensitivity and predictive checks;",
+      "best_frequentist() gives the classical results as a fallback."
+    )
+  } else if (distance$off) {
+    paste(
+      " Without your prior ours is still further from", them,
+      "than in 99% of the package's simulations where the model fits: the",
+      "model may miss the data, or the sampler may have failed. See the",
+      "predictive checks; best_frequentist() gives the classical results as a",
+      "fallback."
+    )
+  } else if (!is.null(free) && agreement_distance(bayes, classical)$off) {
+    paste(
+      " Your prior is what sets our answer apart from", paste0(them, ".")
+    )
+  }
+  check_row(
+    "frequentist_agreement", if (distance$off) "warning" else "ok",
+    paste0(intro, paste(others, collapse = ", "), ".", more),
+    value = gap[which.min(abs(gap))]
+  )
 }
 
 # References ----------------------------------------------------------------

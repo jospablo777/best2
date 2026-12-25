@@ -7,9 +7,14 @@ draw_overview <- function(ctx) {
     ggplot2::theme(plot.margin = ggplot2::margin(8, 14, 14, 12))
   values <- (ctx$fit$family %||% "student") == "student" &&
     !means_only(ctx$fit)
+  # The lower panels have half the width of the figure each, and are about an
+  # inch high.
+  narrow <- ctx
+  narrow$figure_width <- (style$width %||% chart_width) / 2
+  narrow$panel_height <- 1
   groups <- if (values) {
     superiority <- stats::median(compare_groups(ctx$draws)$superiority)
-    suppressMessages(draw_groups(ctx)) +
+    suppressMessages(draw_groups(narrow)) +
       ggplot2::labs(
         title = wrap_text(
           superiority_sentence(ctx, superiority, "The groups: a random "),
@@ -26,9 +31,6 @@ draw_overview <- function(ctx) {
   }
   groups <- groups +
     ggplot2::theme(plot.title = ggplot2::element_text(size = ggplot2::rel(0.9)))
-  # The lower panels have half the width of the figure each.
-  narrow <- ctx
-  narrow$figure_width <- (style$width %||% chart_width) / 2
   exceedance <- draw_exceedance(narrow) +
     ggplot2::labs(
       title = if (ctx$better == "lower") {

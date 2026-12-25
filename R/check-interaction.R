@@ -68,7 +68,9 @@ best_check_interaction <- function(data, outcome, group, other,
   call <- rlang::current_env()
   check_data_frame(data)
   check_mass(alpha, "alpha")
-  outcomes <- names(tidyselect::eval_select(rlang::enquo(outcome), data))
+  outcomes <- columns_of(data, rlang::enquo(outcome), "outcome",
+    several = TRUE
+  )
   if (length(outcomes) == 0) {
     best2_abort("{.arg outcome} must select a column.",
       class = "best2_error_bad_argument"
@@ -146,12 +148,15 @@ best_check_interaction <- function(data, outcome, group, other,
   attr(out, "names_used") <- c(group = group, other = other)
   attr(out, "arms") <- arms
   attr(out, "alpha") <- alpha
-  class(out) <- c("best2_interaction", class(out))
+  out <- result_table(out, "best2_interaction")
   out
 }
 
 #' @export
 print.best2_interaction <- function(x, ...) {
+  if (!is_whole(x)) {
+    return(NextMethod())
+  }
   used <- attr(x, "names_used")
   arms <- attr(x, "arms")
   effects <- attr(x, "effects")

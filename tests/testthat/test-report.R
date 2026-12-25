@@ -179,6 +179,18 @@ test_that("the report names the interval, the quantity and the widening", {
   text <- write(skewed)
   expect_match(text, "95% highest density interval (HDI)", fixed = TRUE)
   expect_match(text, "sandwich covariance", fixed = TRUE)
+  expect_match(text, "The values are skewed", fixed = TRUE)
+  # The covariance is there with a stretch of 1.00 too, which shows no skewness.
+  calm <- skewed
+  calm$stretch[] <- 1.004
+  expect_match(write(calm), "holds for skewed values too", fixed = TRUE)
+  expect_match(write(calm), "is 1.00 times that of", fixed = TRUE)
+  expect_no_match(write(calm), "The values are skewed", fixed = TRUE)
+  calm$priors$effect <- prior_normal(0, 1)
+  expect_match(write(calm), "The centers have an additional normal error",
+    fixed = TRUE
+  )
+  expect_no_match(write(calm), "The values are skewed", fixed = TRUE)
   effects <- best_effects(skewed, metrics = "difference")
   expect_match(text, paste0("[", format_number(effects$lower, 3)),
     fixed = TRUE
@@ -298,4 +310,122 @@ test_that("the report tells the cost and the bias of the decision", {
   text <- gsub("\\s+", " ", paste(unlist(text), collapse = " "))
   expect_match(text, "larger expected value")
   expect_match(text, "a bias that more rows don't remove")
+})
+
+# Issue 25: levels to whole percents and counts padded to the same width.
+test_that("the report writes levels as given and counts without padding", {
+  fit <- local_kind_fit("binomial")
+  fit$arms$successes <- c(5L, 120L)
+  text <- suppressMessages(best_report(
+    fit,
+    decision = best_decide(fit, rope = 0.2, threshold = 0.975), mass = 0.975
+  ))
+  expect_match(text[["data"]], "old (5 of 400)", fixed = TRUE)
+  whole <- paste(unlist(text), collapse = " ")
+  expect_match(whole, "holds more than 97.5% of the posterior", fixed = TRUE)
+  expect_match(whole, "Posterior median and 97.5% highest", fixed = TRUE)
+  expect_no_match(whole, "98%", fixed = TRUE)
+})
+
+test_that("parameters are named by their arms", {
+  two <- local_example_fit()
+  expect_equal(
+    parameter_text(two, c("sigma_treatment", "difference", "nu")),
+    c("sigma of drug", "the difference", "nu")
+  )
+  three <- local_extra_fit("three")
+  labels <- contrast_labels(three)
+  expect_equal(
+    parameter_text(three, c("mu[1]", "difference[3]")),
+    c(paste("mu of", three$arms$name[1]), paste("the difference", labels[2]))
+  )
+  one <- local_kind_fit("one_group")
+  expect_equal(parameter_text(one, c("mu", "sigma")), c("mu", "sigma"))
+})
+
+# Until 0.3.2 these reports spoke of centers, of the mean of the logs as that of
+# the data, and of a nu that the model doesn't have (issue 32).
+test_that("the reports of lognormal and hurdle fits describe their model", {
+  skip_on_cran()
+  for (kind in c("lognormal", "hurdle")) {
+    fit <- local_kind_fit(kind)
+    report <- suppressMessages(best_report(fit))
+    data <- report[["data"]]
+    expect_match(data, "the difference in the mean of", label = kind)
+    priors <- report[["priors"]]
+    expect_match(priors, "scaled to the logs of the ", label = kind)
+    expect_match(priors, "the difference in the means of the logs Normal\\(0, ")
+    expect_no_match(priors, "\\bnu\\b|center")
+    limits <- exp(prior_quantile(fit_effect_prior(fit), c(0.025, 0.975)))
+    expect_match(priors, paste(
+      "95% of the prior ratios of medians lie between", signif(limits[1], 2),
+      "and", signif(limits[2], 2)
+    ), fixed = TRUE)
+  }
+  expect_match(priors, "For the share of values above zero, the mean log odds")
+  expect_match(priors, "logs of the values above zero", fixed = TRUE)
+
+  fit <- local_kind_fit("lognormal")
+  fit$priors <- best_priors(effect = prior_normal(0, 0.3))
+  chosen <- suppressMessages(best_report(fit))[["priors"]]
+  expect_match(chosen, "Normal(0, 0.3), chosen by the analyst", fixed = TRUE)
+  expect_match(chosen, "lie between 0.56 and 1.8", fixed = TRUE)
+  fit$priors <- best_priors("classic")
+  classic <- suppressMessages(best_report(fit))
+  expect_match(classic[["priors"]], "broad priors of Kruschke")
+  expect_no_match(classic[["priors"]], "\\bnu\\b")
+})
+
+# Until 0.3.2 the report gave the threshold of a difference alone (issue 55).
+test_that("the report states both thresholds of the rule", {
+  fit <- local_example_fit()
+  text <- function(...) report_text(fit, decision = best_decide(fit, ...))
+  expect_match(text(), "picks the zone that holds more than 95% of the")
+  two <- text(threshold = c(0.975, 0.9))
+  expect_match(two, "a difference when more than 97.5% of the posterior lies")
+  expect_match(two, "equivalence when more than 90% lies inside it")
+})
+
+test_that("the report lists what the analyst has to confirm", {
+  check <- structure(
+    tibble::tibble(
+      check = c("a", "b", "c", "d"), arm = NA_character_, value = NA_real_,
+      status = c("ok", "warning", "confirm", "skipped"),
+      detail = c("One.", "Two.", "Three.", "Four.")
+    ),
+    class = c("best2_check", "tbl_df", "tbl", "data.frame")
+  )
+  expect_equal(report_check(check), paste(c(
+    "Model checks (best_check()): 1 of 3 passed.",
+    "Flagged:", "- Two.", "To confirm:", "- Three."
+  ), collapse = "\n"))
+  expect_equal(
+    report_check(check[1, ]), "Model checks (best_check()): 1 of 1 passed."
+  )
+})
+
+test_that("the report of counts says who chose the prior", {
+  skip_on_cran()
+  fit <- local_extra_fit("exposure")
+  expect_no_match(report_text(fit), "chosen by the analyst")
+  fit$priors <- best_priors(effect = prior_normal(0, 0.2))
+  expect_match(
+    report_text(fit), "log rate ratio Normal(0, 0.2), chosen by the analyst",
+    fixed = TRUE
+  )
+})
+
+# Until 0.3.2 the prior of one group, or of pairs, counted twice (issue 54).
+test_that("the prior of one group is weighed against rows, without arms", {
+  one <- local_kind_fit("one_group")
+  one$scaling$scale <- 2
+  one$priors <- best_priors(effect = prior_normal(1, 0.5))
+  # The mean of n rows has variance 4 / n, and this prior 0.25.
+  expect_match(report_text(one), "It counts as about 16 rows of data.",
+    fixed = TRUE
+  )
+  two <- local_example_fit()
+  two$scaling$scale <- 2
+  two$priors <- one$priors
+  expect_match(report_text(two), "about 32 rows per arm of data.", fixed = TRUE)
 })

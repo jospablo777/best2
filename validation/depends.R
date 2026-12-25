@@ -10,7 +10,7 @@ dependency_groups <- list(
   fit = c(
     "R/defaults.R", "R/priors.R", "R/prior-elicit.R", "R/fit.R", "R/stan.R",
     "R/sampler.R", "R/compress.R", "R/validate.R", "R/center-spread.R",
-    "R/mean-shape.R", "R/effects.R", "inst/stan"
+    "R/slope-errors.R", "R/mean-shape.R", "R/effects.R", "inst/stan"
   ),
   binomial = "R/family-binomial.R",
   count = "R/family-count.R",
@@ -77,11 +77,11 @@ newer_files <- function(paths, commit) {
         stdout = TRUE, stderr = FALSE
       ))
     }
-    if (is.null(old) || !is.null(attr(old, "status"))) {
-      return(TRUE)
-    }
     if (accepted_change(path, commit)) {
       return(FALSE)
+    }
+    if (is.null(old) || !is.null(attr(old, "status"))) {
+      return(TRUE)
     }
     !same_code(old, readLines(path), if (path == "R/defaults.R") {
       read_defaults(setdiff(paths, path))
@@ -92,21 +92,40 @@ newer_files <- function(paths, commit) {
 
 # Whether validation/accepted-changes.csv accepts the change of `path` between
 # `commit` and now. A row holds for two exact versions of the file, named by the
-# hashes of git, so the next change of the file ends it.
+# hashes of git, so the next change of the file ends it. A file that did not
+# exist at `commit` has the hash of zeros, as in the output of git, and a folder
+# has the one of its tree.
 accepted_change <- function(path, commit) {
   accepted <- "validation/accepted-changes.csv"
   if (!file.exists(accepted)) {
     return(FALSE)
   }
   accepted <- utils::read.csv(accepted, colClasses = "character")
-  hash <- function(...) {
-    suppressWarnings(system2("git", c(...), stdout = TRUE, stderr = FALSE))
-  }
+  versions <- file_versions(path, commit)
   any(
-    accepted$file == path &
-      accepted$old == hash("rev-parse", paste0(commit, ":", path)) &
-      accepted$new == hash("hash-object", path)
+    accepted$file == path & accepted$old == versions[["old"]] &
+      accepted$new == versions[["new"]]
   )
+}
+
+# The hashes of `path` at `commit` and now.
+file_versions <- function(path, commit) {
+  hash <- function(...) {
+    found <- suppressWarnings(
+      system2("git", c(...), stdout = TRUE, stderr = FALSE)
+    )
+    if (is.null(attr(found, "status"))) found else NA_character_
+  }
+  old <- hash("rev-parse", paste0(commit, ":", path))
+  new <- if (dir.exists(path)) {
+    hash("rev-parse", paste0("HEAD:", path))
+  } else {
+    hash("hash-object", path)
+  }
+  if (is.na(new)) {
+    stop("git has no hash of ", path)
+  }
+  c(old = if (is.na(old)) strrep("0", 40) else old, new = new)
 }
 
 # Whether two versions of an R file have the same code. With `read`, the names

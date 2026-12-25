@@ -641,6 +641,123 @@ tolerances <- rbind(
   )
 )
 
+# The agreement check of best_check(), validation/frequentist-agreement.R and
+# validation/frequentist-agreement-families.R, written before their first runs
+# with the rule of version 0.3.2.
+agreement_change <- paste(
+  "The same limits held for the share with the warning, until the verdict with",
+  "a prior of the user became one about the answer without it."
+)
+tolerances <- rbind(
+  tolerances,
+  row(
+    "alarms", "agreement", 0, 0.02,
+    paste(
+      "Share of fits whose model is right and that get the warning, with the",
+      "default prior or with one of the user, right or wrong. Its text says",
+      "that 99% of them lie closer. The MCSE of a share of 1% in 400",
+      "experiments is 0.5 points, and 2% lies two of them above."
+    )
+  ),
+  row(
+    "explained", "agreement", 0.95, 1,
+    paste(
+      "Share of fits where the check says that the prior of the user sets our",
+      "answer apart when that prior says -1 give or take 0.1 and the effect is",
+      "0.3, from 8 rows per arm on."
+    ),
+    agreement_change
+  ),
+  row(
+    "explained", "agreement_families", 0.95, 1,
+    paste(
+      "The same in the designs of validation/frequentist-agreement-families.R,",
+      "with 200 rows per arm and an effect of at most 0.3."
+    ),
+    agreement_change
+  )
+)
+
+# Counts with different exposures, validation/count-exposure.R, written before
+# its first run.
+tolerances <- rbind(
+  tolerances,
+  row(
+    "coverage", "count_exposure", 0.925, 0.975,
+    paste(
+      "Bradley's (1978) liberal criterion for a 95% interval, when the rate is",
+      "the same at every exposure. With one heavy user in ten it holds from",
+      "1,000 units per arm on: the spread of a few heavy users is not in the",
+      "smaller samples, as in the scenario heavy_mixture of count-family.R."
+    )
+  ),
+  row(
+    "alarms", "count_exposure", 0, 0.05,
+    paste(
+      "Share of arms with the warning when the rate is the same at every",
+      "exposure. The test works at the 1% level with many units. With heavy",
+      "users a few units decide both rates, and one arm in twenty is the most",
+      "that we accept: the advice, to compare the totals, is right there too."
+    )
+  ),
+  row(
+    "detected", "count_exposure", 0.9, 1,
+    paste(
+      "Share of arms with the warning when the rate falls as the inverse of",
+      "the square root of the exposure, with 1,000 units per arm."
+    )
+  )
+)
+
+# A prior chosen by the user and the data, validation/prior-removed.R, written
+# before its first run.
+tolerances <- rbind(
+  tolerances,
+  row(
+    "log_bf_error", "prior_removed", 0, 0.3,
+    paste(
+      "A factor of 1.35 in the Bayes factor. The grades of Jeffreys (3.16, 10,",
+      "31.6 and 100; Kruschke, 2018) are a factor of 3.16 apart, so an error of",
+      "this size moves a number by a quarter of a grade."
+    )
+  ),
+  row(
+    "coverage", "prior_removed", 0.925, 0.975,
+    paste(
+      "Bradley's (1978) lower limit, and as far above 95%: an interval that is",
+      "too wide gives the prior or the data less weight than they have."
+    )
+  ),
+  row(
+    "bias_ratio", "prior_removed", -0.1, 0.1,
+    paste(
+      "Bias toward the middle of the prior, over the spread of the estimates.",
+      "A tenth of a standard error lowers the coverage of a 95% interval by",
+      "0.1 points."
+    )
+  ),
+  row(
+    "gap", "prior_removed", -0.03, 0.03,
+    paste(
+      "The promised chance of ending in \"better\" less the share of tests that",
+      "do. Three points don't change whether a test is worth its last weeks."
+    )
+  )
+)
+
+# Many rows and covariates that differ between the groups,
+# validation/large-covariates.R, written before its first run.
+tolerances <- rbind(
+  tolerances,
+  row(
+    "coverage", "large_covariates", 0.925, 0.975,
+    paste(
+      "Bradley's (1978) liberal criterion for the effect on the population of",
+      "the rows, however far apart the covariates of the groups are."
+    )
+  )
+)
+
 utils::write.csv(
   tolerances, "inst/validation/inference-tolerances.csv",
   row.names = FALSE
@@ -670,6 +787,10 @@ print(tolerances[, 1:4], row.names = FALSE)
 #
 # Koenker, R., & Gu, J. (2026). Empirical Bayes: Some tools, rules and duals.
 # Cambridge University Press.
+#
+# Kruschke, J. K. (2018). Rejecting or accepting parameter values in Bayesian
+# estimation. Advances in Methods and Practices in Psychological Science, 1(2),
+# 270-280. https://doi.org/10.1177/2515245918771304
 #
 # Lan, K. K. G., & DeMets, D. L. (1983). Discrete sequential boundaries for
 # clinical trials. Biometrika, 70(3), 659-663.

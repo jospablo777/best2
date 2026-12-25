@@ -39,7 +39,7 @@ The first decision is the one that matters the most. Start from the question and
 | The mean or the total: revenue, time, cost | `"mean"` | 50 rows per group of the same size | A small group next to a large one |
 | The mean, with few rows and values that you know are lognormal | `"lognormal"`, or `"hurdle"` with zeros | 20 rows per group | Any other shape |
 | A conversion rate | `"binomial"` | A handful of conversions | Several rows per user |
-| Counts of events per user | `"count"` | 50 rows per group | A few users with most of the events |
+| Counts of events per user, or per session | `"count"` | 50 rows per group | A few users with most of the events, or fewer events per session the more sessions they have |
 | Ratings: stars, satisfaction | [best_ratings()](https://jospablo777.github.io/best2/reference/best_ratings.html) | 20 ratings per group | Several ratings per person |
 | The time until something happens | `"survival"` | 100 units per group | A horizon that nobody has reached yet |
 

@@ -1,3 +1,221 @@
+# best2 0.3.2
+
+We ran the package on 214 comparisons of data sets that come with R, read what
+it said about each one, and fixed what was wrong. Then we did the same with
+priors chosen by the user, and compared the results with integrals, simulations
+and the rows themselves.
+
+## Fixes
+
+* A percentage beside a limit is written so that it doesn't contradict it. A
+  probability of 0.9496 next to a limit of 95% reads "94.96%", one row is
+  "1 row", and a number that rounds to zero has no minus sign (#25).
+* The advice to refit with more draws changes once you follow it, with more
+  warmup, `adapt_delta` or a simpler model. The last look of `best_monitor()`
+  always gives an answer: with 40,000 draws and chains that agree it decides,
+  and says when the call is close (#26).
+* `best_decide()` says when the data contradict the prior of the skeptical
+  reader, in place of asking for more data. The new column `skeptical_p` has the
+  p-value of Box (1980) for that prior (#27).
+* `best_fit()` warns about a value that repeats when it pulls the center away
+  from the other rows, and gives the interval of the center and the center of
+  those rows. It used to warn about any value with a quarter of a group, such as
+  one of Michelson's speeds of light, which pulls nothing. A large share of one
+  value in the second group is no longer hidden by a small one in the first, and
+  the lognormal and hurdle families name the value of your data in place of its
+  logarithm (#28).
+* `best_check()` no longer warns about counts without zeros when the model
+  expects none, or about groups because they hardly overlap. It compares both
+  with simulated data, and says whether there are more zeros than the model
+  allows or fewer (#29).
+* The comparison with classical results in `best_check()` warns when our answer
+  is far from every classical one. It used to look at the trimmed means alone,
+  and with 5 rows per group it warned about half of the fits or more with
+  nothing wrong. Where the classical interval can't judge (few rows or events,
+  very skewed data) both answers appear without a verdict (#30).
+* The same comparison no longer warns about healthy counts with `exposure`. The
+  classical answer is a ratio of sums, where each unit weighs as much as its
+  exposure, and the model gives the units more even weights. With very different
+  exposures, such as sessions per user, the two answers differ by chance, and
+  10% to 25% of our healthy fits got a warning, whatever their size. Now both
+  answers appear without a verdict there, and in very uneven counts of small
+  groups. Means with covariates are compared with two standard errors of the
+  regression, because in small groups one of them can be twice the other. The
+  interval of the ratio in `best_frequentist()` has Welch's degrees of freedom:
+  with 10 rows per group it held the truth in 88% to 93% of our simulations, and
+  now in 91% to 96% (#35).
+* Counts with `exposure` warn when the rate changes with the exposure. The model
+  takes one rate for all the units of a group. If people with many sessions buy
+  less in each one, that rate is not the total of orders over the total of
+  sessions, and nothing said so. In the insurance claims of `MASS::Insurance`
+  the fit found 5.4 more claims per 100 policyholders with large engines, and
+  the totals give 4.6. `best_check()` and `best_assumptions()` show both rates,
+  and `best_ratio()` compares the totals (#36).
+* In counts with `exposure` and a few heavy users, the widening of the interval
+  gives each unit the weight it has in the model. With 200 users per group and
+  sessions that differ much between them, the 95% interval of a rate held the
+  truth in 89% of our simulations, and now in 94% (#36).
+* Calculations in the arguments of `best_fit()`, such as `sales / visits`, end
+  in an error that says what to write. A quotient used to fit its numerator
+  without a word (#31).
+* The reports of lognormal and hurdle fits name the difference in means and the
+  priors on the logs. `best_assumptions()` counts the units that a survival fit
+  follows until the horizon (#32).
+* The interval of the regression in `best_frequentist()` has the degrees of
+  freedom of Bell and McCaffrey (2002). With 10 rows in one group and 100 in the
+  other, the 95% interval held the truth in 92% of our simulations, and now in
+  95%. The tests of one group are called "One-sample t", "Paired t" and "Trimmed
+  t"; they were called "Welch t" and "Yuen trimmed", the names of tests of two
+  groups (#33).
+* A table of results prints as a plain tibble when you choose or add columns.
+  `best_pairs(fit)[, 1:3]` used to end in an error (#34).
+* With covariates and more than 1,000 rows in a group, the interval counts the
+  error of the slopes. We took the slopes as known. That is right when the groups
+  were assigned at random, and too sure when they differ in the covariate. The
+  difference in price between fair and ideal diamonds, adjusted for weight, had
+  an SD of 47 dollars; it has one of 55 now, and a regression per group gives 54
+  (#45).
+* A lognormal or hurdle fit says when it has too few rows for its means, which
+  depend on the spread of the logs, and points to the medians. In those fits
+  `best_registry_add()` stored the mean and the SD of draws that can be
+  enormous: for 11 patients of `MASS::Cushings`, -2e17 with a standard error of
+  1e19. What it stores now agrees with the interval (#46).
+* `best_sensitivity(method = "refit")` keeps all the settings of the fit. It lost
+  the scale of a plan, and stopped with an error for lognormal fits with missing
+  values in a covariate (#47).
+* When the chains don't agree and your prior contradicts the data, the advice is
+  to settle that conflict. It used to be a longer run, which doesn't help (#48).
+* A fit with `prior_only = TRUE` says so in its print, its report and its charts,
+  also with three groups or more. The functions that need a result, such as
+  `best_decide()`, `best_rank()` and `best_registry_add()`, refuse it. They used
+  to read the draws of the prior as the result of a test, and `best_check()`
+  compared them with your rows (#52).
+* With a decimal comma, `options(OutDec = ",")`, `best_rope()` answered `NA` for
+  every candidate, `autoplot(fit, type = "predictive")` failed, the chart of the
+  effect lost its intervals, and `best_registry_add()` wrote numbers that can't
+  be read again in a registry of an older version. All the texts follow the mark
+  now, and numbers in a list are apart by a semicolon: `[-1,5; 7,5]` in
+  `best_frequentist()`, `Normal(0; 7,98)` in a prior (#56).
+* An undecided comparison among several says which one it is. The print of three
+  groups or more names the covariates, and gives the probability of a lower
+  value when lower is better. The report gives both thresholds of a decision and
+  lists what is left for you to confirm, and calls the values skewed only when
+  that widens an interval by more than 10%. The prints of lognormal, hurdle and
+  count fits say whose the priors are. A metric without a value, such as a lift
+  over a negative reference, is told once and not once per group (#55).
+* The Monte Carlo error of a Bayes factor, the note of a decision near its
+  threshold and the close looks of `best_monitor()` count the noise of the
+  widening for skewed values. In `MASS::anorexia` the log Bayes factor varied by
+  0.036 between seeds and the error said 0.023; now it says 0.033. The looks of
+  a plan with Bayes factors also count the error of the variance (#57).
+* The package asks for ggplot2 3.5.2 or later. With 3.4.4, the version of Ubuntu
+  24.04, the effect chart and the overview failed when they were saved.
+* When the effect size by SD is undefined, `best_effects()` points to the
+  probability of superiority, and says that `d_scale` isn't comparable to
+  Cohen's d. The help gives an example: in `smart_drug` they are 0.63 and 0.33.
+* The labels of the exceedance curve keep clear of the line. With
+  `better = "lower"` they could fall outside the panel, and in the overview the
+  name of a group could lose its upper part.
+
+## Fixes for a prior of your own
+
+These change fits with `best_priors(effect = )`. The numbers of a fit with the
+default priors stay as they were.
+
+* Your prior counts once. The skeptical reader of `best_decide()`,
+  `best_registry_add()`, the Bayes factors of `best_monitor()`,
+  `best_more_data()` and `best_predictive_success()` need what the data say
+  without the prior of the fit. In conversions, counts, lognormal and hurdle
+  fits that prior stayed in and passed for data. A plan with Bayes factors could
+  launch a page that sold exactly as much as the old one, because its prior
+  expected more (#38).
+* With three or more groups, the priors of all the comparisons come out
+  together. The comparisons share the reference, and a prior left in one of them
+  moved the others. In `chickwts`, with a prior of 50 g around no difference,
+  the registry stored -6 g for linseed against horsebean. The chickens of those
+  two groups differ by 59 g (#41).
+* Data that vary more than the model allows, such as skewed values or counts
+  with a few heavy users, count for less against your prior. We used to correct
+  the spread after the prior had acted, and a narrow prior came out wider than it
+  went in. Covariates with a different slope in each group had the same problem,
+  and now your prior acts on the effect in the population (#42).
+* A prior far from a few rows no longer passes for skewed values. With 8.9, 9.6,
+  10, 10.4 and 11.1 against 0, and a prior of 2.5 SDs around 0, we gave an SD of
+  4.1 where the exact posterior has 1.8 (#42).
+* With a prior of yours the t model runs twice, first with the default prior. It
+  takes about twice as long: 0.3 seconds with 20 rows per group and 1.1 with
+  500,000. The first run says what the data say without your prior.
+* A prior much narrower than the data no longer makes the fit slow. With a prior
+  of 0.1 g, the weights of `chickwts` took 46 seconds and the chains didn't
+  converge; now they take less than one. Fits with `prior_only = TRUE` improve
+  in the same way (#43).
+* `best_check()` compares your prior with the data on the scale of the prior:
+  the log odds ratio for conversions, the log rate ratio for counts, the
+  difference of the logs for lognormal and hurdle fits. Those last two had no
+  check at all. With several groups, it shows the comparison where a mixture
+  loses most of its weight (#40).
+* With covariates and more than 1,000 rows in a group, the check of the prior
+  and two of the assumptions read an outcome that was adjusted twice. A prior
+  that agreed with the data got the warning that it contradicts them, and
+  ratings passed for measurements (#39).
+* With few rows, `best_fit()` finds more of the priors that contradict the data.
+  We gave 30 comparisons with 5 to 20 rows per group priors that lay 3 to 5
+  standard deviations away. It warned in 152 of the 180 fits, and now it warns in
+  175 (#44).
+* With covariates, what the data say no longer depends on your prior. A prior far
+  from the data moves the slopes as well, and taking it out left a wrong answer.
+  For the ozone of July against May at the same temperature, with a prior of 80
+  give or take 5, the registry stored 45.6 with a standard error of 0.9. The data
+  say -15.7 with one of 11.1. Now the run with the default prior answers. The
+  other families have that run when your prior contradicts the data or says more
+  than they do (#49).
+* `best_bayes_factor()` is right for conversions with
+  `best_priors("independent")` and for rates measured on the same units
+  (`pair`). Those fits have no prior on the log odds ratio, and it divided one
+  out all the same. When everybody in a group converts, the result had no
+  meaning (#37).
+* `best_check()` takes your prior out before it compares the centers with the
+  means. The pull of a narrow prior used to count as skewness: the weights of
+  `chickwts`, with a prior of 100 g less for casein, got the advice to use
+  `family = "mean"`, also in a fit that had it. `best_impact()` makes the same
+  comparison (#50).
+* The comparison with the classical results judges the answer without your prior,
+  shows it, and says when the prior is what sets yours apart. It used to warn
+  about nearly every narrow prior, right or wrong, and ask whether the sampler
+  had failed. In `best_assumptions()` the weight of your prior is for you to
+  confirm, and no longer a warning (#51).
+* `prior_summary()` describes the priors of the model that you fitted, and says
+  whose they are. It wrote "default" for any prior on the effect, and described
+  the spread and the `nu` of the t model for conversions and counts (#53).
+* The report counts a prior for one group, or for pairs, as the rows it is
+  worth. It gave twice that number (#54).
+
+## Studies
+
+* Three studies are new. `validation/prior-removed.R` measures what the data say
+  once your prior is out, `validation/large-covariates.R` the interval of large
+  samples whose groups differ in a covariate, and `validation/count-exposure.R`
+  the counts with different exposures.
+* `validation/sbc.R` has six more designs, with priors chosen by the user. The
+  eighteen right designs pass, two of them after the repetition with 10,000 data
+  sets, and the two wrong ones fail. The two studies of the agreement with the
+  classical results have fits with a right and with a wrong prior.
+* We ran 32 of the 53 studies again. One result is still outside its limits, the
+  same as before: after pooling, the best of several arms keeps a bias of 0.2
+  posterior SDs, and the limit is 0.1.
+* In `validation/default-prior.R` nothing changes for the default prior. A prior
+  of 2.5 SDs around a value 10 SDs away holds the truth in 73% of the tests with
+  5 rows, and it was 79% with the intervals that were too wide. The default
+  prior adds the distance for that reason, and holds it in 95%.
+* The other studies keep their results. For 19 of them we ran the first 24
+  experiments of each case with 0.3.1 and with 0.3.2. In 15 every number is the
+  same. In the other four, only fits with a prior of the user or with covariates
+  in large samples change. We repeated the twenty cases of
+  `validation/population.R` that have such a prior 1,000 times each, and their
+  coverage agrees with the stored one. The other two studies don't use the code
+  that changed. `validation/accepted-changes.csv` keeps this evidence, and the
+  manifest the commit that produced each result.
+
 # best2 0.3.1
 
 Five errors that we found while preparing a talk with real data.

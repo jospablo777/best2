@@ -153,7 +153,7 @@ best_ratings <- function(data, rating, group, reference = NULL, top = NULL,
   attr(out, "top") <- coded$levels[top_index]
   attr(out, "mass") <- mass
   attr(out, "interval") <- interval
-  class(out) <- c("best2_ratings", class(out))
+  out <- result_table(out, "best2_ratings")
   out
 }
 
@@ -215,8 +215,7 @@ code_ratings <- function(y, name, call = rlang::caller_env()) {
 
 #' @export
 print.best2_ratings <- function(x, ...) {
-  needed <- c("contrast", "effect", "median", "lower_limit", "upper_limit")
-  if (!all(needed %in% names(x)) || is.null(attr(x, "levels"))) {
+  if (!is_whole(x, some_rows = TRUE)) {
     return(NextMethod())
   }
   levels <- attr(x, "levels")
@@ -225,13 +224,10 @@ print.best2_ratings <- function(x, ...) {
     "  ratings from ", levels[1], " to ", levels[length(levels)]
   )), "\n", sep = "")
   points <- function(r) {
-    sprintf("%+.0f points, ", 100 * r$median) |>
-      paste0(
-        label, " ", brackets(
-          sprintf("%+.0f", 100 * r$lower_limit),
-          sprintf("%+.0f", 100 * r$upper_limit)
-        )
-      )
+    paste0(
+      signed_points(r$median), " points, ", label, " ",
+      brackets(signed_points(r$lower_limit), signed_points(r$upper_limit))
+    )
   }
   for (contrast in unique(x$contrast)) {
     rows <- x[x$contrast == contrast, ]
@@ -254,6 +250,12 @@ print.best2_ratings <- function(x, ...) {
     )
   }
   invisible(x)
+}
+
+# A difference of shares in whole points with its sign; a zero has none.
+signed_points <- function(share) {
+  points <- round(100 * share)
+  ifelse(points == 0, "0", fixed_text(points, 0, sign = TRUE))
 }
 
 #' Plot the ratings of each arm
@@ -286,10 +288,10 @@ autoplot.best2_ratings <- function(object,
   first <- net[1, ]
   title <- paste0(
     sub(" - ", " against ", first$contrast, fixed = TRUE), ": net ",
-    sprintf("%+.0f", 100 * first$median), " points, ",
+    signed_points(first$median), " points, ",
     interval_label(attr(object, "mass"), attr(object, "interval")), " ",
-    sprintf("%+.0f", 100 * first$lower_limit), " to ",
-    sprintf("%+.0f", 100 * first$upper_limit)
+    signed_points(first$lower_limit), " to ",
+    signed_points(first$upper_limit)
   )
   dodge <- ggplot2::position_dodge(width = 0.78)
   ggplot2::ggplot(
@@ -310,7 +312,7 @@ autoplot.best2_ratings <- function(object,
       title = title,
       subtitle = wrap_text(paste0(
         "Bars: share of each rating in the arm (posterior median). Lines: ",
-        round(100 * attr(object, "mass")), "% ",
+        format_level(attr(object, "mass")), " ",
         interval_label(long = TRUE, interval = attr(object, "interval")),
         ". The net share is the chance that a random rating is higher minus ",
         "the chance that it is lower."

@@ -20,7 +20,8 @@ jobs:
   R-CMD-check:
     runs-on: ${{ matrix.config.os }}
     name: ${{ matrix.config.os }} (${{ matrix.config.r }})
-    timeout-minutes: 75
+    # The slowest is Windows, where the tests alone take 43 minutes.
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:

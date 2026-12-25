@@ -106,11 +106,14 @@ fit_paired <- function(data, outcome, group, pair, reference, rope, better,
       class = "best2_message_pairs_dropped"
     )
   }
-  fit <- best_fit(
-    paired$data, !!rlang::sym(outcome),
-    reference = 0, rope = rope, better = better, family = family,
-    priors = priors, sampler = sampler, prior_only = prior_only, seed = seed,
-    scaling = scaling
+  fit <- withr::with_options(
+    list(best2.outcome_kind = "changes"),
+    best_fit(
+      paired$data, !!rlang::sym(outcome),
+      reference = 0, rope = rope, better = better, family = family,
+      priors = priors, sampler = sampler, prior_only = prior_only,
+      seed = seed, scaling = scaling
+    )
   )
   fit$pair <- paired$pair
   fit$contrasts$treatment <- paired$pair$treatment
@@ -137,10 +140,10 @@ format_pairs <- function(fit) {
   ratio <- fit$pair$variance_ratio
   paste0(
     "  The two values of a pair correlate ",
-    sprintf("%.2f", fit$pair$correlation), ": ",
+    format_number(fit$pair$correlation, 2), ": ",
     if (ratio < 1) {
       paste0(
-        "the pairs are worth ", sprintf("%.1f", 1 / ratio),
+        "the pairs are worth ", fixed_text(1 / ratio, 1),
         " times as many rows in two separate groups."
       )
     } else {

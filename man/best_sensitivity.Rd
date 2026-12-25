@@ -22,7 +22,8 @@ best_sensitivity(
 \item{priors}{For \code{"refit"}, a named list of \code{\link[=best_priors]{best_priors()}} objects.
 \code{NULL} uses the default priors, the classic priors, a normal likelihood,
 a prior on \code{nu} that keeps the standard deviation finite, and effect
-priors half and twice as wide as the default. Rates measured on the same
+priors half and twice as wide as the default, after the prior of the fit
+(\code{"yours"}) if you chose one. Rates measured on the same
 units (\code{best_fit(family = "binomial", pair = )}) take no other priors:
 their refit puts half a unit, 2 units (the default) and 8 units of prior
 on the patterns, and needs no \code{data}.}
@@ -33,7 +34,9 @@ compare with the reference.}
 \value{
 A tibble of class \code{best2_sensitivity}. For \code{"powerscale"}: one row
 per parameter with the prior and likelihood sensitivity and the
-diagnosis. For \code{"refit"}: one row per prior with the median, the 95\%
+diagnosis, with the difference of the logs (\code{log_difference}), where the
+lognormal and hurdle families have their prior. For \code{"refit"}: one row per
+prior with the median, the 95\%
 interval and the ROPE probabilities of the difference. \code{autoplot()} draws
 the \code{"refit"} result.
 }

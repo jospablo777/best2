@@ -42,6 +42,9 @@
 #' @param rope Region of practical equivalence for every difference, as in
 #'   [best_fit()]. Defaults to the fit's.
 #' @param pool `TRUE` pulls the arms toward each other; needs three or more.
+#'   Give it a fit with the default priors: a prior of yours on the effect
+#'   already pulls every arm toward the reference, and the pooling would pull
+#'   them again.
 #' @param threshold Probability a ROPE zone must exceed for a decision.
 #' @param mass,interval As in [best_effects()].
 #' @param seed Seed for the draws of `pool = TRUE`.
@@ -86,7 +89,7 @@ best_pairs <- function(fit,
                        mass = 0.95,
                        interval = interval_type(),
                        seed = 1) {
-  check_fit(fit)
+  check_result(fit)
   arms <- fit$arms
   k <- nrow(arms)
   if (k < 2) {
@@ -166,7 +169,7 @@ best_pairs <- function(fit,
   attr(out, "interval") <- interval
   attr(out, "pulled") <- pulled
   attr(out, "estimand") <- estimand_of(fit)
-  class(out) <- c("best2_pairs", class(out))
+  out <- result_table(out, "best2_pairs")
   out
 }
 
@@ -244,6 +247,9 @@ pair_decision <- function(pairs, better, threshold) {
 
 #' @export
 print.best2_pairs <- function(x, ...) {
+  if (!is_whole(x, some_rows = TRUE)) {
+    return(NextMethod())
+  }
   data <- unclass_tibble(x)
   outcome <- attr(x, "outcome")
   mass <- attr(x, "mass")
@@ -287,7 +293,7 @@ print.best2_pairs <- function(x, ...) {
   cat(ui_muted(paste0(
     "  ", sum(clear), " of ", nrow(data),
     if (sum(clear) == 1) " differs" else " differ",
-    " from zero when all are judged at once (", format_percent(mass),
+    " from zero when all are judged at once (", format_level(mass),
     " band)."
   )), "\n", sep = "")
   if (!is.null(attr(x, "pulled"))) {
@@ -359,9 +365,9 @@ autoplot.best2_pairs <- function(object,
       title = title,
       subtitle = wrap_text(paste0(
         "Circle: median of the difference. Thick line: ",
-        format_percent(mass), " ",
+        format_level(mass), " ",
         interval_label(mass, attr(object, "interval"), long = TRUE),
-        " of one pair. Thin line: ", format_percent(mass), " band for all ",
+        " of one pair. Thin line: ", format_level(mass), " band for all ",
         "the pairs at once; both in color when the band leaves out zero.",
         if (!is.null(rope)) " Grey band: the ROPE.",
         if (!is.null(attr(object, "pulled"))) {

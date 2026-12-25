@@ -37,11 +37,11 @@ compute_predictive <- function(ctx, n_dots = 100, n_curves = 40) {
     nu <- draws$nu[rows]
     dplyr::bind_rows(lapply(seq_along(rows), function(i) {
       values <- mu[i] + sigma[i] * stats::qt(probs, nu[i])
-      x <- bin_center(values[values >= view[1] & values <= view[2]])
-      counts <- table(x)
+      column <- bin_center(values[values >= view[1] & values <= view[2]])
+      bins <- unique(column)
+      heights <- tabulate(match(column, bins), length(bins))
       tibble::tibble(
-        arm = arms$name[k], draw = i,
-        x = as.numeric(names(counts)), y = as.numeric(counts)
+        arm = arms$name[k], draw = i, x = bins, y = as.numeric(heights)
       )
     }))
   }))

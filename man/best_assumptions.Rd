@@ -47,8 +47,9 @@ count of each status and lists the warnings first.
 measured (not ordinal) outcome without large point masses, symmetric
 arms with similar tails (the arms share \code{nu}), covariates measured before
 assignment, no interference between arms, convergence and a prior that
-the data dominate. Give \code{data} and \code{cluster} to test whether the rows
-are independent.
+the data dominate, with the number of rows that it is worth (Morita et
+al., 2008). Give \code{data} and \code{cluster} to test whether the rows are
+independent.
 \item For a plan from \code{\link[=best_plan]{best_plan()}}: decisions fixed before the data, a fixed
 maximum size, estimates close to normal at each look (the boundaries come
 from the normal distribution; Pocock, 1977, checked this down to 5 rows
@@ -104,6 +105,10 @@ estimation, testing, and prediction}. Cambridge University Press.
 
 Koenker, R., & Gu, J. (2026). \emph{Empirical Bayes: Some tools, rules and
 duals}. Cambridge University Press.
+
+Morita, S., Thall, P. F., & Müller, P. (2008). Determining the
+effective sample size of a parametric prior. \emph{Biometrics, 64}(2), 595-602.
+\doi{10.1111/j.1541-0420.2007.00888.x}
 
 Schultzberg, M., & Frånberg, M. (2026). Bayesian inference
 procedures for A/B testing: An overview. \emph{arXiv}.

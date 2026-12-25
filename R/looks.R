@@ -142,14 +142,19 @@ best_looks <- function(n_looks = 5,
     alpha_spent = cumsum(crossing),
     alpha_look = crossing
   )
-  structure(out,
-    type = type, alpha = alpha, sided = sided,
-    class = c("best2_looks", class(out))
+  result_table(
+    structure(out,
+      type = type, alpha = alpha, sided = sided
+    ),
+    "best2_looks"
   )
 }
 
 #' @export
 print.best2_looks <- function(x, ...) {
+  if (!is_whole(x)) {
+    return(NextMethod())
+  }
   type <- attr(x, "type")
   sided <- attr(x, "sided")
   name <- looks_name(type)
@@ -181,7 +186,7 @@ print.best2_looks <- function(x, ...) {
     look = x$look,
     fraction = format(round(x$fraction, 3)),
     rule = paste0("P > ", format_threshold(x$threshold)),
-    z = sprintf("%.2f", x$z),
+    z = fixed_text(x$z, 2),
     `alpha spent` = signif(x$alpha_spent, 2),
     check.names = FALSE
   )
@@ -218,9 +223,11 @@ bayes_factor_looks <- function(timing, alpha, sided, prior,
     alpha_look = NA_real_,
     bayes_factor = 1 / side_alpha
   )
-  structure(out,
-    type = "bayes_factor", alpha = alpha, sided = sided, prior = prior,
-    class = c("best2_looks", class(out))
+  result_table(
+    structure(out,
+      type = "bayes_factor", alpha = alpha, sided = sided, prior = prior
+    ),
+    "best2_looks"
   )
 }
 
@@ -241,8 +248,8 @@ check_bf_prior <- function(prior, call = rlang::caller_env()) {
 }
 
 format_threshold <- function(p) {
-  out <- sprintf("%.4f", p)
-  out[p > 0.99995] <- "0.9999+"
+  out <- fixed_text(p, 4)
+  out[p > 0.99995] <- decimal_text("0.9999+")
   out
 }
 

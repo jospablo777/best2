@@ -49,10 +49,14 @@
 #'   message says when the center is below 5% of the spread of the outcome,
 #'   where a small change in the center moves the lift by many points.
 #' * `d_scale`: difference divided by the root mean square of the two t scales
-#'   (Kruschke, 2013, p. 579). The `BEST` package called this effect size.
+#'   (Kruschke, 2013, p. 579). The `BEST` package called this effect size. The
+#'   scale of a t distribution is smaller than its standard deviation, so
+#'   `d_scale` is farther from 0 than Cohen's d, and the usual words for a small
+#'   or a large d don't apply to it. With heavy tails the two are far apart: in
+#'   [smart_drug] `d_scale` is 0.63 and Cohen's d of the rows is 0.33.
 #' * `d_sd`: difference divided by the root mean square of the two standard
 #'   deviations. `NA` when more than 1% of the draws have `nu` of 2 or less,
-#'   where the standard deviation is infinite.
+#'   where the standard deviation is infinite. `superiority` has a value there.
 #' * `scale_ratio`: treatment scale divided by reference scale.
 #' * `superiority`: probability that a random treatment value is larger than a
 #'   random reference value, the common language effect size of McGraw and
@@ -138,15 +142,29 @@ best_effects <- function(fit, mass = 0.95, interval = interval_type(),
   }
   labels <- contrast_labels(fit)
   rows <- list()
+  gaps <- list()
   for (k in seq_along(labels)) {
     x <- contrast_draws(fit, k)
     for (metric in metrics) {
       value <- metric_table[[metric]]$compute(x)
-      report_undefined(value, metric)
+      reason <- attr(value, "reason")
+      if (!is.null(reason)) {
+        gap <- paste(metric, reason)
+        gaps[[gap]] <- list(
+          value = value, metric = metric,
+          contrasts = c(gaps[[gap]]$contrasts, labels[k])
+        )
+      }
       rows[[length(rows) + 1]] <- summarize_metric(
         value, labels[k], metric, mass, interval
       )
     }
+  }
+  for (gap in gaps) {
+    everywhere <- length(gap$contrasts) == length(labels)
+    report_undefined(
+      gap$value, gap$metric, if (!everywhere) gap$contrasts
+    )
   }
   if (!is.null(fit$unadjusted) && "difference" %in% metrics) {
     for (k in seq_along(labels)) {
@@ -161,12 +179,16 @@ best_effects <- function(fit, mass = 0.95, interval = interval_type(),
   attr(out, "interval") <- interval
   attr(out, "outcome") <- fit$names$outcome
   attr(out, "estimand") <- estimand_of(fit)
-  class(out) <- c("best2_effects", class(out))
+  attr(out, "prior_only") <- if (isTRUE(fit$prior_only)) TRUE
+  out <- result_table(out, "best2_effects")
   out
 }
 
 #' @export
 print.best2_effects <- function(x, ...) {
+  if (!is_whole(x, some_rows = TRUE)) {
+    return(NextMethod())
+  }
   needed <- c("contrast", "metric", "median", "lower", "upper")
   known <- c(names(metric_table), "difference_unadjusted")
   whole <- all(needed %in% names(x)) && !is.null(attr(x, "mass"))
@@ -180,8 +202,12 @@ print.best2_effects <- function(x, ...) {
       metric_table[[m]]$label
     }
   }, character(1))
+  # The two probabilities lie strictly between 0 and 1.
+  probability <- x$metric %in% c("superiority", "overlap")
   number <- function(v) {
-    ifelse(is.na(v), "undefined", format_limit(signif(v, 3)))
+    shown <- format_limit(signif(v, 3))
+    shown[probability] <- format_unit(v[probability])
+    ifelse(is.na(v), "undefined", shown)
   }
   middle <- number(x$median)
   limits <- ifelse(
@@ -214,6 +240,9 @@ print.best2_effects <- function(x, ...) {
       "The difference is ", attr(x, "estimand", exact = TRUE), "."
     )))
   }
+  if (isTRUE(attr(x, "prior_only"))) {
+    cat("The fit sampled the prior alone, without the data.\n")
+  }
   cat(ui_muted(paste(
     "The columns are contrast, metric, median, lower and upper; see",
     "?best_effects for what each metric means."
@@ -221,13 +250,20 @@ print.best2_effects <- function(x, ...) {
   invisible(x)
 }
 
-report_undefined <- function(value, metric) {
+# Says why a metric has no value, and in which contrasts when it has one in
+# the others.
+report_undefined <- function(value, metric, contrasts = NULL) {
   reason <- attr(value, "reason")
   if (is.null(reason)) {
     return(invisible())
   }
+  where <- if (length(contrasts) > 0) " for {.val {contrasts}}"
   best2_inform(
-    c("{.field {metric}} is {.code NA}.", "i" = "{reason}."),
+    c(
+      paste0("{.field {metric}} is {.code NA}", where, "."),
+      "i" = "{capitalize(reason)}.",
+      "i" = attr(value, "instead")
+    ),
     class = attr(value, "message_class") %||% "best2_message_infinite_sd"
   )
 }

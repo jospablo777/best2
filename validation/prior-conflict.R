@@ -11,16 +11,27 @@
 #   the first of them also with family = "mean"; one group of normal values;
 #   conversions with a base rate of 0.3 and counts with a mean of 3, with the
 #   effect on the log odds and on the log rate. 5, 20 or 200 rows per arm, and
-#   50 or 500 for conversions and counts. The SD of the prior is 0.1, 1 or 10
-#   standard errors of the estimate. When the prior is right, it is centred at
-#   0 and the effect is drawn from it. When it is wrong, the effect is 0 and
-#   the middle of the prior lies 6 SDs of the prior predictive distribution
-#   away. (A far effect in place of a far prior would take conversion rates to
-#   0 or 1, where no data can show its size.)
+#   50 or 500 for conversions and counts. From version 0.3.2 on, lognormal
+#   values with family = "lognormal", also with half of the units at zero and
+#   family = "hurdle", with the effect on the mean of the logs (20 or 200 rows
+#   per arm with a value above zero), and normal values with a covariate: 20 or
+#   200 rows per arm, whose slopes are in the model, and 1,500, adjusted before
+#   it. The covariate explains 64% of the variance of both arms (`covariate`),
+#   or it has slopes of 0 and 2 (`slopes`), and then half of the variance of the
+#   effect in the population comes from the sampling of the covariate (Lin,
+#   2013, p. 307). The SD of the prior is 0.1, 1 or 10 standard errors of the
+#   estimate. When the prior is right, it is centred at 0 and the effect is
+#   drawn from it. When it is wrong, the effect is 0 and the middle of the
+#   prior lies 6 SDs of the prior predictive distribution away. (A far effect in
+#   place of a far prior would take conversion rates to 0 or 1, where no data
+#   can show its size.)
 # Target. Whether best_fit() gives the warning.
 # Methods. best_fit() with that prior: the check of this version, `rows`, and
-#   the one of version 0.3.0 on the same fits, `posterior`. Two chains of 500
-#   draws, since the check reads only their mean and their variance.
+#   the one of version 0.3.0 on the same fits, `posterior`, which lognormal and
+#   hurdle fits did not have. `rows` compares the prior with the rows or, for
+#   the t model and with covariates, with a run that has the default prior. Two
+#   chains of 500 draws, since the check reads only their mean and their
+#   variance.
 # Performance measures. `alarms`, the share of fits with a right prior that
 #   get the warning, which is made to be 1%; `detected`, the share with a
 #   wrong prior that get it.
@@ -30,7 +41,8 @@
 #   Rscript validation/prior-conflict.R [experiments]
 # Results: inst/validation/prior-conflict.csv
 #
-# Depends: fit binomial count R/prior-conflict.R R/notes.R
+# Depends: fit binomial count lognormal R/prior-conflict.R R/bayes-factor.R
+# Depends: R/mcse.R R/notes.R
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
 source("validation/ademp.R")
@@ -48,6 +60,9 @@ shifted <- function(noise, sd) {
   )
 }
 skewed <- function(n) stats::rlnorm(n) - exp(0.5)
+shifted_logs <- function(n, effect) {
+  stats::rnorm(2 * n, 3 + rep(c(0, effect), each = n))
+}
 designs <- list(
   normal = c(shifted(stats::rnorm, 1), family = "student"),
   t3 = c(shifted(function(n) stats::rt(n, 3), sqrt(3)), family = "student"),
@@ -72,15 +87,58 @@ designs <- list(
       two(n, stats::rpois(2 * n, rep(3 * exp(c(0, effect)), each = n)))
     },
     se = function(n) sqrt(2 / (n * 3)), family = "count"
+  ),
+  logs = list(
+    draw = function(n, effect) two(n, exp(shifted_logs(n, effect))),
+    se = function(n) sqrt(2 / n), family = "lognormal"
+  ),
+  zeros = list(
+    draw = function(n, effect) {
+      buys <- stats::rbinom(2 * n, 1, 0.5)
+      two(n, buys * exp(shifted_logs(n, effect)))
+    },
+    se = function(n) sqrt(4 / n), family = "hurdle"
+  ),
+  covariate = list(
+    draw = function(n, effect) {
+      x <- stats::rnorm(2 * n)
+      y <- 0.8 * x + 0.6 * stats::rnorm(2 * n) + rep(c(0, effect), each = n)
+      cbind(two(n, y), x = x)
+    },
+    se = function(n) 0.6 * sqrt(2 / n), family = "student"
+  ),
+  slopes = list(
+    draw = function(n, effect) {
+      x <- stats::rnorm(2 * n)
+      treated <- rep(0:1, each = n)
+      y <- treated * (2 * x + effect) + stats::rnorm(2 * n)
+      cbind(two(n, y), x = x)
+    },
+    se = function(n) sqrt(2 / n + 2^2 / (2 * n)), family = "student"
   )
 )
 
 # The check of version 0.3.0: the prior divided out of the posterior, whatever
-# is left.
+# is left. Precisions subtract, and when the draws are wider than the prior each
+# one weighs the inverse of its prior density.
 old_check <- function(fit) {
+  if (isTRUE(fit$family %in% c("lognormal", "hurdle"))) {
+    return(NA)
+  }
   prior <- fit_effect_prior(fit)
-  data <- quiet(likelihood_from_draws(effect_draws(fit, 1), prior))
-  z <- (data$estimate - prior$mean) / sqrt(data$variance + prior$sd^2)
+  draws <- effect_draws(fit, 1)
+  precision <- 1 / stats::var(draws) - 1 / prior$sd^2
+  if (precision > 0) {
+    from_data <- mean(draws) / stats::var(draws) - prior$mean / prior$sd^2
+    estimate <- from_data / precision
+    variance <- 1 / precision
+  } else {
+    log_weight <- ((draws - prior$mean) / prior$sd)^2 / 2
+    weight <- exp(log_weight - max(log_weight))
+    estimate <- stats::weighted.mean(draws, weight)
+    variance <- stats::weighted.mean((draws - estimate)^2, weight)
+  }
+  z <- (estimate - prior$mean) / sqrt(variance + prior$sd^2)
   2 * stats::pnorm(-abs(z)) < 0.01
 }
 
@@ -97,6 +155,9 @@ one <- function(i, design, n, width, right) {
   if (!is.null(data$g)) {
     arguments <- c(arguments, list(group = quote(g), reference = "a"))
   }
+  if (!is.null(data$x)) {
+    arguments <- c(arguments, list(covariates = quote(x)))
+  }
   # A sample that best_fit() refuses, such as an arm without conversions, is
   # drawn again.
   fit <- tryCatch(quiet(do.call(best_fit, arguments)), error = function(e) NULL)
@@ -109,14 +170,17 @@ one <- function(i, design, n, width, right) {
   )
 }
 
-cells <- expand.grid(
-  width = c(0.1, 1, 10), n = c(5, 20, 200), design = names(designs),
-  stringsAsFactors = FALSE
+sizes <- list(
+  conversions = c(50, 500), counts = c(50, 500), zeros = c(40, 400),
+  covariate = c(20, 200, 1500), slopes = c(20, 200, 1500)
 )
-rates <- cells$design %in% c("conversions", "counts")
-cells <- cells[!(rates & cells$n == 5), ]
-rates <- cells$design %in% c("conversions", "counts")
-cells$n[rates] <- c(`20` = 50, `200` = 500)[as.character(cells$n[rates])]
+cells <- do.call(rbind, lapply(names(designs), function(design) {
+  n <- sizes[[design]]
+  expand.grid(
+    width = c(0.1, 1, 10), n = if (is.null(n)) c(5, 20, 200) else n,
+    design = design, stringsAsFactors = FALSE
+  )
+}))
 
 results <- do.call(rbind, lapply(seq_len(nrow(cells)), function(i) {
   cell <- cells[i, ]
@@ -143,6 +207,7 @@ results <- do.call(rbind, lapply(seq_len(nrow(cells)), function(i) {
     row.names = NULL
   )
 }))
+results <- results[!is.na(results$alarms), ]
 utils::write.csv(results, "inst/validation/prior-conflict.csv", row.names = FALSE)
 
 rows <- results[results$check == "rows", ]
@@ -161,6 +226,10 @@ cat(
 #
 # Evans, M., & Moshonov, H. (2006). Checking for prior-data conflict. Bayesian
 # Analysis, 1(4), 893-914. https://doi.org/10.1214/06-BA129
+#
+# Lin, W. (2013). Agnostic notes on regression adjustments to experimental data:
+# Reexamining Freedman's critique. The Annals of Applied Statistics, 7(1),
+# 295-318. https://doi.org/10.1214/12-AOAS583
 #
 # Yuen, K. K. (1974). The two-sample trimmed t for unequal population variances.
 # Biometrika, 61(1), 165-170. https://doi.org/10.1093/biomet/61.1.165

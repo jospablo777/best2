@@ -42,7 +42,7 @@
 best_quality <- function(plan = NULL, fit = NULL, decision = NULL,
                          power = 0.8) {
   if (!is.null(plan)) check_class(plan, "best2_plan", "best_plan")
-  if (!is.null(fit)) check_fit(fit)
+  if (!is.null(fit)) check_result(fit)
   if (!is.null(decision)) {
     check_class(decision, "best2_decision", "best_decide")
   }
@@ -72,7 +72,7 @@ best_quality <- function(plan = NULL, fit = NULL, decision = NULL,
   } else {
     NA_real_
   }
-  class(out) <- c("best2_quality", class(out))
+  out <- result_table(out, "best2_quality")
   out
 }
 
@@ -116,10 +116,11 @@ quality_design <- function(plan, power) {
         if (at_target$ship >= power) "ok" else "warning",
         paste0(
           "Ships an effect of ", format_number_plain(target), " (twice the ",
-          "ROPE limit) with probability ", format_percent(at_target$ship),
+          "ROPE limit) with probability ",
+          format_beside(at_target$ship, power),
           if (at_target$ship < power) {
             paste0(
-              ", below ", format_percent(power), ". Plan more rows, use ",
+              ", below ", format_level(power), ". Plan more rows, use ",
               "covariates, or accept that a real effect of this size will ",
               "often go undetected."
             )
@@ -132,8 +133,8 @@ quality_design <- function(plan, power) {
         "design", "False ships with no effect",
         if (null$ship <= 0.05) "ok" else "warning",
         paste0(
-          "With no effect the plan ships in ", format_percent(null$ship),
-          " of tests."
+          "With no effect the plan ships in ",
+          format_beside(null$ship, 0.05), " of tests."
         )
       )
     ))
@@ -218,7 +219,7 @@ quality_execution <- function(plan, fit) {
       "execution", "The sampler converged",
       if (converged) "ok" else "warning",
       if (converged) {
-        "R-hat below 1.01 and enough effective draws."
+        decimal_text("R-hat below 1.01 and enough effective draws.")
       } else {
         "Some parameters did not converge; refit before deciding."
       }
@@ -282,13 +283,16 @@ format_number_plain <- function(x) format(signif(x, 3), drop0trailing = TRUE)
 
 #' @export
 print.best2_quality <- function(x, ...) {
+  if (!is_whole(x)) {
+    return(NextMethod())
+  }
   score <- attr(x, "score", exact = TRUE)
   checkable <- sum(x$status != "confirm")
   headline <- if (is.na(score)) {
     "Quality: nothing to score yet."
   } else {
     paste0(
-      "Quality score ", format_percent(score), ": ",
+      "Quality score ", format_share(score), ": ",
       sum(x$status == "ok"), " of ", checkable, " checks ok, ",
       sum(x$status == "confirm"), " for you to confirm."
     )

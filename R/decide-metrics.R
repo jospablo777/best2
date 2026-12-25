@@ -187,12 +187,15 @@ best_decide_metrics <- function(fits,
   attr(out, "decision") <- decision
   attr(out, "power_per_metric") <- 1 - beta / (n_guard + 1)
   attr(out, "alpha") <- alpha
-  class(out) <- c("best2_metric_decision", class(out))
+  out <- result_table(out, "best2_metric_decision")
   out
 }
 
 #' @export
 print.best2_metric_decision <- function(x, ...) {
+  if (!is_whole(x)) {
+    return(NextMethod())
+  }
   decision <- attr(x, "decision")
   headline <- switch(decision,
     ship = paste(
@@ -215,13 +218,14 @@ print.best2_metric_decision <- function(x, ...) {
     }
     cat(
       "  ", mark, " ", x$metric[i], " (", x$role[i], "): ",
-      x$condition[i], " with probability ", format_percent(x$probability[i]),
-      ", needs ", format_percent(x$threshold[i]), "\n",
+      x$condition[i], " with probability ",
+      format_beside(x$probability[i], x$threshold[i]), ", needs ",
+      format_level(x$threshold[i]), "\n",
       sep = ""
     )
   }
   cat(ui_muted(paste0(
-    "\nPlan each metric for ", format_percent(attr(x, "power_per_metric")),
+    "\nPlan each metric for ", format_level(attr(x, "power_per_metric")),
     " power so the decision keeps its power (Schultzberg et al., 2024)."
   )), "\n", sep = "")
   invisible(x)

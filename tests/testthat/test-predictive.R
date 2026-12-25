@@ -78,3 +78,26 @@ test_that("best_predictive_success() needs two arms", {
     class = "best2_error_unsupported"
   )
 })
+
+test_that("a prior that the user chose doesn't grow with the rows", {
+  # The rows so far give 0.3 with variance 0.01, a quarter of the final
+  # information, and the prior is N(0, 0.15^2).
+  rows <- 0.01
+  prior <- 0.15^2
+  now <- 1 / (1 / rows + 1 / prior)
+  fit <- predictive_fit(now * 0.3 / rows, sqrt(now))
+  fit$priors <- best_priors(effect = prior_normal(0, sqrt(prior)))
+  fit$scaling <- list(center = 0, scale = 1)
+  predicted <- best_predictive_success(fit, n = 800)
+  expect_equal(predicted$fraction, 0.25)
+  # The same by simulation: true effects from the posterior, the other three
+  # quarters of the rows, and the decision of a fit with the same prior.
+  final <- withr::with_seed(5, {
+    truth <- stats::rnorm(4e5, now * 0.3 / rows, sqrt(now))
+    rest <- stats::rnorm(4e5, truth, sqrt(rows / 3))
+    v <- 1 / (4 / rows + 1 / prior)
+    m <- v * (0.3 / rows + rest * 3 / rows)
+    mean(stats::pnorm(0.25, m, sqrt(v), lower.tail = FALSE) > 0.95)
+  })
+  expect_equal(predicted$better / final, 1, tolerance = 0.05)
+})

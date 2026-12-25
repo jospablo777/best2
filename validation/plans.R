@@ -24,6 +24,7 @@
 # Results: inst/validation/plans.csv
 #
 # Depends: fit R/plan.R R/looks.R R/power.R R/decide.R R/monitor.R
+# Depends: R/mcse.R
 
 pkgload::load_all(quiet = TRUE, debug = FALSE)
 

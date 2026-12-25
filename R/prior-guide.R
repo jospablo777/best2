@@ -48,7 +48,9 @@
 #' 2008). For a normal prior with SD \eqn{\tau}{tau} it is
 #' \eqn{2\sigma^2/\tau^2}{2 sigma^2 / tau^2}, so the default
 #' (\eqn{\tau = 2.5\sigma}{tau = 2.5 sigma}) counts as a third of a row. The
-#' prior from past experiments is the mixture
+#' mean of one group, or of the differences of pairs, has the information
+#' \eqn{n/\sigma^2}{n / sigma^2}, and there the prior counts as half as many
+#' rows. The prior from past experiments is the mixture
 #' \deqn{p(\delta) = 0.8\, g(\delta) + 0.2\, N(\delta \mid 0,
 #'   2.5\sigma),}{p(delta) = 0.8 g(delta) + 0.2 N(delta | 0, 2.5 sigma),}
 #' with \eqn{g} the predictive distribution of a new effect from
@@ -232,11 +234,11 @@ best_prior_guide <- function(baseline = NULL,
       "Reproducing results of the BEST package, or small studies where",
       "large differences are possible: it doesn't pull them toward zero."
     ),
-    caution = paste(
+    caution = decimal_text(paste(
       "Intervals are wider: 1.3 to 1.8 times the default's with 5 rows per",
       "arm in the package's study, and up to 1.2 times with 10. It expects",
       "data far outside anything observed."
-    )
+    ))
   )
 
   rows <- lapply(names(options), function(name) {
@@ -260,7 +262,7 @@ best_prior_guide <- function(baseline = NULL,
   attr(out, "sd") <- sd
   attr(out, "rope") <- rope
   attr(out, "goal") <- goal
-  class(out) <- c("best2_prior_guide", class(out))
+  out <- result_table(out, "best2_prior_guide")
   out
 }
 
@@ -301,6 +303,9 @@ recommend_option <- function(goal, past, plausible, beliefs, n) {
 
 #' @export
 print.best2_prior_guide <- function(x, ...) {
+  if (!is_whole(x, some_rows = TRUE)) {
+    return(NextMethod())
+  }
   cat(ui_strong(paste0(
     "Prior choices for ", if (attr(x, "goal") == "plan") {
       "a plan"
@@ -352,7 +357,10 @@ prior_centre <- function(prior) {
   sum(p$weights * vapply(p$parts, function(c) c$mean, numeric(1)))
 }
 
-describe_effect <- function(priors, sd, unit) {
+# `per_arm` is FALSE for one group, or the differences of pairs. The mean of n
+# rows has half the variance of a difference of two such means, so the prior is
+# worth half as many rows.
+describe_effect <- function(priors, sd, unit, per_arm = TRUE) {
   prior <- effect_prior(priors, sd)
   if (is.null(prior)) {
     return(paste(
@@ -375,7 +383,8 @@ describe_effect <- function(priors, sd, unit) {
   worth <- if (is.null(sd) && !is.null(priors$effect)) {
     " Give the outcome's SD to see how many rows of data it counts as."
   } else {
-    paste0(" It counts as ", format_rows(prior_rows(prior, sd)), " of data.")
+    rows <- prior_rows(prior, sd) / if (per_arm) 1 else 2
+    paste0(" It counts as ", format_rows(rows, per_arm), " of data.")
   }
   paste0(
     "Difference: 95% of the prior lies between ", shown(limits[1]), " and ",
@@ -394,11 +403,12 @@ describe_effect <- function(priors, sd, unit) {
   )
 }
 
-format_rows <- function(rows) {
+format_rows <- function(rows, per_arm = TRUE) {
+  place <- if (per_arm) " per arm"
   if (rows < 1) {
-    return("less than 1 row per arm")
+    return(paste0("less than 1 row", place))
   }
-  paste0("about ", count_text(signif(rows, 2)), " rows per arm")
+  paste0("about ", count_text(signif(rows, 2)), " rows", place)
 }
 
 describe_priors <- function(priors, scale = NULL) {

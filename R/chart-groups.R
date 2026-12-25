@@ -107,7 +107,10 @@ draw_groups <- function(ctx) {
     ggplot2::scale_fill_manual(values = arm_colors) +
     ggplot2::scale_y_continuous(
       breaks = NULL,
-      expand = ggplot2::expansion(c(0.02, 0.12))
+      # Room for the names above the peaks, which take more of a low panel.
+      expand = ggplot2::expansion(
+        c(0.02, if (is.null(ctx$panel_height)) 0.12 else 0.3)
+      )
     ) +
     ggplot2::coord_cartesian(xlim = data$view) +
     ggplot2::labs(

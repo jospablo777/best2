@@ -119,6 +119,24 @@ test_that("charts keep their approved appearance", {
   )
 })
 
+test_that("the predicted heights are the ones of the fitted model", {
+  fit <- local_example_fit()
+  ctx <- chart_context(fit, "difference", NULL, 1, best_style("modern"))
+  drawn <- compute_predictive(ctx)
+  # The dots that the median draw of the first arm puts in each column.
+  names <- variable_names(2)
+  row <- drawn$predicted[drawn$predicted$arm == fit$arms$name[1], ]
+  half <- drawn$width / 2
+  center <- stats::median(fit$draws[[names$mu[1]]])
+  scale <- stats::median(fit$draws[[names$sigma[1]]])
+  nu <- stats::median(fit$draws$nu)
+  share <- stats::pt((row$x + half - center) / scale, nu) -
+    stats::pt((row$x - half - center) / scale, nu)
+  expect_gt(max(row$mid), 4)
+  expect_lt(max(abs(row$mid - 100 * share)), 2)
+  expect_true(all(row$low <= row$mid & row$mid <= row$high))
+})
+
 test_that("the PIT chart needs data and draws a band per arm", {
   skip_if_not_installed("loo")
   fit <- local_example_fit()
@@ -258,6 +276,41 @@ test_that("labels of the exceedance marks never overlap", {
   }
 })
 
+# Until 0.3.2 the labels sat on the curve, and those of a curve that starts near
+# 0% fell under the panel.
+test_that("labels of the exceedance marks keep clear of the curve", {
+  x <- seq(-2, 2.6, length.out = 400)
+  for (height in c(1, 1.7)) {
+    for (width in c(3.5, 7)) {
+      for (rising in c(TRUE, FALSE)) {
+        side <- function(v) stats::pnorm(v, 1, 0.43, lower.tail = rising)
+        at <- if (rising) c(-2, 0) else c(0, 2)
+        marks <- tibble::tibble(x = at, y = side(at), label = "99% above 0")
+        m <- exceedance_labels(marks, rising, c(-2, 2.6), width)
+        m <- clear_labels(
+          m, tibble::tibble(x = x, y = side(x)), c(-2, 2.6), 0, width, height
+        )
+        w <- width - 0.6
+        across <- function(v) (v + 2 + 0.23) / 5.06 * w
+        up <- function(v) (v + 0.0525) / 1.155 * height
+        lines <- strsplit(m$label, "\n", fixed = TRUE)
+        wide <- 0.07 * vapply(lines, function(l) max(nchar(l)), numeric(1))
+        high <- 0.15 * lengths(lines)
+        left <- across(m$x) - m$hjust * wide
+        bottom <- up(m$y) - m$vjust * high
+        expect_true(all(left >= 0 & left + wide <= w))
+        expect_true(all(bottom >= 0 & bottom + high <= height))
+        for (i in 1:2) {
+          expect_false(any(
+            across(x) > left[i] & across(x) < left[i] + wide[i] &
+              up(side(x)) > bottom[i] & up(side(x)) < bottom[i] + high[i]
+          ))
+        }
+      }
+    }
+  }
+})
+
 test_that("dots shrink with the width of the chart", {
   skip_on_cran()
   fit <- local_example_fit()
@@ -317,6 +370,11 @@ test_that("every metric gets an axis, a title and a subtitle", {
   # A difference far from zero: the axis points to zero with an arrow.
   three <- local_extra_fit("three")
   expect_no_error(ggplot2::ggplot_build(autoplot(three, contrast = 2)))
+  # With several comparisons the chart of the ROPE names its own.
+  rope <- autoplot(three, type = "rope", contrast = 2)
+  expect_match(rope$labels$subtitle, paste(
+    three$contrasts$treatment[2], "minus", three$contrasts$reference[2]
+  ), fixed = TRUE)
   withr::local_pdf(NULL)
   expect_invisible(plot(fit))
 })

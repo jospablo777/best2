@@ -13,13 +13,21 @@
 # families. The rate ratio is stored as `rate_ratio`, the log rates as
 # `log_mu_*` and the dispersions as `phi_*`.
 #
-# The posterior mean of each rate is the arm's raw rate, whatever the shape
-# of the counts, but the width of its interval rests on the model's
-# variance. When the counts vary more than the negative binomial allows (a
-# few heavy users), that interval is too narrow: 83% coverage in
-# validation/count-family.R. The draws of each arm's log rate are therefore
-# widened around their mean by sqrt(max(1, observed / model variance)), the
-# sandwich variance of the mean (Mueller, 2013), and never narrowed.
+# When all the units have the same exposure, the posterior of each rate is
+# centered at the arm's total count over its total exposure, whatever the
+# shape of the counts. When they don't, unit i weighs
+# 1 / (1 + rate e_i / phi) in the rate, and both numbers agree only if the
+# rate is the same at every exposure. exposure_rate_test() compares them.
+#
+# The width of the interval rests on the model's variance. When the counts
+# vary more than the negative binomial allows (a few heavy users), that
+# interval is too narrow: 83% coverage in validation/count-family.R. The
+# draws of each arm's log rate are therefore widened around their mean by
+# sqrt(max(1, observed / model variance)), the sandwich variance of the rate
+# (Mueller, 2013), and never narrowed. With a prior on the effect chosen by
+# the user the rows of the arm weigh less instead, by that ratio, which is the
+# magnitude adjustment of Ribatet et al. (2009, sec. 2.1): the draws of a narrow
+# prior widened afterwards were wider than the prior (R/center-spread.R).
 #
 # Counts with covariates are fitted by best_fit() with the linear model of
 # the count and a slope per arm (Lin, 2013), not here: see count.stan.
@@ -63,15 +71,29 @@ fit_count <- function(data, outcome, group, reference, exposure, rope,
   stan_data <- count_stan_data(points, arms, priors, prior_only)
   started <- Sys.time()
   stanfit <- run_count(stan_data, sampler, seed)
-  ratio <- if (prior_only) {
-    rep(1, nrow(arms))
-  } else {
-    count_variance_ratio(stanfit, y, e, index, arms)
+  ratio <- rep(1, nrow(arms))
+  rate_test <- NULL
+  if (!prior_only) {
+    # The model variance is linear in 1 / phi, so it takes the posterior mean
+    # of 1 / phi. The mean of phi, whose posterior is skewed right, would
+    # understate it.
+    over <- colMeans(1 / as.matrix(stanfit, pars = "phi"))
+    ratio <- count_variance_ratio(points, over)
+    rate_test <- exposure_rate_test(points, over, arms$name)
+    warn_exposure_rate(rate_test, outcome, exposure, group)
   }
-  draws <- count_draws(stanfit, nrow(arms), sqrt(pmax(ratio, 1)),
+  widened <- ratio > 1.1
+  widen <- sqrt(pmax(ratio, 1))
+  if (!is.null(priors$effect)) {
+    widen <- rep(1, nrow(arms))
+    if (any(widened)) {
+      stan_data <- weigh_arms(stan_data, 1 / pmax(ratio, 1))
+      stanfit <- run_count(stan_data, sampler, seed)
+    }
+  }
+  draws <- count_draws(stanfit, nrow(arms), widen,
     points = points, stan_data = stan_data
   )
-  widened <- ratio > 1.1
   if (any(widened)) {
     best2_inform(
       c(
@@ -79,7 +101,7 @@ fit_count <- function(data, outcome, group, reference, exposure, rope,
          binomial allows: observed variance {signif(ratio[widened], 2)}
          times the model's.",
         "i" = "Intervals of the rates use the observed variance, the
-               sandwich variance of the mean (M\u00fcller, 2013).
+               sandwich variance of the rate (M\u00fcller, 2013).
                {.fn best_check} shows the shape of the counts."
       ),
       class = "best2_message_count_widened"
@@ -92,7 +114,7 @@ fit_count <- function(data, outcome, group, reference, exposure, rope,
     best2_inform(
       c(
         "The counts vary less than the negative binomial says, so the
-         intervals are about {sprintf('%.1f', 1 / sqrt(mean(ratio)))} times as
+         intervals are about {fixed_text(1 / sqrt(mean(ratio)), 1)} times as
          wide as they need to be.",
         "i" = "{.code family = \"mean\"} compares the mean counts with their
                observed spread."
@@ -126,6 +148,7 @@ fit_count <- function(data, outcome, group, reference, exposure, rope,
       covariates = list(method = "none"),
       scaling = list(center = 0, scale = 1),
       variance_ratio = stats::setNames(ratio, arms$name),
+      rate_test = rate_test,
       rope = rope,
       better = better,
       allocation = allocation,
@@ -289,6 +312,11 @@ count_stan_data <- function(points, arms, priors, prior_only) {
     out$over_scale <- as.array(rep(1, k))
     attr(out, "over_start") <- as.array(rep(0, k))
   }
+  distances <- tied_arms(
+    out$eta_hat, if (prior_only) Inf else out$eta_step,
+    if (!is.null(priors$effect)) stan_effect_prior(out)
+  )
+  out[names(distances)] <- distances
   out
 }
 
@@ -314,22 +342,112 @@ rate_ratio_name <- function(k, j) {
   if (k == 2) "rate_ratio" else paste0("rate_ratio[", j, "]")
 }
 
-# Ratio of the observed to the model variance of each arm's sum of counts,
-# at the arm's rate r: sum (y - r e)^2 / sum (r e + (r e)^2 / phi). The
-# model variance is linear in 1 / phi, so it takes the posterior mean of
-# 1 / phi; the mean of phi, whose posterior is skewed right, would
-# understate it.
-count_variance_ratio <- function(stanfit, y, e, index, arms) {
-  over <- colMeans(1 / as.matrix(stanfit, pars = "phi"))
-  vapply(seq_len(nrow(arms)), function(k) {
-    rows <- index == k
-    m <- arms$events[k] / arms$exposure[k] * e[rows]
-    model <- sum(m + m^2 * over[k])
+# The rate of highest likelihood of one arm given its overdispersion `over`,
+# 1 / phi, from its points: the root of the score of the log rate,
+# sum w_i (y_i - r e_i) with w_i = 1 / (1 + r e_i over). With equal exposures
+# it is the total count over the total exposure for any `over`.
+count_rate <- function(points, over) {
+  e <- exp(points$log_exposure)
+  rate <- sum(points$w * points$y) / sum(points$w * e)
+  for (i in seq_len(200)) {
+    weight <- points$w / (1 + rate * e * over)
+    last <- rate
+    rate <- sum(weight * points$y) / sum(weight * e)
+    if (abs(rate - last) <= 1e-10 * last) break
+  }
+  rate
+}
+
+# Ratio of the sandwich variance of each arm's log rate to the one of the
+# model. The score sum w_i (y_i - m_i) of count_rate() has variance
+# sum w_i^2 (y_i - m_i)^2 in the data and sum w_i m_i in the model. Without
+# the weights the units of large exposure decide the ratio: with a few heavy
+# users, sessions that differ much between users and 200 units, coverage was
+# 89% without them and 94% with them.
+count_variance_ratio <- function(points, over) {
+  vapply(seq_along(over), function(k) {
+    own <- points[points$arm == k, ]
+    m <- count_rate(own, over[k]) * exp(own$log_exposure)
+    weight <- 1 / (1 + m * over[k])
+    model <- sum(own$w * weight * m)
     if (model <= 0) {
       return(1)
     }
-    sum((y[rows] - m)^2) / model
+    sum(own$w * weight^2 * (own$y - m)^2) / model
   }, numeric(1))
+}
+
+# Does the rate change with the exposure? One row per arm whose units differ
+# in exposure: its total count over its total exposure, the rate of the
+# model, their ratio and the p-value of the gap between them.
+#
+# A specification test in the sense of Hausman (1978): both numbers estimate
+# the rate when it is the same at every exposure, and they drift apart when
+# it isn't. With users who have fewer orders per session the more sessions
+# they have, the model puts the rate above the total. The gap is
+# sum k_i (y_i - r e_i), with k_i = w_i / sum(w e) - 1 / sum(e). Its standard
+# error is the larger of the one of the model and the one of the observed
+# residuals, because each fails alone at the 1% level: the first gave 5% to
+# 9% of alarms with a few heavy users, and the second 2.6% in skewed counts.
+exposure_rate_test <- function(points, over, names) {
+  rows <- lapply(seq_along(over), function(k) {
+    own <- points[points$arm == k, ]
+    e <- exp(own$log_exposure)
+    events <- sum(own$w * own$y)
+    if (events == 0 || diff(range(e)) == 0) {
+      return(NULL)
+    }
+    total <- events / sum(own$w * e)
+    model <- count_rate(own, over[k])
+    weight <- 1 / (1 + model * e * over[k])
+    part <- weight / sum(own$w * weight * e) - 1 / sum(own$w * e)
+    m <- total * e
+    error <- sqrt(max(
+      sum(own$w * part^2 * (m + m^2 * over[k])),
+      sum(own$w * part^2 * (own$y - m)^2)
+    ))
+    # Poisson counts have no gap, and no error of it.
+    z <- if (error > 0) abs(model - total) / error else 0
+    tibble::tibble(
+      arm = names[k], n = sum(own$w), rate = total, model = model,
+      ratio = model / total, p = 2 * stats::pnorm(-z)
+    )
+  })
+  if (all(lengths(rows) == 0)) {
+    return(NULL)
+  }
+  dplyr::bind_rows(rows)
+}
+
+# Arms whose rate is off by more than 2% and by more than chance, or NULL
+# without a test.
+wrong_exposure_rates <- function(test) {
+  if (is.null(test)) {
+    return(NULL)
+  }
+  test[test$p < 0.01 & abs(test$ratio - 1) > 0.02, ]
+}
+
+warn_exposure_rate <- function(test, outcome, exposure, group) {
+  wrong <- wrong_exposure_rates(test)
+  if (NROW(wrong) == 0) {
+    return(invisible())
+  }
+  worst <- wrong[which.max(abs(log(wrong$ratio))), ]
+  totals <- code_text(rlang::call2(
+    "best_ratio", quote(data), !!!rlang::syms(c(outcome, exposure, group))
+  ))
+  best2_warn(
+    c(
+      "The rate of {.val {worst$arm}} changes with {.var {exposure}}: it is
+       {signif(worst$model, 3)} in the model and {signif(worst$rate, 3)} for
+       the total of {.var {outcome}} over the total of {.var {exposure}}.",
+      "x" = "The model takes one rate for all the units of an arm, so the
+             difference in rates of this fit can be wrong.",
+      "i" = "{.code {totals}} compares the totals."
+    ),
+    class = "best2_warning_exposure_rate"
+  )
 }
 
 # Draws named as for the other families. `widen` scales the spread of each
@@ -426,7 +544,7 @@ count_rate_prior <- function(etas, stan_data) {
     )
   }
   for (j in seq_len(ncol(eta))[-1]) {
-    out <- out + log(prior_density(effect, eta[, j] - eta[, 1]))
+    out <- out + log_prior_density(effect, eta[, j] - eta[, 1])
   }
   out
 }
@@ -453,14 +571,15 @@ count_row_parameters <- function(object, newdata, ndraws) {
 
 # Posterior predictive checks of the shape of each arm (Gelman, Meng & Stern,
 # 1996), from the summaries kept in the fit. Zeros: the number of zeros is
-# Binomial(n, p0) with p0 = (phi / (m + phi))^phi, and `zeros_p` is
-# P(zeros_rep >= zeros_obs). Dispersion: the sample variance is close to
-# normal with mean k2 and variance (k4 + 2 k2^2) / n, where k2 and k4 are the
-# second and fourth cumulants of the negative binomial (k2 = m + m^2 / phi;
-# tests/testthat/test-count.R checks both against simulation), and
-# `dispersion_p` is P(var_rep >= var_obs). Both average
-# over up to 1,000 draws. Fits with exposure are not checked: their units
-# differ in mean.
+# Binomial(n, p0) with p0 = (phi / (m + phi))^phi, `zeros_p` is
+# P(zeros_rep >= zeros_obs) and `zeros_low_p` is P(zeros_rep <= zeros_obs). Both
+# are 1 when there are no zeros and the model expects none. Dispersion: the
+# sample variance is close to normal with mean k2 and variance (k4 + 2 k2^2) /
+# n, where k2 and k4 are the second and fourth cumulants of the negative
+# binomial (k2 = m + m^2 / phi; tests/testthat/test-count.R checks both against
+# simulation), and `dispersion_p` is P(var_rep >= var_obs). All average over up
+# to 1,000 draws. Fits with exposure are not checked, since the mean of each
+# unit differs.
 count_shape <- function(fit, max_draws = defaults$superiority_draws) {
   arms <- fit$arms
   if (!is.null(fit$names$exposure) || is.null(arms$variance)) {
@@ -478,6 +597,7 @@ count_shape <- function(fit, max_draws = defaults$superiority_draws) {
     zeros_p <- mean(stats::pbinom(arms$zeros[k] - 1, n, p0,
       lower.tail = FALSE
     ))
+    zeros_low_p <- mean(stats::pbinom(arms$zeros[k], n, p0))
     q <- m / (m + phi)
     k2 <- m + m^2 / phi
     k4 <- phi * q * (1 + 4 * q + q^2) / (1 - q)^4
@@ -487,11 +607,23 @@ count_shape <- function(fit, max_draws = defaults$superiority_draws) {
       zeros_observed = arms$zeros[k] / n,
       zeros_expected = mean(p0),
       zeros_p = zeros_p,
+      zeros_low_p = zeros_low_p,
       sd_ratio = sqrt(arms$variance[k] / stats::median(k2)),
       dispersion_p = mean(stats::pnorm(z, lower.tail = FALSE))
     )
   })
   dplyr::bind_rows(out)
+}
+
+# The data of the model with rows that weigh `weight` times as much, one weight
+# per arm.
+weigh_arms <- function(stan_data, weight) {
+  arm <- rep(seq_len(stan_data$K), stan_data$end - stan_data$start + 1)
+  stan_data$w <- as.array(stan_data$w * weight[arm])
+  stan_data$table_n <- as.array(
+    stan_data$table_n * weight[stan_data$table_arm]
+  )
+  stan_data
 }
 
 # References ----------------------------------------------------------------
@@ -503,3 +635,7 @@ count_shape <- function(fit, max_draws = defaults$superiority_draws) {
 # Mueller, U. K. (2013). Risk of Bayesian inference in misspecified models,
 # and the sandwich covariance matrix. Econometrica, 81(5), 1805-1849.
 # https://doi.org/10.3982/ECTA9097
+#
+# Ribatet, M., Cooley, D., & Davison, A. C. (2009). Bayesian inference from
+# composite likelihoods, with an application to spatial extremes. arXiv.
+# https://doi.org/10.48550/arXiv.0911.5357

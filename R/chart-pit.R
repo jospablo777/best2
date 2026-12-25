@@ -123,7 +123,7 @@ draw_pit <- function(ctx) {
     "predicted: above it, values are lower than predicted; below it, higher.",
     if (bad_k > 0) {
       paste0(
-        " ", bad_k, " rows have Pareto k above 0.7; their values are ",
+        " ", bad_k, " rows have Pareto k above ", 0.7, "; their values are ",
         "approximate."
       )
     } else {

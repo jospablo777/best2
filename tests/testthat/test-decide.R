@@ -69,7 +69,17 @@ test_that("decisions within Monte Carlo error are reported as unstable", {
     difference = difference, n_draws = 4000,
     rope = c(-0.5, 0.5)
   )
-  expect_message(best_decide(fit), class = "best2_message_decision_unstable")
+  expect_message(best_decide(fit), "best_sampler\\(\"precise\"\\)",
+    class = "best2_message_decision_unstable"
+  )
+  # The advice is of no use to a fit that has the draws (issue 26).
+  many <- new_test_fit(
+    difference = ifelse(runif(40000) < 0.9505, 1, 0), n_draws = 40000,
+    rope = c(-0.5, 0.5)
+  )
+  expect_message(best_decide(many), "40,000 draws already.*close call",
+    class = "best2_message_decision_unstable"
+  )
 })
 
 test_that("unreachable equivalence is explained (Linde et al., 2023)", {
@@ -251,15 +261,23 @@ test_that("the decision of a skeptical reader uses the prior of the guide", {
     rope = c(-0.5, 0.5)
   )
   fit$priors <- best_priors("classic")
-  p <- skeptical_probabilities(fit, fit$draws$difference, c(-0.5, 0.5))
+  reader <- skeptical_reader(fit, fit$draws$difference, c(-0.5, 0.5), 1)
+  p <- reader$probabilities
   exact <- stats::pnorm(0.5, 0.9 * 25 / 29, 1 / sqrt(29), lower.tail = FALSE)
   expect_equal(p[["higher"]], exact, tolerance = 0.01)
   decision <- best_decide(fit)
   expect_equal(decision$decision, "better")
   expect_equal(decision$skeptical, "undecided")
-  expect_output(print(decision), "skeptical reader")
+  # The estimate against 0 under that prior: 0.9 with an SD of 0.539.
+  expect_equal(
+    decision$skeptical_p, 2 * stats::pnorm(-0.9 / sqrt(0.2^2 + 0.5^2)),
+    tolerance = 0.02
+  )
+  expect_gt(decision$skeptical_p, 0.01)
+  expect_output(print(decision), "A skeptical reader would not say so yet")
   # The HDI rule has no posterior of a skeptical reader to compare with.
   expect_true(is.na(best_decide(fit, rule = "hdi_rope")$skeptical))
+  expect_true(is.na(best_decide(fit, rule = "hdi_rope")$skeptical_p))
 })
 
 test_that("Kruschke's rule names each zone", {
@@ -376,7 +394,7 @@ test_that("acting on luck with the default prior is told", {
   expect_no_match(capture_output(print(sure)), "acts\\s+on\\s+luck")
   # A prior chosen by the user is not the default one.
   chosen <- normal_decision_fit(1.2, 0.5)
-  chosen$priors$effect <- prior_normal(0, 0.5)
+  chosen$priors$effect <- prior_normal(0, 2)
   chosen <- suppressMessages(best_decide(chosen, cost = 1))
   expect_no_match(capture_output(print(chosen)), "acts\\s+on\\s+luck")
 })
@@ -388,4 +406,94 @@ test_that("some columns of a decision print as a table", {
   expect_output(print(some), "act")
   expect_s3_class(decision[1, ], "best2_decision")
   expect_output(print(decision[1, ]), "Expected value")
+})
+
+# Until 0.3.2 a probability of 0.946 was printed as "no zone reaches 95%
+# (above 95%)", and a threshold of 0.975 as 98% (issue 25).
+test_that("the statement never contradicts itself", {
+  near <- best_decide(constructed_fit(0.017, 0.037, 0.946)) |>
+    suppressMessages()
+  expect_equal(near$statement, paste(
+    "Undecided: no zone holds more than 95% (below 2%, inside 4%, above",
+    "94.6%)."
+  ))
+  strict <- best_decide(constructed_fit(0, 0.04, 0.96), threshold = 0.975)
+  expect_match(strict$statement, "no zone holds more than 97.5%", fixed = TRUE)
+  two <- best_decide(constructed_fit(0.2, 0.4, 0.4), threshold = c(0.975, 0.9))
+  expect_match(two$statement, "97.5% or 90%", fixed = TRUE)
+  just <- best_decide(constructed_fit(0, 0.049, 0.951, n = 2000)) |>
+    suppressMessages()
+  expect_match(just$statement, "probability 95.1%", fixed = TRUE)
+  hdi <- best_decide(constructed_fit(0.2, 0.4, 0.4),
+    rule = "hdi_rope", mass = 0.975
+  )
+  expect_match(hdi$statement, "the 97.5% HDI crosses", fixed = TRUE)
+})
+
+# Until 0.3.2 the print said that a skeptic would not believe it yet, whatever
+# the size of the difference (issue 27).
+test_that("a skeptical prior that the data contradict gets its own text", {
+  withr::local_seed(8)
+  fit <- new_test_fit(
+    difference = stats::rnorm(4000, 100, 15), n_draws = 4000, rope = 5
+  )
+  fit$priors <- best_priors("classic")
+  withr::local_options(best2.peeking = FALSE)
+  decision <- best_decide(fit)
+  expect_equal(decision$decision, "better")
+  expect_equal(decision$skeptical, "undecided")
+  expect_lt(decision$skeptical_p, 1e-6)
+  text <- paste(utils::capture.output(print(decision)), collapse = " ")
+  expect_match(text, "The data contradict that prior")
+  expect_match(text, "(p < 0.001)", fixed = TRUE)
+  expect_no_match(text, "would not say so yet")
+})
+
+test_that("a skeptical reader takes no prior of the fit for data", {
+  skip_on_cran()
+  withr::local_options(best2.peeking = FALSE)
+  # The two arms are the same, and the prior expects an effect. Until 0.3.2
+  # the skeptical reader found the effect too, with p-values of 0.0009 and
+  # 1e-07.
+  same <- data.frame(
+    g = rep(c("a", "b"), each = 300), bought = rep(rep(0:1, c(210, 90)), 2),
+    orders = rep(rep(c(0, 1, 2, 5), c(100, 80, 70, 50)), 2)
+  )
+  reader <- function(...) {
+    fit <- suppressMessages(suppressWarnings(best_fit(
+      same, ...,
+      group = g, reference = "a", seed = 1
+    )))
+    suppressMessages(best_decide(fit))
+  }
+  rates <- reader(
+    outcome = bought, family = "binomial", rope = 0.02,
+    priors = best_priors(effect = prior_normal(0.5, 0.05))
+  )
+  counts <- reader(
+    outcome = orders, family = "count", rope = 0.1,
+    priors = best_priors(effect = prior_normal(0.4, 0.04))
+  )
+  for (decision in list(rates, counts)) {
+    expect_equal(decision$decision, "better")
+    expect_false(decision$skeptical == "better")
+    expect_gt(decision$skeptical_p, 0.5)
+  }
+})
+
+# Until 0.3.2 the sentences of several arms were the same, "Undecided: no zone
+# holds more than 95%", without saying of what (issue 55).
+test_that("an undecided comparison among several is named", {
+  fit <- local_extra_fit("three")
+  difference <- fit$draws[["difference[2]"]]
+  rope <- abs(stats::median(difference)) + 1
+  decision <- suppressMessages(best_decide(fit, rope = rope, threshold = 0.99))
+  undecided <- decision$decision == "undecided"
+  expect_true(any(undecided))
+  expect_match(
+    decision$statement[undecided],
+    paste0("^Undecided for ", decision$contrast[undecided], ": no zone")
+  )
+  hdi <- suppressMessages(best_decide(fit, rope = rope, rule = "hdi_rope"))
+  expect_match(hdi$statement[1], "^Undecided for [A-Za-z]+ - Adelie: the 95%")
 })

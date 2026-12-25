@@ -22,7 +22,7 @@ fit_lognormal <- function(data, outcome, group, reference, rope, better,
                           allocation, priors, sampler, prior_only, seed,
                           call, covariates = character(),
                           missing_covariate = "error",
-                          values = "its data") {
+                          values = "its data", rows = "rows", kind = "logs") {
   y <- data[[outcome]]
   check_outcome(y, outcome, call = call)
   if (any(y <= 0)) {
@@ -37,16 +37,46 @@ fit_lognormal <- function(data, outcome, group, reference, rope, better,
       call = call
     )
   }
-  log_fit <- fit_log_scale(
-    data, outcome, group, reference, allocation,
-    priors, sampler, prior_only, seed, covariates, missing_covariate
+  log_fit <- withr::with_options(
+    list(best2.outcome_kind = kind),
+    fit_log_scale(
+      data, outcome, group, reference, allocation,
+      priors, sampler, prior_only, seed, covariates, missing_covariate
+    )
   )
   fit <- lognormal_fit(log_fit, rope, better, priors, call, data)
   if (!prior_only) {
     fit$mean_test <- lognormal_mean_test(log_fit, data, outcome, group)
     warn_lognormal_mean(fit$mean_test, values)
+    inform_lognormal_rows(fit, rows)
   }
   fit
+}
+
+# A mean of lognormal values is exp(mu + sigma^2 / 2), so the draws with a large
+# sigma have a mean that no row is near. With few rows there are many of them.
+inform_lognormal_rows <- function(fit, rows) {
+  names <- paste0("log_", variable_names(nrow(fit$arms))$sigma)
+  room <- vapply(names, function(name) {
+    half <- fit$draws[[name]]^2 / 2
+    exp(stats::quantile(half, 0.975, names = FALSE) - stats::median(half))
+  }, numeric(1))
+  worst <- which.max(room)
+  if (room[worst] < defaults$log_spread_room) {
+    return(invisible())
+  }
+  times <- if (room[worst] > 100) "over 100" else signif(room[[worst]], 2)
+  best2_inform(
+    c(
+      "The mean of {.val {fit$arms$name[worst]}} could be {times} times as
+       large, only because {fit$arms$n[worst]} {rows} say little about the
+       spread of its logs.",
+      "i" = "The mean of lognormal values depends on that spread and the median
+             doesn't. Compare the medians, with {.field ratio_medians} in the
+             draws, or collect more rows?"
+    ),
+    class = "best2_message_lognormal_rows"
+  )
 }
 
 # The normal model on log(y), through the Student-t family with nu fixed.
@@ -91,25 +121,31 @@ covariate_factor <- function(log_fit, data, k) {
     rows <- with_package_seed(5, sample.int(nrow(x), 2000))
     x <- x[rows, , drop = FALSE]
   }
-  suffix <- variable_names(nrow(log_fit$arms))$suffix[k]
-  if (identical(info$method, "two_stage")) {
-    slopes <- info$slopes$slope[info$slopes$arm == log_fit$arms$name[k]]
-    return(mean(exp(drop(x %*% slopes))))
-  }
-  b <- vapply(info$names, function(p) {
-    log_fit$draws[[paste0("b_", p, suffix)]]
-  }, numeric(posterior::ndraws(log_fit$draws)))
-  b <- matrix(b, ncol = length(info$names))
-  rowMeans(exp(b %*% t(x)))
+  rowMeans(exp(arm_slopes(log_fit, k) %*% t(x)))
 }
 
 # The factors of all the arms for the population that the units come from. The
 # averages over N units vary between samples with the covariance of their terms
 # over N, taken at the median slopes, and the arms share the units.
+#
+# With a prior chosen by the user the draws hold the moves of the centers, which
+# follow that prior. The averages move with them, by the regression of their
+# terms on x' b, and only the rest is noise of its own.
 population_factors <- function(log_fit, data, factors) {
   x <- covariates_for(log_fit, data)
-  terms <- exp(x %*% t(covariate_slopes(log_fit)))
-  noise <- population_shift(
+  lines <- x %*% t(covariate_slopes(log_fit))
+  terms <- exp(lines)
+  moved <- log_fit$covariates$moved
+  noise <- 0
+  if (!is.null(moved)) {
+    with_lines <- stats::lm.fit(cbind(1, lines), terms)
+    # An arm with the slopes of another one has no coefficient.
+    follow <- matrix(with_lines$coefficients, ncol = ncol(terms))[-1, ]
+    follow[is.na(follow)] <- 0
+    noise <- moved %*% follow
+    terms <- matrix(with_lines$residuals, ncol = ncol(terms))
+  }
+  noise <- noise + population_shift(
     stats::cov(terms), nrow(x), length(log_fit$draws$nu)
   )
   lapply(seq_along(factors), function(k) factors[[k]] + noise[, k])
@@ -118,14 +154,8 @@ population_factors <- function(log_fit, data, factors) {
 # Centers at the sample means of the covariates, as the lognormal means need
 # them: population_factors() brings the population in.
 sample_centers <- function(fit, k) {
-  names <- variable_names(nrow(fit$arms))
-  mu <- fit$draws[[names$mu[k]]]
-  shift <- fit$covariates$shift
-  if (is.null(shift)) {
-    return(mu)
-  }
-  at_sample_means <- matrix(0, 1, ncol(shift))
-  mu + drop(covariate_effect(fit, at_sample_means, k, seq_along(mu)))
+  mu <- fit$draws[[variable_names(nrow(fit$arms))$mu[k]]]
+  mu - center_moves(fit)[, k]
 }
 
 # Means and SDs on the outcome scale from the log-scale draws.
@@ -226,7 +256,8 @@ fit_hurdle <- function(data, outcome, group, reference, rope, better,
   size_fit <- fit_lognormal(
     positives, outcome, group, reference, NULL, better, NULL, priors,
     sampler, prior_only, seed, call,
-    values = "its values above zero"
+    values = "its values above zero", rows = "values above zero",
+    kind = "logs above zero"
   )
   k <- nrow(rate_fit$arms)
   names <- variable_names(k)

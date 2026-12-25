@@ -125,7 +125,9 @@ sampler_rows <- function(fit, parameters, exact) {
       "With another seed the limits of the ", interval_label(),
       " would move by about ", format_limit(signif(max(error), 2)), ", ",
       format_percent(share), " of its width.",
-      if (share >= 0.05) {
+      if (share >= 0.05 && took_many_draws(fit$sampler)) {
+        " Quote it with fewer digits."
+      } else if (share >= 0.05) {
         " Use best_sampler(\"precise\") before quoting its digits."
       }
     )
@@ -158,14 +160,9 @@ sampler_rows <- function(fit, parameters, exact) {
         )
       } else {
         paste0(
-          "Largest R-hat ", sprintf("%.3f", worst$rhat), " (", worst$variable,
+          "Largest R-hat ", fixed_text(worst$rhat, 3), " (", worst$variable,
           "), limit ", defaults$rhat_max, ".",
-          if (!rhat_ok) {
-            paste(
-              " Run longer with best_sampler(\"precise\"). If it stays above",
-              "the limit, the data may not tell the parameters apart."
-            )
-          }
+          if (!rhat_ok) paste0(" ", refit_advice(fit, mark = ""), ".")
         )
       }
     ),
@@ -176,7 +173,7 @@ sampler_rows <- function(fit, parameters, exact) {
         count_text(round(min(smallest))), " of ",
         count_text(total), " draws (", least$variable, "), limit ",
         defaults$ess_min, ".",
-        if (!ess_ok) " Run longer with best_sampler(\"precise\")."
+        if (!ess_ok) paste0(" ", refit_advice(fit, mark = ""), ".")
       )
     )
   )
@@ -188,8 +185,8 @@ sampler_rows <- function(fit, parameters, exact) {
     } else {
       paste0(
         divergences, " of ", count_text(total), " steps diverged, ",
-        "so a part of the posterior may be missing. Refit with ",
-        "best_sampler(adapt_delta = 0.999)."
+        "so a part of the posterior may be missing. ",
+        refit_advice(fit, "divergences", mark = ""), "."
       )
     }
   )))
@@ -210,7 +207,7 @@ sampler_rows <- function(fit, parameters, exact) {
     rows <- c(rows, list(row(
       "energy", low, low >= defaults$bfmi_min,
       paste0(
-        "Smallest E-BFMI ", sprintf("%.2f", low), ", limit ",
+        "Smallest E-BFMI ", fixed_text(low, 2), ", limit ",
         defaults$bfmi_min, ".",
         if (low < defaults$bfmi_min) {
           paste(
@@ -275,7 +272,7 @@ print.best2_diagnosis <- function(x, ...) {
   cat("\n")
   table <- data.frame(
     variable = shown$variable,
-    `R-hat` = ifelse(is.na(shown$rhat), "none", sprintf("%.3f", shown$rhat)),
+    `R-hat` = ifelse(is.na(shown$rhat), "none", fixed_text(shown$rhat, 3)),
     `bulk ESS` = count_text(round(shown$ess_bulk)),
     `tail ESS` = count_text(round(shown$ess_tail)),
     `MC error` = ifelse(is.na(shown$mcse_share), "",
@@ -360,7 +357,7 @@ autoplot.best2_diagnosis <- function(object,
         "The chains agree on "
       } else {
         "The chains disagree on "
-      }, variable, ": R-hat ", sprintf("%.3f", row$rhat)
+      }, variable, ": R-hat ", fixed_text(row$rhat, 3)
     )
   }
   switch(type,

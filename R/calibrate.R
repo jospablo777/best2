@@ -155,29 +155,33 @@ best_calibrate <- function(shrunk, data, followup, followup_se, label,
   attr(out, "level") <- level
   attr(out, "n_followups") <- n
   attr(out, "coverage_before") <- mean(scores <= 0)
-  class(out) <- c("best2_calibration", class(out))
+  out <- result_table(out, "best2_calibration")
   out
 }
 
 #' @export
 print.best2_calibration <- function(x, ...) {
+  if (!is_whole(x)) {
+    return(NextMethod())
+  }
   kappa <- attr(x, "kappa")
   level <- attr(x, "level")
   before <- attr(x, "coverage_before")
   n <- attr(x, "n_followups")
   cat(ui_strong(paste0(
     "Predictive intervals calibrated with ", n, " follow-ups (",
-    format_percent(level), " level)"
+    format_level(level), " level)"
   )), "\n", sep = "")
+  held <- format_share(before, level)
   verdict <- if (before < level) {
     paste0(
-      "The shrinkage intervals held ", format_percent(before),
-      " of the follow-ups, fewer than ", format_percent(level),
+      "The shrinkage intervals held ", held,
+      " of the follow-ups, fewer than ", format_level(level),
       ": each interval is widened by ", signif(kappa, 3), "."
     )
   } else {
     paste0(
-      "The shrinkage intervals held ", format_percent(before),
+      "The shrinkage intervals held ", held,
       " of the follow-ups: each interval ",
       if (kappa < 0) "is narrowed by " else "changes by ",
       signif(abs(kappa), 3), "."

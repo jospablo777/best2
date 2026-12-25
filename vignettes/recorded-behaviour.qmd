@@ -318,6 +318,53 @@ show(
 )
 ```
 
+The step behind that check gives what the data say without your prior, and the registry, the skeptical reader and the Bayes factors use it too. Here the prior is right or its middle lies 3 standard errors away from the truth, and `Bias` is the pull toward it that is left, over the SD of the estimate:
+
+```{r}
+removed <- stored("prior-removed")
+parts <- split(removed, removed$part)
+show(
+  Data = parts$difference$design,
+  `Rows, smallest group` = whole(parts$difference$rows_per_arm),
+  `Width of the prior` = parts$difference$prior_width,
+  `Distance to the truth` = parts$difference$prior_away,
+  `Right intervals` = rate(parts$difference, "coverage"),
+  Bias = value(parts$difference, "bias_ratio")
+)
+```
+
+The fits themselves, with an effect that comes from the prior. `SD over the error` is the SD of the posterior over the root mean square error of its median. Above 1 the fit is less sure than it could be, and below 1 it is too sure:
+
+```{r}
+show(
+  Data = parts$posterior$design,
+  `Rows, smallest group` = whole(parts$posterior$rows_per_arm),
+  `Width of the prior` = parts$posterior$prior_width,
+  `Right intervals` = rate(parts$posterior, "coverage"),
+  `SD over the error` = number(parts$posterior$spread_ratio)
+)
+```
+
+The Bayes factor of two conversion rates against numerical integration, for fits with the default priors, with uniform rates and with both rates measured on the same units. The error is the root mean square one of its natural logarithm:
+
+```{r}
+factors <- parts[["Bayes factor"]]
+show(
+  Fit = factors$design, `Units per group` = whole(factors$rows_per_arm),
+  `Data sets` = whole(factors$tests), Error = value(factors, "log_bf_error")
+)
+```
+
+What `best_predictive_success()` promises a quarter of the way, with a prior that is right, and the share of tests that ended in "better":
+
+```{r}
+show(
+  `Width of the prior` = parts$prediction$prior_width,
+  Promised = percent(parts$prediction$said),
+  Real = percent(parts$prediction$happened)
+)
+```
+
 Rows of the same user, with more or less in common, and two tests that measure if the units affect each other. `Gap` is the distance between the effect by unit and the one by cluster, in standard errors:
 
 ```{r}
@@ -781,6 +828,23 @@ show(
 )
 ```
 
+With more than 1,000 rows in a group the slopes come from least squares, and their error moves the difference when the groups have different covariates. `Groups apart` is the distance between the means of the covariate, in its SDs, and `Slopes as known` is the answer of best2 up to version 0.3.1, which left that error out:
+
+```{r}
+apart <- stored("large-covariates")
+if (!is.null(apart)) {
+  show(
+    Design = apart$design, `Groups apart` = apart$covariate_gap,
+    `Rows per group` = paste(
+      whole(apart$rows_reference), "and", whole(apart$rows_treatment)
+    ),
+    `Right intervals` = rate(apart, "coverage"),
+    `Slopes as known` = rate(apart, "coverage_before"),
+    Spread = value(apart, "spread_ratio")
+  )
+}
+```
+
 If the spread of lognormal values depends on the covariate, their mean drifts a little:
 
 ```{r}
@@ -802,6 +866,22 @@ show(
   `Welch's interval` = rate(shapes, "classical_coverage"),
   `Width over Welch's` = value(shapes, "median_width_ratio"),
   `Shape alarm` = rate(shapes, "flagged")
+)
+```
+
+Units with different exposures: days from 1 to 14, or sessions that differ much between users. In the first half of the table the rate is the same at every exposure and the alarm is false. In the second half the rate falls as the inverse of the square root of the exposure. There the model says more events per day or session than the total count over the total exposure, which is what the interval of the difference is judged by, and `best_ratio()` compares the totals:
+
+```{r}
+uneven <- stored("count-exposure")
+show(
+  Exposure = uneven$exposure, Counts = uneven$counts,
+  `Rate falls` = ifelse(uneven$fall > 0, "yes", "no"),
+  `Units per group` = whole(uneven$units),
+  `Right intervals` = rate(uneven, "coverage"),
+  `Right intervals, ratio of rates` = rate(uneven, "ratio_coverage"),
+  `Right intervals, best_ratio()` = rate(uneven, "totals_coverage"),
+  `Rate over the true one` = value(uneven, "rate_over_truth", 2),
+  `Alarm, share of groups` = rate(uneven, "warned")
 )
 ```
 
@@ -877,22 +957,40 @@ show(
 )
 ```
 
-The distance between our estimate and Yuen's classical one, when both are right, in standard errors. `best_check()` warns above what we see here:
+`best_check()` compares our answer with the classical ones for the same question: the trimmed means and the t test for the t model. It warns when ours is far from all of them. In these data the model is right, so every ring is a false alarm. `Outside the limits` counts the fits beyond the limits of the check whatever the size. With few rows they are many, because the classical interval changes much from one sample to the next, so the check gives no verdict there. The gap is the distance to the nearest classical estimate, in standard errors.
+
+Two designs have a prior chosen by the user. The effect is 0.3: the right prior says 0.3 give or take 0.1, and the wrong one -1 give or take 0.1. With them the check judges the answer without that prior, and `Names the prior` is the share of fits where it says that the prior is what sets ours apart:
 
 ```{r}
-agreement <- rbind(
-  with(stored("frequentist-agreement"), data.frame(data, n, gap)),
-  with(stored("frequentist-agreement-families"), data.frame(
-    data = kind, n, gap
-  ))
-)
-gaps <- aggregate(abs(gap) ~ n + data, agreement, function(x) {
-  c(median(x), quantile(x, 0.99))
-})
+agreement <- stored("frequentist-agreement")
+names_it <- function(table) {
+  ifelse(is.na(table$explained), "", rate(table, "explained"))
+}
 show(
-  Data = gaps$data, `Rows per group` = whole(gaps$n),
-  `Typical gap` = number(gaps[[3]][, 1]),
-  `Largest in 99 of 100` = number(gaps[[3]][, 2])
+  Design = agreement$design, Data = agreement$data,
+  `Rows, smallest group` = whole(agreement$n),
+  `Outside the limits` = percent(agreement$beyond),
+  `Gets a verdict` = percent(agreement$verdicts, 0),
+  Rings = rate(agreement, "alarms"), `Names the prior` = names_it(agreement),
+  `Typical gap` = number(agreement$gap_median),
+  `Largest in 99 of 100` = number(agreement$gap_99)
+)
+```
+
+The same for the other models. The rows with a prior chosen by the user come last. With means and covariates, some rows have 10 times as many units in the other group:
+
+```{r}
+others <- stored("frequentist-agreement-families")
+others <- others[order(match(others$prior, c("default", "right", "wrong"))), ]
+show(
+  Data = others$kind, Prior = others$prior,
+  `Rows, smallest group` = whole(others$n),
+  `Rows, other group` = whole(others$n * others$times),
+  `Outside the limits` = percent(others$beyond),
+  `Gets a verdict` = percent(others$verdicts, 0),
+  Rings = rate(others, "alarms"), `Names the prior` = names_it(others),
+  `Typical gap` = number(others$gap_median),
+  `Largest in 99 of 100` = number(others$gap_99)
 )
 ```
 

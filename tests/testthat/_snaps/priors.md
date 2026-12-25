@@ -18,7 +18,7 @@
     Code
       best_priors(effect = prior_normal(0, 2), nu = prior_gamma())
     Output
-      Priors: default
+      Priors: default, with your own for the difference and nu
         difference: 95% of the prior lies between -3.9 and 3.9, centred on no
                     difference. Give the outcome's SD to see how many rows of data
                     it counts as.

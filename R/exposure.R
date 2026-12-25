@@ -246,7 +246,7 @@ best_exposure <- function(data, outcome, group, unit, day, reference = NULL,
   attr(out, "outcome") <- outcome
   attr(out, "arms") <- arms
   attr(out, "units") <- size
-  class(out) <- c("best2_exposure", class(out))
+  out <- result_table(out, "best2_exposure")
   out
 }
 
@@ -432,6 +432,9 @@ complete_p <- function(complete, treated) {
 
 #' @export
 print.best2_exposure <- function(x, ...) {
+  if (!is_whole(x)) {
+    return(NextMethod())
+  }
   arms <- attr(x, "arms")
   effect <- attr(x, "effect")
   settles <- attr(x, "settles")
@@ -484,7 +487,7 @@ print.best2_exposure <- function(x, ...) {
     )), if (moved) {
       ui_muted(paste0(
         "; the first impression halves every ",
-        sprintf("%.1f", attr(x, "half_life")), " days"
+        fixed_text(attr(x, "half_life"), 1), " days"
       ))
     }, "\n", sep = "")
   }
@@ -502,8 +505,8 @@ print.best2_exposure <- function(x, ...) {
   share <- attr(x, "complete")
   uneven <- attr(x, "p_complete") < 0.01
   line <- paste0(
-    "  Seen on every day: ", format_percent(share[["reference"]]), " of ",
-    arms[1], " and ", format_percent(share[["treatment"]]), " of ", arms[2],
+    "  Seen on every day: ", format_share(share[["reference"]]), " of ",
+    arms[1], " and ", format_share(share[["treatment"]]), " of ", arms[2],
     if (uneven) ". The change may make units leave, which biases every day."
   )
   cat(if (uneven) ui_bad(line) else ui_muted(line), "\n", sep = "")

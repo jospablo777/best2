@@ -29,6 +29,11 @@ functions {
     }
     return out;
   }
+  // The part of the log density of a t that has no observation in it.
+  real t_constant(real nu, real s) {
+    return lgamma((nu + 1) / 2) - lgamma(nu / 2) - 0.5 * log(nu * pi())
+           - log(s);
+  }
   // Log likelihood of the points of one arm, with one scale. `center` is a
   // number, or one value per point with covariates.
   real arm_log_lik(vector y, vector w, vector ss, vector center, real s,
@@ -45,8 +50,7 @@ functions {
              - 0.5 * dot_product(w, z2) - 0.5 * sum(ss) / square(s);
     }
     vector[num_elements(y)] q = 1 + z2 / nu;
-    return w_total * (lgamma((nu + 1) / 2) - lgamma(nu / 2)
-                      - 0.5 * log(nu * pi()) - log(s))
+    return w_total * t_constant(nu, s)
            - 0.5 * (nu + 1) * dot_product(w, log(q))
            - (nu + 1) / (2 * nu * square(s))
              * dot_product(ss, (2 - q) ./ square(q));
@@ -109,6 +113,23 @@ data {
   // of a center is the current sigma over the root of the rows: with few rows
   // the spread of mu follows sigma, and a fixed step makes a funnel that the
   // sampler crosses slowly.
+  //
+  // Under a prior on the effect much narrower than the rows, centers sampled
+  // one by one lie on a ridge that turns with the sigmas. For the arms with
+  // tied = 1 the parameter is the distance to the reference (or, with one
+  // group, the center), in steps of gap_step from gap_hat. The prior sets the
+  // spread of that distance, so the step is fixed.
+  array[K] int<lower=0, upper=1> tied;
+  // A prior on the effect chosen by the user meets the data in the model, so
+  // the model needs the errors of the centers that the likelihood leaves out:
+  // from the sample means of the covariates to those of the population, and,
+  // for skewed values, from the posterior of the t model to the sandwich. The
+  // effect of that prior is the one after the centers move by move_root times
+  // standard normal draws (moves = 1).
+  int<lower=0, upper=1> moves;
+  matrix[K, K] move_root;
+  vector[K] gap_hat;
+  vector<lower=0>[K] gap_step;
   vector[K] m_hat;
   vector<lower=0>[K] s_hat;
   vector<lower=0>[K] n_arm;
@@ -139,11 +160,22 @@ parameters {
   vector<lower=raw_lower, upper=raw_upper>[K] sigma_raw;
   array[nu_type > 0] real<lower=nu_lower> nu_free;
   matrix[common_slopes ? 1 : K, P] beta_raw;
+  vector[moves ? K : 0] move_raw;
 }
 transformed parameters {
   real nu = nu_type > 0 ? nu_free[1] : nu_value;
   vector[K] sigma = s_hat .* exp(log_sigma_step .* sigma_raw);
   vector[K] mu = m_hat + (prior_only ? mu_raw : sigma ./ root_n .* mu_raw);
+  vector[K] move = rep_vector(0, K);
+  if (moves) {
+    move = move_root * move_raw;
+  }
+  for (k in 1:K) {
+    if (tied[k]) {
+      mu[k] = gap_hat[k] + gap_step[k] * mu_raw[k] - move[k]
+              + (K == 1 ? 0 : mu[1] + move[1]);
+    }
+  }
   matrix[K, P] beta;
   if (common_slopes) {
     // One step for the shared slopes: the SE of a slope pooled over the arms.
@@ -155,6 +187,9 @@ transformed parameters {
   }
   real mu_ref = mu[1];
   vector[K - 1] delta = mu[2:K] - mu[1];
+  if (moves) {
+    delta += move[2:K] - move[1];
+  }
   // Log prior density with constants, for power-scaling sensitivity.
   real lprior = common_slopes ? normal_lpdf(beta[1] | 0, prior_beta_sd)
                               : normal_lpdf(to_vector(beta) | 0, prior_beta_sd);
@@ -163,9 +198,8 @@ transformed parameters {
     lprior += uniform_lpdf(sigma | 0.001, 1000);
   } else {
     if (K == 1) {
-      lprior += effect_lpdf(rep_vector(mu_ref, 1) | effect_components,
-                            effect_mean, effect_sd, effect_df,
-                            effect_weight);
+      lprior += effect_lpdf(mu + move | effect_components, effect_mean,
+                            effect_sd, effect_df, effect_weight);
     } else {
       lprior += normal_lpdf(mu_ref | prior_mu_mean, prior_mu_sd);
       lprior += effect_lpdf(delta | effect_components, effect_mean,
@@ -183,9 +217,17 @@ transformed parameters {
 model {
   // Jacobian of sigma = s_hat * exp(step * sigma_raw), and of mu and the P
   // slopes, whose steps are proportional to sigma; shared slopes have one
-  // step for all the arms.
+  // step for all the arms, and distances to the reference a fixed one.
   target += lprior + (prior_only ? 1 : 2 + (common_slopes ? 0 : P))
                      * sum(log(sigma));
+  for (k in 1:K) {
+    if (tied[k] && !prior_only) {
+      target += -log(sigma[k]);
+    }
+  }
+  if (moves) {
+    target += std_normal_lpdf(move_raw);
+  }
   if (common_slopes && !prior_only) {
     target += P * log(inv_sqrt(sum(n_arm ./ square(sigma))));
   }
@@ -195,7 +237,9 @@ model {
   }
 }
 generated quantities {
-  // Total log likelihood, for power-scaling sensitivity.
+  // Total log likelihood, for power-scaling sensitivity. The moves are errors
+  // of the data, so their density belongs to it.
   real log_lik = points_log_lik(y, w, ss, X, mu, beta, sigma, nu, weighted,
-                                gaussian, start, end, w_arm);
+                                gaussian, start, end, w_arm)
+                 + (moves ? std_normal_lpdf(move_raw) : 0);
 }

@@ -50,9 +50,9 @@ the draws then keep a column per arm, with equal values.
 Categories (text or factors, up to 20 levels) get one for each level
 except the most common. The difference is the effect on the population
 that the units come from, as it is without covariates: the interval
-includes the uncertainty
-about the mean of the covariates in that population, which matters when
-the slopes of the arms differ (Lin, 2013, p. 307).}
+includes the uncertainty about the mean of the covariates in that
+population, which matters when the slopes of the arms differ (Lin, 2013,
+p. 307). A prior of your own on the effect acts on that same effect.}
 
 \item{rope}{Region of practical equivalence, in outcome units: one positive
 number \code{w} for the region from \code{-w} to \code{w}, or two limits. Differences
@@ -83,7 +83,8 @@ predictions or charts of them.
 \code{"lognormal"} for positive, right-skewed outcomes such as spend per
 buyer or time on task: log(y) is normal in each arm, and the difference
 is the difference in means, exp(mu + sigma^2 / 2), in outcome units. The
-ratio of medians is in the draws as \code{ratio_medians}. With \code{covariates},
+ratio of medians is in the draws as \code{ratio_medians}; it needs fewer rows,
+because it doesn't depend on the spread of the logs. With \code{covariates},
 the slopes are on the log scale, and each arm's mean is averaged over
 the covariates of all units, so the difference stays a difference in
 means over the population of the test.
@@ -119,8 +120,10 @@ in each row, when \code{outcome} counts successes. One row per arm is enough.}
 
 \item{exposure}{For \code{family = "count"}, a column with the time or number
 of chances each unit had to produce events, such as sessions or days.
-Means are then per unit of exposure. \code{NULL} gives every unit an
-exposure of 1.}
+Means are then per unit of exposure. The model takes one rate for all the
+units of an arm; \code{best_fit()} warns when the rate changes with the
+exposure, and \code{\link[=best_ratio]{best_ratio()}} compares the totals in that case. \code{NULL}
+gives every unit an exposure of 1.}
 
 \item{event}{For \code{family = "survival"}, a column that is 1 (or \code{TRUE})
 when the unit's event happened at the time in \code{outcome}, and 0 (or
@@ -156,8 +159,10 @@ column (Deng et al., 2013).}
 
 \item{sampler}{Sampler settings made with \code{\link[=best_sampler]{best_sampler()}}.}
 
-\item{prior_only}{If \code{TRUE}, sample from the prior. The outcome still sets
-the scale of the default priors.}
+\item{prior_only}{If \code{TRUE}, sample from the prior, to see what it expects
+before any data. The outcome still sets the scale of the default priors.
+The functions that need a result, such as \code{\link[=best_decide]{best_decide()}}, refuse a fit of
+the prior alone.}
 
 \item{seed}{Integer seed. \code{NULL} draws one from the session and stores it in
 the result, so the fit can be repeated.}
@@ -202,7 +207,9 @@ own slopes, with covariates centred at their mean over all arms, so the
 centers compare arms at the same covariate values and adjustment cannot
 lose precision against no adjustment (Lin, 2013). When an arm has more than
 1,000 rows, the slopes are estimated first by least squares and the
-adjusted outcome is fitted, as in CUPED (Deng et al., 2013).
+adjusted outcome is fitted, as in CUPED (Deng et al., 2013). The error of
+those slopes enters the draws. It counts when the arms differ in their
+covariates, as groups that nobody assigned at random do.
 }
 
 \section{What the difference estimates}{
@@ -249,7 +256,12 @@ stretched to the covariance \eqn{H^{-1} J H^{-1}}{H^-1 J H^-1}, with
 \eqn{H^{-1}}{H^-1} the covariance of the draws and \eqn{J} that of the
 scores of the rows (Müller, 2013), and a message says how much
 wider the interval is. The draws are never narrowed, and the classic
-priors, made to repeat BEST, are left alone.
+priors, made to repeat BEST, are left alone. With a prior on the effect
+that you chose the model runs twice. The first run has the default prior.
+The covariance that the stretch adds to its centers is a normal error of the
+centers in the second one, so your prior meets the data at their real
+precision. The fit keeps the answer of the first run as what the data say
+without your prior.
 
 \code{family = "mean"}. The same model and priors with \eqn{\nu =
 \infty}{nu = Inf}, a normal distribution with its own SD in each arm, so
@@ -285,25 +297,28 @@ draws combined.
 \code{family = "count"}. For row \eqn{i} in arm \eqn{k} with exposure
 \eqn{e_i},
 \deqn{y_i \sim \mathrm{NegBinomial}(m_i, \phi_k), \quad m_i = e_i
-  \exp(\eta_k + x_i^\top \beta_k), \quad \mathrm{Var}(y_i) = m_i (1 +
-  m_i / \phi_k),}{y_i ~ NegBinomial(m_i, phi_k), m_i = e_i exp(eta_k +
-  x_i' beta_k), Var(y_i) = m_i (1 + m_i / phi_k),}
+  e^{\eta_k}, \quad \mathrm{Var}(y_i) = m_i (1 + m_i / \phi_k),}{y_i ~
+  NegBinomial(m_i, phi_k), m_i = e_i exp(eta_k), Var(y_i) = m_i (1 + m_i /
+  phi_k),}
 with \eqn{\eta_k = \alpha + \psi_k - \bar\psi}{eta_k = alpha + psi_k -
 mean(psi)} and \eqn{\psi_1 = 0}{psi_1 = 0}, so \eqn{\psi_k}{psi_k} is
 the log rate ratio, as the log odds ratio is for conversions. The priors
 are \eqn{\alpha \sim N(\log \bar y, 2)}{alpha ~ N(log mean(y), 2)}, with
 \eqn{\bar y}{mean(y)} the pooled count per unit of exposure,
-\eqn{\psi_k \sim N(0, 1)}{psi_k ~ N(0, 1)}, \eqn{\beta_k \sim N(0,
-1)}{beta_k ~ N(0, 1)} per SD of the covariate, and
+\eqn{\psi_k \sim N(0, 1)}{psi_k ~ N(0, 1)}, and
 \eqn{\phi_k \sim \mathrm{InvGamma}(0.4, 0.3)}{phi_k ~ InvGamma(0.4,
 0.3)}, close to the penalized complexity prior of Simpson et al. (2017)
-for the dispersion. The mean of arm \eqn{k} averages over all units,
-\deqn{\mu_k = e^{\eta_k} \sum_i e_i e^{x_i^\top \beta_k} / \sum_i
-  e_i,}{mu_k = exp(eta_k) sum_i e_i exp(x_i' beta_k) / sum_i e_i,}
-and the difference is \eqn{\mu_k - \mu_1}{mu_k - mu_1}. When an arm's
-counts vary more than the model allows, the spread of its log rate is
-widened to the observed variance, the sandwich variance of the mean
-(Müller, 2013); it is never narrowed.
+for the dispersion. The difference is \eqn{e^{\eta_k} -
+e^{\eta_1}}{exp(eta_k) - exp(eta_1)}. Row \eqn{i} weighs \eqn{1 / (1 +
+m_i / \phi_k)}{1 / (1 + m_i / phi_k)} in the rate of its arm, which is the
+total count over the total exposure when all the exposures are equal. When
+an arm's counts vary more than the model allows, the spread of its log rate
+is widened to the observed variance, the sandwich variance of the rate
+(Müller, 2013); it is never narrowed. With a prior on the effect
+that you chose, the log likelihood of the arm is divided by the ratio of the
+two variances and the draws stay as they are (Ribatet et al., 2009). With
+\code{covariates} the count is the outcome of the normal model of
+\code{family = "mean"}.
 
 \code{family = "survival"}. No shape is assumed for the survival curve. At
 each event time \eqn{t_j} the curve of arm \eqn{k} falls by a share
@@ -331,10 +346,11 @@ approximations for large data.
 \item \strong{The design.} Users with several rows that are alike, groups whose sizes
 don't match the plan or an equal split, covariates that differ between the
 groups.
-\item \strong{The data.} A value that holds a quarter of a group or more, ratings and
-yes/no values in a model for measurements, skewed values whose center and
-mean differ, a small group with a long tail, means that don't match the
-lognormal shape, a horizon that nobody reached.
+\item \strong{The data.} A value that holds a quarter of a group or more and pulls the
+center away from the other rows, ratings and yes/no values in a model for
+measurements, skewed values whose center and mean differ, a small group
+with a long tail, means that don't match the lognormal shape or have too
+few rows for it, a horizon that nobody reached.
 \item \strong{The prior.} A prior of yours that the data contradict. With few rows the
 answer can sit on such a prior and ignore the data.
 \item \strong{The sampler.} Chains that don't agree.
@@ -377,6 +393,10 @@ of online controlled experiments by utilizing pre-experiment data.
 Müller, U. K. (2013). Risk of Bayesian inference in misspecified
 models, and the sandwich covariance matrix. \emph{Econometrica, 81}(5),
 1805-1849. \doi{10.3982/ECTA9097}
+
+Ribatet, M., Cooley, D., & Davison, A. C. (2009). \emph{Bayesian inference from
+composite likelihoods, with an application to spatial extremes}. arXiv.
+\doi{10.48550/arXiv.0911.5357}
 
 Hjort, N. L. (1990). Nonparametric Bayes estimators based on beta
 processes in models for life history data. \emph{The Annals of Statistics,

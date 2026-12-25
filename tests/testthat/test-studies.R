@@ -238,3 +238,58 @@ test_that("a prior that contradicts the data is found, a right one is not", {
   narrow <- study$check == "posterior" & study$prior_width == 0.1
   expect_lt(mean(study$detected[narrow]), 0.5)
 })
+
+test_that("the comparison with classical results is about the model alone", {
+  study <- result("frequentist-agreement")
+  families <- result("frequentist-agreement-families")
+  for (one in list(study, families)) {
+    expect_inside(one$alarms, one$alarms_mcse, "alarms", "agreement")
+  }
+  # The rows of a wrong prior are there, and the check names it.
+  wrong <- study[study$design == "wrong prior" & study$n >= 8, ]
+  expect_gte(nrow(wrong), 5)
+  expect_inside(
+    wrong$explained, wrong$explained_mcse, "explained", "agreement"
+  )
+  others <- families[families$prior == "wrong", ]
+  expect_gte(nrow(others), 10)
+  expect_inside(
+    others$explained, others$explained_mcse, "explained", "agreement_families"
+  )
+})
+
+test_that("what the data say without a chosen prior is right", {
+  study <- result("prior-removed")
+  inside <- function(part, column) {
+    rows <- study[study$part == part, ]
+    expect_inside(
+      rows[[column]], rows[[paste0(column, "_mcse")]], column, "prior_removed"
+    )
+  }
+  inside("difference", "coverage")
+  inside("difference", "bias_ratio")
+  inside("posterior", "coverage")
+  inside("Bayes factor", "log_bf_error")
+  inside("prediction", "gap")
+})
+
+test_that("large samples hold the effect on the population", {
+  study <- result("large-covariates")
+  expect_inside(
+    study$coverage, study$coverage_mcse, "coverage", "large_covariates"
+  )
+  # Until 0.3.2 the slopes passed for known.
+  expect_lt(min(study$coverage_before, na.rm = TRUE), 0.925)
+})
+
+test_that("a rate that changes with the exposure is seen", {
+  study <- result("count-exposure")
+  same <- study[study$fall == 0, ]
+  many <- same$counts == "negative binomial" | same$units == 1000
+  expect_inside(
+    same$coverage[many], same$coverage_mcse[many], "coverage", "count_exposure"
+  )
+  expect_inside(same$warned, same$warned_mcse, "alarms", "count_exposure")
+  falls <- study[study$fall > 0 & study$units == 1000, ]
+  expect_inside(falls$warned, falls$warned_mcse, "detected", "count_exposure")
+})

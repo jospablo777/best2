@@ -38,9 +38,15 @@ draw_rope <- function(ctx) {
   style <- ctx$style
   plot <- ggplot2::ggplot(data$curve, ggplot2::aes(.data$w, .data$p)) +
     ggplot2::geom_line(color = style$rope, linewidth = 1.1)
-  subtitle <- paste(
-    "Probability that the difference is within plus or minus each value"
-  )
+  # With several comparisons the chart says which one it draws.
+  subject <- if (nrow(ctx$fit$arms) > 2) {
+    paste(ctx$treatment, "minus", ctx$reference)
+  } else {
+    "the difference"
+  }
+  subtitle <- wrap_text(paste(
+    "Probability that", subject, "is within plus or minus each value"
+  ))
   if (!is.null(data$chosen) && data$chosen <= data$upper) {
     p_chosen <- findInterval(data$chosen, sort(abs(ctx$value))) /
       length(ctx$value)

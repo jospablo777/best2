@@ -7,9 +7,10 @@ keeping_notes <- function() {
   isTRUE(getOption("best2.keeping_notes"))
 }
 
-# Evaluates a call of best_fit(), keeps its warnings and messages, and adds the
+# Evaluates a call of best_fit(), keeps its warnings and messages, and adds what
+# needs the finished fit: the effects without the prior of the user, and the
 # checks of the design, which look at the columns the model doesn't use.
-keep_notes <- function(expr, data, call) {
+keep_notes <- function(expr, data, call, weights) {
   withr::local_options(best2.keeping_notes = TRUE)
   kept <- new.env()
   kept$notes <- no_notes
@@ -31,6 +32,10 @@ keep_notes <- function(expr, data, call) {
         expr,
         best2_error_input = as_called, best2_error_unsupported = as_called
       )
+      if (needs_free_fit(fit)) {
+        fit$without_prior <- free_effects(fit, expand_weights(data, weights))
+        warn_diagnostics(fit)
+      }
       if (!fit$prior_only) {
         check_design(fit, data)
       }
@@ -359,7 +364,10 @@ inform_moved_covariates <- function(fit, data) {
 # What a reader should know before quoting the number. At most one line of each.
 format_hints <- function(x) {
   if (x$prior_only) {
-    return(character())
+    return(paste(
+      "This fit sampled the prior alone: the numbers above say what the prior",
+      "expects, and nothing about the data."
+    ))
   }
   c(if (nrow(x$arms) <= 2) hints_of_size(x), hint_of_notes(x$notes))
 }
@@ -460,13 +468,13 @@ best_notes <- function(fit = NULL) {
     out <- dplyr::left_join(fit$notes %||% no_notes, guide[-1], by = "class")
     out <- out[c("type", "class", "message", "means", "do", "read")]
   }
-  class(out) <- c("best2_notes", class(out))
+  out <- result_table(out, "best2_notes")
   out
 }
 
 #' @export
 print.best2_notes <- function(x, ...) {
-  if (!all(c("type", "class", "means", "do", "read") %in% names(x))) {
+  if (!is_whole(x, some_rows = TRUE)) {
     return(NextMethod())
   }
   if (nrow(x) == 0) {

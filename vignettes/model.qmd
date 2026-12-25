@@ -27,13 +27,15 @@ $$
 y_i \sim t_\nu\!\left(\mu_k + x_i^\top \beta_k,\ \sigma_k\right),
 $$
 
-where $x_i$ holds the covariates, centred at their mean over all arms, and $\beta_k$ is a slope vector for each arm (Lin, 2013). Without covariates the second term is absent. Arm 1 is the reference, and the quantities of interest are the differences $\delta_k = \mu_k - \mu_1$. The scales and $\nu$ are ancillary.
+where $x_i$ holds the covariates, centred at their mean over all arms, and $\beta_k$ is a slope vector for each arm (Lin, 2013). When an arm has fewer than `r best2:::defaults$rows_per_covariate` rows per covariate, all the arms share one vector $\beta$ and `best_fit()` says so. Without covariates the second term is absent. Arm 1 is the reference, and the quantities of interest are the differences $\delta_k = \mu_k - \mu_1$. The scales and $\nu$ are ancillary.
 
-With the covariates centred at their sample means $\bar x$, $\delta_k$ is the effect on the units of the test. The estimand of best2 is the effect on the population that the units come from, with and without covariates. When the slopes differ between arms the two are not the same, and the variance of the adjusted estimate leaves out the sampling of $\bar x$ (Lin, 2013, p. 307, remark vi). Each draw therefore takes the population means of the covariates from $N(\bar x, S_x / N)$, where $S_x$ is their covariance over the $N$ units of all arms, and adds $\beta_k$ times their distance from $\bar x$ to $\mu_k$. With equal slopes this term cancels in $\delta_k$.
+With the covariates centred at their sample means $\bar x$, $\delta_k$ is the effect on the units of the test. The estimand of best2 is the effect on the population that the units come from, with and without covariates. When the slopes differ between arms the two are not the same, and the variance of the adjusted estimate leaves out the sampling of $\bar x$ (Lin, 2013, p. 307, remark vi). Each draw therefore takes the population means of the covariates from $N(\bar x, S_x / N)$, where $S_x$ is their covariance over the $N$ units of all arms, and adds $\beta_k$ times their distance from $\bar x$ to $\mu_k$. With equal slopes this term cancels in $\delta_k$. A prior of your own on the effect speaks of the population too, so for those fits the move from $\bar x$ to the population is a parameter of the model, with the covariance $B S_x B^\top / N$, where the rows of $B$ are the slopes of the arms. The likelihood takes the centers at $\bar x$, and your prior the difference in the population. Outliers pull the slopes of least squares, so $B$ has the ones of a first run of the model with the default prior. The normal model and arms with more than `r format(best2:::defaults$max_rows_exact, big.mark = ",")` rows use least squares.
 
 The t distribution with small $\nu$ gives outliers little weight, so the centers follow the bulk of the data (Kruschke, 2013). As $\nu$ grows the model becomes the normal model, and `best_priors(nu = prior_fixed(Inf))` fixes it there. The center is the location of a symmetric distribution, and in skewed data it differs from the mean. `best_check()` compares the difference in centers with the difference in raw means; `vignette("skewed-outcomes")` covers that case.
 
 Skewed data bring a second problem, and it took us a while to see it. The estimate of the center is fine, but the model is too sure about it, because it measures its own uncertainty as if the data came from a t distribution. With 300 rows per arm from a very skewed distribution (a gamma with shape 1/2), the 95% interval held the truth in 82% of our tests. So after sampling, `best_fit()` compares the covariance of the draws, $H^{-1}$, with the one that the rows support, $H^{-1} J H^{-1}$, where $J = \sum_i s_i s_i^\top$ adds up the scores of the rows at the posterior median. This is the sandwich covariance, and Müller (2013) shows that a posterior with it gives better decisions when the model is wrong. Where it is wider, the draws of the centers are stretched around their mean to match it, and a message tells you by how much. They are never narrowed. With normal and t data the two agree, and nothing changes.
+
+With a prior of your own on the effect, stretching the draws would stretch your prior too, and a narrow one came out wider than it went in. Those fits run twice. The first run has the default prior, and its centers are stretched as above. Let $E$ be the covariance that the stretch adds to them. In the second run each center has an error $u_k$ that the rows don't show, with $u \sim N(0, E)$, and your prior acts on the difference with that error, $\delta_k + u_k - u_1$. A narrow prior keeps its width, and with a wide one the interval is the one that the rows support. The first run is also what the data say without your prior, and `best_fit()` warns when the two contradict each other.
 
 `family = "mean"` is the same model with $\nu = \infty$. Its centers are the means of the arms, and its uncertainty about them, $\sigma_k / \sqrt{n_k}$, is right for any distribution once there are enough rows.
 
@@ -94,7 +96,15 @@ $$
 \mu_k = \hat m_k + \frac{\sigma_k}{\sqrt{n_k}}\, \tilde\mu_k.
 $$
 
-The steps $\sigma_k/\sqrt{n_k}$ and $1/\sqrt{2n_k}$ are the approximate posterior standard deviations of the center, given the scale, and of the log scale, so $\tilde\mu_k$ and $\tilde\sigma_k$ have posterior standard deviations near 1 whatever the size of the data. The step of the center follows $\sigma_k$ because with few rows the posterior of $\mu_k$ is a funnel, narrow where $\sigma_k$ is small and wide where it is large, and a sampler with a fixed step crosses it slowly. The target includes the Jacobian $2\sum_k \log \sigma_k$ of both maps. With `prior_only = TRUE` the steps are 1.
+The steps $\sigma_k/\sqrt{n_k}$ and $1/\sqrt{2n_k}$ are the approximate posterior standard deviations of the center, given the scale, and of the log scale, so $\tilde\mu_k$ and $\tilde\sigma_k$ have posterior standard deviations near 1 whatever the size of the data. The step of the center follows $\sigma_k$ because with few rows the posterior of $\mu_k$ is a funnel, narrow where $\sigma_k$ is small and wide where it is large, and a sampler with a fixed step crosses it slowly. The target includes the Jacobian $2\sum_k \log \sigma_k$ of both maps. The slopes of an arm are sampled around their least-squares estimates with the same step as its center, and each one adds $\log \sigma_k$ to the Jacobian. With `prior_only = TRUE` the steps are 1.
+
+A prior on the effect that is much narrower than the standard errors ties the centers of the arms to each other. In the coordinates above the posterior is then a thin ridge, where a chain needs hundreds of steps for each draw and may not converge. Where the posterior SD of $\delta_k$ is below 0.75 of both steps, the one of the arm and the one of the reference, the sampler takes the distance between the two centers:
+
+$$
+\mu_k = \mu_1 + \hat\delta_k + h_k\, \tilde\mu_k,
+$$
+
+with $\hat\delta_k$ and $h_k$ the mean and SD of the prior times a normal likelihood centred at $\hat m_k - \hat m_1$, computed on a grid. This map is linear with a constant step, so the arm leaves the Jacobian. The posterior is the same one, and the log rates of the counts follow the same rule. With `prior_only = TRUE` there is no likelihood, and every arm takes its distance when the prior is yours.
 
 ## Weighted points
 
@@ -111,7 +121,15 @@ $$
 w_j \log t_\nu(\bar y_j) - \frac{(\nu + 1)\, S_j}{2 \nu \sigma^2} \cdot \frac{2 - q_j}{q_j^2}.
 $$
 
-The first-order term vanishes because the deviations sum to zero within a bin. For the normal model the expansion is exact. `best_sampler(max_points = Inf)` turns compression off. Covariates are kept exact up to 1,000 rows per arm. Beyond that, the slopes are estimated by least squares, and the residualized outcome is compressed.
+The first-order term vanishes because the deviations sum to zero within a bin. For the normal model the expansion is exact. `best_sampler(max_points = Inf)` turns compression off.
+
+Covariates are kept exact up to 1,000 rows per arm. Beyond that, the slopes are estimated by least squares, and the adjusted outcome is compressed. The error $e_k$ of those slopes moves the center of arm $k$ by $-m_k^\top e_k$, where $m_k$ is the distance between the mean of the covariates in the arm and the one of all the rows. Each draw of the center gets such a move, with
+
+$$
+e_k \sim N\!\left(0,\; s_k^2 \left(X_k^\top X_k\right)^{-1}\right),
+$$
+
+$X_k$ the covariates of the arm around their mean there and $s_k^2$ its residual variance. When the prior on the effect is yours, the model samples the moves together with the centers. In a randomized test $m_k$ is close to 0 and nothing changes. In groups that nobody assigned it counts. The ideal diamonds of `ggplot2::diamonds` weigh a third less than the fair ones, and the posterior SD of their difference in price, adjusted for weight, is 55 dollars with this step and 47 without it.
 
 ## Sampling and convergence
 
@@ -121,7 +139,7 @@ The default sampler runs 4 chains of 1,000 draws after 1,000 warm-up iterations.
 
 `best_fit()` refuses or flags data the t model can't describe:
 
-- When one value holds a share $m/n$ of an arm, the likelihood grows like $\sigma^{\nu(n - m) - m}$ as $\sigma \to 0$. It has no maximum once $m/n > \nu/(1 + \nu)$, which is 50% for the smallest $\nu$ the default prior allows. `best_fit()` stops at 90% of that share (45% by default), and reports smaller masses at the edge of the range (Säilynoja et al., 2025).
+- When one value holds a share $m/n$ of an arm, the likelihood grows like $\sigma^{\nu(n - m) - m}$ as $\sigma \to 0$. It has no maximum once $m/n > \nu/(1 + \nu)$, which is 50% for the smallest $\nu$ the default prior allows. `best_fit()` stops at 90% of that share (45% by default), and reports smaller masses at the edge of the range (Säilynoja et al., 2025). From a quarter of the rows on, it compares the 95% interval of the center with the mean of the other rows, trimmed by 20% on each side, and warns when that mean falls outside.
 - Outcomes with 11 or fewer distinct values get a warning, since metric models can misstate effects on ordinal data, even their sign (Liddell & Kruschke, 2018).
 - Many tied values between the arms get a message, because the probability of superiority computed by the model counts no ties.
 - The arms must come from random assignment. When groups are formed by a cutoff on a noisy measurement before the test (for example, "users who spent little last month get the coupon"), part of the difference afterwards is regression to the mean, and adjusting for that measurement as a covariate does not remove it (Robbins & Zhang, 1989; Koenker & Gu, 2026, sec. 4.6). `best_fit()` can't detect this from the data; `best_assumptions()` asks you to confirm the assignment.
@@ -141,7 +159,17 @@ Rows with the same arm, count and exposure merge into one point with a weight. T
 
 Sampling works on $\eta_k$, measured from the log of the arm's rate in steps of its quasi-Poisson standard error, and on the overdispersion $1/\phi_k = s_k \log(1 + e^{z_k})$, with $s_k = \sqrt{2/\sum_i m_i^2}$ the standard error of $1/\phi$ near Poisson. With a log map of $\phi$ and the plain forms above, most fits to Poisson data had divergent transitions; with this map and the forms above, 40 such fits had none.
 
-With one rate per arm, the score of $\eta_k$ is zero where $e^{\eta_k}$ equals the arm's count per unit of exposure, so the posterior of each rate is centred on the arm's raw rate whatever the shape of the counts. The shape sets the width: $\operatorname{Var}(\bar y) = m(1 + m/\phi)/n$. When the counts vary more than that, for example with a few heavy users, the interval is too narrow, so the draws of each arm's log rate are widened around their mean by $\sqrt{\max(1, r_k)}$, with $r_k = \sum_i (y_i - \hat r e_i)^2 / \sum_i (\hat r e_i + (\hat r e_i)^2 \bar\alpha_k)$ the ratio of the observed to the model variance and $\bar\alpha_k$ the posterior mean of $1/\phi_k$. For one rate this is the sandwich variance of the mean (Müller, 2013). The interval is never narrowed, so counts with fewer large values than the model expects (many structural zeros) keep a conservative interval. `best_check()` compares each arm's sample variance with the model's, using the normal approximation to the sample variance with mean $\kappa_2 = m + m^2/\phi$ and variance $(\kappa_4 + 2\kappa_2^2)/n$, and its number of zeros with $\text{Binomial}(n, (\phi/(m + \phi))^\phi)$, both averaged over the posterior (Gelman et al., 1996).
+The score of $\eta_k$ is $\sum_i w_i (y_i - m_i)$ with the weights $w_i = 1/(1 + m_i/\phi_k)$. When all the units of the arm have the same exposure the weights are equal, and the posterior of the rate is centred on the total count over the total exposure, whatever the shape of the counts. When the exposures differ, the rate lies between that ratio, which it gives for Poisson counts ($\phi_k \to \infty$), and the mean of the units' own rates $y_i/e_i$ ($\phi_k \to 0$).
+
+All of them estimate the same number if the rate is the same at every exposure. If people with many sessions buy less in each one, they don't, and the rate of the model is above the total count over the total exposure. `best_fit()` compares the two with a test in the sense of Hausman (1978). Their gap is $\sum_i k_i (y_i - \hat r e_i)$, with $\hat r$ the ratio of the totals and $k_i = w_i / \sum_j w_j e_j - 1 / \sum_j e_j$. Its standard error is the larger of $\big(\sum_i k_i^2 v_i\big)^{1/2}$, with $v_i = \hat r e_i + (\hat r e_i)^2/\phi_k$ the variance of the model, and $\big(\sum_i k_i^2 (y_i - \hat r e_i)^2\big)^{1/2}$, from the data. There is a warning when the gap is above 2% of the rate with p below 0.01, and `best_ratio()` compares the totals without this assumption.
+
+The shape sets the width: the variance of $\eta_k$ is close to $1 / \sum_i w_i m_i$, which is $(1/m + 1/\phi_k)/n$ with equal exposures. When the counts vary more than that, for example with a few heavy users, the interval is too narrow, so the draws of each arm's log rate are widened around their mean by $\sqrt{\max(1, r_k)}$, with
+
+$$
+r_k = \frac{\sum_i w_i^2 (y_i - m_i)^2}{\sum_i w_i m_i}
+$$
+
+the ratio of the sandwich variance to the one of the model (Müller, 2013), at the rate of highest likelihood and the posterior mean of $1/\phi_k$. With a prior of your own on the effect, the draws would stretch your prior too, as in the t model. There the rows of the arm weigh $1/\max(1, r_k)$ in the likelihood and the draws stay as they are, the magnitude adjustment of Ribatet, Cooley, and Davison (2009, sec. 2.1). The interval is never narrowed, so counts with fewer large values than the model expects (many structural zeros) keep a conservative interval. `best_check()` compares each arm's sample variance with the model's, using the normal approximation to the sample variance with mean $\kappa_2 = m + m^2/\phi$ and variance $(\kappa_4 + 2\kappa_2^2)/n$, and its number of zeros with $\text{Binomial}(n, (\phi/(m + \phi))^\phi)$, both averaged over the posterior (Gelman et al., 1996).
 
 Covariates are not part of this model. A negative binomial regression averaged over the covariates matches the arm means only when its mean model holds, because its score weights residuals by $1/(1 + m_i/\phi)$; a Poisson regression would match them, but ignores the extra spread. Counts with covariates are fitted with the linear model of the previous sections with $\nu = \infty$, whose difference estimates the difference in mean counts for any distribution of the counts (Lin, 2013).
 
@@ -204,7 +232,7 @@ reported <- sbc$quantity == "reported"
 real <- sbc[!control & !reported, ]
 ```
 
-There are `r length(unique(real$design))` designs: the Student-t model with 5, 20 and 200 rows per arm, with and without a covariate, and the other families with 20 rows. Each one has `r format(sbc$experiments[1], big.mark = ",")` simulated data sets and 127 draws per fit, kept far enough apart to be independent: at most half of the smallest effective sample size over 19 quantiles, the bulk and the tail of every quantity (Talts et al., 2018, algorithm 2). The quantities are the parameters and what a user reads from them, with the log likelihood and the log prior, which reveal errors that no parameter shows (Modrák et al., 2025, sec. 6.1).
+There are `r length(unique(real$design))` designs: the Student-t model with 5, 20 and 200 rows per arm, with and without a covariate, the other families with 20 rows, and priors on the effect chosen by the user. Those are several times narrower than what the rows say or a mixture of two, and in the designs with "errors" the centers have an error $u$ that the likelihood leaves out, which [comes from the covariates or from skewed values](#likelihood). Each one has `r format(sbc$experiments[1], big.mark = ",")` simulated data sets and 127 draws per fit, kept far enough apart to be independent: at most half of the smallest effective sample size over 19 quantiles, the bulk and the tail of every quantity (Talts et al., 2018, algorithm 2). The quantities are the parameters and what a user reads from them, with the log likelihood and the log prior, which reveal errors that no parameter shows (Modrák et al., 2025, sec. 6.1).
 
 The lines show the empirical distribution of the ranks minus the uniform one. Inside the shaded band, 95% of the time, go all the points of a line whose ranks are uniform (Säilynoja et al., 2022).
 
@@ -216,10 +244,10 @@ The lines show the empirical distribution of the ranks minus the uniform one. In
 #|   simultaneous band of Säilynoja et al. (2022). The last two panels are
 #|   negative controls, models that are wrong on purpose.
 #| fig-alt: >
-#|   Fourteen small charts with lines of rank differences. In twelve of them
+#|   Twenty small charts with lines of rank differences. In eighteen of them
 #|   the lines stay inside a grey band around zero or touch its edge. In the
-#|   two controls some lines leave it by far.
-#| fig.height: 8
+#|   last two, the controls, some lines leave it by far.
+#| fig.height: 11
 #| echo: false
 ecdf <- validation("sbc-ecdf")
 points <- grep("^at_", names(ecdf), value = TRUE)
@@ -232,7 +260,8 @@ long <- do.call(rbind, lapply(which(ecdf$design != "band"), function(i) {
   )
 }))
 long <- long[long$quantity != "reported", ]
-long$design <- factor(long$design, unique(ecdf$design))
+every <- unique(long$design)
+long$design <- factor(long$design, every[order(grepl("^control", every))])
 limits <- data.frame(
   at = position,
   low = unlist(ecdf[ecdf$quantity == "lower", points]) / n - position,
@@ -247,7 +276,10 @@ ggplot2::ggplot(long, ggplot2::aes(at, gap)) +
     ggplot2::aes(group = quantity),
     color = "#1F5673", linewidth = 0.4, alpha = 0.8
   ) +
-  ggplot2::facet_wrap(ggplot2::vars(design), ncol = 3) +
+  ggplot2::facet_wrap(
+    ggplot2::vars(design),
+    ncol = 3, labeller = ggplot2::label_wrap_gen(28)
+  ) +
   ggplot2::coord_cartesian(ylim = c(-0.12, 0.12)) +
   ggplot2::scale_x_continuous(breaks = c(0, 0.5, 1)) +
   ggplot2::labs(
@@ -366,6 +398,8 @@ Gelman, A., Meng, X.-L., & Stern, H. (1996). Posterior predictive assessment of 
 
 Gronau, Q. F., Raj K. N., A., & Wagenmakers, E.-J. (2021). Informed Bayesian inference for the A/B test. *Journal of Statistical Software, 100*(17), 1-39. https://doi.org/10.18637/jss.v100.i17
 
+Hausman, J. A. (1978). Specification tests in econometrics. *Econometrica, 46*(6), 1251-1271. https://doi.org/10.2307/1913827
+
 Hjort, N. L. (1990). Nonparametric Bayes estimators based on beta processes in models for life history data. *The Annals of Statistics, 18*(3), 1259-1294. https://doi.org/10.1214/aos/1176347749
 
 Holm, S. (1979). A simple sequentially rejective multiple test procedure. *Scandinavian Journal of Statistics, 6*(2), 65-70.
@@ -385,6 +419,8 @@ Modrák, M., Moon, A. H., Kim, S., Bürkner, P., Huurre, N., Faltejsková, K., G
 Morris, T. P., White, I. R., & Crowther, M. J. (2019). Using simulation studies to evaluate statistical methods. *Statistics in Medicine, 38*(11), 2074-2102. https://doi.org/10.1002/sim.8086
 
 Müller, U. K. (2013). Risk of Bayesian inference in misspecified models, and the sandwich covariance matrix. *Econometrica, 81*(5), 1805-1849. https://doi.org/10.3982/ECTA9097
+
+Ribatet, M., Cooley, D., & Davison, A. C. (2009). *Bayesian inference from composite likelihoods, with an application to spatial extremes*. arXiv. https://doi.org/10.48550/arXiv.0911.5357
 
 Robbins, H., & Zhang, C.-H. (1989). Estimating the superiority of a drug to a placebo when all and only those patients at risk are treated with the drug. *Proceedings of the National Academy of Sciences, 86*, 3003-3005.
 

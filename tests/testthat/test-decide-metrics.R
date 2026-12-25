@@ -126,3 +126,18 @@ test_that("metrics where lower is better and blocked decisions", {
   expect_equal(attr(out, "decision"), "invalid")
   expect_output(print(out), "nvalid")
 })
+
+# "with probability 95%, needs 95%" next to a cross, until 0.3.2 (issue 25).
+test_that("a probability just below its threshold shows that it is below", {
+  gain <- function(p) {
+    withr::with_seed(1, sample(rep(c(1, -1), round(2000 * c(p, 1 - p)))))
+  }
+  fits <- list(sales = metric_fit(gain(0.9465)), errors = metric_fit(gain(1)))
+  out <- best_decide_metrics(
+    fits, c(sales = "success", errors = "guardrail")
+  )
+  printed <- paste(cli::ansi_strip(utils::capture.output(print(out))),
+    collapse = " "
+  )
+  expect_match(printed, "94.65%, needs 95%|94.7%, needs 95%|94.6%, needs 95%")
+})

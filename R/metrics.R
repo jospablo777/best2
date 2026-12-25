@@ -53,7 +53,10 @@ metric_table <- list(
         return(undefined(paste0(
           round(100 * share), "% of the draws have nu of 2 or less, where the ",
           "standard deviation is infinite"
-        ), class = "best2_message_infinite_sd"))
+        ), class = "best2_message_infinite_sd", instead = paste(
+          "{.field superiority} doesn't need the SD. {.field d_scale} has a",
+          "value too, but it isn't comparable to Cohen's d."
+        )))
       }
       # sd = sigma * sqrt(nu / (nu - 2)); nu is shared by the arms.
       factor <- ifelse(is.infinite(x$nu), 1, sqrt(pmax(0, 1 - 2 / x$nu)))
@@ -175,8 +178,11 @@ metrics_for <- function(fit) {
 
 value_metrics <- c("superiority", "overlap")
 
-undefined <- function(reason, class = NULL) {
-  structure(NA_real_, reason = reason, message_class = class)
+undefined <- function(reason, class = NULL, instead = NULL) {
+  structure(
+    NA_real_,
+    reason = reason, message_class = class, instead = instead
+  )
 }
 
 # Draws of one contrast: the difference and the parameters of both arms. For a

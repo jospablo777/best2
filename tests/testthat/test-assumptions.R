@@ -24,6 +24,17 @@ test_that("skewed arms are flagged", {
   fit$arms$n <- c(500L, 500L)
   a <- best_assumptions(fit)
   expect_equal(a$status[grepl("symmetric", a$assumption)], "warning")
+  # The value has a sign: "at most -0.68" until 0.3.2 (issue 25).
+  fit$quantiles$value <- -stats::qlnorm(rev(fit$quantiles$prob))
+  a <- best_assumptions(fit)
+  expect_match(
+    a$detail[grepl("symmetric", a$assumption)],
+    "The largest quantile skewness (0 when symmetric) is -0.",
+    fixed = TRUE
+  )
+  # One that rounds to zero has none.
+  local_mocked_bindings(quantile_skewness = function(q) -0.001)
+  expect_match(assumption_symmetry(fit)$detail, "is 0.00, in", fixed = TRUE)
 })
 
 test_that("a plan flags a prior that is strong at the first look", {
@@ -122,6 +133,15 @@ test_that("decisions, power results and priors list their assumptions", {
   fit <- local_example_fit()
   decision <- best_decide(fit, rope = 1)
   expect_s3_class(best_assumptions(decision), "best2_assumptions")
+  # The evidence is the one that the rule of this decision asks for.
+  evidence <- function(...) {
+    asked <- best_assumptions(best_decide(fit, rope = 1, ...))
+    asked$detail[grepl("evidence", asked$assumption)]
+  }
+  expect_match(evidence(), "probability of more than 95%.", fixed = TRUE)
+  two <- evidence(cost_ratio = c(19, 4))
+  expect_match(two, "differ, .* more than 95%, .* equivalent, more than 80%\\.")
+  expect_match(evidence(rule = "hdi_rope"), "the whole 95% HDI")
   power <- structure(
     tibble::tibble(
       decision = "better", probability = 0.5, lower = 0.3, upper = 0.7
@@ -554,9 +574,83 @@ test_that("shrinkage checks say when there is too little to check", {
 })
 
 test_that("a table of assumptions without its columns prints as a tibble", {
-  other <- structure(
-    tibble::tibble(a = 1),
-    class = c("best2_assumptions", "tbl_df", "tbl", "data.frame")
+  whole <- result_table(
+    tibble::tibble(assumption = "A", status = "ok"), "best2_assumptions"
   )
-  expect_output(print(other), "a")
+  expect_output(print(whole[, "status"]), "A tibble: 1 x 1")
+})
+
+test_that("ratings and zeros are found under a covariate, however many rows", {
+  skip_on_cran()
+  # Above 1,000 rows per arm the fit keeps the adjusted outcome, where nothing
+  # repeats, and until 0.3.2 both checks said "ok".
+  quick <- best_sampler(chains = 2, iter = 1000, warmup = 500)
+  data <- withr::with_seed(5, {
+    n <- 1100
+    x <- stats::rnorm(2 * n)
+    noise <- stats::rnorm(2 * n)
+    data.frame(
+      g = rep(c("a", "b"), each = n), x,
+      rating = findInterval(0.5 * x + noise, c(-1.5, -0.5, 0.5, 1.5)) + 1,
+      spend = stats::rbinom(2 * n, 1, 0.7) * exp(2 + 0.4 * x + noise / 2)
+    )
+  })
+  status <- function(pattern, ...) {
+    fit <- suppressMessages(suppressWarnings(best_fit(
+      data, ...,
+      group = g, reference = "a", covariates = x, seed = 1, sampler = quick
+    )))
+    expect_equal(fit$covariates$method, "two_stage")
+    out <- best_assumptions(fit)
+    out$status[grepl(pattern, out$assumption)]
+  }
+  expect_equal(status("ordinal rating", outcome = rating), "warning")
+  expect_equal(status("single value", outcome = spend), "warning")
+  expect_equal(status("ordinal rating", outcome = spend), "ok")
+})
+
+test_that("a heavy prior is told in every family", {
+  skip_on_cran()
+  data <- withr::with_seed(4, {
+    n <- 200
+    spend <- stats::rlnorm(2 * n, 3)
+    data.frame(
+      g = rep(c("a", "b"), each = n), spend,
+      bought = stats::rbinom(2 * n, 1, 0.2),
+      orders = stats::rnbinom(2 * n, mu = 2, size = 1),
+      revenue = spend * stats::rbinom(2 * n, 1, 0.5)
+    )
+  })
+  row <- function(effect, ...) {
+    fit <- suppressMessages(suppressWarnings(best_fit(
+      data, ...,
+      group = g, reference = "a", seed = 1,
+      sampler = best_sampler(chains = 2, iter = 1500, warmup = 500),
+      priors = best_priors(effect = effect)
+    )))
+    out <- best_assumptions(fit)
+    out[grepl("prior on the difference is light", out$assumption), ]
+  }
+  narrow <- prior_normal(0, 0.05)
+  for (heavy in list(
+    row(narrow, outcome = bought, family = "binomial"),
+    row(narrow, outcome = orders, family = "count"),
+    row(narrow, outcome = spend, family = "lognormal"),
+    row(narrow, outcome = revenue, family = "hurdle")
+  )) {
+    # Until 0.3.2 this was a warning. The prior was chosen to have a say, so
+    # it is something to confirm (issue 51).
+    expect_equal(heavy$status, "confirm")
+    expect_match(heavy$detail, "^Your prior counts as about")
+    expect_no_match(heavy$detail, "package's study")
+  }
+  # A log rate ratio of 200 users with 2 orders each has a variance of 0.015,
+  # so a prior with an SD of 1 counts as three of them. The number comes from
+  # the variance of 2,000 draws: between 40 seeds it had an SD of 0.13.
+  light <- row(prior_normal(0, 1), outcome = orders, family = "count")
+  expect_equal(light$status, "ok")
+  rows <- as.numeric(sub(".* about ([0-9.]+) rows.*", "\\1", light$detail))
+  expect_lt(abs(rows - 3), 0.6)
+  # The default priors of these families are not judged.
+  expect_equal(nrow(row(NULL, outcome = orders, family = "count")), 0)
 })

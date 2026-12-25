@@ -45,7 +45,9 @@ best_aggregate <- function(data, unit, group, ..., rows = "rows") {
   check_data_frame(data)
   unit <- one_column(data, rlang::enquo(unit), "unit")
   group <- one_column(data, rlang::enquo(group), "group")
-  outcomes <- names(tidyselect::eval_select(rlang::expr(c(...)), data))
+  outcomes <- columns_of(data, rlang::quo(c(!!!rlang::enquos(...))), "...",
+    several = TRUE
+  )
   outcomes <- setdiff(outcomes, c(unit, group))
   if (length(outcomes) == 0) {
     best2_abort(

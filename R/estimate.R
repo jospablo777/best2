@@ -43,7 +43,7 @@
 #' best_estimate(fit, overstate = 3)
 #' }
 best_estimate <- function(fit, overstate = 1) {
-  check_fit(fit)
+  check_result(fit)
   check_number(overstate, "overstate", min = 0)
   tail <- 1 / (1 + overstate)
   lower_is_better <- identical(fit$better, "lower")

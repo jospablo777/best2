@@ -90,16 +90,7 @@ best_metric <- function(data,
                         n = NULL,
                         power = 0.8) {
   check_data_frame(data)
-  outcome <- names(tidyselect::eval_select(
-    rlang::enquo(outcome), data,
-    allow_rename = FALSE
-  ))
-  if (length(outcome) != 1) {
-    best2_abort(
-      "{.arg outcome} must select one column.",
-      class = "best2_error_bad_argument"
-    )
-  }
+  outcome <- select_column(data, rlang::enquo(outcome), "outcome")
   y <- data[[outcome]]
   check_outcome(y, outcome)
   y <- as.numeric(y)
@@ -194,12 +185,15 @@ best_metric <- function(data,
   out$recommended <- seq_len(nrow(out)) %in% first
   attr(out, "outcome") <- outcome
   attr(out, "n") <- length(y)
-  class(out) <- c("best2_metric", class(out))
+  out <- result_table(out, "best2_metric")
   out
 }
 
 #' @export
 print.best2_metric <- function(x, ...) {
+  if (!is_whole(x, some_rows = TRUE)) {
+    return(NextMethod())
+  }
   cat(ui_strong(paste0(
     "Versions of ", attr(x, "outcome"), " checked with simulated A/A tests (",
     count_text(attr(x, "n")), " rows)"
@@ -211,7 +205,10 @@ print.best2_metric <- function(x, ...) {
       paste0(
         ", needs ", round(100 * x$rows_relative[i]), "% of the rows",
         if (abs(x$mean_shift[i]) > 0.0005) {
-          paste0(", mean moved ", sprintf("%+.1f%%", 100 * x$mean_shift[i]))
+          paste0(
+            ", mean moved ", fixed_text(100 * x$mean_shift[i], 1, sign = TRUE),
+            "%"
+          )
         } else {
           ""
         }
@@ -221,12 +218,11 @@ print.best2_metric <- function(x, ...) {
       ""
     } else {
       paste0(
-        ", detects ", sprintf("%.1f%%", 100 * x$mde_relative[i]),
-        " of the mean"
+        ", detects ", fixed_text(100 * x$mde_relative[i], 1), "% of the mean"
       )
     }
     line <- paste0(
-      x$candidate[i], ": ", format_percent(x$false_positive_rate[i]),
+      x$candidate[i], ": ", format_share(x$false_positive_rate[i]),
       " false positives", gain, detects
     )
     mark <- if (x$passes[i]) {

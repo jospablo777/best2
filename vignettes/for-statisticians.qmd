@@ -263,6 +263,10 @@ rows <- rbind(
     "width_ratio", "width_ratio_useless", "adjustment"
   ),
   verdict(
+    "large-covariates", "coverage, arms that differ in the covariate",
+    pick("large-covariates"), "coverage", "coverage", "large_covariates"
+  ),
+  verdict(
     "large-samples", "coverage", pick("large-coverage", ours),
     "coverage", "coverage", "large"
   ),
@@ -308,6 +312,49 @@ rows <- rbind(
     "prior-conflict", "a wrong prior found, 20 rows or more",
     pick("prior-conflict", quote(check == "rows" & rows_per_arm >= 20)),
     "detected", "detected", "prior_conflict"
+  ),
+  verdict(
+    "prior-removed", "coverage, the estimate without a chosen prior",
+    pick("prior-removed", quote(part == "difference")), "coverage",
+    "coverage", "prior_removed"
+  ),
+  verdict(
+    "prior-removed", "its bias toward that prior, over its SD",
+    pick("prior-removed", quote(part == "difference")), "bias_ratio",
+    "bias_ratio", "prior_removed"
+  ),
+  verdict(
+    "prior-removed", "coverage of the fit, a chosen prior that is right",
+    pick("prior-removed", quote(part == "posterior")), "coverage",
+    "coverage", "prior_removed"
+  ),
+  verdict(
+    "prior-removed", "RMS error of the log Bayes factor of two rates",
+    pick("prior-removed", quote(part == "Bayes factor")), "log_bf_error",
+    "log_bf_error", "prior_removed"
+  ),
+  verdict(
+    "prior-removed", "promised less real chance of a decision",
+    pick("prior-removed", quote(part == "prediction")), "gap", "gap",
+    "prior_removed"
+  ),
+  verdict(
+    "frequentist-agreement", "false alarms of the classical comparison",
+    pick("frequentist-agreement"), "alarms", "alarms", "agreement"
+  ),
+  verdict(
+    "frequentist-agreement", "a wrong prior named by it, 8 rows or more",
+    pick("frequentist-agreement", quote(design == "wrong prior" & n >= 8)),
+    "explained", "explained", "agreement"
+  ),
+  verdict(
+    "frequentist-agreement-families", "its false alarms in the other models",
+    pick("frequentist-agreement-families"), "alarms", "alarms", "agreement"
+  ),
+  verdict(
+    "frequentist-agreement-families", "a wrong prior named by it in them",
+    pick("frequentist-agreement-families", quote(prior == "wrong")),
+    "explained", "explained", "agreement_families"
   ),
   verdict(
     "expected-value", "gain over the ROPE rule, right prior",
@@ -363,6 +410,22 @@ rows <- rbind(
     "matched-rates", "posterior SD over SE, fewer than 10 units that differ",
     pick("matched-rates", quote(discordant < 10)), "spread_ratio",
     "spread_ratio", "matched_few"
+  ),
+  verdict(
+    "count-exposure", "coverage, the same rate at every exposure",
+    pick("count-exposure", quote(
+      fall == 0 & (counts == "negative binomial" | units == 1000)
+    )), "coverage", "coverage", "count_exposure"
+  ),
+  verdict(
+    "count-exposure", "false alarms of the rate and the exposure",
+    pick("count-exposure", quote(fall == 0)), "warned", "alarms",
+    "count_exposure"
+  ),
+  verdict(
+    "count-exposure", "rates that fall with the exposure, detected",
+    pick("count-exposure", quote(fall > 0 & units == 1000)), "warned",
+    "detected", "count_exposure"
   )
 )
 # The article stops here if a limit has no row. `small` has those of `all`.
@@ -463,7 +526,7 @@ verdict_of_sbc <- if (length(low) == 0) {
 }
 ```
 
-Simulation-based calibration [@talts2018] covers `r length(worst)` designs: the Student-t model with 5, 20 and 200 rows per arm, with and without a covariate, and every other family with 20 rows. Each design has `r whole(sbc$experiments[1])` simulated data sets and 127 draws per fit, thinned by the smallest effective sample size [@talts2018, algorithm 2]. The test quantities include the log likelihood and the log prior, which find errors that the parameters hide [@modrak2025, sec. 6.1]. The statistic is the gamma of @sailynoja2022 with the correction of @holm1979 within each design. A fit runs again with twice the draws until it has twice as many effective draws as ranks, up to 16,000 steps per chain. A fit can stay short of that when its posterior has two modes, such as an arm of 5 rows whose scale is hundreds of times smaller than the other's, where the t model can set one row aside; `best_fit()` says on such data that the chains disagree. `r sum(tapply(sbc$capped, sbc$design, max))` of the `r whole(sum(tapply(sbc$experiments, sbc$design, max)))` fits stayed short.
+Simulation-based calibration [@talts2018] covers `r length(worst)` designs: the Student-t model with 5, 20 and 200 rows per arm, with and without a covariate, every other family with 20 rows, and priors on the effect chosen by the user (much narrower than what the rows say, a mixture, and with the errors of the centers of section 6). Each design has `r whole(sbc$experiments[1])` simulated data sets and 127 draws per fit, thinned by the smallest effective sample size [@talts2018, algorithm 2]. The test quantities include the log likelihood and the log prior, which find errors that the parameters hide [@modrak2025, sec. 6.1]. The statistic is the gamma of @sailynoja2022 with the correction of @holm1979 within each design. A fit runs again with twice the draws until it has twice as many effective draws as ranks, up to 16,000 steps per chain. A fit can stay short of that when its posterior has two modes, such as an arm of 5 rows whose scale is hundreds of times smaller than the other's, where the t model can set one row aside; `best_fit()` says on such data that the chains disagree. `r sum(tapply(sbc$capped, sbc$design, max))` of the `r whole(sum(tapply(sbc$experiments, sbc$design, max)))` fits stayed short.
 
 When `r length(worst)` correct designs are tested at 5%, one or more fall below in up to `r percent(1 - 0.95^length(worst), 0)` of the runs. A design that does is simulated again with ten times as many data sets, and that result decides. `r verdict_of_sbc`
 
@@ -609,7 +672,7 @@ ggplot(one, aes(
 
 `prior-decision.R` has exact values for a normal outcome. A prior of SD 0.1 centred on the hoped effect ships `r percent(with(one, false_ship[prior_mean == 0.4 & prior_sd == 0.1]))` of the changes that sit on the limit. The default, centred on no effect with 2.5 SDs of the outcome, the width that rstanarm gives to coefficients [@gabry2026], ships `r percent(with(one, false_ship[prior_mean == 0 & prior_sd == 2.5]))`.
 
-`best_decide()` gives the answer of a reader with a skeptical prior, normal around zero with the limit of the ROPE as its SD, and says when it differs from the one of the fit, as @kruschke2021 [p. 1288] asks. `best_plan()` and `best_power()` measure the error rates of any prior before the test. `autoplot(type = "prior_predictive")` draws the data that a prior expects.
+`best_decide()` gives the answer of a reader with a skeptical prior, normal around zero with the limit of the ROPE as its SD, and says when it differs from the one of the fit, as @kruschke2021 [p. 1288] asks. The prior of the fit comes out before the skeptical one goes in. With a small ROPE that prior is narrow and the data can contradict it. The column `skeptical_p` measures it with the prior predictive p-value of Box [-@box1980], which @held2019 [sec. 3] uses to judge skeptical priors, and below `r percent(best2:::defaults$prior_conflict_p, 0)` the print says so. `best_plan()` and `best_power()` measure the error rates of any prior before the test. `autoplot(type = "prior_predictive")` draws the data that a prior expects.
 
 ```{r}
 #| include: false
@@ -617,11 +680,17 @@ conflict <- stored("prior-conflict")
 rows <- conflict[conflict$check == "rows", ]
 divided <- conflict[conflict$check == "posterior", ]
 narrow <- divided$prior_width == 0.1
+removed <- stored("prior-removed")
+parts <- split(removed, removed$part)
 ```
 
-`best_fit()` compares a prior given by the user with the data by the prior predictive check of Box [-@box1980]: the probability, over the prior and the error of the estimate, of an estimate at least as far from the middle of the prior as the one at hand [@evans2006]. Below `r percent(best2:::defaults$prior_conflict_p, 0)` it warns. When the posterior variance is below half of the prior variance, the estimate is the posterior with the prior divided out. Otherwise the rows give it: 20% trimmed means with the variance of Yuen [-@yuen1974] for the t model, means for the normal one, log odds for conversions and log rates for counts. Up to version 0.3.0 the check only divided. The model estimates the spread of the data, so a narrow prior far from them makes that spread large, the posterior repeats the prior, and nothing is left to divide.
+`best_fit()` compares a prior given by the user with the data by the prior predictive check of Box [-@box1980]: the probability, over the prior and the error of the estimate, of an estimate at least as far from the middle of the prior as the one at hand [@evans2006]. Below `r percent(best2:::defaults$prior_conflict_p, 0)` it warns. The estimate has to come without that prior. The t model runs twice when the user gives one. The first run has the default prior on the effect, and dividing it out leaves what the data say. The other models run once, and the prior is divided out of their posterior, for all the comparisons at once, since they share the reference. That works while the data say more than the prior: the posterior variance has to be below half of the prior variance for every combination of the effects, and the division has to move them by less than 2 posterior SDs. Otherwise the rows give the estimate: means for the normal model and for the logs of lognormal values, log odds for conversions and log rates for counts. With covariates the slopes follow the centers, and a wrong prior moves both, so there those models run again with the default prior too. Up to version 0.3.0 the check only divided. The model estimates the spread of the data, so a narrow prior far from them makes that spread large, the posterior repeats the prior, and nothing is left to divide.
 
 `prior-conflict.R` measures both checks. The present one rings in `r between(rows$alarms)` of the fits whose prior is right, over designs, sizes and widths. When the middle of the prior lies 6 SDs of its predictive distribution away, it rings in `r between(rows$detected[rows$rows_per_arm >= 20])` of the fits from 20 rows per arm on, and in `r between(rows$detected[rows$rows_per_arm < 20])` with 5. The one of 0.3.0 found `r percent(mean(divided$detected[narrow]), 0)` of the priors with a tenth of the standard error of the estimate, on average over the designs.
+
+The registry, the skeptical reader, the Bayes factors of a fit or a plan, `best_more_data()` and `best_predictive_success()` need the same estimate without the prior. `prior-removed.R` measures it in `r length(unique(parts$difference$design))` designs: skewed values, covariates, five arms, conversions, counts with a few heavy users, values with zeros. The priors are `r min(parts$difference$prior_width)` to `r max(parts$difference$prior_width)` standard errors wide, and their middle is the true effect or lies 3 standard errors away. The 95% interval of the estimate held the truth in `r between(parts$difference$coverage)` of the tests, and its bias toward the prior is at most `r number(max(parts$difference$bias_ratio))` of its SD. Up to version 0.3.1 the prior stayed in for conversions, counts and lognormal values, and with three or more arms the priors of the other comparisons stayed in for all of them.
+
+The same study draws the effect from the prior of the fit and looks at the fit itself. Its 95% equal-tailed interval held the truth in `r between(parts$posterior$coverage)` of the tests, and the posterior SD is `r number(min(parts$posterior$spread_ratio))` to `r number(max(parts$posterior$spread_ratio))` times the error of the estimate. Skewed values and counts with heavy users vary more than their models allow. In the t model the centers then have a normal error of their own, which gives the data the sandwich covariance [@muller2013]. In the model of counts the rows of such an arm weigh less [the magnitude adjustment of @ribatet2009, sec. 2.1]. `vignette("model")` has the formulas.
 
 ## 7. The ROPE and the rule
 
@@ -787,6 +856,14 @@ Adjustment with one slope per arm cannot lose precision in large samples, also w
 Over the `r nrow(adjustment)` cells of `adjustment.R` (families, equal and unequal arms, useful and useless covariates, slopes that differ, many covariates) the coverage with covariates goes from `r between(adjustment$coverage)`. A useless covariate leaves the width as it was, at most `r number(max(adjustment$width_ratio[adjustment$part == "families" & adjustment$covariate == "useless"]))` times. Many useless covariates cost width, and their intervals hold the effect more often than 95%. Below `r few_rows` rows per covariate in an arm the arms share one set of slopes, the regression without interactions of @lin2013 [p. 296], and `best_fit()` says so. Shared slopes assume that the covariates act alike in every arm, and `best_assumptions()` asks to confirm it.
 
 ```{r}
+#| include: false
+apart <- stored("large-covariates")
+far <- apart[apart$covariate_gap == 2, ]
+```
+
+Above `r format(best2:::defaults$max_rows_exact, big.mark = ",")` rows per arm the slopes come from least squares. Their error moves the center of an arm by as much as its covariates differ from those of the others, and best2 took the slopes as known up to version 0.3.1. With randomized arms that is harmless. `large-covariates.R` puts the arms 0, 1 or 2 SDs of the covariate apart, in ten designs, and the 95% equal-tailed interval held the truth in `r between(apart$coverage)` of the tests. With arms 2 SDs apart the interval of 0.3.1 held it in `r percent(far$coverage_before)`.
+
+```{r}
 show(
   Covariates = gsub("_", " ", many$covariate), `Units in all` = many$units,
   Coverage = rate(many, "coverage"),
@@ -943,6 +1020,10 @@ cell <- function(pattern) map[grepl(pattern, map$condition), ]
 worst_mean <- max(cell("^(lognormal|revenue) shape")$arm_error)
 peeked <- monitoring[monitoring$days == 30 & monitoring$difference == 0.1, ]
 peeked <- peeked[peeked$strategy == "every day", ]
+few_heavy <- stored("count-exposure")
+few_heavy <- few_heavy[
+  few_heavy$counts == "heavy users" & few_heavy$fall == 0,
+]
 worst_rows <- min(dependence$coverage_rows, na.rm = TRUE)
 table <- rbind(
   known(
@@ -964,6 +1045,24 @@ table <- rbind(
     ),
     paste0("Means up to ", number(1 + worst_mean, 1), " times the true ones"),
     "best2_warning_lognormal_mean"
+  ),
+  known(
+    paste(
+      "Counts in small arms where a few units have most of the events (one",
+      "in ten has fifteen times the rate of the others)"
+    ),
+    paste0(
+      "Coverage of ", percent(min(few_heavy$coverage)), " with ",
+      min(few_heavy$units), " units per arm"
+    ), "best2_message_count_widened"
+  ),
+  known(
+    "Counts whose rate changes with the exposure",
+    paste0(
+      "The rate of the model up to ",
+      percent(max(stored("count-exposure")$rate_over_truth) - 1),
+      " above the total count over the total exposure"
+    ), "best2_warning_exposure_rate"
   ),
   known(
     "Means of values with a long tail, arms of different size",

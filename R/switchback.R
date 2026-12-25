@@ -148,7 +148,7 @@ best_switchback <- function(start, days, hours = 1, regions = NULL,
   attr(out, "washout") <- washout
   attr(out, "days") <- days
   attr(out, "seed") <- seed
-  class(out) <- c("best2_switchback", class(out))
+  out <- result_table(out, "best2_switchback")
   out
 }
 
@@ -264,6 +264,9 @@ best_blocks <- function(data, outcome, time, schedule, region = NULL,
 
 #' @export
 print.best2_switchback <- function(x, ...) {
+  if (!is_whole(x)) {
+    return(NextMethod())
+  }
   arms <- levels(x$arm)
   zoned <- "region" %in% names(x)
   cat(ui_strong(paste0(

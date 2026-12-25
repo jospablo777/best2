@@ -132,3 +132,38 @@ test_that("the value of more data prints and draws either way", {
     expect_no_error(ggplot2::ggplot_build(autoplot(value)))
   }
 })
+
+# Regrets such as 9.58e-10, until 0.3.2 (issue 25).
+test_that("a regret of almost nothing is said in words", {
+  withr::local_seed(1)
+  sure <- new_test_fit(rnorm(4000, 10, 0.5), n_draws = 4000)
+  printed <- cli::ansi_strip(utils::capture.output(print(best_more_data(sure))))
+  expect_match(printed[2], "below 0.1% of the posterior SD", fixed = TRUE)
+  expect_no_match(printed[2:4], "e-[0-9]")
+  open <- new_test_fit(rnorm(4000, 0.3, 0.5), n_draws = 4000)
+  printed <- cli::ansi_strip(utils::capture.output(print(best_more_data(open))))
+  expect_match(printed[2], "the most that more data can save", fixed = TRUE)
+})
+
+test_that("the noise of a new row is that of the rows, whatever the prior", {
+  skip_on_cran()
+  rates <- data.frame(g = c("a", "b"), hits = c(60, 72), n = 200)
+  value <- function(effect) {
+    fit <- suppressMessages(suppressWarnings(best_fit(
+      rates, hits, g,
+      reference = "a", trials = n, family = "binomial", seed = 1,
+      priors = best_priors(effect = effect)
+    )))
+    out <- best_more_data(fit, rows = 1000)
+    difference <- fit$draws$difference
+    p <- rates$hits / rates$n
+    state <- list(
+      gain = mean(difference), variance = stats::var(difference),
+      row_variance = sum(p * (1 - p) / rates$n) * 400, share = 0.5
+    )
+    c(out$value, value_of_rows(state, 1000)$value)
+  }
+  # A prior three times as informative as the 400 rows.
+  with_prior <- value(prior_normal(0, 0.12))
+  expect_equal(with_prior[1] / with_prior[2], 1, tolerance = 0.1)
+})

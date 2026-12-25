@@ -50,6 +50,7 @@ draw_effect <- function(ctx) {
   }
   p <- data$probabilities
   labels <- zone_labels(ctx, p, data$view$limits)
+  widths <- c(`50%` = 4.2, `80%` = 2.2, `95%` = 0.8)
   plot <- ggplot2::ggplot(curve, ggplot2::aes(.data$x, .data$y))
   if (!is.null(ctx$rope)) {
     plot <- plot + ggplot2::annotate(
@@ -72,8 +73,8 @@ draw_effect <- function(ctx) {
     ggplot2::geom_segment(
       data = data$intervals,
       ggplot2::aes(
-        x = .data$lower, xend = .data$upper, y = -0.07,
-        yend = -0.07, linewidth = factor(.data$mass)
+        x = .data$lower, xend = .data$upper, y = -0.07, yend = -0.07,
+        linewidth = factor(.data$mass, c(0.5, 0.8, 0.95), names(widths))
       ),
       color = style$ink,
       lineend = "butt",
@@ -93,8 +94,7 @@ draw_effect <- function(ctx) {
       } else {
         "Equal-tailed intervals (ETI):"
       },
-      values = c(`0.5` = 4.2, `0.8` = 2.2, `0.95` = 0.8),
-      labels = c(`0.5` = "50%", `0.8` = "80%", `0.95` = "95%"),
+      values = widths,
       guide = ggplot2::guide_legend(
         order = 1,
         override.aes = list(color = style$ink)
