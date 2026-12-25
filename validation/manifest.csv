@@ -21,7 +21,7 @@
 "inst/validation/group-sizes.csv","Rscript validation/group-sizes.R","187dc19730","2026-12-22","0.1","4.6.1","2.39.1","2.39.0","Darwin aarch64","14","4e6fcfc3c954da912f2c94de5eb0ce33"
 "inst/validation/impact.csv","Rscript validation/impact.R","187dc19730","2026-12-22","35.5","4.6.1","2.39.1","2.39.0","Darwin aarch64","14","cd6d6a732a7b37065cfba73fc1751df1"
 "inst/validation/inference-answers.csv","Rscript validation/inference.R 2000","187dc19730","2026-12-21","40.4","4.6.1","2.39.1","2.39.0","Darwin aarch64","14","03a3d20702a24af993852e5167ac97da"
-"inst/validation/inference-functions.csv","Rscript validation/inference-functions.R 1","c812767da0","2026-12-22","74.6","4.6.1","2.39.1","2.39.0","Darwin aarch64","14","eca3f9f55dcf3ee115595b0c3f56930c"
+"inst/validation/inference-functions.csv","Rscript validation/inference-functions.R 1","1ead7640bb","2026-12-24","76","4.6.1","2.39.1","2.39.0","Darwin aarch64","14","9a44392e106f062069bf52c4a32363b9"
 "inst/validation/inference-tolerances.csv","Rscript validation/inference-tolerances.R","fa045880ca","2026-12-24","0","4.6.1","2.39.1","2.39.0","Darwin aarch64","14","82c7aa22289d2f48e5d9abf9a45f01e8"
 "inst/validation/inference.csv","Rscript validation/inference.R 2000","187dc19730","2026-12-21","40.4","4.6.1","2.39.1","2.39.0","Darwin aarch64","14","a1d931e007bf9f5f361cf014c72794fe"
 "inst/validation/large-best-runs.csv","Rscript validation/large-samples-best.R","187dc19730","2026-12-22","6.5","4.6.1","2.39.1","2.39.0","Darwin aarch64","14","be8cfc61bb1f24e84794fe665168cd25"
