@@ -114,6 +114,21 @@ test_that("a file that is new can be accepted, until it changes", {
   expect_equal(unname(newer_files(c("a.R", "b.R"), first)), character())
   commit("b.R", "g <- 2", 3)
   expect_equal(unname(newer_files(c("a.R", "b.R"), first)), "b.R")
+  # A folder, such as the one of the models, has its own hash.
+  dir.create("models")
+  second <- commit("models/a.stan", "one", 4)
+  commit("models/a.stan", "two", 5)
+  expect_equal(unname(newer_files("models", second)), "models")
+  versions <- file_versions("models", second)
+  expect_false(any(versions == strrep("0", 40)))
+  utils::write.csv(
+    data.frame(file = "models", t(versions)),
+    "validation/accepted-changes.csv",
+    row.names = FALSE
+  )
+  expect_equal(unname(newer_files("models", second)), character())
+  commit("models/a.stan", "three", 6)
+  expect_equal(unname(newer_files("models", second)), "models")
 })
 
 # The scenario of the tolerances that judge each result.
