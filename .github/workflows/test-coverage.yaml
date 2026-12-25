@@ -2,7 +2,18 @@
 on:
   push:
     branches: [main]
+    # The pages of the site are not part of the package.
+    paths-ignore:
+      - pkgdown/**
+      - _pkgdown.yml
+      - index.md
+      - index.qmd
   pull_request:
+    paths-ignore:
+      - pkgdown/**
+      - _pkgdown.yml
+      - index.md
+      - index.qmd
   workflow_dispatch:
 
 name: test-coverage
