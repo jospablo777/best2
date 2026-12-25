@@ -277,10 +277,10 @@ test_that("the check of the prior is Box's, and knows whose prior it is", {
     fit$draws$difference, prior_normal(0, 0.3)
   )
   z <- likelihood$estimate / sqrt(likelihood$variance + 0.3^2)
-  expect_equal(
-    prior_conflict(fit)$p, 2 * stats::pnorm(-abs(z)),
-    tolerance = 0.01
-  )
+  # The check reads the run without the prior, so the two numbers come from
+  # different draws. Between 60 seeds their difference had an SD of 0.01.
+  box <- -stats::qnorm(prior_conflict(fit)$p / 2)
+  expect_lt(abs(box - abs(z)), 0.05)
   expect_equal(check_prior_conflict(fit)$status, "ok")
   expect_warning(
     far <- fit_with(2, 0.3),
