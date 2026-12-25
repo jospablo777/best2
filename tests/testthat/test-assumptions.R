@@ -645,10 +645,12 @@ test_that("a heavy prior is told in every family", {
     expect_no_match(heavy$detail, "package's study")
   }
   # A log rate ratio of 200 users with 2 orders each has a variance of 0.015,
-  # so a prior with an SD of 1 counts as three of them.
+  # so a prior with an SD of 1 counts as three of them. The number comes from
+  # the variance of 2,000 draws: between 40 seeds it had an SD of 0.13.
   light <- row(prior_normal(0, 1), outcome = orders, family = "count")
   expect_equal(light$status, "ok")
-  expect_match(light$detail, "about 3\\.1 rows")
+  rows <- as.numeric(sub(".* about ([0-9.]+) rows.*", "\\1", light$detail))
+  expect_lt(abs(rows - 3), 0.6)
   # The default priors of these families are not judged.
   expect_equal(nrow(row(NULL, outcome = orders, family = "count")), 0)
 })
