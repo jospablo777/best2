@@ -1,24 +1,16 @@
 <style>
-.b2x{--bg:#ffffff;--ink:#1a2550;--soft:#4b557a;--gold:#e8b33f;--hero:#e8b33f;--heroink:#16224a;--panel:#fbf5e6;--line:#d9d2bf;--grid:#ece6d6;--a:#d9621f;--b:#2f7fe0;--rope:#8f8e88;--post:#1a2550;--ci:#9b3b8a}
-[data-bs-theme=dark] .b2x{--bg:#0e1322;--ink:#eef0f7;--soft:#b4bad0;--hero:#16204a;--heroink:#f3c75a;--panel:#171f38;--line:#303a5c;--grid:#252e4b;--a:#ef8243;--b:#5ea2f2;--rope:#8f8e88;--post:#dfe3f2;--ci:#d58ac6}
+/* The page takes its colours from the theme of the site, light or dark. The
+   charts take theirs from best_style(): orange for the reference, blue for the
+   treatment and for the difference, grey for the ROPE. */
+.b2x{--bg:var(--bs-body-bg);--ink:var(--bs-body-color);--soft:var(--bs-secondary-color);--line:var(--bs-border-color);--panel:rgba(var(--bs-body-color-rgb),.06);--link:var(--bs-link-color);--a:#e06c2c;--b:#3b8ae8;--rope:#8f8e88}
 
 .b2x *{box-sizing:border-box;min-width:0}
-.b2x{container:b2x/inline-size;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.6;overflow-x:clip;border-radius:18px;clear:both}
-.b2x h1,.b2x h2,.b2x h3{font-family:inherit;line-height:1.08;margin:0 0 .5em}
-.b2x h2{font-size:clamp(24px,3vw,32px);font-weight:800}
-.b2x h3{font-size:19px;font-weight:600}
-.b2x p{margin:0 0 1em;max-width:68ch}
-.b2x a{color:inherit}
+.b2x{container:b2x/inline-size;clear:both}
+.b2x h3{font-size:19px}
 .b2x code{font:14.5px/1.4 ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
-.b2x .band{padding:clamp(20px,3vw,40px) clamp(14px,3vw,32px)}
-.b2x .wrap{max-width:1240px;margin:0 auto}
-.b2x .hero{background:var(--hero);color:var(--heroink)}
-.b2x .hero .top{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(16px,3vw,36px);align-items:center;margin-bottom:28px}
-.b2x .hero .top img{width:clamp(78px,10vw,120px);height:auto}
-.b2x .hero p{font-size:18px;margin:0;max-width:62ch}
-.b2x .board{background:var(--panel);color:var(--ink);border-radius:18px;padding:clamp(12px,2vw,24px)}
+.b2x .band{margin-bottom:40px}
 .b2x .scroll{overflow-x:auto}
-.b2x .scroll>svg{min-width:780px}
+.b2x .scroll>svg{min-width:700px}
 .b2x svg{display:block;width:100%;height:auto}
 .b2x svg text{font-family:inherit;fill:currentColor}
 .b2x figure{margin:0}
@@ -28,27 +20,27 @@
 .b2x table{border-collapse:collapse;width:100%;font-size:15px}
 .b2x th,.b2x td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
 .b2x th{font-weight:600}
-.b2x .alt{background:var(--panel)}
 .b2x .lab{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:14px 24px;margin:0 0 20px}
 @container b2x (max-width:760px){.b2x .lab{grid-template-columns:minmax(0,1fr)}}
 .b2x label{display:block;font-size:14.5px;font-weight:600}
 .b2x label output{font-weight:500;color:var(--soft);margin-left:6px}
-.b2x input[type=range]{width:100%;height:44px;accent-color:var(--a)}
-.b2x select,.b2x button{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 14px;width:100%;margin-top:4px}
-.b2x button{background:var(--ink);color:var(--bg);border:0;font-weight:600;cursor:pointer}
-.b2x :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.b2x input[type=range]{width:100%;height:44px;accent-color:var(--link)}
+.b2x select,.b2x button{font:inherit;font-size:16px;min-height:44px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 14px;width:100%;margin-top:4px}
+.b2x button{border-color:var(--link);color:var(--link);cursor:pointer}
+.b2x button:hover{background:var(--panel)}
+.b2x :focus-visible{outline:3px solid var(--link);outline-offset:2px}
 .b2x .sim{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:clamp(16px,3vw,36px)}
 @container b2x (max-width:900px){.b2x .sim{grid-template-columns:minmax(0,1fr)}}
-.b2x .card{background:var(--bg);border-radius:14px;padding:16px 18px}
+.b2x .card{border:1px solid var(--line);border-radius:6px;padding:16px 18px}
+.b2x .card>h3:first-child{margin-top:0}
 .b2x .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:14px 0}
-.b2x .fig{background:var(--bg);border-radius:12px;padding:10px 14px}
-.b2x .fig b{display:block;font-weight:800;font-size:26px;line-height:1.1}
+.b2x .fig b{display:block;font-weight:600;font-size:26px;line-height:1.1}
 .b2x .fig span{font-size:13.5px;color:var(--soft)}
 .b2x .zone{display:grid;grid-template-columns:8.5em minmax(0,1fr) 3.6em;gap:10px;align-items:center;font-size:14.5px;margin:6px 0}
-.b2x .track{position:relative;height:22px;background:var(--grid);border-radius:4px}
+.b2x .track{position:relative;height:22px;background:var(--panel);border-radius:4px}
 .b2x .track i{position:absolute;inset:0 auto 0 0;border-radius:4px}
 .b2x .track em{position:absolute;top:-4px;bottom:-4px;left:95%;border-left:2px dashed var(--ink)}
-.b2x .verdict{font-weight:800;font-size:22px;line-height:1.2;margin:12px 0 4px}
+.b2x .verdict{font-weight:600;font-size:22px;line-height:1.2;margin:12px 0 4px}
 .b2x .note{font-size:13.5px;color:var(--soft)}
 .b2x .peek .row{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr);gap:14px;align-items:center;margin:10px 0}
 .b2x .peek .bar{height:30px;border-radius:0 4px 4px 0;background:var(--b);position:relative}
@@ -56,29 +48,25 @@
 .b2x .peek .bar span{position:absolute;left:calc(100% + 8px);top:4px;font-weight:600;white-space:nowrap}
 .b2x .peek .who{font-size:15px}
 .b2x .peek .who small{display:block;color:var(--soft);font-size:13.5px}
-.b2x .foot{background:var(--hero);color:var(--heroink);font-size:14.5px}
-.b2x .foot ol{padding-left:1.2em;max-width:90ch}
+.b2x .foot{font-size:14.5px}
+.b2x .foot ol{padding-left:1.2em}
 .b2x .foot li{margin-bottom:6px}
 .b2x .logos{display:flex;flex-wrap:wrap;gap:22px;align-items:center;margin:8px 0 18px}
-.b2x .logos img{height:46px;width:auto}
-@container b2x (max-width:600px){.b2x table{font-size:13.5px}.b2x .stack thead{display:none}.b2x .stack tr{display:grid;padding-block:10px}.b2x .stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.b2x .stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600}.b2x .stack td:empty{display:none}}
+.b2x .logos img{height:46px;width:auto;margin-right:22px}
+@container b2x (max-width:600px){.b2x .peek .row{grid-template-columns:minmax(0,1fr);gap:4px}.b2x table{font-size:13.5px}.b2x .stack thead{display:none}.b2x .stack tr{display:grid;padding-block:10px}.b2x .stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.b2x .stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600}.b2x .stack td:empty{display:none}}
 @media(prefers-reduced-motion:reduce){.b2x *{transition:none!important}}
 .b2x table{color:inherit;margin:0}
 .b2x th,.b2x td{background:transparent}
-.b2x h2,.b2x h3{color:inherit;border:0;padding:0}
+.b2x svg .halo{paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
 .b2x figure{margin:0}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.b2x .stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <div class="b2x">
-<div class="band hero">
+<div class="band">
 <div class="wrap">
-<div class="top">
-<div>
 <p>best2 follows BEST, the Bayesian estimation of Kruschke (2013). A model describes each group with a t distribution, Stan draws thousands of plausible values of its parameters, and the decision comes from where the draws of the difference fall. Below, each step in a picture, a small version of the model running on simulated data, and the t-test with its p-value on the same data.</p>
-</div>
-</div>
 
-<figure class="board">
+<figure>
 <div class="scroll">
 <svg viewBox="0 0 1200 296" role="img" aria-label="Pipeline: the rows of two groups enter best_fit in R, a t model with priors gives the log density, Stan's NUTS sampler draws from the posterior, the draws of the difference form a distribution with an HDI and a ROPE, and the share of draws in each zone gives the decision.">
 <defs>
@@ -86,7 +74,7 @@
 </defs>
 <g font-size="18">
 <!-- Step names -->
-<g font-family="inherit" font-weight="800" font-size="25">
+<g font-family="inherit" font-weight="600" font-size="25">
 <text x="20" y="34">Data</text><text x="262" y="34">Model</text><text x="512" y="34">Sampler</text><text x="742" y="34">Posterior</text><text x="1010" y="34">Decision</text>
 </g>
 <g fill="var(--soft)" style="fill:var(--soft)" font-size="16">
@@ -94,7 +82,7 @@
 </g>
 
 <!-- Data: two dot strips -->
-<rect x="20" y="76" width="200" height="200" rx="14" fill="var(--bg)"/>
+<rect x="20" y="76" width="200" height="200" rx="8" fill="var(--panel)"/>
 <text x="36" y="104" font-weight="600">A, reference</text>
 <g id="b2x-dotsA" fill="var(--a)"></g>
 <text x="36" y="186" font-weight="600">B, treatment</text>
@@ -104,32 +92,32 @@
 
 <!-- Model -->
 <line x1="226" y1="176" x2="256" y2="176" stroke="currentColor" stroke-width="2" marker-end="url(#b2x-ar)"/>
-<rect x="262" y="76" width="220" height="200" rx="14" fill="var(--bg)"/>
+<rect x="262" y="76" width="220" height="200" rx="8" fill="var(--panel)"/>
 <path d="M280 226 C 310 226 318 124 345 124 C 372 124 380 226 410 226" fill="none" stroke="var(--a)" stroke-width="3"/>
 <path d="M330 226 C 360 226 368 134 393 134 C 418 134 428 226 462 226" fill="none" stroke="var(--b)" stroke-width="3"/>
 <line x1="280" y1="226" x2="466" y2="226" stroke="var(--line)" stroke-width="1.5"/>
-<text x="318" y="248" text-anchor="middle" font-weight="600" style="fill:var(--a)">μA, σA</text>
-<text x="428" y="248" text-anchor="middle" font-weight="600" style="fill:var(--b)">μB, σB</text>
+<text x="318" y="248" text-anchor="middle" font-weight="600">μA, σA</text>
+<text x="428" y="248" text-anchor="middle" font-weight="600">μB, σB</text>
 <text x="372" y="270" text-anchor="middle" font-size="16">shared tails ν</text>
 <text x="372" y="104" text-anchor="middle" font-size="16" style="fill:var(--soft)">priors on μA, δ, σ, ν</text>
 
 <!-- Sampler -->
 <line x1="488" y1="176" x2="506" y2="176" stroke="currentColor" stroke-width="2" marker-end="url(#b2x-ar)"/>
-<rect x="512" y="76" width="200" height="200" rx="14" fill="var(--bg)"/>
+<rect x="512" y="76" width="200" height="200" rx="8" fill="var(--panel)"/>
 <image href="@@STAN@@" x="582" y="88" width="60" height="60"/>
-<polyline points="528,190 540,182 552,196 564,178 576,188 588,174 600,192 612,184 624,198 636,180 648,190 660,176 672,194 684,186 696,190" fill="none" stroke="var(--a)" stroke-width="1.6" opacity=".9"/>
-<polyline points="528,214 540,206 552,220 564,204 576,216 588,200 600,212 612,208 624,222 636,204 648,214 660,206 672,218 684,210 696,214" fill="none" stroke="var(--b)" stroke-width="1.6" opacity=".9"/>
-<polyline points="528,238 540,232 552,244 564,228 576,240 588,230 600,242 612,232 624,246 636,230 648,238 660,232 672,244 684,234 696,238" fill="none" stroke="var(--post)" stroke-width="1.6" opacity=".7"/>
+<polyline points="528,190 540,182 552,196 564,178 576,188 588,174 600,192 612,184 624,198 636,180 648,190 660,176 672,194 684,186 696,190" fill="none" stroke="var(--b)" stroke-width="1.6"/>
+<polyline points="528,214 540,206 552,220 564,204 576,216 588,200 600,212 612,208 624,222 636,204 648,214 660,206 672,218 684,210 696,214" fill="none" stroke="var(--b)" stroke-width="1.6" opacity=".7"/>
+<polyline points="528,238 540,232 552,244 564,228 576,240 588,230 600,242 612,232 624,246 636,230 648,238 660,232 672,244 684,234 696,238" fill="none" stroke="var(--b)" stroke-width="1.6" opacity=".45"/>
 <text x="612" y="168" text-anchor="middle">trace of each chain</text>
 <text x="612" y="266" text-anchor="middle" font-size="15" style="fill:var(--soft)">R-hat, ESS, divergences</text>
 
 <!-- Posterior -->
 <line x1="718" y1="176" x2="736" y2="176" stroke="currentColor" stroke-width="2" marker-end="url(#b2x-ar)"/>
-<rect x="742" y="76" width="240" height="200" rx="14" fill="var(--bg)"/>
+<rect x="742" y="76" width="240" height="200" rx="8" fill="var(--panel)"/>
 <rect x="770" y="96" width="44" height="140" fill="var(--rope)" opacity=".22"/>
 <text x="792" y="114" text-anchor="middle" font-size="14">ROPE</text>
-<path d="M776 236 C 820 236 836 126 880 126 C 924 126 940 236 970 236 Z" fill="var(--post)" opacity=".16"/>
-<path d="M776 236 C 820 236 836 126 880 126 C 924 126 940 236 970 236" fill="none" stroke="var(--post)" stroke-width="2.4"/>
+<path d="M776 236 C 820 236 836 126 880 126 C 924 126 940 236 970 236 Z" fill="var(--b)" opacity=".25"/>
+<path d="M776 236 C 820 236 836 126 880 126 C 924 126 940 236 970 236" fill="none" stroke="var(--b)" stroke-width="2.4"/>
 <line x1="760" y1="236" x2="972" y2="236" stroke="var(--line)" stroke-width="1.5"/>
 <line x1="823" y1="250" x2="938" y2="250" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
 <text x="880" y="270" text-anchor="middle">95% HDI</text>
@@ -138,7 +126,7 @@
 <!-- Decision -->
 <line x1="988" y1="176" x2="1004" y2="176" stroke="currentColor" stroke-width="2" marker-end="url(#b2x-ar)"/>
 <g>
-<rect x="1010" y="76" width="172" height="40" rx="20" fill="var(--b)"/><text x="1096" y="101" text-anchor="middle" fill="#fff" style="fill:#fff" font-weight="600">B is better</text>
+<rect x="1010" y="76" width="172" height="40" rx="20" fill="var(--b)" fill-opacity=".25" stroke="var(--b)" stroke-width="2"/><text x="1096" y="101" text-anchor="middle" font-weight="600">B is better</text>
 <rect x="1010" y="126" width="172" height="40" rx="20" fill="none" stroke="var(--rope)" stroke-width="2"/><text x="1096" y="151" text-anchor="middle">equivalent</text>
 <rect x="1010" y="176" width="172" height="40" rx="20" fill="none" stroke="var(--rope)" stroke-width="2"/><text x="1096" y="201" text-anchor="middle">B is worse</text>
 <rect x="1010" y="226" width="172" height="40" rx="20" fill="none" stroke="var(--rope)" stroke-width="2" stroke-dasharray="5 4"/><text x="1096" y="251" text-anchor="middle">no decision yet</text>
@@ -171,7 +159,7 @@
 <tr><td>Normality ν</td><td>1 + Exponential(mean 29)</td><td>1 + Exponential(mean 29)</td></tr>
 </tbody></table>
 </div>
-<p class="note" style="margin-top:10px">All on the standardized scale. Source: <code>best_priors()</code> and <code>inst/stan/student.stan</code> in best2 @@VERSION@@.</p>
+<p class="note" style="margin-top:10px">All on the standardized scale. Source: <code>best_priors()</code> and <code>inst/stan/student.stan</code>.</p>
 </div>
 </div>
 <figure style="max-width:760px;margin:32px auto 0">
@@ -189,8 +177,8 @@
 <rect x="334" y="168" width="120" height="40" rx="20" fill="var(--bg)" stroke="var(--b)" stroke-width="2"/>
 <text x="394" y="193" text-anchor="middle" font-weight="600">μB = μA + δ</text>
 <!-- likelihoods -->
-<rect x="40" y="282" width="210" height="92" rx="12" fill="var(--panel)"/>
-<rect x="320" y="282" width="210" height="92" rx="12" fill="var(--panel)"/>
+<rect x="40" y="282" width="210" height="92" rx="8" fill="var(--panel)"/>
+<rect x="320" y="282" width="210" height="92" rx="8" fill="var(--panel)"/>
 <path d="M62 356 C 98 356 108 296 145 296 C 182 296 192 356 228 356" fill="none" stroke="var(--a)" stroke-width="3"/>
 <path d="M342 356 C 378 356 388 300 425 300 C 462 300 472 356 508 356" fill="none" stroke="var(--b)" stroke-width="3"/>
 <text x="145" y="392" text-anchor="middle">rows of A ~ t(ν, μA, σA)</text>
@@ -203,7 +191,7 @@
 </div>
 </div>
 
-<div class="band alt" id="b2x-try">
+<div class="band" id="b2x-try">
 <div class="wrap">
 <h2>Run the model on simulated data</h2>
 <p>Move a control and the page draws a new sample, fits the model again, and runs Welch's t-test on the same rows. The outcome is a score with SD 15, so a difference of 6 points is 0.4 SD.</p>
@@ -220,7 +208,7 @@
 <div class="card">
 <h3>Where the difference lies</h3>
 <svg id="b2x-post" height="330" role="img" aria-label="Posterior of the difference with the 95% HDI, the ROPE, the Welch 95% confidence interval and the true difference."></svg>
-<p class="note" style="margin:6px 0 0">Bars: draws of μB − μA from the posterior. Grey band: the ROPE. Thick line under the axis: the 95% HDI. Purple line: Welch's 95% confidence interval. Dashed line: the true difference used to simulate the rows.</p>
+<p class="note" style="margin:6px 0 0">Bars: draws of μB − μA from the posterior. Grey band: the ROPE. Thick line under the axis: the 95% HDI. Grey line under it: Welch's 95% confidence interval. Dashed line: the true difference used to simulate the rows.</p>
 <h3 style="margin-top:18px">The rows</h3>
 <svg id="b2x-rows" height="120" role="img" aria-label="The simulated rows of each group, with their means."></svg>
 <p class="note" style="margin:6px 0 0">One dot per row, jittered up and down. Ticks: the mean of each group.</p>
@@ -242,12 +230,12 @@
 <h2>Two questions about the same rows</h2>
 <p>The t-test fixes the difference at zero and asks how unusual the observed t would be over imagined repeats of the study. best2 fixes the observed rows and asks how probable each difference is. Both charts below use the sample from the simulator above.</p>
 <div class="two" style="margin-bottom:28px">
-<figure class="card alt" style="background:var(--panel)">
+<figure class="card">
 <h3>t-test: the data against a difference of zero</h3>
 <svg id="b2x-null" height="230" role="img" aria-label="The t distribution under the null hypothesis with the observed t and the two tail areas that make the p-value."></svg>
-<figcaption>Curve: the distribution of t if the true difference were zero, with Welch's degrees of freedom. Shaded tails: the share of that distribution at least as far from zero as the observed t, which is the two-sided p-value (Welch, 1947).</figcaption>
+<figcaption>Curve: the distribution of t if the true difference were zero, with Welch's degrees of freedom. Shaded tails, in grey: the share of that distribution at least as far from zero as the observed t, which is the two-sided p-value (Welch, 1947).</figcaption>
 </figure>
-<figure class="card alt" style="background:var(--panel)">
+<figure class="card">
 <h3>best2: plausible differences given the data</h3>
 <svg id="b2x-upd" height="230" role="img" aria-label="The prior on the difference, nearly flat at this scale, and the posterior after the data."></svg>
 <figcaption>Dashed curve: the default prior on the difference, Normal(0, 2.5 SD), nearly flat at this scale. Solid curve: the posterior, the prior updated by the rows. Grey band: the ROPE.</figcaption>
@@ -271,18 +259,18 @@
 </div>
 </div>
 
-<div class="band alt peek" id="b2x-peek">
+<div class="band peek" id="b2x-peek">
 <div class="wrap">
 <h2>Reading results every day raises the error under either school</h2>
 <p>A change at the edge of the ROPE should not ship. In best2's monitoring study, with the same 95% rule read once at the end, it shipped in @@ONE@@ of tests. Read every day for @@DAYS@@ days, it shipped in @@DAILY@@. A plan with fixed looks keeps the rate down, and so do the two rules built for daily reading: a Bayes factor and the frequentist mixture sequential test (Johari et al., 2017).</p>
 <div id="b2x-peekbars" style="max-width:980px"></div>
-<p class="note">Share of tests that shipped a change exactly at the ROPE limit (@@LIMIT@@ SD). @@ROWSPERARM@@ rows per arm over @@DAYS@@ days, @@TESTS@@ simulated tests per row; Monte Carlo SE at most @@MCSE@@ points. Source: <code>validation/monitoring.R</code>, best2 @@VERSION@@.</p>
+<p class="note">Share of tests that shipped a change exactly at the ROPE limit (@@LIMIT@@ SD). @@ROWSPERARM@@ rows per arm over @@DAYS@@ days, @@TESTS@@ simulated tests per row; Monte Carlo SE at most @@MCSE@@ points. Source: <code>validation/monitoring.R</code>.</p>
 </div>
 </div>
 
 <div class="band foot">
 <div class="wrap">
-<h3>Sources</h3>
+<h2>Sources</h2>
 <ol>
 <li>Kruschke, J. K. (2013). Bayesian estimation supersedes the t test. <i>Journal of Experimental Psychology: General, 142</i>(2), 573–603. doi:10.1037/a0029146</li>
 <li>Kruschke, J. K. (2018). Rejecting or accepting parameter values in Bayesian estimation. <i>Advances in Methods and Practices in Psychological Science, 1</i>(2), 270–280. doi:10.1177/2515245918771304</li>
@@ -505,9 +493,10 @@ function el(tag, attrs, text) {
 {
   const r = rng(11);
   const gA = $("dotsA"), gB = $("dotsB");
+  const inBox = x => Math.min(208, Math.max(32, x));
   for (let i = 0; i < 22; i++) {
-    gA.appendChild(el("circle", {cx: 40 + 100 + 30 * r.z() - 20, cy: 132 + 18 * r.u(), r: 4.2, opacity: 0.85}));
-    gB.appendChild(el("circle", {cx: 40 + 100 + 30 * r.z() + 22, cy: 212 + 18 * r.u(), r: 4.2, opacity: 0.85}));
+    gA.appendChild(el("circle", {cx: inBox(120 + 30 * r.z()), cy: 132 + 18 * r.u(), r: 4.2, opacity: 0.85}));
+    gB.appendChild(el("circle", {cx: inBox(162 + 30 * r.z()), cy: 212 + 18 * r.u(), r: 4.2, opacity: 0.85}));
   }
   const icons = [
     {x: 60, name: "σA", law: "Half-normal(0, @@SIGMA@@)", kind: "half", w: 1.6},
@@ -518,7 +507,7 @@ function el(tag, attrs, text) {
   ];
   const g = $("priorIcons");
   for (const ic of icons) {
-    g.appendChild(el("rect", {x: ic.x - 50, y: 22, width: 100, height: 62, rx: 10, fill: "var(--panel)"}));
+    g.appendChild(el("rect", {x: ic.x - 50, y: 22, width: 100, height: 62, rx: 8, fill: "var(--panel)"}));
     let d = "";
     for (let k = 0; k <= 40; k++) {
       const u = k / 40;
@@ -542,9 +531,9 @@ function el(tag, attrs, text) {
 // Peeking bars from inst/validation/monitoring.csv, filled in by the article.
 {
   const rows = @@ROWS@@;
-  const top = 0.25;
+  const top = Math.max(...rows.map(row => row[2]));
   $("peekbars").innerHTML = rows.map(([w, s, v, hi]) =>
-    `<div class="row"><div class="who">${w}<small>${s}</small></div><div><div class="bar${hi ? " hi" : ""}" style="width:${(100 * v / top).toFixed(1)}%"><span>${(100 * v).toFixed(1).replace(/\.0$/, "")}%</span></div></div></div>`).join("");
+    `<div class="row"><div class="who">${w}<small>${s}</small></div><div><div class="bar${hi ? " hi" : ""}" style="width:calc((100% - 4em) * ${(v / top).toFixed(3)})"><span>${(100 * v).toFixed(1).replace(/\.0$/, "")}%</span></div></div></div>`).join("");
 }
 
 let state = null;
@@ -572,7 +561,7 @@ function drawPost() {
   bins.forEach((c, k) => {
     if (!c) return;
     const h = (base - top - 12) * c / mx;
-    svg.appendChild(el("rect", {x: X(x0 + k * bw) + 1, y: base - h, width: Math.max(1, X(x0 + bw) - X(x0) - 2), height: h, rx: 1.5, fill: "var(--post)", opacity: 0.78}));
+    svg.appendChild(el("rect", {x: X(x0 + k * bw) + 1, y: base - h, width: Math.max(1, X(x0 + bw) - X(x0) - 2), height: h, rx: 1.5, fill: "var(--b)", opacity: 0.6}));
   });
   svg.appendChild(el("line", {x1: L, x2: R, y1: base, y2: base, stroke: "var(--line)", "stroke-width": 1.5}));
   // axis ticks
@@ -581,20 +570,20 @@ function drawPost() {
     svg.appendChild(el("line", {x1: X(t), x2: X(t), y1: base, y2: base + 5, stroke: "var(--soft)"}));
     svg.appendChild(el("text", {x: X(t), y: base + 19, "text-anchor": "middle", "font-size": 12, style: "fill:var(--soft)"}, f1(t).replace(".0", "")));
   }
+  // truth
+  svg.appendChild(el("line", {x1: X(truth), x2: X(truth), y1: top + 4, y2: 318, stroke: "var(--ink)", "stroke-width": 2, "stroke-dasharray": "5 4"}));
+  const ta = X(truth) > W * 0.75 ? "end" : "start";
+  svg.appendChild(el("text", {x: X(truth) + (ta === "end" ? -6 : 6), y: top + 14, "text-anchor": ta, "font-size": 12.5, class: "halo"}, `true ${f1(truth).replace(".0", "")}`));
   // intervals
   const iv = (a, b, y, color, label) => {
     svg.appendChild(el("line", {x1: X(a), x2: X(b), y1: y, y2: y, stroke: color, "stroke-width": 5, "stroke-linecap": "round"}));
     const mid = (X(a) + X(b)) / 2;
     const anchor = mid < W * 0.3 ? "start" : mid > W * 0.7 ? "end" : "middle";
     const tx = anchor === "start" ? X(a) : anchor === "end" ? X(b) : mid;
-    svg.appendChild(el("text", {x: tx, y: y - 9, "text-anchor": anchor, "font-size": 13}, label));
+    svg.appendChild(el("text", {x: tx, y: y - 9, "text-anchor": anchor, "font-size": 13, class: "halo"}, label));
   };
   iv(hd[0], hd[1], 262, "var(--ink)", `95% HDI, best2 model: ${f1(hd[0])} to ${f1(hd[1])}`);
-  iv(w.lo, w.hi, 312, "var(--ci)", `95% CI, Welch t-test: ${f1(w.lo)} to ${f1(w.hi)}`);
-  // truth
-  svg.appendChild(el("line", {x1: X(truth), x2: X(truth), y1: top - 14, y2: 318, stroke: "var(--a)", "stroke-width": 2, "stroke-dasharray": "5 4"}));
-  const ta = X(truth) > W * 0.75 ? "end" : "start";
-  svg.appendChild(el("text", {x: X(truth) + (ta === "end" ? -6 : 6), y: top + 14, "text-anchor": ta, "font-size": 12.5, style: "fill:var(--a)"}, `true ${f1(truth).replace(".0", "")}`));
+  iv(w.lo, w.hi, 312, "var(--rope)", `95% CI, Welch t-test: ${f1(w.lo)} to ${f1(w.hi)}`);
 }
 
 function drawRows() {
@@ -637,15 +626,15 @@ function drawNull() {
     if (v <= -at) left += (left ? "L" : `M${X(-lim).toFixed(1)} ${base}L`) + X(v).toFixed(1) + " " + y.toFixed(1);
     if (v >= at) right += (right ? "L" : `M${X(v).toFixed(1)} ${base}L`) + X(v).toFixed(1) + " " + y.toFixed(1);
   }
-  if (left) svg.appendChild(el("path", {d: left + `L${X(-at).toFixed(1)} ${base}Z`, fill: "var(--ci)", opacity: 0.55}));
-  if (right) svg.appendChild(el("path", {d: right + `L${X(lim).toFixed(1)} ${base}Z`, fill: "var(--ci)", opacity: 0.55}));
+  if (left) svg.appendChild(el("path", {d: left + `L${X(-at).toFixed(1)} ${base}Z`, fill: "var(--rope)", opacity: 0.55}));
+  if (right) svg.appendChild(el("path", {d: right + `L${X(lim).toFixed(1)} ${base}Z`, fill: "var(--rope)", opacity: 0.55}));
   svg.appendChild(el("path", {d, fill: "none", stroke: "var(--ink)", "stroke-width": 2}));
   svg.appendChild(el("line", {x1: L, x2: R, y1: base, y2: base, stroke: "var(--line)", "stroke-width": 1.5}));
   for (let v = -Math.floor(lim); v <= lim; v += lim > 6 ? 2 : 1) {
     svg.appendChild(el("text", {x: X(v), y: base + 18, "text-anchor": "middle", "font-size": 12, style: "fill:var(--soft)"}, String(v).replace("-", "−")));
   }
   if (at <= lim) {
-    svg.appendChild(el("line", {x1: X(t), x2: X(t), y1: top - 8, y2: base, stroke: "var(--ci)", "stroke-width": 2}));
+    svg.appendChild(el("line", {x1: X(t), x2: X(t), y1: top - 8, y2: base, stroke: "var(--ink)", "stroke-width": 2, "stroke-dasharray": "5 4"}));
     svg.appendChild(el("text", {x: X(t) + (t > 0 ? -6 : 6), y: top - 12, "text-anchor": t > 0 ? "end" : "start", "font-size": 13}, `observed t = ${t.toFixed(2).replace("-", "−")}`));
   } else {
     svg.appendChild(el("text", {x: R, y: top - 12, "text-anchor": "end", "font-size": 13}, `observed t = ${t.toFixed(1)}, off the chart`));
@@ -675,18 +664,19 @@ function drawUpd() {
   const Y = d => base - (base - top) * d / peak;
   svg.appendChild(el("rect", {x: X(-rope), y: top - 6, width: Math.max(1, X(rope) - X(-rope)), height: base - top + 6, fill: "var(--rope)", opacity: 0.22}));
   const path = ys => ys.map((y, k) => (k ? "L" : "M") + X(grid[k]).toFixed(1) + " " + Y(y).toFixed(1)).join("");
-  svg.appendChild(el("path", {d: path(dens) + `L${X(lim)} ${base}L${X(-lim)} ${base}Z`, fill: "var(--post)", opacity: 0.14}));
-  svg.appendChild(el("path", {d: path(dens), fill: "none", stroke: "var(--post)", "stroke-width": 2.4}));
-  svg.appendChild(el("path", {d: path(prior), fill: "none", stroke: "var(--b)", "stroke-width": 2, "stroke-dasharray": "6 5"}));
+  svg.appendChild(el("path", {d: path(dens) + `L${X(lim)} ${base}L${X(-lim)} ${base}Z`, fill: "var(--b)", opacity: 0.25}));
+  svg.appendChild(el("path", {d: path(dens), fill: "none", stroke: "var(--b)", "stroke-width": 2.4}));
+  svg.appendChild(el("path", {d: path(prior), fill: "none", stroke: "var(--soft)", "stroke-width": 2, "stroke-dasharray": "6 5"}));
   svg.appendChild(el("line", {x1: L, x2: R, y1: base, y2: base, stroke: "var(--line)", "stroke-width": 1.5}));
   const stepT = [1, 2, 5, 10, 20, 50].find(s => 2 * lim / s <= 8) || 100;
   for (let t = Math.ceil(-lim / stepT) * stepT; t <= lim; t += stepT) {
     svg.appendChild(el("text", {x: X(t), y: base + 18, "text-anchor": "middle", "font-size": 12, style: "fill:var(--soft)"}, String(t).replace("-", "−")));
   }
-  const pk = grid[dens.indexOf(peak)];
-  const right = X(pk) < W / 2;
-  svg.appendChild(el("text", {x: X(pk) + (right ? 14 : -14), y: top + 8, "text-anchor": right ? "start" : "end", "font-size": 13}, "posterior"));
-  svg.appendChild(el("text", {x: right ? R : L, y: Y(prior[right ? 120 : 0]) - 8, "text-anchor": right ? "end" : "start", "font-size": 13, style: "fill:var(--b)"}, "prior"));
+  // The label goes beside the curve, on the side away from zero.
+  const right = m >= 0, high = grid.filter((_, k) => dens[k] > 0.6 * peak);
+  const beside = right ? X(high[high.length - 1]) + 12 : X(high[0]) - 12;
+  svg.appendChild(el("text", {x: beside, y: Y(0.6 * peak), "text-anchor": right ? "start" : "end", "font-size": 13}, "posterior"));
+  svg.appendChild(el("text", {x: right ? R : L, y: Y(prior[right ? 120 : 0]) - 8, "text-anchor": right ? "end" : "start", "font-size": 13}, "prior"));
   svg.appendChild(el("text", {x: X(0), y: base + 40, "text-anchor": "middle", "font-size": 13.5, "font-weight": 600}, "difference B − A, points"));
 }
 
