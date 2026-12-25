@@ -35,7 +35,7 @@
 "inst/validation/matched-rates.csv","Rscript validation/matched-rates.R","187dc19730","2026-12-22","2.5","4.6.1","2.39.1","2.39.0","Darwin aarch64","14","5c06ab61d90848e24872250a11c25c40"
 "inst/validation/mean-shape.csv","Rscript validation/mean-shape.R 4000","187dc19730","2026-12-22","1.2","4.6.1","2.39.1","2.39.0","Darwin aarch64","14","c415145f1f1a0f59e7b92fb6ab244e40"
 "inst/validation/mean-tail.csv","Rscript validation/mean-tail.R 10000","187dc19730","2026-12-22","3.3","4.6.1","2.39.1","2.39.0","Darwin aarch64","14","1c84775edf088d83e37d471b9621f3c9"
-"inst/validation/monitoring.csv","Rscript validation/monitoring.R","187dc19730","2026-12-22","6.1","4.6.1","2.39.1","2.39.0","Darwin aarch64","14","f20fbbcbbddd78c1190c989101709c6b"
+"inst/validation/monitoring.csv","Rscript validation/monitoring.R","1ead7640bb","2026-12-24","6.8","4.6.1","2.39.1","2.39.0","Darwin aarch64","14","f20fbbcbbddd78c1190c989101709c6b"
 "inst/validation/more-data.csv","Rscript validation/more-data.R","1ead7640bb","2026-12-24","19.4","4.6.1","2.39.1","2.39.0","Darwin aarch64","14","72dbad77bffe788baeccfda6b364aea7"
 "inst/validation/multiplicity.csv","Rscript validation/multiplicity.R","187dc19730","2026-12-22","33.7","4.6.1","2.39.1","2.39.0","Darwin aarch64","14","7897408a442298bc43f587204cf7c676"
 "inst/validation/one-group.csv","Rscript validation/one-group.R 3000","187dc19730","2026-12-21","36.9","4.6.1","2.39.1","2.39.0","Darwin aarch64","14","11e452d30bf6026e01b642ad3ddd9512"
