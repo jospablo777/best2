@@ -139,6 +139,9 @@ default priors stay as they were.
   the spread after the prior had acted, and a narrow prior came out wider than it
   went in. Covariates with a different slope in each group had the same problem,
   and now your prior acts on the effect in the population (#42).
+* A prior far from a few rows no longer passes for skewed values. With 8.9, 9.6,
+  10, 10.4 and 11.1 against 0, and a prior of 2.5 SDs around 0, we gave an SD of
+  4.1 where the exact posterior has 1.8 (#42).
 * With a prior of yours the t model runs twice, first with the default prior. It
   takes about twice as long: 0.3 seconds with 20 rows per group and 1.1 with
   500,000. The first run says what the data say without your prior.

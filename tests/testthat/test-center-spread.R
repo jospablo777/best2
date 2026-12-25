@@ -208,3 +208,34 @@ test_that("the bars of progress count the runs of a fit", {
   means <- best_priors(effect = prior_normal(0, 1), nu = prior_fixed(Inf))
   expect_equal(student_runs(means, FALSE), 1)
 })
+
+test_that("a prior far from a few symmetric rows gives the exact posterior", {
+  skip_on_cran()
+  # The pull of the prior passed for skewness, and the draws were stretched to
+  # twice the SD of the posterior (validation/default-prior.R).
+  y <- c(8.9, 9.6, 10, 10.4, 11.1)
+  own <- suppressWarnings(best_fit(data.frame(y), y,
+    reference = 0, seed = 1,
+    priors = best_priors(effect = prior_normal(0, 2.5 * stats::sd(y)))
+  ))
+  unit <- stats::sd(y)
+  at <- expand.grid(
+    center = seq(-10, 20, by = 0.05), sigma = exp(seq(-3, 3.5, by = 0.05)),
+    nu = 1 + stats::qexp((1:30 - 0.5) / 30, 1 / 29)
+  )
+  log_p <- stats::dnorm(at$center, 0, 2.5 * unit, log = TRUE) +
+    stats::dnorm(at$sigma, 0, defaults$sigma_scale * unit, log = TRUE) -
+    4 * log(at$sigma)
+  for (value in y) {
+    log_p <- log_p +
+      stats::dt((value - at$center) / at$sigma, at$nu, log = TRUE)
+  }
+  p <- exp(log_p - max(log_p))
+  p <- p / sum(p)
+  center <- sum(p * at$center)
+  spread <- sqrt(sum(p * (at$center - center)^2))
+  draws <- own$draws$difference
+  expect_null(own$stretch)
+  expect_lt(abs(mean(draws) - center) / spread, 0.1)
+  expect_equal(stats::sd(draws), spread, tolerance = 0.1)
+})
