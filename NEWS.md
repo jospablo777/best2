@@ -190,6 +190,32 @@ default priors stay as they were.
 * The report counts a prior for one group, or for pairs, as the rows it is
   worth. It gave twice that number (#54).
 
+## Studies
+
+* Three studies are new. `validation/prior-removed.R` measures what the data say
+  once your prior is out, `validation/large-covariates.R` the interval of large
+  samples whose groups differ in a covariate, and `validation/count-exposure.R`
+  the counts with different exposures.
+* `validation/sbc.R` has six more designs, with priors chosen by the user. The
+  eighteen right designs pass, two of them after the repetition with 10,000 data
+  sets, and the two wrong ones fail. The two studies of the agreement with the
+  classical results have fits with a right and with a wrong prior.
+* We ran 32 of the 53 studies again. One result is still outside its limits, the
+  same as before: after pooling, the best of several arms keeps a bias of 0.2
+  posterior SDs, and the limit is 0.1.
+* In `validation/default-prior.R` nothing changes for the default prior. A prior
+  of 2.5 SDs around a value 10 SDs away holds the truth in 73% of the tests with
+  5 rows, and it was 79% with the intervals that were too wide. The default
+  prior adds the distance for that reason, and holds it in 95%.
+* The other studies keep their results. For 19 of them we ran the first 24
+  experiments of each case with 0.3.1 and with 0.3.2. In 15 every number is the
+  same. In the other four, only fits with a prior of the user or with covariates
+  in large samples change. We repeated the twenty cases of
+  `validation/population.R` that have such a prior 1,000 times each, and their
+  coverage agrees with the stored one. The other two studies don't use the code
+  that changed. `validation/accepted-changes.csv` keeps this evidence, and the
+  manifest the commit that produced each result.
+
 # best2 0.3.1
 
 Five errors that we found while preparing a talk with real data.
