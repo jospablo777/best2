@@ -1407,8 +1407,10 @@ rescale_draws <- function(stanfit, prepared, priors, stan_data) {
       scale * raw[[paste0("move[", k, "]")]]
     }, numeric(length(nu)))
   }
-  for (k in seq_len(NCOL(moved))) {
-    variables[[names$mu[k]]] <- variables[[names$mu[k]]] + moved[, k]
+  if (!is.null(moved)) {
+    for (k in seq_len(k_arms)) {
+      variables[[names$mu[k]]] <- variables[[names$mu[k]]] + moved[, k]
+    }
   }
   if (k_arms == 1) {
     variables$difference <- variables$mu - prepared$arms$reference_value
