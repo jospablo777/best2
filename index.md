@@ -203,7 +203,7 @@ OTMgMTMuNjAyLTU0LjQgMjcuNDM0LTU0LjQgMjcuNDM0eiIvPgo8L3N2Zz4K" x="582" y="88" wid
 </g>
 </svg>
 </div>
-<figcaption>The path of one call to <code>best_fit()</code> followed by <code>best_decide()</code>. R prepares the rows and reads the draws; Stan computes the log density and its gradient in C++. The decision needs more than 95% of the draws in one zone: below the ROPE, inside it, or above it. In this sketch most of the distribution lies above the ROPE, so B is better. Dots and curves are sketches, not data. HDI is the highest density interval: the shortest interval that holds 95% of the draws. ROPE is the region of practical equivalence, the differences too small to matter, set by the analyst.</figcaption>
+<figcaption>The path of one call to <code>best_fit()</code> followed by <code>best_decide()</code>. R prepares the rows and reads the draws; Stan computes the log density and its gradient in C++. The decision needs more than 95% of the draws in one zone: below the ROPE, inside it, or above it. In this sketch most of the distribution lies above the ROPE, so B is better. Dots and curves are sketches, not data. HDI is the highest density interval: the shortest interval that holds 95% of the draws. ROPE is the region of practical equivalence, the differences too small to matter. Somebody who knows the subject has to set it.</figcaption>
 </figure>
 </div>
 </div>
@@ -256,6 +256,14 @@ OTMgMTMuNjAyLTU0LjQgMjcuNDM0LTU0LjQgMjcuNDM0eiIvPgo8L3N2Zz4K" x="582" y="88" wid
 </svg>
 <figcaption>The model as a diagram, after Kruschke (2013). Top row, the priors on the standardized scale: each icon is the shape of its density. Arrows point from a parameter to the distribution that uses it. Bottom, the observed rows of each group, which the two t distributions are fitted to.</figcaption>
 </figure>
+</div>
+</div>
+<div class="band" id="b2x-choose">
+<div class="wrap">
+<h2>The ROPE needs an expert in the subject</h2>
+<p>Choosing the ROPE is not trivial. It says which differences are too small to matter, and that depends on their consequences, which the rows can't tell. We recommend that a subject-matter expert sets it: the physician for a blood pressure, the owner of the product for a checkout time. The analyst helps to put it in the units of the outcome. Set it before anybody sees the results, and report the reason with the limits (Kruschke, 2021).</p>
+<p>The choice can change the decision. In the simulator below, before you draw new rows, set a true difference of 3 points and 200 rows per group. A ROPE of ±2 points gives “B is better”, and one of ±8 gives “Practically equivalent”.</p>
+<p><code>best_rope()</code> prepares candidates to discuss with the expert, from a cost, a relative margin or past experiments. Its last candidate, 0.1 SD, is a convention for when nobody can say what a difference is worth (Kruschke, 2018, p. 276).</p>
 </div>
 </div>
 <div class="band" id="b2x-try">
@@ -337,6 +345,7 @@ OTMgMTMuNjAyLTU0LjQgMjcuNDM0LTU0LjQgMjcuNDM0eiIvPgo8L3N2Zz4K" x="582" y="88" wid
 <ol>
 <li>Kruschke, J. K. (2013). Bayesian estimation supersedes the t test. <i>Journal of Experimental Psychology: General, 142</i>(2), 573–603. doi:10.1037/a0029146</li>
 <li>Kruschke, J. K. (2018). Rejecting or accepting parameter values in Bayesian estimation. <i>Advances in Methods and Practices in Psychological Science, 1</i>(2), 270–280. doi:10.1177/2515245918771304</li>
+<li>Kruschke, J. K. (2021). Bayesian analysis reporting guidelines. <i>Nature Human Behaviour, 5</i>(10), 1282–1291. doi:10.1038/s41562-021-01177-7</li>
 <li>Schwaferts, P., &amp; Augustin, T. (2020). <i>Bayesian decisions using regions of practical equivalence (ROPE): Foundations</i> (Technical Report No. 235). Department of Statistics, LMU Munich.</li>
 <li>Hoffman, M. D., &amp; Gelman, A. (2014). The No-U-Turn sampler. <i>Journal of Machine Learning Research, 15</i>, 1593–1623.</li>
 <li>Welch, B. L. (1947). The generalization of Student's problem when several different population variances are involved. <i>Biometrika, 34</i>(1–2), 28–35.</li>

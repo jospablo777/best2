@@ -1,12 +1,3 @@
-# best2 0.3.3
-
-* The part of the home page that explains how best2 works has the background,
-  text, borders and headings of the rest of the site, in the light and the dark
-  theme. Its drawings use the colors of `best_style()`: orange for the
-  reference, blue for the treatment and the difference, grey for the ROPE. The
-  first drawing shows its last step, the decision, without scrolling on a
-  computer, and the percentages of the last chart fit on a phone.
-
 # best2 0.3.2
 
 We ran the package on 214 comparisons of data sets that come with R, read what
