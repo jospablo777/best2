@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -50,6 +50,7 @@
     <li><a class="dropdown-item" href="../articles/good-practices.html">Good practices and pitfalls</a></li>
     <li><a class="dropdown-item" href="../articles/troubled-test.html">An exercise: the test that looked great</a></li>
     <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
+    <li><a class="dropdown-item" href="../articles/before-and-after.html">Before and after a change</a></li>
     <li><a class="dropdown-item" href="../articles/large-samples.html">Large samples</a></li>
     <li><a class="dropdown-item" href="../articles/inference-tests.html">The inference tests</a></li>
     <li><a class="dropdown-item" href="../articles/for-statisticians.html">For statisticians: the evidence, question by question</a></li>
@@ -165,7 +166,8 @@
 <span><span class="co">#&gt;   new higher with probability &gt;99%</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; old: 1,501 of 5,000 (30.0%), new: 1,675 of 5,000 (33.5%). Logistic model</span></span>
-<span><span class="co">#&gt; (Gronau et al., 2021), default priors.</span></span></code></pre></div>
+<span><span class="co">#&gt; (Gronau et al., 2021), default priors. Another seed would move the limits by</span></span>
+<span><span class="co">#&gt; about 0.069 points.</span></span></code></pre></div>
 </div>
 <p>The new page converts about 3.5 more visits in 100 (the effect is in percentage points). The prior sits on the log odds ratio, the scale where conversion effects are usually stated, and <code><a href="../reference/best_effects.html">best_effects()</a></code> reports the odds ratio next to the other metrics. If you have to present this to people outside the data team, “about 3 or 4 more sales for every 100 visits” is a sentence anyone can remember.</p>
 <p>Now, the second question: the spend of the buyers.</p>
@@ -191,7 +193,8 @@
 <span><span class="co">#&gt;   Higher by more than 2: &lt;1%</span></span>
 <span><span class="co">#&gt;   Lower by more than 2: &gt;99%</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; old: 1,501 rows, new: 1,675 rows. Student-t model, default priors.</span></span>
+<span><span class="co">#&gt; old: 1,501 rows, new: 1,675 rows. Student-t model, default priors. Another seed</span></span>
+<span><span class="co">#&gt; would move the limits by about 0.096.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; 1 note about this fit: best_notes(fit)</span></span></code></pre></div>
 </div>
@@ -274,6 +277,7 @@
 <span><span class="co">#&gt;   new higher with probability &gt;99%</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; old: 5,000 rows, new: 5,000 rows. Normal model, default priors; means compared.</span></span>
+<span><span class="co">#&gt; Another seed would move the limits by about 0.052.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; A clear difference, and a small one: less than 0.1 SDs. Does it matter? The</span></span>
 <span><span class="co">#&gt;   argument `rope` sets the smallest one that does.</span></span></code></pre></div>
@@ -402,7 +406,7 @@
 <span><span class="co">#&gt;   new higher with probability 62%</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; old: 1,501 rows, new: 1,675 rows. Lognormal model, default priors; means</span></span>
-<span><span class="co">#&gt; compared.</span></span></code></pre></div>
+<span><span class="co">#&gt; compared. Another seed would move the limits by about 0.18.</span></span></code></pre></div>
 </div>
 <p>We simulated the data with a mean basket of 54.8 on the old page and 60.4 on the new one, a difference of 5.6. In this sample the raw means differ by only 2.1, and the interval covers both values. The new page has the smaller log center and the larger log scale, so its mean can be higher while its typical basket is smaller. For the typical basket we have the ratio of medians, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>μ</mi><mi>t</mi></msub><mo>−</mo><msub><mi>μ</mi><mi>r</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\exp(\mu_t - \mu_r)</annotation></semantics></math>:</p>
 <div class="cell">
@@ -584,7 +588,8 @@
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; old: 5,000 rows, 1,501 above zero; new: 5,000 rows, 1,675 above zero. Hurdle</span></span>
 <span><span class="co">#&gt; model, default priors: share above zero times the lognormal mean of the</span></span>
-<span><span class="co">#&gt; positive values; means per row compared.</span></span></code></pre></div>
+<span><span class="co">#&gt; positive values; means per row compared. Another seed would move the limits by</span></span>
+<span><span class="co">#&gt; about 0.059.</span></span></code></pre></div>
 </div>
 <p>The answer is close to that of the model of the means above. What we gain here are the two parts in the draws, <code>rate_*</code> for the share of buyers and <code>positive_mu_*</code> for the mean basket, so we can see where the gain comes from with the same fit:</p>
 <div class="cell">
@@ -625,7 +630,7 @@
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; old: 3,664 events in 3,000 rows (1.22 per unit), new: 3,963 events in 3,000</span></span>
 <span><span class="co">#&gt; rows (1.32 per unit). Negative binomial model, default priors; mean counts per</span></span>
-<span><span class="co">#&gt; unit compared.</span></span></code></pre></div>
+<span><span class="co">#&gt; unit compared. Another seed would move the limits by about 0.0049.</span></span></code></pre></div>
 </div>
 <p>The difference is in orders per user, and the rate ratio is in the draws and in <code><a href="../reference/best_effects.html">best_effects()</a></code>, for the team that prefers “10% more orders”. The posterior of each rate sits at the arm’s mean count, so the estimate never drifts from the raw means; what the model adds is the shape around them, which sets the width of the interval. When a few heavy users make an arm’s counts vary more than the negative binomial allows, <code><a href="../reference/best_fit.html">best_fit()</a></code> tells you and widens that arm’s interval to the observed variance, so it is never too narrow; in our checks this took such a mixture from 83% to 96% coverage. <code><a href="../reference/best_check.html">best_check()</a></code> compares the dispersion and the share of zeros of each arm with the model:</p>
 <div class="cell">

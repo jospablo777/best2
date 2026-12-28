@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -50,6 +50,7 @@
     <li><a class="dropdown-item" href="../articles/good-practices.html">Good practices and pitfalls</a></li>
     <li><a class="dropdown-item" href="../articles/troubled-test.html">An exercise: the test that looked great</a></li>
     <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
+    <li><a class="dropdown-item" href="../articles/before-and-after.html">Before and after a change</a></li>
     <li><a class="dropdown-item" href="../articles/large-samples.html">Large samples</a></li>
     <li><a class="dropdown-item" href="../articles/inference-tests.html">The inference tests</a></li>
     <li><a class="dropdown-item" href="../articles/for-statisticians.html">For statisticians: the evidence, question by question</a></li>
@@ -606,6 +607,62 @@
 <td style="text-align: right;">0.9 to 1</td>
 <td style="text-align: left;">yes</td>
 </tr>
+<tr class="odd">
+<td style="text-align: left;"><code>time-order.R</code></td>
+<td style="text-align: left;">false alarms of the order in time</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0.028</td>
+<td style="text-align: right;">0 to 0.05</td>
+<td style="text-align: left;">yes</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>time-order.R</code></td>
+<td style="text-align: left;">autocorrelation of 0.6 in 144 months, detected</td>
+<td style="text-align: right;">0.947</td>
+<td style="text-align: right;">0.947</td>
+<td style="text-align: right;">0.85 to 1</td>
+<td style="text-align: left;">yes</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>time-order.R</code></td>
+<td style="text-align: left;">false alarms of the trend</td>
+<td style="text-align: right;">0.003</td>
+<td style="text-align: right;">0.005</td>
+<td style="text-align: right;">0 to 0.05</td>
+<td style="text-align: left;">yes</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>time-order.R</code></td>
+<td style="text-align: left;">rise in 144 months, detected</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">0.9 to 1</td>
+<td style="text-align: left;">yes</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>time-order.R</code></td>
+<td style="text-align: left;">false alarms of the placebos</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0.0225</td>
+<td style="text-align: right;">0 to 0.1</td>
+<td style="text-align: left;">yes</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>time-order.R</code></td>
+<td style="text-align: left;">rise found by the placebos</td>
+<td style="text-align: right;">0.998</td>
+<td style="text-align: right;">0.998</td>
+<td style="text-align: right;">0.9 to 1</td>
+<td style="text-align: left;">yes</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>paired-lift.R</code></td>
+<td style="text-align: left;">coverage, lift of a paired fit</td>
+<td style="text-align: right;">0.941</td>
+<td style="text-align: right;">0.962</td>
+<td style="text-align: right;">0.925 to 0.975</td>
+<td style="text-align: left;">yes</td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -814,6 +871,7 @@
 </div>
 </div>
 <p><code>inference.R</code>, 2,000 experiments per scenario. Wrong ships are the experiments with a posterior probability above 95% for a difference larger than the true one. Limits: coverage of 92.5% to 97.5%, the liberal criterion of <span class="citation" data-cites="bradley1978">Bradley (<a href="#ref-bradley1978" role="doc-biblioref">1978</a>)</span>, up to 7.5% of wrong ships, a bias of 0.1 standard errors and a posterior SD within 10% of the empirical standard error. Coverage goes from 93.8% to 96.6%.</p>
+<p>The lift of a paired fit needs the mean of the reference, and the model describes the differences alone. At each draw of the mean difference we take the mean of the reference from its regression on the differences, with flat priors, so the lift counts that pairs with a high start may change more. Its interval held the truth in 94.1% to 96.2% of the tests, with 8 to 100 pairs (<code>paired-lift.R</code>). With the mean of the reference fixed at its estimate the lowest coverage is 89.8%.</p>
 </section><section class="level2"><h2 id="calibration-of-the-computation">3. Calibration of the computation<a class="anchor" aria-label="anchor" href="#calibration-of-the-computation"></a>
 </h2>
 <p>Simulation-based calibration <span class="citation" data-cites="talts2018">(<a href="#ref-talts2018" role="doc-biblioref">Talts et al. 2018</a>)</span> covers 18 designs: the Student-t model with 5, 20 and 200 rows per arm, with and without a covariate, every other family with 20 rows, and priors on the effect chosen by the user (much narrower than what the rows say, a mixture, and with the errors of the centers of section 6). Each design has 1,000 simulated data sets and 127 draws per fit, thinned by the smallest effective sample size <span class="citation" data-cites="talts2018">(<a href="#ref-talts2018" role="doc-biblioref">Talts et al. 2018</a>, algorithm 2)</span>. The test quantities include the log likelihood and the log prior, which find errors that the parameters hide <span class="citation" data-cites="modrak2025">(<a href="#ref-modrak2025" role="doc-biblioref">Modrák et al. 2025</a>, sec. 6.1)</span>. The statistic is the gamma of <span class="citation" data-cites="sailynoja2022">Säilynoja et al. (<a href="#ref-sailynoja2022" role="doc-biblioref">2022</a>)</span> with the correction of <span class="citation" data-cites="holm1979">Holm (<a href="#ref-holm1979" role="doc-biblioref">1979</a>)</span> within each design. A fit runs again with twice the draws until it has twice as many effective draws as ranks, up to 16,000 steps per chain. A fit can stay short of that when its posterior has two modes, such as an arm of 5 rows whose scale is hundreds of times smaller than the other’s, where the t model can set one row aside; <code><a href="../reference/best_fit.html">best_fit()</a></code> says on such data that the chains disagree. 1 of the 20,000 fits stayed short.</p>
@@ -1667,7 +1725,180 @@ Figure 3: Posterior probability of each zone as the ROPE widens, for the data s
 </div>
 </div>
 <p><code>dependence.R</code>, 400 users per arm. The warning comes from a test at the 0.1% level of the correlation within users. <code><a href="../reference/best_check_interference.html">best_check_interference()</a></code> compares a test by unit with a test by cluster: it rings in 4.2% of the pairs without interference and in 84.4% when the two effects differ by three standard errors. Tests that alternate in time have their own negative controls in <code><a href="../articles/inference-tests.html">vignette("inference-tests")</a></code>.</p>
-</section><section class="level2"><h2 id="covariates">11. Covariates<a class="anchor" aria-label="anchor" href="#covariates"></a>
+<section class="level3"><h3 id="rows-in-the-order-of-time">Rows in the order of time<a class="anchor" aria-label="anchor" href="#rows-in-the-order-of-time"></a>
+</h3>
+<div class="cell">
+<div class="cell-output-display">
+<table class="table caption-top">
+<caption>Before against after with no effect, 5% expected. Widths: times that of independent rows, medians</caption>
+<colgroup>
+<col style="width: 24%">
+<col style="width: 4%">
+<col style="width: 13%">
+<col style="width: 9%">
+<col style="width: 18%">
+<col style="width: 9%">
+<col style="width: 9%">
+<col style="width: 11%">
+</colgroup>
+<thead><tr class="header">
+<th style="text-align: left;">Monthly series</th>
+<th style="text-align: right;">Months</th>
+<th style="text-align: right;">HDI leaves out zero</th>
+<th style="text-align: right;">Width needed</th>
+<th style="text-align: right;">Width that the check gives</th>
+<th style="text-align: right;">Order warns</th>
+<th style="text-align: right;">Trend warns</th>
+<th style="text-align: right;">Ljung-Box warns</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">independent</td>
+<td style="text-align: right;">72</td>
+<td style="text-align: right;">3.9% (0.6)</td>
+<td style="text-align: right;">0.96</td>
+<td style="text-align: right;">0.97</td>
+<td style="text-align: right;">1.0% (0.3)</td>
+<td style="text-align: right;">0.3% (0.2)</td>
+<td style="text-align: right;">2.9% (0.5)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">season</td>
+<td style="text-align: right;">72</td>
+<td style="text-align: right;">1.3% (0.4)</td>
+<td style="text-align: right;">0.72</td>
+<td style="text-align: right;">1.01</td>
+<td style="text-align: right;">0.6% (0.2)</td>
+<td style="text-align: right;">0.4% (0.2)</td>
+<td style="text-align: right;">98.1% (0.4)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">autocorrelation 0.3</td>
+<td style="text-align: right;">72</td>
+<td style="text-align: right;">14.6% (1.1)</td>
+<td style="text-align: right;">1.29</td>
+<td style="text-align: right;">1.19</td>
+<td style="text-align: right;">15.2% (1.1)</td>
+<td style="text-align: right;">2.0% (0.4)</td>
+<td style="text-align: right;">19.4% (1.3)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">autocorrelation 0.6</td>
+<td style="text-align: right;">72</td>
+<td style="text-align: right;">33.1% (1.5)</td>
+<td style="text-align: right;">1.99</td>
+<td style="text-align: right;">1.51</td>
+<td style="text-align: right;">61.6% (1.5)</td>
+<td style="text-align: right;">5.3% (0.7)</td>
+<td style="text-align: right;">86.8% (1.1)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">autocorrelation 0.6, season</td>
+<td style="text-align: right;">72</td>
+<td style="text-align: right;">18.0% (1.2)</td>
+<td style="text-align: right;">1.42</td>
+<td style="text-align: right;">1.34</td>
+<td style="text-align: right;">35.4% (1.5)</td>
+<td style="text-align: right;">4.4% (0.6)</td>
+<td style="text-align: right;">100.0% (0.0)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">trend</td>
+<td style="text-align: right;">72</td>
+<td style="text-align: right;">96.7% (0.6)</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">1.27</td>
+<td style="text-align: right;">26.1% (1.4)</td>
+<td style="text-align: right;">20.5% (1.3)</td>
+<td style="text-align: right;">2.5% (0.5)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">autocorrelation 0.6, arms in turns</td>
+<td style="text-align: right;">72</td>
+<td style="text-align: right;">6.0% (0.8)</td>
+<td style="text-align: right;">0.95</td>
+<td style="text-align: right;">0.94</td>
+<td style="text-align: right;">1.6% (0.4)</td>
+<td style="text-align: right;">0.9% (0.3)</td>
+<td style="text-align: right;">87.5% (1.0)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">independent</td>
+<td style="text-align: right;">144</td>
+<td style="text-align: right;">6.3% (0.8)</td>
+<td style="text-align: right;">1.03</td>
+<td style="text-align: right;">0.98</td>
+<td style="text-align: right;">1.5% (0.4)</td>
+<td style="text-align: right;">0.5% (0.2)</td>
+<td style="text-align: right;">2.4% (0.5)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">season</td>
+<td style="text-align: right;">144</td>
+<td style="text-align: right;">1.0% (0.3)</td>
+<td style="text-align: right;">0.73</td>
+<td style="text-align: right;">0.90</td>
+<td style="text-align: right;">0.0% (0.0)</td>
+<td style="text-align: right;">0.4% (0.2)</td>
+<td style="text-align: right;">100.0% (0.0)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">autocorrelation 0.3</td>
+<td style="text-align: right;">144</td>
+<td style="text-align: right;">13.9% (1.1)</td>
+<td style="text-align: right;">1.31</td>
+<td style="text-align: right;">1.25</td>
+<td style="text-align: right;">33.8% (1.5)</td>
+<td style="text-align: right;">1.7% (0.4)</td>
+<td style="text-align: right;">39.3% (1.5)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">autocorrelation 0.6</td>
+<td style="text-align: right;">144</td>
+<td style="text-align: right;">31.9% (1.5)</td>
+<td style="text-align: right;">1.96</td>
+<td style="text-align: right;">1.68</td>
+<td style="text-align: right;">94.7% (0.7)</td>
+<td style="text-align: right;">3.3% (0.6)</td>
+<td style="text-align: right;">100.0% (0.0)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">autocorrelation 0.6, season</td>
+<td style="text-align: right;">144</td>
+<td style="text-align: right;">19.9% (1.3)</td>
+<td style="text-align: right;">1.53</td>
+<td style="text-align: right;">1.36</td>
+<td style="text-align: right;">58.7% (1.6)</td>
+<td style="text-align: right;">4.2% (0.6)</td>
+<td style="text-align: right;">100.0% (0.0)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">trend</td>
+<td style="text-align: right;">144</td>
+<td style="text-align: right;">100.0% (0.0)</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">1.86</td>
+<td style="text-align: right;">100.0% (0.0)</td>
+<td style="text-align: right;">100.0% (0.0)</td>
+<td style="text-align: right;">88.6% (1.0)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">autocorrelation 0.6, arms in turns</td>
+<td style="text-align: right;">144</td>
+<td style="text-align: right;">3.5% (0.6)</td>
+<td style="text-align: right;">0.94</td>
+<td style="text-align: right;">0.97</td>
+<td style="text-align: right;">2.8% (0.5)</td>
+<td style="text-align: right;">0.0% (0.0)</td>
+<td style="text-align: right;">99.7% (0.2)</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p><code>time-order.R</code>. The first half of each series is compared with the second. A season shared by both halves widens the interval and gives fewer false positives. An autocorrelation of 0.6 leaves out zero in 31.9% of the series with nothing in them, and a slow rise in 100.0%. <code>best_assumptions(time = )</code> compares the long-run variance of the difference <span class="citation" data-cites="newey1987">(<a href="#ref-newey1987" role="doc-biblioref">Newey and West 1987</a>)</span>, with the bandwidth of <span class="citation" data-cites="lazarus2018">Lazarus et al. (<a href="#ref-lazarus2018" role="doc-biblioref">2018</a>)</span> in whole seasons, with that of independent rows. The test of Ljung and Box finds any autocorrelation, harmful or not: it warns in 98.1% of the series whose only pattern is a season. With 72 months our check misses the autocorrelation of 0.6 in 38.4% of the series, and the width that it gives is too small, so below 100 values it never says that all is well.</p>
+<p><code><a href="../reference/best_placebo.html">best_placebo()</a></code> repeats the comparison at up to 20 earlier dates, and warns when more than a fifth of them leave out zero. With independent months it warns in 2.2% of the series, with a season in 0.0%, with an autocorrelation of 0.6 in 66.2% and with the rise in 99.8%.</p>
+</section></section><section class="level2"><h2 id="covariates">11. Covariates<a class="anchor" aria-label="anchor" href="#covariates"></a>
 </h2>
 <p>Adjustment with one slope per arm cannot lose precision in large samples, also with unequal arms <span class="citation" data-cites="lin2013">(<a href="#ref-lin2013" role="doc-biblioref">Lin 2013</a>, corollary 1.1)</span>; with one common slope it can <span class="citation" data-cites="freedman2008">(<a href="#ref-freedman2008" role="doc-biblioref">Freedman 2008</a>)</span>. In the design of <span class="citation" data-cites="lin2013">Lin (<a href="#ref-lin2013" role="doc-biblioref">2013</a>, Table 1)</span> with 75% treated, the SD of the estimate (times 1,000) is 80 (2) for best2, 95 (2) without the covariate and 182 (4) with a common slope.</p>
 <p>Over the 38 cells of <code>adjustment.R</code> (families, equal and unequal arms, useful and useless covariates, slopes that differ, many covariates) the coverage with covariates goes from 93.4% to 97.2%. A useless covariate leaves the width as it was, at most 1.01 times. Many useless covariates cost width, and their intervals hold the effect more often than 95%. Below 10 rows per covariate in an arm the arms share one set of slopes, the regression without interactions of <span class="citation" data-cites="lin2013">Lin (<a href="#ref-lin2013" role="doc-biblioref">2013, 296</a>)</span>, and <code><a href="../reference/best_fit.html">best_fit()</a></code> says so. Shared slopes assume that the covariates act alike in every arm, and <code><a href="../reference/best_assumptions.html">best_assumptions()</a></code> asks to confirm it.</p>
@@ -2361,7 +2592,7 @@ Figure 3: Posterior probability of each zone as the ROPE widens, for the data s
 <p><code>tools.R</code>: Welch’s t-test, CUPED with one pooled slope <span class="citation" data-cites="deng2013">(<a href="#ref-deng2013" role="doc-biblioref">Deng et al. 2013</a>)</span> for the covariate, and the test of two proportions for conversions. The answers agree except with heavy tails, where the Student-t model gives extreme values less weight and its interval is 0.74 times as wide.</p>
 </section><section class="level2"><h2 id="limits-fixed-in-advance-and-what-changed">17. Limits fixed in advance, and what changed<a class="anchor" aria-label="anchor" href="#limits-fixed-in-advance-and-what-changed"></a>
 </h2>
-<p><code>inference-tolerances.csv</code> has 126 limits, each with its reason. 14 were written or changed after a result was seen. 5 of them, in the scenario <code>small</code>, became stricter: they were written for the pull of a default prior of 1 SD, which is now 2.5 SDs. The others keep the value of the general rule. The limit of <code>sbc</code> gained the repetition of section 3, the one of <code>adjustment</code> is read where <code><a href="../reference/best_fit.html">best_fit()</a></code> gives no warning (section 11), and the one of <code>one_group</code> was written when another study gave too low a coverage with 5 rows (section 4).</p>
+<p><code>inference-tolerances.csv</code> has 133 limits, each with its reason. 14 were written or changed after a result was seen. 5 of them, in the scenario <code>small</code>, became stricter: they were written for the pull of a default prior of 1 SD, which is now 2.5 SDs. The others keep the value of the general rule. The limit of <code>sbc</code> gained the repetition of section 3, the one of <code>adjustment</code> is read where <code><a href="../reference/best_fit.html">best_fit()</a></code> gives no warning (section 11), and the one of <code>one_group</code> was written when another study gave too low a coverage with 5 rows (section 4).</p>
 <p><code>default-prior.R</code> chose the width of 2.5 SDs, so it is no independent evidence for it. The evidence is in sections 2, 4 and 5.</p>
 </section><section class="level2"><h2 id="known-limitations">Known limitations<a class="anchor" aria-label="anchor" href="#known-limitations"></a>
 </h2>
@@ -2428,21 +2659,26 @@ Figure 3: Posterior probability of each zone as the ROPE widens, for the data s
 <td style="text-align: left;"><code>best2_warning_repeated_units</code></td>
 </tr>
 <tr class="even">
+<td style="text-align: left;">Two periods of a series with an autocorrelation of 0.6</td>
+<td style="text-align: left;">The interval leaves out zero in 31.9% of the series with no change</td>
+<td style="text-align: left;"><code>best2_message_arms_apart</code></td>
+</tr>
+<tr class="odd">
 <td style="text-align: left;">Deciding again as the rows arrive, without a plan</td>
 <td style="text-align: left;">23.5% of wrong ships in 30 looks</td>
 <td style="text-align: left;"><code>best2_warning_peeking</code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">Nobody followed up to the horizon of a survival test</td>
 <td style="text-align: left;">Coverage down to 91.0%</td>
 <td style="text-align: left;"><code>best2_warning_horizon</code></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">Fewer than 10 rows per covariate in an arm</td>
 <td style="text-align: left;">Shared slopes, wrong if the covariates act differently in each arm; intervals up to 1.14 times as wide, with a coverage up to 97.2%</td>
 <td style="text-align: left;"><code>best2_warning_few_rows_per_covariate</code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">A record of experiments with only the significant ones</td>
 <td style="text-align: left;">The distribution of the true effects cannot be learned</td>
 <td style="text-align: left;"><code>best2_warning_only_winners</code></td>
@@ -2503,6 +2739,9 @@ Kruschke, John K. 2021. <span>‘Bayesian Analysis Reporting Guidelines’</span
 <div id="ref-lan1983" class="csl-entry" role="listitem">
 Lan, K. K. Gordon, and David L. DeMets. 1983. <span>‘Discrete Sequential Boundaries for Clinical Trials’</span>. <em>Biometrika</em> 70 (3): 659–63. <a href="https://doi.org/10.1093/biomet/70.3.659" class="external-link">https://doi.org/10.1093/biomet/70.3.659</a>.
 </div>
+<div id="ref-lazarus2018" class="csl-entry" role="listitem">
+Lazarus, Eben, Daniel J. Lewis, James H. Stock, and Mark W. Watson. 2018. <span>‘<span>HAR</span> Inference: Recommendations for Practice’</span>. <em>Journal of Business &amp; Economic Statistics</em> 36 (4): 541–59. <a href="https://doi.org/10.1080/07350015.2018.1506926" class="external-link">https://doi.org/10.1080/07350015.2018.1506926</a>.
+</div>
 <div id="ref-lin2013" class="csl-entry" role="listitem">
 Lin, Winston. 2013. <span>‘Agnostic Notes on Regression Adjustments to Experimental Data: Reexamining <span class="nocase">Freedman’s</span> Critique’</span>. <em>The Annals of Applied Statistics</em> 7 (1): 295–318. <a href="https://doi.org/10.1214/12-AOAS583" class="external-link">https://doi.org/10.1214/12-AOAS583</a>.
 </div>
@@ -2514,6 +2753,9 @@ Morris, Tim P., Ian R. White, and Michael J. Crowther. 2019. <span>‘Using Simu
 </div>
 <div id="ref-muller2013" class="csl-entry" role="listitem">
 Müller, Ulrich K. 2013. <span>‘Risk of <span>Bayesian</span> Inference in Misspecified Models, and the Sandwich Covariance Matrix’</span>. <em>Econometrica</em> 81 (5): 1805–49. <a href="https://doi.org/10.3982/ECTA9097" class="external-link">https://doi.org/10.3982/ECTA9097</a>.
+</div>
+<div id="ref-newey1987" class="csl-entry" role="listitem">
+Newey, Whitney K., and Kenneth D. West. 1987. <span>‘A Simple, Positive Semi-Definite, Heteroskedasticity and Autocorrelation Consistent Covariance Matrix’</span>. <em>Econometrica</em> 55 (3): 703–8. <a href="https://doi.org/10.2307/1913610" class="external-link">https://doi.org/10.2307/1913610</a>.
 </div>
 <div id="ref-ribatet2009" class="csl-entry" role="listitem">
 Ribatet, Mathieu, Daniel Cooley, and Anthony C. Davison. 2009. <em>Bayesian Inference from Composite Likelihoods, with an Application to Spatial Extremes</em>. arXiv. <a href="https://doi.org/10.48550/arXiv.0911.5357" class="external-link">https://doi.org/10.48550/arXiv.0911.5357</a>.

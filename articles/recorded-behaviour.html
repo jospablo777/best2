@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -50,6 +50,7 @@
     <li><a class="dropdown-item" href="../articles/good-practices.html">Good practices and pitfalls</a></li>
     <li><a class="dropdown-item" href="../articles/troubled-test.html">An exercise: the test that looked great</a></li>
     <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
+    <li><a class="dropdown-item" href="../articles/before-and-after.html">Before and after a change</a></li>
     <li><a class="dropdown-item" href="../articles/large-samples.html">Large samples</a></li>
     <li><a class="dropdown-item" href="../articles/inference-tests.html">The inference tests</a></li>
     <li><a class="dropdown-item" href="../articles/for-statisticians.html">For statisticians: the evidence, question by question</a></li>
@@ -5950,6 +5951,225 @@
 </table>
 </div>
 </div>
+<p>Months in a row, the first half against the second, with nothing that happened between them. <code>Right width</code> is the width that the interval needs over the one it has, and <code>Width by the check</code> is what <code>best_assumptions(time = )</code> says. In the last kind of series the two groups take turns at random:</p>
+<div class="cell">
+<div class="cell-output-display">
+<table class="table caption-top">
+<colgroup>
+<col style="width: 22%">
+<col style="width: 4%">
+<col style="width: 16%">
+<col style="width: 7%">
+<col style="width: 12%">
+<col style="width: 8%">
+<col style="width: 8%">
+<col style="width: 10%">
+<col style="width: 10%">
+</colgroup>
+<thead><tr class="header">
+<th style="text-align: left;">Series</th>
+<th style="text-align: right;">Months</th>
+<th style="text-align: right;">Interval leaves out zero</th>
+<th style="text-align: right;">Right width</th>
+<th style="text-align: right;">Width by the check</th>
+<th style="text-align: right;">Order rings</th>
+<th style="text-align: right;">Trend rings</th>
+<th style="text-align: right;">Same time rings</th>
+<th style="text-align: right;">Ljung-Box rings</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">independent</td>
+<td style="text-align: right;">72</td>
+<td style="text-align: right;">3.9% (0.6)</td>
+<td style="text-align: right;">0.96</td>
+<td style="text-align: right;">0.97</td>
+<td style="text-align: right;">1.0% (0.3)</td>
+<td style="text-align: right;">0.3% (0.2)</td>
+<td style="text-align: right;">100.0% (0.0)</td>
+<td style="text-align: right;">2.9% (0.5)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">season</td>
+<td style="text-align: right;">72</td>
+<td style="text-align: right;">1.3% (0.4)</td>
+<td style="text-align: right;">0.72</td>
+<td style="text-align: right;">1.01</td>
+<td style="text-align: right;">0.6% (0.2)</td>
+<td style="text-align: right;">0.4% (0.2)</td>
+<td style="text-align: right;">100.0% (0.0)</td>
+<td style="text-align: right;">98.1% (0.4)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">autocorrelation 0.3</td>
+<td style="text-align: right;">72</td>
+<td style="text-align: right;">14.6% (1.1)</td>
+<td style="text-align: right;">1.29</td>
+<td style="text-align: right;">1.19</td>
+<td style="text-align: right;">15.2% (1.1)</td>
+<td style="text-align: right;">2.0% (0.4)</td>
+<td style="text-align: right;">100.0% (0.0)</td>
+<td style="text-align: right;">19.4% (1.3)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">autocorrelation 0.6</td>
+<td style="text-align: right;">72</td>
+<td style="text-align: right;">33.1% (1.5)</td>
+<td style="text-align: right;">1.99</td>
+<td style="text-align: right;">1.51</td>
+<td style="text-align: right;">61.6% (1.5)</td>
+<td style="text-align: right;">5.3% (0.7)</td>
+<td style="text-align: right;">100.0% (0.0)</td>
+<td style="text-align: right;">86.8% (1.1)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">autocorrelation 0.6, season</td>
+<td style="text-align: right;">72</td>
+<td style="text-align: right;">18.0% (1.2)</td>
+<td style="text-align: right;">1.42</td>
+<td style="text-align: right;">1.34</td>
+<td style="text-align: right;">35.4% (1.5)</td>
+<td style="text-align: right;">4.4% (0.6)</td>
+<td style="text-align: right;">100.0% (0.0)</td>
+<td style="text-align: right;">100.0% (0.0)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">trend</td>
+<td style="text-align: right;">72</td>
+<td style="text-align: right;">96.7% (0.6)</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">1.27</td>
+<td style="text-align: right;">26.1% (1.4)</td>
+<td style="text-align: right;">20.5% (1.3)</td>
+<td style="text-align: right;">100.0% (0.0)</td>
+<td style="text-align: right;">2.5% (0.5)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">autocorrelation 0.6, arms in turns</td>
+<td style="text-align: right;">72</td>
+<td style="text-align: right;">6.0% (0.8)</td>
+<td style="text-align: right;">0.95</td>
+<td style="text-align: right;">0.94</td>
+<td style="text-align: right;">1.6% (0.4)</td>
+<td style="text-align: right;">0.9% (0.3)</td>
+<td style="text-align: right;">0.1% (0.1)</td>
+<td style="text-align: right;">87.5% (1.0)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">independent</td>
+<td style="text-align: right;">144</td>
+<td style="text-align: right;">6.3% (0.8)</td>
+<td style="text-align: right;">1.03</td>
+<td style="text-align: right;">0.98</td>
+<td style="text-align: right;">1.5% (0.4)</td>
+<td style="text-align: right;">0.5% (0.2)</td>
+<td style="text-align: right;">100.0% (0.0)</td>
+<td style="text-align: right;">2.4% (0.5)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">season</td>
+<td style="text-align: right;">144</td>
+<td style="text-align: right;">1.0% (0.3)</td>
+<td style="text-align: right;">0.73</td>
+<td style="text-align: right;">0.90</td>
+<td style="text-align: right;">0.0% (0.0)</td>
+<td style="text-align: right;">0.4% (0.2)</td>
+<td style="text-align: right;">100.0% (0.0)</td>
+<td style="text-align: right;">100.0% (0.0)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">autocorrelation 0.3</td>
+<td style="text-align: right;">144</td>
+<td style="text-align: right;">13.9% (1.1)</td>
+<td style="text-align: right;">1.31</td>
+<td style="text-align: right;">1.25</td>
+<td style="text-align: right;">33.8% (1.5)</td>
+<td style="text-align: right;">1.7% (0.4)</td>
+<td style="text-align: right;">100.0% (0.0)</td>
+<td style="text-align: right;">39.3% (1.5)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">autocorrelation 0.6</td>
+<td style="text-align: right;">144</td>
+<td style="text-align: right;">31.9% (1.5)</td>
+<td style="text-align: right;">1.96</td>
+<td style="text-align: right;">1.68</td>
+<td style="text-align: right;">94.7% (0.7)</td>
+<td style="text-align: right;">3.3% (0.6)</td>
+<td style="text-align: right;">100.0% (0.0)</td>
+<td style="text-align: right;">100.0% (0.0)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">autocorrelation 0.6, season</td>
+<td style="text-align: right;">144</td>
+<td style="text-align: right;">19.9% (1.3)</td>
+<td style="text-align: right;">1.53</td>
+<td style="text-align: right;">1.36</td>
+<td style="text-align: right;">58.7% (1.6)</td>
+<td style="text-align: right;">4.2% (0.6)</td>
+<td style="text-align: right;">100.0% (0.0)</td>
+<td style="text-align: right;">100.0% (0.0)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">trend</td>
+<td style="text-align: right;">144</td>
+<td style="text-align: right;">100.0% (0.0)</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">1.86</td>
+<td style="text-align: right;">100.0% (0.0)</td>
+<td style="text-align: right;">100.0% (0.0)</td>
+<td style="text-align: right;">100.0% (0.0)</td>
+<td style="text-align: right;">88.6% (1.0)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">autocorrelation 0.6, arms in turns</td>
+<td style="text-align: right;">144</td>
+<td style="text-align: right;">3.5% (0.6)</td>
+<td style="text-align: right;">0.94</td>
+<td style="text-align: right;">0.97</td>
+<td style="text-align: right;">2.8% (0.5)</td>
+<td style="text-align: right;">0.0% (0.0)</td>
+<td style="text-align: right;">0.0% (0.0)</td>
+<td style="text-align: right;">99.7% (0.2)</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>And <code><a href="../reference/best_placebo.html">best_placebo()</a></code> with series of 168 months. <code>Dates that leave out zero</code> is the share of the earlier dates, and <code>Warning</code> how often the whole result says that the comparison finds differences where nothing happened:</p>
+<div class="cell">
+<div class="cell-output-display">
+<table class="table caption-top">
+<thead><tr class="header">
+<th style="text-align: left;">Series</th>
+<th style="text-align: right;">Dates that leave out zero</th>
+<th style="text-align: right;">Warning</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">independent</td>
+<td style="text-align: right;">4.2%</td>
+<td style="text-align: right;">2.2% (0.7)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">season</td>
+<td style="text-align: right;">0.8%</td>
+<td style="text-align: right;">0.0% (0.0)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">autocorrelation 0.6</td>
+<td style="text-align: right;">29.8%</td>
+<td style="text-align: right;">66.2% (2.4)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">trend</td>
+<td style="text-align: right;">55.4%</td>
+<td style="text-align: right;">99.8% (0.2)</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <p>The alarm of the group sizes, when one group loses a part of its users, read once and at each of 20 looks:</p>
 <div class="cell">
 <div class="cell-output-display">
@@ -11496,6 +11716,132 @@
 <td style="text-align: right;">81.2% (0.9)</td>
 <td style="text-align: right;">95.0% (0.5)</td>
 <td style="text-align: right;">6.7 (0.0)</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>The lift of a paired fit, with 8 to 100 pairs. <code>Correlation</code> is the one between the reference and the change, and <code>Reference held fixed</code> is the same interval without the uncertainty of the mean of the reference:</p>
+<div class="cell">
+<div class="cell-output-display">
+<table class="table caption-top">
+<colgroup>
+<col style="width: 5%">
+<col style="width: 11%">
+<col style="width: 21%">
+<col style="width: 13%">
+<col style="width: 15%">
+<col style="width: 9%">
+<col style="width: 20%">
+</colgroup>
+<thead><tr class="header">
+<th style="text-align: right;">Pairs</th>
+<th style="text-align: right;">Correlation</th>
+<th style="text-align: right;">Mean of the reference</th>
+<th style="text-align: left;">Changes</th>
+<th style="text-align: right;">Right intervals</th>
+<th style="text-align: right;">Bias / SE</th>
+<th style="text-align: right;">Reference held fixed</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">-0.6</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: left;">normal</td>
+<td style="text-align: right;">95.4% (0.5)</td>
+<td style="text-align: right;">0.04</td>
+<td style="text-align: right;">94.1% (0.5)</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">-0.6</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: left;">normal</td>
+<td style="text-align: right;">95.0% (0.5)</td>
+<td style="text-align: right;">0.03</td>
+<td style="text-align: right;">93.3% (0.6)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">100</td>
+<td style="text-align: right;">-0.6</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: left;">normal</td>
+<td style="text-align: right;">95.0% (0.5)</td>
+<td style="text-align: right;">-0.02</td>
+<td style="text-align: right;">93.2% (0.6)</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">0.0</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: left;">normal</td>
+<td style="text-align: right;">96.2% (0.4)</td>
+<td style="text-align: right;">-0.04</td>
+<td style="text-align: right;">96.1% (0.4)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">0.0</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: left;">normal</td>
+<td style="text-align: right;">95.5% (0.5)</td>
+<td style="text-align: right;">-0.02</td>
+<td style="text-align: right;">95.5% (0.5)</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">100</td>
+<td style="text-align: right;">0.0</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: left;">normal</td>
+<td style="text-align: right;">95.2% (0.5)</td>
+<td style="text-align: right;">-0.01</td>
+<td style="text-align: right;">95.2% (0.5)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">0.6</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: left;">normal</td>
+<td style="text-align: right;">95.9% (0.4)</td>
+<td style="text-align: right;">-0.06</td>
+<td style="text-align: right;">96.9% (0.4)</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">0.6</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: left;">normal</td>
+<td style="text-align: right;">95.8% (0.5)</td>
+<td style="text-align: right;">-0.04</td>
+<td style="text-align: right;">96.8% (0.4)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">100</td>
+<td style="text-align: right;">0.6</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: left;">normal</td>
+<td style="text-align: right;">94.1% (0.5)</td>
+<td style="text-align: right;">-0.02</td>
+<td style="text-align: right;">96.0% (0.4)</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">-0.6</td>
+<td style="text-align: right;">40</td>
+<td style="text-align: left;">normal</td>
+<td style="text-align: right;">95.8% (0.4)</td>
+<td style="text-align: right;">0.09</td>
+<td style="text-align: right;">89.8% (0.7)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">-0.6</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: left;">with outliers</td>
+<td style="text-align: right;">96.2% (0.4)</td>
+<td style="text-align: right;">0.01</td>
+<td style="text-align: right;">93.8% (0.5)</td>
 </tr>
 </tbody>
 </table>
@@ -25702,242 +26048,242 @@
 </tr>
 <tr class="even">
 <td style="text-align: left;">note</td>
+<td style="text-align: left;">One group comes after the other in time, so a trend, a season or any other event of those dates is part of the difference.</td>
+<td style="text-align: left;">Compare with a group that did not have the change. Without one, repeat the comparison at earlier dates with best_placebo().</td>
+<td style="text-align: left;"><code><a href="../articles/before-and-after.html">vignette("before-and-after")</a></code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">note</td>
 <td style="text-align: left;">A covariate is different in each group. The test moved it, or the groups were different from the start.</td>
 <td style="text-align: left;">Keep only covariates measured before the assignment.</td>
 <td style="text-align: left;"><code><a href="../articles/reading-results.html">vignette("reading-results")</a></code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">note</td>
 <td style="text-align: left;">Some pairs had only one of their two rows, so they can’t be compared.</td>
 <td style="text-align: left;">See why they are missing. If the treatment caused it, the pairs that stay are not a fair sample.</td>
 <td style="text-align: left;"><code><a href="../reference/best_fit.html">?best_fit</a></code></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">note</td>
 <td style="text-align: left;">With many groups, the best one is partly the luckiest one.</td>
 <td style="text-align: left;">Pool them with best_pairs(pool = TRUE) before you name a winner.</td>
 <td style="text-align: left;"><code><a href="../articles/many-groups.html">vignette("many-groups")</a></code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">note</td>
 <td style="text-align: left;">One value repeats a lot, such as the zeros of revenue. The t model sees a smooth curve and not that step.</td>
 <td style="text-align: left;">For revenue or cost per unit use family = “mean”.</td>
 <td style="text-align: left;"><code><a href="../articles/large-samples.html">vignette("large-samples")</a></code></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">warning</td>
 <td style="text-align: left;">One value holds a quarter of a group or more, and the interval of the center misses the center of the other rows.</td>
 <td style="text-align: left;">For revenue or cost per unit use family = “mean”. Or compare the share at that value and the other rows apart.</td>
 <td style="text-align: left;"><code><a href="../articles/large-samples.html">vignette("large-samples")</a></code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">warning</td>
 <td style="text-align: left;">The outcome has a few whole values, like the stars of a rating. The distance between two of them means nothing.</td>
 <td style="text-align: left;">Compare ratings with best_ratings(), and counts with family = “count”.</td>
 <td style="text-align: left;"><code><a href="../articles/skewed-outcomes.html">vignette("skewed-outcomes")</a></code></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">note</td>
 <td style="text-align: left;">Many values are equal in both groups.</td>
 <td style="text-align: left;">Use the probability of superiority of best_check(), which counts the ties as half.</td>
 <td style="text-align: left;"><code><a href="../reference/best_check.html">?best_check</a></code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">note</td>
 <td style="text-align: left;">The values are skewed. The t model alone was too sure about the centers, so the fit uses the spread that the data support.</td>
 <td style="text-align: left;">Nothing for the typical value. For the mean or the total use family = “mean”.</td>
 <td style="text-align: left;"><code><a href="../articles/large-samples.html">vignette("large-samples")</a></code></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">warning</td>
 <td style="text-align: left;">The difference in centers is not the difference in means, because the values are skewed.</td>
 <td style="text-align: left;">Decide which one answers your question. For means use family = “mean”.</td>
 <td style="text-align: left;"><code><a href="../articles/skewed-outcomes.html">vignette("skewed-outcomes")</a></code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">warning</td>
 <td style="text-align: left;">The mean that the model computes is not the mean of the data, because they are not lognormal.</td>
 <td style="text-align: left;">Use family = “mean”.</td>
 <td style="text-align: left;"><code><a href="../articles/when-to-trust.html">vignette("when-to-trust")</a></code></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">warning</td>
 <td style="text-align: left;">A small group with a long tail: its mean looks too low most of the time, because the large values are rare.</td>
 <td style="text-align: left;">Collect more rows in the small group, or use groups of equal size.</td>
 <td style="text-align: left;"><code><a href="../articles/when-to-trust.html">vignette("when-to-trust")</a></code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">note</td>
 <td style="text-align: left;">One value holds a large part of the spread, so it decides much of the comparison of means. Small changes are missed, and large ones look smaller.</td>
 <td style="text-align: left;">Cap the values at a limit fixed before the test, or use a family that fits them.</td>
 <td style="text-align: left;"><code><a href="../articles/skewed-outcomes.html">vignette("skewed-outcomes")</a></code></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">note</td>
 <td style="text-align: left;">There are so few rows that the answer leans on the prior.</td>
 <td style="text-align: left;">Collect more rows, or say what difference you could believe in with best_priors().</td>
 <td style="text-align: left;"><code><a href="../articles/for-statisticians.html">vignette("for-statisticians")</a></code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">note</td>
 <td style="text-align: left;">The mean of lognormal values depends on the spread of their logs, and so few rows leave room for a very large one. The interval can reach values that no row is near.</td>
 <td style="text-align: left;">Compare the medians (ratio_medians in the draws), or collect more rows.</td>
 <td style="text-align: left;"><code><a href="../articles/skewed-outcomes.html">vignette("skewed-outcomes")</a></code></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">note</td>
 <td style="text-align: left;">The counts vary more than the model allows, so the fit uses the spread of the data.</td>
 <td style="text-align: left;">If a few units have most of the events, look at them. With fewer than 200 units per arm the interval can still be too narrow.</td>
 <td style="text-align: left;"><code><a href="../articles/skewed-outcomes.html">vignette("skewed-outcomes")</a></code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">warning</td>
 <td style="text-align: left;">The units with more exposure have another rate, and the model takes one rate for all of them. Its rate is then different from the total count over the total exposure.</td>
 <td style="text-align: left;">Compare the totals with best_ratio().</td>
 <td style="text-align: left;"><code><a href="../articles/skewed-outcomes.html">vignette("skewed-outcomes")</a></code></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">note</td>
 <td style="text-align: left;">The counts vary less than the model says, and the interval is wider than it needs to be.</td>
 <td style="text-align: left;">Use family = “mean” for a narrower one.</td>
 <td style="text-align: left;"><code><a href="../articles/skewed-outcomes.html">vignette("skewed-outcomes")</a></code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">warning</td>
 <td style="text-align: left;">A few rows move the result.</td>
 <td style="text-align: left;">Look at those rows. Correct the errors, keep the true values, and say what you did.</td>
 <td style="text-align: left;"><code><a href="../reference/best_check.html">?best_check</a></code></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">warning</td>
 <td style="text-align: left;">Nobody in one group was followed up to the horizon, so the end of its curve is a guess.</td>
 <td style="text-align: left;">Use a shorter horizon, or wait.</td>
 <td style="text-align: left;"><code><a href="../articles/retention.html">vignette("retention")</a></code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">warning</td>
 <td style="text-align: left;">There are few rows for so many covariates, and the adjustment can do more harm than good.</td>
 <td style="text-align: left;">Keep one or two: the same metric before the test is the best one.</td>
 <td style="text-align: left;"><code><a href="../reference/best_fit.html">?best_fit</a></code></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">warning</td>
 <td style="text-align: left;">One arm has a single value of a covariate that varies in the others, so the adjustment guesses outside the data.</td>
 <td style="text-align: left;">Compare the rows the arms share, or leave the covariate out.</td>
 <td style="text-align: left;"><code><a href="../reference/best_fit.html">?best_fit</a></code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">note</td>
 <td style="text-align: left;">Few units have different values in the two arms, and only they inform the difference.</td>
 <td style="text-align: left;">Read the interval as wide on purpose; more units, or units on which the arms disagree more often, narrow it.</td>
 <td style="text-align: left;"><code><a href="../reference/best_fit.html">?best_fit</a></code></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">note</td>
 <td style="text-align: left;">Some rows have no value of a covariate. They take the mean and a column that marks them.</td>
 <td style="text-align: left;">Nothing, if the values were missing before the assignment.</td>
 <td style="text-align: left;"><code><a href="../reference/best_fit.html">?best_fit</a></code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">note</td>
 <td style="text-align: left;">With many rows the slopes are estimated first and the groups after.</td>
 <td style="text-align: left;">Nothing. The error of the slopes is in the result.</td>
 <td style="text-align: left;"><code><a href="../articles/model.html">vignette("model")</a></code></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">note</td>
 <td style="text-align: left;">Conversions with covariates use a model of the means, as CUPED does.</td>
 <td style="text-align: left;">Nothing in a large test. In a small one fit without covariates.</td>
 <td style="text-align: left;"><code><a href="../articles/model.html">vignette("model")</a></code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">note</td>
 <td style="text-align: left;">Counts with covariates use a model of the means, as CUPED does.</td>
 <td style="text-align: left;">Nothing in a large test. In a small one fit without covariates.</td>
 <td style="text-align: left;"><code><a href="../articles/model.html">vignette("model")</a></code></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">note</td>
 <td style="text-align: left;">Revenue with covariates uses a model of the means, as CUPED does.</td>
 <td style="text-align: left;">Nothing in a large test. In a small one fit without covariates.</td>
 <td style="text-align: left;"><code><a href="../articles/model.html">vignette("model")</a></code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">warning</td>
 <td style="text-align: left;">The same test was decided before with fewer rows. Deciding again and again finds winners where there are none.</td>
 <td style="text-align: left;">Plan the looks with best_plan() and follow them with best_monitor().</td>
 <td style="text-align: left;"><code><a href="../articles/ab-testing.html">vignette("ab-testing")</a></code></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">warning</td>
 <td style="text-align: left;">The test has not reached its planned size.</td>
 <td style="text-align: left;">Wait, or plan early looks with best_looks().</td>
 <td style="text-align: left;"><code><a href="../articles/ab-testing.html">vignette("ab-testing")</a></code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">warning</td>
 <td style="text-align: left;">The effect is not the same at each look.</td>
 <td style="text-align: left;">Look at the timeline. best_exposure() separates a first impression from what stays.</td>
 <td style="text-align: left;"><code><a href="../articles/ab-testing.html">vignette("ab-testing")</a></code></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">note</td>
 <td style="text-align: left;">The probability is so close to the limit that another run of the sampler could change the decision.</td>
 <td style="text-align: left;">Refit with best_sampler(“precise”). If the note comes back it is a close call: report the probability next to the decision.</td>
 <td style="text-align: left;"><code><a href="../reference/best_decide.html">?best_decide</a></code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">note</td>
 <td style="text-align: left;">The interval is wider than the ROPE, so the data can’t show that the groups are equal.</td>
 <td style="text-align: left;">Say “we don’t know yet” and not “there is no effect”.</td>
 <td style="text-align: left;"><code><a href="../articles/reading-results.html">vignette("reading-results")</a></code></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">note</td>
 <td style="text-align: left;">The report has no decision rule, so each reader will use a different one.</td>
 <td style="text-align: left;">Run best_decide() and give its result to best_report().</td>
 <td style="text-align: left;"><code><a href="../reference/best_report.html">?best_report</a></code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">note</td>
 <td style="text-align: left;">Without a baseline the prior takes its scale from the first look.</td>
 <td style="text-align: left;">Give the outcome from before the test as <code>baseline</code>.</td>
 <td style="text-align: left;"><code><a href="../reference/best_plan.html">?best_plan</a></code></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">note</td>
 <td style="text-align: left;">This run will take a while.</td>
 <td style="text-align: left;">Nothing.</td>
 <td style="text-align: left;"><code><a href="../reference/best_monitor.html">?best_monitor</a></code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">note</td>
 <td style="text-align: left;">This run will take a while.</td>
 <td style="text-align: left;">Wait, or use fewer simulations with n_sims.</td>
 <td style="text-align: left;"><code><a href="../reference/best_power.html">?best_power</a></code></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">note</td>
 <td style="text-align: left;">The reference is close to zero, so a lift in percent is huge and jumps with each new row.</td>
 <td style="text-align: left;">Read the difference in the units of the outcome.</td>
 <td style="text-align: left;"><code><a href="../reference/best_effects.html">?best_effects</a></code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">note</td>
 <td style="text-align: left;">The change moved the number of sessions, so revenue per session can rise while revenue falls.</td>
 <td style="text-align: left;">Compare the numerator per user first.</td>
 <td style="text-align: left;"><code><a href="../reference/best_ratio.html">?best_ratio</a></code></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">note</td>
 <td style="text-align: left;">The tails are so heavy that the SD has no finite value.</td>
 <td style="text-align: left;">Read the probability of superiority. d_scale isn’t comparable to Cohen’s d.</td>
-<td style="text-align: left;"><code><a href="../reference/best_effects.html">?best_effects</a></code></td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">note</td>
-<td style="text-align: left;">The highest density interval of a ratio is not the ratio of the limits.</td>
-<td style="text-align: left;">Use interval = “eti” for ratios and percentages.</td>
 <td style="text-align: left;"><code><a href="../reference/best_effects.html">?best_effects</a></code></td>
 </tr>
 <tr class="even">

@@ -29,8 +29,8 @@ best_decide(fit)
 #> ! Undecided: no zone holds more than 95% (below 94%, inside 6%, above <1%).
 #> Estimates the difference in centers, the location of a Student-t distribution,
 #> which are the means only if the values are symmetric.
-#> A single analysis at the planned size. Deciding again as data arrive needs a
-#> plan: best_plan() and best_monitor().
+#> This rule is for one analysis, at a size chosen before the data. Deciding again
+#> as data arrive needs a plan: best_plan() and best_monitor().
 #> 
 #> # A tibble: 1 × 16
 #>   contrast  rule  rope_lower rope_upper p_lower p_inside p_higher decision 

@@ -67,8 +67,10 @@ moves the estimate by more than its posterior SD, a line says why.
 the variance ratio as `variance_ratio`.
 
 Printed digits follow the width of the interval and never go below the
-Monte Carlo standard error of the value, so a refit with another seed
-does not change what is printed.
+Monte Carlo standard error of the median. The limits of an interval move
+more than its median from one seed to another. The print says by how
+much, so you know which digits to quote, and `best_sampler("precise")`
+halves it.
 
 ## References
 
@@ -103,7 +105,8 @@ fit
 #>   Higher by more than 2: 2%
 #>   Lower by more than 2: <1%
 #> 
-#> placebo: 42 rows, drug: 47 rows. Student-t model, default priors.
+#> placebo: 42 rows, drug: 47 rows. Student-t model, default priors. Another seed
+#> would move the limits by about 0.035.
 tidy(fit)
 #> # A tibble: 6 × 8
 #>   term            estimate std.error conf.low conf.high  rhat ess_bulk ess_tail
@@ -118,7 +121,7 @@ glance(fit)
 #> # A tibble: 1 × 10
 #>    nobs n_arms n_points n_draws rhat_max ess_min divergences seconds converged
 #>   <int>  <int>    <int>   <int>    <dbl>   <dbl>       <int>   <dbl> <lgl>    
-#> 1    89      2       89    4000     1.00   1929.           0   0.272 TRUE     
+#> 1    89      2       89    4000     1.00   1929.           0   0.226 TRUE     
 #> # ℹ 1 more variable: variance_ratio <dbl>
 # }
 ```

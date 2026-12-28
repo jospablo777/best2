@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -50,6 +50,7 @@
     <li><a class="dropdown-item" href="../articles/good-practices.html">Good practices and pitfalls</a></li>
     <li><a class="dropdown-item" href="../articles/troubled-test.html">An exercise: the test that looked great</a></li>
     <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
+    <li><a class="dropdown-item" href="../articles/before-and-after.html">Before and after a change</a></li>
     <li><a class="dropdown-item" href="../articles/large-samples.html">Large samples</a></li>
     <li><a class="dropdown-item" href="../articles/inference-tests.html">The inference tests</a></li>
     <li><a class="dropdown-item" href="../articles/for-statisticians.html">For statisticians: the evidence, question by question</a></li>
@@ -160,7 +161,8 @@
 <span><span class="co">#&gt;   Higher by more than 100: &gt;99%</span></span>
 <span><span class="co">#&gt;   Lower by more than 100: &lt;1%</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; female: 73 rows, male: 73 rows. Student-t model, default priors.</span></span></code></pre></div>
+<span><span class="co">#&gt; female: 73 rows, male: 73 rows. Student-t model, default priors. Another seed</span></span>
+<span><span class="co">#&gt; would move the limits by about 4.3.</span></span></code></pre></div>
 </div>
 <p><code>sex</code> is a factor whose first level is <code>female</code>, so the difference is the mass of males minus the mass of females. The model gives each group its own center and spread and uses t distributions, so one unusually light or heavy bird cannot pull the estimate far (Kruschke, 2013).</p>
 </section><section class="level3"><h3 id="read-the-result">Read the result<a class="anchor" aria-label="anchor" href="#read-the-result"></a>
@@ -187,8 +189,8 @@
 <span><span class="co">#&gt; The 95% HDI is 2.3 ROPE widths beyond the limit (male - female).</span></span>
 <span><span class="co">#&gt; Estimates the difference in centers, the location of a Student-t distribution,</span></span>
 <span><span class="co">#&gt; which are the means only if the values are symmetric.</span></span>
-<span><span class="co">#&gt; A single analysis at the planned size. Deciding again as data arrive needs a</span></span>
-<span><span class="co">#&gt; plan: best_plan() and best_monitor().</span></span>
+<span><span class="co">#&gt; This rule is for one analysis, at a size chosen before the data. Deciding again</span></span>
+<span><span class="co">#&gt; as data arrive needs a plan: best_plan() and best_monitor().</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; # A tibble: 1 × 16</span></span>
 <span><span class="co">#&gt;   contrast      rule  rope_lower rope_upper p_lower p_inside p_higher decision</span></span>
@@ -214,6 +216,9 @@
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; The difference is the difference in centers, the location of a Student-t</span></span>
 <span><span class="co">#&gt; distribution, which are the means only if the values are symmetric.</span></span>
+<span><span class="co">#&gt; Another seed would move each limit by about 2% of the width of its interval.</span></span>
+<span><span class="co">#&gt; The HDI of a ratio or a percentage depends on its scale, and the equal-tailed</span></span>
+<span><span class="co">#&gt; interval doesn't (Etz et al., 2024): `interval = "eti"`.</span></span>
 <span><span class="co">#&gt; The columns are contrast, metric, median, lower and upper; see ?best_effects for what each metric means.</span></span></code></pre></div>
 </div>
 </section></section><section class="level2"><h2 id="do-adelie-and-chinstrap-penguins-weigh-the-same">2. Do Adelie and Chinstrap penguins weigh the same?<a class="anchor" aria-label="anchor" href="#do-adelie-and-chinstrap-penguins-weigh-the-same"></a>
@@ -240,7 +245,8 @@
 <span><span class="co">#&gt;   Higher by more than 100: 14%</span></span>
 <span><span class="co">#&gt;   Lower by more than 100: 1%</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Adelie: 151 rows, Chinstrap: 68 rows. Student-t model, default priors.</span></span>
+<span><span class="co">#&gt; Adelie: 151 rows, Chinstrap: 68 rows. Student-t model, default priors. Another</span></span>
+<span><span class="co">#&gt; seed would move the limits by about 4.</span></span>
 <span><span class="fu"><a href="../reference/best_decide.html">best_decide</a></span><span class="op">(</span><span class="va">species_fit</span><span class="op">)</span></span>
 <span><span class="co">#&gt; For Chinstrap - Adelie, practical equivalence can't be shown with this much</span></span>
 <span><span class="co">#&gt; data.</span></span>
@@ -249,8 +255,8 @@
 <span><span class="co">#&gt; ! Undecided: no zone holds more than 95% (below 1%, inside 85%, above 14%).</span></span>
 <span><span class="co">#&gt; Estimates the difference in centers, the location of a Student-t distribution,</span></span>
 <span><span class="co">#&gt; which are the means only if the values are symmetric.</span></span>
-<span><span class="co">#&gt; A single analysis at the planned size. Deciding again as data arrive needs a</span></span>
-<span><span class="co">#&gt; plan: best_plan() and best_monitor().</span></span>
+<span><span class="co">#&gt; This rule is for one analysis, at a size chosen before the data. Deciding again</span></span>
+<span><span class="co">#&gt; as data arrive needs a plan: best_plan() and best_monitor().</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; # A tibble: 1 × 16</span></span>
 <span><span class="co">#&gt;   contrast        rule  rope_lower rope_upper p_lower p_inside p_higher decision</span></span>
@@ -288,7 +294,8 @@
 <span><span class="co">#&gt;   Higher by more than 100: 7%</span></span>
 <span><span class="co">#&gt;   Lower by more than 100: &lt;1%</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Adelie: 146 rows, Chinstrap: 68 rows. Student-t model, default priors.</span></span></code></pre></div>
+<span><span class="co">#&gt; Adelie: 146 rows, Chinstrap: 68 rows. Student-t model, default priors. Another</span></span>
+<span><span class="co">#&gt; seed would move the limits by about 2.8.</span></span></code></pre></div>
 </div>
 <p>The print shows the estimate with and without the covariate. Now 92% of the posterior lies inside the ROPE: closer to a decision of “practically the same”, but still short of 95%.</p>
 <p>Sex is a fair covariate here because the species doesn’t change it: a covariate must be something that the groups can’t have caused. Section 4 shows what happens when the groups differ in a covariate for reasons of their own.</p>
@@ -357,7 +364,8 @@
 <span><span class="co">#&gt;   Higher by more than 100: &lt;1%</span></span>
 <span><span class="co">#&gt;   Lower by more than 100: &gt;99%</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Biscoe: 167 rows, Dream: 124 rows. Student-t model, default priors.</span></span></code></pre></div>
+<span><span class="co">#&gt; Biscoe: 167 rows, Dream: 124 rows. Student-t model, default priors. Another</span></span>
+<span><span class="co">#&gt; seed would move the limits by about 6.6.</span></span></code></pre></div>
 </div>
 <p>Penguins on Dream are lighter by about a kilogram, and the interval is narrow. The number is correct and the conclusion is wrong. The table at the top of this tutorial says why: most penguins on Biscoe are Gentoos, the heaviest species, and Dream has none. The difference between the islands is mostly a difference between species.</p>
 <p>A first idea is to add the species as a covariate, as we did with sex:</p>
@@ -389,7 +397,8 @@
 <span><span class="co">#&gt;   Higher by more than 100: 9%</span></span>
 <span><span class="co">#&gt;   Lower by more than 100: 85%</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Biscoe: 167 rows, Dream: 124 rows. Student-t model, default priors.</span></span>
+<span><span class="co">#&gt; Biscoe: 167 rows, Dream: 124 rows. Student-t model, default priors. Another</span></span>
+<span><span class="co">#&gt; seed would move the limits by about 59.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; ! 1 warning about this fit: best_notes(fit)</span></span></code></pre></div>
 </div>
@@ -415,7 +424,8 @@
 <span><span class="co">#&gt;   Higher by more than 100: 11%</span></span>
 <span><span class="co">#&gt;   Lower by more than 100: 22%</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Biscoe: 44 rows, Dream: 56 rows. Student-t model, default priors.</span></span>
+<span><span class="co">#&gt; Biscoe: 44 rows, Dream: 56 rows. Student-t model, default priors. Another seed</span></span>
+<span><span class="co">#&gt; would move the limits by about 11.</span></span>
 <span><span class="fu"><a href="../reference/best_decide.html">best_decide</a></span><span class="op">(</span><span class="va">same_species</span><span class="op">)</span></span>
 <span><span class="co">#&gt; For Dream - Biscoe, practical equivalence can't be shown with this much data.</span></span>
 <span><span class="co">#&gt; ℹ The 95% HDI is wider than the ROPE. It would need about 185 rows per arm at</span></span>
@@ -423,8 +433,8 @@
 <span><span class="co">#&gt; ! Undecided: no zone holds more than 95% (below 22%, inside 68%, above 11%).</span></span>
 <span><span class="co">#&gt; Estimates the difference in centers, the location of a Student-t distribution,</span></span>
 <span><span class="co">#&gt; which are the means only if the values are symmetric.</span></span>
-<span><span class="co">#&gt; A single analysis at the planned size. Deciding again as data arrive needs a</span></span>
-<span><span class="co">#&gt; plan: best_plan() and best_monitor().</span></span>
+<span><span class="co">#&gt; This rule is for one analysis, at a size chosen before the data. Deciding again</span></span>
+<span><span class="co">#&gt; as data arrive needs a plan: best_plan() and best_monitor().</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; # A tibble: 1 × 16</span></span>
 <span><span class="co">#&gt;   contrast       rule  rope_lower rope_upper p_lower p_inside p_higher decision </span></span>
@@ -497,7 +507,8 @@
 <span><span class="co">#&gt;   Higher by more than 100: &gt;99%</span></span>
 <span><span class="co">#&gt;   Lower by more than 100: &lt;1%</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; 72 pairs. Student-t model of the differences, default priors.</span></span>
+<span><span class="co">#&gt; 72 pairs. Student-t model of the differences, default priors. Another seed</span></span>
+<span><span class="co">#&gt; would move the limits by about 4.5.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; 1 note about this fit: best_notes(fit)</span></span></code></pre></div>
 </div>

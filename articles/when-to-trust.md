@@ -161,6 +161,17 @@ groups, such as before and after. There the interval is too wide, and
 the effect hides behind the differences between people. Give
 `best_fit(pair = )` the column that links the two rows.
 
+### Rows with an order in time
+
+Twelve months before a change and twelve months after it are not two
+groups of independent rows. Each month resembles the one before, and
+everything else that changed that year is inside the difference. Give
+`best_assumptions(time = )` the column of dates, and repeat the
+comparison at earlier dates with
+[`best_placebo()`](https://jospablo777.github.io/best2/reference/best_placebo.md).
+[`vignette("before-and-after")`](https://jospablo777.github.io/best2/articles/before-and-after.md)
+has a complete example with a law that made seat belts compulsory.
+
 ## 4. Very few rows
 
 From 3 rows per group on, the smallest size we tested, the intervals
@@ -316,8 +327,8 @@ After the test, and before you read the result:
 6.  Read the warnings of
     [`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md).
     Each one says what to do.
-7.  `best_assumptions(fit, data, cluster = )` for what you take for
-    granted.
+7.  `best_assumptions(fit, data, cluster = , time = )` for what you take
+    for granted.
 
 And when the decision is large, simulate data like yours with
 [`best_simulate()`](https://jospablo777.github.io/best2/reference/best_simulate.md),

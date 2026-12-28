@@ -57,7 +57,8 @@ fit
 #>   Higher by more than 2: 2%
 #>   Lower by more than 2: <1%
 #> 
-#> placebo: 42 rows, drug: 47 rows. Student-t model, default priors.
+#> placebo: 42 rows, drug: 47 rows. Student-t model, default priors. Another seed
+#> would move the limits by about 0.035.
 ```
 
 `BESTmcmc(drug, placebo)` and this fit estimate the same difference,

@@ -114,6 +114,8 @@ Whether the fit can be trusted and what it assumes.
   : Did the sampler do its job?
 - [`best_check_stability()`](https://jospablo777.github.io/best2/reference/best_check_stability.md)
   : Check that the effect is stable over the test
+- [`best_placebo()`](https://jospablo777.github.io/best2/reference/best_placebo.md)
+  : Repeat a before-and-after comparison at earlier dates
 - [`best_exposure()`](https://jospablo777.github.io/best2/reference/best_exposure.md)
   : The effect by days since the first exposure
 - [`best_check_interference()`](https://jospablo777.github.io/best2/reference/best_check_interference.md)
@@ -193,6 +195,8 @@ Learn what effects to expect from past experiments.
   : Plot the schedule of a switchback experiment
 - [`autoplot(`*`<best2_diagnosis>`*`)`](https://jospablo777.github.io/best2/reference/autoplot.best2_diagnosis.md)
   : Plot the chains of a fit
+- [`autoplot(`*`<best2_placebo>`*`)`](https://jospablo777.github.io/best2/reference/autoplot.best2_placebo.md)
+  : Plot a comparison repeated at earlier dates
 - [`autoplot(`*`<best2_looks>`*`)`](https://jospablo777.github.io/best2/reference/planning-charts.md)
   [`autoplot(`*`<best2_plan>`*`)`](https://jospablo777.github.io/best2/reference/planning-charts.md)
   [`autoplot(`*`<best2_status>`*`)`](https://jospablo777.github.io/best2/reference/planning-charts.md)

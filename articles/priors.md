@@ -302,7 +302,8 @@ wrong
 #> 
 #>   Center above 0 with probability 58%
 #> 
-#> 10 rows. Student-t model, your own priors.
+#> 10 rows. Student-t model, your own priors. Another seed would move the limits
+#> by about 5.5.
 #> 
 #> ! 1 warning about this fit: best_notes(fit)
 ```

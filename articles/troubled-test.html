@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -50,6 +50,7 @@
     <li><a class="dropdown-item" href="../articles/good-practices.html">Good practices and pitfalls</a></li>
     <li><a class="dropdown-item" href="../articles/troubled-test.html">An exercise: the test that looked great</a></li>
     <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
+    <li><a class="dropdown-item" href="../articles/before-and-after.html">Before and after a change</a></li>
     <li><a class="dropdown-item" href="../articles/large-samples.html">Large samples</a></li>
     <li><a class="dropdown-item" href="../articles/inference-tests.html">The inference tests</a></li>
     <li><a class="dropdown-item" href="../articles/for-statisticians.html">For statisticians: the evidence, question by question</a></li>
@@ -179,7 +180,7 @@
 <span><span class="co">#&gt;   new higher with probability &gt;99%</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; old: 72,726 rows, new: 60,877 rows. Normal model, default priors; means</span></span>
-<span><span class="co">#&gt; compared.</span></span>
+<span><span class="co">#&gt; compared. Another seed would move the limits by about 0.0057.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; A clear difference, and a small one: less than 0.04 SDs. Does it matter? The</span></span>
 <span><span class="co">#&gt;   argument `rope` sets the smallest one that does.</span></span>
@@ -237,7 +238,7 @@
 <span><span class="co">#&gt;   new higher with probability &gt;99%</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; old: 24,142 rows, new: 20,227 rows. Normal model, default priors; means</span></span>
-<span><span class="co">#&gt; compared.</span></span>
+<span><span class="co">#&gt; compared. Another seed would move the limits by about 0.015.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; A clear difference, and a small one: less than 0.06 SDs. Does it matter? The</span></span>
 <span><span class="co">#&gt;   argument `rope` sets the smallest one that does.</span></span>
@@ -328,8 +329,8 @@
 <span><span class="co">#&gt;   0.75 (probability &gt;99%).</span></span>
 <span><span class="co">#&gt; The 95% HDI is 0.17 ROPE widths inside the limit (new - old).</span></span>
 <span><span class="co">#&gt; Estimates the difference in means, whatever the shape of the values.</span></span>
-<span><span class="co">#&gt; A single analysis at the planned size. Deciding again as data arrive needs a</span></span>
-<span><span class="co">#&gt; plan: best_plan() and best_monitor().</span></span>
+<span><span class="co">#&gt; This rule is for one analysis, at a size chosen before the data. Deciding again</span></span>
+<span><span class="co">#&gt; as data arrive needs a plan: best_plan() and best_monitor().</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; # A tibble: 1 × 16</span></span>
 <span><span class="co">#&gt;   contrast  rule  rope_lower rope_upper p_lower p_inside p_higher decision  </span></span>

@@ -99,7 +99,8 @@ bought_fit
 #>   new higher with probability >99%
 #> 
 #> old: 1,501 of 5,000 (30.0%), new: 1,675 of 5,000 (33.5%). Logistic model
-#> (Gronau et al., 2021), default priors.
+#> (Gronau et al., 2021), default priors. Another seed would move the limits by
+#> about 0.069 points.
 ```
 
 The new page converts about 3.5 more visits in 100 (the effect is in
@@ -134,7 +135,8 @@ fit
 #>   Higher by more than 2: <1%
 #>   Lower by more than 2: >99%
 #> 
-#> old: 1,501 rows, new: 1,675 rows. Student-t model, default priors.
+#> old: 1,501 rows, new: 1,675 rows. Student-t model, default priors. Another seed
+#> would move the limits by about 0.096.
 #> 
 #> 1 note about this fit: best_notes(fit)
 ```
@@ -251,6 +253,7 @@ mean_fit
 #>   new higher with probability >99%
 #> 
 #> old: 5,000 rows, new: 5,000 rows. Normal model, default priors; means compared.
+#> Another seed would move the limits by about 0.052.
 #> 
 #> A clear difference, and a small one: less than 0.1 SDs. Does it matter? The
 #>   argument `rope` sets the smallest one that does.
@@ -310,7 +313,7 @@ spend_fit
 #>   new higher with probability 62%
 #> 
 #> old: 1,501 rows, new: 1,675 rows. Lognormal model, default priors; means
-#> compared.
+#> compared. Another seed would move the limits by about 0.18.
 ```
 
 We simulated the data with a mean basket of 54.8 on the old page and
@@ -405,7 +408,8 @@ revenue_fit
 #> 
 #> old: 5,000 rows, 1,501 above zero; new: 5,000 rows, 1,675 above zero. Hurdle
 #> model, default priors: share above zero times the lognormal mean of the
-#> positive values; means per row compared.
+#> positive values; means per row compared. Another seed would move the limits by
+#> about 0.059.
 ```
 
 The answer is close to that of the model of the means above. What we
@@ -476,7 +480,7 @@ orders_fit
 #> 
 #> old: 3,664 events in 3,000 rows (1.22 per unit), new: 3,963 events in 3,000
 #> rows (1.32 per unit). Negative binomial model, default priors; mean counts per
-#> unit compared.
+#> unit compared. Another seed would move the limits by about 0.0049.
 ```
 
 The difference is in orders per user, and the rate ratio is in the draws

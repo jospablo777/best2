@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -50,6 +50,7 @@
     <li><a class="dropdown-item" href="../articles/good-practices.html">Good practices and pitfalls</a></li>
     <li><a class="dropdown-item" href="../articles/troubled-test.html">An exercise: the test that looked great</a></li>
     <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
+    <li><a class="dropdown-item" href="../articles/before-and-after.html">Before and after a change</a></li>
     <li><a class="dropdown-item" href="../articles/large-samples.html">Large samples</a></li>
     <li><a class="dropdown-item" href="../articles/inference-tests.html">The inference tests</a></li>
     <li><a class="dropdown-item" href="../articles/for-statisticians.html">For statisticians: the evidence, question by question</a></li>
@@ -145,7 +146,8 @@
 <span><span class="co">#&gt;   Higher by more than 0.25: &lt;1%</span></span>
 <span><span class="co">#&gt;   Lower by more than 0.25: 94%</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; old: 800 rows, new: 800 rows. Student-t model, default priors.</span></span></code></pre></div>
+<span><span class="co">#&gt; old: 800 rows, new: 800 rows. Student-t model, default priors. Another seed</span></span>
+<span><span class="co">#&gt; would move the limits by about 0.0097.</span></span></code></pre></div>
 </div>
 <p>The first number is what we read first: the estimate of the difference in minutes, with its 95% highest density interval (HDI): the narrowest range that holds the difference with 95% probability given the data and the model. It is a Bayesian credible interval; the confidence intervals of classical tests come later in this vignette. <code>options(best2.interval = "eti")</code> reports the equal-tailed interval instead, from the 2.5% to the 97.5% posterior quantile. The lines below say how likely it is that the difference is too small to matter, and how likely it is that it goes either way by more than that.</p>
 </section><section class="level2"><h2 id="decide">4. Decide<a class="anchor" aria-label="anchor" href="#decide"></a>
@@ -159,8 +161,8 @@
 <span><span class="co">#&gt; ! Undecided: no zone holds more than 95% (below 94%, inside 6%, above &lt;1%).</span></span>
 <span><span class="co">#&gt; Estimates the difference in centers, the location of a Student-t distribution,</span></span>
 <span><span class="co">#&gt; which are the means only if the values are symmetric.</span></span>
-<span><span class="co">#&gt; A single analysis at the planned size. Deciding again as data arrive needs a</span></span>
-<span><span class="co">#&gt; plan: best_plan() and best_monitor().</span></span>
+<span><span class="co">#&gt; This rule is for one analysis, at a size chosen before the data. Deciding again</span></span>
+<span><span class="co">#&gt; as data arrive needs a plan: best_plan() and best_monitor().</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; # A tibble: 1 × 16</span></span>
 <span><span class="co">#&gt;   contrast  rule  rope_lower rope_upper p_lower p_inside p_higher decision </span></span>
@@ -226,7 +228,8 @@
 <span><span class="co">#&gt;   Higher by more than 0.25: &lt;1%</span></span>
 <span><span class="co">#&gt;   Lower by more than 0.25: 99%</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; old: 800 rows, new: 800 rows. Student-t model, default priors.</span></span></code></pre></div>
+<span><span class="co">#&gt; old: 800 rows, new: 800 rows. Student-t model, default priors. Another seed</span></span>
+<span><span class="co">#&gt; would move the limits by about 0.0039.</span></span></code></pre></div>
 </div>
 <p>The print shows the unadjusted estimate next to the adjusted one, so the effect of the adjustment is visible (Freedman, 2008). When there are several covariates, the next question is which of them did it:</p>
 <div class="cell">
@@ -246,10 +249,6 @@
 <div class="cell">
 <div class="sourceCode cell-code" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/best_effects.html">best_effects</a></span><span class="op">(</span><span class="va">adjusted</span><span class="op">)</span></span>
-<span><span class="co">#&gt; HDI limits of transformed metrics depend on their scale; equal-tailed limits</span></span>
-<span><span class="co">#&gt; don't (Etz et al., 2024).</span></span>
-<span><span class="co">#&gt; ℹ Use `interval = "eti"` for ratios and percentages.</span></span>
-<span><span class="co">#&gt; This message is displayed once per session.</span></span>
 <span><span class="co">#&gt; new - old  median and 95% HDI of minutes</span></span>
 <span><span class="co">#&gt;   Difference                      -0.38  [-0.495, -0.266]</span></span>
 <span><span class="co">#&gt;   Lift (%)                        -5.95  [-7.73, -4.23]</span></span>
@@ -263,6 +262,9 @@
 <span><span class="co">#&gt; The difference is the difference in centers, the location of a Student-t</span></span>
 <span><span class="co">#&gt; distribution, which are the means only if the values are symmetric, at equal</span></span>
 <span><span class="co">#&gt; covariates, for the population that the rows come from.</span></span>
+<span><span class="co">#&gt; Another seed would move each limit by about 2% of the width of its interval.</span></span>
+<span><span class="co">#&gt; The HDI of a ratio or a percentage depends on its scale, and the equal-tailed</span></span>
+<span><span class="co">#&gt; interval doesn't (Etz et al., 2024): `interval = "eti"`.</span></span>
 <span><span class="co">#&gt; The columns are contrast, metric, median, lower and upper; see ?best_effects for what each metric means.</span></span></code></pre></div>
 </div>
 <p><code>lift_pct</code> is the difference as a percentage of the reference center. <code>superiority</code> is the probability that a random user of the new page takes longer than a random user of the old one; one minus it is the chance they are faster. Since this fit is adjusted, the two users are ones with the same checkout time in the week before.</p>
@@ -274,7 +276,7 @@
 <span><span class="co">#&gt; # A tibble: 1 × 10</span></span>
 <span><span class="co">#&gt;    nobs n_arms n_points n_draws rhat_max ess_min divergences seconds converged</span></span>
 <span><span class="co">#&gt;   &lt;int&gt;  &lt;int&gt;    &lt;int&gt;   &lt;int&gt;    &lt;dbl&gt;   &lt;dbl&gt;       &lt;int&gt;   &lt;dbl&gt; &lt;lgl&gt;    </span></span>
-<span><span class="co">#&gt; 1  1600      2     1600    4000     1.00   2968.           0    5.73 TRUE     </span></span>
+<span><span class="co">#&gt; 1  1600      2     1600    4000     1.00   2968.           0    4.50 TRUE     </span></span>
 <span><span class="co">#&gt; # ℹ 1 more variable: variance_ratio &lt;dbl&gt;</span></span></code></pre></div>
 </div>
 <p><code>converged</code> reports whether every parameter passed the convergence rules (R-hat below 1.01, effective sample sizes of at least 400). When a check fails, <code><a href="../reference/best_fit.html">best_fit()</a></code> warns, names the parameter and suggests the fix.</p>
@@ -337,7 +339,8 @@
 <span><span class="co">#&gt;   Higher by more than 1: 52%</span></span>
 <span><span class="co">#&gt;   Lower by more than 1: &lt;1%</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; placebo: 42 rows, drug: 47 rows. Student-t model, default priors.</span></span></code></pre></div>
+<span><span class="co">#&gt; placebo: 42 rows, drug: 47 rows. Student-t model, default priors. Another seed</span></span>
+<span><span class="co">#&gt; would move the limits by about 0.035.</span></span></code></pre></div>
 </div>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb16"><pre class="downlit sourceCode r">
@@ -377,7 +380,8 @@
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   yes higher with probability 98%</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; 8 pairs. Student-t model of the differences, default priors.</span></span>
+<span><span class="co">#&gt; 8 pairs. Student-t model of the differences, default priors. Another seed would</span></span>
+<span><span class="co">#&gt; move the limits by about 0.78.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Few rows: an estimate that stands out here is often larger than the truth. Read</span></span>
 <span><span class="co">#&gt;   the whole interval.</span></span></code></pre></div>
@@ -395,7 +399,8 @@
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   yes higher with probability 90%</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; no: 8 rows, yes: 8 rows. Student-t model, default priors.</span></span></code></pre></div>
+<span><span class="co">#&gt; no: 8 rows, yes: 8 rows. Student-t model, default priors. Another seed would</span></span>
+<span><span class="co">#&gt; move the limits by about 0.95.</span></span></code></pre></div>
 </div>
 <p>Same data, same model, and an interval 1.6 times as wide that now includes zero. If your rows come in pairs, say so.</p>
 </section></section><section class="level2"><h2 id="other-kinds-of-data">11. Other kinds of data<a class="anchor" aria-label="anchor" href="#other-kinds-of-data"></a>

@@ -49,6 +49,7 @@ fit
 #>   Higher by more than 0.25: <1%
 #>   Lower by more than 0.25: 94%
 #> 
-#> old: 800 rows, new: 800 rows. Student-t model, default priors.
+#> old: 800 rows, new: 800 rows. Student-t model, default priors. Another seed
+#> would move the limits by about 0.012.
 # }
 ```

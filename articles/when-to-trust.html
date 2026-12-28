@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -50,6 +50,7 @@
     <li><a class="dropdown-item" href="../articles/good-practices.html">Good practices and pitfalls</a></li>
     <li><a class="dropdown-item" href="../articles/troubled-test.html">An exercise: the test that looked great</a></li>
     <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
+    <li><a class="dropdown-item" href="../articles/before-and-after.html">Before and after a change</a></li>
     <li><a class="dropdown-item" href="../articles/large-samples.html">Large samples</a></li>
     <li><a class="dropdown-item" href="../articles/inference-tests.html">The inference tests</a></li>
     <li><a class="dropdown-item" href="../articles/for-statisticians.html">For statisticians: the evidence, question by question</a></li>
@@ -342,7 +343,10 @@
 </div>
 <p><strong>What to do.</strong> One row per user. <code><a href="../reference/best_aggregate.html">best_aggregate()</a></code> adds them up and <code><a href="../reference/best_ratio.html">best_ratio()</a></code> compares ratios such as revenue per visit. The same goes for stores, classrooms and days.</p>
 <p>There is a kinder version of this problem: the same people in <em>both</em> groups, such as before and after. There the interval is too wide, and the effect hides behind the differences between people. Give <code>best_fit(pair = )</code> the column that links the two rows.</p>
-</section><section class="level2"><h2 id="very-few-rows">4. Very few rows<a class="anchor" aria-label="anchor" href="#very-few-rows"></a>
+<section class="level3"><h3 id="rows-with-an-order-in-time">Rows with an order in time<a class="anchor" aria-label="anchor" href="#rows-with-an-order-in-time"></a>
+</h3>
+<p>Twelve months before a change and twelve months after it are not two groups of independent rows. Each month resembles the one before, and everything else that changed that year is inside the difference. Give <code>best_assumptions(time = )</code> the column of dates, and repeat the comparison at earlier dates with <code><a href="../reference/best_placebo.html">best_placebo()</a></code>. <code><a href="../articles/before-and-after.html">vignette("before-and-after")</a></code> has a complete example with a law that made seat belts compulsory.</p>
+</section></section><section class="level2"><h2 id="very-few-rows">4. Very few rows<a class="anchor" aria-label="anchor" href="#very-few-rows"></a>
 </h2>
 <p>From 3 rows per group on, the smallest size we tested, the intervals hold the truth at least as often as they say: with 3 rows, in 95% of the tests or more. They pay with width. A few rows say little about how much the values vary, and the prior on the spreads keeps that doubt in the interval. With fewer rows <code><a href="../reference/best_fit.html">best_fit()</a></code> tells you that the answer leans on the prior. One group against a fixed value, or the differences of some pairs, holds the truth from 3 rows or pairs on. A right interval can still be useless: with 10 rows per group and a true difference of half an SD, 13% of the intervals leave out zero, and the estimates of those tests are 2.3 times too large on average (the type M error of Gelman &amp; Carlin, 2014). Look at the whole interval, and before the test ask <code><a href="../reference/best_power.html">best_power()</a></code> how many rows you need.</p>
 <p>Rare conversions are the same problem. Three conversions against seven say very little, whatever the number of visitors.</p>
@@ -551,7 +555,7 @@
 <li>One row per user.</li>
 <li>Read the warnings of <code><a href="../reference/best_fit.html">best_fit()</a></code>. Each one says what to do.</li>
 <li>
-<code>best_assumptions(fit, data, cluster = )</code> for what you take for granted.</li>
+<code>best_assumptions(fit, data, cluster = , time = )</code> for what you take for granted.</li>
 </ol>
 <p>And when the decision is large, simulate data like yours with <code><a href="../reference/best_simulate.html">best_simulate()</a></code>, run your own analysis on them, and see if it finds the truth that you planted.</p>
 </section><section class="level2"><h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>

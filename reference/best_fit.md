@@ -489,7 +489,8 @@ fit
 #>   Higher by more than 2: 2%
 #>   Lower by more than 2: <1%
 #> 
-#> placebo: 42 rows, drug: 47 rows. Student-t model, default priors.
+#> placebo: 42 rows, drug: 47 rows. Student-t model, default priors. Another seed
+#> would move the limits by about 0.035.
 best_effects(fit)
 #> d_sd is `NA`.
 #> ℹ 69% of the draws have nu of 2 or less, where the standard deviation is
@@ -507,6 +508,9 @@ best_effects(fit)
 #> 
 #> The difference is the difference in centers, the location of a Student-t
 #> distribution, which are the means only if the values are symmetric.
+#> Another seed would move each limit by about 2% of the width of its interval.
+#> The HDI of a ratio or a percentage depends on its scale, and the equal-tailed
+#> interval doesn't (Etz et al., 2024): `interval = "eti"`.
 #> The columns are contrast, metric, median, lower and upper; see ?best_effects for what each metric means.
 # }
 ```

@@ -88,6 +88,13 @@ has the claims of every function.
 | `count-exposure.R` | coverage, the same rate at every exposure | 0.922 | 0.962 | 0.925 to 0.975 | yes |
 | `count-exposure.R` | false alarms of the rate and the exposure | 0 | 0.031 | 0 to 0.05 | yes |
 | `count-exposure.R` | rates that fall with the exposure, detected | 0.939 | 1 | 0.9 to 1 | yes |
+| `time-order.R` | false alarms of the order in time | 0 | 0.028 | 0 to 0.05 | yes |
+| `time-order.R` | autocorrelation of 0.6 in 144 months, detected | 0.947 | 0.947 | 0.85 to 1 | yes |
+| `time-order.R` | false alarms of the trend | 0.003 | 0.005 | 0 to 0.05 | yes |
+| `time-order.R` | rise in 144 months, detected | 1 | 1 | 0.9 to 1 | yes |
+| `time-order.R` | false alarms of the placebos | 0 | 0.0225 | 0 to 0.1 | yes |
+| `time-order.R` | rise found by the placebos | 0.998 | 0.998 | 0.9 to 1 | yes |
+| `paired-lift.R` | coverage, lift of a paired fit | 0.941 | 0.962 | 0.925 to 0.975 | yes |
 
 `inference-functions.R` has 63 more limits, one or more per function,
 and 62 results are inside. Outside: `pairs_pooled_winner_bias` (section
@@ -164,6 +171,14 @@ larger than the true one. Limits: coverage of 92.5% to 97.5%, the
 liberal criterion of Bradley ([1978](#ref-bradley1978)), up to 7.5% of
 wrong ships, a bias of 0.1 standard errors and a posterior SD within 10%
 of the empirical standard error. Coverage goes from 93.8% to 96.6%.
+
+The lift of a paired fit needs the mean of the reference, and the model
+describes the differences alone. At each draw of the mean difference we
+take the mean of the reference from its regression on the differences,
+with flat priors, so the lift counts that pairs with a high start may
+change more. Its interval held the truth in 94.1% to 96.2% of the tests,
+with 8 to 100 pairs (`paired-lift.R`). With the mean of the reference
+fixed at its estimate the lowest coverage is 89.8%.
 
 ## 3. Calibration of the computation
 
@@ -602,6 +617,47 @@ three standard errors. Tests that alternate in time have their own
 negative controls in
 [`vignette("inference-tests")`](https://jospablo777.github.io/best2/articles/inference-tests.md).
 
+### Rows in the order of time
+
+| Monthly series | Months | HDI leaves out zero | Width needed | Width that the check gives | Order warns | Trend warns | Ljung-Box warns |
+|:---|---:|---:|---:|---:|---:|---:|---:|
+| independent | 72 | 3.9% (0.6) | 0.96 | 0.97 | 1.0% (0.3) | 0.3% (0.2) | 2.9% (0.5) |
+| season | 72 | 1.3% (0.4) | 0.72 | 1.01 | 0.6% (0.2) | 0.4% (0.2) | 98.1% (0.4) |
+| autocorrelation 0.3 | 72 | 14.6% (1.1) | 1.29 | 1.19 | 15.2% (1.1) | 2.0% (0.4) | 19.4% (1.3) |
+| autocorrelation 0.6 | 72 | 33.1% (1.5) | 1.99 | 1.51 | 61.6% (1.5) | 5.3% (0.7) | 86.8% (1.1) |
+| autocorrelation 0.6, season | 72 | 18.0% (1.2) | 1.42 | 1.34 | 35.4% (1.5) | 4.4% (0.6) | 100.0% (0.0) |
+| trend | 72 | 96.7% (0.6) |  | 1.27 | 26.1% (1.4) | 20.5% (1.3) | 2.5% (0.5) |
+| autocorrelation 0.6, arms in turns | 72 | 6.0% (0.8) | 0.95 | 0.94 | 1.6% (0.4) | 0.9% (0.3) | 87.5% (1.0) |
+| independent | 144 | 6.3% (0.8) | 1.03 | 0.98 | 1.5% (0.4) | 0.5% (0.2) | 2.4% (0.5) |
+| season | 144 | 1.0% (0.3) | 0.73 | 0.90 | 0.0% (0.0) | 0.4% (0.2) | 100.0% (0.0) |
+| autocorrelation 0.3 | 144 | 13.9% (1.1) | 1.31 | 1.25 | 33.8% (1.5) | 1.7% (0.4) | 39.3% (1.5) |
+| autocorrelation 0.6 | 144 | 31.9% (1.5) | 1.96 | 1.68 | 94.7% (0.7) | 3.3% (0.6) | 100.0% (0.0) |
+| autocorrelation 0.6, season | 144 | 19.9% (1.3) | 1.53 | 1.36 | 58.7% (1.6) | 4.2% (0.6) | 100.0% (0.0) |
+| trend | 144 | 100.0% (0.0) |  | 1.86 | 100.0% (0.0) | 100.0% (0.0) | 88.6% (1.0) |
+| autocorrelation 0.6, arms in turns | 144 | 3.5% (0.6) | 0.94 | 0.97 | 2.8% (0.5) | 0.0% (0.0) | 99.7% (0.2) |
+
+Before against after with no effect, 5% expected. Widths: times that of
+independent rows, medians {.table .caption-top}
+
+`time-order.R`. The first half of each series is compared with the
+second. A season shared by both halves widens the interval and gives
+fewer false positives. An autocorrelation of 0.6 leaves out zero in
+31.9% of the series with nothing in them, and a slow rise in 100.0%.
+`best_assumptions(time = )` compares the long-run variance of the
+difference ([Newey and West 1987](#ref-newey1987)), with the bandwidth
+of Lazarus et al. ([2018](#ref-lazarus2018)) in whole seasons, with that
+of independent rows. The test of Ljung and Box finds any
+autocorrelation, harmful or not: it warns in 98.1% of the series whose
+only pattern is a season. With 72 months our check misses the
+autocorrelation of 0.6 in 38.4% of the series, and the width that it
+gives is too small, so below 100 values it never says that all is well.
+
+[`best_placebo()`](https://jospablo777.github.io/best2/reference/best_placebo.md)
+repeats the comparison at up to 20 earlier dates, and warns when more
+than a fifth of them leave out zero. With independent months it warns in
+2.2% of the series, with a season in 0.0%, with an autocorrelation of
+0.6 in 66.2% and with the rise in 99.8%.
+
 ## 11. Covariates
 
 Adjustment with one slope per arm cannot lose precision in large
@@ -792,7 +848,7 @@ Student-t model gives extreme values less weight and its interval is
 
 ## 17. Limits fixed in advance, and what changed
 
-`inference-tolerances.csv` has 126 limits, each with its reason. 14 were
+`inference-tolerances.csv` has 133 limits, each with its reason. 14 were
 written or changed after a result was seen. 5 of them, in the scenario
 `small`, became stricter: they were written for the pull of a default
 prior of 1 SD, which is now 2.5 SDs. The others keep the value of the
@@ -823,6 +879,7 @@ explains every message.
 | Means when one value holds much of the spread | False positives down to 1.5%, and little power | `best2_message_long_tail` |
 | Means of values with a long tail that the treatment multiplies | Intervals below the true difference in up to 8.2% of the tests, and not 2.5% | `best2_message_long_tail` |
 | Several rows per unit, read as independent | Coverage down to 53.8% | `best2_warning_repeated_units` |
+| Two periods of a series with an autocorrelation of 0.6 | The interval leaves out zero in 31.9% of the series with no change | `best2_message_arms_apart` |
 | Deciding again as the rows arrive, without a plan | 23.5% of wrong ships in 30 looks | `best2_warning_peeking` |
 | Nobody followed up to the horizon of a survival test | Coverage down to 91.0% | `best2_warning_horizon` |
 | Fewer than 10 rows per covariate in an arm | Shared slopes, wrong if the covariates act differently in each arm; intervals up to 1.14 times as wide, with a coverage up to 97.2% | `best2_warning_few_rows_per_covariate` |
@@ -906,6 +963,11 @@ Lan, K. K. Gordon, and David L. DeMets. 1983. ‘Discrete Sequential
 Boundaries for Clinical Trials’. *Biometrika* 70 (3): 659–63.
 <https://doi.org/10.1093/biomet/70.3.659>.
 
+Lazarus, Eben, Daniel J. Lewis, James H. Stock, and Mark W. Watson.
+2018. ‘HAR Inference: Recommendations for Practice’. *Journal of
+Business & Economic Statistics* 36 (4): 541–59.
+<https://doi.org/10.1080/07350015.2018.1506926>.
+
 Lin, Winston. 2013. ‘Agnostic Notes on Regression Adjustments to
 Experimental Data: Reexamining Freedman’s Critique’. *The Annals of
 Applied Statistics* 7 (1): 295–318.
@@ -923,6 +985,11 @@ Medicine* 38 (11): 2074–102. <https://doi.org/10.1002/sim.8086>.
 Müller, Ulrich K. 2013. ‘Risk of Bayesian Inference in Misspecified
 Models, and the Sandwich Covariance Matrix’. *Econometrica* 81 (5):
 1805–49. <https://doi.org/10.3982/ECTA9097>.
+
+Newey, Whitney K., and Kenneth D. West. 1987. ‘A Simple, Positive
+Semi-Definite, Heteroskedasticity and Autocorrelation Consistent
+Covariance Matrix’. *Econometrica* 55 (3): 703–8.
+<https://doi.org/10.2307/1913610>.
 
 Ribatet, Mathieu, Daniel Cooley, and Anthony C. Davison. 2009. *Bayesian
 Inference from Composite Likelihoods, with an Application to Spatial

@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -27,6 +27,7 @@
     <li><a class="dropdown-item" href="../articles/good-practices.html">Good practices and pitfalls</a></li>
     <li><a class="dropdown-item" href="../articles/troubled-test.html">An exercise: the test that looked great</a></li>
     <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
+    <li><a class="dropdown-item" href="../articles/before-and-after.html">Before and after a change</a></li>
     <li><a class="dropdown-item" href="../articles/large-samples.html">Large samples</a></li>
     <li><a class="dropdown-item" href="../articles/inference-tests.html">The inference tests</a></li>
     <li><a class="dropdown-item" href="../articles/for-statisticians.html">For statisticians: the evidence, question by question</a></li>
@@ -61,6 +62,32 @@
       <small>Source: <a href="https://github.com/jospablo777/best2/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.4.0" id="best2-040">best2 0.4.0<a class="anchor" aria-label="anchor" href="#best2-040"></a></h2>
+<p>We compared two periods of real monthly sales, before and after a date, and wrote down what best2 didn’t tell us. This version fixes those findings.</p>
+<div class="section level3">
+<h3 id="new-0-4-0">New<a class="anchor" aria-label="anchor" href="#new-0-4-0"></a></h3>
+<ul><li>
+<code><a href="../reference/best_placebo.html">best_placebo()</a></code> repeats a before-and-after comparison at earlier dates, where nothing happened (Bertrand et al., 2004). If those dates show differences too, the one at the date of interest is no evidence of a change. <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> draws them all. <code><a href="../articles/before-and-after.html">vignette("before-and-after")</a></code> has an example with the law that made seat belts compulsory in Great Britain (<a href="https://github.com/jospablo777/best2/issues/61" class="external-link">#61</a>).</li>
+<li>
+<code>best_assumptions(time = )</code> takes the column with the date of each row. It checks that the groups ran at the same time, that the outcome has no trend of its own, and that rows close in time are no more alike than the rest. A season shared by both periods does no harm, and the check doesn’t warn about it. <code><a href="../reference/best_fit.html">best_fit()</a></code> and <code><a href="../reference/best_check.html">best_check()</a></code> also say when one group comes entirely after the other in a column of dates (<a href="https://github.com/jospablo777/best2/issues/61" class="external-link">#61</a>).</li>
+<li>
+<code><a href="../reference/best_effects.html">best_effects()</a></code> has the lift of a paired fit, relative to the mean of the reference rows, with the uncertainty of that mean. It used to be <code>NA</code> (<a href="https://github.com/jospablo777/best2/issues/62" class="external-link">#62</a>).</li>
+<li>The print of a fit says by how much another seed would move the limits of the interval, and the one of <code><a href="../reference/best_effects.html">best_effects()</a></code> as a share of their width, so nobody has to quote digits that are noise. <code>best_sampler("precise")</code> halves it (<a href="https://github.com/jospablo777/best2/issues/63" class="external-link">#63</a>).</li>
+</ul></div>
+<div class="section level3">
+<h3 id="fixes-0-4-0">Fixes<a class="anchor" aria-label="anchor" href="#fixes-0-4-0"></a></h3>
+<ul><li>
+<code>best_assumptions(cluster = )</code> with fewer than 30 clusters and nothing found says “confirm” in place of “ok”. So few can’t show that the rows are independent (Cameron &amp; Miller, 2015) (<a href="https://github.com/jospablo777/best2/issues/64" class="external-link">#64</a>).</li>
+<li>The print of <code><a href="../reference/best_decide.html">best_decide()</a></code> says in plain words that its error rates are those of one analysis at a size chosen before the data, and what to use for more than one (<a href="https://github.com/jospablo777/best2/issues/65" class="external-link">#65</a>).</li>
+<li>Charts write 100,000 on their axes in place of 1e+05, and so do the limits of a ROPE. In the exceedance chart, two marks at the same height share one label and no longer cover each other (<a href="https://github.com/jospablo777/best2/issues/66" class="external-link">#66</a>).</li>
+<li>The sentence about the HDI of a ratio is part of the print of <code><a href="../reference/best_effects.html">best_effects()</a></code>. It was a message shown once per session, so a report rendered twice in one session lost it (<a href="https://github.com/jospablo777/best2/issues/67" class="external-link">#67</a>).</li>
+<li>
+<code><a href="https://github.com/jospablo777/best2" class="external-link">library(best2)</a></code> works in webR, where rstan doesn’t exist. Functions that need no fit run there, and <code><a href="../reference/best_fit.html">best_fit()</a></code> says why it can’t (<a href="https://github.com/jospablo777/best2/issues/68" class="external-link">#68</a>).</li>
+<li>
+<code><a href="../reference/best_style.html">?best_style</a></code> shows how to give each theme of a Quarto page its own chart (<a href="https://github.com/jospablo777/best2/issues/69" class="external-link">#69</a>).</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.3.2" id="best2-032">best2 0.3.2<a class="anchor" aria-label="anchor" href="#best2-032"></a></h2>
 <p>We ran the package on 214 comparisons of data sets that come with R, read what it said about each one, and fixed what was wrong. Then we did the same with priors chosen by the user, and compared the results with integrals, simulations and the rows themselves.</p>

@@ -62,7 +62,7 @@ apart
 #>   Lower by more than 1 points: 2%
 #> 
 #> current: 1,369 of 2,000 (68.5%), candidate: 1,410 of 2,000 (70.5%). Independent
-#> Beta priors.
+#> Beta priors. Another seed would move the limits by about 0.13 points.
 ```
 
 That throws information away. The answers of an item belong together,
@@ -85,7 +85,8 @@ paired
 #>   Lower by more than 1 points: <1%
 #> 
 #> current: 1,369 of 2,000 (68.5%), candidate: 1,410 of 2,000 (70.5%). Paired by
-#> item: the same 2,000 units in every arm, uniform priors.
+#> item: the same 2,000 units in every arm, uniform priors. Another seed would
+#> move the limits by about 0.073 points.
 ```
 
 The paired interval is 2.1 points \[-0.0, 4.0\], 30% narrower than the
@@ -124,8 +125,8 @@ best_decide(paired)
 #>   this spread; there are 2,000.
 #> ! Undecided: no zone holds more than 95% (below <1%, inside 16%, above 84%).
 #> Estimates the difference in rates.
-#> A single analysis at the planned size. Deciding again as data arrive needs a
-#> plan: best_plan() and best_monitor().
+#> This rule is for one analysis, at a size chosen before the data. Deciding again
+#> as data arrive needs a plan: best_plan() and best_monitor().
 #> 
 #> # A tibble: 1 × 16
 #>   contrast        rule  rope_lower rope_upper p_lower p_inside p_higher decision
@@ -231,6 +232,7 @@ best_fit(per_user, right, model, pair = user, family = "mean", rope = 0.01)
 #>   Lower by more than 0.01: <1%
 #> 
 #> 300 pairs. Normal model of the differences, default priors; means compared.
+#> Another seed would move the limits by about 0.00072.
 ```
 
 `family = "mean"` compares the means of the users’ shares, which needs
@@ -319,7 +321,8 @@ budget
 #>   Lower by more than 2 points: <1%
 #> 
 #> current: 135 of 491 (27.5%), candidate: 150 of 491 (30.5%). Paired by
-#> transaction: the same 491 units in every arm, uniform priors.
+#> transaction: the same 491 units in every arm, uniform priors. Another seed
+#> would move the limits by about 0.16 points.
 ```
 
 ## 7. In production

@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -50,6 +50,7 @@
     <li><a class="dropdown-item" href="../articles/good-practices.html">Good practices and pitfalls</a></li>
     <li><a class="dropdown-item" href="../articles/troubled-test.html">An exercise: the test that looked great</a></li>
     <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
+    <li><a class="dropdown-item" href="../articles/before-and-after.html">Before and after a change</a></li>
     <li><a class="dropdown-item" href="../articles/large-samples.html">Large samples</a></li>
     <li><a class="dropdown-item" href="../articles/inference-tests.html">The inference tests</a></li>
     <li><a class="dropdown-item" href="../articles/for-statisticians.html">For statisticians: the evidence, question by question</a></li>
@@ -199,7 +200,7 @@
 <span><span class="co">#&gt;   Rows per arm at the last look: 800</span></span>
 <span><span class="co">#&gt;   4 looks (O'Brien-Fleming spending, two-sided, alpha 0.05): rules 0.9999+, 0.9985, 0.9908, 0.9780</span></span>
 <span><span class="co">#&gt;   Prior on the difference: 95% of the prior lies between -12 and 12, centred on no difference. It counts as less than 1 row per arm of data.</span></span>
-<span><span class="co">#&gt;   Seed 1, plan c5b9e72a</span></span>
+<span><span class="co">#&gt;   Seed 1, plan 574ef516</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; What the plan does, from 20,000 simulated experiments:</span></span>
 <span><span class="co">#&gt;  difference  ship  harm equivalent undecided rows per arm</span></span>
@@ -239,7 +240,7 @@
 <span><span class="co">#&gt;   Rows per arm at the last look: 800</span></span>
 <span><span class="co">#&gt;   Bayes factor looks, two-sided, alpha 0.05: ship when the Bayes factor of an effect beyond the ROPE limit against one at it passes 40 (excess beyond the limit: half of Normal(0, 0.5)); 10 looks planned, more allowed</span></span>
 <span><span class="co">#&gt;   Prior on the difference: 95% of the prior lies between -12 and 12, centred on no difference. It counts as less than 1 row per arm of data.</span></span>
-<span><span class="co">#&gt;   Seed 1, plan 3bd1537b</span></span>
+<span><span class="co">#&gt;   Seed 1, plan 6e51632c</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; What the plan does, from 20,000 simulated experiments:</span></span>
 <span><span class="co">#&gt;  difference  ship  harm equivalent undecided rows per arm</span></span>
@@ -260,7 +261,7 @@
 <span><span class="co">#&gt; 5 hold, 0 need attention, 2 for you to confirm</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; ? confirm The plan, the ROPE and the rules were fixed before the data.</span></span>
-<span><span class="co">#&gt;           Plan created 2026-12-25 19:06:47 UTC. Changing them after seeing</span></span>
+<span><span class="co">#&gt;           Plan created 2026-12-28 07:31:37 UTC. Changing them after seeing</span></span>
 <span><span class="co">#&gt;           results voids the error rates.</span></span>
 <span><span class="co">#&gt; ? confirm Every row adds the same information: the outcome's spread and the effect stay the same over the experiment.</span></span>
 <span><span class="co">#&gt;           Novelty or learning effects change the effect with time. From the</span></span>
@@ -395,8 +396,8 @@
 <span><span class="co">#&gt; ! A skeptical reader would not say so yet (new - old). With the prior of</span></span>
 <span><span class="co">#&gt;   best_prior_guide() for skeptics, around 0 and as wide as the ROPE, the answer</span></span>
 <span><span class="co">#&gt;   is undecided. More data would settle it.</span></span>
-<span><span class="co">#&gt; A single analysis at the planned size. Deciding again as data arrive needs a</span></span>
-<span><span class="co">#&gt; plan: best_plan() and best_monitor().</span></span>
+<span><span class="co">#&gt; This rule is for one analysis, at a size chosen before the data. Deciding again</span></span>
+<span><span class="co">#&gt; as data arrive needs a plan: best_plan() and best_monitor().</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; # A tibble: 1 × 16</span></span>
 <span><span class="co">#&gt;   contrast  rule  rope_lower rope_upper p_lower p_inside p_higher decision</span></span>
@@ -663,7 +664,7 @@
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Design</span></span>
 <span><span class="co">#&gt; ✔ ok      A plan was fixed before the data</span></span>
-<span><span class="co">#&gt;           Plan c5b9e72a, created 2026-12-25 19:06:47 UTC, with ROPE [-0.25,</span></span>
+<span><span class="co">#&gt;           Plan 574ef516, created 2026-12-28 07:31:37 UTC, with ROPE [-0.25,</span></span>
 <span><span class="co">#&gt;           0.25] and 4 looks.</span></span>
 <span><span class="co">#&gt; ! warn    Power for effects that matter</span></span>
 <span><span class="co">#&gt;           Ships an effect of -0.5 (twice the ROPE limit) with probability</span></span>

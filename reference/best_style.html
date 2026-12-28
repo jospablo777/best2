@@ -13,7 +13,7 @@ options(best2.style = best_style(&quot;kruschke&quot;))."><meta property="og:ima
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -33,6 +33,7 @@ options(best2.style = best_style(&quot;kruschke&quot;))."><meta property="og:ima
     <li><a class="dropdown-item" href="../articles/good-practices.html">Good practices and pitfalls</a></li>
     <li><a class="dropdown-item" href="../articles/troubled-test.html">An exercise: the test that looked great</a></li>
     <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
+    <li><a class="dropdown-item" href="../articles/before-and-after.html">Before and after a change</a></li>
     <li><a class="dropdown-item" href="../articles/large-samples.html">Large samples</a></li>
     <li><a class="dropdown-item" href="../articles/inference-tests.html">The inference tests</a></li>
     <li><a class="dropdown-item" href="../articles/for-statisticians.html">For statisticians: the evidence, question by question</a></li>
@@ -160,6 +161,15 @@ and takes the colour of the page it is placed on. Save it with
 as PNG or SVG, and pick the <code>mode</code> that matches the page.</p>
     </div>
     <div class="section level2">
+    <h2 id="quarto-pages-with-two-themes">Quarto pages with two themes<a class="anchor" aria-label="anchor" href="#quarto-pages-with-two-themes"></a></h2>
+
+
+<p>A chart takes its colors when it is made, so a page that changes between
+light and dark needs two. With the chunk option <code>renderings: [light, dark]</code>
+(Quarto 1.7 or later) a chunk gives both, in that order, and the page shows
+the one of its theme. The last example has the loop.</p>
+    </div>
+    <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>Kruschke, J. K. (2013). Bayesian estimation supersedes the <em>t</em> test.
 <em>Journal of Experimental Psychology: General, 142</em>(2), 573-603.
@@ -173,6 +183,7 @@ as PNG or SVG, and pick the <code>mode</code> that matches the page.</p>
 <code><a href="autoplot.best2_fit.html">autoplot.best2_fit()</a></code>,
 <code><a href="autoplot.best2_impact.html">autoplot.best2_impact()</a></code>,
 <code><a href="autoplot.best2_pairs.html">autoplot.best2_pairs()</a></code>,
+<code><a href="autoplot.best2_placebo.html">autoplot.best2_placebo()</a></code>,
 <code><a href="autoplot.best2_ratings.html">autoplot.best2_ratings()</a></code>,
 <code><a href="autoplot.best2_shrink.html">autoplot.best2_shrink()</a></code>,
 <code><a href="autoplot.best2_switchback.html">autoplot.best2_switchback()</a></code>,
@@ -203,6 +214,18 @@ as PNG or SVG, and pick the <code>mode</code> that matches the page.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> &lt;best2_style&gt; modern (light)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   reference: #e06c2c, treatment: #6a3fb5, too small to matter: #8f8e88</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   base size: 14</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># In a Quarto page with a light and a dark theme, this loop in a chunk with</span></span></span>
+<span class="r-in"><span><span class="co"># the option `#| renderings: [light, dark]` gives each theme its chart. The</span></span></span>
+<span class="r-in"><span><span class="co"># texts follow the colors: "Black line" is "White line" in the dark one.</span></span></span>
+<span class="r-in"><span><span class="co"># \donttest{</span></span></span>
+<span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="best_fit.html">best_fit</a></span><span class="op">(</span><span class="va">smart_drug</span>, <span class="va">iq</span>, <span class="va">group</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="kw">for</span> <span class="op">(</span><span class="va">mode</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"light"</span>, <span class="st">"dark"</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">fit</span>, style <span class="op">=</span> <span class="fu">best_style</span><span class="op">(</span>mode <span class="op">=</span> <span class="va">mode</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">}</span></span></span>
+<span class="r-plt img"><img src="best_style-1.png" alt="" width="700" height="433"></span>
+<span class="r-plt img"><img src="best_style-2.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

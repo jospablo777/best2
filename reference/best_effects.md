@@ -37,11 +37,12 @@ A tibble with one row per contrast and metric:
 
 - `difference`: treatment minus reference, in outcome units.
 
-- `lift_pct`: difference as a percentage of the reference center. `NA`
-  when more than 1% of the draws have a reference center of zero or
-  less. A message says when the center is below 5% of the spread of the
-  outcome, where a small change in the center moves the lift by many
-  points.
+- `lift_pct`: difference as a percentage of the reference center, which
+  in a paired fit is the mean of the reference rows of the pairs, with
+  its uncertainty and its relation to the differences. `NA` when more
+  than 1% of the draws have a reference center of zero or less. A
+  message says when the center is below 5% of the spread of the outcome,
+  where a small change in the center moves the lift by many points.
 
 - `d_scale`: difference divided by the root mean square of the two t
   scales (Kruschke, 2013, p. 579). The `BEST` package called this effect
@@ -154,10 +155,6 @@ Other effects and decisions:
 # \donttest{
 fit <- best_fit(smart_drug, iq, group, seed = 1)
 best_effects(fit)
-#> HDI limits of transformed metrics depend on their scale; equal-tailed limits
-#> don't (Etz et al., 2024).
-#> ℹ Use `interval = "eti"` for ratios and percentages.
-#> This message is displayed once per session.
 #> d_sd is `NA`.
 #> ℹ 69% of the draws have nu of 2 or less, where the standard deviation is
 #>   infinite.
@@ -174,6 +171,9 @@ best_effects(fit)
 #> 
 #> The difference is the difference in centers, the location of a Student-t
 #> distribution, which are the means only if the values are symmetric.
+#> Another seed would move each limit by about 2% of the width of its interval.
+#> The HDI of a ratio or a percentage depends on its scale, and the equal-tailed
+#> interval doesn't (Etz et al., 2024): `interval = "eti"`.
 #> The columns are contrast, metric, median, lower and upper; see ?best_effects for what each metric means.
 best_effects(fit, metrics = c("difference", "superiority"))
 #> drug - placebo  median and 95% HDI of iq
@@ -182,6 +182,9 @@ best_effects(fit, metrics = c("difference", "superiority"))
 #> 
 #> The difference is the difference in centers, the location of a Student-t
 #> distribution, which are the means only if the values are symmetric.
+#> Another seed would move each limit by about 2% of the width of its interval.
+#> The HDI of a ratio or a percentage depends on its scale, and the equal-tailed
+#> interval doesn't (Etz et al., 2024): `interval = "eti"`.
 #> The columns are contrast, metric, median, lower and upper; see ?best_effects for what each metric means.
 # }
 ```

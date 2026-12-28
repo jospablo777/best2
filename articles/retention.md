@@ -73,6 +73,7 @@ retention_fit
 #> 
 #> old: 1,064 events in 2,000 units by 30, new: 938 events in 2,000 units by 30.
 #> Survival curves of any shape; mean time without the event up to 30 compared.
+#> Another seed would move the limits by about 0.021.
 ```
 
 Over their first 30 days, users of the new onboarding stay active about

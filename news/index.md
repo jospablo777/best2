@@ -1,5 +1,73 @@
 # Changelog
 
+## best2 0.4.0
+
+We compared two periods of real monthly sales, before and after a date,
+and wrote down what best2 didn’t tell us. This version fixes those
+findings.
+
+### New
+
+- [`best_placebo()`](https://jospablo777.github.io/best2/reference/best_placebo.md)
+  repeats a before-and-after comparison at earlier dates, where nothing
+  happened (Bertrand et al., 2004). If those dates show differences too,
+  the one at the date of interest is no evidence of a change.
+  [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+  draws them all.
+  [`vignette("before-and-after")`](https://jospablo777.github.io/best2/articles/before-and-after.md)
+  has an example with the law that made seat belts compulsory in Great
+  Britain ([\#61](https://github.com/jospablo777/best2/issues/61)).
+- `best_assumptions(time = )` takes the column with the date of each
+  row. It checks that the groups ran at the same time, that the outcome
+  has no trend of its own, and that rows close in time are no more alike
+  than the rest. A season shared by both periods does no harm, and the
+  check doesn’t warn about it.
+  [`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
+  and
+  [`best_check()`](https://jospablo777.github.io/best2/reference/best_check.md)
+  also say when one group comes entirely after the other in a column of
+  dates ([\#61](https://github.com/jospablo777/best2/issues/61)).
+- [`best_effects()`](https://jospablo777.github.io/best2/reference/best_effects.md)
+  has the lift of a paired fit, relative to the mean of the reference
+  rows, with the uncertainty of that mean. It used to be `NA`
+  ([\#62](https://github.com/jospablo777/best2/issues/62)).
+- The print of a fit says by how much another seed would move the limits
+  of the interval, and the one of
+  [`best_effects()`](https://jospablo777.github.io/best2/reference/best_effects.md)
+  as a share of their width, so nobody has to quote digits that are
+  noise. `best_sampler("precise")` halves it
+  ([\#63](https://github.com/jospablo777/best2/issues/63)).
+
+### Fixes
+
+- `best_assumptions(cluster = )` with fewer than 30 clusters and nothing
+  found says “confirm” in place of “ok”. So few can’t show that the rows
+  are independent (Cameron & Miller, 2015)
+  ([\#64](https://github.com/jospablo777/best2/issues/64)).
+- The print of
+  [`best_decide()`](https://jospablo777.github.io/best2/reference/best_decide.md)
+  says in plain words that its error rates are those of one analysis at
+  a size chosen before the data, and what to use for more than one
+  ([\#65](https://github.com/jospablo777/best2/issues/65)).
+- Charts write 100,000 on their axes in place of 1e+05, and so do the
+  limits of a ROPE. In the exceedance chart, two marks at the same
+  height share one label and no longer cover each other
+  ([\#66](https://github.com/jospablo777/best2/issues/66)).
+- The sentence about the HDI of a ratio is part of the print of
+  [`best_effects()`](https://jospablo777.github.io/best2/reference/best_effects.md).
+  It was a message shown once per session, so a report rendered twice in
+  one session lost it
+  ([\#67](https://github.com/jospablo777/best2/issues/67)).
+- [`library(best2)`](https://github.com/jospablo777/best2) works in
+  webR, where rstan doesn’t exist. Functions that need no fit run there,
+  and
+  [`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
+  says why it can’t
+  ([\#68](https://github.com/jospablo777/best2/issues/68)).
+- [`?best_style`](https://jospablo777.github.io/best2/reference/best_style.md)
+  shows how to give each theme of a Quarto page its own chart
+  ([\#69](https://github.com/jospablo777/best2/issues/69)).
+
 ## best2 0.3.2
 
 We ran the package on 214 comparisons of data sets that come with R,

@@ -152,7 +152,7 @@ plan
 #>   Rows per arm at the last look: 800
 #>   4 looks (O'Brien-Fleming spending, two-sided, alpha 0.05): rules 0.9999+, 0.9985, 0.9908, 0.9780
 #>   Prior on the difference: 95% of the prior lies between -12 and 12, centred on no difference. It counts as less than 1 row per arm of data.
-#>   Seed 1, plan c5b9e72a
+#>   Seed 1, plan 574ef516
 #> 
 #> What the plan does, from 20,000 simulated experiments:
 #>  difference  ship  harm equivalent undecided rows per arm
@@ -212,7 +212,7 @@ anytime
 #>   Rows per arm at the last look: 800
 #>   Bayes factor looks, two-sided, alpha 0.05: ship when the Bayes factor of an effect beyond the ROPE limit against one at it passes 40 (excess beyond the limit: half of Normal(0, 0.5)); 10 looks planned, more allowed
 #>   Prior on the difference: 95% of the prior lies between -12 and 12, centred on no difference. It counts as less than 1 row per arm of data.
-#>   Seed 1, plan 3bd1537b
+#>   Seed 1, plan 6e51632c
 #> 
 #> What the plan does, from 20,000 simulated experiments:
 #>  difference  ship  harm equivalent undecided rows per arm
@@ -240,7 +240,7 @@ best_assumptions(plan)
 #> 5 hold, 0 need attention, 2 for you to confirm
 #> 
 #> ? confirm The plan, the ROPE and the rules were fixed before the data.
-#>           Plan created 2026-12-25 19:06:47 UTC. Changing them after seeing
+#>           Plan created 2026-12-28 07:31:37 UTC. Changing them after seeing
 #>           results voids the error rates.
 #> ? confirm Every row adds the same information: the outcome's spread and the effect stay the same over the experiment.
 #>           Novelty or learning effects change the effect with time. From the
@@ -431,8 +431,8 @@ best_decide(fit_200)
 #> ! A skeptical reader would not say so yet (new - old). With the prior of
 #>   best_prior_guide() for skeptics, around 0 and as wide as the ROPE, the answer
 #>   is undecided. More data would settle it.
-#> A single analysis at the planned size. Deciding again as data arrive needs a
-#> plan: best_plan() and best_monitor().
+#> This rule is for one analysis, at a size chosen before the data. Deciding again
+#> as data arrive needs a plan: best_plan() and best_monitor().
 #> 
 #> # A tibble: 1 × 16
 #>   contrast  rule  rope_lower rope_upper p_lower p_inside p_higher decision
@@ -828,7 +828,7 @@ quality
 #> 
 #> Design
 #> ✔ ok      A plan was fixed before the data
-#>           Plan c5b9e72a, created 2026-12-25 19:06:47 UTC, with ROPE [-0.25,
+#>           Plan 574ef516, created 2026-12-28 07:31:37 UTC, with ROPE [-0.25,
 #>           0.25] and 4 looks.
 #> ! warn    Power for effects that matter
 #>           Ships an effect of -0.5 (twice the ROPE limit) with probability

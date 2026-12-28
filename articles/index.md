@@ -20,6 +20,8 @@
   great](https://jospablo777.github.io/best2/articles/troubled-test.md):
 - [When to trust the
   numbers](https://jospablo777.github.io/best2/articles/when-to-trust.md):
+- [Before and after a
+  change](https://jospablo777.github.io/best2/articles/before-and-after.md):
 - [Large
   samples](https://jospablo777.github.io/best2/articles/large-samples.md):
 - [The inference

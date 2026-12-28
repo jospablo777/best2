@@ -91,7 +91,8 @@ by_sex
 #>   Higher by more than 100: >99%
 #>   Lower by more than 100: <1%
 #> 
-#> female: 73 rows, male: 73 rows. Student-t model, default priors.
+#> female: 73 rows, male: 73 rows. Student-t model, default priors. Another seed
+#> would move the limits by about 4.3.
 ```
 
 `sex` is a factor whose first level is `female`, so the difference is
@@ -135,8 +136,8 @@ best_decide(by_sex)
 #> The 95% HDI is 2.3 ROPE widths beyond the limit (male - female).
 #> Estimates the difference in centers, the location of a Student-t distribution,
 #> which are the means only if the values are symmetric.
-#> A single analysis at the planned size. Deciding again as data arrive needs a
-#> plan: best_plan() and best_monitor().
+#> This rule is for one analysis, at a size chosen before the data. Deciding again
+#> as data arrive needs a plan: best_plan() and best_monitor().
 #> 
 #> # A tibble: 1 × 16
 #>   contrast      rule  rope_lower rope_upper p_lower p_inside p_higher decision
@@ -169,6 +170,9 @@ best_effects(by_sex)
 #> 
 #> The difference is the difference in centers, the location of a Student-t
 #> distribution, which are the means only if the values are symmetric.
+#> Another seed would move each limit by about 2% of the width of its interval.
+#> The HDI of a ratio or a percentage depends on its scale, and the equal-tailed
+#> interval doesn't (Etz et al., 2024): `interval = "eti"`.
 #> The columns are contrast, metric, median, lower and upper; see ?best_effects for what each metric means.
 ```
 
@@ -198,7 +202,8 @@ species_fit
 #>   Higher by more than 100: 14%
 #>   Lower by more than 100: 1%
 #> 
-#> Adelie: 151 rows, Chinstrap: 68 rows. Student-t model, default priors.
+#> Adelie: 151 rows, Chinstrap: 68 rows. Student-t model, default priors. Another
+#> seed would move the limits by about 4.
 best_decide(species_fit)
 #> For Chinstrap - Adelie, practical equivalence can't be shown with this much
 #> data.
@@ -207,8 +212,8 @@ best_decide(species_fit)
 #> ! Undecided: no zone holds more than 95% (below 1%, inside 85%, above 14%).
 #> Estimates the difference in centers, the location of a Student-t distribution,
 #> which are the means only if the values are symmetric.
-#> A single analysis at the planned size. Deciding again as data arrive needs a
-#> plan: best_plan() and best_monitor().
+#> This rule is for one analysis, at a size chosen before the data. Deciding again
+#> as data arrive needs a plan: best_plan() and best_monitor().
 #> 
 #> # A tibble: 1 × 16
 #>   contrast        rule  rope_lower rope_upper p_lower p_inside p_higher decision
@@ -260,7 +265,8 @@ species_sex
 #>   Higher by more than 100: 7%
 #>   Lower by more than 100: <1%
 #> 
-#> Adelie: 146 rows, Chinstrap: 68 rows. Student-t model, default priors.
+#> Adelie: 146 rows, Chinstrap: 68 rows. Student-t model, default priors. Another
+#> seed would move the limits by about 2.8.
 ```
 
 The print shows the estimate with and without the covariate. Now 92% of
@@ -354,7 +360,8 @@ islands
 #>   Higher by more than 100: <1%
 #>   Lower by more than 100: >99%
 #> 
-#> Biscoe: 167 rows, Dream: 124 rows. Student-t model, default priors.
+#> Biscoe: 167 rows, Dream: 124 rows. Student-t model, default priors. Another
+#> seed would move the limits by about 6.6.
 ```
 
 Penguins on Dream are lighter by about a kilogram, and the interval is
@@ -393,7 +400,8 @@ islands_species
 #>   Higher by more than 100: 9%
 #>   Lower by more than 100: 85%
 #> 
-#> Biscoe: 167 rows, Dream: 124 rows. Student-t model, default priors.
+#> Biscoe: 167 rows, Dream: 124 rows. Student-t model, default priors. Another
+#> seed would move the limits by about 59.
 #> 
 #> ! 1 warning about this fit: best_notes(fit)
 ```
@@ -428,7 +436,8 @@ same_species
 #>   Higher by more than 100: 11%
 #>   Lower by more than 100: 22%
 #> 
-#> Biscoe: 44 rows, Dream: 56 rows. Student-t model, default priors.
+#> Biscoe: 44 rows, Dream: 56 rows. Student-t model, default priors. Another seed
+#> would move the limits by about 11.
 best_decide(same_species)
 #> For Dream - Biscoe, practical equivalence can't be shown with this much data.
 #> ℹ The 95% HDI is wider than the ROPE. It would need about 185 rows per arm at
@@ -436,8 +445,8 @@ best_decide(same_species)
 #> ! Undecided: no zone holds more than 95% (below 22%, inside 68%, above 11%).
 #> Estimates the difference in centers, the location of a Student-t distribution,
 #> which are the means only if the values are symmetric.
-#> A single analysis at the planned size. Deciding again as data arrive needs a
-#> plan: best_plan() and best_monitor().
+#> This rule is for one analysis, at a size chosen before the data. Deciding again
+#> as data arrive needs a plan: best_plan() and best_monitor().
 #> 
 #> # A tibble: 1 × 16
 #>   contrast       rule  rope_lower rope_upper p_lower p_inside p_higher decision 
@@ -531,7 +540,8 @@ within_nests
 #>   Higher by more than 100: >99%
 #>   Lower by more than 100: <1%
 #> 
-#> 72 pairs. Student-t model of the differences, default priors.
+#> 72 pairs. Student-t model of the differences, default priors. Another seed
+#> would move the limits by about 4.5.
 #> 
 #> 1 note about this fit: best_notes(fit)
 ```

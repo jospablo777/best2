@@ -13,7 +13,7 @@ minus reference, in the units of the outcome."><meta property="og:image" content
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -33,6 +33,7 @@ minus reference, in the units of the outcome."><meta property="og:image" content
     <li><a class="dropdown-item" href="../articles/good-practices.html">Good practices and pitfalls</a></li>
     <li><a class="dropdown-item" href="../articles/troubled-test.html">An exercise: the test that looked great</a></li>
     <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
+    <li><a class="dropdown-item" href="../articles/before-and-after.html">Before and after a change</a></li>
     <li><a class="dropdown-item" href="../articles/large-samples.html">Large samples</a></li>
     <li><a class="dropdown-item" href="../articles/inference-tests.html">The inference tests</a></li>
     <li><a class="dropdown-item" href="../articles/for-statisticians.html">For statisticians: the evidence, question by question</a></li>
@@ -512,7 +513,8 @@ practical approach to constructing priors. <em>Statistical Science, 32</em>(1),
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">  Higher by more than 2: 2%</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BB0000;">  Lower by more than 2: &lt;1%</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">placebo: 42 rows, drug: 47 rows. Student-t model, default priors.</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">placebo: 42 rows, drug: 47 rows. Student-t model, default priors. Another seed</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">would move the limits by about 0.035.</span></span>
 <span class="r-in"><span><span class="fu"><a href="best_effects.html">best_effects</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">d_sd</span> is `NA`.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> 69% of the draws have nu of 2 or less, where the standard deviation is</span>
@@ -530,6 +532,9 @@ practical approach to constructing priors. <em>Statistical Science, 32</em>(1),
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">The difference is the difference in centers, the location of a Student-t</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">distribution, which are the means only if the values are symmetric.</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">Another seed would move each limit by about 2% of the width of its interval.</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">The HDI of a ratio or a percentage depends on its scale, and the equal-tailed</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">interval doesn't (Etz et al., 2024): `interval = "eti"`.</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #555555;">The columns are contrast, metric, median, lower and upper; see ?best_effects for what each metric means.</span></span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>

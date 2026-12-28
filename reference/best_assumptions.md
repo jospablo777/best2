@@ -14,7 +14,7 @@ count of each status and lists the warnings first.
 best_assumptions(x, ...)
 
 # S3 method for class 'best2_fit'
-best_assumptions(x, data = NULL, cluster = NULL, ...)
+best_assumptions(x, data = NULL, cluster = NULL, time = NULL, ...)
 ```
 
 ## Arguments
@@ -46,7 +46,16 @@ best_assumptions(x, data = NULL, cluster = NULL, ...)
   such as the user, the store or the day. Rows that resemble each other
   hold less information than their number says. The variance of the
   difference is then compared with that of independent rows, and a
-  warning says how much wider the interval should be.
+  warning says how much wider the interval should be. With fewer than 30
+  clusters the row is for you to confirm, because so few seldom show a
+  dependence (Cameron & Miller, 2015, sec. I).
+
+- time:
+
+  For a fit, the column of `data` with the date, date-time or number
+  that puts the rows in order. See Rows with an order in time. For a
+  [`best_shrink()`](https://jospablo777.github.io/best2/reference/best_shrink.md)
+  result, the vector described in `...`.
 
 ## Value
 
@@ -63,7 +72,7 @@ A tibble of class `best2_assumptions` with `assumption`, `status`,
   interference between arms, convergence and a prior that the data
   dominate, with the number of rows that it is worth (Morita et al.,
   2008). Give `data` and `cluster` to test whether the rows are
-  independent.
+  independent, and `data` and `time` when they have an order in time.
 
 - For a plan from
   [`best_plan()`](https://jospablo777.github.io/best2/reference/best_plan.md):
@@ -106,7 +115,51 @@ A tibble of class `best2_assumptions` with `assumption`, `status`,
   do not include the test, and past experiments like the new one when
   the prior comes from them.
 
+## Rows with an order in time
+
+The months before a change against the months after it are a common
+comparison, and time can break it in three ways. With `time` each one
+has its row.
+
+- *The arms ran at the same time.* A warning says when one arm ends
+  before the other starts, or when most rows of one are later. The
+  difference then holds all that changed between the two periods, and no
+  model can tell it from the treatment.
+
+- *The outcome has no trend of its own.* The slope of the outcome inside
+  the arms, times the distance between their middles, is the difference
+  that a trend makes without any treatment. It is given only when the
+  arms are apart in time, since arms that run together share the trend.
+
+- *Rows close in time are no more alike than the rest.* The variance of
+  the difference with the rows in their order, over that of independent
+  rows, says how much wider the interval should be. With fewer than 100
+  moments the row is for you to confirm, and the widening it gives runs
+  low: a series of 72 moments with an autocorrelation of 0.6 needs
+  intervals 2 times as wide, and the check says 1.5.
+
+The variance is the estimate of Newey and West (1987) over
+\\1.3\sqrt{T}\\ moments (Lazarus et al., 2018, eq. 3), taken to the
+nearest whole number of seasons for dates. An autocorrelation test would
+warn of every series with a season. When both arms have whole seasons,
+the season is the same in both and does no harm to the difference: the
+interval is wider than it needs to be, and pairs of the same month,
+`best_fit(pair = )`, make it narrower.
+
+[`best_placebo()`](https://jospablo777.github.io/best2/reference/best_placebo.md)
+shows what the three do together, with the comparison repeated at dates
+where nothing happened.
+
 ## References
+
+Bertrand, M., Duflo, E., & Mullainathan, S. (2004). How much should we
+trust differences-in-differences estimates? *The Quarterly Journal of
+Economics, 119*(1), 249-275.
+[doi:10.1162/003355304772839588](https://doi.org/10.1162/003355304772839588)
+
+Cameron, A. C., & Miller, D. L. (2015). A practitioner's guide to
+cluster-robust inference. *Journal of Human Resources, 50*(2), 317-372.
+[doi:10.3368/jhr.50.2.317](https://doi.org/10.3368/jhr.50.2.317)
 
 Deng, A., Knoblich, U., & Lu, J. (2018). Applying the delta method in
 metric analytics: A practical guide with novel ideas. *KDD '18*,
@@ -120,9 +173,19 @@ estimation, testing, and prediction*. Cambridge University Press.
 Koenker, R., & Gu, J. (2026). *Empirical Bayes: Some tools, rules and
 duals*. Cambridge University Press.
 
+Lazarus, E., Lewis, D. J., Stock, J. H., & Watson, M. W. (2018). HAR
+inference: Recommendations for practice. *Journal of Business & Economic
+Statistics, 36*(4), 541-559.
+[doi:10.1080/07350015.2018.1506926](https://doi.org/10.1080/07350015.2018.1506926)
+
 Morita, S., Thall, P. F., & Müller, P. (2008). Determining the effective
 sample size of a parametric prior. *Biometrics, 64*(2), 595-602.
 [doi:10.1111/j.1541-0420.2007.00888.x](https://doi.org/10.1111/j.1541-0420.2007.00888.x)
+
+Newey, W. K., & West, K. D. (1987). A simple, positive semi-definite,
+heteroskedasticity and autocorrelation consistent covariance matrix.
+*Econometrica, 55*(3), 703-708.
+[doi:10.2307/1913610](https://doi.org/10.2307/1913610)
 
 Schultzberg, M., & Frånberg, M. (2026). Bayesian inference procedures
 for A/B testing: An overview. *arXiv*.
@@ -152,6 +215,7 @@ Other checks:
 [`best_frequentist()`](https://jospablo777.github.io/best2/reference/best_frequentist.md),
 [`best_metric()`](https://jospablo777.github.io/best2/reference/best_metric.md),
 [`best_notes()`](https://jospablo777.github.io/best2/reference/best_notes.md),
+[`best_placebo()`](https://jospablo777.github.io/best2/reference/best_placebo.md),
 [`best_quality()`](https://jospablo777.github.io/best2/reference/best_quality.md),
 [`best_report()`](https://jospablo777.github.io/best2/reference/best_report.md),
 [`best_sensitivity()`](https://jospablo777.github.io/best2/reference/best_sensitivity.md)
@@ -168,7 +232,7 @@ best_assumptions(plan)
 #> 4 hold, 0 need attention, 3 for you to confirm
 #> 
 #> ? confirm The plan, the ROPE and the rules were fixed before the data.
-#>           Plan created 2026-12-25 19:05:45 UTC. Changing them after seeing
+#>           Plan created 2026-12-28 07:30:32 UTC. Changing them after seeing
 #>           results voids the error rates.
 #> ? confirm Arms keep their planned shares at every look.
 #>           No allocation in the plan, so looks don't test the arm sizes.

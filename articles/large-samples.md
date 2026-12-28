@@ -126,7 +126,7 @@ best_fit(visits, spend, page, reference = "old", family = "mean", seed = 1)
 #>   new higher with probability >99%
 #> 
 #> old: 10,000 rows, new: 10,000 rows. Normal model, default priors; means
-#> compared.
+#> compared. Another seed would move the limits by about 0.0023.
 ```
 
 ## Too sure with skewed data
@@ -204,8 +204,8 @@ best_decide(fit)
 #> The 95% HDI is 0.42 ROPE widths inside the limit (new - old).
 #> Estimates the difference in centers, the location of a Student-t distribution,
 #> which are the means only if the values are symmetric.
-#> A single analysis at the planned size. Deciding again as data arrive needs a
-#> plan: best_plan() and best_monitor().
+#> This rule is for one analysis, at a size chosen before the data. Deciding again
+#> as data arrive needs a plan: best_plan() and best_monitor().
 #> 
 #> # A tibble: 1 × 16
 #>   contrast  rule  rope_lower rope_upper p_lower p_inside p_higher decision  
@@ -275,8 +275,8 @@ best_decide(edge_fit)
 #>   that you said matters.
 #> Estimates the difference in centers, the location of a Student-t distribution,
 #> which are the means only if the values are symmetric.
-#> A single analysis at the planned size. Deciding again as data arrive needs a
-#> plan: best_plan() and best_monitor().
+#> This rule is for one analysis, at a size chosen before the data. Deciding again
+#> as data arrive needs a plan: best_plan() and best_monitor().
 #> 
 #> # A tibble: 1 × 16
 #>   contrast  rule  rope_lower rope_upper p_lower p_inside p_higher decision
@@ -371,8 +371,8 @@ best_decide(edge_fit, bias = bias)
 #> Includes a bias that more rows don't remove, ±0.575 at 95%.
 #> Estimates the difference in centers, the location of a Student-t distribution,
 #> which are the means only if the values are symmetric.
-#> A single analysis at the planned size. Deciding again as data arrive needs a
-#> plan: best_plan() and best_monitor().
+#> This rule is for one analysis, at a size chosen before the data. Deciding again
+#> as data arrive needs a plan: best_plan() and best_monitor().
 #> 
 #> # A tibble: 1 × 16
 #>   contrast  rule  rope_lower rope_upper p_lower p_inside p_higher decision 

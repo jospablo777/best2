@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">best2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -50,6 +50,7 @@
     <li><a class="dropdown-item" href="../articles/good-practices.html">Good practices and pitfalls</a></li>
     <li><a class="dropdown-item" href="../articles/troubled-test.html">An exercise: the test that looked great</a></li>
     <li><a class="dropdown-item" href="../articles/when-to-trust.html">When to trust the numbers</a></li>
+    <li><a class="dropdown-item" href="../articles/before-and-after.html">Before and after a change</a></li>
     <li><a class="dropdown-item" href="../articles/large-samples.html">Large samples</a></li>
     <li><a class="dropdown-item" href="../articles/inference-tests.html">The inference tests</a></li>
     <li><a class="dropdown-item" href="../articles/for-statisticians.html">For statisticians: the evidence, question by question</a></li>
@@ -147,7 +148,7 @@
 <span><span class="co">#&gt;   Lower by more than 1 points: 2%</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; current: 1,369 of 2,000 (68.5%), candidate: 1,410 of 2,000 (70.5%). Independent</span></span>
-<span><span class="co">#&gt; Beta priors.</span></span></code></pre></div>
+<span><span class="co">#&gt; Beta priors. Another seed would move the limits by about 0.13 points.</span></span></code></pre></div>
 </div>
 <p>That throws information away. The answers of an item belong together, and <code>pair = item</code> says so:</p>
 <div class="cell">
@@ -167,7 +168,8 @@
 <span><span class="co">#&gt;   Lower by more than 1 points: &lt;1%</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; current: 1,369 of 2,000 (68.5%), candidate: 1,410 of 2,000 (70.5%). Paired by</span></span>
-<span><span class="co">#&gt; item: the same 2,000 units in every arm, uniform priors.</span></span></code></pre></div>
+<span><span class="co">#&gt; item: the same 2,000 units in every arm, uniform priors. Another seed would</span></span>
+<span><span class="co">#&gt; move the limits by about 0.073 points.</span></span></code></pre></div>
 </div>
 <p>The paired interval is 2.1 points [-0.0, 4.0], 30% narrower than the unpaired one. Only the items on which the models disagree tell them apart: an item that both get right, or both wrong, says nothing about which is better. Pairing removes the difficulty of the items, which the two models share, from the comparison.</p>
 <p>The model behind <code>pair</code> counts the patterns of answers, one per item: both right, only the candidate right, only the current model right, both wrong. A Dirichlet prior on these four shares gives the posterior exactly (Gelman et al., 2013, sec. 3.4), and the difference in accuracy is the share of items only the candidate gets right minus the share only the current model gets right. With more models on the same items the patterns multiply, and the same code compares up to 10 models at once. <code>validation/matched-rates.R</code> checks that the intervals hold the truth from 50 to 100,000 items. When fewer than 10 items separate two models, <code><a href="../reference/best_fit.html">best_fit()</a></code> says so: the interval then leans on the prior, and is wider than it needs to be.</p>
@@ -183,8 +185,8 @@
 <span><span class="co">#&gt;   this spread; there are 2,000.</span></span>
 <span><span class="co">#&gt; ! Undecided: no zone holds more than 95% (below &lt;1%, inside 16%, above 84%).</span></span>
 <span><span class="co">#&gt; Estimates the difference in rates.</span></span>
-<span><span class="co">#&gt; A single analysis at the planned size. Deciding again as data arrive needs a</span></span>
-<span><span class="co">#&gt; plan: best_plan() and best_monitor().</span></span>
+<span><span class="co">#&gt; This rule is for one analysis, at a size chosen before the data. Deciding again</span></span>
+<span><span class="co">#&gt; as data arrive needs a plan: best_plan() and best_monitor().</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; # A tibble: 1 × 16</span></span>
 <span><span class="co">#&gt;   contrast        rule  rope_lower rope_upper p_lower p_inside p_higher decision</span></span>
@@ -269,7 +271,8 @@
 <span><span class="co">#&gt;   Higher by more than 0.01: &gt;99%</span></span>
 <span><span class="co">#&gt;   Lower by more than 0.01: &lt;1%</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; 300 pairs. Normal model of the differences, default priors; means compared.</span></span></code></pre></div>
+<span><span class="co">#&gt; 300 pairs. Normal model of the differences, default priors; means compared.</span></span>
+<span><span class="co">#&gt; Another seed would move the limits by about 0.00072.</span></span></code></pre></div>
 </div>
 <p><code>family = "mean"</code> compares the means of the users’ shares, which needs no assumption about their shape.</p>
 <p>When the models are compared on several data sets or with several training seeds, each comparison gives a difference and its standard error. <code><a href="../reference/best_shrink.html">best_shrink()</a></code> takes them together and says how much the difference varies from one data set to the next.</p>
@@ -313,7 +316,8 @@
 <span><span class="co">#&gt;   Lower by more than 2 points: &lt;1%</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; current: 135 of 491 (27.5%), candidate: 150 of 491 (30.5%). Paired by</span></span>
-<span><span class="co">#&gt; transaction: the same 491 units in every arm, uniform priors.</span></span></code></pre></div>
+<span><span class="co">#&gt; transaction: the same 491 units in every arm, uniform priors. Another seed</span></span>
+<span><span class="co">#&gt; would move the limits by about 0.16 points.</span></span></code></pre></div>
 </div>
 </section><section class="level2"><h2 id="in-production">7. In production<a class="anchor" aria-label="anchor" href="#in-production"></a>
 </h2>

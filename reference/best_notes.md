@@ -58,6 +58,7 @@ Other checks:
 [`best_exposure()`](https://jospablo777.github.io/best2/reference/best_exposure.md),
 [`best_frequentist()`](https://jospablo777.github.io/best2/reference/best_frequentist.md),
 [`best_metric()`](https://jospablo777.github.io/best2/reference/best_metric.md),
+[`best_placebo()`](https://jospablo777.github.io/best2/reference/best_placebo.md),
 [`best_quality()`](https://jospablo777.github.io/best2/reference/best_quality.md),
 [`best_report()`](https://jospablo777.github.io/best2/reference/best_report.md),
 [`best_sensitivity()`](https://jospablo777.github.io/best2/reference/best_sensitivity.md)
@@ -221,6 +222,14 @@ best_notes()
 #>       If not, give the plan in `allocation`.
 #>     Read: ?best_check_data
 #> 
+#> i best2_message_arms_apart
+#>     Means: One group comes after the other in time, so a trend, a
+#>       season or any other event of those dates is part of the
+#>       difference.
+#>     Do: Compare with a group that did not have the change. Without one,
+#>       repeat the comparison at earlier dates with best_placebo().
+#>     Read: vignette("before-and-after")
+#> 
 #> i best2_message_covariate_moved
 #>     Means: A covariate is different in each group. The test moved it,
 #>       or the groups were different from the start.
@@ -383,12 +392,6 @@ best_notes()
 #>     Means: The tails are so heavy that the SD has no finite value.
 #>     Do: Read the probability of superiority. d_scale isn't comparable
 #>       to Cohen's d.
-#>     Read: ?best_effects
-#> 
-#> i best2_message_hdi_scale
-#>     Means: The highest density interval of a ratio is not the ratio of
-#>       the limits.
-#>     Do: Use interval = "eti" for ratios and percentages.
 #>     Read: ?best_effects
 #> 
 #> i best2_message_small_yuen

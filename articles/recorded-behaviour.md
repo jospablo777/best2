@@ -848,6 +848,42 @@ the effect by unit and the one by cluster, in standard errors:
 | interference |  |  | 400 | 3 |  |  | 84.4% (1.1) |
 | interference |  |  | 400 | 4 |  |  | 97.3% (0.5) |
 
+Months in a row, the first half against the second, with nothing that
+happened between them. `Right width` is the width that the interval
+needs over the one it has, and `Width by the check` is what
+`best_assumptions(time = )` says. In the last kind of series the two
+groups take turns at random:
+
+| Series | Months | Interval leaves out zero | Right width | Width by the check | Order rings | Trend rings | Same time rings | Ljung-Box rings |
+|:---|---:|---:|---:|---:|---:|---:|---:|---:|
+| independent | 72 | 3.9% (0.6) | 0.96 | 0.97 | 1.0% (0.3) | 0.3% (0.2) | 100.0% (0.0) | 2.9% (0.5) |
+| season | 72 | 1.3% (0.4) | 0.72 | 1.01 | 0.6% (0.2) | 0.4% (0.2) | 100.0% (0.0) | 98.1% (0.4) |
+| autocorrelation 0.3 | 72 | 14.6% (1.1) | 1.29 | 1.19 | 15.2% (1.1) | 2.0% (0.4) | 100.0% (0.0) | 19.4% (1.3) |
+| autocorrelation 0.6 | 72 | 33.1% (1.5) | 1.99 | 1.51 | 61.6% (1.5) | 5.3% (0.7) | 100.0% (0.0) | 86.8% (1.1) |
+| autocorrelation 0.6, season | 72 | 18.0% (1.2) | 1.42 | 1.34 | 35.4% (1.5) | 4.4% (0.6) | 100.0% (0.0) | 100.0% (0.0) |
+| trend | 72 | 96.7% (0.6) |  | 1.27 | 26.1% (1.4) | 20.5% (1.3) | 100.0% (0.0) | 2.5% (0.5) |
+| autocorrelation 0.6, arms in turns | 72 | 6.0% (0.8) | 0.95 | 0.94 | 1.6% (0.4) | 0.9% (0.3) | 0.1% (0.1) | 87.5% (1.0) |
+| independent | 144 | 6.3% (0.8) | 1.03 | 0.98 | 1.5% (0.4) | 0.5% (0.2) | 100.0% (0.0) | 2.4% (0.5) |
+| season | 144 | 1.0% (0.3) | 0.73 | 0.90 | 0.0% (0.0) | 0.4% (0.2) | 100.0% (0.0) | 100.0% (0.0) |
+| autocorrelation 0.3 | 144 | 13.9% (1.1) | 1.31 | 1.25 | 33.8% (1.5) | 1.7% (0.4) | 100.0% (0.0) | 39.3% (1.5) |
+| autocorrelation 0.6 | 144 | 31.9% (1.5) | 1.96 | 1.68 | 94.7% (0.7) | 3.3% (0.6) | 100.0% (0.0) | 100.0% (0.0) |
+| autocorrelation 0.6, season | 144 | 19.9% (1.3) | 1.53 | 1.36 | 58.7% (1.6) | 4.2% (0.6) | 100.0% (0.0) | 100.0% (0.0) |
+| trend | 144 | 100.0% (0.0) |  | 1.86 | 100.0% (0.0) | 100.0% (0.0) | 100.0% (0.0) | 88.6% (1.0) |
+| autocorrelation 0.6, arms in turns | 144 | 3.5% (0.6) | 0.94 | 0.97 | 2.8% (0.5) | 0.0% (0.0) | 0.0% (0.0) | 99.7% (0.2) |
+
+And
+[`best_placebo()`](https://jospablo777.github.io/best2/reference/best_placebo.md)
+with series of 168 months. `Dates that leave out zero` is the share of
+the earlier dates, and `Warning` how often the whole result says that
+the comparison finds differences where nothing happened:
+
+| Series              | Dates that leave out zero |     Warning |
+|:--------------------|--------------------------:|------------:|
+| independent         |                      4.2% |  2.2% (0.7) |
+| season              |                      0.8% |  0.0% (0.0) |
+| autocorrelation 0.6 |                     29.8% | 66.2% (2.4) |
+| trend               |                     55.4% | 99.8% (0.2) |
+
 The alarm of the group sizes, when one group loses a part of its users,
 read once and at each of 20 looks:
 
@@ -1478,6 +1514,24 @@ is the true distribution of the effects:
 | 200 | 2.5 | default | 49.8% (1.1) | 81.2% (0.9) | 95.3% (0.5) | 6.7 (0.0) |
 | 200 | 2.5 | population | 50.1% (1.1) | 81.8% (0.9) | 95.2% (0.5) | 6.7 (0.0) |
 | 200 | 2.5 | classic | 50.0% (1.1) | 81.2% (0.9) | 95.0% (0.5) | 6.7 (0.0) |
+
+The lift of a paired fit, with 8 to 100 pairs. `Correlation` is the one
+between the reference and the change, and `Reference held fixed` is the
+same interval without the uncertainty of the mean of the reference:
+
+| Pairs | Correlation | Mean of the reference | Changes | Right intervals | Bias / SE | Reference held fixed |
+|---:|---:|---:|:---|---:|---:|---:|
+| 8 | -0.6 | 100 | normal | 95.4% (0.5) | 0.04 | 94.1% (0.5) |
+| 20 | -0.6 | 100 | normal | 95.0% (0.5) | 0.03 | 93.3% (0.6) |
+| 100 | -0.6 | 100 | normal | 95.0% (0.5) | -0.02 | 93.2% (0.6) |
+| 8 | 0.0 | 100 | normal | 96.2% (0.4) | -0.04 | 96.1% (0.4) |
+| 20 | 0.0 | 100 | normal | 95.5% (0.5) | -0.02 | 95.5% (0.5) |
+| 100 | 0.0 | 100 | normal | 95.2% (0.5) | -0.01 | 95.2% (0.5) |
+| 8 | 0.6 | 100 | normal | 95.9% (0.4) | -0.06 | 96.9% (0.4) |
+| 20 | 0.6 | 100 | normal | 95.8% (0.5) | -0.04 | 96.8% (0.4) |
+| 100 | 0.6 | 100 | normal | 94.1% (0.5) | -0.02 | 96.0% (0.4) |
+| 20 | -0.6 | 40 | normal | 95.8% (0.4) | 0.09 | 89.8% (0.7) |
+| 20 | -0.6 | 100 | with outliers | 96.2% (0.4) | 0.01 | 93.8% (0.5) |
 
 ## 7. Large samples
 
@@ -3276,6 +3330,7 @@ gives in the console:
 | warning | Several rows come from the same user, store or day, and they look alike. The fit counts each row as a new unit, so it is too sure. | Fit one row per unit, with best_aggregate(), or a ratio with best_ratio(). | [`vignette("good-practices")`](https://jospablo777.github.io/best2/articles/good-practices.md) |
 | warning | The groups don’t have the sizes of the plan. Something adds or loses units in one of them, and those units are seldom like the rest. | Find the cause before reading the effect. best_check_data() looks by segment and by day. | [`?best_check_data`](https://jospablo777.github.io/best2/reference/best_check_data.md) |
 | note | The groups are nearly equal, and not equal enough for a split in equal parts. | If they were assigned in equal parts, look for the lost units. If not, give the plan in `allocation`. | [`?best_check_data`](https://jospablo777.github.io/best2/reference/best_check_data.md) |
+| note | One group comes after the other in time, so a trend, a season or any other event of those dates is part of the difference. | Compare with a group that did not have the change. Without one, repeat the comparison at earlier dates with best_placebo(). | [`vignette("before-and-after")`](https://jospablo777.github.io/best2/articles/before-and-after.md) |
 | note | A covariate is different in each group. The test moved it, or the groups were different from the start. | Keep only covariates measured before the assignment. | [`vignette("reading-results")`](https://jospablo777.github.io/best2/articles/reading-results.md) |
 | note | Some pairs had only one of their two rows, so they can’t be compared. | See why they are missing. If the treatment caused it, the pairs that stay are not a fair sample. | [`?best_fit`](https://jospablo777.github.io/best2/reference/best_fit.md) |
 | note | With many groups, the best one is partly the luckiest one. | Pool them with best_pairs(pool = TRUE) before you name a winner. | [`vignette("many-groups")`](https://jospablo777.github.io/best2/articles/many-groups.md) |
@@ -3315,7 +3370,6 @@ gives in the console:
 | note | The reference is close to zero, so a lift in percent is huge and jumps with each new row. | Read the difference in the units of the outcome. | [`?best_effects`](https://jospablo777.github.io/best2/reference/best_effects.md) |
 | note | The change moved the number of sessions, so revenue per session can rise while revenue falls. | Compare the numerator per user first. | [`?best_ratio`](https://jospablo777.github.io/best2/reference/best_ratio.md) |
 | note | The tails are so heavy that the SD has no finite value. | Read the probability of superiority. d_scale isn’t comparable to Cohen’s d. | [`?best_effects`](https://jospablo777.github.io/best2/reference/best_effects.md) |
-| note | The highest density interval of a ratio is not the ratio of the limits. | Use interval = “eti” for ratios and percentages. | [`?best_effects`](https://jospablo777.github.io/best2/reference/best_effects.md) |
 | note | The classical comparison is not reliable with so few rows. | Read the Bayesian interval. | [`?best_frequentist`](https://jospablo777.github.io/best2/reference/best_frequentist.md) |
 | note | There are too few rows to compare the tails of the groups. | Read the middle quantiles only. | [`?best_quantile_effects`](https://jospablo777.github.io/best2/reference/best_quantile_effects.md) |
 | note | The number is a lower limit of the true one. | Read it as “at least”. | [`?best_effects`](https://jospablo777.github.io/best2/reference/best_effects.md) |

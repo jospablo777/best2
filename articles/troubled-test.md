@@ -101,7 +101,7 @@ fit
 #>   new higher with probability >99%
 #> 
 #> old: 72,726 rows, new: 60,877 rows. Normal model, default priors; means
-#> compared.
+#> compared. Another seed would move the limits by about 0.0057.
 #> 
 #> A clear difference, and a small one: less than 0.04 SDs. Does it matter? The
 #>   argument `rope` sets the smallest one that does.
@@ -168,7 +168,7 @@ fit
 #>   new higher with probability >99%
 #> 
 #> old: 24,142 rows, new: 20,227 rows. Normal model, default priors; means
-#> compared.
+#> compared. Another seed would move the limits by about 0.015.
 #> 
 #> A clear difference, and a small one: less than 0.06 SDs. Does it matter? The
 #>   argument `rope` sets the smallest one that does.
@@ -285,8 +285,8 @@ best_decide(fit)
 #>   0.75 (probability >99%).
 #> The 95% HDI is 0.17 ROPE widths inside the limit (new - old).
 #> Estimates the difference in means, whatever the shape of the values.
-#> A single analysis at the planned size. Deciding again as data arrive needs a
-#> plan: best_plan() and best_monitor().
+#> This rule is for one analysis, at a size chosen before the data. Deciding again
+#> as data arrive needs a plan: best_plan() and best_monitor().
 #> 
 #> # A tibble: 1 × 16
 #>   contrast  rule  rope_lower rope_upper p_lower p_inside p_higher decision  

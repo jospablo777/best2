@@ -73,7 +73,8 @@ fit
 #>   Higher by more than 0.25: <1%
 #>   Lower by more than 0.25: 94%
 #> 
-#> old: 800 rows, new: 800 rows. Student-t model, default priors.
+#> old: 800 rows, new: 800 rows. Student-t model, default priors. Another seed
+#> would move the limits by about 0.0097.
 ```
 
 The first number is what we read first: the estimate of the difference
@@ -97,8 +98,8 @@ best_decide(fit)
 #> ! Undecided: no zone holds more than 95% (below 94%, inside 6%, above <1%).
 #> Estimates the difference in centers, the location of a Student-t distribution,
 #> which are the means only if the values are symmetric.
-#> A single analysis at the planned size. Deciding again as data arrive needs a
-#> plan: best_plan() and best_monitor().
+#> This rule is for one analysis, at a size chosen before the data. Deciding again
+#> as data arrive needs a plan: best_plan() and best_monitor().
 #> 
 #> # A tibble: 1 × 16
 #>   contrast  rule  rope_lower rope_upper p_lower p_inside p_higher decision 
@@ -178,7 +179,8 @@ adjusted
 #>   Higher by more than 0.25: <1%
 #>   Lower by more than 0.25: 99%
 #> 
-#> old: 800 rows, new: 800 rows. Student-t model, default priors.
+#> old: 800 rows, new: 800 rows. Student-t model, default priors. Another seed
+#> would move the limits by about 0.0039.
 ```
 
 The print shows the unadjusted estimate next to the adjusted one, so the
@@ -210,10 +212,6 @@ which is how that mistake usually looks.
 ``` r
 
 best_effects(adjusted)
-#> HDI limits of transformed metrics depend on their scale; equal-tailed limits
-#> don't (Etz et al., 2024).
-#> ℹ Use `interval = "eti"` for ratios and percentages.
-#> This message is displayed once per session.
 #> new - old  median and 95% HDI of minutes
 #>   Difference                      -0.38  [-0.495, -0.266]
 #>   Lift (%)                        -5.95  [-7.73, -4.23]
@@ -227,6 +225,9 @@ best_effects(adjusted)
 #> The difference is the difference in centers, the location of a Student-t
 #> distribution, which are the means only if the values are symmetric, at equal
 #> covariates, for the population that the rows come from.
+#> Another seed would move each limit by about 2% of the width of its interval.
+#> The HDI of a ratio or a percentage depends on its scale, and the equal-tailed
+#> interval doesn't (Etz et al., 2024): `interval = "eti"`.
 #> The columns are contrast, metric, median, lower and upper; see ?best_effects for what each metric means.
 ```
 
@@ -244,7 +245,7 @@ glance(adjusted)
 #> # A tibble: 1 × 10
 #>    nobs n_arms n_points n_draws rhat_max ess_min divergences seconds converged
 #>   <int>  <int>    <int>   <int>    <dbl>   <dbl>       <int>   <dbl> <lgl>    
-#> 1  1600      2     1600    4000     1.00   2968.           0    5.73 TRUE     
+#> 1  1600      2     1600    4000     1.00   2968.           0    4.50 TRUE     
 #> # ℹ 1 more variable: variance_ratio <dbl>
 ```
 
@@ -357,7 +358,8 @@ iq_fit
 #>   Higher by more than 1: 52%
 #>   Lower by more than 1: <1%
 #> 
-#> placebo: 42 rows, drug: 47 rows. Student-t model, default priors.
+#> placebo: 42 rows, drug: 47 rows. Student-t model, default priors. Another seed
+#> would move the limits by about 0.035.
 ```
 
 ``` r
@@ -411,7 +413,8 @@ paired
 #> 
 #>   yes higher with probability 98%
 #> 
-#> 8 pairs. Student-t model of the differences, default priors.
+#> 8 pairs. Student-t model of the differences, default priors. Another seed would
+#> move the limits by about 0.78.
 #> 
 #> Few rows: an estimate that stands out here is often larger than the truth. Read
 #>   the whole interval.
@@ -433,7 +436,8 @@ apart
 #> 
 #>   yes higher with probability 90%
 #> 
-#> no: 8 rows, yes: 8 rows. Student-t model, default priors.
+#> no: 8 rows, yes: 8 rows. Student-t model, default priors. Another seed would
+#> move the limits by about 0.95.
 ```
 
 Same data, same model, and an interval 1.6 times as wide that now

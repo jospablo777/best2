@@ -49,6 +49,15 @@ source compiles its Stan models, which needs a C++ compiler and GNU make
 (Rtools on Windows, the Xcode command line tools on macOS) and up to
 about 5 GB of memory.
 
+webR runs R in a web browser and has no rstan, the package that fits our
+models. best2 loads there, and the functions that need no fit work, such
+as
+[`best_design()`](https://jospablo777.github.io/best2/reference/best_design.md)
+and
+[`best_ratio()`](https://jospablo777.github.io/best2/reference/best_ratio.md).
+[`best_fit()`](https://jospablo777.github.io/best2/reference/best_fit.md)
+and all that calls it end in an error that says so.
+
 ## References
 
 Kruschke, J. K. (2013). Bayesian estimation supersedes the *t* test.

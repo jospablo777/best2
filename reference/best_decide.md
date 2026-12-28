@@ -343,8 +343,8 @@ best_decide(fit)
 #> The 95% HDI is 0.024 ROPE widths inside the limit (drug - placebo).
 #> Estimates the difference in centers, the location of a Student-t distribution,
 #> which are the means only if the values are symmetric.
-#> A single analysis at the planned size. Deciding again as data arrive needs a
-#> plan: best_plan() and best_monitor().
+#> This rule is for one analysis, at a size chosen before the data. Deciding again
+#> as data arrive needs a plan: best_plan() and best_monitor().
 #> 
 #> # A tibble: 1 × 16
 #>   contrast       rule  rope_lower rope_upper p_lower p_inside p_higher decision 
@@ -360,8 +360,8 @@ best_decide(fit, rope = 0.5)
 #> ! Undecided: no zone holds more than 95% (below <1%, inside 13%, above 87%).
 #> Estimates the difference in centers, the location of a Student-t distribution,
 #> which are the means only if the values are symmetric.
-#> A single analysis at the planned size. Deciding again as data arrive needs a
-#> plan: best_plan() and best_monitor().
+#> This rule is for one analysis, at a size chosen before the data. Deciding again
+#> as data arrive needs a plan: best_plan() and best_monitor().
 #> 
 #> # A tibble: 1 × 16
 #>   contrast       rule  rope_lower rope_upper p_lower p_inside p_higher decision 
@@ -377,8 +377,8 @@ best_decide(fit, cost_ratio = 4)
 #> The 95% HDI is 0.024 ROPE widths inside the limit (drug - placebo).
 #> Estimates the difference in centers, the location of a Student-t distribution,
 #> which are the means only if the values are symmetric.
-#> A single analysis at the planned size. Deciding again as data arrive needs a
-#> plan: best_plan() and best_monitor().
+#> This rule is for one analysis, at a size chosen before the data. Deciding again
+#> as data arrive needs a plan: best_plan() and best_monitor().
 #> 
 #> # A tibble: 1 × 16
 #>   contrast       rule  rope_lower rope_upper p_lower p_inside p_higher decision 
@@ -399,8 +399,8 @@ best_decide(fit, cost = 0.8)
 #>   as_prior().
 #> Estimates the difference in centers, the location of a Student-t distribution,
 #> which are the means only if the values are symmetric.
-#> A single analysis at the planned size. Deciding again as data arrive needs a
-#> plan: best_plan() and best_monitor().
+#> This rule is for one analysis, at a size chosen before the data. Deciding again
+#> as data arrive needs a plan: best_plan() and best_monitor().
 #> 
 #> # A tibble: 1 × 20
 #>   contrast       rule  rope_lower rope_upper p_lower p_inside p_higher decision 

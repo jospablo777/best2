@@ -90,6 +90,14 @@ and takes the colour of the page it is placed on. Save it with
 `ggplot2::ggsave(bg = "transparent")` to a format with transparency,
 such as PNG or SVG, and pick the `mode` that matches the page.
 
+## Quarto pages with two themes
+
+A chart takes its colors when it is made, so a page that changes between
+light and dark needs two. With the chunk option
+`renderings: [light, dark]` (Quarto 1.7 or later) a chunk gives both, in
+that order, and the page shows the one of its theme. The last example
+has the loop.
+
 ## References
 
 Kruschke, J. K. (2013). Bayesian estimation supersedes the *t* test.
@@ -104,6 +112,7 @@ Other charts:
 [`autoplot.best2_fit()`](https://jospablo777.github.io/best2/reference/autoplot.best2_fit.md),
 [`autoplot.best2_impact()`](https://jospablo777.github.io/best2/reference/autoplot.best2_impact.md),
 [`autoplot.best2_pairs()`](https://jospablo777.github.io/best2/reference/autoplot.best2_pairs.md),
+[`autoplot.best2_placebo()`](https://jospablo777.github.io/best2/reference/autoplot.best2_placebo.md),
 [`autoplot.best2_ratings()`](https://jospablo777.github.io/best2/reference/autoplot.best2_ratings.md),
 [`autoplot.best2_shrink()`](https://jospablo777.github.io/best2/reference/autoplot.best2_shrink.md),
 [`autoplot.best2_switchback()`](https://jospablo777.github.io/best2/reference/autoplot.best2_switchback.md),
@@ -134,4 +143,16 @@ best_style(color_treatment = "#6a3fb5", base_size = 14)
 #> <best2_style> modern (light)
 #>   reference: #e06c2c, treatment: #6a3fb5, too small to matter: #8f8e88
 #>   base size: 14
+
+# In a Quarto page with a light and a dark theme, this loop in a chunk with
+# the option `#| renderings: [light, dark]` gives each theme its chart. The
+# texts follow the colors: "Black line" is "White line" in the dark one.
+# \donttest{
+fit <- best_fit(smart_drug, iq, group, seed = 1)
+for (mode in c("light", "dark")) {
+  print(autoplot(fit, style = best_style(mode = mode)))
+}
+
+
+# }
 ```

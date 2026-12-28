@@ -98,6 +98,7 @@ Other checks:
 [`best_frequentist()`](https://jospablo777.github.io/best2/reference/best_frequentist.md),
 [`best_metric()`](https://jospablo777.github.io/best2/reference/best_metric.md),
 [`best_notes()`](https://jospablo777.github.io/best2/reference/best_notes.md),
+[`best_placebo()`](https://jospablo777.github.io/best2/reference/best_placebo.md),
 [`best_quality()`](https://jospablo777.github.io/best2/reference/best_quality.md),
 [`best_report()`](https://jospablo777.github.io/best2/reference/best_report.md),
 [`best_sensitivity()`](https://jospablo777.github.io/best2/reference/best_sensitivity.md)
@@ -110,7 +111,7 @@ fit <- best_fit(smart_drug, iq, group, seed = 1)
 diagnosis <- best_diagnose(fit)
 diagnosis
 #> The sampler did its job: these draws can be used.
-#>   4 chains, 4,000 draws, 0.27 s
+#>   4 chains, 4,000 draws, 0.24 s
 #> 
 #> ✔ ok      chains agree
 #>           Largest R-hat 1.002 (nu), limit 1.01.

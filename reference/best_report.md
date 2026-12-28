@@ -113,6 +113,7 @@ Other checks:
 [`best_frequentist()`](https://jospablo777.github.io/best2/reference/best_frequentist.md),
 [`best_metric()`](https://jospablo777.github.io/best2/reference/best_metric.md),
 [`best_notes()`](https://jospablo777.github.io/best2/reference/best_notes.md),
+[`best_placebo()`](https://jospablo777.github.io/best2/reference/best_placebo.md),
 [`best_quality()`](https://jospablo777.github.io/best2/reference/best_quality.md),
 [`best_sensitivity()`](https://jospablo777.github.io/best2/reference/best_sensitivity.md)
 
@@ -139,7 +140,7 @@ best_report(fit, decision = best_decide(fit))
 #> 29). They are nearly flat over plausible effects and give little weight to
 #> effects beyond five times the spread of the data.
 #> 
-#> Draws came from Stan 2.39.0 through rstan 2.39.1 in R 4.6.2, with best2 0.3.2:
+#> Draws came from Stan 2.39.0 through rstan 2.39.1 in R 4.6.2, with best2 0.4.0:
 #> 4 chains of 1,000 draws after 1,000 warm-up iterations (4,000 draws in all),
 #> adapt_delta 0.8, seed 1. Every parameter had R-hat at most 1.002 and bulk and
 #> tail effective sample sizes of at least 1,929, within the limits of R-hat below

@@ -226,5 +226,6 @@ best_fit(pairs, difference, reference = 0, better = "lower", seed = 1)
 #> 
 #>   Center below 0 with probability >99%
 #> 
-#> 84 rows. Student-t model, default priors.
+#> 84 rows. Student-t model, default priors. Another seed would move the limits by
+#> about 0.01.
 ```
