@@ -73,6 +73,7 @@ reference:
       - best_check
       - best_diagnose
       - best_check_stability
+      - best_placebo
       - best_exposure
       - best_check_interference
       - best_check_interaction
@@ -107,6 +108,7 @@ reference:
       - autoplot.best2_exposure
       - autoplot.best2_switchback
       - autoplot.best2_diagnosis
+      - autoplot.best2_placebo
       - planning-charts
       - prior-charts
       - best_style
@@ -129,6 +131,7 @@ articles:
       - good-practices
       - troubled-test
       - when-to-trust
+      - before-and-after
       - large-samples
       - inference-tests
       - for-statisticians

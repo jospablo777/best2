@@ -62,6 +62,7 @@ Dirichlet
 Dmitriev
 DuMouchel
 Duan
+Duflo
 Dunson
 ECDF
 ETI
@@ -83,7 +84,6 @@ Gallifant
 Gauthier
 Gelbach
 Gelman
-ggplot
 Ghormli
 Ghosh
 Gorman
@@ -94,6 +94,7 @@ Gsteiger
 Gu
 Guo
 Gupchup
+HAR
 HC
 HDI
 HDIs
@@ -133,6 +134,7 @@ Lan
 Leow
 Limpert
 Linde
+Ljung
 MCSE
 MCSEs
 Machmouchi
@@ -149,12 +151,14 @@ Montiel
 Monzo
 Morita
 Mudd
+Mullainathan
 Nadeau
 Nassif
 Neelon
 NegBinomial
 Neue
 Neuenschwander
+Newey
 Noto
 O'Hagan
 OKLab
@@ -179,7 +183,6 @@ Psychonomic
 Pustejovsky
 Pygoscelis
 Qin
-Ribatet
 ROPE's
 ROPEs
 RStudio
@@ -187,6 +190,7 @@ Raiffa
 Ravenzwaaij
 Reevaluating
 Reexamining
+Ribatet
 Riebler
 Roboto
 Rouder
@@ -233,7 +237,6 @@ Tendeiro
 Thall
 Treedepth
 Tumkaya
-u
 Vandekerckhove
 Vanpaemel
 Var
@@ -267,6 +270,7 @@ center's
 centers
 ch
 collectif
+color
 colored
 colors
 com
@@ -283,6 +287,7 @@ eqs
 estimand
 estimands
 frac
+ggplot
 heteroskedasticity
 infty
 int
@@ -302,7 +307,6 @@ protanopia
 pzac
 qquad
 rd
-residualized
 rlang
 rollout
 rollouts
@@ -315,6 +319,8 @@ tibble
 tibbles
 treedepth
 tritanopia
+u
+webR
 winsorized
 winsorizing
 yuen

@@ -93,4 +93,6 @@ test_that("rstan is called by name, so the package loads without it", {
   # webR has no rstan: an import would stop library(best2) there.
   imports <- getNamespaceImports("best2")
   expect_false("rstan" %in% names(imports))
+  expect_error(check_rstan(FALSE), class = "best2_error_unsupported")
+  expect_no_error(check_rstan(TRUE))
 })

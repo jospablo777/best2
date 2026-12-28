@@ -121,6 +121,8 @@ calibrated <- function(control) {
   data.frame(p_holm = p[grepl("^control", names(p)) == control])
 }
 ours <- quote(!grepl("^BEST", family))
+no_pattern <- c("independent", "season")
+harmless_order <- c(no_pattern, "autocorrelation 0.6, arms in turns")
 small_arm <- best2:::defaults$small_arm
 few_rows <- best2:::defaults$rows_per_covariate
 one_rows <- best2:::defaults$one_group_rows
@@ -426,6 +428,41 @@ rows <- rbind(
     "count-exposure", "rates that fall with the exposure, detected",
     pick("count-exposure", quote(fall > 0 & units == 1000)), "warned",
     "detected", "count_exposure"
+  ),
+  verdict(
+    "time-order", "false alarms of the order in time",
+    pick("time-order", quote(part == "checks" & kind %in% harmless_order)),
+    "order", "false_order", "time_order"
+  ),
+  verdict(
+    "time-order", "autocorrelation of 0.6 in 144 months, detected",
+    pick("time-order", quote(
+      part == "checks" & n == 144 & kind == "autocorrelation 0.6"
+    )), "order", "found_order", "time_order"
+  ),
+  verdict(
+    "time-order", "false alarms of the trend",
+    pick("time-order", quote(part == "checks" & kind %in% no_pattern)),
+    "trend", "false_trend", "time_order"
+  ),
+  verdict(
+    "time-order", "rise in 144 months, detected",
+    pick("time-order", quote(part == "checks" & n == 144 & kind == "trend")),
+    "trend", "found_trend", "time_order"
+  ),
+  verdict(
+    "time-order", "false alarms of the placebos",
+    pick("time-order", quote(part == "placebo" & kind %in% no_pattern)),
+    "placebo", "false_placebo", "time_order"
+  ),
+  verdict(
+    "time-order", "rise found by the placebos",
+    pick("time-order", quote(part == "placebo" & kind == "trend")),
+    "placebo", "found_placebo", "time_order"
+  ),
+  verdict(
+    "paired-lift", "coverage, lift of a paired fit", pick("paired-lift"),
+    "coverage", "coverage", "paired_lift"
   )
 )
 # The article stops here if a limit has no row. `small` has those of `all`.
@@ -491,6 +528,13 @@ show(
 ```
 
 `inference.R`, `r whole(real$experiments[1])` experiments per scenario. Wrong ships are the experiments with a posterior probability above 95% for a difference larger than the true one. Limits: coverage of 92.5% to 97.5%, the liberal criterion of @bradley1978, up to 7.5% of wrong ships, a bias of 0.1 standard errors and a posterior SD within 10% of the empirical standard error. Coverage goes from `r between(real$coverage)`.
+
+```{r}
+#| include: false
+lift <- stored("paired-lift")
+```
+
+The lift of a paired fit needs the mean of the reference, and the model describes the differences alone. At each draw of the mean difference we take the mean of the reference from its regression on the differences, with flat priors, so the lift counts that pairs with a high start may change more. Its interval held the truth in `r between(lift$coverage)` of the tests, with 8 to 100 pairs (`paired-lift.R`). With the mean of the reference fixed at its estimate the lowest coverage is `r percent(min(lift$coverage_fixed))`.
 
 ## 3. Calibration of the computation
 
@@ -843,6 +887,35 @@ between_units <- dependence[dependence$part == "interference", ]
 
 `dependence.R`, 400 users per arm. The warning comes from a test at the 0.1% level of the correlation within users. `best_check_interference()` compares a test by unit with a test by cluster: it rings in `r percent(between_units$warned[between_units$gap == 0])` of the pairs without interference and in `r percent(between_units$warned[between_units$gap == 3])` when the two effects differ by three standard errors. Tests that alternate in time have their own negative controls in `vignette("inference-tests")`.
 
+### Rows in the order of time
+
+```{r}
+order <- stored("time-order")
+checks <- order[order$part == "checks", ]
+show(
+  `Monthly series` = checks$kind, Months = whole(checks$n),
+  `HDI leaves out zero` = rate(checks, "leaves_out_zero"),
+  `Width needed` = ifelse(
+    is.na(checks$needed), "", number(checks$needed, 2)
+  ),
+  `Width that the check gives` = number(checks$widening, 2),
+  `Order warns` = rate(checks, "order"),
+  `Trend warns` = rate(checks, "trend"),
+  `Ljung-Box warns` = rate(checks, "ljung_box"),
+  caption = paste(
+    "Before against after with no effect, 5% expected. Widths: times that of",
+    "independent rows, medians"
+  )
+)
+row <- function(kind, n) checks[checks$kind == kind & checks$n == n, ]
+dates <- order[order$part == "placebo", ]
+tried <- function(kind) percent(dates$placebo[dates$kind == kind])
+```
+
+`time-order.R`. The first half of each series is compared with the second. A season shared by both halves widens the interval and gives fewer false positives. An autocorrelation of 0.6 leaves out zero in `r percent(row("autocorrelation 0.6", 144)$leaves_out_zero)` of the series with nothing in them, and a slow rise in `r percent(row("trend", 144)$leaves_out_zero)`. `best_assumptions(time = )` compares the long-run variance of the difference [@newey1987], with the bandwidth of @lazarus2018 in whole seasons, with that of independent rows. The test of Ljung and Box finds any autocorrelation, harmful or not: it warns in `r percent(row("season", 72)$ljung_box)` of the series whose only pattern is a season. With 72 months our check misses the autocorrelation of 0.6 in `r percent(1 - row("autocorrelation 0.6", 72)$order)` of the series, and the width that it gives is too small, so below `r best2:::defaults$time_moments` values it never says that all is well.
+
+`best_placebo()` repeats the comparison at up to 20 earlier dates, and warns when more than a fifth of them leave out zero. With independent months it warns in `r tried("independent")` of the series, with a season in `r tried("season")`, with an autocorrelation of 0.6 in `r tried("autocorrelation 0.6")` and with the rise in `r tried("trend")`.
+
 ## 11. Covariates
 
 ```{r}
@@ -1089,6 +1162,15 @@ table <- rbind(
     "Several rows per unit, read as independent",
     paste0("Coverage down to ", percent(worst_rows)),
     "best2_warning_repeated_units"
+  ),
+  known(
+    "Two periods of a series with an autocorrelation of 0.6",
+    paste0(
+      "The interval leaves out zero in ",
+      percent(row("autocorrelation 0.6", 144)$leaves_out_zero),
+      " of the series with no change"
+    ),
+    "best2_message_arms_apart"
   ),
   known(
     "Deciding again as the rows arrive, without a plan",

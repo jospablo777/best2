@@ -38,6 +38,11 @@ best2 runs on Linux, macOS and Windows, and R CMD check runs on all three
 compiles its Stan models, which needs a C++ compiler and GNU make (Rtools
 on Windows, the Xcode command line tools on macOS) and up to about 5 GB of
 memory.
+
+webR runs R in a web browser and has no rstan, the package that fits our
+models. best2 loads there, and the functions that need no fit work, such as
+\code{\link[=best_design]{best_design()}} and \code{\link[=best_ratio]{best_ratio()}}. \code{\link[=best_fit]{best_fit()}} and all that calls it end in
+an error that says so.
 }
 
 \references{

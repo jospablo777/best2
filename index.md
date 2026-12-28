@@ -1834,15 +1834,18 @@ library(best2)
 iq_fit <- best_fit(smart_drug, iq, group, rope = 1, seed = 1)
 iq_fit
 #> iq: drug minus placebo
+#> Estimates the difference in centers, the location of a Student-t distribution,
+#> which are the means only if the values are symmetric.
 #> 
-#>   1.02  95% HDI [0.14, 1.89]
+#>   1.02  95% HDI [0.15, 1.86]
 #> 
 #>   drug higher with probability 99%
-#>   Inside +/-1 (too small to matter): 48%
-#>   Higher by more than 1: 52%
+#>   Inside +/-1 (too small to matter): 49%
+#>   Higher by more than 1: 51%
 #>   Lower by more than 1: <1%
 #> 
-#> placebo: 42 rows, drug: 47 rows. Student-t model, default priors.
+#> placebo: 42 rows, drug: 47 rows. Student-t model, default priors. Another seed
+#> would move the limits by about 0.044.
 ```
 
 The drug group scores higher with 99% probability, by about one point,
@@ -1882,18 +1885,22 @@ fit <- best_fit(
 )
 fit
 #> minutes: new minus old, adjusted for minutes_before
+#> Estimates the difference in centers, the location of a Student-t distribution,
+#> which are the means only if the values are symmetric, at equal covariates, for
+#> the population that the rows come from.
 #> 
-#>   -0.38  95% HDI [-0.49, -0.27]
+#>   -0.38  95% HDI [-0.51, -0.26]
 #> 
-#>   Without covariates: -0.43 [-0.65, -0.22]
+#>   Without covariates: -0.42 [-0.68, -0.18]
 #>   Covariates explain 36% of the outcome variance: the difference has 70% of its unadjusted variance, worth 1.44 times the rows.
 #> 
 #>   new lower with probability >99%
-#>   Inside +/-0.25 (too small to matter): 1%
+#>   Inside +/-0.25 (too small to matter): 2%
 #>   Higher by more than 0.25: <1%
-#>   Lower by more than 0.25: 99%
+#>   Lower by more than 0.25: 98%
 #> 
-#> old: 800 rows, new: 800 rows. Student-t model, default priors.
+#> old: 800 rows, new: 800 rows. Student-t model, default priors. Another seed
+#> would move the limits by about 0.0049.
 ```
 
 The checkout time in the week before the test is a covariate: it narrows
@@ -1902,14 +1909,21 @@ next to it.
 
 ``` r
 best_decide(fit)
-#> ✔ new is lower than old by more than 0.25 (probability 99%).
-#> A single analysis at the planned size. Deciding again as data arrive needs a plan: best_plan() and best_monitor().
+#> ✔ new is lower than old by more than 0.25 (probability 98%).
+#> The 95% HDI is 0.027 ROPE widths beyond the limit (new - old).
+#> Estimates the difference in centers, the location of a Student-t distribution,
+#> which are the means only if the values are symmetric, at equal covariates, for
+#> the population that the rows come from.
+#> This rule is for one analysis, at a size chosen before the data. Deciding again
+#> as data arrive needs a plan: best_plan() and best_monitor().
 #> 
-#> # A tibble: 1 × 10
+#> # A tibble: 1 × 16
 #>   contrast  rule  rope_lower rope_upper p_lower p_inside p_higher decision
 #>   <chr>     <chr>      <dbl>      <dbl>   <dbl>    <dbl>    <dbl> <chr>   
-#> 1 new - old rope       -0.25       0.25   0.987   0.0127        0 better  
-#> # ℹ 2 more variables: loss_treatment <dbl>, loss_reference <dbl>
+#> 1 new - old rope       -0.25       0.25   0.982   0.0177        0 better  
+#> # ℹ 8 more variables: loss_treatment <dbl>, loss_reference <dbl>,
+#> #   skeptical <chr>, skeptical_p <dbl>, lower <dbl>, upper <dbl>,
+#> #   rope_distance <dbl>, at_edge <lgl>
 ```
 
 ``` r
@@ -1974,9 +1988,11 @@ In more detail, with the studies behind each one:
   the fit, with convergence diagnostics (Vehtari et al., 2021), prior
   sensitivity (Kallioinen et al., 2024) and influence of single rows
   (Vehtari et al., 2017); `best_check_stability()` for effects that fade
-  (Cochran, 1954; Higgins & Thompson, 2002); `best_frequentist()` for
-  the classical tests next to the posterior (Welch, 1947; Yuen, 1974;
-  Lin, 2013; Schuirmann, 1987); `best_ratio()` for ratio metrics such as
+  (Cochran, 1954; Higgins & Thompson, 2002); `best_placebo()` for two
+  periods of the same series, repeated at earlier dates where nothing
+  happened (Bertrand et al., 2004); `best_frequentist()` for the
+  classical tests next to the posterior (Welch, 1947; Yuen, 1974; Lin,
+  2013; Schuirmann, 1987); `best_ratio()` for ratio metrics such as
   revenue per session (Deng et al., 2018); `best_uptake()` for the
   effect on those who used what was offered (Angrist et al., 1996);
   `best_price()` for the price that earns the most per visitor (Dunson &
@@ -2009,6 +2025,7 @@ best2 reproduces its posterior when its priors are requested
 | Sampler | JAGS, a separate installation | Stan, compiled with the package |
 | Time for 89 rows | 24.7 s | 0.3 s |
 | One million rows per group | not practical | about 2 s |
+| More than half of the values are equal, as zeros in revenue | the interval collapses, without a warning (`vignette("large-samples")`) | refused, with the name of the family to use |
 | Groups | two | two or more, ranked and in pairs, or one against a value |
 | Outcomes | measured | measured, means of values of any shape (Lin, 2013), conversions (Gronau et al., 2021), counts per unit or per exposure (negative binomial; Simpson et al., 2017; Müller, 2013), skewed positive (lognormal), zeros and positive values (hurdle), time to an event with censoring, compared by restricted mean survival time (Hjort, 1990; Royston & Parmar, 2013), ratio metrics (Deng et al., 2018), ratings compared by their order (Chechile, 2020) |
 | Covariates | none | one slope per group, as CUPED does (Deng et al., 2013; Lin, 2013), also for conversions and counts |
@@ -2037,12 +2054,23 @@ best2 reproduces its posterior when its priors are requested
 - [`vignette("comparing-models")`](https://jospablo777.github.io/best2/articles/comparing-models.html)
   compares machine learning models on the same test items, and says
   where best2 is not the tool.
+- [`vignette("good-practices")`](https://jospablo777.github.io/best2/articles/good-practices.html)
+  shows with charts what to do and what not to do: pitfalls, patterns,
+  anti-patterns and a checklist.
+- [`vignette("troubled-test")`](https://jospablo777.github.io/best2/articles/troubled-test.html)
+  is an exercise: a test that looked great, and the three problems
+  behind it.
 - [`vignette("when-to-trust")`](https://jospablo777.github.io/best2/articles/when-to-trust.html)
   is a map of what you can trust, what can fool you and what to do about
   it.
 - [`vignette("inference-tests")`](https://jospablo777.github.io/best2/articles/inference-tests.html)
   shows how often the answers are right, with thousands of simulated
   experiments, and the caveats they revealed.
+- [`vignette("large-samples")`](https://jospablo777.github.io/best2/articles/large-samples.html)
+  goes up to 10 million rows per group, and shows how the intervals of
+  the original `BEST` collapse when many rows are equal.
+- [`vignette("recorded-behaviour")`](https://jospablo777.github.io/best2/articles/recorded-behaviour.html)
+  has every result of every simulation, for each kind of data.
 - [`vignette("skewed-outcomes")`](https://jospablo777.github.io/best2/articles/skewed-outcomes.html)
   covers skewed data, zeros and bounds.
 - [`vignette("retention")`](https://jospablo777.github.io/best2/articles/retention.html)
@@ -2096,6 +2124,11 @@ the Royal Statistical Society: Series B, 57*(1), 289-300.
 Chechile, R. A. (2020). A Bayesian analysis for the Mann-Whitney
 statistic. *Communications in Statistics - Theory and Methods, 49*(3),
 670-696. <https://doi.org/10.1080/03610926.2018.1549247>
+
+Bertrand, M., Duflo, E., & Mullainathan, S. (2004). How much should we
+trust differences-in-differences estimates? *The Quarterly Journal of
+Economics, 119*(1), 249-275.
+<https://doi.org/10.1162/003355304772839588>
 
 Cochran, W. G. (1954). The combination of estimates from different
 experiments. *Biometrics, 10*(1), 101-129.
