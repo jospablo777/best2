@@ -277,8 +277,8 @@ placebo_plan <- function(parts, first, window, placebos, by, time,
 
 # Whether the placebos find more differences than chance would. Those next to
 # each other share rows, so one odd stretch gives several, and a rule at 5% of
-# them would warn of one series in four with nothing wrong. At a fifth it warns
-# of a few in 100 (validation/time-order.R).
+# them would warn too often. At a fifth it warned of 2% of the series with
+# independent months (validation/time-order.R).
 placebo_verdict <- function(x) {
   earlier <- x[x$placebo, ]
   real <- x[!x$placebo, ]

@@ -123,8 +123,8 @@ defaults <- list(
   # by the case (Cameron & Miller, 2015, sec. I).
   few_clusters = 30,
   # Moments in time below which it can't say so for the rows in their order. An
-  # autocorrelation of 0.6 is found in two thirds of the series of 72 moments
-  # and in 95% of those of 144 (validation/time-order.R).
+  # autocorrelation of 0.6 is found in 62% of the series of 72 moments and in
+  # 95% of those of 144 (validation/time-order.R).
   time_moments = 100,
 
   # Categories of one covariate; each costs a slope per arm.
