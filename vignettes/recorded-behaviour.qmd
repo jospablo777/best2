@@ -381,6 +381,32 @@ show(
 )
 ```
 
+Months in a row, the first half against the second, with nothing that happened between them. `Right width` is the width that the interval needs over the one it has, and `Width by the check` is what `best_assumptions(time = )` says. In the last kind of series the two groups take turns at random:
+
+```{r}
+order <- stored("time-order")
+halves <- order[order$part == "checks", ]
+show(
+  Series = halves$kind, Months = whole(halves$n),
+  `Interval leaves out zero` = rate(halves, "leaves_out_zero"),
+  `Right width` = ifelse(is.na(halves$needed), "", number(halves$needed, 2)),
+  `Width by the check` = number(halves$widening, 2),
+  `Order rings` = rate(halves, "order"), `Trend rings` = rate(halves, "trend"),
+  `Same time rings` = rate(halves, "same_time"),
+  `Ljung-Box rings` = rate(halves, "ljung_box")
+)
+```
+
+And `best_placebo()` with series of 168 months. `Dates that leave out zero` is the share of the earlier dates, and `Warning` how often the whole result says that the comparison finds differences where nothing happened:
+
+```{r}
+dates <- order[order$part == "placebo", ]
+show(
+  Series = dates$kind, `Dates that leave out zero` = percent(dates$placebos_out),
+  Warning = rate(dates, "placebo")
+)
+```
+
 The alarm of the group sizes, when one group loses a part of its users, read once and at each of 20 looks:
 
 ```{r}
@@ -510,6 +536,20 @@ show(
   `Right 50% intervals` = rate(many, "coverage_50"),
   `Right 80%` = rate(many, "coverage_80"),
   `Right 95%` = rate(many, "coverage_95"), Width = value(many, "width", 1)
+)
+```
+
+The lift of a paired fit, with 8 to 100 pairs. `Correlation` is the one between the reference and the change, and `Reference held fixed` is the same interval without the uncertainty of the mean of the reference:
+
+```{r}
+lift <- stored("paired-lift")
+show(
+  Pairs = whole(lift$pairs), Correlation = lift$correlation,
+  `Mean of the reference` = lift$start,
+  Changes = ifelse(lift$heavy, "with outliers", "normal"),
+  `Right intervals` = rate(lift, "coverage"),
+  `Bias / SE` = number(lift$bias_ratio, 2),
+  `Reference held fixed` = rate(lift, "coverage_fixed")
 )
 ```
 
