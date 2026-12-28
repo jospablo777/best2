@@ -117,6 +117,7 @@ draw_adjustment <- function(ctx) {
       breaks = c(points$row, parts$row),
       labels = c(points$label, parts$covariate)
     ) +
+    ggplot2::scale_x_continuous(labels = axis_number) +
     ggplot2::labs(
       title = title,
       subtitle = wrap_text(paste0(

@@ -214,6 +214,8 @@ draw_shift <- function(ctx) {
       shape = 21, size = 2.6, fill = style$paper,
       color = style$ink, stroke = 1
     ) +
+    ggplot2::scale_x_continuous(labels = axis_number) +
+    ggplot2::scale_y_continuous(labels = axis_number) +
     ggplot2::labs(
       title = title,
       subtitle = wrap_text(subtitle),

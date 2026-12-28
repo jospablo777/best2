@@ -74,6 +74,7 @@ no_notes <- tibble::tibble(
 check_design <- function(fit, data) {
   inform_small_arm(fit)
   warn_prior_conflict(fit)
+  inform_arms_apart(fit, data)
   if (nrow(fit$arms) < 2 || is_paired(fit)) {
     return(invisible())
   }

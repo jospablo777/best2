@@ -34,3 +34,20 @@ test_that("clusters are checked for every kind of fit", {
     "has one row"
   )
 })
+
+test_that("few clusters can't show that the rows are independent", {
+  withr::local_seed(1)
+  fit <- new_test_fit()
+  checked <- function(clusters) {
+    data <- data.frame(
+      y = rnorm(600), g = rep(c("a", "b"), 300),
+      who = rep(seq_len(clusters), each = 2, length.out = 600)
+    )
+    assumption_clusters(fit, data, "who", "Rows are independent.")
+  }
+  few <- checked(9)
+  expect_equal(few$status, "confirm")
+  expect_match(few$detail, "9 values of who are too few")
+  expect_match(few$source, "Cameron & Miller")
+  expect_equal(checked(100)$status, "ok")
+})

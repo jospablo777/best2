@@ -113,6 +113,7 @@ draw_groups <- function(ctx) {
       )
     ) +
     ggplot2::coord_cartesian(xlim = data$view) +
+    ggplot2::scale_x_continuous(labels = axis_number) +
     ggplot2::labs(
       title = title,
       subtitle = subtitle,

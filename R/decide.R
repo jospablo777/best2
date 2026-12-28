@@ -774,8 +774,9 @@ print.best2_decision <- function(x, ...) {
     )
   } else {
     paste0(
-      "A single analysis at the planned size. Deciding again as data ",
-      "arrive needs a plan: best_plan() and best_monitor()."
+      "This rule is for one analysis, at a size chosen before the data. ",
+      "Deciding again as data arrive needs a plan: best_plan() and ",
+      "best_monitor()."
     )
   }))
   cat("\n")

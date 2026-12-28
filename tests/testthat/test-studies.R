@@ -293,3 +293,38 @@ test_that("a rate that changes with the exposure is seen", {
   falls <- study[study$fall > 0 & study$units == 1000, ]
   expect_inside(falls$warned, falls$warned_mcse, "detected", "count_exposure")
 })
+
+test_that("the checks of time see what matters and little else", {
+  all <- result("time-order")
+  checks <- all[all$part == "checks", ]
+  expect_gte(min(checks$experiments), 1000)
+  row <- function(table, ...) table[table$kind %in% c(...), ]
+  harmless <- row(
+    checks, "independent", "season", "autocorrelation 0.6, arms in turns"
+  )
+  expect_inside(
+    harmless$order, harmless$order_mcse, "false_order", "time_order"
+  )
+  strong <- row(checks[checks$n == 144, ], "autocorrelation 0.6")
+  expect_inside(strong$order, strong$order_mcse, "found_order", "time_order")
+  still <- row(checks, "independent", "season")
+  expect_inside(still$trend, still$trend_mcse, "false_trend", "time_order")
+  rising <- row(checks[checks$n == 144, ], "trend")
+  expect_inside(rising$trend, rising$trend_mcse, "found_trend", "time_order")
+
+  placebos <- all[all$part == "placebo", ]
+  still <- row(placebos, "independent", "season")
+  expect_inside(
+    still$placebo, still$placebo_mcse, "false_placebo", "time_order"
+  )
+  rising <- row(placebos, "trend")
+  expect_inside(
+    rising$placebo, rising$placebo_mcse, "found_placebo", "time_order"
+  )
+})
+
+test_that("the lift of a paired fit covers the truth", {
+  lift <- result("paired-lift")
+  expect_gte(min(lift$experiments), 2000)
+  expect_inside(lift$coverage, lift$coverage_mcse, "coverage", "paired_lift")
+})

@@ -108,6 +108,7 @@ draw_arms <- function(ctx) {
       limits = c(0.7, k - 0.2), expand = ggplot2::expansion(0)
     ) +
     ggplot2::coord_cartesian(xlim = view, clip = "off") +
+    ggplot2::scale_x_continuous(labels = axis_number) +
     ggplot2::labs(
       title = best_arm_title(fit),
       subtitle = wrap_text(paste0(
@@ -209,7 +210,7 @@ draw_centers <- function(ctx) {
     ggplot2::scale_x_continuous(labels = if (shares) {
       function(x) paste0(format(100 * x, trim = TRUE), "%")
     } else {
-      ggplot2::waiver()
+      axis_number
     }) +
     ggplot2::labs(
       title = title,
@@ -279,6 +280,7 @@ draw_groups_rows <- function(ctx) {
       breaks = centers$position, labels = short_name(arms)
     ) +
     ggplot2::coord_cartesian(xlim = data$view) +
+    ggplot2::scale_x_continuous(labels = axis_number) +
     ggplot2::labs(
       title = best_arm_title(fit),
       subtitle = wrap_text(paste0(
@@ -360,6 +362,7 @@ draw_shared_control <- function(ctx) {
     ggplot2::scale_color_manual(values = arm_palette(fit, style)) +
     across +
     ggplot2::coord_cartesian(ylim = view) +
+    ggplot2::scale_y_continuous(labels = axis_number) +
     ggplot2::labs(x = NULL, y = outcome_label(fit)) +
     theme_best(style) +
     ggplot2::theme(legend.position = "none")
@@ -401,6 +404,7 @@ draw_shared_control <- function(ctx) {
       size = 2.6, color = style$ink
     ) +
     across +
+    ggplot2::scale_y_continuous(labels = axis_number) +
     ggplot2::labs(x = NULL, y = paste("Difference from", arms[1])) +
     theme_best(style) +
     ggplot2::theme(axis.text.x = ggplot2::element_blank())

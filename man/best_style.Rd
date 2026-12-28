@@ -73,6 +73,14 @@ and takes the colour of the page it is placed on. Save it with
 \code{ggplot2::ggsave(bg = "transparent")} to a format with transparency, such
 as PNG or SVG, and pick the \code{mode} that matches the page.
 }
+\section{Quarto pages with two themes}{
+
+A chart takes its colors when it is made, so a page that changes between
+light and dark needs two. With the chunk option \verb{renderings: [light, dark]}
+(Quarto 1.7 or later) a chunk gives both, in that order, and the page shows
+the one of its theme. The last example has the loop.
+}
+
 \examples{
 best_style()
 best_style("modern", mode = "dark")
@@ -81,6 +89,16 @@ best_style("modern", mode = "dark", background = "transparent")
 # For one column of a paper, saved at 3.5 x 2.5 inches
 best_style(width = 3.5)
 best_style(color_treatment = "#6a3fb5", base_size = 14)
+
+# In a Quarto page with a light and a dark theme, this loop in a chunk with
+# the option `#| renderings: [light, dark]` gives each theme its chart. The
+# texts follow the colors: "Black line" is "White line" in the dark one.
+\donttest{
+fit <- best_fit(smart_drug, iq, group, seed = 1)
+for (mode in c("light", "dark")) {
+  print(autoplot(fit, style = best_style(mode = mode)))
+}
+}
 }
 \references{
 Kruschke, J. K. (2013). Bayesian estimation supersedes the \emph{t} test.
@@ -94,6 +112,7 @@ Other charts:
 \code{\link[=autoplot.best2_fit]{autoplot.best2_fit()}},
 \code{\link[=autoplot.best2_impact]{autoplot.best2_impact()}},
 \code{\link[=autoplot.best2_pairs]{autoplot.best2_pairs()}},
+\code{\link[=autoplot.best2_placebo]{autoplot.best2_placebo()}},
 \code{\link[=autoplot.best2_ratings]{autoplot.best2_ratings()}},
 \code{\link[=autoplot.best2_shrink]{autoplot.best2_shrink()}},
 \code{\link[=autoplot.best2_switchback]{autoplot.best2_switchback()}},

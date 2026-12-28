@@ -1,0 +1,186 @@
+---
+title: "Before and after a change"
+vignette: >
+  %\VignetteIndexEntry{Before and after a change}
+  %\VignetteEngine{quarto::html}
+  %\VignetteEncoding{UTF-8}
+bibliography: references.bib
+knitr:
+  opts_chunk:
+    collapse: true
+    comment: "#>"
+    fig.width: 7
+    fig.height: 4
+    dpi: 96
+---
+
+Something changed on a date: a law, a price, a new version of a page. We have the months before and the months after, and we want to know if the change did something. It's one of the most common comparisons, and one of the easiest to get wrong, because many other things change with time too.
+
+In this article we use a real case. In Great Britain seat belts became compulsory on 31 January 1983 for the driver and the passenger in the front of a car [@law1983, reg. 4]. The passengers in the back had no obligation, and they will be very useful to us. R has the monthly counts of people killed or seriously injured from 1969 to 1984, in the table `Seatbelts` [@harvey1986].
+
+```{r}
+#| message: false
+library(best2)
+
+roads <- data.frame(
+  month = seq(as.Date("1969-01-01"), by = "month", length.out = 192),
+  front = as.numeric(Seatbelts[, "front"]),
+  rear = as.numeric(Seatbelts[, "rear"]),
+  distance = as.numeric(Seatbelts[, "kms"])
+)
+law_date <- as.Date("1983-02-01")
+roads$law <- ifelse(roads$month < law_date, "before", "after")
+```
+
+## The usual comparison
+
+We take the twelve months before the law and the twelve months after it, and compare the passengers of the front seat:
+
+```{r}
+two_years <- subset(roads, month >= "1982-02-01" & month < "1984-02-01")
+
+fit <- best_fit(
+  two_years, front, law,
+  reference = "before", better = "lower", seed = 1
+)
+fit
+```
+
+A clear fall. We also get a message: the table has a column of dates, and one group comes entirely after the other.
+
+## What the comparison leaves out
+
+The model takes the rows as independent, and the two groups as alike in everything but the law. It doesn't use the dates. If we give the column of dates to `best_assumptions()`, it checks three things that can go wrong with time:
+
+```{r}
+#| eval: false
+best_assumptions(fit, two_years, time = month)
+```
+
+```{r}
+#| echo: false
+checked <- best_assumptions(fit, two_years, time = month)
+knitr::kable(
+  checked[1:3, c("assumption", "status", "detail")],
+  col.names = c("Assumption", "Status", "What the data say"),
+  row.names = FALSE
+)
+```
+
+1. **Both groups at the same time.** Here they aren't, and no model can repair it. If the winter of 1983 was mild, or the cars were better, that is inside our difference too.
+2. **No trend.** If the outcome was already going down, the second period would be lower without any law.
+3. **Rows that don't resemble their neighbours.** A bad month is often followed by another bad month. Then twelve months say less than twelve independent rows, and the interval should be wider [@bertrand2004].
+
+With 24 months there is little to see. When a row says "confirm", the data can't settle it, and we need to know the case.
+
+::: {.callout-note}
+A season alone does no harm when each side has whole years, because both sides have the same winters. An autocorrelation test would warn about it anyway. For that reason best2 measures how much the order of the rows changes the variance of the difference. It uses the estimate of @newey1987, over the span that @lazarus2018 recommend, taken to whole seasons.
+:::
+
+## Try the same comparison where nothing happened
+
+This is the idea that we like the most, because it's simple. We repeat the comparison at earlier dates, when there was no law. If a difference shows up there too, the law isn't needed to explain ours. @bertrand2004 did this with invented laws on real wages, and found "effects" significant at the 5% level for up to 45% of them.
+
+```{r}
+belts <- best_placebo(
+  roads, front, month, "1983-02-01",
+  window = 12, better = "lower", seed = 1
+)
+belts
+```
+
+```{r}
+#| fig-alt: >-
+#|   Differences in front-seat casualties at 18 earlier dates and at the date of
+#|   the law, with 95% HDI. The one of the law is far below all the others
+autoplot(belts)
+```
+
+```{r}
+#| echo: false
+earlier <- belts[belts$placebo, ]
+real <- belts[!belts$placebo, ]
+```
+
+Each line is one comparison of twelve months against the twelve before. In grey we have the `r nrow(earlier)` dates where nothing happened, and the 95% HDI leaves out zero in `r sum(earlier$leaves_out_zero)` of them. In color we have the law: `r round(real$median)` people per month, farther from zero than any of the others.
+
+That's better evidence than the first interval. But something else could have happened that same winter.
+
+## A group that didn't have the change
+
+The rear seats help us with that. They had the same roads, the same weather and the same cars, and no law. So we can ask if the front seats fell *more than the rear seats*.
+
+The two counts have different sizes, so we compare their changes in percent. Each calendar month gives one change per seat, and we pair them by month:
+
+```{r}
+before <- subset(two_years, law == "before")
+after <- subset(two_years, law == "after")
+changes <- data.frame(
+  calendar = rep(format(before$month, "%m"), 2),
+  seat = rep(c("front", "rear"), each = 12),
+  change = 100 * c(after$front / before$front, after$rear / before$rear) - 100
+)
+
+against_rear <- best_fit(
+  changes, change, seat,
+  reference = "rear", pair = calendar, better = "lower", seed = 1
+)
+against_rear
+```
+
+```{r}
+#| echo: false
+gap <- stats::median(posterior::as_draws_df(against_rear)$difference)
+```
+
+The casualties of the front seats fell `r abs(round(gap))` points more than those of the rear seats. Whatever changed equally for both is no longer in the number. Another cause would have to start in the same months and protect the front seats alone.
+
+## When the answer is wrong
+
+Now a question where we don't expect the law to matter. Did people drive more because of it?
+
+```{r}
+#| message: false
+longer <- subset(roads, month >= "1981-03-01")
+driving <- best_fit(longer, distance, law, reference = "before", seed = 1)
+driving
+```
+
+The interval leaves out zero, and we could write a headline with it. But the distance was already growing before the law:
+
+```{r}
+#| echo: false
+checked <- best_assumptions(driving, longer, time = month)
+cat(strwrap(checked$detail[grepl("trend", checked$assumption)], 76), sep = "\n")
+```
+
+```{r}
+distance <- best_placebo(
+  roads, distance, month, "1983-02-01",
+  window = 23, seed = 1
+)
+```
+
+```{r}
+#| fig-alt: >-
+#|   Differences in the distance driven at 17 earlier dates and at the date of
+#|   the law, with 95% HDI. The one of the law is among the others
+autoplot(distance)
+```
+
+The difference at the law is one more among the others. The sums of the model are right, but the comparison doesn't answer our question.
+
+## What we recommend
+
+* Look for a group that didn't have the change, over the same dates. It's worth more than any correction.
+* Take whole years on each side, or whole weeks with daily data, so both sides have the same season.
+* Run `best_placebo()` before you believe your own result, and show its chart next to it.
+* Give the column of dates to `best_assumptions(time = )`, and read "confirm" as "we can't tell yet".
+* If the change is still in your hands, assign it at random, or by turns in time with `best_switchback()`.
+
+There are also models that describe the trend and the season. @harvey1986 studied this law with one of them. best2 compares groups and doesn't replace them.
+
+## References
+
+::: {#refs}
+:::

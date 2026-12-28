@@ -29,6 +29,12 @@ note_guide <- function() {
       "?best_check_data"
     ),
     c(
+      "note", "best2_message_arms_apart",
+      "One group comes after the other in time, so a trend, a season or any other event of those dates is part of the difference.",
+      "Compare with a group that did not have the change. Without one, repeat the comparison at earlier dates with best_placebo().",
+      article("before-and-after")
+    ),
+    c(
       "note", "best2_message_covariate_moved",
       "A covariate is different in each group. The test moved it, or the groups were different from the start.",
       "Keep only covariates measured before the assignment.",
@@ -264,12 +270,6 @@ note_guide <- function() {
       "note", "best2_message_infinite_sd",
       "The tails are so heavy that the SD has no finite value.",
       "Read the probability of superiority. d_scale isn't comparable to Cohen's d.",
-      "?best_effects"
-    ),
-    c(
-      "note", "best2_message_hdi_scale",
-      "The highest density interval of a ratio is not the ratio of the limits.",
-      "Use interval = \"eti\" for ratios and percentages.",
       "?best_effects"
     ),
     c(

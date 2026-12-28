@@ -329,6 +329,7 @@ autoplot.best2_stability <- function(object,
       shape = 21, size = 2.6, fill = style$paper, color = style$ink,
       stroke = 0.9
     ) +
+    ggplot2::scale_y_continuous(labels = axis_number) +
     ggplot2::labs(
       title = paste0(
         "Difference in ", attr(object, "outcome"), " by period: ",

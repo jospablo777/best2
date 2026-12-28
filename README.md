@@ -48,15 +48,18 @@ library(best2)
 iq_fit <- best_fit(smart_drug, iq, group, rope = 1, seed = 1)
 iq_fit
 #> iq: drug minus placebo
+#> Estimates the difference in centers, the location of a Student-t distribution,
+#> which are the means only if the values are symmetric.
 #> 
-#>   1.02  95% HDI [0.14, 1.89]
+#>   1.02  95% HDI [0.15, 1.86]
 #> 
 #>   drug higher with probability 99%
-#>   Inside +/-1 (too small to matter): 48%
-#>   Higher by more than 1: 52%
+#>   Inside +/-1 (too small to matter): 49%
+#>   Higher by more than 1: 51%
 #>   Lower by more than 1: <1%
 #> 
-#> placebo: 42 rows, drug: 47 rows. Student-t model, default priors.
+#> placebo: 42 rows, drug: 47 rows. Student-t model, default priors. Another seed
+#> would move the limits by about 0.044.
 ```
 
 The drug group scores higher with 99% probability, by about one point, and that point may or may not be large enough to matter: the two are about equally likely. A *t* test on the same data gives p = 0.11, which says nothing about the size of the difference. The chart shows it, next to the people behind it:
@@ -86,32 +89,43 @@ fit <- best_fit(
 )
 fit
 #> minutes: new minus old, adjusted for minutes_before
+#> Estimates the difference in centers, the location of a Student-t distribution,
+#> which are the means only if the values are symmetric, at equal covariates, for
+#> the population that the rows come from.
 #> 
-#>   -0.38  95% HDI [-0.49, -0.27]
+#>   -0.38  95% HDI [-0.51, -0.26]
 #> 
-#>   Without covariates: -0.43 [-0.65, -0.22]
+#>   Without covariates: -0.42 [-0.68, -0.18]
 #>   Covariates explain 36% of the outcome variance: the difference has 70% of its unadjusted variance, worth 1.44 times the rows.
 #> 
 #>   new lower with probability >99%
-#>   Inside +/-0.25 (too small to matter): 1%
+#>   Inside +/-0.25 (too small to matter): 2%
 #>   Higher by more than 0.25: <1%
-#>   Lower by more than 0.25: 99%
+#>   Lower by more than 0.25: 98%
 #> 
-#> old: 800 rows, new: 800 rows. Student-t model, default priors.
+#> old: 800 rows, new: 800 rows. Student-t model, default priors. Another seed
+#> would move the limits by about 0.0049.
 ```
 
 The checkout time in the week before the test is a covariate: it narrows the interval to about half of the unadjusted one, which the print shows next to it.
 
 ``` r
 best_decide(fit)
-#> ✔ new is lower than old by more than 0.25 (probability 99%).
-#> A single analysis at the planned size. Deciding again as data arrive needs a plan: best_plan() and best_monitor().
+#> ✔ new is lower than old by more than 0.25 (probability 98%).
+#> The 95% HDI is 0.027 ROPE widths beyond the limit (new - old).
+#> Estimates the difference in centers, the location of a Student-t distribution,
+#> which are the means only if the values are symmetric, at equal covariates, for
+#> the population that the rows come from.
+#> This rule is for one analysis, at a size chosen before the data. Deciding again
+#> as data arrive needs a plan: best_plan() and best_monitor().
 #> 
-#> # A tibble: 1 × 10
+#> # A tibble: 1 × 16
 #>   contrast  rule  rope_lower rope_upper p_lower p_inside p_higher decision
 #>   <chr>     <chr>      <dbl>      <dbl>   <dbl>    <dbl>    <dbl> <chr>   
-#> 1 new - old rope       -0.25       0.25   0.987   0.0127        0 better  
-#> # ℹ 2 more variables: loss_treatment <dbl>, loss_reference <dbl>
+#> 1 new - old rope       -0.25       0.25   0.982   0.0177        0 better  
+#> # ℹ 8 more variables: loss_treatment <dbl>, loss_reference <dbl>,
+#> #   skeptical <chr>, skeptical_p <dbl>, lower <dbl>, upper <dbl>,
+#> #   rope_distance <dbl>, at_edge <lgl>
 ```
 
 ``` r
@@ -135,7 +149,7 @@ In more detail, with the studies behind each one:
 
 - **Before:** `best_aa()` runs simulated A/A tests on your historical data to see if the metric behaves when nothing changes (Mitchell et al., 2020; Sherman & Singh, 2021), and `best_metric()` tries caps and a log scale on a heavy-tailed metric and recommends the least aggressive version that passes, fixed before the test because caps chosen after seeing the result raise false positives (André, 2022). `best_plan()` fixes the ROPE, the size, the looks, the cap and the priors, reports the error rates of the plan, and takes several treatments. `best_power()` says how often a test of that size finds the effect, or picks the best of several treatments, and `best_simulate()` draws experiments whose answer is known, to practise on.
 - **During:** `best_check_data()` tests the arm sizes for a sample ratio mismatch (Fabijan et al., 2019), units that switched arms, triggered units and covariate balance, with the false discovery rate controlled across checks (Benjamini & Hochberg, 1995), before any effect is read; `best_aggregate()` turns event logs into one row per user, for the delta method (Deng et al., 2018). `best_monitor()` applies the plan at each look, with spending boundaries (Lan & DeMets, 1983) or a Bayes factor rule that allows looks at any time (Schultzberg & Frånberg, 2026; Ville, 1939). `best_predictive_success()` says how the test is likely to end (Zaidi et al., 2025), `best_more_data()` what more rows are worth (Raiffa & Schlaifer, 1961; Feit & Berman, 2019), and `best_exposure()` whether the effect is a first impression or stays (Hohnhold et al., 2015; Sadeghi et al., 2022).
-- **After:** `best_decide()` for one metric, with the ROPE decision rule (Kruschke, 2018), and `best_decide_metrics()` for success metrics and guardrails (Schultzberg et al., 2024); `best_pairs()` and `best_rank()` for more than two groups (Gelman et al., 2012); `best_impact()` for the total that the change brings (Deng & Hu, 2015); `best_assumptions()` for what the result takes for granted, with a test of repeated users (Deng et al., 2018); `best_check()` for the fit, with convergence diagnostics (Vehtari et al., 2021), prior sensitivity (Kallioinen et al., 2024) and influence of single rows (Vehtari et al., 2017); `best_check_stability()` for effects that fade (Cochran, 1954; Higgins & Thompson, 2002); `best_frequentist()` for the classical tests next to the posterior (Welch, 1947; Yuen, 1974; Lin, 2013; Schuirmann, 1987); `best_ratio()` for ratio metrics such as revenue per session (Deng et al., 2018); `best_uptake()` for the effect on those who used what was offered (Angrist et al., 1996); `best_price()` for the price that earns the most per visitor (Dunson & Neelon, 2003; Koenker & Gu, 2026); `best_bayes_factor()`, `best_quantile_effects()` (Rousselet et al., 2017) and `best_false_positive_risk()` (Wacholder et al., 2004; Kohavi et al., 2022) for the questions that come next; `best_check_interference()` (Saveski et al., 2017), `best_check_interaction()` (Jeng, 2023) and `best_check_overlap()` for users who affect each other and tests that run together.
+- **After:** `best_decide()` for one metric, with the ROPE decision rule (Kruschke, 2018), and `best_decide_metrics()` for success metrics and guardrails (Schultzberg et al., 2024); `best_pairs()` and `best_rank()` for more than two groups (Gelman et al., 2012); `best_impact()` for the total that the change brings (Deng & Hu, 2015); `best_assumptions()` for what the result takes for granted, with a test of repeated users (Deng et al., 2018); `best_check()` for the fit, with convergence diagnostics (Vehtari et al., 2021), prior sensitivity (Kallioinen et al., 2024) and influence of single rows (Vehtari et al., 2017); `best_check_stability()` for effects that fade (Cochran, 1954; Higgins & Thompson, 2002); `best_placebo()` for two periods of the same series, repeated at earlier dates where nothing happened (Bertrand et al., 2004); `best_frequentist()` for the classical tests next to the posterior (Welch, 1947; Yuen, 1974; Lin, 2013; Schuirmann, 1987); `best_ratio()` for ratio metrics such as revenue per session (Deng et al., 2018); `best_uptake()` for the effect on those who used what was offered (Angrist et al., 1996); `best_price()` for the price that earns the most per visitor (Dunson & Neelon, 2003; Koenker & Gu, 2026); `best_bayes_factor()`, `best_quantile_effects()` (Rousselet et al., 2017) and `best_false_positive_risk()` (Wacholder et al., 2004; Kohavi et al., 2022) for the questions that come next; `best_check_interference()` (Saveski et al., 2017), `best_check_interaction()` (Jeng, 2023) and `best_check_overlap()` for users who affect each other and tests that run together.
 - **Across tests:** `best_registry_add()` keeps every result, `best_shrink()` learns what effects to expect (Azevedo et al., 2019; Efron, 2016; Koenker & Gu, 2026) and pools the standard errors of small tests (Smyth, 2004), `best_impact()` adds up what a year of launches brought without the winner's curse (Laird & Louis, 1987), `best_calibrate()` checks its predictions against follow-ups (Romano et al., 2019), `best_threshold_sweep()` shows how strict the launch bar should be, and `best_quality()` scores each test's design, execution and decision (Mueller, 2024).
 
 ## Compared with BEST
@@ -147,6 +161,7 @@ best2 succeeds the `BEST` package by John Kruschke and Mike Meredith, archived o
 | Sampler | JAGS, a separate installation | Stan, compiled with the package |
 | Time for 89 rows | 24.7 s | 0.3 s |
 | One million rows per group | not practical | about 2 s |
+| More than half of the values are equal, as zeros in revenue | the interval collapses, without a warning (`vignette("large-samples")`) | refused, with the name of the family to use |
 | Groups | two | two or more, ranked and in pairs, or one against a value |
 | Outcomes | measured | measured, means of values of any shape (Lin, 2013), conversions (Gronau et al., 2021), counts per unit or per exposure (negative binomial; Simpson et al., 2017; Müller, 2013), skewed positive (lognormal), zeros and positive values (hurdle), time to an event with censoring, compared by restricted mean survival time (Hjort, 1990; Royston & Parmar, 2013), ratio metrics (Deng et al., 2018), ratings compared by their order (Chechile, 2020) |
 | Covariates | none | one slope per group, as CUPED does (Deng et al., 2013; Lin, 2013), also for conversions and counts |
@@ -165,8 +180,12 @@ best2 succeeds the `BEST` package by John Kruschke and Mike Meredith, archived o
 - [`vignette("reading-results")`](https://jospablo777.github.io/best2/articles/reading-results.html) reads a result: what each verdict means, surprising wins, many metrics, interference.
 - [`vignette("many-groups")`](https://jospablo777.github.io/best2/articles/many-groups.html) compares more than two groups: which is the best, which differ, and how much of the lead is luck.
 - [`vignette("comparing-models")`](https://jospablo777.github.io/best2/articles/comparing-models.html) compares machine learning models on the same test items, and says where best2 is not the tool.
+- [`vignette("good-practices")`](https://jospablo777.github.io/best2/articles/good-practices.html) shows with charts what to do and what not to do: pitfalls, patterns, anti-patterns and a checklist.
+- [`vignette("troubled-test")`](https://jospablo777.github.io/best2/articles/troubled-test.html) is an exercise: a test that looked great, and the three problems behind it.
 - [`vignette("when-to-trust")`](https://jospablo777.github.io/best2/articles/when-to-trust.html) is a map of what you can trust, what can fool you and what to do about it.
 - [`vignette("inference-tests")`](https://jospablo777.github.io/best2/articles/inference-tests.html) shows how often the answers are right, with thousands of simulated experiments, and the caveats they revealed.
+- [`vignette("large-samples")`](https://jospablo777.github.io/best2/articles/large-samples.html) goes up to 10 million rows per group, and shows how the intervals of the original `BEST` collapse when many rows are equal.
+- [`vignette("recorded-behaviour")`](https://jospablo777.github.io/best2/articles/recorded-behaviour.html) has every result of every simulation, for each kind of data.
 - [`vignette("skewed-outcomes")`](https://jospablo777.github.io/best2/articles/skewed-outcomes.html) covers skewed data, zeros and bounds.
 - [`vignette("retention")`](https://jospablo777.github.io/best2/articles/retention.html) compares the time until users churn or buy, with censoring.
 - [`vignette("priors")`](https://jospablo777.github.io/best2/articles/priors.html) says what the default prior believes and when to change it.
@@ -194,6 +213,8 @@ Azevedo, E. M., Deng, A., Montiel Olea, J. L., & Weyl, E. G. (2019). Empirical B
 Benjamini, Y., & Hochberg, Y. (1995). Controlling the false discovery rate: A practical and powerful approach to multiple testing. *Journal of the Royal Statistical Society: Series B, 57*(1), 289-300. <https://doi.org/10.1111/j.2517-6161.1995.tb02031.x>
 
 Chechile, R. A. (2020). A Bayesian analysis for the Mann-Whitney statistic. *Communications in Statistics - Theory and Methods, 49*(3), 670-696. <https://doi.org/10.1080/03610926.2018.1549247>
+
+Bertrand, M., Duflo, E., & Mullainathan, S. (2004). How much should we trust differences-in-differences estimates? *The Quarterly Journal of Economics, 119*(1), 249-275. <https://doi.org/10.1162/003355304772839588>
 
 Cochran, W. G. (1954). The combination of estimates from different experiments. *Biometrics, 10*(1), 101-129. <https://doi.org/10.2307/3001666>
 

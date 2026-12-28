@@ -227,7 +227,8 @@ sampler_rows <- function(fit, parameters, exact) {
 # intervals are almost equally narrow. Smoothing the search for the narrowest
 # one (as in Liu, Gelman & Zheng, 2015) was tried on six shapes: it helped the
 # symmetric ones and did harm to the skewed ones, so the plain HDI stays.
-interval_error <- function(draws, chains, times = 100) {
+interval_error <- function(draws, chains, times = 100, mass = 0.95,
+                           interval = interval_type()) {
   values <- matrix(draws, ncol = chains)
   worth <- min(
     posterior::ess_bulk(values), posterior::ess_tail(values), length(draws),
@@ -235,9 +236,24 @@ interval_error <- function(draws, chains, times = 100) {
   )
   size <- max(20, round(worth))
   limits <- with_package_seed(3, vapply(seq_len(times), function(i) {
-    posterior_interval(sample(draws, size, TRUE))
+    posterior_interval(sample(draws, size, TRUE), mass, interval)
   }, numeric(2)))
   apply(limits, 1, stats::sd)
+}
+
+# The larger error of the two limits of the first difference, in its units and
+# as a share of the width of the interval. `NULL` when all the draws are equal.
+limit_error <- function(fit, mass = 0.95, interval = interval_type()) {
+  difference <- as.numeric(contrast_draws(fit, 1)$difference)
+  width <- diff(posterior_interval(difference, mass, interval))
+  if (!is.finite(width) || width <= 0) {
+    return(NULL)
+  }
+  error <- max(interval_error(
+    difference, posterior::nchains(fit$draws),
+    mass = mass, interval = interval
+  ))
+  list(size = error, share = error / width)
 }
 
 #' @export
@@ -517,6 +533,7 @@ draw_trace <- function(values, verdict, variable, style) {
     ggplot2::guides(color = ggplot2::guide_legend(
       override.aes = list(linewidth = 1.2, alpha = 1)
     )) +
+    ggplot2::scale_y_continuous(labels = axis_number) +
     ggplot2::labs(
       title = verdict,
       subtitle = wrap_text(paste0(

@@ -23,6 +23,11 @@
 #' on Windows, the Xcode command line tools on macOS) and up to about 5 GB of
 #' memory.
 #'
+#' webR runs R in a web browser and has no rstan, the package that fits our
+#' models. best2 loads there, and the functions that need no fit work, such as
+#' [best_design()] and [best_ratio()]. [best_fit()] and all that calls it end in
+#' an error that says so.
+#'
 #' @references
 #' Kruschke, J. K. (2013). Bayesian estimation supersedes the *t* test.
 #' *Journal of Experimental Psychology: General, 142*(2), 573-603.
@@ -40,7 +45,6 @@
 #' @importFrom RcppParallel RcppParallelLibs
 #' @importFrom rlang %||%
 #' @importFrom rlang .data
-#' @importFrom rstan sampling
 #' @importFrom rstantools rstan_config
 #' @useDynLib best2, .registration = TRUE
 ## usethis namespace: end

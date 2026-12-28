@@ -118,6 +118,15 @@ defaults <- list(
 
   # Arms beyond which pooling is recommended
   many_arms = 20,
+  # Values of a cluster below which best_assumptions() can't say that the rows
+  # are independent. How many are few goes from less than 20 to less than 50,
+  # by the case (Cameron & Miller, 2015, sec. I).
+  few_clusters = 30,
+  # Moments in time below which it can't say so for the rows in their order. An
+  # autocorrelation of 0.6 is found in 62% of the series of 72 moments and in
+  # 95% of those of 144 (validation/time-order.R).
+  time_moments = 100,
+
   # Categories of one covariate; each costs a slope per arm.
   max_levels = 20,
 
@@ -133,6 +142,10 @@ defaults <- list(
 #
 # Betancourt, M. (2016). Diagnosing suboptimal cotangent disintegrations in
 # Hamiltonian Monte Carlo. arXiv. https://doi.org/10.48550/arXiv.1604.00695
+#
+# Cameron, A. C., & Miller, D. L. (2015). A practitioner's guide to
+# cluster-robust inference. Journal of Human Resources, 50(2), 317-372.
+# https://doi.org/10.3368/jhr.50.2.317
 #
 # Gabry, J., & Goodrich, B. (2026). Prior distributions for rstanarm models.
 # https://mc-stan.org/rstanarm/articles/priors.html

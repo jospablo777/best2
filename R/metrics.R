@@ -16,14 +16,25 @@ metric_table <- list(
     unit = "percent",
     one_group = TRUE,
     compute = function(x) {
-      if (mean(x$mu_reference <= 0) > 0.01) {
+      base <- if (isTRUE(x$paired)) x$pair_base else x$mu_reference
+      if (is.null(base)) {
+        return(undefined(paste(
+          "a paired fit describes the differences, and this one has no mean of",
+          "the reference: it has fewer than 4 pairs, sampled the prior alone,",
+          "or comes from a version before 0.4.0"
+        )))
+      }
+      if (mean(base <= 0) > 0.01) {
         return(undefined("the reference center is not clearly above zero"))
       }
       # A center close to zero next to the spread makes the ratio swing:
       # a small change in the denominator moves the lift by many points.
-      small <- !is.null(x$sigma_reference) &&
-        stats::median(x$mu_reference) <
-          0.05 * stats::median(pooled_scale(x))
+      spread <- if (isTRUE(x$paired)) {
+        x$pair_spread
+      } else if (!is.null(x$sigma_reference)) {
+        stats::median(pooled_scale(x))
+      }
+      small <- !is.null(spread) && stats::median(base) < 0.05 * spread
       if (small) {
         best2_inform(
           c(
@@ -34,7 +45,7 @@ metric_table <- list(
           class = "best2_message_small_reference"
         )
       }
-      100 * x$difference / x$mu_reference
+      100 * x$difference / base
     }
   ),
   d_scale = list(
@@ -198,7 +209,10 @@ contrast_draws <- function(fit, contrast = 1) {
       mu_treatment = draws$mu,
       sigma_reference = NULL,
       sigma_treatment = draws$sigma,
-      nu = draws$nu
+      nu = draws$nu,
+      paired = is_paired(fit),
+      pair_base = fit$pair[["base"]],
+      pair_spread = fit$pair$sd_base
     ))
   }
   names <- variable_names(nrow(arms))

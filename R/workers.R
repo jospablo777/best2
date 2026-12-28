@@ -177,6 +177,24 @@ close_sessions <- function(sessions = workers$sessions) {
 
 # Chains -----------------------------------------------------------------------
 
+# rstan is called by name and never imported, because webR has no rstan and an
+# import would stop library(best2) there. What needs no sampling works without
+# it.
+check_rstan <- function(found = requireNamespace("rstan", quietly = TRUE)) {
+  if (!found) {
+    best2_abort(
+      c(
+        "Fitting a model needs the package {.pkg rstan}, which this R doesn't
+         have.",
+        "i" = "webR, the R that runs in a browser, can't install it. Fit in
+               another R; what needs no fit works here, such as
+               {.fn best_design} and {.fn best_ratio}."
+      ),
+      class = "best2_error_unsupported"
+    )
+  }
+}
+
 # Runs a Stan model of the package with the settings of `sampler`. `work` is
 # about how many values the likelihood visits; `label` says what is fitted.
 # Chains that run one by one or together give the same draws, since each one
@@ -188,6 +206,7 @@ close_sessions <- function(sessions = workers$sessions) {
 # one only explores it better.
 sample_stan <- function(model, data, sampler, seed, work, label, pars, include,
                         init = "random") {
+  check_rstan()
   fit <- sample_once(
     model, data, sampler, seed, work, label, pars, include, init
   )

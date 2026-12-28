@@ -89,7 +89,7 @@ draw_survival <- function(ctx) {
     ggplot2::scale_color_manual(values = arm_colors) +
     ggplot2::scale_fill_manual(values = arm_colors) +
     ggplot2::scale_x_continuous(
-      expand = ggplot2::expansion(c(0, 0.32))
+      labels = axis_number, expand = ggplot2::expansion(c(0, 0.32))
     ) +
     ggplot2::scale_y_continuous(
       labels = function(x) paste0(100 * x, "%"),

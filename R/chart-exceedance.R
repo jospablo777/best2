@@ -24,6 +24,25 @@ compute_exceedance <- function(ctx) {
   )
 }
 
+# The text of each mark. Two marks at the same height, such as two that pass
+# 99%, share the text of the first one: side by side they cover each other.
+exceedance_texts <- function(marks, word) {
+  percent <- format_percent(marks$y)
+  value <- format_limit(marks$x)
+  text <- paste(percent, word, value)
+  same <- nrow(marks) == 2 && percent[1] == percent[2] &&
+    abs(diff(marks$y)) < 0.01
+  if (!same) {
+    return(text)
+  }
+  first <- which.min(marks$x)
+  text[first] <- paste(
+    percent[1], word, paste(value[order(marks$x)], collapse = " and ")
+  )
+  text[-first] <- ""
+  text
+}
+
 # Where the label of each mark goes. A falling curve leaves room at its upper
 # right, so labels sit to the right of their point, above it, or below it
 # where the line is flat near 100%. A rising curve leaves room at its upper
@@ -139,10 +158,7 @@ draw_exceedance <- function(ctx) {
     line_color <- style$treatment
   }
   marks <- data$marks
-  marks$label <- paste0(
-    format_percent(marks$y), " ", data$word, " ",
-    format_limit(marks$x)
-  )
+  marks$label <- exceedance_texts(marks, data$word)
   width <- ctx$figure_width %||% style$width %||% chart_width
   marks <- exceedance_labels(
     marks,
@@ -183,6 +199,7 @@ draw_exceedance <- function(ctx) {
       limits = c(0, 1.05)
     ) +
     ggplot2::coord_cartesian(xlim = data$view$limits) +
+    ggplot2::scale_x_continuous(labels = axis_number) +
     ggplot2::labs(
       title = paste(
         "Probability that the difference is", data$word,

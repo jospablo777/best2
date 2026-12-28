@@ -482,3 +482,24 @@ test_that("arm charts draw lower-is-better fits, means and many points", {
   )
   expect_no_error(ggplot2::ggplot_build(narrow))
 })
+
+test_that("two exceedance marks at the same height share one text", {
+  marks <- data.frame(x = c(0, 5), y = c(0.9995, 0.9991))
+  expect_equal(exceedance_texts(marks, "above"), c(">99% above 0 and 5", ""))
+  marks$y <- c(0.99, 0.6)
+  expect_equal(
+    exceedance_texts(marks, "above"), c("99% above 0", "60% above 5")
+  )
+})
+
+test_that("the axes of the charts have no exponents", {
+  fit <- new_test_fit(
+    difference = rnorm(400, 1.3e5, 1e4), mu = 3e5, sigma = c(1e5, 1e5),
+    n_draws = 400
+  )
+  for (type in c("effect", "exceedance")) {
+    built <- ggplot2::ggplot_build(autoplot(fit, type = type))
+    labels <- built$layout$panel_params[[1]]$x$get_labels()
+    expect_no_match(labels[!is.na(labels)], "e+", fixed = TRUE)
+  }
+})

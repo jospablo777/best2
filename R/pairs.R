@@ -361,6 +361,7 @@ autoplot.best2_pairs <- function(object,
       shape = 21, size = 3.2, stroke = 1, fill = style$paper,
       color = style$ink
     ) +
+    ggplot2::scale_x_continuous(labels = axis_number) +
     ggplot2::labs(
       title = title,
       subtitle = wrap_text(paste0(

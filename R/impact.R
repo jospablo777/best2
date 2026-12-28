@@ -789,6 +789,7 @@ draw_program_impact <- function(object, style) {
       data = ends, ggplot2::aes(y = .data$y, label = .data$label),
       color = ends$ink, hjust = -0.12, size = 3.4
     ) +
+    ggplot2::scale_y_continuous(labels = axis_number) +
     ggplot2::coord_cartesian(clip = "off") +
     ggplot2::labs(
       title = title,

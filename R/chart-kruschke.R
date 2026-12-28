@@ -35,7 +35,9 @@ posterior_panel <- function(x, title, label, comparison = NULL, rope = NULL,
       x = statistic, y = 1.42 * top, size = 3.5,
       label = paste(point, "=", signif(statistic, 3))
     ) +
-    ggplot2::scale_x_continuous(expand = ggplot2::expansion(0.12)) +
+    ggplot2::scale_x_continuous(
+      labels = axis_number, expand = ggplot2::expansion(0.12)
+    ) +
     ggplot2::scale_y_continuous(
       limits = c(-0.16 * top, 1.5 * top),
       expand = ggplot2::expansion(0)
@@ -146,6 +148,7 @@ kruschke_data_panel <- function(ctx, k, n_curves = 30) {
       alpha = 0.6
     ) +
     ggplot2::coord_cartesian(xlim = view) +
+    ggplot2::scale_x_continuous(labels = axis_number) +
     ggplot2::labs(
       title = paste("Data of", arm, "with posterior predictive"),
       x = outcome_label(fit), y = NULL

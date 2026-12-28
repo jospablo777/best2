@@ -43,6 +43,11 @@
 #'   without that font the text falls back to the viewer's default, often
 #'   Times. To share an SVG, choose a font every reader has, such as
 #'   `"Arial"`, or save a PNG.
+#' @section Quarto pages with two themes:
+#' A chart takes its colors when it is made, so a page that changes between
+#' light and dark needs two. With the chunk option `renderings: [light, dark]`
+#' (Quarto 1.7 or later) a chunk gives both, in that order, and the page shows
+#' the one of its theme. The last example has the loop.
 #' @returns An object of class `best2_style`.
 #' @references
 #' Kruschke, J. K. (2013). Bayesian estimation supersedes the *t* test.
@@ -58,6 +63,16 @@
 #' # For one column of a paper, saved at 3.5 x 2.5 inches
 #' best_style(width = 3.5)
 #' best_style(color_treatment = "#6a3fb5", base_size = 14)
+#'
+#' # In a Quarto page with a light and a dark theme, this loop in a chunk with
+#' # the option `#| renderings: [light, dark]` gives each theme its chart. The
+#' # texts follow the colors: "Black line" is "White line" in the dark one.
+#' \donttest{
+#' fit <- best_fit(smart_drug, iq, group, seed = 1)
+#' for (mode in c("light", "dark")) {
+#'   print(autoplot(fit, style = best_style(mode = mode)))
+#' }
+#' }
 best_style <- function(preset = c("modern", "kruschke"),
                        mode = c("light", "dark"),
                        color_reference = NULL,

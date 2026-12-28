@@ -73,3 +73,26 @@ test_that("a table saved by an older version prints its text", {
   attr(looks, "shape") <- NULL
   expect_output(print(looks), "3 looks")
 })
+
+test_that("large numbers are written whole", {
+  expect_equal(format_limit(1e5), "100,000")
+  expect_equal(format_limit(c(-1e5, 2500)), c("-100,000", "2,500"))
+  expect_equal(format_limit(0.05), "0.05")
+  withr::local_options(OutDec = ",")
+  expect_no_match(format_limit(1e5), "e+", fixed = TRUE)
+})
+
+test_that("the axes write numbers as the titles do", {
+  expect_equal(axis_number(c(0, 1e5, 2e5)), c("0", "100,000", "200,000"))
+  expect_equal(axis_number(c(-1, 0, 1)), c("-1", "0", "1"))
+  expect_equal(axis_number(c(0, NA, 0.5)), c("0.0", NA, "0.5"))
+  expect_equal(axis_number(numeric()), character())
+})
+
+test_that("rstan is called by name, so the package loads without it", {
+  # webR has no rstan: an import would stop library(best2) there.
+  imports <- getNamespaceImports("best2")
+  expect_false("rstan" %in% names(imports))
+  expect_error(check_rstan(FALSE), class = "best2_error_unsupported")
+  expect_no_error(check_rstan(TRUE))
+})
