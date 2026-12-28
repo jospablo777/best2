@@ -579,6 +579,7 @@ autoplot.best2_exposure <- function(object,
     ggplot2::geom_point(
       shape = 21, size = 2.8, stroke = 1, fill = style$paper, color = ink
     ) +
+    ggplot2::scale_y_continuous(labels = axis_number) +
     ggplot2::labs(
       title = title,
       subtitle = wrap_text(paste0(

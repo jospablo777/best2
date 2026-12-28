@@ -70,6 +70,7 @@ pair_differences <- function(data, outcome, group, pair, reference = NULL,
   spread <- c(stats::var(values[complete, 1]), stats::var(values[complete, 2]))
   list(
     data = out,
+    base = values[complete, 1],
     pair = list(
       column = pair, group = group,
       treatment = arms$arms$name[2], reference = arms$arms$name[1],
@@ -116,10 +117,45 @@ fit_paired <- function(data, outcome, group, pair, reference, rope, better,
     )
   )
   fit$pair <- paired$pair
+  if (!prior_only) {
+    fit$pair$base <- pair_base(
+      paired$base, paired$data[[outcome]], as.numeric(fit$draws$difference),
+      fit$seed
+    )
+    fit$pair$sd_base <- stats::sd(paired$base)
+  }
   fit$contrasts$treatment <- paired$pair$treatment
   fit$contrasts$reference <- paired$pair$reference
   fit$call <- call
   fit
+}
+
+#' Draws of the mean of the reference rows, for the lift of a paired fit
+#'
+#' The model describes the differences alone. When both values of a pair are
+#' normal, the reference value given the difference is a regression on it, which
+#' the differences don't inform, so its posterior under flat priors completes
+#' the one of the fit (Gelman et al., 2013, sec. 14.2): at each draw of the mean
+#' difference, the mean of the reference is the height of the regression line
+#' there. The lift then counts that pairs with a high start may change more.
+#' @param base,change The reference value and the difference of each pair.
+#' @param draws The draws of the mean difference.
+#' @returns One draw per draw, or `NULL` with fewer than 4 pairs.
+#' @noRd
+pair_base <- function(base, change, draws, seed) {
+  n <- length(base)
+  if (n < 4) {
+    return(NULL)
+  }
+  away <- change - mean(change)
+  squares <- sum(away^2)
+  slope <- if (squares > 0) sum(away * base) / squares else 0
+  rest <- base - mean(base) - slope * away
+  spread <- sqrt(sum(rest^2) / (n - 2))
+  from <- draws - mean(change)
+  error <- spread * sqrt(1 / n + if (squares > 0) from^2 / squares else 0)
+  mean(base) + slope * from +
+    error * with_package_seed(seed, stats::rt(length(draws), n - 2))
 }
 
 # The data that a paired fit describes, from the data the user gave: one
@@ -153,6 +189,10 @@ format_pairs <- function(fit) {
 }
 
 # References -------------------------------------------------------------------
+#
+# Gelman, A., Carlin, J. B., Stern, H. S., Dunson, D. B., Vehtari, A., & Rubin,
+# D. B. (2013). Bayesian data analysis (3rd ed.). CRC Press.
+# https://doi.org/10.1201/b16018
 #
 # Imbens, G. W., & Rubin, D. B. (2015). Causal inference for statistics,
 # social, and biomedical sciences. Cambridge University Press.

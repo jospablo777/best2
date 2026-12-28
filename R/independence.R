@@ -51,19 +51,9 @@ assumption_clusters <- function(fit, data, cluster, statement) {
       class = "best2_error_missing_values"
     )
   }
-  y <- as.numeric(data[[fit$names$outcome]])
-  if (!is.null(fit$names$exposure)) {
-    e <- data[[fit$names$exposure]]
-    y <- y - e * sum(y) / sum(e)
-  }
-  arm <- if (is.null(fit$names$group)) {
-    rep(fit$arms$name, nrow(data))
-  } else {
-    as.character(data[[fit$names$group]])
-  }
-  if (length(fit$names$covariates) > 0) {
-    y <- adjusted_values(fit, data)$value
-  }
+  rows <- outcome_and_arm(fit, data)
+  y <- rows$y
+  arm <- rows$arm
   others <- if (nrow(fit$arms) == 1) fit$arms$name else fit$arms$name[-1]
   tests <- lapply(others, function(a) {
     keep <- arm %in% c(fit$arms$name[1], a)
@@ -71,10 +61,11 @@ assumption_clusters <- function(fit, data, cluster, statement) {
   })
   worst <- tests[[which.max(vapply(tests, `[[`, numeric(1), "z"))]]
   bad <- worst$z > stats::qnorm(0.999) && worst$effect > 1
+  few <- worst$repeated && worst$clusters < defaults$few_clusters
   # A paired design: most clusters have one row in each arm.
-  rows <- table(match(id, unique(id)), arm)
-  shared <- ncol(rows) > 1 && max(rows) == 1 &&
-    mean(rowSums(rows) > 1) > 0.5
+  counts <- table(match(id, unique(id)), arm)
+  shared <- ncol(counts) > 1 && max(counts) == 1 &&
+    mean(rowSums(counts) > 1) > 0.5
   wider <- sqrt(worst$effect)
   text <- if (!worst$repeated) {
     paste0("Each ", cluster, " has one row.")
@@ -89,10 +80,15 @@ assumption_clusters <- function(fit, data, cluster, statement) {
           " Rows of the same ", cluster, " are alike, so the interval should ",
           "be ", signif(wider, 2), " times as wide."
         )
+      } else if (few) {
+        paste0(
+          " Chance explains that, but ", worst$clusters, " values of ", cluster,
+          " are too few to find a dependence that matters."
+        )
       } else {
         " Chance explains that, so the rows can be taken as independent."
       },
-      if (bad && worst$clusters < 30) {
+      if (bad && few) {
         paste0(
           " With only ", worst$clusters, " values of ", cluster,
           " even this is a rough guess."
@@ -117,8 +113,8 @@ assumption_clusters <- function(fit, data, cluster, statement) {
     ))
   }
   assumption_row(
-    statement, if (bad) "warning" else "ok", text,
-    "Deng et al. (2018)",
+    statement, if (bad) "warning" else if (few) "confirm" else "ok", text,
+    if (few && !bad) "Cameron & Miller (2015)" else "Deng et al. (2018)",
     fix = paste0(
       "Fit one row per ", cluster, ". best_aggregate(data, ", cluster, ", ",
       fit$names$group %||% "group", ", ", fit$names$outcome,
@@ -156,6 +152,10 @@ assumption_balance <- function(fit, data) {
 }
 
 # References -------------------------------------------------------------------
+#
+# Cameron, A. C., & Miller, D. L. (2015). A practitioner's guide to
+# cluster-robust inference. Journal of Human Resources, 50(2), 317-372.
+# https://doi.org/10.3368/jhr.50.2.317
 #
 # Deng, A., Knoblich, U., & Lu, J. (2018). Applying the delta method in metric
 # analytics: A practical guide with novel ideas. KDD '18, 233-242.

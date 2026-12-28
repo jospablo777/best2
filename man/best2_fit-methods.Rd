@@ -48,8 +48,9 @@ posterior SD, a line says why. \code{glance()} returns the variance ratio as
 \code{variance_ratio}.
 
 Printed digits follow the width of the interval and never go below the
-Monte Carlo standard error of the value, so a refit with another seed does
-not change what is printed.
+Monte Carlo standard error of the median. The limits of an interval move more
+than its median from one seed to another. The print says by how much, so
+you know which digits to quote, and \code{best_sampler("precise")} halves it.
 }
 \examples{
 \donttest{

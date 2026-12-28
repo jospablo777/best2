@@ -122,13 +122,81 @@ test_that("intervals are equal-tailed or highest density", {
   expect_lt(diff(hdi), diff(compute_interval(draws, 0.9, "eti")))
 })
 
-test_that("an HDI of a transformed metric comes with a message", {
-  # The message shows once per session; verbose shows it every time.
-  withr::local_options(rlib_message_verbosity = "verbose")
+test_that("the table says that the HDI of a ratio depends on its scale", {
   fit <- new_test_fit(difference = rnorm(400, 1), n_draws = 400)
-  expect_message(best_effects(fit, interval = "hdi"),
-    class = "best2_message_hdi_scale"
+  # Every print says it, and no message comes before.
+  expect_no_message(effects <- best_effects(fit, interval = "hdi"))
+  expect_output(print(effects), "depends on its scale")
+  expect_output(print(effects), "depends on its scale")
+  expect_no_match(
+    utils::capture.output(print(best_effects(fit, interval = "eti"))),
+    "depends on its scale"
   )
+})
+
+test_that("the table says how far another seed moves the limits", {
+  withr::local_seed(1)
+  fit <- new_test_fit(difference = rnorm(4000, 1), n_draws = 4000)
+  expect_output(print(best_effects(fit)), "Another seed would move each limit")
+})
+
+test_that("the lift of a paired fit is relative to the reference rows", {
+  skip_on_cran()
+  withr::local_seed(1)
+  before <- rnorm(40, 100, 20)
+  after <- before + rnorm(40, 10, 5)
+  data <- data.frame(
+    id = rep(1:40, 2), when = rep(c("before", "after"), each = 40),
+    y = c(before, after)
+  )
+  fit <- suppressMessages(best_fit(
+    data, y, when,
+    reference = "before", pair = id, seed = 1
+  ))
+  lift <- suppressMessages(best_effects(fit, metrics = "lift_pct"))
+  expect_equal(
+    lift$median, 100 * (mean(after) / mean(before) - 1),
+    tolerance = 0.05
+  )
+  # A fit saved by an older version has no reference rows.
+  fit$pair$base <- NULL
+  expect_message(
+    old <- best_effects(fit, metrics = "lift_pct"), "before 0.4.0"
+  )
+  expect_true(is.na(old$median))
+})
+
+test_that("three pairs have no lift, and no number in its place", {
+  skip_on_cran()
+  data <- data.frame(
+    id = rep(1:3, 2), when = rep(c("before", "after"), each = 3),
+    y = c(100, 120, 90, 111, 129, 104)
+  )
+  fit <- suppressMessages(suppressWarnings(best_fit(
+    data, y, when,
+    reference = "before", pair = id, seed = 1
+  )))
+  expect_message(
+    lift <- best_effects(fit, metrics = "lift_pct"), "fewer than 4 pairs"
+  )
+  expect_true(is.na(lift$median))
+})
+
+test_that("the mean of the reference follows its regression on the changes", {
+  withr::local_seed(2)
+  change <- rnorm(30, 5, 3)
+  base <- 50 + 2 * (change - mean(change)) + rnorm(30, 0, 4)
+  n <- 30
+  draws <- mean(change) + sd(change) / sqrt(n) * rt(2e5, n - 1)
+  got <- pair_base(base, change, draws, seed = 1)
+  # Normal pairs under flat priors: a t around the mean of the rows.
+  expect_equal(mean(got), mean(base), tolerance = 1e-3)
+  limits <- mean(base) + c(-1, 1) * qt(0.975, n - 1) * sd(base) / sqrt(n)
+  expect_equal(unname(quantile(got, c(0.025, 0.975))), limits,
+    tolerance = 2e-3
+  )
+  expect_gt(cor(got, draws), 0.5)
+  expect_null(pair_base(1:3, 1:3, draws, 1))
 })
 
 test_that("fits report the HDI unless the option asks for the ETI", {

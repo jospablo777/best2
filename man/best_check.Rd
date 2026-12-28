@@ -87,6 +87,10 @@ leave-one-out (\code{loo}, up to 5,000 rows per arm; Vehtari et al., 2017,
 2024), the \strong{empirical
 superiority} with ties counted half (Vargha & Delaney, 2000), and the
 \strong{balance} of covariates between arms.
+\item With \code{data} that have a column of dates: \strong{time}. When one arm starts
+after the other has ended, all that changed between the two periods is part
+of the difference. Give the column to \code{\link[=best_assumptions]{best_assumptions()}} as \code{time} to
+measure the trend and the dependence.
 \item \strong{Adjustment.} With covariates, whether the adjusted estimate lies inside
 the interval without them. Adjustment should make the interval narrower
 and not tell another story (Eppo, 2026, gives the same advice). Draw
@@ -229,6 +233,7 @@ Other checks:
 \code{\link[=best_frequentist]{best_frequentist()}},
 \code{\link[=best_metric]{best_metric()}},
 \code{\link[=best_notes]{best_notes()}},
+\code{\link[=best_placebo]{best_placebo()}},
 \code{\link[=best_quality]{best_quality()}},
 \code{\link[=best_report]{best_report()}},
 \code{\link[=best_sensitivity]{best_sensitivity()}}

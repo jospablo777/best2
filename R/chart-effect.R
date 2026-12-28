@@ -111,6 +111,7 @@ draw_effect <- function(ctx) {
       expand = ggplot2::expansion(0)
     ) +
     ggplot2::coord_cartesian(xlim = data$view$limits) +
+    ggplot2::scale_x_continuous(labels = axis_number) +
     ggplot2::labs(
       title = chart_title(ctx),
       subtitle = wrap_text(paste(

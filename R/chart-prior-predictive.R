@@ -144,7 +144,9 @@ draw_prior_predictive <- function(ctx) {
       values = c(`FALSE` = 16, `TRUE` = 17),
       guide = "none"
     ) +
-    ggplot2::scale_x_continuous(limits = data$window) +
+    ggplot2::scale_x_continuous(
+      labels = axis_number, limits = data$window
+    ) +
     ggplot2::labs(
       title = title,
       subtitle = wrap_text(subtitle),

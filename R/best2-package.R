@@ -40,7 +40,6 @@
 #' @importFrom RcppParallel RcppParallelLibs
 #' @importFrom rlang %||%
 #' @importFrom rlang .data
-#' @importFrom rstan sampling
 #' @importFrom rstantools rstan_config
 #' @useDynLib best2, .registration = TRUE
 ## usethis namespace: end

@@ -538,6 +538,45 @@ tolerances <- rbind(
     )
   ),
   row(
+    "false_order", "time_order", 0, 0.05,
+    paste(
+      "Series whose order does no harm: independent, with a season that both",
+      "halves share, or with arms that take turns. The check works at the 1%",
+      "level with a normal approximation of a sum of products, whose tail is",
+      "longer. 5% is the usual price of a test."
+    )
+  ),
+  row(
+    "found_order", "time_order", 0.85, 1,
+    paste(
+      "An autocorrelation of 0.6 in 144 months, which makes the interval need",
+      "twice its width. Below 100 values the check says that it can miss it."
+    )
+  ),
+  row(
+    "false_trend", "time_order", 0, 0.05,
+    "Independent rows, with and without a season: a level of 1%, as above."
+  ),
+  row(
+    "found_trend", "time_order", 0.9, 1,
+    "A rise of a third of an SD per year in 144 months."
+  ),
+  row(
+    "false_placebo", "time_order", 0, 0.1,
+    paste(
+      "The 20 placebos share rows and stand for two or three comparisons, so",
+      "one odd stretch counts several times. Double the usual 5%."
+    )
+  ),
+  row(
+    "found_placebo", "time_order", 0.9, 1,
+    "The same rise, with 24 months on each side of the date."
+  ),
+  row(
+    "coverage", "paired_lift", 0.925, 0.975,
+    "Bradley's (1978) liberal criterion, as for every interval."
+  ),
+  row(
     "once", "group_sizes", 0, 0.0015,
     "A level of 0.1%, one and a half times."
   ),

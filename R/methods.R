@@ -15,8 +15,9 @@
 #' `variance_ratio`.
 #'
 #' Printed digits follow the width of the interval and never go below the
-#' Monte Carlo standard error of the value, so a refit with another seed does
-#' not change what is printed.
+#' Monte Carlo standard error of the median. The limits of an interval move more
+#' than its median from one seed to another. The print says by how much, so
+#' you know which digits to quote, and `best_sampler("precise")` halves it.
 #'
 #' @param x,object An object returned by [best_fit()].
 #' @param conf.level Probability covered by the equal-tailed interval.
@@ -86,9 +87,23 @@ print.best2_fit <- function(x, ...) {
   }
   cat(format_probabilities(x, x$draws$difference, digits), sep = "\n")
   cat("\n")
-  cat_wrapped(ui_muted(format_footer(x)))
+  cat_wrapped(ui_muted(paste0(format_footer(x), format_limit_error(x))))
   cat_hints(x)
   invisible(x)
+}
+
+# How far another seed would leave the limits, so that nobody quotes digits that
+# are noise.
+format_limit_error <- function(x) {
+  error <- limit_error(x)
+  if (is.null(error)) {
+    return("")
+  }
+  shown <- display_scale(x)
+  paste0(
+    " Another seed would move the limits by about ",
+    format_limit(signif(error$size * shown$multiplier, 2)), shown$unit, "."
+  )
 }
 
 # The precision bought by the covariates, computed from each arm's own slopes.
@@ -397,12 +412,13 @@ format_number <- function(x, digits) {
   formatC(x, format = "f", digits = digits, big.mark = thousands_mark(x))
 }
 
-# ROPE limits are printed as the user gave them.
+# ROPE limits are printed as the user gave them: 100,000 and not 1e+05.
 format_limit <- function(x) {
   vapply(x, function(v) {
     format(
       signif(v, 6),
-      drop0trailing = TRUE, big.mark = thousands_mark(v)
+      drop0trailing = TRUE, big.mark = thousands_mark(v),
+      scientific = if (isTRUE(abs(v) >= 1000 && abs(v) < 1e15)) FALSE else NA
     )
   }, character(1))
 }

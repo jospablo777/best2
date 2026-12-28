@@ -44,8 +44,10 @@
 #' @returns A tibble with one row per contrast and metric:
 #'
 #' * `difference`: treatment minus reference, in outcome units.
-#' * `lift_pct`: difference as a percentage of the reference center. `NA` when
-#'   more than 1% of the draws have a reference center of zero or less. A
+#' * `lift_pct`: difference as a percentage of the reference center, which in a
+#'   paired fit is the mean of the reference rows of the pairs, with its
+#'   uncertainty and its relation to the differences. `NA` when more than 1%
+#'   of the draws have a reference center of zero or less. A
 #'   message says when the center is below 5% of the spread of the outcome,
 #'   where a small change in the center moves the lift by many points.
 #' * `d_scale`: difference divided by the root mean square of the two t scales
@@ -128,18 +130,6 @@ best_effects <- function(fit, mass = 0.95, interval = interval_type(),
       class = "best2_error_bad_argument"
     )
   }
-  if (interval == "hdi" && any(metrics != "difference")) {
-    best2_inform(
-      c(
-        "HDI limits of transformed metrics depend on their scale; equal-tailed
-         limits don't (Etz et al., 2024).",
-        "i" = "Use {.code interval = \"eti\"} for ratios and percentages."
-      ),
-      class = "best2_message_hdi_scale",
-      .frequency = "once",
-      .frequency_id = "best2_hdi_scale"
-    )
-  }
   labels <- contrast_labels(fit)
   rows <- list()
   gaps <- list()
@@ -179,6 +169,9 @@ best_effects <- function(fit, mass = 0.95, interval = interval_type(),
   attr(out, "interval") <- interval
   attr(out, "outcome") <- fit$names$outcome
   attr(out, "estimand") <- estimand_of(fit)
+  # The other metrics are functions of the same draws, and their limits move by
+  # about the same share of their width.
+  attr(out, "limit_error") <- limit_error(fit, mass, interval)$share
   attr(out, "prior_only") <- if (isTRUE(fit$prior_only)) TRUE
   out <- result_table(out, "best2_effects")
   out
@@ -238,6 +231,20 @@ print.best2_effects <- function(x, ...) {
   if (!is.null(attr(x, "estimand", exact = TRUE))) {
     cat_wrapped(ui_muted(paste0(
       "The difference is ", attr(x, "estimand", exact = TRUE), "."
+    )))
+  }
+  error <- attr(x, "limit_error", exact = TRUE)
+  if (!is.null(error)) {
+    cat_wrapped(ui_muted(paste0(
+      "Another seed would move each limit by about ", format_percent(error),
+      " of the width of its interval."
+    )))
+  }
+  transformed <- !x$metric %in% c("difference", "difference_unadjusted")
+  if (identical(attr(x, "interval"), "hdi") && any(transformed)) {
+    cat_wrapped(ui_muted(paste(
+      "The HDI of a ratio or a percentage depends on its scale, and the",
+      "equal-tailed interval doesn't (Etz et al., 2024): `interval = \"eti\"`."
     )))
   }
   if (isTRUE(attr(x, "prior_only"))) {

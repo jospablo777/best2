@@ -32,6 +32,7 @@ draw_priors <- function(sensitivity,
       hjust = 0, size = 3.2, color = style$muted
     ) +
     ggplot2::scale_x_continuous(
+      labels = axis_number,
       expand = ggplot2::expansion(mult = c(0.05, 0.35))
     ) +
     ggplot2::labs(

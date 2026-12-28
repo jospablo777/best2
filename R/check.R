@@ -69,6 +69,10 @@
 #'   2024), the **empirical
 #'   superiority** with ties counted half (Vargha & Delaney, 2000), and the
 #'   **balance** of covariates between arms.
+#' * With `data` that have a column of dates: **time**. When one arm starts
+#'   after the other has ended, all that changed between the two periods is part
+#'   of the difference. Give the column to [best_assumptions()] as `time` to
+#'   measure the trend and the dependence.
 #' * **Adjustment.** With covariates, whether the adjusted estimate lies inside
 #'   the interval without them. Adjustment should make the interval narrower
 #'   and not tell another story (Eppo, 2026, gives the same advice). Draw
@@ -201,7 +205,10 @@ best_check <- function(fit, data = NULL) {
   check_fit(fit)
   if (!is.null(data)) {
     check_fit_data(fit, data)
+    time <- check_time(fit, data)
     data <- fit_data(fit, data)
+  } else {
+    time <- NULL
   }
   if (fit$prior_only) {
     out <- dplyr::bind_rows(
@@ -229,7 +236,8 @@ best_check <- function(fit, data = NULL) {
       if (identical(fit$family, "survival")) check_censoring(fit),
       check_prior_sensitivity(fit),
       check_prior_conflict(fit),
-      check_frequentist(fit, data)
+      check_frequentist(fit, data),
+      time
     )
     out <- dplyr::bind_rows(rows)
     out <- result_table(out, "best2_check")
@@ -244,7 +252,8 @@ best_check <- function(fit, data = NULL) {
     check_prior_sensitivity(fit),
     check_prior_conflict(fit),
     check_adjustment(fit),
-    check_frequentist(fit, data)
+    check_frequentist(fit, data),
+    time
   )
   if (!is.null(data)) {
     rows <- c(rows, list(

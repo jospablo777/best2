@@ -74,6 +74,7 @@ draw_estimation <- function(ctx) {
       breaks = 1:2, labels = labels,
       limits = c(0.5, 2.5)
     ) +
+    ggplot2::scale_y_continuous(labels = axis_number) +
     ggplot2::coord_cartesian(ylim = data$view) +
     ggplot2::labs(x = NULL, y = outcome_label(fit)) +
     theme_best(style)
@@ -93,7 +94,7 @@ draw_estimation <- function(ctx) {
   text <- wrap_labels(list(
     title = chart_title(ctx),
     subtitle = wrap_text(paste0(
-      chart_subtitle(ctx),
+      sub("([^.])$", "\\1.", chart_subtitle(ctx)),
       " The difference axis starts at the center of ", ctx$reference, ".",
       adjusted_sentence(fit)
     ))

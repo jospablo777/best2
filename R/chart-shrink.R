@@ -103,6 +103,8 @@ draw_shrink_compare <- function(object, other, style) {
       vjust = -0.8, size = 3, color = style$ink, check_overlap = TRUE
     ) +
     ggplot2::coord_equal() +
+    ggplot2::scale_x_continuous(labels = axis_number) +
+    ggplot2::scale_y_continuous(labels = axis_number) +
     ggplot2::labs(
       title = "Where the choice of distribution changes the answer",
       subtitle = wrap_text(paste0(
@@ -163,6 +165,7 @@ draw_forest <- function(shrink, style) {
       values = c(`TRUE` = style$treatment, `FALSE` = style$ink),
       guide = "none"
     ) +
+    ggplot2::scale_x_continuous(labels = axis_number) +
     ggplot2::labs(
       title = paste0(
         n_launch, " of ", nrow(e),
@@ -219,6 +222,8 @@ draw_shrinkage <- function(shrink, style) {
       guide = "none"
     ) +
     ggplot2::coord_cartesian(xlim = limits, ylim = limits) +
+    ggplot2::scale_x_continuous(labels = axis_number) +
+    ggplot2::scale_y_continuous(labels = axis_number) +
     ggplot2::labs(
       title = "Raw estimates pulled toward the typical effect",
       subtitle = wrap_text(paste0(
@@ -283,6 +288,8 @@ draw_shrink_curve <- function(shrink, style) {
     ) +
     ggplot2::geom_line(color = style$treatment, linewidth = 1) +
     ggplot2::coord_cartesian(xlim = limits, ylim = limits) +
+    ggplot2::scale_x_continuous(labels = axis_number) +
+    ggplot2::scale_y_continuous(labels = axis_number) +
     ggplot2::labs(
       title = "How the fitted distribution shrinks a new estimate",
       subtitle = wrap_text(paste0(
@@ -352,6 +359,7 @@ draw_population <- function(shrink, style) {
     mark <- "Blue line"
   }
   plot +
+    ggplot2::scale_x_continuous(labels = axis_number) +
     ggplot2::labs(
       title = "Raw estimates are more spread out than the true effects",
       subtitle = wrap_text(paste0(
@@ -396,6 +404,7 @@ draw_certificate <- function(shrink, style) {
       shape = 21, size = 2.6, fill = style$treatment, color = style$paper,
       inherit.aes = FALSE
     ) +
+    ggplot2::scale_x_continuous(labels = axis_number) +
     ggplot2::labs(
       title = if (reached) {
         "The nonparametric fit reached its maximum"

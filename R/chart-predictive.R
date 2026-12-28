@@ -127,6 +127,7 @@ draw_predictive <- function(ctx) {
       limits = c(0, height * 1.05)
     ) +
     ggplot2::coord_cartesian(xlim = data$view) +
+    ggplot2::scale_x_continuous(labels = axis_number) +
     ggplot2::labs(
       title = "Data and the model's predictions",
       subtitle = wrap_text(paste0(

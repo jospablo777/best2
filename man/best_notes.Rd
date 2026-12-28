@@ -56,6 +56,7 @@ Other checks:
 \code{\link[=best_exposure]{best_exposure()}},
 \code{\link[=best_frequentist]{best_frequentist()}},
 \code{\link[=best_metric]{best_metric()}},
+\code{\link[=best_placebo]{best_placebo()}},
 \code{\link[=best_quality]{best_quality()}},
 \code{\link[=best_report]{best_report()}},
 \code{\link[=best_sensitivity]{best_sensitivity()}}

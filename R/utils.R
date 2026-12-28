@@ -113,6 +113,26 @@ count_text <- function(n, trim = FALSE) {
 
 commas <- function(n) count_text(n, trim = TRUE)
 
+#' The numbers of an axis, written as those of the title
+#'
+#' format() turns 100000 into 1e+05 when that is shorter. Up to 15 digits these
+#' stay whole, with their thousands apart; tiny numbers keep the exponent.
+#' @noRd
+axis_number <- function(x) {
+  shown <- abs(x[is.finite(x)])
+  large <- length(shown) > 0 && max(shown) >= 1000 && max(shown) < 1e15
+  text <- if (large) {
+    format(x,
+      big.mark = thousands_mark(x), scientific = FALSE, trim = TRUE,
+      justify = "left"
+    )
+  } else {
+    format(x, trim = TRUE, justify = "left")
+  }
+  text[is.na(x)] <- NA
+  text
+}
+
 #' What parts the numbers of a list, such as the ends of an interval or the
 #' parameters of a prior
 #' @noRd

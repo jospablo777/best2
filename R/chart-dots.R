@@ -93,6 +93,7 @@ draw_dots <- function(ctx) {
       expand = ggplot2::expansion(0)
     ) +
     ggplot2::coord_cartesian(xlim = limits) +
+    ggplot2::scale_x_continuous(labels = axis_number) +
     ggplot2::labs(
       title = title,
       subtitle = wrap_text(paste0(

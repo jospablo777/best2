@@ -203,7 +203,7 @@ test_that("a single decision says what its error rates assume", {
   withr::defer(rm(list = ls(look_log), envir = look_log))
   expect_output(
     print(best_decide(constructed_fit(0, 0.03, 0.97))),
-    "single analysis at the planned size"
+    "one analysis, at a size chosen before the data"
   )
 })
 

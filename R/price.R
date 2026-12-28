@@ -407,6 +407,7 @@ autoplot.best2_price <- function(object,
     theme_look(style)
   profit <- ggplot2::ggplot(data, ggplot2::aes(x = .data$price)) +
     points("profit", "profit_lower", "profit_upper") +
+    ggplot2::scale_y_continuous(labels = axis_number) +
     ggplot2::labs(x = "Price", y = paste(earns, "per visitor")) +
     theme_look(style)
   row <- object[object$price == best, ]

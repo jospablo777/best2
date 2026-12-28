@@ -68,6 +68,7 @@ draw_rope <- function(ctx) {
       breaks = seq(0, 1, 0.25), labels = function(v) paste0(100 * v, "%"),
       limits = c(0, 1)
     ) +
+    ggplot2::scale_x_continuous(labels = axis_number) +
     ggplot2::labs(
       title = "How the answer depends on the width of the ROPE",
       subtitle = subtitle,

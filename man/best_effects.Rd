@@ -23,8 +23,10 @@ do not (Etz et al., 2024).}
 A tibble with one row per contrast and metric:
 \itemize{
 \item \code{difference}: treatment minus reference, in outcome units.
-\item \code{lift_pct}: difference as a percentage of the reference center. \code{NA} when
-more than 1\% of the draws have a reference center of zero or less. A
+\item \code{lift_pct}: difference as a percentage of the reference center, which in a
+paired fit is the mean of the reference rows of the pairs, with its
+uncertainty and its relation to the differences. \code{NA} when more than 1\%
+of the draws have a reference center of zero or less. A
 message says when the center is below 5\% of the spread of the outcome,
 where a small change in the center moves the lift by many points.
 \item \code{d_scale}: difference divided by the root mean square of the two t scales

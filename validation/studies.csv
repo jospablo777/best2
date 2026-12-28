@@ -53,3 +53,5 @@ bias.R,2000,"Do the intervals hold the truth when each test has a bias that more
 expected-value.R,,"What does deciding by expected value gain, and does it state its own loss right?"
 prior-conflict.R,1000,"Does the warning about a prior that contradicts the data ring when it must, and only then?"
 prior-removed.R,,"Do a prior chosen by the user and the data each have their own weight?"
+time-order.R,,"What do a season, a trend and months that resemble each other do to a before-and-after comparison, and do the checks see it?"
+paired-lift.R,,"Does the interval of the lift hold the truth in a paired design?"
