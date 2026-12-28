@@ -402,7 +402,8 @@ And `best_placebo()` with series of 168 months. `Dates that leave out zero` is t
 ```{r}
 dates <- order[order$part == "placebo", ]
 show(
-  Series = dates$kind, `Dates that leave out zero` = percent(dates$placebos_out),
+  Series = dates$kind,
+  `Dates that leave out zero` = percent(dates$placebos_out),
   Warning = rate(dates, "placebo")
 )
 ```
